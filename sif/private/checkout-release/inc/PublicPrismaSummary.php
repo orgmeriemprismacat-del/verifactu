@@ -141,7 +141,7 @@ final class PublicPrismaSummary
             throw new InvalidArgumentException('WEB_SUMMARY_KIND_INVALID');
         }
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         try {
             return $kind === 'course'
@@ -383,7 +383,7 @@ final class PublicPrismaSummary
         } catch (Throwable $error) {
             error_log('WEB_SUMMARY_PACK_ITEMS_UNAVAILABLE: ' . get_class($error));
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
         return $model;
     }
@@ -431,7 +431,7 @@ final class PublicPrismaSummary
             error_log('WEB_SUMMARY_VIDEO_UNAVAILABLE: ' . get_class($error));
             return '';
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
     }
 
@@ -456,7 +456,7 @@ final class PublicPrismaSummary
             // The CARATULA column may be absent until the optional migration.
             return '';
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
     }
 
@@ -478,7 +478,7 @@ final class PublicPrismaSummary
             error_log('WEB_SUMMARY_OPTIONAL_NAME_UNAVAILABLE: ' . get_class($error));
             return '';
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
     }
 
@@ -497,7 +497,7 @@ final class PublicPrismaSummary
         } catch (Throwable $error) {
             return [];
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
         $ids = array_values(array_unique(array_filter(explode('|', (string) $ids),
             static fn(string $id): bool => preg_match('/^[0-9]{1,8}$/D', $id) === 1)));
@@ -536,7 +536,7 @@ final class PublicPrismaSummary
         } catch (Throwable $error) {
             return [];
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
         return $profiles;
     }

@@ -6344,3 +6344,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 
 **Actualització DEV de DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01:** Meriem confirma eliminació expressa de dades de prova; nova lectura cap/màxim/comptatge 32/32/32, 30–32 PENDING, hash complet i origen del canvi de cap pendents. Preview fiscal real MICRO 70 − 14 = 56 €, EXEMPT E1 IVA 0,00 €, PDF de mostra disponible i previsualització de correu. No s'ha emès ni enviat. No restaurar l'interval antic sobre estat nou, cal comprovar cues/dependències i atribució. Flags intactes.
+
+### 29/12/2026 · DEC-WEB-LECTURES-PUBLIQUES-2026-12-29-01
+
+[Separació de lectures WEB i verificació d'escriptors](DEC-WEB-LECTURES-PUBLIQUES-2026-12-29-01.md): acord Meriem; sessió i statements READ ONLY encapsulats, metadades, catàlegs, models, AJAX i preflight, diagnòstic segur i mirall PAY. Guards d'escriptura i mode transitori preservats. Cap flag, DDL, permisos ni desplegament; MySQL/HTTP DEV NV.

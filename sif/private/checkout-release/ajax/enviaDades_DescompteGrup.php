@@ -98,7 +98,7 @@ try {
     require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
     try {
         $commercialContext = $descompteGrup->obtenirContextComercialUc091();
-        $quoteDb = new ConnexioBBDDSTMT();
+        $quoteDb = new ConnexioBBDDSTMT('READ_ONLY');
         $quoteDb->connectarBD();
         try {
             $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(

@@ -5,7 +5,7 @@
 $baseUrl = "https://www.prisma.cat";
 $dir = "../sitemaps/";
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
 
 $xml = [];

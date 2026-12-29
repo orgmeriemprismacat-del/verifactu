@@ -73,7 +73,7 @@ try {
 
 	$calendari = "";
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cns = "SELECT DATA, DESCR FROM events WHERE ESTAT = 1 AND DATAF >= CURRENT_TIME ORDER BY DATA LIMIT 3";

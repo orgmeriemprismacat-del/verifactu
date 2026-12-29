@@ -12,7 +12,7 @@ $any = $_GET['any'];
 $curs = $_GET['curs'];
 
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$mostrar = 'false';

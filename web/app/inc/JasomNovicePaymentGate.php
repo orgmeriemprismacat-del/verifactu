@@ -14,7 +14,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
  */
 final class JasomNovicePaymentGate
 {
-    public static function assertCanPrepare(mysqli $db, array $post): array
+    public static function assertCanPrepare(mysqli|WebReadOnlySession $db, array $post): array
     {
         $idpag = trim((string) ($post['idPag'] ?? ''));
         if ($idpag === '' || !ctype_digit($idpag) || (int) $idpag < 1) {

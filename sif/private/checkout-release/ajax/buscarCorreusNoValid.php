@@ -8,7 +8,7 @@ include PrismaWebLayout::path('inc/missatgesError.php');
 include PrismaWebLayout::path('Text.php');
 
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$mostrar='';

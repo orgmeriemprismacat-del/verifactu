@@ -31,7 +31,7 @@ class PagamentCursAutomatic {
       if ($expectedEnrollmentId !== null && $expectedEnrollmentId < 1) {
          throw new RuntimeException('UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID', 409);
       }
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $stmt = null;
       try {
    	$connexio->connectarBD();
@@ -340,7 +340,7 @@ class PagamentCursAutomatic {
       $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
         //validar si es un professor novell
-        $connexio = new ConnexioBBDDSTMT();
+        $connexio = new ConnexioBBDDSTMT('READ_ONLY');
         $connexio->connectarBD();
         $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
         $stmt=$connexio->prepare($cnsInsc);
@@ -428,7 +428,7 @@ class PagamentCursAutomatic {
       $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
          //validar si es un professor novell
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
          $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
          $stmt=$connexio->prepare($cnsInsc);

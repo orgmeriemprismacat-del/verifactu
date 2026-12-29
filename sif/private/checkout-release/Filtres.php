@@ -26,7 +26,7 @@ class Filtres {
       $this->edicions=[];
       $this->altres=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       /* Busco les hores que existeixen */
@@ -136,7 +136,7 @@ class Filtres {
    public function assignarEdicionsEstiu() {
       $this->edicions=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -203,7 +203,7 @@ class Filtres {
    public function assignarEdicionsEscolaEstiu() {
       $this->edicions=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -439,7 +439,7 @@ class Filtres {
    function exCursNou() {
       require_once PrismaWebLayout::path('Curs.php');
       $existeixCursNou = '0';
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cns="SELECT CODI_CURS FROM informacio as i WHERE i.ESTAT=1 AND TIPUS_CURS != 'R' AND TIPUS_CURS != 'C' GROUP BY CODI_CURS";
@@ -463,7 +463,7 @@ class Filtres {
       require_once PrismaWebLayout::path('Curs.php');
       $existeixCursCDD = '0';
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cns="SELECT CODI_CURS FROM informacio as i WHERE i.ESTAT=1 AND TIPUS_CURS != 'R' AND TIPUS_CURS != 'C' GROUP BY CODI_CURS";
@@ -503,7 +503,7 @@ class Filtres {
    * @return Mostra els filtres de tematiques
    */
    private function __mostrarFiltresTematiques() {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->temes); $i++) {
          $idTemaActual = $this->temes[$i];
@@ -534,7 +534,7 @@ class Filtres {
    * @return Mostra els filtres de nivells
    */
    private function __mostrarFiltresNivells() {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->nivells); $i++) {
          $idNivellActual = $this->nivells[$i];

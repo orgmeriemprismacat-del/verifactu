@@ -33,7 +33,7 @@ class Tutor extends Docent {
       $this->dispositiu = $dispositiu;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca nom, els cognoms del registre que la ID_URL de la taula PERSONAL

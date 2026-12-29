@@ -180,7 +180,7 @@ class BescanviaRegal {
    */
 	public function buscarCursRegalat($codiRegal) {
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-		$connexio = new ConnexioBBDDSTMT();
+		$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 		$connexio->connectarBD();
 
 		$cns = "SELECT CCURS FROM regal WHERE CODI = ?";
@@ -207,7 +207,7 @@ class BescanviaRegal {
 		$bescanviable = false;
 
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-		$connexio = new ConnexioBBDDSTMT();
+		$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 		$connexio->connectarBD();
 
 		$cns = "SELECT ID, USAT FROM regal WHERE CODI = ?";
@@ -298,7 +298,7 @@ class BescanviaRegal {
 		</p>");
 
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
@@ -330,7 +330,7 @@ class BescanviaRegal {
    */
 	private function __buscarHoresNomCurs($codiCurs) {
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-		$connexio = new ConnexioBBDDSTMT();
+		$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 		$connexio->connectarBD();
 
       require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
@@ -648,7 +648,7 @@ class BescanviaRegal {
       $codiCurs = $textCodiCurs->convertirMaj();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
@@ -695,7 +695,7 @@ class BescanviaRegal {
    */
    private function __buscarEdicions() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $mostrar='';

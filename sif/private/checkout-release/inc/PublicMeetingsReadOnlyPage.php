@@ -64,7 +64,7 @@ final class PublicMeetingsReadOnlyPage
     private static function openDB(): object
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         return $db;
     }

@@ -23,7 +23,7 @@ class Imatge {
 
       /* Fem la connexió a la BD */
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca el text alternatiu (alt) i l'enllaç de la ubicació de la imatge del registre que la ID de la taula IMATGES correspon a la ID passada per paràmetre */

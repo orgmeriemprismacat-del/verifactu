@@ -26,7 +26,7 @@ try {
     }
 
     $packConfirmationStage = 'WEB_DB_CONNECT';
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
     // A missing or overlapping active encryption key is a service failure,
@@ -166,7 +166,7 @@ try {
         . " i indica la referència " . $trace . "."
         . " Si ja has pagat, no tornis a pagar fins a comprovar-ne l'estat.";
 } finally {
-    if ($stmt instanceof mysqli_stmt) {
+    if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) {
         try { $stmt->close(); } catch (Throwable $ignored) {}
     }
     if ($connexio instanceof ConnexioBBDDSTMT) {

@@ -25,7 +25,7 @@ class Filtres {
       $this->edicions=[];
       $this->altres=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       /* Busco els temes que existeixen */
@@ -126,7 +126,7 @@ class Filtres {
       $cnsPerfils = 'SELECT ID_PERFIL FROM perfils
          INNER JOIN perfils_list ON perfils_list.ID = perfils.ID_PERFIL
          WHERE curs_escolar LIKE ?
-         GROUP BY ID_PERFIL ORDER BY perfils_list.NOM;';
+         GROUP BY ID_PERFIL ORDER BY perfils_list.NOM';
       $stmt = $connexio->prepare($cnsPerfils);
       $stmt->bind_param("s", $cursEscolar);
       $stmt->execute();
@@ -190,7 +190,7 @@ class Filtres {
    public function assignarEdicionsEstiu() {
       $this->edicions=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -248,7 +248,7 @@ class Filtres {
    public function assignarEdicionsEscolaEstiu() {
       $this->edicions=[];
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -434,11 +434,11 @@ class Filtres {
    function exPackNou() {
       require_once PrismaWebLayout::path('Pack.php');
       $esPackNou = '0';
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
-      $connexio2 = new ConnexioBBDDSTMT();
+      $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio2->connectarBD();
-      $connexio3 = new ConnexioBBDDSTMT();
+      $connexio3 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio3->connectarBD();
 
       $cnsPacks = "SELECT i.ID_PACK FROM info_pack as i
@@ -500,7 +500,7 @@ class Filtres {
    function exPackCdd() {
       $existeixCursCDD = '0';
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsPacks = "SELECT DISTINCT i.ID_PACK FROM info_pack as i
@@ -530,7 +530,7 @@ class Filtres {
    * @return Mostra els filtres de perfils
    */
    private function __mostrarFiltresPerfils() {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->perfils); $i++) {
          $idPerfilActual = $this->perfils[$i];
@@ -564,7 +564,7 @@ class Filtres {
    * @return Mostra els filtres de tematiques
    */
    private function __mostrarFiltresTematiques() {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->temes); $i++) {
          $idTemaActual = $this->temes[$i];
@@ -595,7 +595,7 @@ class Filtres {
    * @return Mostra els filtres de nivells
    */
    private function __mostrarFiltresNivells() {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->nivells); $i++) {
          $idNivellActual = $this->nivells[$i];

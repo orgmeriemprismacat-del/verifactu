@@ -12,7 +12,7 @@ include PrismaWebLayout::path('inc/missatgesError.php');
 try {
    $mostrar = "";
 
-   $connexio = new ConnexioBBDDSTMT();
+   $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    $connexio->connectarBD();
 
    $cnsParam = "SELECT VALOR FROM params WHERE TIPUS LIKE ? AND

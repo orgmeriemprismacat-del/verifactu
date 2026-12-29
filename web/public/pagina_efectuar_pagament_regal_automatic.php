@@ -50,7 +50,7 @@ if (TransitionalLegacyWriterGuard::requested()) {
 
       <?php
 
-      include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
       include PrismaWebLayout::path('inc/missatgesError.php');
       include PrismaWebLayout::path('inc/apiRedsys.php');
@@ -62,7 +62,7 @@ if (TransitionalLegacyWriterGuard::requested()) {
       }
 
       // Encara en mode llegat, la identitat i l'import econòmic provenen de BD.
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       $stmtGift = $connexio->prepare(
          "SELECT ID, IMPORT, NOM_CURS, CCURS, FACT_REL

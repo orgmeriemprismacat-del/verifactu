@@ -24,7 +24,7 @@ try {
         throw new RuntimeException('INVALID_GIFT_CONFIRMATION_LINK');
     }
 
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
     $cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP

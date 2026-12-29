@@ -32,6 +32,8 @@ class ConnexioBBDDSTMT {
    * @return Connexi� de la base de dades.
    */
    private ?string $writerProfile = null;
+   private bool $readOnly = false;
+   private ?WebReadOnlySession $reader = null;
    private ?mysqli $verifiedWriter = null;
    private ?int $verifiedWriterThread = null;
    private array $writerBase = [];
@@ -40,8 +42,9 @@ class ConnexioBBDDSTMT {
    {
       require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
       $this->writerBase = WebDatabaseConfig::read();
-      $this->writerProfile = $profile;
-      $webConfig = $profile === null ? $this->writerBase : TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
+      $this->readOnly = $profile === 'READ_ONLY';
+      $this->writerProfile = $this->readOnly ? null : $profile;
+      $webConfig = $this->writerProfile === null ? $this->writerBase : TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
       $servidor = $webConfig['host'];
       $bbdd = $webConfig['name'];
       $usuari = $webConfig['user'];
@@ -62,6 +65,13 @@ class ConnexioBBDDSTMT {
    public function connectarBD()
    {
       /* Obrim la connexió */
+      if ($this->readOnly) {
+         require_once __DIR__ . '/inc/WebReadOnlySession.php';
+         if ($this->reader !== null) throw new LogicException('WEB reader already connected');
+         $this->reader = WebReadOnlySession::open();
+         $this->connexio = $this->reader;
+         return;
+      }
       $this->transactionActive = false;
       $this->transactionThreadId = null;
       if (TransitionalDedicatedWebWriter::requested()) {
@@ -101,6 +111,11 @@ class ConnexioBBDDSTMT {
    */
    function prepare($sentenciaSQL)
    {
+      if ($this->readOnly) {
+         if ($this->reader === null || $this->connexio !== $this->reader)
+            throw new RuntimeException('WEB reader session unavailable',503);
+         return $this->sentencia = $this->reader->prepare($sentenciaSQL);
+      }
       if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
          if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
             throw new RuntimeException('Dedicated WEB session changed',503);
@@ -121,6 +136,7 @@ class ConnexioBBDDSTMT {
    */
    function lastInsertId()
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       return $this->connexio->insert_id;
    }
 
@@ -129,6 +145,7 @@ class ConnexioBBDDSTMT {
    */
    function beginTransaction()
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       if (!$this->connexio->begin_transaction()) {
          throw new Exception('No es pot iniciar la transacció');
       }
@@ -141,6 +158,7 @@ class ConnexioBBDDSTMT {
    */
    function commitTransaction()
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       if (!$this->connexio->commit()) {
          throw new Exception('No es pot confirmar la transacció');
       }
@@ -153,6 +171,7 @@ class ConnexioBBDDSTMT {
    */
    function rollbackTransaction()
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       try {
          if (isset($this->connexio) && $this->connexio) {
             $this->connexio->rollback();
@@ -209,6 +228,7 @@ class ConnexioBBDDSTMT {
    */
    function reserveNamedLock($lockName, $timeoutSeconds = 10)
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       $lockName = (string) $lockName;
       if ($lockName === '' || strlen($lockName) > 64) {
          throw new Exception('Nom de lock invàlid');
@@ -234,6 +254,7 @@ class ConnexioBBDDSTMT {
    */
    function releaseNamedLock($lockName)
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       if (!isset($this->connexio) || !$this->connexio) {
          return;
       }
@@ -259,6 +280,7 @@ class ConnexioBBDDSTMT {
    */
    function reserveIdPag($timeoutSeconds = 10)
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       // La connexio de negoci pot tenir una transaccio oberta encara que
       // @@autocommit = 1; nomes una connexio nova garanteix el commit de reserva.
       if (TransitionalDedicatedWebWriter::requested()) {
@@ -353,6 +375,7 @@ class ConnexioBBDDSTMT {
    */
    function releaseIdPag()
    {
+      if ($this->readOnly) throw new LogicException('WEB reader cannot perform writer operation');
       if (!isset($this->connexio) || !$this->connexio) {
          return;
       }
@@ -421,6 +444,13 @@ class ConnexioBBDDSTMT {
    */
    function desconectarBD()
    {
+      if ($this->readOnly) {
+         if ($this->reader !== null) {
+            try { $this->reader->close(); }
+            finally { $this->reader = null; $this->connexio = null; }
+         }
+         return;
+      }
       try {
          $this->connexio->close();
       } finally {

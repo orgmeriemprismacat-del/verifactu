@@ -14,7 +14,7 @@ try {
 	$edicions = 29045;
 
 	/* Fem la connexió a la BD */
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cns = "SELECT ID FROM informacio WHERE ESTAT=1";
@@ -52,15 +52,18 @@ try {
 	$mes_actual = date('m');
 	$any_actual = date('Y');
 
-	$cns = "SELECT DATAI FROM curs WHERE PUBLIC='1' and estat!='0' AND MES='".$mes_actual."' AND ANY=".$any_actual." LIMIT 1";
+	$cns = "SELECT DATAI FROM curs WHERE PUBLIC='1' and estat!='0' AND MES=? AND ANY=? LIMIT 1";
 	$stmt=$connexio->prepare($cns);
+	$stmt->bind_param("si", $mes_actual, $any_actual);
 	$stmt->execute();
 	$stmt->bind_result($data_inici);
 	$stmt->fetch();
 	$connexio->closeStmt();
 
-	$cns = "SELECT COUNT(ID_CURS) FROM curs WHERE PUBLIC='1' and estat!='0' AND DATAI<='".$data_inici."'";
+	$cns = "SELECT COUNT(ID_CURS) FROM curs WHERE PUBLIC='1' and estat!='0' AND DATAI<=?";
 	$stmt=$connexio->prepare($cns);
+	$data_inici = $data_inici ?? '';
+	$stmt->bind_param("s", $data_inici);
 	$stmt->execute();
 	$stmt->bind_result($edicions);
 	$stmt->fetch();

@@ -72,7 +72,7 @@ try {
         || !is_string($posted['dni'] ?? null)) {
         throw new RuntimeException('PACK_DECLARED_PAYER_POST_MALFORMED');
     }
-    $db = new ConnexioBBDDSTMT();
+    $db = new ConnexioBBDDSTMT('READ_ONLY');
     $db->connectarBD();
     try {
         $approved = PackPaymentGate::assertCanPrepare($db->connexio, $posted);

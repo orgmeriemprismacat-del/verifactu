@@ -25,7 +25,7 @@ class Url {
       }
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaUrl = "SELECT NAME, TITLE, TARGET, URL FROM amigable WHERE ID=?";

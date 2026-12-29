@@ -15,7 +15,7 @@ try {
 	$url_consulta = "/tallers/".$nom_amigable;
 	$idUrl = buscarPagina($url_consulta);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsPack = "SELECT CODI_CURS FROM informacio WHERE ID_AMIGABLE=? AND ESTAT = 1";

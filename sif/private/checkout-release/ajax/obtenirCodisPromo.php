@@ -28,7 +28,7 @@ try {
     include PrismaWebLayout::path('inc/missatgesError.php');
     require_once PrismaWebLayout::path('inc/MeetingPromotionPreview.php');
 
-    $connection = new ConnexioBBDDSTMT();
+    $connection = new ConnexioBBDDSTMT('READ_ONLY');
     $connection->connectarBD();
     // trobades.DATA_INICI is a timezone-less DATETIME stored in Madrid local
     // calendar time. CURRENT_TIMESTAMP uses MySQL's *session* timezone, which

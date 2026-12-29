@@ -62,9 +62,9 @@ if ($filtres!='') $filtres=$filtres." AND ";
 $posicio=0;
 $llistatCursos = [];
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
-$connexio2 = new ConnexioBBDDSTMT();
+$connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio2->connectarBD();
 
 $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND

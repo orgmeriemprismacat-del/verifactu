@@ -57,7 +57,7 @@ final class PublicWorkshopsListPage
     private static function fetchReadOnly(): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         try {

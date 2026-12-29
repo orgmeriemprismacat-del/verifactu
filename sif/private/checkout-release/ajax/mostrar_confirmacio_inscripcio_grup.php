@@ -17,7 +17,7 @@ header('Content-Type: application/json; charset=utf-8');
  * price, never the current balance, member identities or payment credentials.
  * The quote is write-once, linked to the exact journal and integrity checked.
  */
-function originalGroupReceiptPrice(mysqli $db, int $groupId, string $token): ?string
+function originalGroupReceiptPrice(mysqli|WebReadOnlySession $db, int $groupId, string $token): ?string
 {
     $stmt = $db->prepare(
         'SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, e.PAYLOAD_SHA256
@@ -64,7 +64,7 @@ try {
         return;
     }
     $token = PayBrowserAccess::token('/ajax/mostrar_confirmacio_inscripcio_grup.php');
-    $connection = new ConnexioBBDDSTMT();
+    $connection = new ConnexioBBDDSTMT('READ_ONLY');
     $connection->connectarBD();
     $scope = GroupEnrollmentConfirmation::readScope($connection->connexio, $token);
     $academic = $scope['academic'];
@@ -186,7 +186,7 @@ try {
     http_response_code(400);
     echo '{"status":"unavailable"}';
 } finally {
-    if ($connection !== null && $connection->connexio instanceof mysqli) {
+    if ($connection !== null && ($connection->connexio instanceof mysqli || $connection->connexio instanceof WebReadOnlySession)) {
         try { $connection->desconectarBD(); } catch (Throwable) {
             // Preserve the single generic unavailable response already emitted.
         }

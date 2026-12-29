@@ -22,13 +22,13 @@ final class GroupEnrollmentConfirmation
             && strlen($raw) >= 64 && (strlen($raw) - 48) % 16 === 0;
     }
 
-    public static function read(mysqli $db, string $token): array
+    public static function read(mysqli|WebReadOnlySession $db, string $token): array
     {
         return self::readScope($db, $token)['academic'];
     }
 
     /** Internal scope for trusted server actions; never serialize the group id. */
-    public static function readScope(mysqli $db, string $token): array
+    public static function readScope(mysqli|WebReadOnlySession $db, string $token): array
     {
         if (!self::validEnvelope($token)) throw new RuntimeException('GROUP_CONFIRMATION_UNAVAILABLE');
 

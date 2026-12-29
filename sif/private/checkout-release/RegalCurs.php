@@ -158,12 +158,12 @@ class RegalCurs{
       $texthores="";
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       require_once PrismaWebLayout::path('Numero.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
       $vectHores = GiftCourseCatalog::hours($connexio);
-      $connexio2 = new ConnexioBBDDSTMT();
+      $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio2->connectarBD();
 
       $numCategHores = count($vectHores);
@@ -240,7 +240,7 @@ class RegalCurs{
    */
    public function mostraCursos($hores) {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
 
      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
@@ -309,7 +309,7 @@ class RegalCurs{
    */
    public function obtenirPreuHoresNomCursRegal($codiCurs) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
@@ -353,7 +353,7 @@ class RegalCurs{
       $codiCurs = $textCodiCurs->convertirMaj();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
@@ -392,7 +392,7 @@ class RegalCurs{
       $codiCurs = $textCodiCurs->convertirMaj();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
@@ -465,7 +465,7 @@ class RegalCurs{
       $mostrar ="<h2>Targeta regal</h2>";
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaCurs = "SELECT TITOL FROM informacio WHERE CODI_CURS=? AND ESTAT=1";
@@ -546,7 +546,7 @@ class RegalCurs{
       //buscar el nom del curs del codi $codiCurs
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       //es un curs en concret

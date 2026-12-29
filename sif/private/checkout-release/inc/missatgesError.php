@@ -104,7 +104,7 @@ function missatgeErrorPagament($msgError) {
 }
 
 function mostrarPagina404() {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$consultaId404 = "SELECT ID FROM amigable WHERE URL=?";
@@ -146,7 +146,7 @@ function mostrarPagina404() {
 }
 
 function mostrarPagina302() {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$consultaId302 = "SELECT ID FROM amigable WHERE URL=?";

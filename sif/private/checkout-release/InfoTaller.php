@@ -71,7 +71,7 @@ class InfoTaller extends Info {
       $idAmigable = $url->obtenirID();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $stmt = $connexio->prepare( $this->cons["cnsInfo"] );
@@ -838,7 +838,7 @@ class InfoTaller extends Info {
    public function __getPreu() {
       $idPreu=$this->obtenirPreu()->obtenirNumero();
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $stmt = $connexio->prepare( $this->cons["cnsPreus"] );
@@ -869,7 +869,7 @@ class InfoTaller extends Info {
    */
    public function getTextInfoPag() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $text = "";

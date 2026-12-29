@@ -52,7 +52,7 @@ class Curs {
 
       /* Fem la connexió a la BD */
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca el titol, la descripció curta, la url amigable corresponent a la informacio del curs,
@@ -597,7 +597,7 @@ class Curs {
       $codiCurs = $this->codi->obtenirText();
       $hores = $this->hores->obtenirNumero();
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -672,7 +672,7 @@ class Curs {
          $codiCurs = $this->codi->obtenirText();
          $hores = $this->hores->obtenirNumero();
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       	$connexio->connectarBD();
 
          /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -825,7 +825,7 @@ class Curs {
          $mostrar .= "<div class='col-md-4 d-flex flex-column border-left my-2'>";
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
          $cnsParam = "SELECT ID FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
          $stmt = $connexio->prepare($cnsParam);
@@ -880,7 +880,7 @@ class Curs {
            }
 
            require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-           $connexio = new ConnexioBBDDSTMT();
+           $connexio = new ConnexioBBDDSTMT('READ_ONLY');
            $connexio->connectarBD();
 
            $consPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
@@ -991,7 +991,7 @@ class Curs {
       $mostrar .= "<div class='clear-both'></div></div>";
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaHono="SELECT DNI_TUTOR, NOM, COGNOMS, ID_URL FROM honoraris AS h
@@ -1528,7 +1528,7 @@ class Curs {
                   $mostrar.="</div>";
                   $mostrar.="<div class='d-flex flex-column w-100 mt-2'>";
                      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-                     $connexio = new ConnexioBBDDSTMT();
+                     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
                      $connexio->connectarBD();
 
                      $consultaHono="SELECT DNI_TUTOR, NOM, COGNOMS, ID_URL FROM honoraris AS h
@@ -1998,7 +1998,7 @@ class Curs {
    public function __esCursNou() {
       /* Fem la connexió a la BD */
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       $cursNou = false;
       $noDerivaCurs = true;
@@ -2075,7 +2075,7 @@ class Curs {
   */
   public function getNivellCDD() {
     require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
     $cns="SELECT NOM_CURT FROM acredit_cdd WHERE ID_CDD = ?";
@@ -2099,7 +2099,7 @@ class Curs {
    private function giftOnlySummer() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
-      $db = new ConnexioBBDDSTMT();
+      $db = new ConnexioBBDDSTMT('READ_ONLY');
       $db->connectarBD();
       $code = $this->obtenirCodi()->obtenirText();
       $year = (int) date('Y');
@@ -2160,7 +2160,7 @@ class Curs {
       $nomestiu = 0;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
@@ -2467,7 +2467,7 @@ class Curs {
       $etiqueta='';
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ($this->giftCatalog) {
@@ -2750,7 +2750,7 @@ class Curs {
       $etiqueta='';
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaData = "SELECT DATAI, MES FROM curs WHERE CURS=? AND ESTAT!='0' ORDER BY ANY, MES LIMIT 1";
@@ -2809,7 +2809,7 @@ class Curs {
    */
    public function __teEdicionsReconegudes() {
    	require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND

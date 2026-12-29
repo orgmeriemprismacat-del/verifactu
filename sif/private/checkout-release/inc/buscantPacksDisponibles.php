@@ -226,7 +226,7 @@ $inclouCursosEstiu =
  * 5. CONNEXIÓ
  * ========================================================= */
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
 
 

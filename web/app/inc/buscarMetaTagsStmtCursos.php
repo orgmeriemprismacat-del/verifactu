@@ -3,7 +3,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 // The WEB DB adapter reads environment configuration.
-include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 
 /* ########################        Buscar path        ######################## */
 $parts_url = explode('?',$_SERVER['REQUEST_URI']);
@@ -23,7 +23,7 @@ $cnsOG = "SELECT TITLE, SITE_NAME, DESCRIPTION, LOCALE, TYPE, ID_URL, ID_IMG, VI
 $cnsTw = "SELECT TITLE, SITE, DESCRIPTION, CARD, ID_IMG, VIDEO FROM twitter WHERE ID=?";
 $cnsCan = "SELECT LINK FROM canonica WHERE ID=?";
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
 
 $canonical="";

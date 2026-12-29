@@ -132,7 +132,7 @@ final class GroupBillingScopeReader
      * Exactly one distinct type, G or P, must be read successfully.
      * A partial/error result must not permit a new Redsys intent.
      */
-    public static function activePaymentType(mysqli $db, int $idpag): string
+    public static function activePaymentType(mysqli|WebReadOnlySession $db, int $idpag): string
     {
         if ($idpag < 1) throw new RuntimeException('GROUPED_PAYMENT_IDPAG_INVALID');
 
@@ -160,7 +160,7 @@ final class GroupBillingScopeReader
         }
     }
     /** Read-only exact active-member totals, including a fully paid group. */
-    public static function readBalance(mysqli $db, int $idpag): array
+    public static function readBalance(mysqli|WebReadOnlySession $db, int $idpag): array
     {
         if ($idpag < 1) throw new RuntimeException('GROUP_PAYMENT_INVALID');
         $stmt = $db->prepare(
@@ -226,7 +226,7 @@ final class GroupBillingScopeReader
             'paid' => self::money($paidCents), 'pending' => self::money($totalCents - $paidCents)];
     }
 
-    public static function read(mysqli $db, int $idpag, string $amount): array
+    public static function read(mysqli|WebReadOnlySession $db, int $idpag, string $amount): array
     {
         if ($idpag < 1 || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
             throw new RuntimeException('GROUP_PAYMENT_INVALID');

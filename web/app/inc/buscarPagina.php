@@ -1,15 +1,5 @@
-<?php 
-
-function buscarPagina($url_actual)
-{
-	$connexio = new ConnexioBBDD();
-	$connexio->connectarBD();
-	$connexio->consultarBD("SELECT ID FROM amigable WHERE URL = '".$url_actual."'");
-	$row = $connexio->obtenirResultat();
-	$id_url = $row['ID'];
-	$connexio->lliurarConsulta();
-	$connexio->desconectarBD();
-	
-	return $id_url;
-}
-?>
+<?php
+// Preserve the legacy function name; bind the URL in the shared reader.
+require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+require_once PrismaWebLayout::path('inc/buscarPaginaStmt.php');

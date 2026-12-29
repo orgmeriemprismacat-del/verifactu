@@ -9,9 +9,9 @@ include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 include PrismaWebLayout::path('inc/missatgesError.php');
 
 try {
-   $connexio = new ConnexioBBDDSTMT();
+   $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    $connexio->connectarBD();
-   $connexio2 = new ConnexioBBDDSTMT();
+   $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
    $connexio2->connectarBD();
 
    /* Busco el limit d'edicions a mostrar */
