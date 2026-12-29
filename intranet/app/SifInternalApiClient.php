@@ -249,7 +249,7 @@ class SifInternalApiClient
             $action=$payload['action']??null;
             $allowed=match($path) {
                 '/api/enrollment-cancellations/manage.php'=>!array_key_exists('cur010_context',$payload)
-                    &&in_array($action,['status','preview','execute','academic','communicate','apply_operator',
+                    &&in_array($action,['status','preview','specialist_preview','execute','academic','communicate','apply_operator',
                         'apply_signed','propose_grouped_rectification'],true),
                 '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
                     && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
@@ -2112,7 +2112,7 @@ class SifInternalApiClient
             throw new RuntimeException('SIF enrollment cancellation API is not configured');
         }
 
-        if ($this->individualCancellation && in_array($payload['action']??null,['status','preview'],true)) {
+        if ($this->individualCancellation && in_array($payload['action']??null,['status','preview','specialist_preview'],true)) {
             $payload['individual_preparation']=true;
         }
         if ($this->cur010CommandContext!==null) {

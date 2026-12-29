@@ -122,7 +122,7 @@ try {
     $individualPreparation=false;
     if (array_key_exists('individual_preparation',$payload)) {
         if ($payload['individual_preparation']!==true || $hasCur010Context
-            || !in_array($action,['status','preview'],true)
+            || !in_array($action,['status','preview','specialist_preview'],true)
             || ($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true)
             || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
@@ -130,7 +130,8 @@ try {
         unset($payload['individual_preparation']);
         try {
             $route=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($config));
-            $route->assertIndividualPreparation(ConnectionFactory::makeLegacy($config),$payload,(string)$actor['actor_id']);
+            if ($action==='specialist_preview') $route->assertIndividualSpecialistPreview($payload,(string)$actor['actor_id']);
+            else $route->assertIndividualPreparation(ConnectionFactory::makeLegacy($config),$payload,(string)$actor['actor_id']);
         } catch (\DomainException $failure) {
             throw SifException::forbidden('Individual preparation not authorized');
         }
@@ -212,8 +213,10 @@ try {
     }
 
     if ($action==='specialist_preview') {
-        // Existing signed manage role, no new actor permission or capability.
-        if(count($payload)!==2||!array_key_exists('id_insc',$payload)||!is_int($payload['id_insc'])
+        // No CUR010 child or PAYMENT_CHANNEL can borrow the individual read.
+        // Keep configured manage roles; the scoped caller also passed live
+        // Consulta alumne READ+WRITE above. No authorization of a mutation.
+        if($hasCur010Context||!\Prisma\Sif\Service\EnrollmentCancellationRouteAuthority::matchesSpecialistPreview($payload)
             ||in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
             throw SifException::validation('Invalid specialist withdrawal preview');
         JsonResponse::send((new \Prisma\Sif\Service\IndividualSpecialistCancellationPreview())->read(
@@ -527,7 +530,14 @@ try {
         'Unknown enrollment cancellation action'
     );
 } catch (\Throwable $exception) {
-    if(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
+    if (($action??null)==='specialist_preview'&&!($hasCur010Context??false)) {
+        [$status,$reason]=\Prisma\Sif\Service\IndividualSpecialistCancellationPreview::failure($exception);
+        $reference=bin2hex(random_bytes(8));
+        $errno=$exception instanceof PDOException?(int)($exception->errorInfo[1]??0):0;
+        error_log('SIF_INDIVIDUAL_SPECIALIST_PREVIEW_FAIL reason='.$reason.' http='.$status
+            .' class='.get_class($exception).' mysql_errno='.$errno.' ref='.$reference);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$reference],$status);
+    } elseif(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
         &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
         &&in_array($exception->getCode(),[0,409],true)){
         $reason=$exception->getMessage()==='CUR010_HISTORICAL_RECEIPT_REVIEW'

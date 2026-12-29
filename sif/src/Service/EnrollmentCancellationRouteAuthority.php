@@ -155,6 +155,22 @@ final class EnrollmentCancellationRouteAuthority
             throw new DomainException('Individual cancellation journal mismatch');
     }
 
+    /** Read-only specialist preview precedes its own native journal. It is
+     * deliberately not authorized by the ordinary journal contract. The
+     * signed caller already scoped the selected ID/DNI in WEB; PAY re-reads
+     * that exact ID and full family under its own lease. */
+    public static function matchesSpecialistPreview(array $payload):bool
+    {
+        return count($payload)===2 && ($payload['action']??null)==='specialist_preview'
+            && is_int($payload['id_insc']??null)&&$payload['id_insc']>0&&$payload['id_insc']<=2147483647;
+    }
+
+    public function assertIndividualSpecialistPreview(array $payload,string $actor):void
+    {
+        if ($this->courseScoped||!self::matchesSpecialistPreview($payload)||!$this->canPrepare($actor))
+            throw new DomainException('Invalid individual specialist preview scope');
+    }
+
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {

@@ -912,12 +912,34 @@ final class IntranetCancellationCommand
                         'La matrícula o el pagament ha canviat.');
                     // SIF preview owns the entire family lease. Do not call it
                     // while the ordinary WEB named lock is held by this session.
-                    $reply=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
-                        ['action'=>'specialist_preview','id_insc'=>$id]);
-                    self::ensure(($reply['_http_status']??null)===200&&($reply['ok']??false)===true
-                        &&($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
+                    try {
+                        $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
+                            ['action'=>'specialist_preview','id_insc'=>$id]);
+                    } catch (Throwable $failure) {
+                        throw new IntranetCancellationPreviewFailure('transport',$failure);
+                    }
+                    if (($reply['_http_status']??null)!==200||($reply['ok']??false)!==true) {
+                        $status=(int)($reply['_http_status']??0);
+                        $reason=$reply['error']??null;
+                        $message=match($reason) {
+                            'SPECIALIST_GATE'=>'El circuit transitori de comprovació de baixes no està disponible a PAY.',
+                            'SPECIALIST_ACL'=>'PAY no ha pogut verificar el permís per consultar aquesta baixa.',
+                            'SPECIALIST_SCHEMA'=>'Falta una dependència de dades del circuit de baixes a PAY.',
+                            'SPECIALIST_RECEIPT_OWNER'=>'Falta acreditar el titular real d’almenys un rebut d’aquesta inscripció.',
+                            'SPECIALIST_RECEIPT_SCOPE'=>'Cal conciliar els lots i documents fiscals d’aquesta inscripció.',
+                            'SPECIALIST_PENDING_PAY'=>'Hi ha un pagament pendent de conciliació de la família d’inscripcions.',
+                            'SPECIALIST_BUSY'=>'Hi ha una altra operació oberta en aquesta família d’inscripcions.',
+                            'SPECIALIST_SCOPE'=>'No s’ha pogut verificar la família d’inscripcions o el seu estat.',
+                            'SPECIALIST_WRITER_COVERAGE'=>'Els escriptors del circuit econòmic encara no estan acreditats.',
+                            default=>'No s’ha pogut completar la comprovació especialitzada a PAY.',
+                        };
+                        $reference=$reply['reference']??null;
+                        if (is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)) $message.=' Referència: '.$reference.'.';
+                        throw new IntranetCancellationValidation($message,in_array($status,[403,409,422,503],true)?$status:503);
+                    }
+                    self::ensure(($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
                         &&is_array($reply['partitions']??null)&&self::one($db,self::SOURCE,[$id,$dni])===$hint,
-                        'Cal revisar els titulars i els cobraments del circuit especialitzat.');
+                        'La matrícula o la resposta de PAY ha canviat. Torna a obrir la baixa.');
                     return ['ok'=>true,'phase'=>'SPECIALIST_REVIEW','owner'=>$reply['owner'],'partitions'=>$reply['partitions'],
                         'quotas'=>is_array($reply['quotas']??null)?$reply['quotas']:[]];
                 }

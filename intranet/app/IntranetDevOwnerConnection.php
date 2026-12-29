@@ -48,6 +48,21 @@ final class IntranetDevOwnerConnection
         return 'mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4';
     }
 
+    /** The specialist executor receives the WEB session already opened by
+     * UC006. Assert that exact central account and schema, not a dedicated
+     * writer profile. This is connection identity, never writer accreditation. */
+    public static function assertWebSession(PDO $db):void
+    {
+        $config=self::bundle('WEB');
+        try {
+            if ($db->inTransaction()||$db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+                ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+                ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+                ||$db->query('SELECT DATABASE()')->fetchColumn()!==$config['schema']
+                ||$db->query("SELECT SUBSTRING_INDEX(CURRENT_USER(),'@',1)")->fetchColumn()!==$config['user']) self::fail();
+        } catch (Throwable) {self::fail();}
+    }
+
     public static function open(string $name): PDO
     {
         if (getenv('SIF_ENV')!=='development' || getenv('SIF_AEAT_ENABLED')!=='0'
