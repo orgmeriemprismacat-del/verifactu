@@ -589,6 +589,89 @@ $tests['legacy missing AEAT is not fabricated and malformed AEAT is not hidden']
     uc035CESame('INVALID', $projector->project($row)['aeat']['status']);
 };
 
+
+// The DEV HTTP preflight combines the canonical checks in one actual SQLite
+// snapshot for regression only; physical MySQL/HTTP remains a separate test.
+function uc035CEPreflightFixture(int $count = 4, bool $aeat = true): array
+{
+    [$db, $rows] = uc035CEFixture($count, $aeat);
+    $db->exec('CREATE TABLE fiscal_queue (ID INTEGER, UUID_FACTURA TEXT, STATUS TEXT, ATTEMPTS INTEGER, PAYLOAD_JSON TEXT)');
+    $db->exec('CREATE TABLE aeat_submission_attempt (ID INTEGER, UUID_ATTEMPT TEXT, FACTURA_REGISTRE_ID INTEGER,
+        FISCAL_QUEUE_ID INTEGER, ATTEMPT_NO INTEGER, STATUS TEXT, RESPONSE_JSON TEXT, RESPONSE_CODE TEXT, RESPONSE_CSV TEXT)');
+    $db->exec('CREATE TABLE factura_registre_control (ID INTEGER, FACTURA_REGISTRE_ID INTEGER, PREVIOUS_REGISTRE_ID INTEGER)');
+    $q = $db->prepare('INSERT INTO fiscal_queue VALUES (?, ?, ?, ?, ?)');
+    foreach ($rows as $row) {
+        $q->execute([$row['ID'], $row['UUID_FACTURA'], 'PENDING', 0, $row['PAYLOAD_JSON']]);
+    }
+    return [$db, $rows];
+}
+function uc035CEPreflight(Uc035ChainTestPdo $db): array
+{
+    $db->beginTransaction();
+    try {
+        $r = (new \Prisma\Sif\Service\DevFiscalChainPreflight())->inspect($db);
+        uc035CESame(true, $db->inTransaction());
+        return $r;
+    } finally {
+        $db->rollBack();
+    }
+}
+$tests['DEV preflight verifies chain and exact queues in same snapshot without authority to issue'] = static function (): void {
+    [$db, $rows] = uc035CEPreflightFixture(4);
+    $r = uc035CEPreflight($db);
+    uc035CESame(true, $r['ok']);
+    uc035CESame('CURRENT_SNAPSHOT_VERIFIED_ONLY', $r['status']);
+    uc035CESame('4', $r['chain']['head']['LAST_FISCAL_ORDER']);
+    uc035CESame($rows[3]['HASH_FACT'], $r['chain']['head']['LAST_HASH']);
+    uc035CESame(4, $r['queues']['queue_states']['PENDING']);
+    uc035CESame(false, $r['historical_anchor_verified']);
+    uc035CESame(false, $r['issuance_authorized']);
+    uc035CESame(false, $r['remote_acceptance_proven']);
+    uc035CESame(false, str_contains(json_encode($r), 'PRIVATE_'));
+};
+$tests['DEV preflight cannot accept valid chain with missing queue'] = static function (): void {
+    [$db] = uc035CEPreflightFixture();
+    $db->exec('DELETE FROM fiscal_queue WHERE ID = 2');
+    $r = uc035CEPreflight($db);
+    uc035CESame(true, $r['chain']['full_chain_verified']);
+    uc035CESame('FAIL', $r['status']);
+    uc035CESame(false, $r['ok']);
+    uc035CEHas('RECORD_WITHOUT_EXACT_QUEUE', array_column($r['queues']['issues'], 'code'));
+};
+$tests['DEV preflight blocks native invoice without ALTA but distinguishes historical invoices'] = static function (): void {
+    [$db] = uc035CEPreflightFixture();
+    $db->exec("INSERT INTO factura VALUES ('history','H-1','HISTORICAL','PENDING','HISTORICAL')");
+    $r = uc035CEPreflight($db);
+    uc035CESame(true, $r['ok']);
+    uc035CESame(1, $r['dependencies']['historical_or_nonverifactu_without_record']);
+    $db->exec("INSERT INTO factura VALUES ('native','A-2','ISSUED','PENDING','PENDING')");
+    $r = uc035CEPreflight($db);
+    uc035CESame('FAIL', $r['status']);
+    uc035CESame(1, $r['dependencies']['native_invoices_without_record']);
+};
+$tests['DEV preflight detects absent control predecessor'] = static function (): void {
+    [$db] = uc035CEPreflightFixture();
+    $db->exec('INSERT INTO factura_registre_control VALUES (1, 4, 99)');
+    $r = uc035CEPreflight($db);
+    uc035CESame('FAIL', $r['status']);
+    uc035CESame(1, $r['dependencies']['controls_without_record']);
+};
+$tests['DEV preflight reports REVIEW for uncertain attempt and never authorizes issue'] = static function (): void {
+    [$db] = uc035CEPreflightFixture();
+    $db->exec("UPDATE fiscal_queue SET STATUS='REVIEW' WHERE ID=2");
+    $db->exec("INSERT INTO aeat_submission_attempt VALUES (1,'PRIVATE_UNCERTAIN',2,2,1,'UNCERTAIN',NULL,NULL,NULL)");
+    $r = uc035CEPreflight($db);
+    uc035CESame('REVIEW', $r['status']);
+    uc035CESame(false, $r['ok']);
+    uc035CESame(false, $r['issuance_authorized']);
+};
+$tests['DEV preflight missing dependency or transaction never reports partial PASS'] = static function (): void {
+    [$db] = uc035CEPreflightFixture();
+    uc035CEError(static fn() => (new \Prisma\Sif\Service\DevFiscalChainPreflight())->inspect($db));
+    $db->exec('DROP TABLE factura_registre_control');
+    uc035CEError(static fn() => uc035CEPreflight($db));
+};
+
 $passed = 0;
 $failed = 0;
 foreach ($tests as $name => $test) {

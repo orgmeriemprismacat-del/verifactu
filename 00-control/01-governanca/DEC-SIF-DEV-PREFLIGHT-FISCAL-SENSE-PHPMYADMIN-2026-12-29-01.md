@@ -1,0 +1,13 @@
+# DEC-SIF-DEV-PREFLIGHT-FISCAL-SENSE-PHPMYADMIN-2026-12-29-01
+
+**Acordada 29/12/2026 per Meriem:** verificar hashes, cues fiscals i emissió real a PAY-DEV, sense accedir a phpMyAdmin ni activar cap flag, integrar amb main. Continuïtat de [DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01](DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01.md) i [DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01](DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01.md).
+
+**Motiu:** Meriem exclou explícitament l'accés a phpMyAdmin. La sessió existent de preflight PAY-DEV mostra l'informe FAC044 real; la previsualització manual MICRO 56 € roman accessible. Cap d'aquests resultats acredita una cadena fiscal actual coherent ni una nova emissió.
+
+**Decisió:** ampliar únicament el diagnostificador existent, `/api/dev-course-preflight.php`, amb selector fix `fiscal_chain` després de la mateixa verificació del token temporal, sense nou endpoint, credencial, flag o bypass d'UC035. Manté GET sense dades, POST secret, exclusions de PRE/PROD i política no-store. Reutilitza `FiscalAuditChainVerifier` i `FiscalQueueSnapshotVerifier` dins d'una transacció MySQL REPEATABLE READ READ ONLY i comprova identitat física `sif_dev`, factures natives sense registre i controls orfes. El resultat exclou payloads, UUID, dades personals, respostes crues i errors lliures; inclou cap/hash tècnic i comptatges privats. Tots els límits fallen tancat, no resposta parcial. El preflight de l'estat **actual** no prova el cap anterior ni autoritza emissió, enviament o acceptació AEAT. El CLI amb àncora independent continua disponible quan cal certificar recuperació.
+
+**Alternatives descartades:** accés directe a phpMyAdmin, activar gate UC035, endpoint nou sense autenticació, acceptar un hash només pel seu prefix, generar una factura per comprovar si falla o reemetre un intent incert. No canviar criteri fiscal, permisos, propietari ni runtime d'emissió.
+
+**Traçabilitat:** [runbook](../../documentacio/07-operacio-i-desplegaments/SIF-DEV-CONCILIACIO-CADENA-2026-12-29.md); manifest PAY i inventari FAC-036 actualitzats. Codi nou de preflight privat, classificador i selector existent. Capa redacted, no escriptures ni crons nous.
+
+**Provat local:** 42 PASS UC035 SQLite (sis nous casos d'auditoria conjunta), 16 PASS cues, 12 comprovacions estàtiques de transport/manifest i lints PHP PASS. Proves de fixtures no acrediten dades reals. DEV físic: s'ha observat el resultat anterior del preflight FAC044 i previsualització fiscal no emesa; no s'ha accedit a phpMyAdmin. Encara no està publicat el selector nou al hosting ni s'ha executat el nou diagnòstic ni emès cap factura; QA MySQL/HTTP/PDF/enviament NV, NO GO abans de verificar.
