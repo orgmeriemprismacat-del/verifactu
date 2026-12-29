@@ -73,7 +73,8 @@ assert.match(endpoint,/legacy_enrollment_invoice_preview/);
 assert.match(endpoint,/Content-Security-Policy: sandbox/);
 assert.match(legacy,/public static function preview\(array \$row\)/);
 assert.match(client,/sandbox="" referrerpolicy="no-referrer"/);
-assert.match(client,/signature!==['"]%PDF-['"]/);
+assert.match(client,/parts\[0\]!==['"]%PDF-['"]/);
+assert.match(legacy,/self::isCompletePdf\(\$bytes\)/);
 console.log('WEB sandboxed preview, separate download and PDF signature PASS');
 
 const css=fs.readFileSync(path.join(__dirname,'../public/css/alumnes-mostrar-alumne.css'),'utf8');
