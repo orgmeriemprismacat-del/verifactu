@@ -2019,6 +2019,7 @@
     "private/config/fac044-projection-owner.php",
     "src/Service/Fac044NativeProjectionCoverage.php",
     "src/Service/Fac044WriterAccreditation.php",
+    "src/Service/Fac044DevPreflightDiagnostics.php",
     "src/Service/NativeStudentWalletEvidence.php",
     "scripts/preflight-fac044-dev.php",
     "scripts/import-refund-evidence.php",
