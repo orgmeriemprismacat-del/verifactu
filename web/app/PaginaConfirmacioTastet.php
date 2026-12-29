@@ -19,7 +19,7 @@ class PaginaConfirmacioTastet {
       $this->titol = null;
       $this->email = null;
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsInsc = "SELECT CURS, CORREU FROM inscripcions_reptes

@@ -16,7 +16,7 @@ class PagamentRegal {
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
    public function __construct($idRegal) {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT IMPORT, NOM_CURS, MAILC, CODI, CCURS FROM regal WHERE ID=?";

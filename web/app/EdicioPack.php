@@ -405,7 +405,7 @@ class EdicioPack {
       if ($this->obtenirEstat()->obtenirText()=='T'){ //Edició completa
          $mostrar.=" <span class='ultimsdies'>Edició completa!</span>.";
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          //si existeix el camp de la llista espera a params i està actiu, el curs tancat mostrarà llista d'espera
@@ -493,7 +493,7 @@ class EdicioPack {
 
       $mostrar = "";
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaEdicio = "SELECT NUM_SESSIO, DATA_SESSIO FROM sessions_sincrones WHERE

@@ -12,7 +12,7 @@ final class PublicProfilesOriginalLayout
     public static function read(array $rows): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         try {
             // The CMS is authoritative: without it we cannot reproduce the

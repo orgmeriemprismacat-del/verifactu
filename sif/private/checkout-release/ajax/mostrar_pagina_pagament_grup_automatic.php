@@ -31,7 +31,7 @@ try {
     }
 	$groupPaymentStage = 'WEB_DB_CONNECT';
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
     $fac028=null;
     if (str_starts_with($encr,'dc1.')) {

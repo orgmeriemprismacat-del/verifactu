@@ -85,7 +85,7 @@ final class PublicTastetsReadOnlyPage
     private static function fetchRows(?string $path): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         try {
@@ -158,7 +158,7 @@ final class PublicTastetsReadOnlyPage
     private static function fetchBanner(): ?array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         try {

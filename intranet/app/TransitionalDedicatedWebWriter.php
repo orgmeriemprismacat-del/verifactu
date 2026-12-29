@@ -144,14 +144,21 @@ final class TransitionalDedicatedWebWriter
         if($profile==='COURSE_TERMS')self::deny(); // central PAY owner
         if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
+        $stage = 'SCHEMA';
         try {
             $r=$db->query('SELECT DATABASE(), @@GLOBAL.partial_revokes');
             $row=$r->fetch_row();$r->free();
             if(($row[0]??null)!==self::schema())self::deny();
+            $stage = 'GRANTS_QUERY';
             $r=$db->query('SHOW GRANTS FOR CURRENT_USER()');
             $grants=array_column($r->fetch_all(MYSQLI_NUM),0);$r->free();
+            $stage = 'GRANTS_POLICY';
             self::assertGrants($grants,self::schema(),$profile,(string)$row[1]==='1');
-        } catch(Throwable){self::deny();}
+        } catch(Throwable $e){
+            $errno=$e instanceof mysqli_sql_exception?(int)$e->getCode():0;
+            error_log('WEB_DEDICATED_WRITER_REJECTED profile='.$profile.' stage='.$stage.' mysql_errno='.$errno);
+            self::deny();
+        }
     }
     public static function assertPdo(PDO $db,string $profile): void
     {

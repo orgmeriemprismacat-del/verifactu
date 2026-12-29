@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 final class Uc118GroupConfirmationKeyReader
 {
-    public static function read(mysqli $db): string
+    public static function read(mysqli|WebReadOnlySession $db): string
     {
         $stmt = $db->prepare(
             'SELECT VALOR FROM params WHERE TIPUS = ? '

@@ -86,7 +86,7 @@ try {
     $approved = CourseCheckoutPostGuard::authorize('POST', $posted, static function (array $values) use (&$billingStage): array {
         // Distinguish a bad/missing browser token from a server DB recheck.
         $billingStage = 'CHECKOUT_DATABASE_RECHECK';
-        $conn = new ConnexioBBDDSTMT();
+        $conn = new ConnexioBBDDSTMT('READ_ONLY');
         $conn->connectarBD();
         try {
             return JasomNovicePaymentGate::assertCanPrepare($conn->connexio, $values);
@@ -178,7 +178,7 @@ try {
         $csrf = $edit['csrf'];
     } else {
         $billingStage = 'ENROLLMENT_READ';
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $billingStage = 'ENROLLMENT_FETCH';
         $stmt = $db->connexio->prepare(

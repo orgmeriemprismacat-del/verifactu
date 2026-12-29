@@ -9,7 +9,7 @@ include PrismaWebLayout::path('inc/missatgesError.php');
 try {
 	$idPack = $_GET['idPack'];
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsIdPreu = "SELECT ID_PREU FROM info_pack WHERE ID_PACK = ? AND ESTAT = 1";

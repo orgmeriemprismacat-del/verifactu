@@ -226,7 +226,7 @@ final class PublicContactPage
     private static function fetchReadOnly(): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         try {
             $stmt = $db->prepare('SELECT ADRECA, CP, POBLE, FIX, MBL, EMAIL, HORARI, HESTIU FROM contacte WHERE ESTAT = 1 LIMIT 2');

@@ -30,7 +30,7 @@ class InscripcioCurs {
          $this->url = new Url($idUrl);
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
          $cns = "SELECT CODI_CURS, TITOL, TIPUS_CURS FROM informacio WHERE ID_AMIGABLE=? AND ESTAT=1";
          $stm = $connexio->prepare($cns);
@@ -154,7 +154,7 @@ class InscripcioCurs {
       $codiCurs = $this->codi->obtenirText();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaCurs = "SELECT ANY, MES FROM curs AS c INNER JOIN informacio AS i ON c.CURS = i.CODI_CURS
@@ -178,7 +178,7 @@ class InscripcioCurs {
       $codiCurs = $this->codi->obtenirText();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaCurs = "SELECT ANY, MES FROM curs AS c INNER JOIN informacio AS i
@@ -237,7 +237,7 @@ class InscripcioCurs {
    */
    private function __buscarEdicions() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $mostrar='';
@@ -338,7 +338,7 @@ class InscripcioCurs {
       $codiCurs = $this->obtenirCodiCurs()->obtenirText();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció

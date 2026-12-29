@@ -34,7 +34,7 @@ class PagamentTallerAutomatic {
       if ($expectedEnrollmentId !== null && $expectedEnrollmentId < 1) {
          throw new RuntimeException('UC107_TALLER_CONFIRMATION_ENROLLMENT_INVALID', 409);
       }
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC
@@ -351,7 +351,7 @@ class PagamentTallerAutomatic {
       $recentTitulat == 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
         //validar si es un professor novell
-        $connexio = new ConnexioBBDDSTMT();
+        $connexio = new ConnexioBBDDSTMT('READ_ONLY');
         $connexio->connectarBD();
         $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
         $stmt=$connexio->prepare($cnsInsc);

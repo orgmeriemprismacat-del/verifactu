@@ -17,7 +17,7 @@ final class PackPaymentGate
     // Read one sentinel extra row to detect incomplete/oversized snapshots.
     private const MAX_PACK_ENROLLMENTS = 2000;
 
-    public static function assertCanPrepare(mysqli $db, array $post): array
+    public static function assertCanPrepare(mysqli|WebReadOnlySession $db, array $post): array
     {
         // Source of truth is the SAME PAY browser origin predicate checked
         // again at the read-only bank return handoff. Reject foreign POSTs

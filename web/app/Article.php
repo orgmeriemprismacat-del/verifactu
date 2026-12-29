@@ -29,7 +29,7 @@ class Article {
 
       /* Fem la connexió a la BD */
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca el titol, autor o autors, enllaç imatge destacada, enllaç article, etiqueta alt i etiqueta title de la url del registre que la ID de la taula ARTICLES correspon a la ID passada per paràmetre */

@@ -31,7 +31,7 @@ class InscripcioTaller{
       ];
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       if ( $stm = $connexio->prepare( $this->cons["cnsInfo"] ) ) {
          $stm->bind_param("d", $idUrl);
@@ -123,7 +123,7 @@ class InscripcioTaller{
    public function mostrar() {
       $edicions = "";
 
-      // $connexio = new ConnexioBBDDSTMT();
+      // $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       // $connexio->connectarBD();
       //
       // $cnsInfoOrig = "SELECT DATAI, DATAF, CURS_ESCOLAR, FISS, GTAF, DATA_RESOL,

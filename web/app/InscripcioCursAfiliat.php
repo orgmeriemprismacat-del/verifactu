@@ -32,7 +32,7 @@ class InscripcioCurs {
          $this->url = new Url($idUrl);
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
          $cns = "SELECT CODI_CURS, TITOL, TIPUS_CURS FROM informacio WHERE ID_AMIGABLE=? AND ESTAT=1";
          $stm = $connexio->prepare($cns);
@@ -156,7 +156,7 @@ class InscripcioCurs {
    //    $mes = $this->mes;
    //
    //    require_once 'ConnexioBBDD_PreparedStatment.php';
-   //    $connexio = new ConnexioBBDDSTMT();
+   //    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    //    $connexio->connectarBD();
    //
    //    $consultaCurs = "SELECT ID_CURS FROM curs AS c INNER JOIN informacio AS i
@@ -219,7 +219,7 @@ class InscripcioCurs {
    //   $mes = $this->mes;
    //
    //   require_once 'ConnexioBBDD_PreparedStatment.php';
-   //   $connexio = new ConnexioBBDDSTMT();
+   //   $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    //   $connexio->connectarBD();
    //
    //   $codi = $this->obtenirCodiCurs()->obtenirText();
@@ -543,7 +543,7 @@ class InscripcioCurs {
 
       /* CÀLCUL ANTICI PREU */
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
       DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
@@ -598,7 +598,7 @@ class InscripcioCurs {
    */
    private function __buscarDatesEdicio() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $mostrar='';
@@ -684,7 +684,7 @@ class InscripcioCurs {
       $codiCurs = $this->obtenirCodiCurs()->obtenirText();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció

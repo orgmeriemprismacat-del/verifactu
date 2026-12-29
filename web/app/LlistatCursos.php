@@ -154,7 +154,7 @@ class LlistatCursos {
    */
    public function ordenaMesVisitats($dispositiu) {
       if ($this->nElements === 0) return [];
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       $cnsDI = "SELECT DATAI FROM curs WHERE CURS=? AND PUBLIC=1 AND GTAF IS NOT NULL AND GTAF!='' ORDER BY DATAI LIMIT 1";
       $stmtDI = $connexio->prepare($cnsDI);
@@ -203,7 +203,7 @@ class LlistatCursos {
    * @return Buscar els packs per ordre de data de creació
    */
    // public function ordenaDataCreacio($dispositiu) {
-   //    $connexio = new ConnexioBBDDSTMT();
+   //    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    //    $connexio->connectarBD();
    //    $cnsDI = "SELECT DATA_CREATE FROM info_pack WHERE ID_PACK=? and ESTAT = 1";
    //    $stmtDI = $connexio->prepare($cnsDI);

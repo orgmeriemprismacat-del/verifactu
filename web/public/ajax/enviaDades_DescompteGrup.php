@@ -106,7 +106,7 @@ try {
     try {
         $groupSubmitStage = 'COMMERCIAL_CONTEXT';
         $commercialContext = $descompteGrup->obtenirContextComercialUc091();
-        $quoteDb = new ConnexioBBDDSTMT();
+        $quoteDb = new ConnexioBBDDSTMT('READ_ONLY');
         $quoteDb->connectarBD();
         try {
             $groupSubmitStage = 'UC091_CURRENT_QUOTE';

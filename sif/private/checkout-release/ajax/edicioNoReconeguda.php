@@ -11,7 +11,7 @@ $edicio = $_GET['edicio'];
 $any = $_GET['any'];
 
 if ($any != 0 && $edicio != '0') {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$stmt = $connexio->prepare("SELECT DATA_RESOL FROM curs WHERE ANY=? AND MES=? AND CURS=?");

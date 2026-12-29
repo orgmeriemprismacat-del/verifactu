@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** WEB display/preflight only. SIF still verifies both DONE journals before any bank intent. */
 final class Uc020bDeniedWebOfferGuard
 {
-    public static function find(mysqli $db,int $id,int $payer,int $type,mixed $amount):?array
+    public static function find(mysqli|WebReadOnlySession $db,int $id,int $payer,int $type,mixed $amount):?array
     {
         if(!in_array($type,[0,1],true)||$id<1||$payer<1)return null;
         if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')!=='1')return null;

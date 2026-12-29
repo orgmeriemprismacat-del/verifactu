@@ -34,7 +34,7 @@ class Info extends Curs {
 	  //$this->disponibilitat=1;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /*Es busca la presentacio, autoria, destinataris, objectius, prgrama,
@@ -1002,7 +1002,7 @@ class Info extends Curs {
       $contingut .= "<h2>Objectius</h2><div class='objectius'>".$objectius."</div>";
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsRept = "SELECT ID_URL, TITOL FROM reptes WHERE CURS_ORIG=? AND ESTAT = 1";
@@ -1211,7 +1211,7 @@ class Info extends Curs {
          }
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
          if (($mesEdicioActual=='03' || $mesEdicioActual=='04') && !$trobatSS) {
             //Buscar les dates d'inici i de fi de setmana santa
@@ -1575,7 +1575,7 @@ class Info extends Curs {
             Cal buscar la última edició de FISS => edLastFiss => desembre de 2021
          */
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       	 $connexio->connectarBD();
 
          $cnsFirst = "SELECT DATAI FROM curs WHERE FISS IS NOT NULL AND CURS= ? AND ESTAT != 'T' ORDER BY DATAI ASC LIMIT 1";
@@ -1686,7 +1686,7 @@ class Info extends Curs {
    */
    private function __mostrarPreu( $vista ) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
@@ -2041,7 +2041,7 @@ class Info extends Curs {
 	  $curs = new Curs($codiCursMin, $this->dispositiu);
 
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
      $cnsParam = "SELECT ID FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
      $stmt = $connexio->prepare($cnsParam);
@@ -2235,7 +2235,7 @@ class Info extends Curs {
       $etiqueta='';
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND

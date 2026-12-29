@@ -17,7 +17,7 @@ class CarousselFiss extends Caroussel {
    * @return S'ha creat el slideshow
    */
    public function __construct($dispositiu) {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
    	setlocale(LC_ALL,"es_ES");

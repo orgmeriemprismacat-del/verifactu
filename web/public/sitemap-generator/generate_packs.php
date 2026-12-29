@@ -4,9 +4,9 @@
 $baseUrl = "https://www.prisma.cat";
 $dir = "../sitemaps/";
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
-$connexio2 = new ConnexioBBDDSTMT();
+$connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio2->connectarBD();
 
 $xml = [];
@@ -24,7 +24,7 @@ SELECT
 FROM info_pack p
 LEFT JOIN amigable a ON p.ID_URL = a.ID
 LEFT JOIN imatges as img ON p.ID_IMG_LARGE = img.ID
-WHERE a.URL IS NOT NULL AND ESTAT = '1';
+WHERE a.URL IS NOT NULL AND ESTAT = '1'
 ";
 $stmt=$connexio->prepare($sqlPacks);
 $stmt->execute();

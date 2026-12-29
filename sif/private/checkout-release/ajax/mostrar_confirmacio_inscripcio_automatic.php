@@ -14,7 +14,7 @@ include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('PagamentCursAutomatic.php');
 
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP

@@ -31,7 +31,7 @@ require_once PrismaWebLayout::path('PaginaConfirmacioTastet.php');
 
 $connexio = null;
 try {
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
     $stmt = $connexio->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
         AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');

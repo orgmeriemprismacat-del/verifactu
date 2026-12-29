@@ -25,7 +25,7 @@ class InscripcioPack{
       $cnsInfo = "SELECT ID_PACK, CODI, TITOL FROM info_pack WHERE ID_URL=? AND ESTAT=1";
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       if ( $stm = $connexio->prepare($cnsInfo) ) {
          $stm->bind_param("d", $idUrl);
@@ -87,7 +87,7 @@ class InscripcioPack{
       $edicions = "";
 
       $mostrar="<div class='d-flex flex-column'>";
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       
       $cnsInfoOrig = "SELECT DATAI, DATAF, CURS_ESCOLAR, FISS, GTAF, DATA_RESOL, ANY, MES,

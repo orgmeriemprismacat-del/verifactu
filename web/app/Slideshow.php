@@ -17,7 +17,7 @@ class Slideshow {
    */
    public function __construct() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       /* Es busca els ids del sliders que estan actius ordenats per ORDRE */
       $cns="SELECT ID, ORDRE FROM slider WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ORDRE";

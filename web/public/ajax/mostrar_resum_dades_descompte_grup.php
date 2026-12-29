@@ -64,7 +64,7 @@ try {
     );
     $summaryStage = 'COMMERCIAL_CONTEXT';
     $quoteContext = $descompteGrup->obtenirContextComercialUc091();
-    $quoteDb = new ConnexioBBDDSTMT();
+    $quoteDb = new ConnexioBBDDSTMT('READ_ONLY');
     $quoteDb->connectarBD();
     try {
         $summaryStage = 'UC091_AUTHORITATIVE_QUOTE';

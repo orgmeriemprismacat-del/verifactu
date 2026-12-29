@@ -10,7 +10,7 @@ declare(strict_types=1);
 final class Uc118GroupEditionDetailsReader
 {
     /** @return array{0:string,1:string,2:int|float|string,3:?string} */
-    public static function read(mysqli $db, string $course, int $year, string $edition, int $priceId, bool $lockRow = false): array
+    public static function read(mysqli|WebReadOnlySession $db, string $course, int $year, string $edition, int $priceId, bool $lockRow = false): array
     {
         if (preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $course) !== 1
             || $year < 2000 || $year > 2199

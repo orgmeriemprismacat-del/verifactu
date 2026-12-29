@@ -13,7 +13,7 @@ include PrismaWebLayout::path('PagamentTallerAutomatic.php');
 include PrismaWebLayout::path('PagamentCursAutomatic.php');
 
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	// Selective promotion of the UC-106 v1 handoff from the owner PR #1004.

@@ -101,7 +101,7 @@ class Edicio {
            $this->cdd = 0;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Buscar el perfil de l'edicio corresponent */
@@ -364,7 +364,7 @@ class Edicio {
          $mostrar .= ")</span> ";
          $mostrar.="<span class='ultimsdies'>Edició completa!</span>";
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          //si existeix el camp de la llista espera a params i està actiu, el curs tancat mostrarà llista d'espera
@@ -398,7 +398,7 @@ class Edicio {
          $mostrar .= ")</span>. ";
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          $consDesc = "SELECT PERCENTATGE, FINS_AL FROM descomptes WHERE TIPUS > 10 AND
@@ -533,7 +533,7 @@ class Edicio {
          $mostrar .= ")</span> ";
          $mostrar.="<span class='ultimsdies'>Inscripcions tancades!</span>";
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          //si existeix el camp de la llista espera a params i està actiu, el curs tancat mostrarà llista d'espera
@@ -580,7 +580,7 @@ class Edicio {
          }
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          $consDesc = "SELECT PERCENTATGE, FINS_AL FROM descomptes WHERE TIPUS > 10 AND
@@ -668,7 +668,7 @@ class Edicio {
 
       $mostrar = "";
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaEdicio = "SELECT NUM_SESSIO, DATA_SESSIO FROM sessions_sincrones WHERE

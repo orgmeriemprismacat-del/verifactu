@@ -34,16 +34,16 @@ class PagamentGrupAutomatic {
       $this->fraccInsc = false;
       $this->tipusInsc =  '';
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
-      $connexio2 = new ConnexioBBDDSTMT();
+      $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio2->connectarBD();
 
-      $connexio3 = new ConnexioBBDDSTMT();
+      $connexio3 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio3->connectarBD();
 
-      $connexio4 = new ConnexioBBDDSTMT();
+      $connexio4 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio4->connectarBD();
 
       // A stable representative row and exact whole-group sums. Do not mix
@@ -67,15 +67,12 @@ class PagamentGrupAutomatic {
            AND i.`INSC CURS` IN ('0','1','M')
            AND c.GTAF IS NOT NULL AND c.GTAF<>''
            AND (SELECT COUNT(*) FROM respGrups r2 WHERE r2.IDPAG=i.IDPAG)=1
-           -- The same IDPAG must not mix active payment types; PAY refuses it.
            AND NOT EXISTS (
               SELECT 1 FROM inscripcions mixed
               WHERE mixed.IDPAG=i.IDPAG
                 AND mixed.`INSC CURS` IN ('0','1','M')
                 AND mixed.TIPUS_INSC<>'G'
            )
-           -- A missing/unsupported course cannot silently disappear from
-           -- the visible list while its debt remains in the group totals.
            AND NOT EXISTS (
               SELECT 1 FROM inscripcions member
               LEFT JOIN curs member_course ON member_course.ANY=member.ANY
@@ -621,7 +618,7 @@ class PagamentGrupAutomatic {
       $templates = new Template();
 
       if ( $this->tipusInsc == 'G' ) {
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          // Aggregate only active GRUP enrollments, never PACK/inactive rows.
@@ -804,7 +801,7 @@ class PagamentGrupAutomatic {
    */
    private function __getPriceOriginal($any, $mes, $codiCurs) {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
 
      $dadesCurs = "SELECT DATAI, DATAF, ID_PREU FROM curs WHERE
@@ -848,7 +845,7 @@ class PagamentGrupAutomatic {
    */
    private function __searchNameCourse( $course ) {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsNomCurs = "SELECT TITOL FROM informacio WHERE CODI_CURS LIKE ? AND ESTAT = 1";

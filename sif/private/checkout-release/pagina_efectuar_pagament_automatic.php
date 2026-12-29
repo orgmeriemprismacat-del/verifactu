@@ -105,7 +105,7 @@ try {
             (string) ($_SERVER['REQUEST_METHOD'] ?? ''),
             $_POST,
             static function (array $posted): array {
-                $database = new ConnexioBBDDSTMT();
+                $database = new ConnexioBBDDSTMT('READ_ONLY');
                 $database->connectarBD();
                 try {
                     return JasomNovicePaymentGate::assertCanPrepare($database->connexio, $posted);
@@ -118,7 +118,7 @@ try {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
         }
-        $paymentGateDb = new ConnexioBBDDSTMT();
+        $paymentGateDb = new ConnexioBBDDSTMT('READ_ONLY');
         $paymentGateDb->connectarBD();
         try {
             $validatedCheckout = JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $_POST);

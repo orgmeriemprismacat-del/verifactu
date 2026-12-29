@@ -9,7 +9,7 @@ include PrismaWebLayout::path('inc/missatgesError.php');
 try {
 	$codi = $_GET['codi'];
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsIdPreu = "SELECT HORES, ID_PREU FROM curs WHERE
