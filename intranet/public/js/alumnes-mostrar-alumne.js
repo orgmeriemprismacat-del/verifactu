@@ -2386,7 +2386,7 @@
         var recover=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>');
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>');
         var output=$('<div class="mt-2"></div>');
-        var fixed=false,completed=false;
+        var fixed=false,completed=false,correctAmounts=false;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
         function originCents(raw){
@@ -2445,11 +2445,12 @@
             box.find('button,input').prop('disabled',busy);updateOrigins();
             if(completed)review.add(recover).prop('disabled',true);
             if(fixed)rows.find('button,input').add(ref).add(add).add(draft).prop('disabled',true);
+            if(fixed&&correctAmounts&&!busy&&!completed)rows.find('[data-origin-field="amount"]').prop('disabled',false);
         }
         function call(action,data,done,mutate){
             if(!current()||busy||completed||mutationBusy())return;
             busy=true;
-            if(mutate){fixed=true;output.empty();}
+            if(mutate){correctAmounts=false;fixed=true;output.empty();}
             disable();
             (mutate?trackModalMutation(write(action,data)):read(action,data)).done(function(r){
                 if(!current())return;
@@ -2515,6 +2516,7 @@
                         .text('Matrícula '+o.id+' · Import autoritzat '+balanceCurrency(approved)+' · Romanent '+balanceCurrency(retained))
                         .appendTo(output);
                 });
+                correctAmounts=fixed&&!matches;
                 if(!matches){
                     status.text('El repartiment no coincideix amb els imports autoritzats. Revisa cada origen abans de continuar.');
                     return true;

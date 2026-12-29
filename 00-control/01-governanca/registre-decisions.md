@@ -1,3 +1,7 @@
+## 2026-12-29 · Gestió de diners · Represa multiorigen
+
+En reprendre una autorització conjunta amb imports locals discrepants, només es poden corregir els imports de contrast. Es mantenen els titulars, les matrícules i la referència. Cal tornar a revisar abans de confirmar.
+
 ## 2026-12-28 · DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01
 
 **Encàrrec de Meriem:** corregir els bloquejos de correu, OTP i PDF de Factura manual, main transitori, cap flag. OTP recuperable després de recàrrega/error; SMTP comprova TLS i construcció completa del missatge; worker PDF valida dependències privades i BD abans de reclamar; informe segur fins i tot en error de bootstrap. [Decisió](DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC036-DOCUMENTS-OTP-MAIL-DEV-2026-12-28.md). 3 Node, 6 PHP WASM i 11 lints PASS; sense DDL, secrets, activació o enviaments; DEV real NV.
