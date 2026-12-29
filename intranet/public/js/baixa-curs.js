@@ -127,6 +127,25 @@
         if (choice === 'REFUND_PARTIAL' && Number.isSafeInteger(refund) && refund > 0 && refund < paid) return 'Devolució pendent de '+euro(refund)+'; romanent a origen: '+euro(paid-refund)+'.';
         return null;
     }
+    // A lost response must never select another journal or accept a read-only preview.
+    function samePreparation(draft, sent) {
+        return draft?.paid===sent.expectedPaid && draft.choice===sent.choice
+            && draft.reason===sent.reason.trim() && draft.notes===sent.notes.trim() && draft.skip===sent.skip
+            && (sent.choice!=='REFUND_PARTIAL' || draft.refund===amount(sent.partial,sent.expectedPaid));
+    }
+    function specialistReady(reply, specialist) {
+        const d=reply?.draft;
+        return specialist && reply?.ok===true && reply.phase==='SPECIALIST_READY'
+            && ['PACK','GRUP','USOC'].includes(reply.owner) && ['NO_PAYMENT','REVIEW'].includes(d?.choice)
+            && decisionMessage(d)!==null && typeof d.reason==='string' && !!d.reason.trim()
+            && typeof d.notes==='string' && typeof d.skip==='boolean'
+            && typeof reply.ticket==='string' && /^[a-f0-9]{64}$/.test(reply.ticket);
+    }
+    function recoveredPreparation(reply, sent, specialist) {
+        return reply?.ok===true
+            && (['PREPARING','REVIEW','READY'].includes(reply.phase) || specialistReady(reply,specialist))
+            && samePreparation(reply.draft,sent);
+    }
     function recordedSummary(reply) {
         const d=reply?.recorded_decision;
         if (reply?.ok!==true || reply.phase!=='COMPLETE' || typeof reply.withdrawal_reference!=='string'
@@ -169,6 +188,7 @@
         let pendingApplication = null;
         const registeredDraft=get('[data-registered-draft]');
         const retryLabels={
+            SPECIALIST_READY:'Continua la mateixa baixa i obre expedients',
             BLOCKING_PAY:'Continua la mateixa baixa · Bloqueig de PAY',
             APPLYING:'Comprova la decisió econòmica i continua',
             ACADEMIC:'Continua la baixa acadèmica',
@@ -345,11 +365,6 @@
                     .always(()=>{restoreControls();if(!validated)button.disabled=true;});
             });
         }
-        function samePreparation(draft, sent) {
-            return draft?.paid===sent.expectedPaid && draft.choice===sent.choice
-                && draft.reason===sent.reason.trim() && draft.notes===sent.notes.trim() && draft.skip===sent.skip
-                && (sent.choice!=='REFUND_PARTIAL' || draft.refund===amount(sent.partial,sent.expectedPaid));
-        }
         function submit(action,payload,recovering=null) {
             let recoverAfterFailure=false;
             if (busy) return;
@@ -388,8 +403,7 @@
                     if (action==='confirm' || action==='apply_signed') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
                     return;
                 }
-                if (recovering && (!['PREPARING','REVIEW','READY'].includes(reply.phase)
-                    || !samePreparation(reply.draft,recovering))) {
+                if (recovering && !recoveredPreparation(reply,recovering,root.dataset.specialist==='1')) {
                     result.classList.add('alert','alert-danger');
                     result.textContent='No s’ha pogut verificar el desament. Es mantenen els canvis del formulari. Recupera la preparació per consultar l’estat registrat.';
                     return;
@@ -425,6 +439,10 @@
                     result.textContent = 'Import modificat. Torna a obrir la inscripció.';
                     return;
                 }
+                if (reply.phase==='SPECIALIST_READY' && !specialistReady(reply,root.dataset.specialist==='1')) {
+                    result.textContent='No s’ha pogut validar la preparació especialitzada. Torna a consultar la matrícula.';
+                    return;
+                }
                 if (reply.draft) {
                     const choice = reply.draft.choice;
                     const validChoice = reply.draft.paid === 0 ? decisionMessage(reply.draft)!==null
@@ -450,11 +468,6 @@
                     if (registeredDraft) registeredDraft.hidden=!['BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
                 }
                 if (reply.phase==='SPECIALIST_READY') {
-                    if (root.dataset.specialist !== '1' || !['NO_PAYMENT','REVIEW'].includes(reply.draft?.choice)
-                        || typeof reply.ticket!=='string'|| !/^[a-f0-9]{64}$/.test(reply.ticket)) {
-                        result.textContent='No s’ha pogut validar la preparació especialitzada. Torna a consultar la matrícula.';
-                        return;
-                    }
                     ticket=reply.ticket; context={phase:reply.phase,draft:reply.draft,retry:action==='resume'};
                     confirm.hidden=false;confirm.textContent='Confirma la baixa i obre expedients';
                     fields.dataset.locked='1';if(prepare)prepare.hidden=true;
