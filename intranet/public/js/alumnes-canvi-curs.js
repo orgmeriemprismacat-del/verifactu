@@ -724,6 +724,10 @@
         const draftMails=block(editor,'cc-paper cc-draft-mails');
         const msg=E('p','cc-status'); msg.setAttribute('role','status'); editor.append(msg);
         const actions=block(editor,'cc-actions');
+        const feeRetry=button(actions,'Torna a consultar la tarifa',()=>{
+            if(current()&&!commanding&&!preparing&&!feeRetry.hidden)load();
+        });
+        feeRetry.hidden=true;
         const cancel=button(actions,'Cancel·lar',null);
         cancel.setAttribute('data-bs-dismiss','modal');
         const go=button(actions,'Continuar per previsualitzar',preview,true);
@@ -804,6 +808,7 @@
             if(remember)rememberFolds(editor);
             amount.hidden=effects.hidden=!t;
             go.disabled=true;
+            feeRetry.hidden=true;
             bills.textContent=''; effects.textContent=''; figures.textContent=''; draftMails.textContent=''; draftMails.hidden=true;
             msg.textContent=''; excess.hidden=true; adjustmentAvailable=false; setAdjustment(adjustmentOpen);
             if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
@@ -857,11 +862,14 @@
                     HOURS:'No s’ha pogut verificar la durada del curs d’origen.',
                     MISSING:'No hi ha cap tarifa de gestió vigent per a la durada del curs d’origen.',
                     AMBIGUOUS:'Hi ha més d’una tarifa de gestió vigent per a la mateixa durada.',
+                    EMPTY:'La tarifa de gestió vigent del curs d’origen no té cap import configurat. Cal completar-la a Intranet.',
                     INVALID:'L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.',
                     UNAVAILABLE:'No es pot consultar la tarifa de gestió d’Intranet. Torna a provar-ho; no s’aplicarà cap import sense verificar.'
                 };
                 msg.textContent=!kind.value?'Tria el tipus de canvi.':
                     (kind.value==='4'&&feeIssues[p.fee_issue])||'Despeses pendents de verificació.';
+                feeRetry.hidden=!(kind.value==='4'&&p.origin_management_fee_cents==null&&
+                    Object.hasOwn(feeIssues,p.fee_issue));
                 return;
             }
             adjustmentAvailable=true; setAdjustment(adjustmentOpen);
