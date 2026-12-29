@@ -49,6 +49,19 @@ if ($d['errno'] !== 2014 || $d['sqlstate'] !== $expectedState) {
 }
 $assertions += 2;
 
+$duplicate = Uc107CourseFailureDiagnostic::inspect(
+    new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT'), 'UC107_LOCK_AND_RECEIPT', true, false
+);
+ob_start();
+Uc107CourseFailureDiagnostic::respond($duplicate);
+$duplicateBody = ob_get_clean();
+if ($duplicateBody !== 'Error: Ja estàs inscrit/a en aquest curs i edició. Si necessites modificar la teva inscripció o tens dubtes, contacta amb Secretaria.'
+    || http_response_code() !== 409 || str_contains($duplicateBody, $duplicate['reference'])
+    || str_contains($duplicateBody, $duplicate['code'])) {
+    throw new RuntimeException('Invalid confirmed duplicate response');
+}
+$assertions += 4;
+
 ob_start();
 Uc107CourseFailureDiagnostic::respond($d);
 $body = ob_get_clean();
