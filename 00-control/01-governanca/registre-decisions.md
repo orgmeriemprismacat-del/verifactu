@@ -6358,5 +6358,10 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 [Verificació global de cues i hashes](DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01.md): ampliació només lectura del CLI privat amb UC035, HashCalculator i consistència terminal AEAT en una mateixa transacció; detecta còpies alterades, cues orfes/duplicades, intents incongruents, REVIEW i evidència terminal absent. 16 + 36 tests SQLite PASS; phpMyAdmin PAY DEV sense sessió autoritzada, hashes/cues reals i emissió NV, previsualització MICRO disponible. Cap canvi dades/flags/ACL/runtime; NO GO fins a verificació real.
 
+
+### 29/12/2026 · DEC-SIF-DEV-PREFLIGHT-FISCAL-SENSE-PHPMYADMIN-2026-12-29-01
+
+[Preflight fiscal PAY DEV sense phpMyAdmin](DEC-SIF-DEV-PREFLIGHT-FISCAL-SENSE-PHPMYADMIN-2026-12-29-01.md): Meriem prohibeix accedir-hi. Ampliació del preflight temporal autoritzat existent amb selector fix i token existent, schema sif_dev, transacció consistent read-only i auditors canònics de cadena/cues/intents/dependències; no ruta pública nova ni flags. 42+16 PASS fixtures i 12 comprovacions estàtiques, lint PASS. Preflight anterior FAC044 i draft MICRO observats, nou selector FTP/HTTP/MySQL i emissió real NV; no GO.
+
 ### 29/12/2026 · DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01
 [Baixa individual especialitzada PACK/GRUP/USOC](DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01.md): transport HMAC i ACL original, lease individual sense marcador CUR010, exclusió de tota la família, connexions centrals DEV i prova real FAC044 preservada; 29 assercions PHP i lint 12 fitxers. DEV 125448 llegida abans del canvi, sense mutació; FTP, acreditacions i execució NV. Cap flag ni usuari nou.
