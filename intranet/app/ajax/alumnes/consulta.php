@@ -730,7 +730,9 @@ try {
                 return IntranetCancellationModal::paymentDetail($enrollment,$document,$user,$projection);
             },
             static function (int $enrollment, int $idpag) use ($user): bool {
-                $result = (new SifPaymentLinkAdminService())->previewOriginalCourseLink($user, $enrollment, $idpag);
+                $client = getenv('SIF_ENV')==='development' ? SifInternalApiClient::forIndividualCancellation() : null;
+                $result = (new SifPaymentLinkAdminService($client))
+                    ->previewOriginalCourseLink($user, $enrollment, $idpag);
                 if (!is_bool($result['link_blocked'] ?? null)) {
                     throw new RuntimeException('Estat del vincle no verificat', 409);
                 }
