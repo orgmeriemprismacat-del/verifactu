@@ -28,7 +28,7 @@ final class Fac044WriterAccreditation
      * The channel inventory is already hash-checked by Readiness. */
     public static function valid(array $proof,array $inventories,string $ndjson):bool
     {
-        $expected=[];$seen=[];$groups=[];$tested=[];
+        $expected=[];$seen=[];$coverage=[];$tested=[];
         foreach ($proof['channels']??[] as $channel=>$metadata) {
             $entries=$inventories[$channel]['fac044_writers']??null;
             if (!is_array($entries)||!array_is_list($entries)||$entries===[]||count($entries)>10000) return false;
@@ -75,10 +75,15 @@ final class Fac044WriterAccreditation
                 if (!in_array($case['exclusion']??null,['READ_ONLY','DISABLED','REMOVED','ACCESS_REVOKED'],true)
                     ||($channel==='EXTERNAL_SQL'&&!in_array($case['exclusion'],['DISABLED','ACCESS_REVOKED'],true))) return false;
             } else return false;
-            $groups[$group]=true;$seen[$key]=true;
+            $coverage[$group][$channel]=true;$seen[$key]=true;
+        }
+        // Every relevant channel in each group must be explicitly tested
+        // or excluded. A PAY-only observation cannot certify the separately
+        // deployed WEB/INTRANET entry points just by covering the group name.
+        foreach (self::GROUPS as $group=>$channels) {
+            foreach ($channels as $channel) if (!isset($coverage[$group][$channel])) return false;
         }
         return $expected!==[]&&count($expected)===count($seen)
-            &&array_diff_key(self::GROUPS,$groups)===[]
             &&array_diff(self::REQUIRED_TESTED,array_keys($tested))===[];
     }
 }

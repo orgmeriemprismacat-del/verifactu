@@ -84,3 +84,6 @@ disponibilitat no acreditada (permisos i evidències pendents). **NV** per
 al nou candidat fins a FTP i preflight. Sense accés al servidor, no es
 poden certificar els processos desplegats, l'exclusió real de SQL extern,
 les aprovacions comptables ni la titularitat de rebuts històrics.
+
+
+**Complement 29/12/2026:** [verificació real després de #2754 i correcció de cobertura](DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01.md). Cal inventariar i observar o excloure explícitament cada parella grup/canal (CUR010, FAC044_REFUND, FAC044_TRANSFER, UC071 entre INTRANET i PAY; WEB_PAYMENTS entre WEB i PAY), no només una entrada per grup. La prova viva d'almenys una entrada dels grups obligatoris continua exigida. No es redueixen els requisits de l'acreditació ni es certifica cap cas amb una prova aïllada.

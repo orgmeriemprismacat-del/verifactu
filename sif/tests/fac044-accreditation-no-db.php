@@ -7,12 +7,12 @@ use Prisma\Sif\Service\Fac044WriterAccreditation as Writers;
 use Prisma\Sif\Service\NativeStudentWalletEvidence as Wallet;
 use Prisma\Sif\Service\TransitionalEnrollmentCommercialEvidence as Evidence;
 function check(bool $ok,string $label):void {if (!$ok) throw new RuntimeException($label);echo "PASS $label\n";}
-$groups=['ALUMNE'=>'ALUMNE','CRONS'=>'CRONS','CUR010'=>'PAY','EXTERNAL_SQL'=>'EXTERNAL_SQL',
-    'FAC044_REFUND'=>'PAY','FAC044_TRANSFER'=>'PAY','INTRANET_MONEY'=>'INTRANET',
-    'PAY_CALLBACKS'=>'PAY','TUTOR'=>'TUTOR','UC071'=>'INTRANET','WEB_PAYMENTS'=>'WEB'];
+$groups=['ALUMNE'=>['ALUMNE'],'CRONS'=>['CRONS'],'CUR010'=>['PAY','INTRANET'],'EXTERNAL_SQL'=>['EXTERNAL_SQL'],
+    'FAC044_REFUND'=>['PAY','INTRANET'],'FAC044_TRANSFER'=>['PAY','INTRANET'],'INTRANET_MONEY'=>['INTRANET'],
+    'PAY_CALLBACKS'=>['PAY'],'TUTOR'=>['TUTOR'],'UC071'=>['INTRANET','PAY'],'WEB_PAYMENTS'=>['WEB','PAY']];
 $proof=['server_uuid'=>'fixture','pay_release_sha256'=>str_repeat('a',64),'reviewed_at'=>1000000,'channels'=>[]];
 $inventories=[];$cases=[];
-foreach ($groups as $group=>$channel) {
+foreach ($groups as $group=>$channels) foreach ($channels as $channel) {
     $excluded=in_array($group,['ALUMNE','TUTOR','EXTERNAL_SQL'],true);
     $hash=hash('sha256',$channel);
     $proof['channels'][$channel]=['status'=>$excluded?'DISABLED':'CENTRALIZED','inventory_sha256'=>$hash];
@@ -36,8 +36,18 @@ $bad=$cases;$bad[1]['business_effects']=true;check(!Writers::valid($proof,$inven
 $bad=$cases;$bad[1]['pay_release_sha256']=str_repeat('b',64);check(!Writers::valid($proof,$inventories,$ndjson($bad)),'wrong release rejected');
 $bad=$cases;$bad[1]['inventory_sha256']=str_repeat('b',64);check(!Writers::valid($proof,$inventories,$ndjson($bad)),'wrong inventory rejected');
 $bad=$cases;$bad[1]['observed_at']=1;check(!Writers::valid($proof,$inventories,$ndjson($bad)),'stale test rejected');
-$bad=$cases;$bad[2]['result']='EXCLUDED';check(!Writers::valid($proof,$inventories,$ndjson($bad)),'required live path cannot all be excluded');
-$bad=$cases;$bad[3]['exclusion']='READ_ONLY';check(!Writers::valid($proof,$inventories,$ndjson($bad)),'direct SQL must be actually excluded');
+$bad=$cases;foreach ($bad as &$case) if ($case['group']==='CUR010') $case['result']='EXCLUDED';unset($case);check(!Writers::valid($proof,$inventories,$ndjson($bad)),'required live path cannot all be excluded');
+$bad=$cases;foreach ($bad as &$case) if ($case['group']==='EXTERNAL_SQL') $case['exclusion']='READ_ONLY';unset($case);check(!Writers::valid($proof,$inventories,$ndjson($bad)),'direct SQL must be actually excluded');
+// Even when a group is represented and every declared entry has an
+// observation, an entirely omitted independent channel/group is unsafe.
+foreach (['CUR010','FAC044_REFUND','FAC044_TRANSFER','UC071','WEB_PAYMENTS'] as $group) {
+    $channel=$groups[$group][1];
+    $omitted=$inventories;
+    $omitted[$channel]['fac044_writers']=array_values(array_filter($omitted[$channel]['fac044_writers'],
+        static fn($e)=>$e['group']!==$group));
+    $remaining=array_values(array_filter($cases,static fn($e)=>$e['group']!==$group||$e['channel']!==$channel));
+    check(!Writers::valid($proof,$omitted,$ndjson($remaining)), 'omitted '.$group.'/'.$channel.' requires explicit observation or exclusion');
+}
 $more=$inventories;$more['PAY']['fac044_writers'][]=['group'=>'PAY_CALLBACKS','entrypoint'=>'fixture/another'];
 check(!Writers::valid($proof,$more,$ndjson($cases)),'second independently deployed writer also requires an observation');
 $source=['enrollment_id'=>42,'idpag'=>73,'state'=>'1','payment_cents'=>3000,'price_cents'=>9000];
