@@ -13,6 +13,7 @@ $db=null;
 $dispatchStarted=false;
 $externalPayReference=null;
 $linkedFiscalPayReference=null;
+$closurePayReference=null;
 $stage='AJAX_DEPENDENCIES';
 try {
     $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
@@ -1522,10 +1523,25 @@ try {
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>match($action){'CLOSE_ISSUE'=>'CLOSE_ISSUE','TPV_ISSUE_RETRY'=>'TPV_ISSUE_RETRY',default=>'STATUS'},'command_id'=>$commandId]
         );
+        if($action==='CLOSE_ISSUE'){
+            $payRef=$result['reference']??null;
+            $closurePayReference=is_string($payRef)&&preg_match('/^[a-f0-9]{16}$/D',$payRef)?$payRef:null;
+        }
         if(($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
             || !in_array($result['status']??null,['ISSUED','NOT_ISSUED','TPV_PENDING','TPV_REVIEW','TPV_RETIRED','ISSUE_CLOSED'],true)) {
-            throw new RuntimeException($action==='CLOSE_ISSUE'?'No es pot tancar la comanda; cal conciliar-ne el resultat original.':'No es pot conciliar la comanda SIF',503);
+            if($action==='CLOSE_ISSUE'){
+                $upstream=(int)($result['_http_status']??0);
+                $reason=match($upstream){
+                    401,403=>'El SIF no autoritza el descart amb la sessió i els permisos actuals.',
+                    409=>'El SIF no acredita que l’operació es pugui descartar. Recupera el resultat original.',
+                    422=>'El SIF ha rebutjat la validació del descart. Cal revisar l’operació original.',
+                    404=>'El servei de descart no està disponible al SIF.',
+                    default=>'No es pot confirmar el descart al SIF.',
+                };
+                throw new RuntimeException($reason,in_array($upstream,[401,403,404,409,422],true)?$upstream:503);
+            }
+            throw new RuntimeException('No es pot conciliar la comanda SIF',503);
         }
         if($action==='CLOSE_ISSUE' && $result['status']!=='ISSUE_CLOSED')
             throw new RuntimeException('El SIF no acredita el tancament de la comanda',409);
@@ -1633,20 +1649,31 @@ try {
     $externalDiagnostic=$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
         ?($externalPayReference!==null?' Referència PAY: '.$externalPayReference.'.':'').($reference!==null?' Referència: '.$reference:'')
         :'';
+    // A failed closure cannot establish that the previously dispatched
+    // invoice/payment did not commit. Keep its result unknown and preserve
+    // the original journal; expose only validated opaque diagnostic refs.
+    $closureUncertain=$stage==='AJAX_SIF_ISSUE_CLOSURE';
+    $outcomeUncertain=$dispatchStarted||$closureUncertain;
+    $closureDiagnostic=($closurePayReference!==null?' Referència PAY: '.$closurePayReference.'.':'').($reference!==null?' Referència: '.$reference:'');
+    if($closureUncertain) {
+        $message=($code>=500?'No es pot confirmar el descart al SIF. Comprova el resultat original.':$error->getMessage()).$closureDiagnostic;
+    } elseif($stage==='AJAX_EXTERNAL_TPV_WORKSPACE') {
+        $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic;
+    } elseif($stage==='AJAX_LINKED_FISCAL_PREVIEW') {
+        $message=($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic;
+    } elseif($dispatchStarted) {
+        $message='Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.';
+    } else {
+        $message=$code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:'');
+    }
     echo json_encode([
         'ok'=>false,
-        'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
-        'invoice_issued'=>$dispatchStarted?null:false,
-        'payment_registered'=>$dispatchStarted?null:false,
-        'reconciliation_required'=>$dispatchStarted,
+        'status'=>$outcomeUncertain?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
+        'invoice_issued'=>$outcomeUncertain?null:false,
+        'payment_registered'=>$outcomeUncertain?null:false,
+        'reconciliation_required'=>$outcomeUncertain,
         'can_repeat_issue'=>false,
-        'message'=>$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
-            ?($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic
-            :($stage==='AJAX_LINKED_FISCAL_PREVIEW'
-                ?($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic
-                :($dispatchStarted
-            ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:''))))
+        'message'=>$message
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

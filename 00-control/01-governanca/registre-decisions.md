@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-INTRA-FAC036-DESCARTAR-ROL-AUDITORIA-2026-12-29-01
+
+Correcció tècnica de #2773 amb logs concordants INTRA/PAY DEV: CLOSE_ISSUE 422 a l'auditoria del rol efectiu numèric. Text canònic de rol i preservació de "0" sense ampliar ACL, HTTP 422/409/403 i refs segures, resultat incert fins a ACK acreditat. [Decisió, límits, proves i FTP](DEC-INTRA-FAC036-DESCARTAR-ROL-AUDITORIA-2026-12-29-01.md). 7 Node PASS; regressió PHP preparada, PHP CLI/WASM, MySQL/HTTP/hosting NV, cap flag ni canvi fiscal.
+
 ## 2026-12-29 · DEC-INTRA-FAC036-DESCARTAR-OPERACIO-2026-12-29-01
 
 **Acordada per Meriem:** botó Descartar operació a l'avís de cerca de factura manual DEV, mateix UUID i tancament durable PAY únicament amb prova sense efectes, recuperació de F1/TPV originals i bloqueig si incert; complementa la sortida de Resultat pendent. [Decisió, contracte, proves i FTP](DEC-INTRA-FAC036-DESCARTAR-OPERACIO-2026-12-29-01.md). 7 suites Node i sintaxi JS PASS; HTTP/MySQL/visual DEV i FTP NV; cap flag, ACL, DDL ni backend nou.

@@ -35,10 +35,13 @@ final class PaymentAuditContextFactory
         }
         $correlationId = trim($correlationRaw);
 
+        // The legacy INTRANET ACL uses role "0" as a real role. A
+        // truthiness filter would drop it even after successful authorization.
+        // Remove only empty normalized roles; keep strict membership below.
         $roles = array_values(array_filter(array_map(
             static fn (mixed $role): string => strtoupper(trim((string) $role)),
             (array) ($actor['roles'] ?? [])
-        )));
+        ), static fn (string $role): bool => $role !== ''));
 
         $effectiveRole = $roles[0] ?? null;
         if (array_key_exists('effective_role', $actor)) {
