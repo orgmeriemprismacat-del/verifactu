@@ -1,0 +1,24 @@
+# Consulta informació — revalidació real DEV, baixa i journal (29/12/2026)
+
+Base de publicació `ce8a5c63a72dd12b6bf07d37947b1bb4a3f357b6`. Exclusivament modal Consulta informació AL-002/008; dependències AL-003/004 i CUR-002. Preserva #2743 i la modificació AL-012 #2748. Mode transitori, cap flag, cap configuració/credencial canviada, cap SQL ni escriptura de dades reals, cap desplegament.
+
+## Verificació real DEV autenticada (abans del desplegament d'aquest candidat)
+
+- Quatre pestanyes obertes des de Consulta alumne; capçalera blau V3, nav de quatre pestanyes i grups compactes segons Info-alumne-dev-v3.html i DEC-INTRA-CONSULTA-ALUMNE-DEV-FINAL-2026-12-28-01. Visual d'escriptori, no s'acredita responsive ni paritat pixel a pixel. La versió observada encara mostra GENERAT 0 i data de pagament ISO: #2743 a main, desplegament d'aquests canvis no verificat.
+- PACK: curs existent, codi i aula correctes; accés curs Moodle i inscrits disponibles, qualificacions i participacions bloquejades per manca de relació acreditada; prova positiva de vincle personal encara pendent. Destí exactitud CUR-002 obre la pàgina amb sessió i HTTP 200 però mostra «Consulta no disponible»; depèn del propietari #2022.
+- Dades personals i Inscripció visibles amb context de matrícula seleccionada, dades de contacte, perfil, certificació i dates. Ambdós editors 503 `AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT` (referències 42ad40da7a47f9ec i 5e1d923b8845eff9). Cap desament.
+- Descompte dins Inscripció: consulta desplegable respon amb dades registrades; PACK base 200 EUR. Seguiment acadèmic apareix sense nota a les mostres; no s'ha validat una matrícula amb nota positiva.
+- Pagament: mostra PACK 200/200/0 EUR, TPV, IDPAG i historial SIF (transacció completa 220 EUR i assignació individual 200 EUR; no es confonen). L'editor d'observacions i reclamació carrega tres controls, Desa habilitat, es cancel·la sense escriure. Individual 60/0/60 EUR i GRUP 77/0/77 EUR: detall, imports, mètode No acreditat i observacions accessibles; millora respecte de la verificació prèvia. Cap operació econòmica.
+- Baixa GRUP: estat Baixa al context i a Inscripció, data 29/12/2026, motiu CURS ANUL·LAT, autor existent. Pagament conserva A pagar històric 177 EUR, pagament WEB 0 EUR i pendent No acreditat (no declara deute exigible). Observacions mostren un sufix tècnic SIF_CUR010_NATIVE al costat d'una nota humana. No s'ha reproduït el canvi de curs ni executat baixa.
+
+## Correcció del candidat
+
+- `Cur010NativeAcademicWriter.php` és el productor verificat del sufix literal ` [SIF_CUR010_NATIVE:<decision_hash>]` que afegeix a OBSERVACIONS i revalida amb estat X, PERENNE X i motiu CURS ANUL·LAT. El lector del modal separa **només** el sufix terminal exacte de 64 hex minúscules en aquest context, conserva el prefix humà byte a byte; el compte autoritzat per avisos tècnics pot obrir el marcador. No es declara cap ACK ni evidència fiscal a partir de la sintaxi. No altera el camp a WEB, l'escriptor, ni l'editor (OBSERVACIONS originals protegides). El format desconegut o context no verificat es conserva íntegre.
+- El preflight CLI exclusiu del modal informa de l'etapa del journal i, si CONFIG_NOT_INDEPENDENT, de quins noms de variables de perfil coincideixen (nom d'usuari i/o contrasenya, **mai els valors, longituds, hashes o DSN**). Mateix guard canònic, sense relaxar ACL, gates, separació de comptes, ni auditories.
+- Node 48/48 PASS inclosa reconciliació amb AL-012; JS parsejat. Proves PHP sense BD noves escrites; PHP CLI no disponible en l'executor, no executades. Nou FTP/HTTP NV.
+
+## Acció operativa que no pot resoldre el frontend
+
+El guard d'`IntranetStudentAuditJournal::open` rebutja usuari (case-insensitive) **o** contrasenya coincident amb qualsevol dels quatre perfils existents SIF_LEGACY_INTRANET_DB, SIF_LEGACY_DB, SIF_DB, INTRA_LEGACY_WEB_DB. El diagnòstic observat és previ a connectar; no indica que falti la taula. Configurar a l'INI privat INTRANET-DEV un usuari i contrasenya realment independents `INTRA_STUDENT_AUDIT_DB_USER`/`INTRA_STUDENT_AUDIT_DB_PASSWORD` i DSN al propietari `intra_dev`; SELECT/INSERT/UPDATE només al journal acordat. No canviar el secret criptogràfic d'evidència. Executar `php intranet/bin/consulta-informacio-dev-preflight.php` (o ruta bin del release), verificar preparació de SELECT/INSERT/UPDATE sense escriure; després obrir i provar desament autoritzat en matrícula de prova, revisar la intenció/resultat durable i verificar les dues pestanyes. No registrar credencials al repositori.
+
+Pendent propietari CUR-002, cas Moodle amb vincle i seguiment amb nota, proves de desament, revalidació HTTP de les correccions i canvi de curs verificat. Codi candidat, **NO GO operatiu complet** fins als pendents; no es declara verificat el que només passa localment.
