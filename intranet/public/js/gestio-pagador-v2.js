@@ -6,7 +6,7 @@
     if (root.document && !root.document.getElementById('prisma-payer-v2-style')) {
         const css=root.document.createElement('link');
         css.id='prisma-payer-v2-style'; css.rel='stylesheet';
-        css.href='/css/gestio-pagador-v2.css?v=20261229-1';
+        css.href='/css/gestio-pagador-v2.css?v=20261229-2';
         root.document.head.appendChild(css);
     }
     function validContext(data) {
@@ -59,13 +59,38 @@
         detail.contacts.forEach(c=>{if(c&&c.primary===false)append(c,false);});
         return choices;
     }
+    // The preview and withdrawal must describe the same server projection
+    // shown to the operator, not merely echo a version or ticket.
+    function sameContext(reply,context) {
+        return validContext(reply) && validContext(context) &&
+            ['version','enrollment_id','idpag','price','paid','pending','debt_status','fiscal_coverage',
+                'course','course_code','course_month','course_year','payer','email','contact_active','qa','link_current']
+                .every(k=>reply[k]===context[k]) && debtCompany(reply)===debtCompany(context) &&
+            ['debt_pending_cents','link'].every(k=>(reply.events||{})[k]===(context.events||{})[k]);
+    }
+    function validWithdrawalPreview(reply,context,reason) {
+        return sameContext(reply,context) && context.withdrawal_available===true && reply.withdrawal_available===true &&
+            typeof reply.ticket==='string' && /^[a-f0-9]{32}$/.test(reply.ticket) &&
+            typeof reason==='string' && reason!=='' && reply.reason===reason;
+    }
+    // Distinguish the responsibility of the debt from the OTP contact. Never
+    // report the contact or the student as the debtor without evidence.
+    function debtCompany(scope) {
+        return scope.events && scope.events.debt && typeof scope.events.debt.company==='string'
+            ? scope.events.debt.company.trim() : '';
+    }
+    function debtImpact(profile,scope,format) {
+        const company=debtCompany(scope);
+        const amount=format(scope.pending);
+        if (scope.debt_status==='REVIEW') return 'Assumpció anterior'+(company?' · '+company:'')+' · '+amount+' · Cal revisar el pendent';
+        if (profile.release) return 'Retirar l’assumpció'+(company?' de '+company:'')+' · '+amount+' pendents';
+        if (profile.debt) return 'Proposta: '+(profile.company||'Per completar')+' · '+amount+' pendents';
+        if (scope.debt_status==='ASSIGNED') return company?'Es manté '+company+' · '+amount+' pendents':'Responsable no acreditat · '+amount+' pendents';
+        if (scope.debt_status==='SETTLED') return 'Sense pendent'+(company?' · Assumpció anterior: '+company:'');
+        return 'Sense assumpció registrada · '+amount+' pendents';
+    }
     function validPreview(reply,context,mode,requested) {
-        if (!validContext(reply) || !context || !requested || !['MAIL','PAY','CONFIRM'].includes(mode) ||
-            reply.version!==context.version || !Number.isSafeInteger(context.enrollment_id) || context.enrollment_id<=0 ||
-            !Number.isSafeInteger(context.idpag) || context.idpag<=0 || reply.enrollment_id!==context.enrollment_id ||
-            reply.idpag!==context.idpag || reply.pending!==context.pending || reply.paid!==context.paid ||
-            reply.price!==context.price || reply.debt_status!==context.debt_status ||
-            reply.fiscal_coverage!==context.fiscal_coverage ||
+        if (!sameContext(reply,context) || !requested || !['MAIL','PAY','CONFIRM'].includes(mode) ||
             !reply.draft || typeof reply.reason!=='string' || typeof reply.blocked!=='boolean' ||
             !Array.isArray(reply.missing) || (mode!=='CONFIRM' && reply.ticket!==null) ||
             (reply.ticket!==null && (typeof reply.ticket!=='string'||!/^[a-f0-9]{32}$/.test(reply.ticket)||
@@ -281,9 +306,8 @@
                 busy=true; syncGuard(); check.prop('disabled',true); cancel.prop('disabled',true); reason.prop('disabled',true);
                 api.post({op:'withdraw_preview',version:data.version,reason:reason.val().trim()}).done(reply=>{
                     if (!current()) return;
-                    if (!validContext(reply)||reply.withdrawal_available!==true||reply.version!==data.version
-                        ||typeof reply.ticket!=='string'||!/^[a-f0-9]{32}$/.test(reply.ticket)
-                        ||reply.reason!==reason.val().trim()) return status.text('La proposta ha canviat. Torna a consultar.');
+                    if (!validWithdrawalPreview(reply,data,reason.val().trim()))
+                        return status.text('La proposta ha canviat. Torna a consultar.');
                     ticket=reply.ticket;
                     status.text('Es retirarà l’accés OTP de '+data.payer+' ('+data.email+'). Es mantindran el deute, els cobraments i les factures. Si l’enllaç estava renovat, també quedarà revocat; no es generarà cap enllaç nou automàticament.');
                     check.hide(); submit.show();
@@ -418,7 +442,7 @@
             line(currentPayer,'Pagador actual',context.profile && context.profile.company ? context.profile.company:context.payer);
             if(context.profile && context.profile.company) line(currentPayer,'Responsable',context.payer);
             if(context.email) line(currentPayer,'Correu OTP',context.email);
-            const impact=$('<section class="v12-payer-card border rounded p-3"></section>').appendTo(right);
+            const impact=$('<section class="v12-payer-card border rounded p-3 payer-v2-impact"></section>').appendTo(right);
             fiscalCard(right,context);
             const preview=$('<div class="payer-v2-preview mx-auto w-100" style="max-width:660px"></div>').hide().appendTo(view);
             const foot=$('<div class="d-flex flex-wrap align-items-center gap-2 justify-content-end mt-3 pt-3 border-top payer-v2-footer"></div>').appendTo(view);
@@ -601,14 +625,14 @@
                 line(target,'Pagador actual',scope.payer);
                 line(target,'Accés a PAY i codi OTP',[p.name,p.surname].filter(Boolean).join(' ')||'Per completar');
                 if(p.email) line(target,'Correu',p.email);
-                line(target,'Responsable del pendent',p.release?'Retirar l’assumpció':p.debt?p.company||'Per completar':'Sense canvi');
+                line(target,'Responsable del pendent',debtImpact(p,scope,eur));
                 line(target,'Proposta de facturació',p.invoice?p.company||'Per completar':'Sense proposta fiscal de l’entitat');
                 if(p.sync) line(target,'Entitat al directori',p.company||'Per completar');
                 if(p.invoice||p.sync) {
                     line(target,'NIF',p.nif);
                     line(target,'Adreça fiscal',[p.address,p.zip,p.city,p.province,p.country].filter(Boolean).join(' · '));
                 }
-                target.append($('<p class="small"></p>').text(p.invoice?'PAY mostrarà la proposta fiscal de l’entitat, subjecta a validació.':'PAY no mostrarà les dades fiscals de l’alumne. Es conserven les factures emeses.'));
+                target.append($('<p class="small payer-v2-impact-note"></p>').text(p.invoice?'PAY mostrarà la proposta fiscal de l’entitat, subjecta a validació.':'PAY no mostrarà les dades fiscals de l’alumne. Es conserven les factures emeses.'));
                 if(p.invoice&&scope.fiscal_coverage!=='NO_LINK_FOUND') target.append($('<p class="alert alert-warning small"></p>').text('Cal revisar la cobertura fiscal abans de confirmar el canvi.'));
                 target.append($('<p class="small mb-0"></p>').text(p.sync?'Canvi també al directori compartit.':'Només aquesta matrícula.'));
             }
@@ -709,7 +733,7 @@
                     if(n===3) {
                         // The server may normalize or reject directory/fiscal
                         // values. Review the actual draft bound to this ticket.
-                        const review=$('<section class="v12-payer-card border rounded p-3 payer-v2-review"></section>').appendTo(preview);
+                        const review=$('<section class="v12-payer-card border rounded p-3 payer-v2-review payer-v2-impact"></section>').appendTo(preview);
                         renderImpact(review,p,res);
                         line(review,'Motiu intern',res.reason);
                         line(review,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':(send?'Enviar una invitació sense invalidar els enllaços anteriors':'Mantenir l’enllaç'));
@@ -761,6 +785,6 @@
             }
         }
     }
-    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard,openFailure,validDirectorySearch,directoryContactChoices};
+    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard,openFailure,validDirectorySearch,directoryContactChoices,validWithdrawalPreview,debtImpact};
 }(window));
 

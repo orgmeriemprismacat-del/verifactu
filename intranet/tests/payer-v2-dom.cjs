@@ -33,6 +33,7 @@ press('Open');
 check($('details').text().includes('Assumpció')&&!$('img').length,'history');
 const release=$('label:contains("Retirar") input'),debt=$('label:contains("Assignar") input');
 check(!debt.prop('checked'),'no implicit reassignment');
+check($('.payer-v2-impact').text().includes('Es manté Centre inicial'),'current debt owner remains visible independently of OTP contact');
 check(!$('label:contains("Facturar") input').prop('checked'),'no implicit fiscal proposal');
 release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
 debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
@@ -218,6 +219,8 @@ wpress('Open');check(!withdrawPanel.find('section.payer-v2').length,'no parallel
 wpress('Cancel·lar');check(!wClosing()&&wCanOpen(),'cancel releases prepared withdrawal guard');
 wStart();withdrawPreview.reject({status:403});
 check(!wClosing()&&wCanOpen(),'failed preview releases guard');
+wpress('Revisar retirada');withdrawPreview.resolve({...wProposal(),idpag:124});
+check(!wClosing()&&wCanOpen()&&!withdrawAttempts&&withdrawPanel.find('[role=status]').text().includes('proposta ha canviat'),'mismatched withdrawal has no confirmable ticket');
 wpress('Revisar retirada');withdrawPreview.resolve(wProposal());
 wpress('Confirmar retirada de l’accés');
 check(withdrawAttempts===1&&wClosing()&&!wCanOpen(),'in-flight withdrawal guarded');

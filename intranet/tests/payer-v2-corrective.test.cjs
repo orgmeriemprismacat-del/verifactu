@@ -261,7 +261,7 @@ assert(app.includes("($archived['id']??null)!==$id"));
 assert(app.includes("self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket)"));
 assert(app.slice(app.indexOf("if ($op==='withdraw_preview')"),app.indexOf("if ($pending===0) throw",app.indexOf("if ($op==='withdraw_preview')"))).includes('self::retireTicket($_SESSION,$id)'));
 const css=read('intranet/public/css/gestio-pagador-v2.css');
-assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261229-1'"));
+assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261229-2'"));
 assert(css.includes('background:#486aa9!important;color:#fff!important'));
 assert(css.includes('background:#f0f8ff!important;color:#486aa9!important'));
 assert(css.includes(':has(section.payer-v2) > .modal-header'));
@@ -274,7 +274,7 @@ const fakeWindow={document:fakeDocument};
 new Function('window',js)(fakeWindow);
 new Function('window',js)(fakeWindow);
 assert.equal(inserted.length,1);
-assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261229-1'});
+assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261229-2'});
 console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');
 
 // Reopening an existing profile needs the real directory choices without
@@ -305,3 +305,34 @@ assert(reopen.includes("request({op:'entity_detail',entity:initialEntity}"));
 assert(reopen.includes('if(selected!==initial||entity!==initialEntity)return;'));
 assert(!/populate\(|revision=|flags\.(?:sync|invoice)/.test(reopen),'no silent change of profile or scope on lookup');
 console.log('PASS reopening payer directory: exact contact choices, malformed results, no implicit sync or fiscal replacement');
+
+// An echoed version is not sufficient to authorize a different context.
+const {validWithdrawalPreview,debtImpact}=root.PrismaPayerV2;
+const ctx={...v,qa:true,contact_active:true,course_code:'TEST',fiscal_coverage:'NO_LINK_FOUND',
+    withdrawal_available:true,events:{debt:{company:'Centre deutor'},debt_pending_cents:500,link:'ROTATE'}};
+const w={...ctx,ticket:'b'.repeat(32),reason:'Motiu'};
+assert(validWithdrawalPreview(w,ctx,'Motiu'));
+const fullDraft={...ctx,draft:profile,reason:'Motiu',blocked:false,missing:[],ticket:'c'.repeat(32)};
+assert(valid(fullDraft,ctx,'CONFIRM',profile));
+for(const change of [{enrollment_id:9},{idpag:124},{paid:900,price:1400},{payer:'Altre autoritzat'},{email:'alt@example.org'},
+    {course:'Altre curs'},{course_code:'ALT'},{qa:false},{contact_active:false},{fiscal_coverage:'PRIOR'},
+    {events:{...ctx.events,debt:{company:'Altre deutor'}}},{events:{...ctx.events,debt_pending_cents:600}},
+    {events:{...ctx.events,link:'REVOKE'}}]) {
+    assert(!validWithdrawalPreview({...w,...change},ctx,'Motiu'));
+    assert(!valid({...fullDraft,...change},ctx,'CONFIRM',profile));
+}
+assert(!validWithdrawalPreview({...w,withdrawal_available:false},ctx,'Motiu'));
+assert(!validWithdrawalPreview({...w,reason:'Altre motiu'},ctx,'Motiu'));
+assert(!validWithdrawalPreview(w,ctx,''));
+const money=n=>String(n)+' cents';
+assert.equal(debtImpact({debt:false,release:false},ctx,money),'Es manté Centre deutor · 500 cents pendents');
+assert.equal(debtImpact({debt:true,company:'Nova entitat'},ctx,money),'Proposta: Nova entitat · 500 cents pendents');
+assert.equal(debtImpact({release:true},ctx,money),'Retirar l’assumpció de Centre deutor · 500 cents pendents');
+assert.equal(debtImpact({}, {...ctx,debt_status:'UNASSIGNED',events:{}},money),'Sense assumpció registrada · 500 cents pendents');
+assert.equal(debtImpact({debt:true,company:'Nova entitat'},{...ctx,debt_status:'REVIEW'},money),'Assumpció anterior · Centre deutor · 500 cents · Cal revisar el pendent');
+assert.equal(debtImpact({}, {...ctx,debt_status:'SETTLED',pending:0},money),'Sense pendent · Assumpció anterior: Centre deutor');
+assert.equal(debtImpact({}, {...ctx,events:{}},money),'Responsable no acreditat · 500 cents pendents');
+assert(js.includes("validWithdrawalPreview(reply,data,reason.val().trim())"));
+assert(js.includes("line(target,'Responsable del pendent',debtImpact(p,scope,eur))"));
+assert(css.includes('.payer-v2-impact > div')&&css.includes('.payer-v2-impact-note'));
+console.log('PASS exact withdrawal and proposal context; distinguish debt owner, OTP and outstanding amount in V2 impact');
