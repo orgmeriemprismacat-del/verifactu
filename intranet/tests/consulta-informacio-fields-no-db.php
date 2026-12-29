@@ -121,7 +121,15 @@ $check($compact::compactFieldValue('INSCRIPCIÓ',Fields::label('INSCRIT','0'))==
 $check($compact::compactFieldValue('AULA OBERTA',Fields::label('PERENNE','X'))==='Pendent de revisar','unknown X remains distinct');
 $check($compact::compactFieldValue('AULA OBERTA',Fields::label('PERENNE','0'))==='No','unopened classroom');
 $check($compact::compactFieldValue('CERTIFICAT',Fields::label('CERTIFICAT',null))==='—','no certificate evidence');
-$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',0))==='0','generation zero distinct');
+$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',0))==='No generat','generation zero distinct');
+$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',1))==='Generat (registre WEB)','generation one not PDF proof');
+$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',2))==='Pendent de revisar','unknown two stays distinct');
 $check($compact::compactFieldValue('DATA DE BAIXA',Fields::dateLabel('0000-00-00'))==='—','zero date presentation');
 $check(!str_contains($ordinary,'No disponible en l’esquema actual'),'no missing optional schema message in form');
 echo "CONSULTA_INFORMACIO_COMPACT_FIELDS PASS (no DB)\n";
+
+$check(Fields::followup([['seguiment'=>null],['seguiment'=>'  ']])==='No consta seguiment acreditat per a aquest curs i usuari.','blank followup is absence');
+$check(Fields::followup([['seguiment'=>'Nota A'],['seguiment'=>null],['seguiment'=>'Nota B']])==="Nota A\nNota B",'only actual notes in original order');
+$check(Fields::followup([['wrong'=>'Nota A']])==='Seguiment acadèmic no disponible.','malformed followup is not absence');
+$check(Fields::dateRangeLabel(null,'0000-00-00')==='—','missing full date range');
+$check(Fields::dateRangeLabel('2026-12-01',null)==='01/12/2026 – —','partial course date range');
