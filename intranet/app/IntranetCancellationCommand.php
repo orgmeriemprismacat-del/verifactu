@@ -1231,13 +1231,27 @@ final class IntranetCancellationCommand
                         'Cal verificar l’abast de l’avís original.','CUR010_UC006_NOTICE_SCOPE_UNVERIFIED');
                     self::assertMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail']??null,$batch!==null);
                     $unblocked=false;
-                    if (self::automatic($row,$status['case']['snapshot']??[],$intent))
-                        $unblocked=((new SifPaymentLinkAdminService($client))->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
+                    if (self::automatic($row,$status['case']['snapshot']??[],$intent)) {
+                        $links=new SifPaymentLinkAdminService($client);
+                        if ($individualPreview) {
+                            $payCheck=self::checkReviewLink(['issues'=>[]],$links,$user,$id,$idpag,true);
+                            $unblocked=$payCheck['pay_clear']===true;
+                        } else {
+                            $unblocked=($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
+                        }
+                    }
                     $phase=self::recoveredPreparationPhase($status,$job,$row,$intent,$unblocked,$individualPreview);
                     if ($batchGuard!==null) $batchGuard();
                     self::phase($db,$request,$phase);
                 }
                 $response=['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent)];
+                // A saved phase is not live evidence that PAY is still clear.
+                // Keep the journal intact, including any decision already applied.
+                if ($batch===null && $finalTicket===null && in_array($phase,['READY','APPROVED'],true)) {
+                    $response['pay_check']=$payCheck??self::checkReviewLink(['issues'=>[]],
+                        new SifPaymentLinkAdminService($clientForOperation()),$user,$id,$idpag,true);
+                    if ($response['pay_check']['pay_clear']!==true) unset($response['ticket']);
+                }
                 if ($phase==='REVIEW') {
                     // Show the last persisted review, even on a newly opened
                     // modal. Status is read-only: do not refresh its revision,
@@ -1250,7 +1264,10 @@ final class IntranetCancellationCommand
                         && ($case['state']??null)==='DECISION_REQUIRED' && is_array($case['snapshot']??null)) {
                         $snapshot=$case['snapshot'];
                         $response['review']=self::review($row,$snapshot,$intent);
-                        if ($finalTicket===null) {
+                        if (isset($payCheck)) {
+                            $response['review']['issues']=array_merge($response['review']['issues'],$payCheck['issues']);
+                            $response['review']+=$payCheck;
+                        } elseif ($finalTicket===null) {
                             $response['review']=self::checkReviewLink($response['review'],
                                 new SifPaymentLinkAdminService($clientForOperation()),$user,$id,$idpag,
                                 self::automatic($row,$snapshot,$intent));

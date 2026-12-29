@@ -476,7 +476,10 @@
                     if (prepare) prepare.hidden = true;
                 }
                 const economic = decisionMessage(reply.draft);
-                if ((ready || retry) && typeof reply.ticket==='string' && /^[a-f0-9]{64}$/.test(reply.ticket) && (economic || finalizing) && (reply.phase!=='READY' || reply.draft?.paid===0)) {
+                const payPending=ready && action==='resume' && (reply.withdrawal_reference || reply.pay_check)
+                    && (reply.pay_check?.pay_clear!==true || !Array.isArray(reply.pay_check.issues)
+                        || reply.pay_check.issues.length!==0);
+                if (!payPending && (ready || retry) && typeof reply.ticket==='string' && /^[a-f0-9]{64}$/.test(reply.ticket) && (economic || finalizing) && (reply.phase!=='READY' || reply.draft?.paid===0)) {
                     ticket = reply.ticket;
                     context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
@@ -505,7 +508,21 @@
                     result.classList.add('alert','alert-danger');
                 }
                 const issues = Array.isArray(reply.review?.issues) ? reply.review.issues : [];
-                resume.textContent = reply.phase==='REVIEW' && reply.review?.pay_clear===false
+                const linkState=reply.phase==='REVIEW' ? reply.review : reply.pay_check;
+                const history=body?.querySelector('[data-baixa-pay-state]');
+                if (history && typeof linkState?.pay_clear==='boolean') {
+                    history.textContent=linkState.pay_clear && !payPending
+                        ? 'No consta bloqueig CURS al SIF. Això no acredita que es pugui cobrar.'
+                        : Array.isArray(linkState.issues) && linkState.issues.includes('PAY_BLOCKED') ? 'Bloqueig CURS registrat al SIF.'
+                        : payLinkDiagnostic(linkState) || 'No s’ha pogut verificar el bloqueig de PAY.';
+                }
+                if (payPending) {
+                    result.classList.add('alert','alert-danger');
+                    messages[reply.phase]=(reply.phase==='APPROVED'
+                        ? 'El SIF manté la decisió econòmica aprovada. ' : 'Preparació recuperada. ')
+                        +'Cal verificar l’enllaç de PAY abans de confirmar la baixa acadèmica.';
+                }
+                resume.textContent = payPending || (reply.phase==='REVIEW' && reply.review?.pay_clear===false)
                     ? 'Recupera la preparació i torna a comprovar PAY'
                     : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : registeredDraft ? 'Recupera l’estat de la baixa' : 'Recupera la preparació';
                 result.textContent = (recovering ? 'No s’ha rebut la resposta al desament. S’ha recuperat la mateixa preparació de WEB. ' : '')
@@ -549,6 +566,7 @@
                     reference.textContent = 'Referència de baixa · '+reply.withdrawal_reference;
                     result.append(reference);
                 }
+                if (payPending && reply.pay_check?.pay_clear===false) showReview(result,reply.pay_check,false);
                 if (reply.phase==='REVIEW' && reply.review) {
                     if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada.');
                     showReview(result,reply.review,reply.approval_enabled);
