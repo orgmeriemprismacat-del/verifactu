@@ -12,6 +12,17 @@ $p=['version'=>1,'database'=>'web_dev','server_uuid'=>$server,'schema_sha256'=>$
 foreach (['WEB','PAY','INTRANET','ALUMNE','TUTOR','CRONS','EXTERNAL_SQL'] as $name)
     $p['channels'][$name]=['status'=>$name==='EXTERNAL_SQL'?'DISABLED':'CENTRALIZED','inventory_sha256'=>$sha];
 check(R::validate($p,$server,$sha,$sha,$now),'valid envelope shape only, no operational approval');
+$facSha=str_repeat('b',64);
+check(!R::validate($p,$server,$sha,$sha,$now,true),'CUR010-only proof cannot qualify FAC044');
+$q=$p;$q['fac044_projection']=['schema_profile'=>R::FAC044_SCHEMA_PROFILE,'schema_sha256'=>$facSha];
+check(R::validate($q,$server,$facSha,$sha,$now,true),'FAC044 profile uses separate exact digest');
+check(R::validate($q,$server,$sha,$sha,$now),'strict CUR010 unchanged');
+check(!R::validate($q,$server,$sha,$sha,$now,true),'strict digest cannot qualify FAC044');
+unset($q['schema_sha256']);
+check(R::validate($q,$server,$facSha,$sha,$now,true),'FAC044 does not require strict CUR010 schema digest');
+check(!R::validate($q,$server,$sha,$sha,$now),'FAC044-only envelope cannot qualify CUR010');
+$q['fac044_projection']['schema_profile']='OLD';
+check(!R::validate($q,$server,$facSha,$sha,$now,true),'incorrect schema profile denied');
 foreach (['server','schema','release','expiry','future','channel','unknown','raw_sql','probe','session','inventory','case_hash'] as $bad) {
     $q=$p;$s=$server;$schema=$release=$sha;
     switch($bad){

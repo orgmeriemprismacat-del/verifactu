@@ -6332,3 +6332,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-UC004-CHECKOUT-ORIGIN-2026-12-29-01
 
 [Checkout, collation i estat real UC004](DEC-UC004-CHECKOUT-ORIGIN-2026-12-29-01.md): log CHECKOUT:30 i 1267 físics, Origin/CSRF preservats, política same-origin només al terminal de factura i sense referrer extern, comparació binària de UUID, estat A2026/2967 còpia SENT/primari PENDING/link absent. Resultat de lectura amb actualització acotada i diagnòstic de caller del 409; no prova de resolució de publicació, 11 Node PASS, Chromium SKIP, PHP/Apache/MySQL/HTTP/FTP NV. Cap flag, DDL, secrets, enviament manual o reemissió.
+
+### 29/12/2026 · DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01
+
+[Esquema WEB original i abast real](DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01.md): acord explícit de Meriem, perfil FAC044_WEB_SCOPE_V1 separat, totes les taules/identitats transaccionals, cens exacte IDPAG i edició única real sota locks existents, CUR010 estricte intacte. Sessió DEV restaurada, 12 inscripcions i imports pendents visibles, IA 80 EUR cobrats/reservats però saldo encara REVIEW de procedència. Proves locals PASS; nou candidat FTP/HTTP/MySQL NV. Fonts de titularitat i casos d'escriptors reals pendents de verificació. Cap DDL, flag, secret ni moviment.

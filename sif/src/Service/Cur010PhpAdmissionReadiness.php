@@ -14,6 +14,7 @@ final class Cur010PhpAdmissionReadiness
     // Only the tables common to every edition cancellation. Child journals
     // are verified against the actual manifest before allocating its SIF root.
     private const RUNTIME_TABLES=['curs','cursos','aula','inscripcions','intra_cur010_edition_admission'];
+    public const FAC044_SCHEMA_PROFILE='FAC044_WEB_SCOPE_V1';
     private const CHANNELS=['ALUMNE','CRONS','EXTERNAL_SQL','INTRANET','PAY','TUTOR','WEB'];
     private static function sha(mixed $v):bool
     {return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;}
@@ -22,11 +23,18 @@ final class Cur010PhpAdmissionReadiness
     public static function schemaDigest(PDO $db):string
     {return self::schema($db,false);}
 
-    private static function schema(PDO $db,bool $runtime):string
+    /** Independently bound FAC044 schema: legacy keys are admissible only
+     * together with the live scope verification performed by the native owner.
+     * CUR010's strict future qualification continues using its original digest. */
+    public static function fac044SchemaDigest(PDO $db):string
+    {return self::schema($db,false,true);}
+
+    private static function schema(PDO $db,bool $runtime,bool $fac044=false):string
     {
         if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             throw new \RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE');
-        $required=$runtime?self::RUNTIME_TABLES:self::TABLES;
+        $required=$fac044?array_values(array_unique(array_merge(self::TABLES,self::RUNTIME_TABLES)))
+            :($runtime?self::RUNTIME_TABLES:self::TABLES);
         $tables="'".implode("','",$required)."'";
         $engines=self::rows($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME");
         $actual=array_column($engines,'ENGINE','TABLE_NAME');
@@ -61,7 +69,7 @@ final class Cur010PhpAdmissionReadiness
         if (!$exact($groups['intra_cur010_edition_admission']['PRIMARY']??[],['ANY','MES','CURS'],true)) throw new \RuntimeException('CUR010_WEB_MARKER_PK');
         $unique=false;foreach ($groups['curs']??[] as $parts) if ($exact($parts,['ANY','MES','CURS'],false)) $unique=true;
         $idpag=false;foreach ($groups['inscripcions']??[] as $parts) if (($parts[0]['COLUMN_NAME']??null)==='IDPAG'&&$parts[0]['SUB_PART']===null) $idpag=true;
-        if (!$runtime) {
+        if (!$runtime&&!$fac044) {
             if (!$unique) throw new \RuntimeException('CUR010_WEB_EDITION_UNIQUE_INDEX');
             if (!$idpag) throw new \RuntimeException('CUR010_WEB_IDPAG_INDEX');
         } else {
@@ -77,9 +85,17 @@ final class Cur010PhpAdmissionReadiness
             foreach ($groups['inscripcions']??[] as $parts) if ($exact($parts,['ID'],true)) $enrollment=true;
             if (!$enrollment) throw new \RuntimeException('CUR010_WEB_ENROLLMENT_ID_KEY');
             // A leading IDPAG index improves family lookups; it is retained
-            // in the strict future qualification, not a global DEV blocker.
+            // in the strict future CUR010 qualification, not a global DEV
+            // blocker. FAC044 independently checks full IDPAG membership and
+            // exactly one matching edition at every live ownership checkpoint.
+            if ($fac044) {
+                foreach (['ID','IDPAG','ANY','MES','CURS'] as $name)
+                    if (!isset($by['inscripcions'][$name]))
+                        throw new \RuntimeException('FAC044_WEB_MEMBER_COLUMN_MISSING');
+            }
         }
-        return hash('sha256',json_encode([$engines,$columns,$indexes],JSON_THROW_ON_ERROR));
+        $metadata=[$engines,$columns,$indexes];
+        return hash('sha256',json_encode($fac044?[self::FAC044_SCHEMA_PROFILE,$metadata]:$metadata,JSON_THROW_ON_ERROR));
     }
     /** The actual installed PAY files, not a git label or a simulated release. */
     public static function releaseDigest():string
@@ -100,10 +116,13 @@ final class Cur010PhpAdmissionReadiness
         }
         return $digest=hash('sha256',json_encode($hashes,JSON_THROW_ON_ERROR));
     }
-    public static function validate(array $p,string $server,string $schema,string $release,int $now):bool
+    public static function validate(array $p,string $server,string $schema,string $release,int $now,bool $fac044=false):bool
     {
+        $scope=$p['fac044_projection']??null;
+        $proofSchema=$fac044&&is_array($scope)&&($scope['schema_profile']??null)===self::FAC044_SCHEMA_PROFILE
+            ?($scope['schema_sha256']??null):($fac044?null:($p['schema_sha256']??null));
         if (($p['version']??null)!==1||($p['database']??null)!=='web_dev'||$server===''||($p['server_uuid']??null)!==$server
-            ||!self::sha($schema)||!self::sha($release)||($p['schema_sha256']??null)!==$schema||($p['pay_release_sha256']??null)!==$release
+            ||!self::sha($schema)||!self::sha($release)||$proofSchema!==$schema||($p['pay_release_sha256']??null)!==$release
             ||!is_int($p['reviewed_at']??null)||!is_int($p['expires_at']??null)||$p['reviewed_at']>$now||$p['expires_at']<=$now
             ||$p['expires_at']-$p['reviewed_at']>7*86400||!is_string($p['reviewer']??null)||trim($p['reviewer'])==='') return false;
         $channels=$p['channels']??null;
@@ -202,12 +221,22 @@ final class Cur010PhpAdmissionReadiness
         catch (\Throwable $e) {return ['status'=>self::schemaFailureCode($e),'sha256'=>null];}
     }
 
+    /** The FAC044 profile retains all required transactional tables, exact
+     * primary identities and marker contract, without requiring the future
+     * edition/IDPAG indexes. It is not proof of any live scope or writer. */
+    public static function fac044SchemaDiagnostic(PDO $web):array
+    {
+        if (getenv('SIF_ENV')!=='development') return ['status'=>'SCHEMA_ENVIRONMENT','sha256'=>null];
+        try {return ['status'=>'FAC044_SCHEMA_READY','sha256'=>self::fac044SchemaDigest($web)];}
+        catch (\Throwable $e) {return ['status'=>self::schemaFailureCode($e),'sha256'=>null];}
+    }
+
     private static function schemaFailureCode(\Throwable $e):string
     {
         $known=['CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_WEB_MARKER_KEY_ANY','CUR010_WEB_MARKER_KEY_MES',
             'CUR010_WEB_MARKER_KEY_CURS','CUR010_WEB_LEGACY_MARKER','CUR010_WEB_MARKER_SCHEMA',
             'CUR010_WEB_MARKER_PK','CUR010_WEB_COURSE_ID_KEY','CUR010_WEB_ENROLLMENT_ID_KEY',
-            'CUR010_WEB_EDITION_UNIQUE_INDEX','CUR010_WEB_IDPAG_INDEX'];
+            'CUR010_WEB_EDITION_UNIQUE_INDEX','CUR010_WEB_IDPAG_INDEX','FAC044_WEB_MEMBER_COLUMN_MISSING'];
         foreach (array_unique(array_merge(self::TABLES,self::RUNTIME_TABLES)) as $table) {
             $known[]='CUR010_WEB_TABLE_MISSING_'.strtoupper($table);
             $known[]='CUR010_WEB_ENGINE_'.strtoupper($table);
@@ -233,6 +262,8 @@ final class Cur010PhpAdmissionReadiness
         $channels=['CRONS','CUR010','EXTERNAL_SQL','FAC044_REFUND','FAC044_TRANSFER',
             'INTRANET_MONEY','PAY_CALLBACKS','UC071','WEB_PAYMENTS'];
         if (!is_array($scope) || ($scope['reviewed']??null)!==true
+            || ($scope['schema_profile']??null)!==self::FAC044_SCHEMA_PROFILE
+            || !self::sha($scope['schema_sha256']??null)
             || !self::sha($casesDigest)
             || ($scope['writer_cases_sha256']??null)!==$casesDigest
             || ($proof['concurrency']['actual_writer_cases_sha256']??null)!==$casesDigest
@@ -248,7 +279,7 @@ final class Cur010PhpAdmissionReadiness
         $dir=dirname(__DIR__,2).'/private/config';
         $schema=null;
         if ($inspectSchema) {
-            try {$schema=self::schemaDigest($web);}
+            try {$schema=$fac044?self::fac044SchemaDigest($web):self::schemaDigest($web);}
             catch (\Throwable) {return 'SCHEMA_INVALID';}
         }
         try {
@@ -263,10 +294,10 @@ final class Cur010PhpAdmissionReadiness
             if ($raw===null) return 'PROOF_MISSING';
             $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
             if ($schema===null) {
-                try {$schema=self::schemaDigest($web);}
+                try {$schema=$fac044?self::fac044SchemaDigest($web):self::schemaDigest($web);}
                 catch (\Throwable $e) {return self::schemaFailureCode($e);}
             }
-            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema,self::releaseDigest(),time())) return 'PROOF_INVALID';
+            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema,self::releaseDigest(),time(),$fac044)) return 'PROOF_INVALID';
             $inventories=[];
             foreach (self::CHANNELS as $channel) {
                 $path=$dir.'/cur010-php-admission-'.strtolower($channel).'.json';

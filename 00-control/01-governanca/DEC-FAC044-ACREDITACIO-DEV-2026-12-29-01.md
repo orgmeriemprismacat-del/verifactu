@@ -87,3 +87,5 @@ les aprovacions comptables ni la titularitat de rebuts històrics.
 
 
 **Complement 29/12/2026:** [verificació real després de #2754 i correcció de cobertura](DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01.md). Cal inventariar i observar o excloure explícitament cada parella grup/canal (CUR010, FAC044_REFUND, FAC044_TRANSFER, UC071 entre INTRANET i PAY; WEB_PAYMENTS entre WEB i PAY), no només una entrada per grup. La prova viva d'almenys una entrada dels grups obligatoris continua exigida. No es redueixen els requisits de l'acreditació ni es certifica cap cas amb una prova aïllada.
+
+**Complement aprovat 29/12/2026:** [perfil FAC044 amb esquema WEB original](DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01.md). Queda substituïda l'exigència FAC044 dels índexs estrictes per la nova empremta específica amb verificació exacta de l'abast real; CUR010 estricte segueix intacte. La sessió INTRANET està restaurada, el saldo segueix REVIEW de procedència. No s'ha acreditat cap escriptor ni titular amb el diagnòstic.
