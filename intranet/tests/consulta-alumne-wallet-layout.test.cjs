@@ -102,6 +102,22 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await amount.fill('25');
   await transfer.getByText('Revisa l’autorització').click();
   assert.equal(await transfer.getByText('Confirma l’emissió fiscal').count(),1);
+  await page.evaluate(()=>{
+    const readOriginal=window.read;
+    window.read=(action,data)=>{
+      window.read=readOriginal;
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'FISCAL_READY'});
+    };
+  });
+  await amount.fill('24');
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.ok(await amount.isDisabled());
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.ok(await amount.isEnabled());
+  assert.ok(await transfer.locator('select').isDisabled());
+  await amount.fill('25');
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.ok(await amount.isDisabled());
   // Local browser contract only. Never call a payment endpoint from this test.
   await page.evaluate(()=>{
     window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});
@@ -114,6 +130,8 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
     };
   });
   await transfer.getByText('Revisa l’autorització').click();
+  assert.ok(await transfer.getByText('Revisa l’autorització').isDisabled());
+  assert.ok(await transfer.getByText('Recupera el traspàs original').isEnabled());
   assert.match(await transfer.innerText(),/Projecció WEB pendent/);
   assert.match(await transfer.innerText(),/11111111-2222-4333-8444-555555555555/);
   await card.locator('[data-wallet-action=IN]').click();
@@ -202,6 +220,16 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await review.click();
   assert.equal(await confirm.count(),1);
   assert.ok(await origins.nth(1).locator('[inputmode=decimal]').isDisabled());
+  await page.evaluate(()=>{
+    const writeOriginal=window.write;
+    window.write=(action,data)=>{
+      window.write=writeOriginal;
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});
+    };
+  });
+  await multi.getByText('Recupera el traspàs original').click();
+  assert.ok(await review.isDisabled());
+  assert.equal(await confirm.count(),0);
   await multi.getByText('Recupera el traspàs original').click();
   assert.match(await multi.innerText(),/Traspàs conjunt conciliat/);
   assert.ok(await multi.getByText('Recupera el traspàs original').isDisabled());
