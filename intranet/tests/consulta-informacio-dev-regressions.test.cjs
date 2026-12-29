@@ -73,3 +73,23 @@ test('followup owner failure is isolated, and modal display does not turn a paym
  assert.ok(payment.includes('IntranetConsultaInformacioFields::compactDateLabel($row[$field])'));
  assert.ok(payment.includes('Evidència incompleta; no es pot concloure que no hi hagi cobraments'));
 });
+
+test('native CUR010 cancellation marker is separated in the read-only information projection',()=>{
+ const fields=read('app/IntranetConsultaInformacioFields.php');
+ const reader=read('app/IntranetEnrollmentAcademicReader.php');
+ assert.ok(fields.includes('public static function nativeCancellationObservation'));
+ assert.ok(fields.includes("$state!=='X'") && fields.includes("$perenne!=='X'") && fields.includes("$reason!=='CURS ANUL·LAT'"));
+ assert.ok(fields.includes('SIF_CUR010_NATIVE:[a-f0-9]{64}'));
+ assert.ok(reader.includes("if ($native!==null && $technicalNotices)"));
+ assert.ok(reader.includes("Mostra el marcador tècnic de la baixa"));
+ const edit=read('app/IntranetConsultaInformacioEdit.php');
+ assert.ok(edit.includes("if (array_key_exists('observacions',$base)) throw"));
+});
+test('private preflight reports only the journal independence stage and conflicting profile names',()=>{
+ const preflight=read('bin/consulta-informacio-dev-preflight.php');
+ assert.ok(preflight.includes("PHP_SAPI!=='cli'"));
+ assert.ok(preflight.includes("$error->stage==='CONFIG_NOT_INDEPENDENT'"));
+ assert.ok(preflight.includes("duplicate_profile='.$prefix.'_USER'"));
+ assert.ok(preflight.includes("duplicate_profile='.$prefix.'_PASSWORD'"));
+ assert.ok(!preflight.includes("echo $auditPassword") && !preflight.includes("echo $auditUser"));
+});

@@ -133,3 +133,18 @@ $check(Fields::followup([['seguiment'=>'Nota A'],['seguiment'=>null],['seguiment
 $check(Fields::followup([['wrong'=>'Nota A']])==='Seguiment acadèmic no disponible.','malformed followup is not absence');
 $check(Fields::dateRangeLabel(null,'0000-00-00')==='—','missing full date range');
 $check(Fields::dateRangeLabel('2026-12-01',null)==='01/12/2026 – —','partial course date range');
+
+$marker='[SIF_CUR010_NATIVE:'.str_repeat('a',64).']';
+$nativeRow=array_replace($e,['INSCRIT'=>'X','PERENNE'=>'X','MOTIU_BAIXA'=>'CURS ANUL·LAT','OBSERVACIONS'=>'Nota humana '.$marker]);
+$check(Fields::nativeCancellationObservation($nativeRow['OBSERVACIONS'],'X','X','CURS ANUL·LAT')===['human'=>'Nota humana','marker'=>$marker],'owner exact terminal native marker');
+$check(Fields::nativeCancellationObservation('Nota '.$marker.' text','X','X','CURS ANUL·LAT')===null,'marker not terminal: preserve all text');
+$check(Fields::nativeCancellationObservation('Nota '.$marker,'0','X','CURS ANUL·LAT')===null,'other registration state remains unchanged');
+$check(Fields::nativeCancellationObservation('Nota '.$marker,'X','0','CURS ANUL·LAT')===null,'other classroom state remains unchanged');
+$check(Fields::nativeCancellationObservation('Nota '.$marker,'X','X','Altre motiu')===null,'other withdrawal reason remains unchanged');
+$check(Fields::nativeCancellationObservation('Nota [SIF_CUR010_NATIVE:abc]','X','X','CURS ANUL·LAT')===null,'unknown format remains unchanged');
+$nativeOrdinary=IntranetEnrollmentAcademicReader::render($nativeRow,$c,[],2);
+$check(str_contains($nativeOrdinary,'Nota humana')&&!str_contains($nativeOrdinary,$marker),'human note only to ordinary modal');
+$nativeOperator=IntranetEnrollmentAcademicReader::render($nativeRow,$c,[],2,[],null,true);
+$check(str_contains($nativeOperator,'Mostra el marcador tècnic de la baixa')&&substr_count($nativeOperator,$marker)===1,'operator raw marker only on demand');
+$nativePack=IntranetEnrollmentAcademicReader::render(array_replace($nativeRow,['OBSERVACIONS'=>$pack.' '.$marker]),$c,[],2,[],null,true);
+$check(str_contains($nativePack,'Registre tècnic PACK')&&str_contains($nativePack,$pack)&&str_contains($nativePack,$marker),'PACK and native marker separated');

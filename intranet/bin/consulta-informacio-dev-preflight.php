@@ -18,8 +18,22 @@ function consultaInfoProbe(string $name,callable $test): void
         echo $name.' '.($result??'PASS').PHP_EOL;
     } catch (Throwable $error) {
         ++$failures;
-        echo $name.' FAIL class='.get_class($error)
+        // Private CLI diagnostics only: show the fixed stage, never credentials.
+        $auditStage=$error instanceof IntranetStudentAuditJournalUnavailable?' stage='.$error->stage:'';
+        echo $name.' FAIL class='.get_class($error).$auditStage
             .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
+        if ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_NOT_INDEPENDENT') {
+            // Match the existing owner's independence check; never log values,
+            // hashes, length, DSN or connection details. No database call here.
+            $auditUser=(string)getenv('INTRA_STUDENT_AUDIT_DB_USER');
+            $auditPassword=(string)getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD');
+            foreach (['SIF_LEGACY_INTRANET_DB','SIF_LEGACY_DB','SIF_DB','INTRA_LEGACY_WEB_DB'] as $prefix) {
+                if (strcasecmp($auditUser,(string)getenv($prefix.'_USER'))===0)
+                    echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$prefix.'_USER'.PHP_EOL;
+                if (hash_equals($auditPassword,(string)getenv($prefix.'_PASSWORD')))
+                    echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$prefix.'_PASSWORD'.PHP_EOL;
+            }
+        }
     }
 }
 // Prepare exact production queries; do not execute anything that reads a student.

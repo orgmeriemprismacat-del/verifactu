@@ -104,6 +104,16 @@ final class IntranetConsultaInformacioFields
         return preg_match('/^PACK\|[0-9]+(?:[ \t]+(?:PACK_ORDINAL|PACK_BASE|PACK_DISCOUNT|PACK_DISCOUNT_PCT|PACK_TOTAL|RID|RH1)\|[^\s|<>]+)*[ \t]*$/D',$value)===1;
     }
 
+    /** CUR010's native writer appends a terminal decision hash to the original
+     * note. Recognize only that exact syntax and its cancellation context.
+     * This is display classification, not validation of a journal/ACK. */
+    public static function nativeCancellationObservation(mixed $value,mixed $state,mixed $perenne,mixed $reason): ?array
+    {
+        if (!is_string($value) || $state!=='X' || $perenne!=='X' || $reason!=='CURS ANUL·LAT'
+            || preg_match('/ (\[SIF_CUR010_NATIVE:[a-f0-9]{64}\])$/D',$value,$match,PREG_OFFSET_CAPTURE)!==1) return null;
+        return ['human'=>substr($value,0,$match[0][1]),'marker'=>$match[1][0]];
+    }
+
     /** Distinguish missing, zero, invalid and valid historical dates. Do not repair bytes. */
     public static function dateLabel(mixed $value): string
     {
