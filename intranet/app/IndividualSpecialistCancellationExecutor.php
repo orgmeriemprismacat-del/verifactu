@@ -14,6 +14,7 @@ use Prisma\Sif\Service\IndividualSpecialistCancellationPreview as Preview;
 use Prisma\Sif\Service\ManualLinkedRuntime;
 use Prisma\Sif\Service\PendingRefundCases;
 use Prisma\Sif\Service\IndividualSpecialistCancellationNotices;
+use Prisma\Sif\Service\IndividualSpecialistCancellationReadiness;
 use Prisma\Sif\Service\InvoicePaymentReservationGuard;
 use Prisma\Sif\Service\FinalDebtClaimExecution;
 use Prisma\Sif\Service\GroupedPaymentInvitationPolicy;
@@ -124,6 +125,8 @@ final class IndividualSpecialistCancellationExecutor
                 $finalLocks=[];
                 $claims=null;$finalActor=['actor_id'=>$b['actor'],'roles'=>$roles];
                 try{
+                    // Check schema even before reading a possibly absent journal.
+                    if ($action==='prepare') IndividualSpecialistCancellationReadiness::assertReady($this->sif,$this->web);
                     // The edition/family lease serializes the native journal.
                     $hint=$this->journal($id);
                     $hintApproval=$hint===null?[]:json_decode($hint['approval_json'],true,64,JSON_THROW_ON_ERROR);
@@ -201,6 +204,9 @@ final class IndividualSpecialistCancellationExecutor
                         self::need(IntranetCancellationCommand::specialistNoticeContext($this->web,
                             array_replace($person,['state'=>$a['initial_state']]),$this->user)===$a['notice']);
                     }
+                    // Refuse a missing/nontransactional journal, event or reservation table
+                    // before committing the WEB academic effect, including on recovery.
+                    IndividualSpecialistCancellationReadiness::assertReady($this->sif,$this->web);
                     self::need($this->plan($b,$scope,$person)===$a['plan']&&$current()&&$this->web->rollBack());
                     $guard=function(PDO $web,array $source)use($id,$dni,$a,$current,$isFinal,$scope,$finalActor,$hash):void{
                         self::need($web===$this->web&&$current());
