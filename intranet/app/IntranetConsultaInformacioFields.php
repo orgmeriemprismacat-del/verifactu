@@ -85,8 +85,15 @@ final class IntranetConsultaInformacioFields
     public static function followup(array $rows): string
     {
         if (count($rows)>100) return 'Seguiment no disponible: cal revisar l’històric.';
-        if (!$rows) return 'No consta seguiment acreditat per a aquest curs i usuari.';
-        return implode("\n",array_column($rows,'seguiment'));
+        $notes=[];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !array_key_exists('seguiment',$row)) return 'Seguiment acadèmic no disponible.';
+            $note=$row['seguiment'];
+            if ($note===null) continue;
+            if (!is_string($note)) return 'Seguiment acadèmic no disponible.';
+            if (trim($note)!=='') $notes[]=$note;
+        }
+        return $notes===[] ? 'No consta seguiment acreditat per a aquest curs i usuari.' : implode("\n",$notes);
     }
 
     /** Recognize only the complete machine-produced PACK token record. Mixed
@@ -109,6 +116,20 @@ final class IntranetConsultaInformacioFields
             || (isset($m[4]) && ((int)$m[4]>23 || (int)$m[5]>59 || (int)$m[6]>59)))
             return 'Data original no vàlida ['.$raw.']';
         return $m[3].'/'.$m[2].'/'.$m[1].(isset($m[4])?' '.$m[4].':'.$m[5].':'.$m[6]:'');
+    }
+
+    /** Compact presentation only: retain the original dateLabel contract for diagnostics. */
+    public static function compactDateLabel(mixed $value): string
+    {
+        $label=self::dateLabel($value);
+        return str_starts_with($label,'No consta (') ? '—' : $label;
+    }
+
+    public static function dateRangeLabel(mixed $start,mixed $end): string
+    {
+        $from=self::compactDateLabel($start);
+        $to=self::compactDateLabel($end);
+        return $from==='—' && $to==='—' ? '—' : $from.' – '.$to;
     }
 
     public static function label(string $field, mixed $value): string

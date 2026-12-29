@@ -132,8 +132,9 @@ final class IntranetEnrollmentAcademicReader
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
             if ($identityVerified) {
-                $gestio=new ConnexioGestio();
+                $gestio=null;
                 try {
+                    $gestio=new ConnexioGestio();
                     $gestio->connectarBD();
                     $params=[$code.$e['Grup'],(string)$e['MOODLE_USERNAME']];
                     try {$followup=$fields::followup(self::rows($gestio,$fields::FOLLOWUP_SQL,'ss',$params));}
@@ -147,7 +148,12 @@ final class IntranetEnrollmentAcademicReader
                     $followup='Seguiment acadèmic no disponible.';
                     error_log('INTRA_CONSULTA_INFO_FOLLOWUP_GESTIO_UNAVAILABLE class='.get_class($error)
                         .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
-                } finally {$gestio->desconectarBD();}
+                } finally {
+                    if ($gestio instanceof ConnexioGestio && $gestio->connexio instanceof mysqli) {
+                        try { $gestio->desconectarBD(); }
+                        catch (Throwable $error) { error_log('INTRA_CONSULTA_INFO_FOLLOWUP_GESTIO_CLOSE class='.get_class($error)); }
+                    }
+                }
             }
             $fresh = self::rows($web, $enrollmentSql, 'is', [$id,$dni]);
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
@@ -433,7 +439,7 @@ final class IntranetEnrollmentAcademicReader
             (string) ($course['CURS_ESCOLAR'] ?? ''), $profile], static fn ($v) => $v !== ''));
         $html = self::section('prisma-academic-course', $title, [
             'CODI CURS' => $code, 'HORES' => $course['HORES'] ?? '',
-            'DATES' => IntranetConsultaInformacioFields::dateLabel($course['DATAI'] ?? null) . ' - ' . IntranetConsultaInformacioFields::dateLabel($course['DATAF'] ?? null),
+            'DATES' => IntranetConsultaInformacioFields::dateRangeLabel($course['DATAI'] ?? null,$course['DATAF'] ?? null),
             'GTAF' => $gtaf, 'TUTOR' => $course['TUTORS'] ?? trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
             'INSCRIPCIONS' => $count ?? 'Recompte no disponible',
             'ESTAT DEL CURS' => (string)($course['ESTAT']??'')==='0' ? 'Anul·lat'
@@ -569,7 +575,7 @@ final class IntranetEnrollmentAcademicReader
             'AULA OBERTA'=>['Pendent de pujada a l’aula oberta [0]'=>'No','Pujat a l’aula oberta [1]'=>'Sí',
                 'Estat X (inicial o de canvi/baixa) [X]'=>'Pendent de revisar'],
             'INSC MAILING'=>['No consta marcat [0]'=>'No','Casella de mailing marcada [1]'=>'Sí'],
-            'GENERAT'=>['No generat (flag WEB) [0]'=>'0','Generat (registre de certificació; no acredita emissió PDF) [1]'=>'1',
+            'GENERAT'=>['No generat (flag WEB) [0]'=>'No generat','Generat (registre de certificació; no acredita emissió PDF) [1]'=>'Generat (registre WEB)',
                 'Estat 2: bloqueja canvi i baixa; significat exacte no acreditat [2]'=>'Pendent de revisar'],
         ];
         return $known[$label][$value]??(str_starts_with($value,'Valor original no interpretat [')?'Pendent de revisar':(string)$raw);

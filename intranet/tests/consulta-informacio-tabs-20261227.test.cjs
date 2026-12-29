@@ -188,7 +188,7 @@ test('The approved reference density is scoped and the tabs retain their real co
 test('Payment metadata displays the actual attributed methods and preserves warnings and explanations',()=>{
     const payment=read('app/IntranetEnrollmentPaymentReader.php');
     assert.match(payment,/if \(\$heading === 'Dades del pagament'\)/);
-    assert.ok(payment.includes('v12-field-label">MÈTODE') && payment.includes("self::escape($names === [] ? 'No acreditat' : implode(' · ', $names))"));
+    assert.ok(payment.includes('v12-field-label">MÈTODE') && payment.includes("($unavailable!==[] ? 'No disponible' : 'Pendent de conciliar') : 'No acreditat') : implode(' · ', $names)"));
     assert.ok(payment.includes('Atribució pendent de conciliar:') && payment.includes('role="status"'));
     assert.ok(payment.includes('Origen dels imports WEB') && payment.includes('Evidència dels mètodes de pagament'));
     assert.ok(js.includes('Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0'));

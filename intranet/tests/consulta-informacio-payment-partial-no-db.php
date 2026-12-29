@@ -66,3 +66,12 @@ denied(fn()=>Payment::methodEvidence($id,$reviewOnly,true,null,static fn()=>[]))
 $mix=Payment::methodEvidence($id,static fn($m)=>throw new RuntimeException('Incomplete',$m==='TPV'?409:503),true,null,static fn()=>$balance);
 check($mix['review']===['TPV'] && count($mix['unavailable'])===3 && $mix['partial_balance']===$proved,'mixed review and outage keeps distinct states');
 echo "OK review-only payment modal requires separate exact balance proof\n";
+
+$modalRow=array_replace($row,['DATA_PAG'=>'2026-12-21','DATA_RECLAMACIO'=>'0000-00-00']);
+$modal=Payment::render($modalRow,$allPartial,$id,true,true,'SHOULD NOT RENDER',true);
+check(str_contains($modal,'21/12/2026') && !str_contains($modal,'0000-00-00'),'modal uses compact exact dates');
+check(str_contains($modal,'No disponible') && str_contains($modal,'Evidència incompleta; no es pot concloure que no hi hagi cobraments'),'outage not a negative result');
+$reviewModal=Payment::render($modalRow,$reviewResult,$id,true,true,'',true);
+check(str_contains($reviewModal,'Pendent de conciliar'),'review not missing or unpaid');
+$original=Payment::render($modalRow,$allPartial,$id,true,true);
+check(str_contains($original,'2026-12-21') && str_contains($original,'0000-00-00'),'nonmodal render unchanged');
