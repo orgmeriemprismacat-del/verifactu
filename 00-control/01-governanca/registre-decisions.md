@@ -1,3 +1,7 @@
+## 2026-12-29 · Gestió de diners · Disponibilitat sense verificar
+
+La fitxa distingeix permisos, servei pendent de configurar i configuració incompleta. Els imports sense acreditar continuen sense valor numèric. No canvia cap permís ni cap operació FAC044.
+
 ## 2026-12-29 · DEC-INTRA-FAC036-DESCARTAR-ROL-AUDITORIA-2026-12-29-01
 
 Correcció tècnica de #2773 amb logs concordants INTRA/PAY DEV: CLOSE_ISSUE 422 a l'auditoria del rol efectiu numèric. Text canònic de rol i preservació de "0" sense ampliar ACL, HTTP 422/409/403 i refs segures, resultat incert fins a ACK acreditat. [Decisió, límits, proves i FTP](DEC-INTRA-FAC036-DESCARTAR-ROL-AUDITORIA-2026-12-29-01.md). 7 Node PASS; revalidació posterior de #2774: regressió PHP WASM de rols i terminal complet amb fixture PDO PASS, UC002 9/9 i journal PASS, 5 lints PASS; MySQL/HTTP/hosting NV, cap flag ni canvi fiscal.

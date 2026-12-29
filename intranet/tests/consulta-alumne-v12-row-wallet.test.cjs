@@ -100,6 +100,17 @@ requests[gateStart-2].resolve(review(10,'OWNER_DISABLED'));
 assert.equal(requests.length,gateStart);
 assert.equal(records[3].c.badges.length,0);assert.match(records[3].wallet.attrs.title,/propietari econòmic no habilitat/);
 requests[gateStart-1].resolve(review(11,'OWNER_DISABLED'));
+for(const [reason,label] of [['OWNER_NOT_PROVISIONED',/falta configurar/],['OWNER_PERMISSIONS_UNSAFE',/permisos del servei/],['OWNER_CONTRACT_INVALID',/configuració del servei econòmic incompleta/]]){
+    ctx.loadRowWallets();
+    const start=requests.length;
+    requests[start-2].resolve(review(10,reason));
+    requests[start-1].resolve(review(11,reason));
+    assert.equal(requests.length,start);
+    for(const entry of records){
+        assert.equal(entry.c.badges.length,0);
+        assert.match(entry.wallet.attrs.title,label);
+    }
+}
 ctx.loadRowWallets();const evidenceStart=requests.length;
 requests[evidenceStart-2].resolve(review(10,'EVIDENCE_UNRECONCILED'));
 assert.equal(requests.length,evidenceStart+1);
