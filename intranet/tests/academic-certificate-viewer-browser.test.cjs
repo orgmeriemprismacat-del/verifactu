@@ -18,7 +18,10 @@ const harness = String.raw`
     const check = (v,m) => {if(!v) throw Error(m);};
     const q = s => document.querySelector(s);
     const color=(s)=>getComputedStyle(q(s)).backgroundColor;
-    const finish = m => document.getElementById('certificate-test-result').textContent=m;
+    const finish = m => {
+        document.getElementById('certificate-test-result').textContent=m;
+        if(window.parent!==window) window.parent.postMessage(m,'*');
+    };
     (async function () { try {
         window.bootstrap={Modal:{getOrCreateInstance(el){return {show(){
             el.classList.remove('fade');el.classList.add('show');
@@ -50,10 +53,17 @@ const harness = String.raw`
         check(color('.download-certificat')==='rgb(72, 106, 169)','primary action');
         check(close.getBoundingClientRect().right<=footer.getBoundingClientRect().right,'close inside modal');
         const f=footer.getBoundingClientRect();
-        check(f.bottom<=innerHeight+1 && f.top>0,'footer visible');
+        check(f.bottom<=innerHeight+1 && f.top>0 && f.left>=-1 && f.right<=innerWidth+1,'footer visible in viewport');
+        check(!q('.prisma-certificate-journal').hidden && getComputedStyle(q('.prisma-certificate-journal')).display!=='none','real observations visible');
+        // On a very narrow screen a width-fitted portrait can be shorter than
+        // the viewport. Exercise scrolling at natural scale, then restore fit.
+        if(preview.scrollHeight<=preview.clientHeight){
+            certificate.viewMode='actual'; fitCertificatePreview();
+        }
         check(preview.scrollHeight>preview.clientHeight,'long document scrollable');
         preview.scrollTop=100;
         check(preview.scrollTop>0 && Math.abs(footer.getBoundingClientRect().top-f.top)<1,'footer fixed during scroll');
+        certificate.viewMode='width'; fitCertificatePreview();
         // Browser layout (including fonts, CSS zoom and ResizeObserver) must
         // settle after the modal is shown, just as on the real page.
         await new Promise(resolve=>setTimeout(resolve,60));
@@ -105,6 +115,14 @@ const harness = String.raw`
         check(posts===1 && clicked===1,'download POST and automatic click (posts='+posts+', clicks='+clicked+', pending='+certificateDownloadInFlight+', status='+q('#prisma-certificate-status').textContent+')');
         const ready=q('.prisma-certificate-pdf-ready');
         check(!ready.hidden && ready.href.startsWith('blob:') && ready.download==='certificat-42-inscrit.pdf','clickable fallback for blocked automatic download');
+        // The extra fallback link may wrap on phones; no action may escape
+        // the fixed footer or the viewport when the PDF is ready.
+        const readyFooter=q('#modalConsultaCertificat .modal-footer').getBoundingClientRect();
+        check(readyFooter.bottom<=innerHeight+1 && readyFooter.left>=-1 && readyFooter.right<=innerWidth+1,'PDF-ready footer remains visible');
+        for(const action of [ready,q('.prisma-certificate-close'),q('.download-certificat')]){
+            const r=action.getBoundingClientRect();
+            check(r.left>=readyFooter.left-1 && r.right<=readyFooter.right+1 && r.top>=readyFooter.top-1 && r.bottom<=readyFooter.bottom+1,'PDF-ready actions inside footer');
+        }
         ready.click();
         check(clicked===2 && posts===1,'fallback never sends duplicate journal POST');
         fail=true;
@@ -130,12 +148,21 @@ try {
     const html = '<!doctype html><html lang="ca"><head><meta charset="UTF-8"><meta name="prisma-student-edit" content="1"><style>'+css+'</style></head><body data-consulta-alumne-shell="1"><div class="mainpanel">'+modal+'</div><pre id="certificate-test-result">PENDING</pre>'+script(read('public/assets/vendor/jquery-3.6.1.min.js'))+script(source.slice(0,init)+harness)+'</body></html>';
     const file=path.join(dir,'fixture.html');
     fs.writeFileSync(file,html);
-    for(const viewport of ['1280,900','500,820','360,740']){
-        const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--disable-gpu','--window-size='+viewport,'--virtual-time-budget=3000','--dump-dom','file://'+file],{encoding:'utf8',timeout:45000,maxBuffer:8*1024*1024});
+    // Chromium headless clamps a top-level 360px window to 500px. An
+    // explicitly sized iframe creates an actual 360 or 320px CSS viewport.
+    const cases=[{viewport:'1280,900',file},{viewport:'500,820',file}];
+    for(const [width,height] of [[360,640],[320,640]]){
+        const frameFile=path.join(dir,'mobile-'+width+'.html');
+        fs.writeFileSync(frameFile,'<!doctype html><meta charset="UTF-8"><pre id="certificate-test-result">PENDING</pre><script>window.addEventListener("message",function(e){if(e.source===document.querySelector("iframe").contentWindow&&typeof e.data==="string")document.getElementById("certificate-test-result").textContent=e.data;});</script><iframe src="fixture.html" style="border:0;display:block;width:'+width+'px;height:'+height+'px"></iframe>');
+        cases.push({viewport:'500,820',file:frameFile,expected:width+'x'+height});
+    }
+    for(const entry of cases){
+        const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--disable-gpu','--window-size='+entry.viewport,'--virtual-time-budget=3000','--dump-dom','file://'+entry.file],{encoding:'utf8',timeout:45000,maxBuffer:8*1024*1024});
         assert.ifError(run.error);
         assert.equal(run.status,0,run.stderr);
         const result=run.stdout.match(/<pre id="certificate-test-result">([^<]*)<\/pre>/)?.[1];
         assert.match(result||'MISSING',/^PASS certificate viewer /,result);
+        if(entry.expected) assert.equal(result,'PASS certificate viewer '+entry.expected,'actual mobile viewport, not a clamped window');
         console.log(result);
     }
 } finally {fs.rmSync(dir,{recursive:true,force:true});}
