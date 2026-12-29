@@ -105,11 +105,17 @@ final class InvoicePaymentLinkService
             $snapshot=self::canonical($scope);$next=$version+1;
             $expires=(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->modify('+30 days')->format('Y-m-d H:i:s');
             if($row===null){
+                // A missing physical link cannot restart its version history.
+                // A surviving event may be the only trace of a deleted bank
+                // authorization; custody requires explicit reconciliation.
+                if(self::rows($db,'SELECT ID FROM invoice_payment_link_event WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])!==[])
+                    throw SifException::conflict('Missing invoice link has existing custody history');
                 self::execute($db,"INSERT INTO invoice_payment_link (UUID_FACTURA,PUBLIC_ID,VERSION_NO,STATE,SCOPE_JSON,EXPIRES_AT,ACTOR_ID) VALUES (?,?,1,'ACTIVE',?,?,?)",[$invoice,bin2hex(random_bytes(16)),self::json($snapshot),$expires,$actor],1);
             }else{
                 self::execute($db,"UPDATE invoice_payment_link SET VERSION_NO=?,STATE='ACTIVE',DS_ORDER=NULL,UUID_PAYMENT=NULL,SCOPE_JSON=?,EXPIRES_AT=?,ACTOR_ID=? WHERE UUID_FACTURA=? AND VERSION_NO=?",[$next,self::json($snapshot),$expires,$actor,$invoice,$version],1);
             }
             if(SharedInvoicePaymentLinkScope::isShared($scope))SharedInvoicePaymentLinkScope::blockOriginal($db,$scope,$row!==null,$actor);
+            $recoveryChecked=false;
             foreach((($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND||SharedInvoicePaymentLinkScope::isShared($scope))?[]:$scope['members'] as $member){
                 if($member['pending_cents']===0)continue;
                 $decision=InvoicePaymentLinkCoveragePolicy::decide($member['original_pending_cents']??$member['pending_cents'],$member['pending_cents'],true,$member['bank_review_required']);
@@ -117,7 +123,8 @@ final class InvoicePaymentLinkService
                 $blocks=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$member['id_insc'],$member['idpag']]);
                 if($decision['action']==='RESTRICT'){if($blocks!==[])throw SifException::conflict('Residual original link is blocked by another owner');continue;}
                 if($blocks!==[]){
-                    if(!$row||count($blocks)!==1||$blocks[0]['SOURCE_TYPE']!=='CURS'||$blocks[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link has another cancellation owner');
+                    if(count($blocks)!==1||$blocks[0]['SOURCE_TYPE']!=='CURS'||$blocks[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link has another cancellation owner');
+                    if(!$row&&!$recoveryChecked){Uc004InvoiceLinkExclusionRecovery::assertReusable($db,$scope);$recoveryChecked=true;}
                 }else{
                     self::execute($db,"INSERT INTO payment_link_source_block (SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID) VALUES ('CURS',?,?,'INVOICE_COVERAGE',?)",[(string)$member['id_insc'],$member['idpag'],$actor],1);
                 }
@@ -381,4 +388,3 @@ final class InvoicePaymentLinkService
     public static function json(array $v):string{return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
     private static function uuid(string $id):void{if(!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))throw SifException::validation('Invalid invoice UUID');}
 }
-

@@ -295,8 +295,9 @@ final class SharedInvoicePaymentLinkScope
         $id=$scope['shared_idpag'];$kind=$scope['kind'];
         $blocks=InvoicePaymentLinkService::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,REASON_CODE FROM payment_link_source_block WHERE IDPAG=? FOR UPDATE',[$id]);
         if($blocks!==[]){
-            if(!$existing||$blocks!==[['SOURCE_TYPE'=>$kind,'SOURCE_ID'=>(string)$id,'REASON_CODE'=>'INVOICE_COVERAGE']])
+            if($blocks!==[['SOURCE_TYPE'=>$kind,'SOURCE_ID'=>(string)$id,'REASON_CODE'=>'INVOICE_COVERAGE']])
                 throw SifException::conflict('Shared original link has another cancellation owner');
+            if(!$existing)Uc004InvoiceLinkExclusionRecovery::assertReusable($db,$scope);
             return;
         }
         InvoicePaymentLinkService::execute($db,"INSERT INTO payment_link_source_block (SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID) VALUES (?,?,?,'INVOICE_COVERAGE',?)",[$kind,(string)$id,$id,$actor],1);
@@ -410,4 +411,3 @@ final class SharedInvoicePaymentLinkScope
         return ['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer];
     }
 }
-

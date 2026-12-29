@@ -6348,3 +6348,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-WEB-LECTURES-PUBLIQUES-2026-12-29-01
 
 [Separació de lectures WEB i verificació d'escriptors](DEC-WEB-LECTURES-PUBLIQUES-2026-12-29-01.md): acord Meriem; sessió i statements READ ONLY encapsulats, metadades, catàlegs, models, AJAX i preflight, diagnòstic segur i mirall PAY. Guards d'escriptura i mode transitori preservats. Cap flag, DDL, permisos ni desplegament; MySQL/HTTP DEV NV.
+
+### 29/12/2026 · DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01
+
+[Recuperació acotada d'exclusió original UC004](DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01.md): només V7 original íntegre pendent, sota propietari i gate existents, reclamació fiscal exclusiva i cap altre enllaç/arrel/intent/moviment. Conserva l'exclusió INVOICE_COVERAGE, rebutja qualsevol altra causa i impedeix reiniciar una versió amb historial existent. 60 assertions PHP WASM, 3 regressions i 4 lints PASS locals; 409 real A2026/2967 encara no correlacionat amb caller, MySQL/HTTP/FTP/SMTP/Redsys NV. Cap flag, DDL, reemissió o modificació de dades.
