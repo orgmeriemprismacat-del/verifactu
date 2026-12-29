@@ -19,7 +19,7 @@ assert.match(api,/service->preview\(\$sif,\$observeLegacy\('web'\)/);
 assert.match(api,/\['PREVIEW','LOOKUP_RECEIPT'\],true\)\s*\? \$observeLegacy\('intranet'\) : ConnectionFactory::makeLegacyIntranet/);
 assert.match(api,/ManualLinkedRuntime::begin\(\$config,\$sif,\$actor,\$route\[0\],true\)/);
 // Operational diagnostics contain correlation IDs, no request body or PDO text.
-assert.match(api,/SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d/);
+assert.match(api,/SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s phase=%s http=%d type=%s mysql_errno=%d source=%s:%d origin=%s:%d/);
 assert.match(api,/\$status=\$cause instanceof \\PDOException\?503:500/);
 assert.match(client,/INTRA_MANUAL_WORKSPACE_REPLY action=%s http=%d pay_ref=%s/);
 assert.match(client,/preg_match\('\/\^\[a-f0-9\]\{16\}\$\/D',\$ref\)/);

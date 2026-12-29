@@ -56,11 +56,12 @@ get('manual-recover-current').hidden=true;
 const tabs=[{dataset:{invoiceType:'POSITIVE'},setAttribute(){}},{dataset:{invoiceType:'RECTIFICATION'},setAttribute(){}}];
 context.root.querySelectorAll=()=>tabs;
 Object.assign(context,{invoiceType:get('manual-invoice-type'),origin:get('manual-origin'),linked:get('manual-linked-enrollment'),
-  originalEntry:get('manual-rectification-entry'),recoverCurrent:get('manual-recover-current'),form:get('manual-invoice-form'),
+  originalEntry:get('manual-rectification-entry'),recoverCurrent:get('manual-recover-current'),discardCurrent:get('manual-discard-current'),issueCommand:null,form:get('manual-invoice-form'),
   issueDispatched:false,issueRecoveryPending:true,issueParked:false,step:2,clearOriginalSearch(){},clearEnrollmentSearch(){},setWorkflowStage(){}});
 vm.runInContext(js.slice(syncStart,syncEnd)+'syncOrigin();',context);
 assert.equal(get('manual-linked-enrollment').hidden,false,'ordinary search is visible even while recovery is checked');
 assert.equal(get('manual-independent-entry').disabled,true,'startup recovery gate is retained');
+assert.equal(get('manual-discard-current').hidden,true,'no discard without original command');
 vm.runInContext('issueRecoveryPending=false;syncOrigin();',context);
 assert.equal(get('manual-independent-entry').disabled,false);
 vm.runInContext("invoiceType.value='RECTIFICATION';syncOrigin();",context);
@@ -69,15 +70,21 @@ assert.equal(get('manual-linked-enrollment').hidden,true);
 vm.runInContext("invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();",context);
 assert.equal(get('manual-invoice-form').hidden,false);
 assert.equal(get('manual-linked-enrollment').hidden,true);
-vm.runInContext("issueDispatched=true;issueParked=true;origin.value='LINKED';recoverCurrent.hidden=false;syncOrigin();",context);
+vm.runInContext("issueDispatched=true;issueParked=true;issueCommand='11111111-1111-4111-8111-111111111111';origin.value='LINKED';recoverCurrent.hidden=false;syncOrigin();",context);
 assert.equal(get('manual-invoice-form').hidden,true,'pending result view can be left');
 assert.equal(get('manual-linked-enrollment').hidden,false,'consultation remains visible');
 assert.equal(get('manual-independent-entry').disabled,true,'new fiscal entry locked while parked');
 assert.equal(get('manual-linked-recovery-panel').inert,true,'other recovery actions not interactive while parked');
 assert.equal(get('manual-recovery-notice').hidden,false,'original command remains recoverable');
+assert.equal(get('manual-discard-current').hidden,false,'DEV can request discard of original parked command');
+context.root.dataset.environment='preproduction';
+vm.runInContext('syncOrigin();',context);
+assert.equal(get('manual-discard-current').hidden,true,'do not advertise DEV-only PAY closure in PRE');
+context.root.dataset.environment='development';
 vm.runInContext("issueParked=false;origin.value='INDEPENDENT';syncOrigin();",context);
 assert.equal(get('manual-invoice-form').hidden,false,'reopen original result');
 assert.equal(get('manual-linked-recovery-panel').inert,false);
+assert.equal(get('manual-discard-current').hidden,true,'no discard on the search notice when not parked');
 
 assert.match(php,/id="manual-startup-status"/);
 assert.match(js,/if\(startupStatus\)startupStatus.hidden=true/);

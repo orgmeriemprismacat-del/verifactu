@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-INTRA-FAC036-DESCARTAR-OPERACIO-2026-12-29-01
+
+**Acordada per Meriem:** botó Descartar operació a l'avís de cerca de factura manual DEV, mateix UUID i tancament durable PAY únicament amb prova sense efectes, recuperació de F1/TPV originals i bloqueig si incert; complementa la sortida de Resultat pendent. [Decisió, contracte, proves i FTP](DEC-INTRA-FAC036-DESCARTAR-OPERACIO-2026-12-29-01.md). 7 suites Node i sintaxi JS PASS; HTTP/MySQL/visual DEV i FTP NV; cap flag, ACL, DDL ni backend nou.
+
 ## 2026-12-29 · CUR010 / FAC044 · ACL única de devolucions
 
 Correcció tècnica sota DEC-INTRA-ACCESSIBILITAT-2026-12-25-01, en el mandat vigent de Meriem. El lector UC006 de PAY resol la mateixa única fila real entre les quatre variants FAC044 tant per a grants inicials com per a revalidació; no uneix permisos. El 409 ACL es distingeix de revisió econòmica. [Codi, evidència i FTP](DEC-CUR010-FAC044-ACL-ALIAS-2026-12-29-01.md). 34 comprovacions locals i cinc regressions PASS; DEV/FTP NV, sense flags ni dades.

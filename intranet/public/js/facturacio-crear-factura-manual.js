@@ -501,7 +501,10 @@
     return true;
   }
   async function callApi(action, payload) {
-    if(issueParked&&!['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SELECT_ENROLLMENT_SCOPE',
+    const parkedIssueAction=issueParked&&['ISSUE_STATUS','CLOSE_ISSUE'].includes(action)
+      &&issueDispatched&&typeof issueCommand==='string'&&payload?.command_id===issueCommand
+      &&Object.keys(payload).length===1;
+    if(issueParked&&!parkedIssueAction&&!['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SELECT_ENROLLMENT_SCOPE',
       'CURRENT_ENTITY','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT',
       'SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT',
       'SPECIALIST_WORKSPACE_RECENT','EXTERNAL_TPV_WORKSPACE_CURRENT'].includes(action)){
@@ -2215,28 +2218,70 @@
       alertMessage('No es pot consultar el resultat del SIF: '+error.message);
     }finally{busy=false;}
   });
-  closeUnissuedButton.addEventListener('click',async()=>{
-    if(busy||closeUnissuedButton.hidden||!issueDispatched||!issueCommand)return;
-    if(!window.confirm('Tancar definitivament aquest intent sense emetre ni cobrar? El SIF ho comprovarà i impedirà una emissió tardana.'))return;
+  // Both entry points use the original journal command and the same durable
+  // PAY closure. NOT_ISSUED alone never releases the local issue reservation.
+  async function discardIndependentIssue(fromNotice=false){
+    if(busy||linkedDispatching||restoringCommand||!issueDispatched||!issueCommand||lastIssuedResult
+        ||(fromNotice?(root.dataset.environment!=='development'||!issueParked||discardCurrent.hidden):closeUnissuedButton.hidden))return;
+    if(!window.confirm('Descartar definitivament aquesta operació? El SIF comprovarà que no s’ha emès cap factura ni registrat o reservat cap cobrament.'))return;
+    const commandId=issueCommand;
     busy=true;closeUnissuedButton.hidden=true;
+    recoverCurrent.disabled=true;discardCurrent.disabled=true;
+    const noticeMessage=document.getElementById('manual-recovery-message');
+    if(fromNotice)noticeMessage.textContent='Comprovant l’operació original al SIF…';
+    function acceptResult(res){
+      if(res.command_id!==commandId)throw new Error('La resposta no correspon a la comanda original.');
+      if(fromNotice&&!isClosedIssue(res)){
+        // A factura/TPV result must be recovered, not discarded.
+        if(!['ISSUED','TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(res.status))
+          throw new Error('El SIF no acredita el descart de l’operació.');
+        issueParked=false;recoverCurrent.hidden=true;
+        invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();
+        showStep(6);showUnknownIssue(null);
+      }
+      resolveIssueStatus(res);
+      if(fromNotice&&['ISSUED','TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(res.status))
+        alertMessage('No s’ha descartat l’operació: s’ha recuperat el resultat original.');
+    }
+    function failed(message){
+      const text='No s’ha pogut descartar l’operació. '+message;
+      if(fromNotice&&issueParked)noticeMessage.textContent=text;
+      alertMessage(text);
+    }
     try{
-      const res=await callApi('CLOSE_ISSUE',{command_id:issueCommand});
+      if(fromNotice){
+        const current=await callApi('ISSUE_STATUS',{command_id:commandId});
+        if(current.command_id!==commandId)throw new Error('La resposta no correspon a la comanda original.');
+        if(current.status!=='NOT_ISSUED'){
+          busy=false;acceptResult(current);return;
+        }
+      }
+      const res=await callApi('CLOSE_ISSUE',{command_id:commandId});
       if(!isClosedIssue(res))throw new Error('Tancament no acreditat.');
-      busy=false;resolveIssueStatus(res);
+      busy=false;acceptResult(res);
     }catch(error){
       // A refused/lost closure ACK is not a closure. Recheck the SAME command
-      // read-only so an already closed/issued result can be recovered and an
-      // eligible NOT_ISSUED command never loses its closure action forever.
+      // read-only; never unlock on a missing or uncertain response.
+      busy=true;
       try{
-        const fresh=await callApi('ISSUE_STATUS',{command_id:issueCommand});
-        resolveIssueStatus(fresh);
-        if(fresh.status==='NOT_ISSUED')alertMessage('No s’ha pogut tancar l’intent. '+error.message);
+        const fresh=await callApi('ISSUE_STATUS',{command_id:commandId});
+        if(fresh.command_id!==commandId)throw new Error('Identitat de recuperació incorrecta.');
+        busy=false;
+        if(fromNotice&&issueParked&&fresh.status==='NOT_ISSUED'){
+          failed(error.message);
+        }else{
+          acceptResult(fresh);
+          if(fresh.status==='NOT_ISSUED')failed(error.message);
+        }
       }catch(_){
-        showUnknownIssue(null);alertMessage('No s’ha pogut tancar l’intent. Comprova el resultat original. '+error.message);
+        if(!issueParked)showUnknownIssue(null);
+        failed('Comprova el resultat original. '+error.message);
       }
+    }finally{
+      busy=false;recoverCurrent.disabled=false;discardCurrent.disabled=false;
     }
-    finally{busy=false;}
-  });
+  }
+  closeUnissuedButton.addEventListener('click',()=>discardIndependentIssue());
 
   const parkIssueButton=document.getElementById('manual-park-issue');
   function parkIndependentIssue(){
@@ -2350,6 +2395,8 @@
   }
   const invoiceType=document.getElementById('manual-invoice-type');
   const recoverCurrent=document.getElementById('manual-recover-current');
+  const discardCurrent=document.getElementById('manual-discard-current');
+  discardCurrent.addEventListener('click',()=>discardIndependentIssue(true));
   const originalCriterion=document.getElementById('manual-original-criterion');
   const originalEntry=document.getElementById('manual-rectification-entry');
   const originalResults=document.getElementById('manual-original-results');
@@ -2398,8 +2445,9 @@
     origin.disabled=locked;
     for(const tab of root.querySelectorAll('[data-invoice-type]')){tab.disabled=locked;tab.setAttribute('aria-pressed',String(tab.dataset.invoiceType===invoiceType.value));}
     document.getElementById('manual-recovery-notice').hidden=recoverCurrent.hidden;
+    discardCurrent.hidden=root.dataset.environment!=='development'||recoverCurrent.hidden||!issueParked||!issueDispatched||!issueCommand||!!lastIssuedResult;
     document.getElementById('manual-recovery-message').textContent=issueParked
-      ?'Pots cercar i consultar inscripcions i factures. Per emetre o registrar un cobrament, recupera primer l’intent original.'
+      ?(discardCurrent.hidden?'Pots cercar i consultar inscripcions i factures. Per emetre o registrar un cobrament, recupera primer l’intent original.':'Pots cercar i consultar inscripcions i factures. Recupera l’operació anterior o descarta-la si el SIF acredita que no té efectes.')
       :'Consulta el resultat abans de tornar a emetre o registrar el cobrament.';
     document.getElementById('manual-linked-recovery-panel').inert=issueParked;
     const enter=document.getElementById('manual-independent-entry'),returnSearch=document.getElementById('manual-return-search');

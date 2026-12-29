@@ -29,12 +29,13 @@ const steps=Array.from({length:6},(_,i)=>({dataset:{stepLabel:String(i+1)},attrs
 const root={querySelectorAll:()=>steps};
 const stage=js.slice(js.indexOf('function setWorkflowStage('),js.indexOf('function markLinkedStage('));
 const receipt=js.slice(js.indexOf('let receiptChoiceId=0;'),js.indexOf('let independentChoices=null;'));
-const {setWorkflowStage,receiptChoices}=new Function('root','node',stage+receipt+'return {setWorkflowStage,receiptChoices};')(root,node);
+const {setWorkflowStage,receiptChoices,setParked}=new Function('root','node','let issueParked=false;'+stage+receipt+'return {setWorkflowStage,receiptChoices,setParked:value=>issueParked=value};')(root,node);
 for(const n of [1,2,3,4,5,6,1]){
   setWorkflowStage(n);
   assert.deepEqual(steps.map(s=>s.attrs['aria-current']==='step'),steps.map((_,i)=>i===n-1));
   assert.deepEqual(steps.map(s=>s.done),steps.map((_,i)=>i<n-1));
 }
+setParked(true);setWorkflowStage(6);assert.equal(steps[0].attrs['aria-current'],'step');setParked(false);
 const select={value:'NONE',options:['NONE','EXISTING','TRANSFER','TPV'].map(value=>({value,textContent:value}))};
 let calls=0;
 const choices=receiptChoices(select,()=>calls++);
