@@ -37,10 +37,14 @@ try {
     foreach (['https://pay.prisma.cat'.$path,$origin.'/api/factures/query.php',$origin.$path.'?x=1'] as $target)
         denied(fn()=>$scope->invoke($client,$target,$path,['action'=>'status']),403);
     denied(fn()=>$scope->invoke($client,$origin.$path,$path,['action'=>'apply_operator_course']),403);
-    denied(fn()=>$scope->invoke($client,$origin.$path,$path,['action'=>'specialist_preview']),403);
+    $scope->invoke($client,$origin.$path,$path,['action'=>'specialist_preview','id_insc'=>123]);verify(true);
     denied(fn()=>$scope->invoke($client,$origin.$path,$path,['action'=>'status','cur010_context'=>[]]),403);
     $links='/api/redsys/payment-link/block.php';
-    $scope->invoke($client,$origin.$links,$links,['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL']);verify(true);
+    denied(fn()=>$scope->invoke($client,$origin.$links,$links,['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL']),403);
+    foreach (['individual_link_preview','individual_link_block'] as $action) {
+        $scope->invoke($client,$origin.$path,$path,['action'=>$action,'id_insc'=>123,'idpag'=>456]);verify(true);
+        denied(fn()=>$scope->invoke($client,$origin.$path,$path,['action'=>$action,'cur010_context'=>[]]),403);
+    }
     denied(fn()=>$scope->invoke($client,$origin.$links,$links,['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'ADMIN_INVALIDATION']),403);
     denied(fn()=>$scope->invoke($client,$origin.'/api/payments/register.php','/api/payments/register.php',['action'=>'register']),403);
     $debt='/api/debt-claims/manage.php';

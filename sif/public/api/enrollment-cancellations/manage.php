@@ -90,6 +90,39 @@ try {
     // exact child; all individual callers keep their original ACL.
     $courseScoped=false;
     $hasCur010Context=array_key_exists('cur010_context',$payload);
+    if (in_array($action,['individual_link_preview','individual_link_block'],true)) {
+        $stage='REQUEST';
+        try {
+            if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+                || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+                || !\Prisma\Sif\Service\EnrollmentCancellationRouteAuthority::allowsIndividualLink($payload,(array)$actor['roles']))
+                throw SifException::forbidden('Individual link outside scope');
+            $actorId=(string)$actor['actor_id'];
+            $stage='INTRA_DB';
+            $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($config));
+            $stage='WEB_DB';
+            $web=ConnectionFactory::makeLegacy($config);
+            $stage='ACL';
+            $authority->assertIndividualLink($web,$payload,$actorId);
+            $preview=$action==='individual_link_preview';
+            $stage=$preview?'PREVIEW':'BLOCK';
+            $service=new \Prisma\Sif\Service\PaymentLinkSourceBlockService();
+            $input=['source_type'=>'CURS','source_id'=>(string)$payload['id_insc'],'idpag'=>$payload['idpag'],
+                'actor_id'=>$actorId,'reason_code'=>$preview?'ADMIN_INVALIDATION':'WITHDRAWAL'];
+            JsonResponse::send($preview?$service->preview($db,$web,$input):$service->block($db,$web,$input));
+        } catch (\Throwable $failure) {
+            $reference=bin2hex(random_bytes(8));
+            $http=$failure instanceof \DomainException?403:$failure->getCode();
+            if (!in_array($http,[401,403,409,422,503],true)) $http=503;
+            $diagnostic=$stage.'_FAILED';
+            if ($failure->getMessage()==='Cross-channel fence not qualified; retry original operation') $diagnostic='FENCE_UNQUALIFIED';
+            elseif ($stage==='ACL' && $http===503) $diagnostic='INTRA_ACL_UNAVAILABLE';
+            error_log('SIF_UC006_PAY_LINK_FAIL ref='.$reference.' reason='.$diagnostic.' http='.$http
+                .' source='.basename($failure->getFile()).':'.$failure->getLine());
+            JsonResponse::send(['ok'=>false,'diagnostic'=>$diagnostic,'reference'=>$reference],$http);
+        }
+        return;
+    }
     if ($hasCur010Context) {
         $cur010Context=$payload['cur010_context'];unset($payload['cur010_context']);
         if (!is_array($cur010Context)||in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))

@@ -83,3 +83,19 @@ DEV amb sessió activa i càrrega nova de Consulta alumne. Recuperació de la pr
 En recuperar READY o APPROVED, el servidor torna a consultar el vincle original. Si PAY no confirma que estigui lliure, conserva l’estat de la decisió i omet el tiquet. La comprovació de la confirmació continua vigent. En recuperar PREPARING sense pagament, una fallada de PAY conserva la informació de revisió i el diagnòstic sense repetir la consulta. L’històric del modal reflecteix la nova lectura.
 
 Proves locals PHP 8.3, diagnòstics FAC044, DOM i contractes de baixa, incloent resposta absent, incoherent, bloqueig, indisponibilitat i recuperació del servei. Chromium a quatre amplades sense desbordament. Pendent validar en servidor després de publicar INTRA v24 i el diagnòstic corresponent de PAY. Cal identificar la causa del 503 abans de validar el desament i els efectes finals.
+
+### 29/12 · Vincle PAY de la baixa individual pel mateix servei UC006
+
+La darrera recuperació autenticada amb la v24 mostrava PAY_RESPONSE_UNVERIFIED sense referència al resum i a l’històric, tot i recuperar la mateixa factura i preparació de 180 €. La sessió ha caducat en la revisió següent. No es pot atribuir el 503 a una causa física concreta ni donar-lo per resolt.
+
+La consulta i la revocació de la baixa individual ordinària DEV utilitzen el mateix destí signat que la preparació, amb accions pròpies. Es conserven la comprovació de configuració, l’afirmació signada de revocació i la comprovació independent de lectura i edició de Consulta alumne i Anul·lar enllaç de pagament. S’exclou PAYMENT_CHANNEL. WEB ha de confirmar la matrícula ordinària i el pagament no compartit. Per revocar, es comproven també l’actor, el registre i la seva integritat, la fase BLOCKING_PAY, l’estat X i DATA_BAIXA. S’utilitza PaymentLinkSourceBlockService. Cap reintent per una segona ruta ni canvi de permisos, flags, esquema, propietaris o servei administratiu.
+
+Proves locals PHP 8.3 de transport, forma de les peticions, denegació de permisos, correspondència del registre i separació de CUR010. La prova del transport admet la lectura especialitzada de main. No s’han fet operacions econòmiques, enviaments ni baixes reals.
+
+Ordre de publicació a DEV des de la mateixa revisió de main
+
+1. PAY · sif/src/Service/EnrollmentCancellationRouteAuthority.php
+2. PAY · sif/public/api/enrollment-cancellations/manage.php
+3. INTRA · intranet/app/SifInternalApiClient.php
+
+Recuperar la preparació existent abans de desar. Si hi ha error, contrastar la referència amb SIF_UC006_PAY_LINK_FAIL. Verificar el vincle real, la resposta del desament i la decisió fiscal abans de passar a la baixa acadèmica. Queden pendents Moodle, comunicacions i la continuïtat fins a Gestió de devolucions a DEV.

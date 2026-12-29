@@ -188,6 +188,52 @@ final class EnrollmentCancellationRouteAuthority
             throw new DomainException('Invalid individual specialist preview scope');
     }
 
+    /** Only the signed individual owner may ask for the original CURS link.
+     * The browser cannot supply a reason, actor, alternative source or batch. */
+    public static function allowsIndividualLink(array $payload,array $roles):bool
+    {
+        return count($payload)===3
+            && in_array($payload['action']??null,['individual_link_preview','individual_link_block'],true)
+            && is_int($payload['id_insc']??null) && $payload['id_insc']>0
+            && is_int($payload['idpag']??null) && $payload['idpag']>0
+            && in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED',$roles,true)
+            && !in_array('PAYMENT_CHANNEL',$roles,true);
+    }
+
+    public static function matchesIndividualBlock(array $payload,array $row,string $actor):bool
+    {
+        return ($payload['action']??null)==='individual_link_block'
+            && ($row['phase']??null)==='BLOCKING_PAY' && ($row['state']??null)==='X'
+            && (string)($row['IDPAG']??'')===(string)($payload['idpag']??null)
+            && preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}(?: |$)/D',(string)($row['DATA_BAIXA']??''))===1
+            && self::matchesPreparation(['action'=>'status','id_insc'=>$payload['id_insc']??null,
+                'request_id'=>$row['request_id']??null],$row,$actor)
+            && isset(json_decode($row['decision_json'],true)['mail']);
+    }
+
+    public function assertIndividualLink(PDO $web,array $payload,string $actor):void
+    {
+        if ($this->courseScoped || !$this->canPrepare($actor) || $web->inTransaction()
+            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new DomainException('Invalid individual payment link scope');
+        (new PaymentLinkIntranetAcl())->assertAllowed($this->intra,$actor);
+        // The history is available before a journal exists. Recheck the
+        // ordinary WEB source here even for a signed request from INTRA.
+        $preview=$payload['action']==='individual_link_preview';
+        $select=$preview?'SELECT i.ID FROM inscripcions i':'
+            SELECT j.enrollment_id,j.request_id,j.actor,j.phase,j.input_hash,j.decision_json,
+                i.TIPUS_INSC,i.`INSC CURS` AS state,i.IDPAG,i.DATA_BAIXA
+            FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id';
+        $q=$web->prepare($select." WHERE i.ID=? AND i.IDPAG=? AND i.TIPUS_INSC='I' AND i.TIPUS_DESC<>4
+            AND TRIM(COALESCE(i.USOC_PAYMENT_MODEL,''))=''
+            AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
+            AND NOT EXISTS (SELECT 1 FROM inscripcions m WHERE m.IDPAG=i.IDPAG AND m.ID<>i.ID) LIMIT 2");
+        $q->execute([$payload['id_insc'],$payload['idpag']]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || (!$preview && !self::matchesIndividualBlock($payload,$rows[0],$actor)))
+            throw new DomainException('Invalid withdrawal journal');
+    }
+
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {

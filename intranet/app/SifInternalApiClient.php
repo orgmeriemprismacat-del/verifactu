@@ -250,9 +250,7 @@ class SifInternalApiClient
             $allowed=match($path) {
                 '/api/enrollment-cancellations/manage.php'=>!array_key_exists('cur010_context',$payload)
                     &&in_array($action,['status','preview','specialist_preview','execute','academic','communicate','apply_operator',
-                        'apply_signed','propose_grouped_rectification'],true),
-                '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
-                    && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
+                        'apply_signed','propose_grouped_rectification','individual_link_preview','individual_link_block'],true),
                 default=>false,
             };
             if (getenv('SIF_ENV')!=='development'||!$allowed||!in_array($url,['https://pay-dev.prisma.cat'.$path,'https://pay-dev.prisma.cat:443'.$path],true))
@@ -2286,6 +2284,19 @@ class SifInternalApiClient
             || isset($parts['query']) || isset($parts['fragment'])
         ) {
             throw new RuntimeException('Payment link block URL must use the configured SIF endpoint');
+        }
+        // Validate legacy pins above even in DEV. Never retry a refused
+        // command via the administrative endpoint or the bulk child owner.
+        if ($this->hasIndividualCancellationContext()) {
+            if (!in_array($url,['https://pay-dev.prisma.cat'.$signedPath,'https://pay-dev.prisma.cat:443'.$signedPath],true)
+                || $sourceType!=='CURS' || $reasonCode!==($preview?'ADMIN_INVALIDATION':'WITHDRAWAL')
+                || !in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED',$roles,true)
+                || in_array('PAYMENT_CHANNEL',$roles,true))
+                throw new RuntimeException('Individual payment link scope unavailable',403);
+            return $this->manageEnrollmentCancellation($actorId,$roles,[
+                'action'=>$preview?'individual_link_preview':'individual_link_block',
+                'id_insc'=>$idInsc,'idpag'=>$idpag,
+            ]);
         }
         $payload=[
             'action' => $preview ? 'preview_original_course_link' : 'block_original_course_link',
