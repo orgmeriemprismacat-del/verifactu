@@ -55,7 +55,7 @@ try {
                 <button type="submit" class="morosos-button morosos-secondary">Recuperar projecció de l’avís (sense enviar)</button>
                 <button type="button" class="morosos-button morosos-secondary" id="morosos-retry-pre-send">Recupera avís fallit abans de SMTP (sense enviar)</button>
                 <button type="button" class="morosos-button morosos-secondary" id="morosos-copy-check">Verificar còpia de Gestió</button>
-                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
+                <?php if ($canWrite): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
                 </div>
             </form>
             <p id="morosos-reconcile-result" role="status" aria-live="polite"></p>
@@ -85,7 +85,7 @@ try {
                     <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Reclama deutes</button>
                 </div>
                 <p class="morosos-batch-selection" aria-live="polite"></p>
-                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><details class="morosos-qa"><summary>Proves d’enviament intern</summary><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Enviar a la bústia de proves (QA)</button></details><?php endif; ?>
+                <?php if ($canWrite): ?><details class="morosos-qa"><summary>Proves d’enviament intern</summary><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Enviar a la bústia de proves (QA)</button></details><?php endif; ?>
                 <p class="morosos-batch-summary" role="status" aria-live="polite"></p>
                 <ul class="morosos-batch-results" aria-label="Resultats de reclamació per inscripció"></ul>
             </div>
@@ -113,7 +113,7 @@ try {
             <button type="button" id="morosos-prepare" class="morosos-button morosos-primary" disabled>Reclama el deute</button>
             <div id="morosos-notice" hidden class="morosos-actions morosos-notice">
                 <button type="button" class="morosos-button morosos-secondary" id="morosos-dry-run">Verificar lliurament (sense enviar)</button>
-                <?php if ($canWrite && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>
+                <?php if ($canWrite): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>
             </div>
             <form id="morosos-receipt" hidden class="morosos-form morosos-receipt">
                 <h4>Registrar una transferència ja rebuda</h4>

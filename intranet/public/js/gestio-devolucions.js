@@ -855,12 +855,21 @@ function invoiceCanQuery(c) {
     return (data.invoiceQuery==='1' && ids.length>0) ||
         (data.invoiceContext==='1' && !!data.invoiceCsrf && ids.length===1 && invoiceUuid(c.case_id) && Number.isSafeInteger(c.version));
 }
+function invoiceReadinessMessage(reason) {
+    const reasons={DISABLED:'canal no habilitat',FILES_MISSING:'fitxers pendents de desplegar',
+        READ_GATE:'preflight de lectura pendent',READ_GATE_ENVIRONMENT:'entorn de lectura no disponible',
+        READ_GATE_BOOTSTRAP_PIN:'pin de sessió absent o invàlid',READ_GATE_BOOTSTRAP_FILE:'fitxer de sessió absent o inaccessible',
+        READ_GATE_BOOTSTRAP_MISMATCH:'el pin de sessió no coincideix amb el fitxer desplegat',
+        READ_GATE_CONTEXT_PIN:'pin del context de factures absent o invàlid',READ_GATE_CONTEXT_FILE:'fitxer de context absent o inaccessible',
+        READ_GATE_CONTEXT_MISMATCH:'el pin del context de factures no coincideix amb el fitxer desplegat',
+        TARGET_CONFIG:'connexió PAY pendent'};
+    return reasons[reason]||'àmbit no disponible';
+}
 function invoiceAccessMessage(c) {
     const data=$('inbox').dataset;
-    const reasons={DISABLED:'canal no habilitat',FILES_MISSING:'fitxers pendents de desplegar',READ_GATE:'preflight de lectura pendent',TARGET_CONFIG:'connexió PAY pendent'};
     if(data.invoiceContext==='1'&&invoiceScope(c).length!==1) return 'La consulta contextual requereix una matrícula única; cal el visor general per a aquest àmbit.';
-    return 'Consulta general: '+(reasons[data.invoiceQueryReason]||'àmbit no disponible')+
-        '. Consulta contextual: '+(reasons[data.invoiceContextReason]||'àmbit no disponible')+'.';
+    return 'Consulta general: '+invoiceReadinessMessage(data.invoiceQueryReason)+
+        '. Consulta contextual: '+invoiceReadinessMessage(data.invoiceContextReason)+'.';
 
 }
 async function invoiceQuery(payload) {
@@ -902,6 +911,13 @@ async function findCaseInvoice(c, f) {
         ||typeof inv.tipus_factura!=='string'||inv.tipus_factura!==match.tipus_factura||inv.tipus_factura!==f.type||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
     return view;
 }
+let caseInvoicePdfUrl=null;
+function releaseCaseInvoicePdf() {
+    if(caseInvoicePdfUrl!==null) {
+        URL.revokeObjectURL(caseInvoicePdfUrl);
+        caseInvoicePdfUrl=null;
+    }
+}
 function bindInvoiceDocuments(c) {
     const target=$('invoiceResult');
     if(!target) return;
@@ -914,6 +930,7 @@ function bindInvoiceDocuments(c) {
         const n=++generation;
         button.disabled=true;
         target.hidden=false;
+        releaseCaseInvoicePdf();
         target.textContent='Consultant la factura al SIF…';
         try {
             const view=await findCaseInvoice(c,f);
@@ -924,12 +941,12 @@ function bindInvoiceDocuments(c) {
             const pdfs=[...new Set(docs.map(d=>Number(d.ID)))];
             const rows=view.lines.map(line=>'<tr><td>'+esc(line?.CONCEPTE??'')+'</td><td>'+esc(line?.DETALL??'')+'</td><td>'+esc(line?.TOTAL??'')+'</td></tr>').join('');
             target.innerHTML='<h3>Factura '+esc(inv.num_visible)+'</h3><div class="line">'+esc(inv.tipus_factura)+' · '+esc(inv.data_emissio??'')+
-                ' · Total: '+esc(inv.totals?.total??'No disponible')+' €</div>'+
-                (view.contextual?'<p class="hint">Consulta de la matrícula vinculada; es mostren només les línies directes d’aquesta matrícula.</p>':'')+
+                ' · Total factura: '+esc(inv.totals?.total??'No disponible')+' €</div>'+
+                (view.contextual?'<p class="hint">Es mostren només les línies directes d’aquesta matrícula; el total fiscal correspon a la factura completa.</p>':'')+
                 (rows?'<table><thead><tr><th>Concepte</th><th>Detall</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
                 ($('inbox').dataset.invoices==='1'?'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/uuid/'+inv.uuid_factura+'">Obrir el visor complet</a>':'')+
-                ($('inbox').dataset.invoiceDocument==='1'&&pdfs.length===1?'<button type="button" id="caseInvoicePdf">Descarregar PDF</button>':
-                    '<p class="hint">'+($('inbox').dataset.invoiceDocument==='1'?'PDF autoritzat no disponible o pendent de verificar.':'Canal de PDF no disponible ('+esc($('inbox').dataset.invoiceDocumentReason||'preflight')+').')+'</p>')+
+                ($('inbox').dataset.invoiceDocument==='1'&&pdfs.length===1?'<button type="button" id="caseInvoicePdf">Veure PDF</button><div id="caseInvoicePreview" hidden></div>':
+                    '<p class="hint">'+($('inbox').dataset.invoiceDocument==='1'?'PDF autoritzat no disponible o pendent de verificar.':'Canal de PDF no disponible ('+esc(invoiceReadinessMessage($('inbox').dataset.invoiceDocumentReason))+').')+'</p>')+
                 '<p id="caseInvoiceStatus" role="status"></p>';
             if($('caseInvoicePdf')) $('caseInvoicePdf').onclick=async()=>{
                 if(!current(n)||activeRequest!==null) return;
@@ -941,11 +958,21 @@ function bindInvoiceDocuments(c) {
                     if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw Error();
                     const blob=await response.blob();
                     if(!current(n)||!blob.size||blob.size>20971520) throw Error();
+                    releaseCaseInvoicePdf();
                     const url=URL.createObjectURL(blob);
+                    caseInvoicePdfUrl=url;
+                    const preview=$('caseInvoicePreview');
+                    const frame=document.createElement('iframe');
+                    frame.src=url;
+                    frame.title='PDF de la factura '+inv.num_visible;
+                    frame.className='case-invoice-pdf-frame';
                     const link=document.createElement('a');
-                    link.href=url;link.download='factura-'+pdfs[0]+'.pdf';link.click();
-                    setTimeout(()=>URL.revokeObjectURL(url),30000);
-                    status.textContent='PDF autoritzat descarregat.';
+                    link.href=url;link.download='factura-'+pdfs[0]+'.pdf';link.textContent='Descarregar PDF';
+                    const open=document.createElement('a');
+                    open.href=url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Obrir PDF en una pestanya nova';
+                    preview.replaceChildren(link,open,frame);
+                    preview.hidden=false;
+                    status.textContent='PDF autoritzat disponible.';
                 } catch { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'; }
                 finally { if(current(n)&&activeRequest===null) pdfButton.disabled=false; }
             };
@@ -959,6 +986,7 @@ function bindInvoiceDocuments(c) {
 }
 function openCase(c) {
     if(activeRequest!==null) return;
+    releaseCaseInvoicePdf();
     $('title').textContent=courseDisplayName(c);
     $('caseSubtitle').textContent=c.student+' · Expedient '+c.reference;
     const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
@@ -1098,7 +1126,7 @@ function openCase(c) {
 }
 $('close').onclick=()=>{if(activeRequest===null)$('modal').close();};
 $('modal').oncancel=e=>{if(activeRequest!==null)e.preventDefault();};
-$('modal').onclose=()=>{ if(!$('modal').open)$('detail').textContent=''; };
+$('modal').onclose=()=>{ if(!$('modal').open){releaseCaseInvoicePdf();$('detail').textContent='';} };
 $('rows').onclick=e=>{ const tr=e.target.closest('[data-row]'); if(tr) openCase(cases[Number(tr.dataset.row)]); };
 for (const id of ['menu','cards']) $(id).onclick=e=>{
     const button=e.target.closest('[data-page]');

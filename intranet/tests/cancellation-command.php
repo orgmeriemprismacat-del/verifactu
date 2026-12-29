@@ -323,3 +323,32 @@ foreach ([[],array_merge($rows,$rows),[['Operator','Nom',null,null]],[['operator
     } catch (UnexpectedValueException $expected) {}
 }
 echo "OK cancellation INTRA signature, exact principal and optional metadata\n";
+
+$sessionActor=new Usuari();
+$sessionActor->replaceProfile('Núria','Serra',null);
+verify2008(IntranetCancellationCommand::individualSignature($sessionActor)===['author'=>'Núria Serra','department'=>'']);
+$sessionActor->replaceProfile(null,null,null);
+try {
+    IntranetCancellationCommand::individualSignature($sessionActor);
+    throw new LogicException('Unsigned individual request accepted');
+} catch (IntranetCancellationValidation $failure) {
+    verify2008($failure->getCode()===409 && str_contains($failure->getMessage(),'signatura'));
+}
+echo "OK individual preview and command use a verified profile\n";
+
+$availability=new ReflectionMethod(IntranetCancellationCommand::class,'individualStatus');
+$missing=['_http_status'=>404,'ok'=>false,'error'=>'Cancellation case not found'];
+$found=['_http_status'=>200,'ok'=>true,'case'=>['request_id'=>'test','enrollment_id'=>17,'state'=>'DECISION_REQUIRED']];
+verify2008($availability->invoke(null,$missing,'test',17)==='absent');
+verify2008($availability->invoke(null,$found,'test',17)==='present');
+foreach ([[],['error'=>'Not Found']+$missing,['_http_status'=>403]+$missing,
+    ['case'=>$found['case']]+$missing,['ok'=>false]+$found,['_http_status'=>503]+$found] as $failedStatus)
+    verify2008($availability->invoke(null,$failedStatus,'test',17)==='unverified');
+verify2008($availability->invoke(null,$found,'other',17)==='unverified');
+verify2008($availability->invoke(null,$found,'test',18)==='unverified');
+foreach (['academic'=>'WEB','status'=>'expedient','preview'=>'econòmica'] as $stage=>$word) {
+    $error=new IntranetCancellationPreviewFailure($stage,new RuntimeException('unsafe upstream text',502));
+    verify2008($error->getCode()===503 && str_contains($error->getMessage(),$word)
+        && !str_contains($error->getMessage(),'unsafe'));
+}
+echo "OK individual SIF status, case binding and safe preview failures\n";

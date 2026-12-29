@@ -33,8 +33,20 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+    $fac028=null;
+    if (str_starts_with($encr,'dc1.')) {
+        $fac028=$GLOBALS['prisma_fac028_grouped_checkout']??null;
+        if (getenv('SIF_ENV')!=='development' || !is_array($fac028)
+            || !in_array($fac028['source']??null,['PACK','GRUP'],true)
+            || !is_int($fac028['idpag']??null) || $fac028['idpag']<1
+            || !is_string($fac028['token_sha256']??null)
+            || !hash_equals($fac028['token_sha256'],hash('sha256',$encr))) {
+            http_response_code(403);
+            throw new RuntimeException('FAC028_GROUPED_SCOPE_UNAVAILABLE',403);
+        }
+    }
     $native = str_starts_with($encr, GroupedPaymentAccessToken::NATIVE_PREFIX);
-    if (!$native) {
+    if (!$native && $fac028===null) {
     	$groupPaymentStage = 'ENCRYPTION_KEY_READ';
     
     	// Two simultaneous active key rows are a server-side ambiguity, not a
@@ -72,8 +84,8 @@ try {
 		// gp2 covers IV, ciphertext and expiry before decrypting. The
 		// historical V1 link stays readable while the opt-in cutover is OFF.
 		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
-		if ($native) {
-            $claims = GroupedPaymentAccessToken::decodeNative($encr);
+		if ($native || $fac028!==null) {
+            $claims = $fac028??GroupedPaymentAccessToken::decodeNative($encr);
             $original_idInsc = $claims['idpag'];
             $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
             // All IDPAG members must have the authenticated product type.

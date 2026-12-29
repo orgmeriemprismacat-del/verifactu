@@ -45,7 +45,38 @@ try {
     $stage='MANUAL_SMTP_SIF_CONNECTION_FAILED';
     $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
     $stage='MANUAL_SMTP_WEB_CONNECTION_FAILED';
-    $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+    $factory=\Prisma\Sif\Database\ConnectionFactory::class;
+    $linkWeb=null;
+    if($env==='development' && $policy::runtimeTransitional()){
+        try {
+            $web=$factory::makeManualMailWebReader($config);
+        } catch (\Throwable $e) {
+            $stage=match($e->getMessage()){
+                'MANUAL_SMTP_WEB_READER_CONTEXT','MANUAL_SMTP_WEB_READER_CONFIG',
+                'MANUAL_SMTP_WEB_DATABASE_MISMATCH','MANUAL_SMTP_WEB_READ_ONLY_FAILED'=>$e->getMessage(),
+                default=>$stage,
+            };
+            throw $e;
+        }
+        // Only a verified pending invoice invitation needs the original
+        // operational connection. Do not waive its grant/fence checks.
+        $linkWeb=static function()use($factory,$config,$sif,$policy):\PDO{
+            static $connection=null;
+            if($connection===null){
+                try {
+                    $candidate=$factory::makeLegacy($config);
+                    $policy::assertConnectedDatabases($sif,$candidate);
+                    $connection=$candidate;
+                }catch(\Throwable){
+                    error_log('MANUAL_SMTP_LINK_WEB_UNAVAILABLE');
+                    throw \Prisma\Sif\Exception\SifException::unavailable('MANUAL_SMTP_LINK_WEB_UNAVAILABLE');
+                }
+            }
+            return $connection;
+        };
+    }else{
+        $web=$factory::makeLegacy($config);
+    }
     $stage='MANUAL_SMTP_DATABASE_MISMATCH';
     $policy::assertConnectedDatabases($sif,$web);
     $stage='MANUAL_SMTP_DOCUMENT_ROOT_INVALID';
@@ -87,7 +118,7 @@ try {
     $workerClass=\Prisma\Sif\Service\PrivatePaymentNotificationWorker::class;
     $worker=new $workerClass(
         new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new \Prisma\Sif\Domain\UuidGenerator()),
-        new \Prisma\Sif\Service\NotificationMailComposer(),
+        new \Prisma\Sif\Service\NotificationMailComposer($linkWeb),
         $transport,$workerClass::MANUAL_INVOICE_CODES
     );
     $stage='MANUAL_SMTP_WORKER_FAILED';

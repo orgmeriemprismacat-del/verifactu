@@ -98,6 +98,81 @@ final class IntranetCourseChangeMoodle
         return $plan;
     }
 
+    /** UC071 read only: check native campus memberships without running a
+     * preparation, creating an ACK or authorizing its deletion. */
+    private static function reviewEligible(array $source):bool
+    {
+        $context=$source['original_context']??[];
+        $access=$source['academic_review']??[];
+        return ($source['kind']??null)==='I'&&($source['shared_idpag']??null)===false
+            &&($source['gift_relation']??null)===false&&($source['idpag_present']??null)===true
+            &&($source['context_unavailable']??false)===false&&($context['event']??false)===false
+            &&in_array($source['state']??null,['1','M'],true)
+            &&is_bool($access['open_classroom']??null)
+            &&in_array($source['change_progress']??null,[null,'UNAVAILABLE'],true);
+    }
+
+    private static function reviewScopeMatches(array $row,array $source,string $dni):bool
+    {
+        return (int)($row['ID']??0)===$source['id']&&($row['DNI']??null)===$dni
+            &&(int)($row['ANY']??0)===$source['year']&&($row['MES']??null)===$source['month']
+            &&($row['CURS']??null)===$source['course']&&(string)($row['Grup']??'')===$source['group']
+            &&($row['state']??null)===$source['state']&&($row['TIPUS_INSC']??null)==='I'
+            &&(int)($row['IDPAG']??0)>0&&in_array($row['PERENNE']??null,['0','1'],true)
+            &&($row['PERENNE']==='1')===$source['academic_review']['open_classroom']
+            &&preg_match('/^[1-9][0-9]{0,18}$/D',(string)($row['usuari']??''))===1
+            &&($row['conflict']??null)===false&&($row['shared']??null)===false&&($row['gift']??null)===false;
+    }
+
+    private static function reviewScope(ConnexioWeb $web,int $id,string $dni):?array
+    {
+        // The account belongs to the selected WEB person. A shared username
+        // across different identities is never sufficient even for a read.
+        $stmt=$web->prepareIndependent("SELECT i.ID,i.DNI,i.ANY,i.MES,i.CURS,i.Grup,
+            i.`INSC CURS`,i.PERENNE,i.USUARI,i.TIPUS_INSC,i.IDPAG,
+            EXISTS(SELECT 1 FROM inscripcions o WHERE o.USUARI=i.USUARI
+                AND (o.DNI IS NULL OR BINARY o.DNI<>BINARY i.DNI)),
+            EXISTS(SELECT 1 FROM inscripcions m WHERE m.IDPAG=i.IDPAG AND m.ID<>i.ID),
+            EXISTS(SELECT 1 FROM regal r WHERE r.USAT=i.ID)
+            FROM inscripcions i WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2");
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura WEB no disponible',503);
+        try {
+            if (!$stmt->bind_param('is',$id,$dni)||!$stmt->execute()||!$stmt->store_result())
+                throw new RuntimeException('Lectura WEB no disponible',503);
+            if ($stmt->num_rows!==1) return null;
+            if (!$stmt->bind_result($found,$owner,$year,$month,$course,$group,$state,$open,$user,$kind,$idpag,$conflict,$shared,$gift)
+                ||$stmt->fetch()!==true) throw new RuntimeException('Lectura WEB incompleta',503);
+            return ['ID'=>(int)$found,'DNI'=>(string)$owner,'ANY'=>(int)$year,'MES'=>(string)$month,
+                'CURS'=>(string)$course,'Grup'=>(string)$group,'state'=>(string)$state,
+                'PERENNE'=>(string)$open,'usuari'=>(string)$user,'TIPUS_INSC'=>(string)$kind,
+                'IDPAG'=>(int)$idpag,'conflict'=>(string)$conflict!=='0',
+                'shared'=>(string)$shared!=='0','gift'=>(string)$gift!=='0'];
+        } finally {$stmt->close();}
+    }
+
+    public function reviewSource(ConnexioWeb $web,array $source,string $dni):string
+    {
+        if (!self::reviewEligible($source)) return 'NOT_APPLICABLE';
+        if (getenv('SIF_ENV')!=='development') return 'UNAVAILABLE';
+        try {
+            $scope=self::reviewScope($web,$source['id'],$dni);
+            if ($scope===null||!self::reviewScopeMatches($scope,$source,$dni)) return 'REVIEW';
+            // The very same native read-only plan used by the executor checks
+            // both configured campuses and the original manual student role.
+            $plan=$this->plan($scope);
+            $expected=self::classrooms($scope);
+            if (!$expected||array_column($plan,1)!==$expected) return 'REVIEW';
+            foreach ($plan as $entry) if (!self::sameMembership($entry[2],$entry[2])) return 'REVIEW';
+            if (self::reviewScope($web,$source['id'],$dni)!==$scope) return 'REVIEW';
+            // Do not return an ID, username, room, plan or a claim of active
+            // login: this verifies a unique native enrollment and role only.
+            return 'VERIFIED';
+        } catch (Throwable $error) {
+            error_log('INTRA_UC071_MOODLE_READ class='.get_class($error).' code='.(int)$error->getCode());
+            return $error instanceof RuntimeException&&$error->getCode()===409?'REVIEW':'UNAVAILABLE';
+        }
+    }
+
     /** REGAL must not choose one of two possible campus memberships.
      * Both configured native campuses are checked; ambiguity is REVIEW. */
     public function planUnique(array $source): array

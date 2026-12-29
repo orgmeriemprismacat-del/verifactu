@@ -301,7 +301,8 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             $this->pay->call('notice_stage',['intents'=>CourseCancellationNoticeHandoff::outboxPlan($m,$prepared)]);
             break;
         case 'OWNER_RECOVER_NOTICES':
-            if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'||!filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'),FILTER_VALIDATE_EMAIL)) break;
+            require_once __DIR__.'/MailConfig.php';
+            if (MailConfig::tpvIncidentQaRecipient()===null) break;
             $next=$this->pay->call('notice_next')['pending'];
             if ($next===null) break;
             $communication=IntranetCourseStateManager::communicationOwner($this->intranet);
@@ -310,12 +311,26 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 $next['intent']['key'],$communication,$this->user,fn()=>$this->guard());
             $this->need($pending['intent']===$next['intent']);
             $i=$pending['intent'];$e=$pending['envelope'];
-            MailSMTPComvive::qaEnvelope($e,trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
+            $send=MailSMTPComvive::prepareQaTransport($e,$communication);
+            if ($send===null) throw new DomainException('CUR010_NOTICE_TRANSPORT_UNAVAILABLE',409);
+            $this->need($this->guard());
             $a=array_intersect_key($i,array_flip(['key','recipient_hash','envelope_hash']));
             $claim=$this->pay->call('notice_claim',$a);
             if (($claim['should_send']??false)!==true) break;
-            $this->need($this->guard()&&MailSMTPComvive::sendQaEnvelope($e,$communication)==='qa');
-            $this->pay->call('notice_complete',$a+['attempt'=>$claim['uuid_delivery_attempt']]);
+            if (!$this->guard()||$send()!=='qa') throw new DomainException('CUR010_NOTICE_DELIVERY_UNCERTAIN',409);
+            $ack=$a+['attempt'=>$claim['uuid_delivery_attempt']];
+            try {
+                $this->pay->call('notice_complete',$ack);
+            } catch (Throwable $failure) {
+                // SMTP has positively accepted this exact attempt. Recover only
+                // the durable ACK; never repeat SMTP, even on a lost response.
+                if (!$this->guard()) throw $failure;
+                $actual=$this->pay->call('notice_facts');
+                if (($actual['messages'][$i['key']]??null)!=='QA') {
+                    if (($actual['messages'][$i['key']]??null)!=='REVIEW') throw $failure;
+                    $this->pay->call('notice_complete',$ack);
+                }
+            }
             break;
         case 'OWNER_LOOKUP_CHILD':
         case 'OWNER_PREPARE_PAY_FENCE':

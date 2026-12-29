@@ -109,6 +109,26 @@ try {
         $cancellationConfig['manage_roles'] ?? []
     );
 
+    // #2008 has its own live READ + WRITE URL permission. An empty generic
+    // role list cannot authorize any other command, including execution.
+    $individualPreparation=false;
+    if (array_key_exists('individual_preparation',$payload)) {
+        if ($payload['individual_preparation']!==true || $hasCur010Context
+            || !in_array($action,['status','preview'],true)
+            || ($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+            || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true)
+            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw SifException::forbidden('Individual preparation scope unavailable');
+        unset($payload['individual_preparation']);
+        try {
+            $route=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($config));
+            $route->assertIndividualPreparation(ConnectionFactory::makeLegacy($config),$payload,(string)$actor['actor_id']);
+        } catch (\DomainException $failure) {
+            throw SifException::forbidden('Individual preparation not authorized');
+        }
+        $individualPreparation=true;
+    }
+
     // Private signed lookup of a frozen CUR010 child, using the existing
     // cancellation endpoint and existing gates. No mutation or new role.
     if ($action === 'course_cancellation_child') {
@@ -149,7 +169,7 @@ try {
     );
 
     if ($action === 'preview') {
-        if (!$courseScoped) assertCancellationRole(
+        if (!$courseScoped && (!$individualPreparation || $previewRoles!==[] || $manageRoles!==[])) assertCancellationRole(
             $actor,
             array_merge($previewRoles, $manageRoles),
             'preview'
@@ -179,7 +199,9 @@ try {
         return;
     }
 
-    if ($action !== 'execute' && !$courseScoped) { assertCancellationRole($actor, $manageRoles, 'manage'); }
+    if ($action !== 'execute' && !$courseScoped && (!$individualPreparation || $manageRoles!==[])) {
+        assertCancellationRole($actor, $manageRoles, 'manage');
+    }
 
     if ($action==='specialist_preview') {
         // Existing signed manage role, no new actor permission or capability.
@@ -242,6 +264,8 @@ try {
             );
         }
 
+        if ($individualPreparation && (int)$case['ENROLLMENT_ID']!==$payload['id_insc'])
+            throw SifException::forbidden('Individual preparation enrollment mismatch');
         if ($courseScoped && (int)$case['ENROLLMENT_ID']!==$payload['id_insc'])
             throw SifException::conflict('CUR010_CHILD_BINDING_UNVERIFIED');
         $response=cancellationCaseResponse($case);

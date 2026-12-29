@@ -37,3 +37,33 @@ En recuperar la 125458, DEV ha informat que no hi havia cap preparació. Amb rev
 Cal contrastar els fitxers desplegats amb la mateixa revisió de main. A intranet/app, el flux individual utilitza IntranetCancellationOperator.php, IntranetCancellationCommand.php, IntranetEnrollmentAcademicReader.php i IntranetCancellationModal.php. El perfil compartit depèn de Usuari.php i inc/comprovarSessio.php segons [la decisió de sessió](../../../../00-control/01-governanca/DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01.md). Verificar també la versió en execució si els fitxers ja coincideixen. Recuperar la preparació abans de repetir l'operació.
 
 Localment el modal diferencia errors de lectura WEB i de signatura INTRA. Sense dades verificades no mostra correus incomplets. Proves de perfil de sessió, baixa, comunicacions, reserves i V4 a 1280, 740, 390 i 320 px superades. La prova comuna consulta-alumne-dev-seguretat.test.cjs busca l'antic retorn literal de Campus sense stage ni reference. No s'ha modificat aquest contracte compartit.
+
+## AL-012 · Comprovació de la signatura al mateix modal
+
+Nova prova de 125458 abans del canvi. Recuperar indica que no hi ha preparació. L’esborrany de revisió de 180 € acaba amb el comiat sense signatura. En desar amb l’avís a l’alumne desactivat, DEV encara indica que falta el nom de l’operador. No s’ha confirmat la baixa ni cap devolució.
+
+El resum «Comprovacions pendents del mode transitori» permet comprovar ara si la previsualització ha validat la signatura mitjançant el mateix mètode que el desament individual. Si el lector detecta una comanda anterior, avisa que les versions difereixen. Si el missatge no hi és en una consulta autenticada, comprovar la versió del lector. Aquest indicador no prova l’estat de PAY, el desament ni l’aprovació.
+
+Comprovar a INTRANET DEV els quatre PHP del flux individual de la mateixa revisió de main indicats al punt anterior. Revisar la ruta privada que serveix el lloc i la memòria cau PHP si els fitxers coincideixen però el comportament no. Per repetir, obrir la matrícula de prova, revisar la signatura al resum i a l’esborrany, recuperar primer i desar només si no existeix. No confirmar la baixa per comprovar el desament.
+
+Localment han passat les proves de signatura, comunicacions, operacions, recuperació i controls d’import. Amb 0,01 € l’opció parcial no es mostra i amb 0,02 € sí. La V4 s’ha comprovat en Chromium a quatre amplades. Pendent validar en servidor després de publicar.
+
+## 29/12 · AL-012 · Signatura verificada i esborrany pendent
+
+A DEV, abans d'aquest canvi, la matrícula de prova 125458 ja mostra la signatura verificada, amb nom i departament a l'esborrany. «Recupera la preparació» ha recuperat una preparació existent de 180,00 € en revisió, amb l'avís a l'alumne desactivat. Sense canviar les dades, «Desa i comprova» ha retornat la referència f9caf5dc7015183a. La recuperació posterior ha conservat la mateixa referència de baixa i ha indicat esborrany, no aprovació. No s'ha confirmat la baixa.
+
+Canvi local provat amb PHP 8.3, DOM i Chromium a 1280, 740, 390 i 320 px. Una resposta 404 només indica expedient absent si correspon al missatge específic del propietari SIF. En editar una preparació interrompuda, WEB conserva les dades anteriors si no es verifica l'absència o un expedient encara pendent i sense decisió. En fallar la previsualització individual, el controlador conserva la referència i distingeix validació acadèmica, consulta d'estat i previsualització econòmica. Els errors interns no es mostren.
+
+Pendent consultar INTRA_CANCELLATION_COMMAND amb la referència anterior al registre privat de DEV. Després de desplegar el canvi, recuperar abans de comprovar. No queda acreditada la causa de l'error anterior, ni l'aprovació, la baixa efectiva, Moodle, els enviaments o la reserva real. Sense canvis de flags.
+
+## 29/12 · AL-012 · Consulta d'estat i destinació de la petició
+
+DEV abans del canvi, amb la PR #2722 observable al formulari. Recuperació de l'esborrany WEB de 180 € en revisió amb l'avís a l'alumne desactivat. Expedient SIF no verificat. En comprovar sense canviar les dades, error a la fase status, referència e99195dbf1eb9003. No s'ha confirmat la baixa. Colors de repòs dels botons reals #486aa9 i #f0f8ff.
+
+El client enviava la baixa a factures/query.php si faltava la URL específica. La prova cancellation-individual-transport.php ha reproduït el defecte i passa amb el destí DEV de baixes. Es mantenen les URL explícites. No consta la configuració efectiva del servidor ni el motiu precís del rebuig anterior.
+
+En aplicació de DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01, la petició individual signada de consulta i preparació té comprovació pròpia de lectura i edició de Consulta alumne a INTRA i del registre WEB de la mateixa matrícula, operador, referència i intenció. Amb llistes de rols explícites es continuen comprovant. Sense llista genèrica només s'admet aquesta consulta o preparació acreditada. No habilita l'execució, l'acreditació de fons ni el circuit de lots.
+
+Publicar primer a PAY DEV src/Service/EnrollmentCancellationRouteAuthority.php i public/api/enrollment-cancellations/manage.php. A INTRANET DEV publicar app/SifInternalApiClient.php i app/IntranetCancellationCommand.php. Sense canviar flags. Recuperar la preparació existent abans de comprovar-la. Si es rep un altre rebuig, contrastar la referència a INTRA_CANCELLATION_COMMAND i la configuració de destinació i permisos al servidor.
+
+Proves locals PHP 8.3, digest WEB, permisos per URL, DOM de recuperació, comunicacions, reserves i Chromium a 1280, 740, 390 i 320 px superades. Pendent validar en servidor la consulta SIF, la preparació, l'aprovació i els efectes de la baixa.

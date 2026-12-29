@@ -158,8 +158,15 @@
             s.state==='0'&&access.open_classroom===false?'Pendent d’alta segons WEB'+group:
             ['X','C'].includes(s.state)?'Inscripció tancada a WEB'+group+' · Accés a Moodle pendent de comprovar':
             'Accés a Moodle pendent de comprovar'+group;
+        const membership=access.moodle_status;
+        const webRoom=(access.open_classroom===true?'Aula oberta segons WEB'+group:group.replace(/^ · /,''));
+        const withWeb=(text)=>webRoom?webRoom+' · '+text:text;
+        const actual=membership==='VERIFIED'
+            ? (access.open_classroom===true?'Matrícules del curs i aula oberta verificades a Moodle':'Matrícula del curs verificada a Moodle')+group
+            : membership==='REVIEW'&&['1','M'].includes(s.state)?withWeb('Matrícula Moodle pendent de conciliació')
+            : membership==='UNAVAILABLE'&&['1','M'].includes(s.state)?withWeb('Consulta Moodle no disponible'):moodle;
         const academic=block(box,'cc-subsection');
-        grid(academic,[['Moodle',moodle,'wide'],
+        grid(academic,[['Moodle',actual,'wide'],
             ['Certificat',c.certificate_present===true?'Registrat':c.certificate_present===false?'Sense certificat':'No verificat'],
             ['Generats',[0,1,2].includes(c.generated)?c.generated:'No verificat'],
             ['Pagament',w.split===null?'Per revisar':w.split?'Fraccionat · '+(w.fraction||'—'):'Únic']]);
@@ -463,6 +470,13 @@
             COMPLETE:'Canvi completat i verificat.',
             REVIEW:'Sol·licitud registrada. Cal conciliar els punts pendents abans de continuar.'
         };
+        const resumeIssues={
+            TERMINAL_RECEIPT_UNVERIFIED:'El diari indica que el canvi està tancat, però no hi ha un resguard final verificable. Cal conciliar els avisos i el resultat amb els propietaris originals; no repeteixis cap alta, cobrament o correu.',
+            SOURCE_CHANGED:'La matrícula d’origen ha canviat abans de preparar la sol·licitud. Cal revisar-ne l’estat o el certificat abans de continuar.',
+            CHECKPOINT_REVIEW_REQUIRED:'La fase registrada no permet reprendre el canvi automàticament. Cal reconciliar el diari original abans de continuar.',
+            ADVANCE_REVIEW:'No s’ha pogut completar l’últim pas. S’ha rellegit el punt de control original; revisa els efectes pendents abans de reprendre la mateixa sol·licitud.',
+            REQUEST_STATE_UNAVAILABLE:'No s’ha pogut rellegir el resultat de la sol·licitud. Reobre el modal abans de continuar; no n’iniciïs una de nova.'
+        };
         function hasRequest() {
             return confirmation&&confirmation.enabled===true&&!['NONE','UNAVAILABLE'].includes(confirmation.status);
         }
@@ -582,7 +596,7 @@
             const quote=withdrawn && ['RESERVED_REVIEW','TARIFF_ONLY'].includes(s.withdrawn_quote?.status);
             const contextUnavailable=s.gift_relation===null || s.context_unavailable===true || s.catalog_unavailable===true;
             if(contextUnavailable) from.append(E('p','alert alert-warning','No s’han pogut verificar totes les dades d’origen o el catàleg. Consulta disponible; no es pot preparar el canvi.'));
-            if((contextUnavailable||data.events_unavailable||s.payment_attribution==='UNAVAILABLE'||s.charge_check==='UNAVAILABLE'||(withdrawn&&s.refunds===null))&&typeof services.retry==='function') {
+            if((contextUnavailable||data.events_unavailable||s.academic_review?.moodle_status==='UNAVAILABLE'||s.payment_attribution==='UNAVAILABLE'||s.charge_check==='UNAVAILABLE'||(withdrawn&&s.refunds===null))&&typeof services.retry==='function') {
                 button(from,'Torna a consultar les dades',()=>{
                     if(current()&&!commanding&&!preparing)services.retry();
                 });
@@ -609,6 +623,11 @@
                     ? 'Destí preparat i protegit. Cal completar el circuit fiscal controlat abans de finalitzar el canvi.'
                     : requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
+                if(Object.hasOwn(resumeIssues,confirmation.resume_issue)) {
+                    const warning=E('p','alert alert-warning',resumeIssues[confirmation.resume_issue]);
+                    warning.setAttribute('role','status');
+                    from.append(warning);
+                }
                 const work=unpaidFiscalWork(confirmation,s.id);
                 if(work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
@@ -915,8 +934,12 @@
             moodle.children[0].append(E('small','cc-fold-hint',courseWithdrawal?'Baixa pendent de verificar · Alta pendent':
                 access.course_access==='NO_COURSE_WITHDRAWAL'&&access.open_classroom===false?'Alta pendent al destí':'Accessos pendents de verificar'));
             pay.children[0].append(E('small','cc-fold-hint',due>0?'Pendent de pagament · '+money(due):'Sense import pendent'));
-            row(moodle,'Origen',s.original_context.event?(sourceEventReady(s)?'Jornada pendent d’alta segons WEB':'Jornada · Accés no verificat'):({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'No es preveu retirar l’accés d’origen'})[access.course_access]||'Per revisar');
-            if(access.open_classroom!==false) row(moodle,'Aula oberta',access.open_classroom===true?'Comprovar accés':'No verificat');
+            row(moodle,'Origen',s.original_context.event?(sourceEventReady(s)?'Jornada pendent d’alta segons WEB':'Jornada · Accés no verificat'):
+                access.moodle_status==='VERIFIED'?'Matrícula Moodle verificada · Baixa prevista, pendent d’execució':
+                access.moodle_status==='REVIEW'?'Matrícula Moodle pendent de conciliació':
+                ({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'No es preveu retirar l’accés d’origen'})[access.course_access]||'Per revisar');
+            if(access.open_classroom!==false) row(moodle,'Aula oberta',access.open_classroom===true?
+                (access.moodle_status==='VERIFIED'?'Matrícula Moodle verificada · Baixa prevista, pendent d’execució':'Comprovar accés'):'No verificat');
             row(moodle,'Destí',t.event?'Jornada · Alta sense verificar':'Alta pendent · El canvi no dona accés automàtic a l’aula.');
             row(tutor,'Origen',s.original_context.tutor||(s.original_context.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
             if(mailPreview?.key===draftKey(draft)&&mailPreview.result.mail.some(m=>m.role==='tutor-origen'))

@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01
+
+**Encàrrec de Meriem:** corregir els bloquejos de correu, OTP i PDF de Factura manual, main transitori, cap flag. OTP recuperable després de recàrrega/error; SMTP comprova TLS i construcció completa del missatge; worker PDF valida dependències privades i BD abans de reclamar; informe segur fins i tot en error de bootstrap. [Decisió](DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC036-DOCUMENTS-OTP-MAIL-DEV-2026-12-28.md). 3 Node, 6 PHP WASM i 11 lints PASS; sense DDL, secrets, activació o enviaments; DEV real NV.
+
 ## 2026-12-28 · DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01 — CSP documental amb notificacions
 
 **ACORDADA per Meriem:** corregir el bloqueig real de marc blob de factura manual i UC004 preservant les CSP específiques quan es carreguen notificacions. [Decisió](DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01.md). PHP WASM reprodueix l'error i 10 casos ON/OFF PASS; no canvia ACL/CSRF/gates/flags. HTTP/visual/PDF DEV i FTP NV.
@@ -6242,3 +6246,31 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01
 
 [Consulta factures · paleta i revalidació](DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01.md): recupera blau corporatiu contextual i reautoritza selecció després de transport UC080, ref segura i PDF complet; proves Node/PHP WASM PASS, DEV real NV. Flags intactes.
+
+### 28/12/2026 · DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01
+
+[Revisió final de FAC044, Moodle i avisos](DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01.md): reserva històrica completa amb traça i arrel original, retirada Moodle verificada en ambdós campus, pla d'avisos canònic entre PAY/INTRA, perfil de Secretaria i dades opcionals, preflight QA i recuperació del mateix ACK sense reenviar SMTP. 19 comprovacions noves en 2 suites, 21 regressions PHP, Node i lint PASS locals; DEV/FTP/HTTP/MySQL/Moodle/SMTP NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01
+
+[Acord i diagnòstic DEV](DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01.md): quatre pendents; journal amb etapa i preflight exactes, contacte GRUP byte-idèntic, Pagament 409 separat amb prova FULL independent, owner PAY absent confirmat i REVIEW sense imports. Sense flags ni canvis de criteri fiscal. Proves locals PASS; DEV candidata NV, fitxer privat d'owner absent.
+
+### 28/12/2026 · DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
+
+[Composició privada nativa PAY DEV](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md): implementació autoritzada de fac044-projection-owner.php, comptes centrals existents i els mateixos mutexes, identitat i abast exacte dels membres. Acreditació independent FAC044 preservada; wallet REVIEW sense imports si falta custòdia. PHP WASM 18 + 164 comprovacions i regressió fence PASS; FTP/HTTP/MySQL i cobertura efectiva DEV NV. Cap flag, secret, DDL ni efecte econòmic.
+
+### 29/12/2026 · Confirmació DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
+
+Meriem confirma expressament «Mantenir l'acreditació real per a operacions econòmiques; no simular-la». [Decisió](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md). [#2718](https://github.com/orgmeriemprismacat-del/verifactu/pull/2718) fusionada; cap ajornament FAC044; DEV nou NV (401 en recarregar: sessió caducada). Cap canvi de runtime, flags ni dades.
+
+### 29/12/2026 · DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01
+
+[Recuperació del fill amb avís individual suprimit](DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01.md): diagnòstic DEV a765aca7806e80dc, validació sameMailContext; estabilitat del digest amb metadades de presentació canviants, identitat, edició, dia i tipus acreditats; quatre punts de recuperació; baixa individual i segell compartit intactes. 48 checks PHP focals, regressions i Node PASS locals, DEV nou/FTP NV, sense flags/SQL.
+
+### 29/12/2026 · DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01
+
+[Revisió del resultat i accés sense reemissió](DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01.md): recuperació exacta de F1 directa pel mateix actor, amb ACL/gates i proves de procedència existents; PDF en revisió sense ocultar altres estats, polling link pendent i lectura d'ACK WEB inicial acreditat. DEV carrega el workspace i assets de la revisió anterior; QA final nova, HTTP/MySQL, SMTP/TPV i FTP NV. 37 Node + 15 lookup + 10 resultat + set scripts PHP de regressió PASS locals; lint PASS. Cap flag, DDL, secrets ni operació econòmica.
+
+### 29/12/2026 · DEC-FAC044-TRANSPORT-PDF-2026-12-29-01
+
+[Transport individual UC006 i visor PDF FAC044](DEC-FAC044-TRANSPORT-PDF-2026-12-29-01.md): Meriem autoritza corregir, verificar i integrar en mode transitori. Es preserva #2727 i l'ACL real; transport limitat al propietari DEV, diagnòstic dels pins i visor del PDF original. 9 Node, 33+16 PHP i suite baixa PASS offline. DEV abans del canvi: 4 QA només consulta, factura consultable, UC080 READ_GATE. Sense flags, mutacions, acreditacions simulades ni crons; NO GO operatiu fins a desplegament i proves reals.

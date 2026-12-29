@@ -443,7 +443,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "8c1a5eceb4857ffcf0a6e3df066dcd43f46704bd9abee26f6e1899ea266ad372"
+      "sha256": "63d02c45149d8d778975d1768f5818833b1d52b03782081a40fe2b81474bac3b"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
@@ -3863,7 +3863,7 @@
     },
     {
       "path": "js1619773569/fresh-paid-access-code.js",
-      "sha256": "5c455b4172a38a94bdaa0739ab4a13f37c39ef458928c8bb6803a43894cc45fe"
+      "sha256": "6849140c68bb3ada52ab93bc75649923e0c327301ec52acf8aa9e69cdd529dcb"
     },
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",

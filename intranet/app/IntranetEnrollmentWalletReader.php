@@ -579,7 +579,7 @@ final class IntranetEnrollmentWalletReader
             $out['payment_balance']=$balance;
         }
         if ($response['status']==='REVIEW' && in_array($response['reason']??null,
-            ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'],true)) $out['reason']=$response['reason'];
+            ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED','OWNER_NOT_PROVISIONED','OWNER_PERMISSIONS_UNSAFE','OWNER_CONTRACT_INVALID'],true)) $out['reason']=$response['reason'];
         return $out;
     }
 }

@@ -1,8 +1,5 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Repository\DocumentJobRepository;
@@ -13,14 +10,17 @@ use Prisma\Sif\Service\FiscalDocumentJobProcessor;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
+use Prisma\Sif\Service\TransitionalCronEnvironment;
 
 if (PHP_SAPI !== 'cli') {
-    fwrite(STDERR, "This script can only run from CLI.\n");
+    http_response_code(404);
     exit(1);
 }
 
-$stage = 'CONFIG';
+$stage = 'BOOTSTRAP';
 try {
+    require_once dirname(__DIR__) . '/src/autoload.php';
+    $stage = 'CONFIG';
     $config = require dirname(__DIR__) . '/config/sif.php';
     $documents = $config['documents'] ?? [];
     $issuer = $config['issuer'] ?? [];
@@ -40,6 +40,11 @@ try {
 
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    if (in_array($config['env'] ?? null, ['development', 'preproduction', 'production'], true)) {
+        $stage = 'DATABASE_IDENTITY';
+        TransitionalCronEnvironment::environment($config);
+        TransitionalCronEnvironment::assertConnectedSif($db);
+    }
     $transitionalOnly = in_array($config['env'] ?? null, ['preproduction', 'production'], true)
         && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0';
     if ($transitionalOnly) {
@@ -62,9 +67,11 @@ try {
             throw new RuntimeException('Outstanding non-transitional PDF requires review');
         }
     }
+    $stage = 'PDF_RUNTIME_SETUP';
+    $engine = PdfEngineFactory::forFiscalDocuments($documents);
     $stage = 'RENDERER_SETUP';
     $renderer = new VerifactuFiscalPdfRenderer(
-        PdfEngineFactory::fromConfig($documents),
+        $engine,
         QrCodePngEncoderFactory::lazyFromConfig($documents),
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
@@ -123,7 +130,7 @@ try {
     // Do not expose private document paths, SQL errors, invoice content or
     // renderer exceptions in cron output. Only phase-level diagnostics.
     $safeStage = in_array($stage, [
-        'CONFIG','PRIVATE_STORAGE','SIF_DATABASE','TRANSITIONAL_BACKLOG',
+        'BOOTSTRAP','CONFIG','PRIVATE_STORAGE','SIF_DATABASE','DATABASE_IDENTITY','PDF_RUNTIME_SETUP','TRANSITIONAL_BACKLOG',
         'RENDERER_SETUP','PROCESSOR_SETUP','DOCUMENT_QUEUE',
     ], true) ? $stage : 'UNKNOWN';
     echo json_encode([

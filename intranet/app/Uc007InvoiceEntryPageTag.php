@@ -46,7 +46,8 @@ final class Uc007InvoiceEntryPageTag
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
-        } catch (Throwable) {return 'READ_GATE';}
+        } catch (Uc001ReadGateFailure $failure) {return $failure->reason;}
+        catch (Throwable) {return 'READ_GATE';}
         try {
             $path=(string)(getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php');
             if ($path!=='/api/factures/query.php') return 'TARGET_CONFIG';
@@ -72,6 +73,8 @@ final class Uc007InvoiceEntryPageTag
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');
+        } catch (Uc001ReadGateFailure $failure) {
+            return $failure->reason;
         } catch (Throwable) {
             return 'READ_GATE';
         }

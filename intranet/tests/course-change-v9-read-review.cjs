@@ -42,6 +42,20 @@ origin(panel,{state:'1',course:'TEST',month:'01',year:2027,group:'A',kind:'I',
     legacy_projection:{a_pagar:'80.00',pagament:'100.00',split:true,discount_type:'4',discount_status:'1'}});
 assert.match(panel.text,/Inscripció d’origen.*Codi.*Mes i any.*Moodle.*Aula oberta segons WEB.*Grup A.*Accés a Moodle pendent de comprovar/);
 assert.match(panel.text,/Certificat No verificat/);
+for(const [open,status,pattern] of [
+    [true,'VERIFIED',/Matrícules del curs i aula oberta verificades a Moodle.*Grup A/],
+    [false,'VERIFIED',/Matrícula del curs verificada a Moodle.*Grup A/],
+    [true,'REVIEW',/Aula oberta segons WEB.*Matrícula Moodle pendent de conciliació/],
+    [false,'UNAVAILABLE',/Grup A.*Consulta Moodle no disponible/]
+]) {
+    const actual=new Element('div');
+    origin(actual,{state:'1',course:'TEST',month:'01',year:2027,group:'A',kind:'I',
+        academic_review:{course_access:'CHECK_MOODLE',open_classroom:open,moodle_status:status},
+        original_context:{title:'Curs de prova',certificate_present:null},
+        legacy_projection:{a_pagar:'80.00',pagament:'20.00',split:false}});
+    assert.match(actual.text,pattern);
+    assert.doesNotMatch(actual.text,/Baixa feta|Accés actiu|Sense baixa de curs prevista/);
+}
 assert.match(panel.text,/Tarifa aplicada USOC · validat/);
 assert.equal(originTariff({discount_type:'1',discount_status:'1'}),'Alumne PrisMa · validat');
 assert.equal(originTariff({discount_type:'2',discount_status:'0'}),'Carnet Jove · pendent de validar');
@@ -60,7 +74,7 @@ assert.equal(failureReference({status:503,responseJSON:{message:'Referència: 01
 assert.equal(failureReference({status:409,responseJSON:{message:'Referència: 0123456789abcdef'}}),'');
 assert.equal(failureReference(), '');
 const gateway=read('app/ajax/alumnes/consulta.php'), reader=read('app/IntranetTransitionalCourseChangeReader.php'), review=read('app/IntranetCourseChangeReview.php');
-for(const stage of ['WEB_CONNECT','SOURCE_PREPARE','SOURCE_READ','SOURCE_PROJECT','CONTEXT','PROGRESS','CATALOG','TARGET','PRICING'])
+for(const stage of ['WEB_CONNECT','SOURCE_PREPARE','SOURCE_READ','SOURCE_PROJECT','CONTEXT','PROGRESS','MOODLE_READ','CATALOG','TARGET','PRICING'])
     assert(reader.includes(`$markStage('COURSE_CHANGE_${stage}')`));
 for(const stage of ['ACL','INPUT'])
     assert(gateway.includes(`$stage = 'COURSE_CHANGE_${stage}'`));
@@ -409,6 +423,34 @@ for(const choice of ['LINK_HOLD','REFUND_PART_HOLD']){
 }
 console.log('PASS terminal history separated from current FAC044 amounts');
 
+// A terminal row which lacks its immutable receipt must never be treated as
+// an outstanding mail job. Only the actual acknowledged Moodle checkpoint resumes.
+for(const [state,issue,resume,expected] of [
+    ['REVIEW','TERMINAL_RECEIPT_UNVERIFIED',false,/resguard final verificable/],
+    ['REVIEW','SOURCE_CHANGED',false,/matrícula d’origen ha canviat/],
+    ['REVIEW','CHECKPOINT_REVIEW_REQUIRED',false,/fase registrada no permet reprendre/],
+    ['REVIEW','REQUEST_STATE_UNAVAILABLE',false,/No s’ha pogut rellegir el resultat/],
+    ['UNPAID_NOTICE_PENDING',null,true,/Falta confirmar les comunicacions/],
+    ['PAID_MOODLE_PENDING','ADVANCE_REVIEW',true,/S’ha rellegit el punt de control original/]
+]) {
+    const box=new Control('main');
+    scope.window.PrismaCourseChange.mount(box,{source:{...initial,state:'C'},catalog:[],confirmation:{
+        enabled:true,status:state,can_resume:resume,resume_issue:issue}},()=>true,
+        ()=>assert.fail('unexpected read'),()=>{},()=>assert.fail('unexpected write'));
+    assert.match(box.text,expected);
+    assert.equal(box.all().some(e=>e.tag==='button'&&e.label==='Reprèn el canvi'),resume);
+    assert(box.querySelector('.cc-submit').hidden);
+}
+assert(commandOwner.includes("if ($phase==='COMPLETE') return $verified"));
+assert(commandOwner.includes("'resume_issue'=>'TERMINAL_RECEIPT_UNVERIFIED'"));
+assert(commandOwner.includes("'UNPAID_MOODLE_ACKNOWLEDGED'?'UNPAID_NOTICE_PENDING':$phase"));
+assert(commandOwner.includes("if ($beforeAdvance['can_resume']!==true) return ['ok'=>true]+$beforeAdvance;"));
+assert(commandOwner.indexOf("$beforeAdvance=self::publicState")<commandOwner.indexOf("self::advance($web,$request"));
+assert(commandOwner.includes("$fresh=self::projection($actor,$id,$dni)"));
+assert(commandOwner.includes("'resume_issue'=>'REQUEST_STATE_UNAVAILABLE'"));
+console.log('PASS UC071 9.25 terminal receipt, resumable checkpoints and uncertain result recovery (DOM/source fixtures)');
+
+
 
 // Generated source restriction is visible in the actual controller, not only
 // in the result row. An unverified jornada source remains inspectable but not confirmable.
@@ -641,7 +683,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.23-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.25-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
@@ -661,7 +703,12 @@ assert(economics.includes("self::lineMatches($line,$lineRelations[$key][$lineId]
 assert(economics.includes("$sum===self::exactCents($total)"));
 assert(economics.includes("'pdf' => $exclusive ?"));
 const pricing=read('app/IntranetTransitionalCourseChangePricing.php');
-assert(pricing.includes("TIPUS IN (?,?,?)"));
+assert(pricing.includes("SELECT TIPUS,VALOR FROM params WHERE PARAM = ?"));
+assert(pricing.includes("DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 1001"));
+assert(pricing.includes("$stmt->num_rows>1000")&&pricing.includes("count($rows)!==(int)$stmt->num_rows"));
+assert(pricing.includes("self::durationKey($duration)!==$key"));
+assert(pricing.includes("if ($found) throw new RuntimeException('Tarifa o paràmetre ambigu',409)"));
+assert(pricing.includes("self::selectManagementFee($key,self::activeManagementFees($intra))"));
 assert(pricing.includes("$feeIssue=self::feeError($error)"));
 assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours,$formatIssue)]"));
 const audit=read('scripts/audit-course-change-dev.php');
@@ -729,3 +776,21 @@ for(const patch of [{number:'FIXTURE-1'},{exclusive:false},{historical:true},{be
     assert.doesNotMatch(fractionPanel([fractions[0],{...fractions[1],...patch}],7000).text,/Rectificativa orientativa/);
 }
 console.log('PASS multi-invoice V9 preview and nonexclusive/ambiguous/incomplete evidence refusal (DOM fixtures)');
+
+const nativeMoodle=read('app/IntranetCourseChangeMoodle.php');
+const readMoodle=nativeMoodle.slice(nativeMoodle.indexOf('public function reviewSource('),nativeMoodle.indexOf('public function planUnique('));
+assert(readMoodle.includes("if (getenv('SIF_ENV')!=='development') return 'UNAVAILABLE'"));
+assert(readMoodle.includes('$this->plan($scope)')&&readMoodle.includes('self::sameMembership($entry[2],$entry[2])'));
+assert(readMoodle.indexOf('self::reviewScope($web,')<readMoodle.indexOf('$this->plan($scope)'));
+assert(readMoodle.lastIndexOf('self::reviewScope($web,')>readMoodle.indexOf('$this->plan($scope)'));
+assert(!/->finish\(|DELETE |INSERT |UPDATE /.test(readMoodle));
+assert(nativeMoodle.includes('BINARY o.DNI<>BINARY i.DNI'));
+assert(reader.includes("['academic_review']['moodle_status']=(new IntranetCourseChangeMoodle())->reviewSource($db,$source,$dni)"));
+assert(reader.indexOf(`if ($transaction === null) {
+                $markStage('COURSE_CHANGE_PROGRESS')`)<reader.indexOf("['academic_review']['moodle_status']"));
+console.log('PASS UC071 9.24 Moodle native read-only evidence and V9 labels (source/DOM fixtures)');
+
+assert(terms.includes("$source['terms_history']=null;"));
+assert(terms.indexOf("$source['terms_history']=null;")<terms.indexOf("if (!in_array($status,['MATCH','NO_MATCH'],true)"));
+assert(terms.includes('IntranetStudentConsultationAccess::requireEditPermission($user)'));
+console.log('PASS unavailable payment terms history remains distinct from empty history without relaxing the ACL');

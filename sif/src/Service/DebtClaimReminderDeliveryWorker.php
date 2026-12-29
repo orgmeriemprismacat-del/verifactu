@@ -23,7 +23,7 @@ final class DebtClaimReminderDeliveryWorker
         private DebtClaimCaseRepository $cases,
         private DebtClaimLifecycleService $lifecycle,
         private DebtClaimReminderSource $source,
-        private \IntranetDebtClaimReminderMail $mail,
+        private ?\IntranetDebtClaimReminderMail $mail,
         private ?NotificationMailTransportInterface $transport = null
     ) {}
 
@@ -72,6 +72,7 @@ final class DebtClaimReminderDeliveryWorker
                 return ['status'=>$this->reconcileAccepted($actor,$row,$case,$event),'uuid_notification'=>$uuid];
             },true);
         }
+        if ($this->mail===null) throw new \DomainException('UC012 renderer unavailable');
         if ($status!=='PENDING') {
             // SENT with an uncompleted event requires operator reconciliation,
             // not a second SMTP call or an invented acknowledgement.
@@ -150,6 +151,7 @@ final class DebtClaimReminderDeliveryWorker
         if (getenv('SIF_ENV')!=='development' || $this->transport!==null || $this->db->inTransaction()
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid))
             throw new \DomainException('DEV pre-send recovery only');
+        if ($this->mail===null) throw new \DomainException('UC012 renderer unavailable');
         [$row,$case,$event]=$this->envelope($uuid);
         if ($event['STAGE']!=='DEFAULTER') throw new \DomainException('Invalid retry phase');
         return $this->source->withScope((string)$case['SOURCE_ID'],function () use ($actor,$uuid) {
@@ -173,6 +175,7 @@ final class DebtClaimReminderDeliveryWorker
         if (getenv('SIF_ENV')!=='development' || $this->db->inTransaction()
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid))
             throw new \DomainException('DEV archive only');
+        if ($this->mail===null) throw new \DomainException('UC012 renderer unavailable');
         [$row,$case,$event]=$this->envelope($uuid);
         if ($event['STAGE']!=='DEFAULTER' || $row['STATUS']!=='SENT' || $event['RESULT']!=='APPLIED')
             throw new \DomainException('Confirmed defaulter acceptance required');

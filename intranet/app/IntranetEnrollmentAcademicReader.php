@@ -276,9 +276,18 @@ final class IntranetEnrollmentAcademicReader
             // A WEB lookup failure must not be reported as a missing INTRA identity.
             if ($actor) {
                 try {
-                    require_once __DIR__.'/IntranetCancellationOperator.php';
-                    $e = array_replace($e, IntranetCancellationOperator::individual($actor));
+                    if (is_callable([IntranetCancellationCommand::class,'individualSignature'])) {
+                        $profile=IntranetCancellationCommand::individualSignature($actor);
+                        $e['signatureCheck']='verified';
+                    } else {
+                        // A rolling deployment may still have the previous command.
+                        $e['signatureCheck']='mixed';
+                        require_once __DIR__.'/IntranetCancellationOperator.php';
+                        $profile=IntranetCancellationOperator::individual($actor);
+                    }
+                    $e = array_replace($e, $profile);
                 } catch (Throwable $error) {
+                    $e['signatureCheck'] ??= 'unavailable';
                     error_log('INTRA_CANCELLATION_PREVIEW_PROFILE '.get_class($error));
                 }
             }
@@ -319,6 +328,12 @@ final class IntranetEnrollmentAcademicReader
         }
         $modal = IntranetCancellationModal::render($active, $e);
         $commands = str_contains($modal, 'data-commands');
+        $signatureStatus = match ($e['signatureCheck'] ?? null) {
+            'verified' => 'Signatura de les comunicacions verificada amb el perfil de la intranet.',
+            'mixed' => 'El formulari i el servei de baixa tenen versions diferents. Cal revisar el desplegament de la intranet.',
+            'unavailable' => 'No s’ha pogut verificar la signatura de les comunicacions.',
+            default => '',
+        };
         return $modal
             . '<details class="my-3"><summary>Històric, pagaments i enllaç PAY</summary>' . $html . $paymentHtml
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
@@ -326,6 +341,7 @@ final class IntranetEnrollmentAcademicReader
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
             . '</details><details data-baixa-preflight><summary>Comprovacions pendents del mode transitori</summary>'
              . '<div class="alert alert-info" role="status"><strong>Mode transitori</strong>'
+            . ($signatureStatus !== '' ? '<p data-baixa-signature>'.self::escape($signatureStatus).'</p>' : '')
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
             . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'

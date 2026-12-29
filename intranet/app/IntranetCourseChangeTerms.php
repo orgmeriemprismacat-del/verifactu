@@ -40,7 +40,11 @@ final class IntranetCourseChangeTerms
         // selector is unavailable. Never certify zero money from a partial response.
         if (isset($source['charge_check'])&&($status==='MATCH'||in_array('MATCH',$methods??[],true)))
             $source['charge_check']='ATTRIBUTED_PAYMENT';
-        if (!in_array($status,['MATCH','NO_MATCH'],true) || $source['kind']!=='I'
+        if ($source['kind']!=='I') return;
+        // A guarded or unavailable history is not an empty history. Preserve
+        // the original FULL attribution, edit ACL and cutover prerequisites.
+        $source['terms_history']=null;
+        if (!in_array($status,['MATCH','NO_MATCH'],true)
             || getenv('INTRA_COURSE_TERMS_DEV')!=='1' || !is_file(__DIR__.'/IntranetCourseTermsHistory.php')) return;
         try {
             IntranetStudentConsultationAccess::requireEditPermission($user);

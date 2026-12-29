@@ -35,11 +35,11 @@ final class UsocMoodleCourseWithdrawal
             foreach (['mdl_course'=>['id','shortname'],'mdl_user'=>['id','username'],
                 'mdl_enrol'=>['id','enrol','courseid'],'mdl_user_enrolments'=>['id','enrolid','userid'],
                 'mdl_context'=>['id','contextlevel','instanceid'],'mdl_role_assignments'=>['id','userid','contextid']] as $table=>$columns) {
-                $db->query('SELECT '.implode(',',$columns).' FROM '.$table.' WHERE 1=0');
+                if ($db->query('SELECT '.implode(',',$columns).' FROM '.$table.' WHERE 1=0')===false)
+                    throw new RuntimeException('Moodle schema unavailable',503);
             }
             foreach (['mdl_user_enrolments','mdl_role_assignments'] as $table) {
-                $stmt=$db->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');
-                $stmt->execute([$table]);
+                $stmt=$this->query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table]);
                 if ($stmt->fetchColumn() !== 'InnoDB') throw new RuntimeException('Moodle enrollment tables must support transactions',503);
             }
         }
@@ -55,24 +55,40 @@ final class UsocMoodleCourseWithdrawal
         foreach (['current'=>$this->current, 'previous'=>$this->previous] as $campus=>$db) {
             $course=$this->one($db,'SELECT id FROM mdl_course WHERE shortname=?',[$shortname]);
             $user=$this->one($db,'SELECT id FROM mdl_user WHERE username=?',[$username]);
-            $plans[$campus]=[$db,$course,$user];
+            $enrol=$course!==null&&$user!==null
+                ?$this->one($db,"SELECT id FROM mdl_enrol WHERE enrol='manual' AND courseid=?",[$course['id']]):null;
+            $plans[$campus]=[$db,$course,$user,$enrol];
         }
         $receipt=[];
-        foreach ($plans as $campus=>[$db,$course,$user]) {
-            if ($course === null || $user === null) { $receipt[$campus]='ABSENT'; continue; }
-            $db->beginTransaction();
+        foreach ($plans as $campus=>[$db,$course,$user,$enrol]) {
+            if ($db->inTransaction()||$db->beginTransaction()!==true)
+                throw new RuntimeException('Moodle withdrawal transaction unavailable',503);
             try {
-                $enrol=$this->one($db,"SELECT id FROM mdl_enrol WHERE enrol='manual' AND courseid=? FOR UPDATE",[$course['id']]);
+                if ($this->one($db,'SELECT id FROM mdl_course WHERE shortname=? FOR UPDATE',[$shortname])!==$course
+                    || $this->one($db,'SELECT id FROM mdl_user WHERE username=? FOR UPDATE',[$username])!==$user)
+                    throw new RuntimeException('Moodle course or user changed',409);
+                if ($course===null||$user===null) {
+                    if ($db->commit()!==true||$db->inTransaction()) throw new RuntimeException('Moodle absence not confirmed');
+                    $receipt[$campus]='ABSENT';
+                    continue;
+                }
+                if ($this->one($db,"SELECT id FROM mdl_enrol WHERE enrol='manual' AND courseid=? FOR UPDATE",[$course['id']])!==$enrol)
+                    throw new RuntimeException('Moodle manual enrollment changed',409);
                 $deleted=0;
                 if ($enrol !== null) {
-                    $stmt=$db->prepare('DELETE FROM mdl_user_enrolments WHERE enrolid=? AND userid=?');
-                    $stmt->execute([$enrol['id'],$user['id']]); $deleted=$stmt->rowCount();
+                    $stmt=$this->query($db,'DELETE FROM mdl_user_enrolments WHERE enrolid=? AND userid=?',[$enrol['id'],$user['id']]);
+                    $deleted=$stmt->rowCount();
+                    if ($this->query($db,'SELECT id FROM mdl_user_enrolments WHERE enrolid=? AND userid=? LIMIT 1',[$enrol['id'],$user['id']])->fetchColumn()!==false)
+                        throw new RuntimeException('Moodle manual enrollment remains');
                 }
                 // Same course-context/user scope as the original adapter.
-                $stmt=$db->prepare('DELETE FROM mdl_role_assignments WHERE userid=? AND contextid IN
-                    (SELECT id FROM mdl_context WHERE contextlevel=50 AND instanceid=?)');
-                $stmt->execute([$user['id'],$course['id']]);
-                $db->commit();
+                $where='WHERE userid=? AND contextid IN
+                    (SELECT id FROM mdl_context WHERE contextlevel=50 AND instanceid=?)';
+                $args=[$user['id'],$course['id']];
+                $deleted+=$this->query($db,'DELETE FROM mdl_role_assignments '.$where,$args)->rowCount();
+                if ($this->query($db,'SELECT id FROM mdl_role_assignments '.$where.' LIMIT 1',$args)->fetchColumn()!==false)
+                    throw new RuntimeException('Moodle course role remains');
+                if ($db->commit()!==true||$db->inTransaction()) throw new RuntimeException('Moodle commit not confirmed');
                 $receipt[$campus]=$deleted > 0 ? 'WITHDRAWN' : 'ABSENT';
             } catch (Throwable $error) {
                 if ($db->inTransaction()) $db->rollBack();
@@ -82,9 +98,16 @@ final class UsocMoodleCourseWithdrawal
         return $receipt;
     }
 
+    private function query(PDO $db,string $sql,array $params):PDOStatement
+    {
+        $stmt=$db->prepare($sql);
+        if (!$stmt||$stmt->execute($params)!==true) throw new RuntimeException('Moodle query not confirmed',503);
+        return $stmt;
+    }
+
     private function one(PDO $db,string $sql,array $params): ?array
     {
-        $stmt=$db->prepare($sql); $stmt->execute($params); $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows=$this->query($db,$sql,$params)->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)>1) throw new RuntimeException('Ambiguous Moodle course, user or manual enrollment',409);
         return $rows[0] ?? null;
     }

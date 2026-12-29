@@ -32,4 +32,20 @@ check(str_contains($worker,"WHERE UUID_NOTIFICATION=? AND STATUS='PENDING' AND T
 check(str_contains($worker,'Manual mail authorization changed after claim')&&str_contains($worker,'AMBIGUOUS_REVIEW'),'no ambiguous transport retry');
 check(str_contains($policy,"if (\$scope === 'MANUAL') return self::manualMailBlockReason() === null;")&&str_contains($policy,'MANUAL_SMTP_PROD_DRAIN_REQUIRED'),'policy report and admission same, PROD drain retained');
 check(str_contains($recorder,"'wait_document','wait_settlement','wait_preparation'")&&str_contains($recorder,"'already_terminal','eligible_due','gated_pending'"),'private report whitelist');
+// The actual runner must not qualify payment projection just to resolve
+// WEB.params and deliver independent/paid fiscal documents.
+$factory=file_get_contents(__DIR__.'/../src/Database/ConnectionFactory.php');
+$composer=file_get_contents(__DIR__.'/../src/Service/NotificationMailComposer.php');
+$linked=file_get_contents(__DIR__.'/../src/Service/ManualWorkspaceInvoiceMail.php');
+$linkMail=file_get_contents(__DIR__.'/../src/Service/InvoicePaymentLinkMail.php');
+$reader=substr($factory,strpos($factory,'public static function makeManualMailWebReader'),
+    strpos($factory,'private static function requireStudentReadOnlySession')-strpos($factory,'public static function makeManualMailWebReader'));
+check(str_contains($reader,"PHP_SAPI!=='cli'")&&str_contains($reader,"environment(\$config)!=='development'")&&str_contains($reader,"mailReady('MANUAL')"),'reader scope');
+check(str_contains($reader,'assertTransitional($config)')&&str_contains($reader,'assertSafe($config)')&&str_contains($reader,'shared_dev_owner'),'reader preserves transitional credential boundary');
+check(str_contains($reader,"assertDatabase(\$db,'web')")&&str_contains($reader,'requireStudentReadOnlySession($db)')&&str_contains($reader,'ATTR_PERSISTENT=>false')&&!str_contains($reader,'makeLegacy('),'verified isolated read session');
+check(str_contains($cron,'makeManualMailWebReader($config)')&&str_contains($cron,'NotificationMailComposer($linkWeb)')&&str_contains($cron,'$candidate=$factory::makeLegacy($config)'),'only actual link uses original guarded session');
+check(str_contains($cron,'MANUAL_SMTP_LINK_WEB_UNAVAILABLE')&&str_contains($cron,'SifException::unavailable')&&str_contains($cron,'assertConnectedDatabases($sif,$candidate)'),'link failure remains retryable/preclaim and schema checked');
+check(str_contains($composer,'$legacy,$allowInvoiceLinkPublish,$this->manualLinkWeb')&&str_contains($composer,'$row,$documentRoot,$this->manualLinkWeb'),'forward resolver only for linked templates');
+check(strpos($linked,'if(!InvoicePaymentLinkRuntime::enabled())return $bank;')<strpos($linked,'if($linkWeb!==null)$web=$linkWeb();')&&strpos($linked,'if($linkWeb!==null)$web=$linkWeb();')<strpos($linked,'$service->publishAfterIssue('),'link resolver is lazy and retains owner publication');
+check(strpos($linkMail,'Invoice link mail differs from fiscal contact')<strpos($linkMail,'if($linkWeb!==null)$web=$linkWeb();'),'explicit link identity before resolver');
 echo "PASS manual invoice mail cron diagnostics: due, deferred, gated, review, exact scope, private storage, guarded preparation and no duplicate SMTP\n";

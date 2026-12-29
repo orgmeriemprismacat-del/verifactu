@@ -513,6 +513,29 @@ chdir(dirname($file));
 try {
     // Only PHP checkout routes need the scoped WEB DB bridge; static assets do not.
     \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
+    // FAC028 QA-only historical group/pack invitation: accept only the
+    // signed notice capability after re-reading its real accepted event.
+    // The global is server-owned; the private renderer still checks product.
+    if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php'
+        && getenv('SIF_ENV')==='development') {
+        $endpoint='mostrar_pagina_pagament_grup_automatic.php';
+        $view=$_GET['view']??null;
+        $token=is_string($view)&&preg_match('/^[a-f0-9]{16}$/D',$view)
+            ? ($_COOKIE[\Prisma\Sif\Http\PayBrowserPrivacy::cookieName($endpoint,$view)]??null):null;
+        if (is_string($token)&&str_starts_with($token,'dc1.')) {
+            try {
+                $scope=\Prisma\Sif\Service\DebtClaimTransitionalInvitation::resolveAccepted($token);
+                if (!in_array($scope['source'],['PACK','GRUP'],true)) throw new RuntimeException('FAC028 scope mismatch');
+                $GLOBALS['prisma_fac028_grouped_checkout']=['source'=>$scope['source'],'idpag'=>$scope['idpag'],
+                    'token_sha256'=>hash('sha256',$token)];
+            } catch (Throwable $e) {
+                error_log('FAC028 grouped invitation denied class='.get_class($e));
+                http_response_code(403);
+                exit('Aquest enllaç de reclamació no està disponible.');
+            }
+        }
+        unset($token,$scope);
+    }
     if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php'
         && in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
         $GLOBALS['prisma_payment_revocation_notice']=static function(int $id,int $idpag):?string {

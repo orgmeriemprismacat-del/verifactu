@@ -11,12 +11,17 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 $root = dirname(__DIR__);
+$recorder = null;
+$armed = false;
+$stage = 'PDF_BOOTSTRAP_FAILED';
 try {
-    $config = require $root . '/config/sif.php';
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    $stage = 'PDF_RUNTIME_CONFIG_FAILED';
+    $config = require $root . '/config/sif.php';
     require_once $root . '/src/autoload.php';
     $policy = \Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $stage = 'PDF_ENVIRONMENT_MISMATCH';
     $env = $policy::environment($config);
     $flag = $env === 'production' ? 'SIF_POSTPAYMENT_PDF_PROD_ENABLED' : 'SIF_POSTPAYMENT_PDF_DEV_ENABLED';
     if (getenv($flag) !== '1') {
@@ -24,7 +29,11 @@ try {
         exit(0);
     }
     if ($env !== 'development') {
-        if ($env === 'production') $policy::assertTransitional($config);
+        if ($env === 'production') {
+            $stage = 'PDF_TRANSITIONAL_REQUIRED';
+            $policy::assertTransitional($config);
+        }
+        $stage = 'PDF_DATABASE_MISMATCH';
         $policy::assertDatabases($config);
     }
     $worker = $root . '/scripts/run-document-worker-batch.php';
@@ -32,15 +41,21 @@ try {
         $recorder::blocked($root, 'PDF', 'PDF_WORKER_UNAVAILABLE');
         exit(1);
     }
+    $stage = 'PDF_PRIVATE_REPORT_FAILED';
     if (!$recorder::arm($root, 'PDF')) {
         throw new \RuntimeException('Private PDF recorder unavailable');
     }
+    $armed = true;
+    $stage = 'PDF_WORKER_FAILED';
     $argv = [$worker];
     $argc = 1;
     $_SERVER['argv'] = $argv;
     $_SERVER['argc'] = $argc;
     require $worker;
 } catch (\Throwable) {
-    fwrite(STDERR, "POSTPAYMENT_PDF_WRAPPER_BLOCKED\n");
+    if (!$armed && $recorder !== null) $recorder::blocked($root, 'PDF', $stage);
+    if ($armed) echo json_encode(['ok' => false, 'status' => 'BLOCKED_OR_FAILED',
+        'stage' => $stage, 'reason' => $stage], JSON_THROW_ON_ERROR), PHP_EOL;
+    fwrite(STDERR, $stage . PHP_EOL);
     exit(1);
 }

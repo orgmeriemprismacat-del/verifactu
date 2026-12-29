@@ -21,7 +21,7 @@ final class DebtClaimReminderSource
         private PDO $db,
         private PDO $web,
         private DebtClaimPolicy $policy,
-        private array $providers,
+        private array|\Closure $providers,
         private ?\Closure $openIntra = null
     ) {}
 
@@ -41,8 +41,7 @@ final class DebtClaimReminderSource
             || $this->scope!==null || $this->intra!==null || !preg_match('/^[1-9][0-9]{0,9}$/D',$sourceId)
             || (int)$sourceId>2147483647
             || self::query($this->db,'SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-            || self::query($this->web,'SELECT DATABASE()')->fetchColumn()!=='web_dev'
-            || (!$reconcile && !CourseTermsFundEvidence::supported($this->providers))) {
+            || self::query($this->web,'SELECT DATABASE()')->fetchColumn()!=='web_dev') {
             throw new \DomainException('UC012 evidence unavailable');
         }
         $id=(int)$sourceId;
@@ -163,6 +162,22 @@ final class DebtClaimReminderSource
             throw new \DomainException('UC012 reminder no longer eligible');
         }
 
+        if ($defaulter && DebtClaimTransitionalInvitation::legacyMode($shared??'CURS')) {
+            if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($this->intra,$this->openIntra);
+            $contact=DebtClaimTransitionalInvitation::evidence($this->db,$this->web,$r,$this->intra);
+            if (($snapshot['source_evidence_sha256']??null)!==$contact['scope_hash'])
+                throw new \DomainException('FAC028 historical evidence changed');
+            return [[
+                'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,'payer_key_hash'=>$hash,
+                'active_debt_verified'=>true,'recipient_verified'=>true,
+                'third_payer'=>$entity!==''||$shared==='GRUP',
+                'name'=>$contact['name'],'email'=>$contact['email'],
+                'student_name'=>(string)$r['NOM'],'student_surname'=>(string)$r['COGNOMS'],'student_email'=>(string)$r['CORREU'],
+                'reason_code'=>$current['reason_code'],'course'=>(string)$course['NOM_CURS'],
+                'course_date'=>substr((string)$course['DATAF'],0,10),'pending_decimal'=>self::money($pending),
+                'shared_source'=>$shared,'transitional_invitation'=>true,
+            ],DebtClaimTransitionalInvitation::url((string)$event['UUID_EVENT'])];
+        }
         if ($shared!==null) {
             if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($this->intra,$this->openIntra);
             $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared,$this->intra);
@@ -180,6 +195,8 @@ final class DebtClaimReminderSource
                 'shared_source'=>$shared,
             ],$scope['url']];
         }
+        $providers=$this->providers instanceof \Closure ? ($this->providers)() : $this->providers;
+        if (!is_array($providers) || !CourseTermsFundEvidence::supported($providers)) throw new \DomainException('UC012 canonical fund evidence unavailable');
         if ($defaulter && ($snapshot['source_evidence_sha256']??null)!==DebtClaimDefaulterSource::singleEvidence($this->db,$r))
             throw new \DomainException('Defaulter recipient or invitation changed');
 
@@ -217,7 +234,7 @@ final class DebtClaimReminderSource
         $job=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$pending,
             'authorization_uuid'=>$contact['UUID_AUTHORIZATION']??null];
         $url=CoursePayerInvitation::issue($this->db,$this->web,$job,
-            ['send'=>true,'rotate'=>$rotated!==null],$this->providers,$defaulter);
+            ['send'=>true,'rotate'=>$rotated!==null],$providers,$defaulter);
         if (!is_string($url)
             || !preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$!D',$url)
             || ($rotated!==null && !hash_equals($rotated,$url))) {

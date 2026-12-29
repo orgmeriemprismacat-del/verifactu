@@ -750,13 +750,16 @@
             !['original','returned','retained','available','committed','undecided'].every(function(key){
                 return reply.metrics[key]===null;
             })) return null;
-        return ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'].indexOf(reply.reason)!==-1 ? reply.reason : null;
+        return ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED','OWNER_NOT_PROVISIONED','OWNER_PERMISSIONS_UNSAFE','OWNER_CONTRACT_INVALID'].indexOf(reply.reason)!==-1 ? reply.reason : null;
     }
     function rowWalletReviewText(reason) {
         switch(reason) {
             case 'OWNER_DISABLED': return 'Disponibilitat no acreditada · propietari econòmic no habilitat';
             case 'FENCE_DISABLED': return 'Disponibilitat no acreditada · conciliació compartida no habilitada';
             case 'EVIDENCE_UNRECONCILED': return 'Disponibilitat no acreditada · revisió de procedència pendent';
+            case 'OWNER_NOT_PROVISIONED':
+            case 'OWNER_PERMISSIONS_UNSAFE':
+            case 'OWNER_CONTRACT_INVALID': return 'Disponibilitat no acreditada · servei econòmic no preparat';
             case 'ACCESS_DENIED': return 'Disponibilitat no acreditada · sense permís de consulta';
             default: return 'Disponibilitat no acreditada';
         }
@@ -1107,7 +1110,7 @@
                     renderBalances();
                     // Only a verified deployment-wide owner/fence result can
                     // stop the queue. An individual reconciliation problem cannot.
-                    if (reason==='OWNER_DISABLED' || reason==='FENCE_DISABLED') {
+                    if (['OWNER_DISABLED','FENCE_DISABLED','OWNER_NOT_PROVISIONED','OWNER_PERMISSIONS_UNSAFE','OWNER_CONTRACT_INVALID'].indexOf(reason)!==-1) {
                         while(cursor<ids.length) render(ids[cursor++],null,false,reason);
                     }
                 })

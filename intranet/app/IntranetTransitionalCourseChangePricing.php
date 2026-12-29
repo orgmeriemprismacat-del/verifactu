@@ -62,26 +62,65 @@ final class IntranetTransitionalCourseChangePricing
         return self::feeForHours(trim((string)$hours));
     }
 
+    /** Exact positive duration; no floating-point comparison or nearest tariff. */
+    private static function durationKey(mixed $value): ?string
+    {
+        if (!is_string($value)&&!is_int($value)) return null;
+        $value=trim((string)$value);
+        if (!preg_match('/^([0-9]{1,6})(?:[.,]([0-9]{1,8}))?$/D',$value,$parts)) return null;
+        $whole=ltrim($parts[1],'0');
+        $fraction=rtrim($parts[2]??'','0');
+        if ($whole===''&&$fraction==='') return null;
+        return ($whole===''?'0':$whole).($fraction===''?'':'.'.$fraction);
+    }
+
+    /** SELECT all current tariff keys, then match exact numeric representation.
+     * Preserve duplicate detection even when TIPUS contains different decimal
+     * representations of the very same duration. NULL VALOR is invalid, not missing.
+     */
+    private static function selectManagementFee(string $key, iterable $rows): mixed
+    {
+        $found=false;
+        $value=null;
+        foreach ($rows as [$duration,$amount]) {
+            if (self::durationKey($duration)!==$key) continue;
+            if ($found) throw new RuntimeException('Tarifa o paràmetre ambigu',409);
+            $found=true;
+            $value=$amount;
+        }
+        if (!$found) throw new RuntimeException('Falta el paràmetre vigent de despeses',409);
+        return $value;
+    }
+
+    private static function activeManagementFees(ConnexioIntranet $intra): array
+    {
+        $stmt=$intra->prepare('SELECT TIPUS,VALOR FROM params WHERE PARAM = ?
+            AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 1001');
+        try {
+            $parameter='despeses-gestio';
+            if (!$stmt->bind_param('s',$parameter)||!$stmt->execute()||!$stmt->store_result()
+                ||$stmt->num_rows>1000||!$stmt->bind_result($duration,$amount)) {
+                throw new RuntimeException('Consulta de tarifa no disponible',503);
+            }
+            $rows=[];
+            while (($read=$stmt->fetch())===true) $rows[]=[$duration,$amount];
+            if ($read!==null||count($rows)!==(int)$stmt->num_rows)
+                throw new RuntimeException('Lectura de tarifa incompleta',503);
+            return $rows;
+        } finally {
+            $intra->closeStmt();
+        }
+    }
+
     private static function feeForHours(string $raw,?string &$formatIssue=null): int
     {
-        if (!preg_match('/^[0-9]{1,6}(?:[.,][0-9]{1,8})?$/D',$raw) || (float)str_replace(',','.',$raw)<=0) {
-            throw new RuntimeException('Hores d’origen no verificades', 409);
-        }
+        $key=self::durationKey($raw);
+        if ($key===null) throw new RuntimeException('Hores d’origen no verificades',409);
         require_once __DIR__ . '/ConnexioIntranet.php';
         $intra = new ConnexioIntranet();
         $intra->connectarBD();
         try {
-            // WEB can return a DECIMAL duration (30.00) for the INTRA key 30.
-            // Keep the original key too and reject two active candidates.
-            $normalized=str_replace(',','.',$raw);
-            if (str_contains($normalized,'.')) $normalized=rtrim(rtrim($normalized,'0'),'.');
-            // Exact equivalent representations only; no range/nearest
-            // tariff selection. Any two live rows remain ambiguous.
-            $comma=str_replace('.',',',$normalized);
-            $value=self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS IN (?,?,?)
-                AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
-                'ssss', 'despeses-gestio', $raw, $normalized, $comma);
-            if ($value===null) throw new RuntimeException('Falta el paràmetre vigent de despeses',409);
+            $value=self::selectManagementFee($key,self::activeManagementFees($intra));
             try {
                 return self::managementFeeCents($value);
             } catch (RuntimeException $error) {

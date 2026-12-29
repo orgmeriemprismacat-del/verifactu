@@ -93,7 +93,7 @@ try {
     $uuidFactura = is_string($payload['uuid_factura'] ?? null)
         ? strtolower(trim($payload['uuid_factura']))
         : '';
-    if (preg_match(
+    if ($action !== 'lookup' && preg_match(
         '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D',
         $uuidFactura
     ) !== 1) {
@@ -101,7 +101,11 @@ try {
     }
 
     $invoiceRepository = new InvoiceReadRepository();
-    $invoice = $invoiceRepository->findByUuid($db, $uuidFactura);
+    $resultService = new \Prisma\Sif\Service\Uc004IssuedResultStatus();
+    $invoice = $action === 'lookup'
+        ? $resultService->findByNumber($db, is_string($payload['num_visible'] ?? null) ? trim($payload['num_visible']) : '', (string) $actor['actor_id'])
+        : $invoiceRepository->findByUuid($db, $uuidFactura);
+    if ($action === 'lookup') $uuidFactura = (string) $invoice['UUID_FACTURA'];
     if ($invoice === null) {
         throw SifException::notFound('UC-004 invoice not found');
     }
@@ -110,11 +114,18 @@ try {
         throw SifException::conflict('Invoice is not an UC-004 invoice-before-payment invoice');
     }
 
-    if ($action === 'status') {
-        $projection = (new InvoiceBeforePaymentDocumentProjectionService())->project(
-            $invoiceRepository->findDocumentMetadata($db, $uuidFactura),
-            $invoiceRepository->findDocumentJobs($db, $uuidFactura)
-        );
+    if ($action === 'status' || $action === 'lookup') {
+        try {
+            $projection = (new InvoiceBeforePaymentDocumentProjectionService())->project(
+                $invoiceRepository->findDocumentMetadata($db, $uuidFactura),
+                $invoiceRepository->findDocumentJobs($db, $uuidFactura)
+            );
+        } catch (\Throwable $failure) {
+            // A document read/permission failure must not mask a committed F1
+            // or the independently available mail, payment and link states.
+            error_log('SIF_UC004_RESULT_PDF_REVIEW kind='.get_class($failure));
+            $projection = ['document_status'=>'REVIEW_REQUIRED','download_available'=>false,'document_id'=>null,'job'=>null];
+        }
         $pdfJob = is_array($projection['job'] ?? null) ? $projection['job'] : null;
 
         JsonResponse::send([
@@ -132,7 +143,7 @@ try {
                 'next_attempt_at' => $pdfJob['NEXT_ATTEMPT_AT'] ?? null,
                 'finished_at' => $pdfJob['FINISHED_AT'] ?? null,
             ],
-        ] + (new \Prisma\Sif\Service\Uc004IssuedResultStatus())->read($db, $invoice));
+        ] + $resultService->read($db, $invoice) + ($action === 'lookup' ? $resultService->summary($db, $invoice) : []));
         return;
     }
 

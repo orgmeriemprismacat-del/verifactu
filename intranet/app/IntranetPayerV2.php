@@ -180,6 +180,37 @@ final class IntranetPayerV2
         return $saved;
     }
 
+    /** A later proposal invalidates the old write permission, not an already
+     * committed receipt. Keep a bounded, session-only recovery history. */
+    public static function retireTicket(array &$session,int $id):void
+    {
+        $old=$session['payer_v2'][$id]??null;
+        unset($session['payer_v2'][$id]);
+        if (!is_array($old)||($old['attempted']??true)===false||!is_string($old['ticket']??null)
+            ||!preg_match('/^[a-f0-9]{32}$/D',$old['ticket'])) return;
+        $archive=$session['payer_v2_receipt_recovery']??[];
+        if (!is_array($archive)) $archive=[];
+        $archive[$old['ticket']]=['id'=>$id,'saved'=>$old];
+        // Bound retention across all enrollments, not just this one. Durable
+        // administrative receipts remain in SIF after this UI session ends.
+        $session['payer_v2_receipt_recovery']=array_slice($archive,-16,null,true);
+    }
+
+    /** Active ticket can write after revalidation. A superseded ticket can
+     * only recover the exact existing receipt; it can never start a write. */
+    public static function resolveTicket(array $session,int $id,string $actor,string $dni,mixed $ticket):array
+    {
+        $active=$session['payer_v2'][$id]??null;
+        if (is_string($ticket)&&is_array($active)&&($active['ticket']??null)===$ticket)
+            return ['saved'=>self::confirmationTicket($active,$actor,$dni,$ticket),'active'=>true];
+        if (!is_string($ticket)||!preg_match('/^[a-f0-9]{32}$/D',$ticket))
+            throw new RuntimeException('Revisa de nou la proposta.',409);
+        $archived=$session['payer_v2_receipt_recovery'][$ticket]??null;
+        if (!is_array($archived)||($archived['id']??null)!==$id)
+            throw new RuntimeException('Revisa de nou la proposta.',409);
+        return ['saved'=>self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket),'active'=>false];
+    }
+
     private static function confirmedResult(array $saved,array $result):array
     {
         if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
@@ -240,10 +271,15 @@ final class IntranetPayerV2
         // cancellation, correction or DB outage cannot hide an acknowledged operation.
         $saved=null;
         if ($op==='confirm') {
-            $saved=self::confirmationTicket($_SESSION['payer_v2'][$id]??null,$actor,$dni,$in['ticket']??null);
+            $resolved=self::resolveTicket($_SESSION,$id,$actor,$dni,$in['ticket']??null);
+            $saved=$resolved['saved'];
             $result=$send(['action'=>'READ_RECEIPT','command'=>['id_insc'=>$id]+$saved['command']]);
-            if (($result['found']??null)===true) return self::confirmedResult($saved,$result);
+            if (($result['found']??null)===true) {
+                if ($resolved['active']) $_SESSION['payer_v2'][$id]['attempted']=true;
+                return self::confirmedResult($saved,$result);
+            }
             if (($result['found']??null)!==false) throw new RuntimeException('Falta el resguard.',503);
+            if (!$resolved['active']) throw new RuntimeException('La proposta ha estat substituïda. Consulta l’historial; no es tornarà a executar.',409);
         }
         try {
             require_once __DIR__.'/IntranetPayerEnrollmentScope.php';
@@ -284,6 +320,9 @@ final class IntranetPayerV2
                 $profile=$saved['command']['profile'];
                 self::bindDirectory($profile,$profile['revision']??null);
             }
+            // Mark before transport: an uncertain response can still have
+            // committed. An unattempted new proposal need not be archived.
+            $_SESSION['payer_v2'][$id]['attempted']=true;
             return self::confirmedResult($saved,$send($saved['command']));
         }
         self::assertEconomicEvidence($id,$user);
@@ -346,8 +385,9 @@ final class IntranetPayerV2
             $ticket=bin2hex(random_bytes(16));
             $command=['action'=>'WITHDRAW_ACCESS','expected'=>$version,'order'=>(int)$row['IDPAG'],
                 'scope_dni'=>hash('sha256',$dni),'request'=>$ticket,'reason'=>$reason];
+            self::retireTicket($_SESSION,$id);
             $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,
-                'expires'=>time()+300,'command'=>$command];
+                'expires'=>time()+300,'command'=>$command,'attempted'=>false];
             return $summary+['ticket'=>$ticket,'reason'=>$reason];
         }
         if ($pending===0) throw new RuntimeException('No hi ha cap import pendent. L’historial es conserva.',409);
@@ -379,7 +419,7 @@ final class IntranetPayerV2
         // Only a new confirmation proposal may replace a confirmation ticket.
         // MAIL/PAY are read-only, even if a separate tab has an exact receipt
         // to recover. They must never expose or invalidate that ticket.
-        if ($mode==='CONFIRM') unset($_SESSION['payer_v2'][$id]);
+        if ($mode==='CONFIRM') self::retireTicket($_SESSION,$id);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
         if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
             throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);
@@ -407,7 +447,7 @@ final class IntranetPayerV2
             $command=['action'=>'SET','qa'=>$qa,'payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
                 'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
                 'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
-            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
+            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,'expires'=>time()+300,'command'=>$command,'attempted'=>false];
         }
         return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$ticket,
             'blocked'=>$blocked,'reason'=>$reason,'missing'=>$missing];

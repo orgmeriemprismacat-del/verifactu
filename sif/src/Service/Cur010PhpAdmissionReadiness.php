@@ -182,8 +182,29 @@ final class Cur010PhpAdmissionReadiness
     public static function qualified(PDO $web):bool
     {return self::diagnostic($web,false)==='QUALIFIED';}
 
+    /** FAC044 reuses the same private accreditation and exact tested writer
+     * inventory, but CUR010-only approval does not grant FAC044 coverage.
+     * The additional scope must be explicitly reviewed by the custodian.
+     * No generated evidence, default true or runtime flag. */
+    public static function fac044Qualified(PDO $web):bool
+    {return self::diagnostic($web,false,true)==='QUALIFIED';}
+
+    public static function fac044ScopeValid(array $proof,string $casesDigest):bool
+    {
+        $scope=$proof['fac044_projection']??null;
+        $channels=['CRONS','CUR010','EXTERNAL_SQL','FAC044_REFUND','FAC044_TRANSFER',
+            'INTRANET_MONEY','PAY_CALLBACKS','UC071','WEB_PAYMENTS'];
+        if (!is_array($scope) || ($scope['reviewed']??null)!==true
+            || !self::sha($casesDigest)
+            || ($scope['writer_cases_sha256']??null)!==$casesDigest
+            || ($proof['concurrency']['actual_writer_cases_sha256']??null)!==$casesDigest
+            || !is_array($scope['cases']??null)) return false;
+        $actual=$scope['cases'];sort($actual,SORT_STRING);
+        return $actual===$channels;
+    }
+
     /** Safe status for developer diagnostics. No proof is created here. */
-    public static function diagnostic(PDO $web,bool $inspectSchema=true):string
+    public static function diagnostic(PDO $web,bool $inspectSchema=true,bool $fac044=false):string
     {
         if (getenv('SIF_ENV')!=='development') return 'PROOF_INVALID';
         $dir=dirname(__DIR__,2).'/private/config';
@@ -202,7 +223,10 @@ final class Cur010PhpAdmissionReadiness
                 if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return 'INVENTORY_INVALID';
             }
             $cases=self::privateFile($dir.'/cur010-php-admission-writer-cases.ndjson',2097152);
-            return $cases!==null&&hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases))?'QUALIFIED':'WRITER_CASES_INVALID';
+            if ($cases===null || !hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases)))
+                return 'WRITER_CASES_INVALID';
+            if ($fac044 && !self::fac044ScopeValid($p,hash('sha256',$cases))) return 'FAC044_SCOPE_UNVERIFIED';
+            return 'QUALIFIED';
         } catch (\Throwable) {return 'PROOF_INVALID';}
     }
 }

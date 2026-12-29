@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/** Diagnostic reason codes never include the configured or deployed hash. */
+final class Uc001ReadGateFailure extends RuntimeException
+{
+    public function __construct(public readonly string $reason,string $message)
+    {
+        parent::__construct($message,503);
+    }
+}
+
 /** Release pins remain explicit decisions. Presence and local tests do not approve them. */
 final class Uc001ReadChannelGate
 {
@@ -9,24 +18,26 @@ final class Uc001ReadChannelGate
     {
         $environment = getenv('SIF_ENV');
         if (getenv($flag) !== '1' || !in_array($environment, ['development', 'test', 'preproduction', 'production'], true)) {
-            throw new RuntimeException('Canal de consulta pendent de validacio', 503);
+            throw new Uc001ReadGateFailure('READ_GATE_ENVIRONMENT','Canal de consulta pendent de validacio');
         }
         if (in_array($environment, ['preproduction', 'production'], true)) {
             require_once __DIR__ . '/IntranetIdentityEnvironment.php';
             IntranetIdentityEnvironment::assertPrepared();
         }
         foreach ([
-            'app/inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-            'app/SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
-        ] as $relative => $variable) {
+            'app/inc/comprovarSessio.php' => ['SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB','BOOTSTRAP'],
+            'app/SifInvoiceReadContext.php' => ['SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB','CONTEXT'],
+        ] as $relative => [$variable,$scope]) {
             $approved = getenv($variable);
             $file = dirname(__DIR__) . '/' . $relative;
-            if (!is_string($approved) || preg_match('/^[a-f0-9]{40}$/D', $approved) !== 1 || !is_file($file)) {
-                throw new RuntimeException('Frontera de sessio pendent d aprovacio', 503);
+            if (!is_string($approved) || preg_match('/^[a-f0-9]{40}$/D', $approved) !== 1) {
+                throw new Uc001ReadGateFailure('READ_GATE_'.$scope.'_PIN','Frontera de sessio pendent d aprovacio');
             }
-            $bytes = file_get_contents($file);
-            if (!is_string($bytes) || !hash_equals($approved, sha1('blob ' . strlen($bytes) . "\0" . $bytes))) {
-                throw new RuntimeException('Versio de sessio no aprovada', 503);
+            if (!is_file($file) || !is_readable($file) || !is_string($bytes=@file_get_contents($file))) {
+                throw new Uc001ReadGateFailure('READ_GATE_'.$scope.'_FILE','Frontera de sessio pendent d aprovacio');
+            }
+            if (!hash_equals($approved, sha1('blob ' . strlen($bytes) . "\0" . $bytes))) {
+                throw new Uc001ReadGateFailure('READ_GATE_'.$scope.'_MISMATCH','Versio de sessio no aprovada');
             }
         }
     }

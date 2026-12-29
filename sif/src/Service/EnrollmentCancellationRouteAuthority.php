@@ -110,6 +110,51 @@ final class EnrollmentCancellationRouteAuthority
         return array_values($grants);
     }
 
+    /** Only the ordinary WEB journal may request the individual status or preview. */
+    public static function matchesPreparation(array $payload,array $row,string $actor):bool
+    {
+        $action=$payload['action']??null;
+        $request=$payload['request_id']??null;
+        $id=$payload['id_insc']??null;
+        if (!self::validActor($actor) || !is_string($request) || !preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request)
+            || !is_int($id) || $id<1 || (string)$id!==(string)($row['enrollment_id']??'')
+            || ($row['actor']??null)!==$actor || ($row['request_id']??null)!==$request
+            || ($row['TIPUS_INSC']??null)!=='I' || !is_string($row['input_hash']??null)
+            || !is_string($row['decision_json']??null)) return false;
+        $draft=json_decode($row['decision_json'],true,16);
+        if (!is_array($draft) || array_key_exists('course_cancellation',$draft) || array_key_exists('final_ticket',$draft)) return false;
+        if (array_key_exists('notices',$draft) || array_key_exists('mail',$draft)) {
+            if (!EnrollmentCancellationWebApproval::matchesIntentDigest($draft,$row['input_hash'])) return false;
+        } else {
+            // Paid review without the paid execution gate has no mail snapshot.
+            // Compare only for status/preview. Never authorize execution from it.
+            $keys=['reason','notes','skip','choice','paid','refund','keep','hold'];
+            if (count($draft)!==count($keys) || array_diff($keys,array_keys($draft))
+                || !is_int($draft['paid']) || $draft['paid']<=0) return false;
+            $ordered=[];
+            foreach ($keys as $key) $ordered[$key]=$draft[$key];
+            if (!hash_equals($row['input_hash'],hash('sha256',json_encode($ordered,JSON_THROW_ON_ERROR)))) return false;
+        }
+        if ($action==='status') return count($payload)===3;
+        return $action==='preview' && count($payload)===4 && ($payload['reason_code']??null)==='ADMIN_CANCELLATION'
+            && in_array($row['phase']??null,['PREPARING','READY','REVIEW','APPLYING'],true)
+            && in_array($row['state']??null,['0','1','M'],true);
+    }
+
+    public function assertIndividualPreparation(PDO $web,array $payload,string $actor):void
+    {
+        if ($this->courseScoped || !$this->canPrepare($actor) || $web->inTransaction()
+            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            || !is_int($payload['id_insc']??null)) throw new DomainException('Invalid cancellation scope');
+        $q=$web->prepare('SELECT j.enrollment_id,j.request_id,j.actor,j.phase,j.input_hash,j.decision_json,
+            i.TIPUS_INSC,i.`INSC CURS` AS state FROM intra_course_cancellation_2008 j
+            JOIN inscripcions i ON i.ID=j.enrollment_id WHERE j.enrollment_id=? LIMIT 2');
+        $q->execute([$payload['id_insc']]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || !self::matchesPreparation($payload,$rows[0],$actor))
+            throw new DomainException('Individual cancellation journal mismatch');
+    }
+
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {

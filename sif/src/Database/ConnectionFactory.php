@@ -148,6 +148,47 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** Manual SMTP DEV cron reads WEB.params but does not own the payment
+     * projection. Keep the existing credentials and isolate the read session
+     * from the independently qualified invoice-link connection. */
+    public static function makeManualMailWebReader(array $config): \PDO
+    {
+        $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+        if (PHP_SAPI!=='cli' || $policy::environment($config)!=='development'
+            || !$policy::mailReady('MANUAL'))
+            throw new \RuntimeException('MANUAL_SMTP_WEB_READER_CONTEXT');
+        $policy::assertTransitional($config);
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        try {
+            // Do not admit owner-sharing overrides on a generic cron reader.
+            if (isset($config['shared_dev_owner'])) throw new \RuntimeException('Unexpected owner');
+            \SifDatabaseCredentialBoundary::assertSafe($config);
+            $bundle=$config['legacy_db']??[];
+            foreach (['dsn','user','password'] as $key)
+                if (!is_string($bundle[$key]??null)||$bundle[$key]==='')
+                    throw new \RuntimeException('Incomplete WEB credentials');
+        } catch (\Throwable) {
+            throw new \RuntimeException('MANUAL_SMTP_WEB_READER_CONFIG');
+        }
+        try {
+            $db=self::makeFromConfig($bundle,'Manual SMTP WEB reader',[
+                \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
+        } catch (\Throwable) {
+            throw new \RuntimeException('MANUAL_SMTP_WEB_CONNECTION_FAILED');
+        }
+        try {
+            \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'web');
+        } catch (\Throwable) {
+            throw new \RuntimeException('MANUAL_SMTP_WEB_DATABASE_MISMATCH');
+        }
+        try {
+            self::requireStudentReadOnlySession($db);
+        } catch (\Throwable) {
+            throw new \RuntimeException('MANUAL_SMTP_WEB_READ_ONLY_FAILED');
+        }
+        return $db;
+    }
+
     private static function requireStudentReadOnlySession(\PDO $db):void
     {
         if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql'

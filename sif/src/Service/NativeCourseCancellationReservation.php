@@ -105,9 +105,14 @@ final class NativeCourseCancellationReservation
                 && hash_equals((string)($decision['parts_hash']??''),hash('sha256',json_encode($raw,JSON_THROW_ON_ERROR)))));
         }
         $display=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
+        $historicalFullHold=$settlements===[]&&$split===null
+            && CourseCancellationPendingDecision::historicalFullHold($committed,[
+                'display'=>$display,'released_cents'=>$reserved,'reuse'=>[
+                    'original_reservation'=>['request_id'=>$case['REQUEST_ID'],'decision_hash'=>$case['DECISION_HASH']]]])
+            && ($decision['administrative_reason']??null)==='CURS ANUL·LAT';
         self::require(is_array($display) && ($display['reference']??null)===$case['REQUEST_ID']
             && (($display['origin']??null)==='Baixa' || ($link!==null&&($display['origin']??null)==='Anul·lació de curs'
-                &&($display['cancelled_edition']??null)===$edition&&isset($display['original_tpv_scope'])))
+                &&($display['cancelled_edition']??null)===$edition&&(isset($display['original_tpv_scope'])||$historicalFullHold)))
             && ($display['enrollment_ids']??null)===[$enrollment]);
         $display['reason']=$decision['administrative_reason'];
         $display['origin']='Anul·lació de curs';$display['cancelled_edition']=$edition;
