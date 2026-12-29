@@ -29,7 +29,7 @@ Repetir l'SQL de lectura; cap amb registre i hash exactes, absència de salts i 
 php sif/scripts/verify-dev-fiscal-chain-recovery.php 36 HASH_ORIGINAL_DE_64_HEX
 ```
 
-En hosting sense SSH, un operador autoritzat pot executar aquest script en un cron privat d'una sola execució amb el runtime CLI existent, sortida privada; no exposar PHP al DocumentRoot, no crear un endpoint ni activar un cron d'emissió. L'ordre 36 és el diagnòstic inicial, no una constant: si la prova actual és diferent cal reinvestigar. Codi 0 / CHAIN_VERIFIED_ONLY indica únicament cadena UC035 verificada i àncora intacta; no autoritza l'emissió. Codi 1 / RECONCILIATION_REQUIRED, codi 2 / VERIFICATION_UNAVAILABLE o qualsevol advertiment impedeixen donar GO. No verificar un entorn diferent ni inventar acceptació AEAT. Conciliar separadament totes les cues/estats/respostes i vincles, amb el propietari de cada operació.
+En hosting sense SSH, un operador autoritzat pot executar aquest script en un cron privat d'una sola execució amb el runtime CLI existent, sortida privada; no exposar PHP al DocumentRoot, no crear un endpoint ni activar un cron d'emissió. L'ordre 36 és el diagnòstic inicial, no una constant: si la prova actual és diferent cal reinvestigar. Codi 0 / CHAIN_AND_QUEUE_VERIFIED_ONLY indica cadena UC035 i vincles de cua verificats amb àncora intacta; no autoritza l'emissió. Codi 1 / RECONCILIATION_REQUIRED, codi 2 / VERIFICATION_UNAVAILABLE o qualsevol advertiment impedeixen donar GO. No verificar un entorn diferent ni inventar acceptació AEAT. El verificador ara comprova també el snapshot local de cues/intents; conciliar separadament custòdia, respostes externes i efectes de negoci amb el propietari de cada operació.
 
 ## 4. Acceptació real després de restaurar
 
@@ -51,3 +51,27 @@ Meriem confirma l'eliminació expressa de dades de prova. Nova consulta real apo
 Navegació DEV real amb la matrícula del cas original (IDPAG 3000049): cerca 7 compres, 3 àmbits en conciliació; selecció correcta; preu original 70,00 €, descompte 14,00 €, net i pendent 56,00 €. Preparació pendent de cobrament comprovada pel SIF; editor amb dues línies i sense detall redundant; província original buida va requerir introducció manual de Girona al draft. La revisió fiscal retorna esborrany sense número, dues línies, règim EXEMPT E1, IVA 0,00 €, total 56,00 €, link PDF de mostra i pantalla de previsualització de correu amb imports correctes. Retorn a revisió, cap confirmació, factura nova, enviament o cobrament executats. La previsualització fiscal no és emissió ni prova de verificació de cadena. 
 
 La fase 1 s'ha de repetir al nou estat; l'exemple d'ordre 36 ja **no** és una instrucció de restauració. No executar cap restauració sobre la cadena que ara conté ordres 30–32 sense procedència independent. El mode i els flags continuen intactes.
+
+## Ampliació de la verificació de cues (29/12/2026)
+
+[DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01](../../00-control/01-governanca/DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01.md). Desplegar només a PAY DEV privat el nou `src/Service/FiscalQueueSnapshotVerifier.php` i el `scripts/verify-dev-fiscal-chain-recovery.php` actualitzat; conserva les dependències de main. No penjar a public ni habilitar rutes. Executar amb el runtime CLI existent, sense activar cap flag, passant l'ordre i hash originals acreditats de l'estat que s'està conciliant. No capturar el hash del darrer registre supervivent per ocultar un salt. El diagnòstic anterior 36 no és l'àncora nova 32; la procedència del canvi ha de quedar atribuïda.
+
+La mateixa transacció READ ONLY llegeix cadena, cues i intents. `queue_audit.status=PASS` i `bindings_verified=true` indiquen vinculació exacta i coherència local. `REVIEW` significa que hi ha estat operacional o evidència terminal que requereix revisió; `FAIL` significa incoherència de vinculació/hash/estat. La sortida agrega estats i codis per ordre, sense PII, i `remote_acceptance_proven=false` evita inferir un enviament. Si supera 20.000 files per taula, atura sense qualificació parcial; no emprar el límit per excloure files. Cap estat de la cua es modifica.
+
+Si phpMyAdmin no accepta una consulta múltiple, executar consultes d'una en una (a l'esquema DEV seleccionat). Primer:
+
+```sql
+SELECT c.LAST_FISCAL_ORDER, c.LAST_HASH = r.HASH_FACT AS HEAD_MATCH,
+       JSON_VALID(r.PAYLOAD_JSON) AS JSON_OK
+FROM fiscal_chain_state c LEFT JOIN factura_registres r
+  ON r.FISCAL_ORDER = c.LAST_FISCAL_ORDER
+WHERE c.ID = 1;
+```
+
+Després:
+
+```sql
+SELECT STATUS, COUNT(*) AS TOTAL FROM fiscal_queue GROUP BY STATUS;
+```
+
+Són una comprovació inicial, no una verificació criptogràfica completa. L'última evidència real segueix sent la consulta 32/32/32 i preview MICRO 56 €. No s'ha obtingut accés de consulta a phpMyAdmin en aquesta sessió ni executat l'emissió: no GO i cap flag activat. 16 + 36 proves locals PASS, MySQL real NV.

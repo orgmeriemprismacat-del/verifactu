@@ -6352,3 +6352,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01
 
 [Recuperació acotada d'exclusió original UC004](DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01.md): només V7 original íntegre pendent, sota propietari i gate existents, reclamació fiscal exclusiva i cap altre enllaç/arrel/intent/moviment. Conserva l'exclusió INVOICE_COVERAGE, rebutja qualsevol altra causa i impedeix reiniciar una versió amb historial existent. 60 assertions PHP WASM, 3 regressions i 4 lints PASS locals; 409 real A2026/2967 encara no correlacionat amb caller, MySQL/HTTP/FTP/SMTP/Redsys NV. Cap flag, DDL, reemissió o modificació de dades.
+
+
+### 29/12/2026 · DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01
+
+[Verificació global de cues i hashes](DEC-SIF-DEV-VERIFICACIO-CUES-HASH-2026-12-29-01.md): ampliació només lectura del CLI privat amb UC035, HashCalculator i consistència terminal AEAT en una mateixa transacció; detecta còpies alterades, cues orfes/duplicades, intents incongruents, REVIEW i evidència terminal absent. 16 + 36 tests SQLite PASS; phpMyAdmin PAY DEV sense sessió autoritzada, hashes/cues reals i emissió NV, previsualització MICRO disponible. Cap canvi dades/flags/ACL/runtime; NO GO fins a verificació real.
