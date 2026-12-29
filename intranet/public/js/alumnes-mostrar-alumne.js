@@ -579,10 +579,10 @@
                     var invoiceEnabled = $('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"], meta[name="prisma-legacy-enrollment-invoices"]').length > 0;
                     var rowLinked = $(this).attr('data-v12-invoice-linked');
                     var linked = rowLinked === '1' || (rowLinked === undefined && invoice.length && invoice.hasClass('cns-factura') && !invoice.hasClass('no-disponible'));
+                    var invoiceLabel=!invoiceEnabled?'Consulta de factures no habilitada':linked?'Consulta factures de la matrícula':'La factura de la inscripció no està disponible';
                     var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
                         .attr({id:invoiceId, 'data-v12-invoice-linked':linked?'1':'0',
-                            title:!invoiceEnabled?'Consulta de factures no habilitada':linked?'Consulta factures de la matrícula':'La factura de la inscripció no està disponible',
-                            'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled || !linked);
+                            title:invoiceLabel,'aria-label':invoiceLabel}).prop('disabled', !invoiceEnabled || !linked);
                     if (invoice.length) invoice.replaceWith(invoiceButton); else actions.append(invoiceButton);
                 }
                 // The certificate used an <i> as a mouse-only control.
@@ -1523,6 +1523,9 @@
             releaseEnrollmentInvoicePreview();
             var controller=new window.AbortController(), timedOut=false;
             enrollmentInvoicePdfRequest=controller;
+            controller.signal.addEventListener('abort',function(){
+                if (!timedOut && current()) status.text('Consulta de la còpia WEB cancel·lada.');
+            },{once:true});
             button.prop('disabled',true);download.prop('disabled',true);
             status.text(preview?'Carregant la còpia històrica WEB…':'Preparant el PDF històric WEB…');
             var timeout=window.setTimeout(function(){timedOut=true;controller.abort();},40000);
@@ -1549,8 +1552,11 @@
                     return html;
                 });
                 return response.blob().then(function(blob){
-                    return blob.slice(0,5).text().then(function(signature){
-                        if (signature!=='%PDF-') throw new Error('Invalid PDF');
+                    if (blob.size>20971520) { failure='El PDF històric supera el límit de mida.'; throw new Error('PDF too large'); }
+                    return Promise.all([blob.slice(0,5).text(),blob.slice(-128).text()]).then(function(parts){
+                        if (parts[0]!=='%PDF-' || !/%%EOF[ \t\r\n]*$/.test(parts[1])) {
+                            failure='El servei WEB no ha retornat un PDF complet i vàlid.'; throw new Error('Invalid PDF');
+                        }
                         return blob;
                     });
                 });
@@ -1726,8 +1732,11 @@
                             var controller = new window.AbortController();
                             enrollmentInvoicePdfRequest = controller;
                             // Allow both signed scope reads (10s each) and UC080 transfer (20s).
-                            var failure = 'No s’ha pogut obtenir el PDF autoritzat.';
-                            var timer = window.setTimeout(function () { failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 60000);
+                            var failure = 'No s’ha pogut obtenir el PDF autoritzat.', timedOut = false;
+                            controller.signal.addEventListener('abort',function(){
+                                if (!timedOut && current()) status.text('Consulta del PDF SIF cancel·lada.');
+                            },{once:true});
+                            var timer = window.setTimeout(function () { timedOut=true; failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 60000);
                             window.fetch('/ajax/alumnes/sifDocument.php', {
                                 signal: controller.signal,
                                 method: 'POST', credentials: 'same-origin',
