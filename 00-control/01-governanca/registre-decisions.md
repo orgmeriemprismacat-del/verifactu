@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-INTRA-FAC036-SORTIDA-RESULTAT-PENDENT-2026-12-29-01
+
+**Encàrrec de Meriem:** recuperar la sortida de Resultat pendent de verificar; autoritzar només el tancament canònic de la comanda original al transport DEV, reconsultar l'estat si falla i permetre tornar a la cerca de només lectura amb recuperació persistent. [Decisió](DEC-INTRA-FAC036-SORTIDA-RESULTAT-PENDENT-2026-12-29-01.md). PHP WASM i Node PASS, DEV/FTP NV, sense flags.
+
 ## 2026-12-29 · CUR010 · Vincle original UC006 canònic
 
 Correcció tècnica de l'error DEV 403 a la matrícula 125463 en el mandat vigent: preview i block del fill CUR010 al mateix UC006 amb HMAC, ACL, arrel i lease revalidats; mateix servei de vincle i ACL individual intactes. [Contracte i FTP](./DEC-CUR010-UC006-VINCLE-CANONIC-2026-12-29-01.md). 214 assercions de regressió locals, lint PASS; causa concreta del 403 PAY i DEV postdesplegament NV, cap flag ni operació nova.
