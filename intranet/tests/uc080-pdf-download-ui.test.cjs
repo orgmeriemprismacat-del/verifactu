@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const sourceFile = path.join(__dirname, '..', 'js', 'alumnes-factura.js');
+const sourceFile = path.join(__dirname, '..', 'public', 'js', 'alumnes-factura.js');
 const js = fs.readFileSync(sourceFile, 'utf8');
 const start = js.indexOf('function uc007RenderFacturaSif(res) {');
 const end = js.indexOf('function uc005RenderRectificationPanel(view) {', start);
@@ -17,6 +17,13 @@ const sandbox = {
     uc007EscapeHtml: value => String(value == null ? '' : value),
     uc005RenderRectificationPanel: () => '',
 };
+// Load the real pure helpers used by the current renderer, not stale stubs.
+for (const name of ['uc007Object','uc007DataOperacio','uc007InvoiceKinds']) {
+    const at = js.indexOf('function '+name+'(');
+    const next = js.indexOf('\nfunction ', at+1);
+    if (at<0 || next<=at) throw new Error('Missing invoice helper: '+name);
+    vm.runInNewContext(js.slice(at,next),sandbox,{filename:sourceFile,timeout:1000});
+}
 vm.runInNewContext(js.slice(start, end), sandbox, {filename: sourceFile, timeout: 1000});
 
 const cases = [
@@ -58,7 +65,7 @@ for (const [name, document, allow] of cases) {
     ++pass;
     console.log('[PASS] ' + name);
 }
-const client = fs.readFileSync(path.join(__dirname, '..', 'SifInternalDocumentClient.php'), 'utf8');
+const client = fs.readFileSync(path.join(__dirname, '..', 'app', 'SifInternalDocumentClient.php'), 'utf8');
 if (!client.includes("'Accept: application/pdf',")
     || client.includes('Accept: application/octet-stream, application/pdf, application/xml, image/png')) {
     throw new Error('Signed document client allows non-PDF recipient formats');

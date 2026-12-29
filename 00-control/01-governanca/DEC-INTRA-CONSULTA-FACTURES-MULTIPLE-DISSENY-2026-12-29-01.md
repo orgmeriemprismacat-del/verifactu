@@ -1,0 +1,7 @@
+# Consulta factures · evidència múltiple i disseny verificat localment — 29/12/2026
+
+Àmbit Consulta alumne: en una mateixa matrícula, un document sense número visible no ha d’ocultar un altre document amb referència acreditada. El lector UC007/UC042 continua exigint id i cobertura exactes; resposta malformada, matrícula aliena, sense referència positiva o resposta caducada manté l’acció desactivada. No canvia cap ACL ni relació WEB/SIF. Referència buida explícita al visor. Creu blanca transparent i focus visible només al modal de factures, paleta corporativa preservada. Cache bust. Suite complementària UC080 arreglada per apuntar al JS públic i client PHP real i carregar els helpers vigents (cap canvi a la pàgina general de factures).
+
+Proves locals PASS: ruta i activació amb múltiples documents/absència/scope invàlid/resposta tardana, historial i errors PDF, UC080 22/22, PHP WASM lint pàgina i 15 comprovacions històriques + contracte contextual SIF. Chromium local amb HTML del modal, CSS publicat, Bootstrap i una fila de prova: 1434/768/390/320 px, capçalera i tancament #486aa9, botó secundari #f0f8ff, creu blanca sense caixa, controls dins del modal, Consulta informació conserva el blau #145680 i creu amb fons blanc. No és una verificació DEV ni de dades reals.
+
+DEV mostra login, sessió no disponible per al retest autenticat; pendents TEL octubre 2023, A2026/2952, múltiples/rectificatives reals, lectura i PDF real. Cap flag, DDL, operació fiscal ni dependència nova. No desplegat; NO GO operatiu fins a retest.
