@@ -310,3 +310,41 @@ assert.match(draftResult.textContent,/Encara no hi ha expedient/);
 assert(!draftResult.classList.contains('alert-danger'));
 assert(preparing.querySelector('[data-confirm]').hidden);
 console.log('OK WEB draft and independent SIF status recovery');
+
+for (const mode of ['lost','different','denied','unavailable','malformed']) {
+    const node=originalPanel.cloneNode(true);
+    delete node.dataset.ready;
+    const host=w.document.createElement('div'); host.append(node); w.document.body.append(host);
+    const actions=[];
+    w.PrismaBaixa.init(host,(action,payload)=>{
+        actions.push(action);
+        const draft={...recoveryDraft,skip:node.querySelector('#prisma-cancellation-notify').checked,
+            reason:mode==='different'?'Anterior':'Actual'};
+        return {
+            done(cb){
+                if(action==='prepare' && mode==='malformed') cb(null);
+                if(action==='resume' && mode!=='unavailable'){
+                    assert.equal(Object.keys(payload).length,0);
+                    cb({ok:true,phase:'REVIEW',draft,review:{documents:[],issues:['PAY_PERMISSION'],pay_clear:false}});
+                }
+                return this;
+            },
+            fail(cb){
+                if(mode==='denied') cb({status:403,responseJSON:{message:'Denegat'}});
+                else if(mode==='unavailable'||(action==='prepare' && mode!=='malformed')) cb({status:502});
+                return this;
+            },always(cb){cb();}
+        };
+    });
+    const field=node.querySelector('#prisma-cancellation-reason');
+    field.value='Actual';
+    node.querySelector('[data-prepare]').click();
+    assert.deepEqual(actions,mode==='denied'?['prepare']:['prepare','resume']);
+    assert.equal(field.value,'Actual');
+    assert(node.querySelector('[data-confirm]').hidden);
+    const message=node.querySelector('[data-result]').textContent;
+    if(mode==='lost'||mode==='malformed') assert.match(message,/mateixa preparació.*PAY no autoritzada/);
+    if(mode==='different') assert.match(message,/mantenen els canvis/);
+    if(mode==='denied') assert.equal(message,'Denegat');
+}
+console.log('OK single recovery after lost prepare, no replay or overwrite');

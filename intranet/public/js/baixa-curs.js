@@ -24,7 +24,7 @@
             || !Array.isArray(reply.review?.issues) || !decisionMessage(reply.draft)) return null;
         const {issues,documents}=reply.review;
         if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
-            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED'].includes(issue))) return null;
+            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))) return null;
         return {ticket:reply.ticket};
     }
     function reviewLinks(issues) {
@@ -57,6 +57,9 @@
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
             PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de tramitar la decisió. La baixa no emet cap document automàticament.',
             PAY_BLOCKED:'L’enllaç original de PAY ja està bloquejat. Revisa el motiu del bloqueig abans de continuar. La baixa no el desbloquejarà.',
+            PAY_PERMISSION:'Consulta de PAY no autoritzada. Revisa la sessió i els permisos de visualització i edició de Bloquejar enllaç de pagament.',
+            PAY_UNAVAILABLE:'No s’ha pogut consultar el servei de PAY o els permisos de la intranet. Recupera la preparació quan el servei estigui disponible.',
+            PAY_IDENTITY:'El SIF no ha verificat la correspondència entre el pagament original i la matrícula. Revisa el cobrament.',
             PAY_LINK:'No s’ha pogut comprovar l’enllaç original de PAY. Recupera la preparació per tornar-ho a provar.',
             APPROVAL:approvalEnabled === false
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
@@ -316,7 +319,13 @@
                     .always(()=>{restoreControls();if(!validated)button.disabled=true;});
             });
         }
-        function submit(action,payload) {
+        function samePreparation(draft, sent) {
+            return draft?.paid===sent.expectedPaid && draft.choice===sent.choice
+                && draft.reason===sent.reason.trim() && draft.notes===sent.notes.trim() && draft.skip===sent.skip
+                && (sent.choice!=='REFUND_PARTIAL' || draft.refund===amount(sent.partial,sent.expectedPaid));
+        }
+        function submit(action,payload,recovering=null) {
+            let recoverAfterFailure=false;
             if (busy) return;
             closeContext();
             context = null;
@@ -349,7 +358,14 @@
             request.done(reply => {
                 if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
+                    recoverAfterFailure=action==='prepare' && reply?.ok!==false;
                     if (action==='confirm' || action==='apply_signed') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
+                    return;
+                }
+                if (recovering && (!['PREPARING','REVIEW','READY'].includes(reply.phase)
+                    || !samePreparation(reply.draft,recovering))) {
+                    result.classList.add('alert','alert-danger');
+                    result.textContent='No s’ha pogut verificar el desament. Es mantenen els canvis del formulari. Recupera la preparació per consultar l’estat registrat.';
                     return;
                 }
                 if (reply.phase==='SPECIALIST_REVIEW') {
@@ -466,7 +482,8 @@
                 resume.textContent = reply.phase==='REVIEW' && reply.review?.pay_clear===false
                     ? 'Recupera la preparació i torna a comprovar PAY'
                     : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : registeredDraft ? 'Recupera l’estat de la baixa' : 'Recupera la preparació';
-                result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
+                result.textContent = (recovering ? 'No s’ha rebut la resposta al desament. S’ha recuperat la mateixa preparació de WEB. ' : '')
+                    + (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
                 if (done) {
@@ -539,6 +556,9 @@
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
                 result.classList.add('alert','alert-danger');
+                // Recover once by reading WEB. Never replay a mutation or retry an explicit refusal.
+                recoverAfterFailure=action==='prepare' && !xhr.responseJSON
+                    && (xhr.status===0 || xhr.status===200 || xhr.status>=500);
                 // A failed confirmation may already have committed. Require recovery, not a new edit.
                 if (action === 'confirm' || action === 'apply_signed') {
                     fields.dataset.locked = '1';
@@ -560,6 +580,7 @@
                 resume.disabled = false;
                 fields.disabled = disabled || fields.dataset.locked === '1';
                 update();
+                if (recoverAfterFailure && root.isConnected) submit('resume',{},payload);
             });
         }
         if (prepare) prepare.addEventListener('click',() => {

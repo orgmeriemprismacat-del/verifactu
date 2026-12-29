@@ -2092,6 +2092,11 @@ class SifInternalApiClient
         return $client;
     }
 
+    public function hasIndividualCancellationContext(): bool
+    {
+        return $this->individualCancellation && $this->devScope==='UC006_INDIVIDUAL';
+    }
+
     public function manageEnrollmentCancellation(
         string $actorId,
         array $roles,

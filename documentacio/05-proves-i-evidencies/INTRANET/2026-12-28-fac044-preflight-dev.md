@@ -67,3 +67,11 @@ En aplicació de DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01, la petic
 Publicar primer a PAY DEV src/Service/EnrollmentCancellationRouteAuthority.php i public/api/enrollment-cancellations/manage.php. A INTRANET DEV publicar app/SifInternalApiClient.php i app/IntranetCancellationCommand.php. Sense canviar flags. Recuperar la preparació existent abans de comprovar-la. Si es rep un altre rebuig, contrastar la referència a INTRA_CANCELLATION_COMMAND i la configuració de destinació i permisos al servidor.
 
 Proves locals PHP 8.3, digest WEB, permisos per URL, DOM de recuperació, comunicacions, reserves i Chromium a 1280, 740, 390 i 320 px superades. Pendent validar en servidor la consulta SIF, la preparació, l'aprovació i els efectes de la baixa.
+
+### 29/12 · Baixa individual després de #2727
+
+A DEV, amb sessió activa, es recupera la mateixa preparació de 180 € en revisió amb la factura i l’avís de possible rectificativa. La comprovació de l’enllaç PAY no queda acreditada. El desament sense canvis no retorna una resposta confirmada. La recuperació manual posterior manté la mateixa referència. No es pot inferir si el desament ha arribat al servidor ni si el problema de PAY és de permisos, servei o correspondència del pagament.
+
+En aquesta revisió, l’històric de DEV consulta l’enllaç amb el client individual. Es comproven la identitat i el booleà de bloqueig i es diferencien els errors de PAY. Després de perdre la resposta a la preparació només es demana una recuperació. Cal que coincideixin l’import, l’opció, el retorn parcial si escau, el motiu, les notes i l’opció de comunicació. Una discrepància conserva el formulari. Cap confirmació automàtica ni canvi de permisos o flags.
+
+Proves locals de recuperació, contracte de decisió, PHP i Chromium a 1280, 740, 390 i 320 px. Pendent publicar i repetir a DEV amb la preparació existent. Verificar el resultat de PAY i el desament abans de tramitar cap operació. No s’han executat baixes acadèmiques, retirades de Moodle, comunicacions ni moviments de diners a DEV.

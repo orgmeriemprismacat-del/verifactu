@@ -176,6 +176,11 @@ final class SifPaymentLinkAdminService
             ->previewOriginalCoursePaymentLink($actorId, $roles, $idInsc, $idpag);
         if (($result['ok'] ?? false) !== true
             || ($result['read_only'] ?? false) !== true
+            || ($this->client?->hasIndividualCancellationContext() && (
+                ($result['anchor_enrollment_id'] ?? null) !== $idInsc
+                || ($result['idpag'] ?? null) !== $idpag
+                || !is_bool($result['link_blocked'] ?? null)
+            ))
             || (int) ($result['anchor_enrollment_id'] ?? 0) !== $idInsc
             || (int) ($result['idpag'] ?? 0) !== $idpag
             || (int) ($result['_http_status'] ?? 0) !== 200
@@ -184,6 +189,9 @@ final class SifPaymentLinkAdminService
             // The SIF response can be 401/403/503; never log its body or payment IDs.
             error_log('INTRA_PAYMENT_LINK_SIF_PREVIEW_REJECTED http=' . $http
                 . ' ok=' . (($result['ok'] ?? false) === true ? '1' : '0'));
+            if ($this->client?->hasIndividualCancellationContext() && in_array($http,[401,403],true)) {
+                throw new RuntimeException('Consulta de PAY no autoritzada pel SIF', $http);
+            }
             throw new RuntimeException(
                 'El SIF no ha verificat la identitat del pagament original',
                 $http >= 500 ? 503 : 409
