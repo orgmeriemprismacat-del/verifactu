@@ -104,8 +104,8 @@ try {
     catch(RuntimeException $e){ck($e->getMessage()==='CUR010_CHILD_BINDING_UNVERIFIED','no link fallback without original context');}
     $individual=SifInternalApiClient::forIndividualCancellation();
     $legacyPath='/api/redsys/payment-link/block.php';$legacyUrl='https://pay-dev.prisma.cat'.$legacyPath;
-    $allow->invoke($individual,$legacyUrl,$legacyPath,['action'=>'preview_original_course_link','source_type'=>'CURS']);
-    ck(true,'individual original link ACL transport unchanged');
+    try {$allow->invoke($individual,$legacyUrl,$legacyPath,['action'=>'preview_original_course_link','source_type'=>'CURS']);throw new LogicException('unexpected legacy route');}
+    catch(RuntimeException $e){ck($e->getCode()===403,'individual link cannot fall back to admin transport');}
     try {$allow->invoke($individual,$url,$path,$preview+['cur010_context'=>$context]);throw new LogicException('unexpected individual scope');}
     catch(RuntimeException $e){ck($e->getCode()===403,'individual cannot use CUR010 link commands');}
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}
