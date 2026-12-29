@@ -488,7 +488,8 @@ final class IntranetEnrollmentAcademicReader
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
                 'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
-            ], $technicalNotices);
+            ], $technicalNotices, IntranetConsultaInformacioFields::nativeCancellationObservation(
+                $e['OBSERVACIONS']??null,$e['INSCRIT']??null,$e['PERENNE']??null,$e['MOTIU_BAIXA']??null));
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">No s’ha pogut acreditar la situació de pagament WEB d’aquesta matrícula.</p><div class="v12-payment-invoice-entry"></div></div>'));
     }
@@ -581,7 +582,7 @@ final class IntranetEnrollmentAcademicReader
         return $known[$label][$value]??(str_starts_with($value,'Valor original no interpretat [')?'Pendent de revisar':(string)$raw);
     }
 
-    private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = [], bool $technicalNotices = false): string
+    private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = [], bool $technicalNotices = false, ?array $nativeCancellation = null): string
     {
         $html = '<section id="' . $id . '" class="v12-native-panel">'
             . '<p class="titol-apartat">' . self::escape($title) . '</p>';
@@ -606,7 +607,10 @@ final class IntranetEnrollmentAcademicReader
                 $seen[$label]=true;
                 $fieldId = isset($fieldIds[$label]) ? ' id="prisma-academic-field-' . self::escape($fieldIds[$label]) . '"' : '';
                 $wide=in_array($label,['OBS. CERTIFICAT','OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES','BAIXA [MOTIU]'],true);
-                $raw=$fields[$label];
+                $native=$label==='OBSERVACIONS' ? $nativeCancellation : null;
+                // The original note remains untouched in WEB. Only the exact
+                // owner-generated cancellation suffix is separated in this modal.
+                $raw=$native!==null ? $native['human'] : $fields[$label];
                 $technical=$label==='OBSERVACIONS' && IntranetConsultaInformacioFields::isTechnicalPackObservation($raw);
                 $display=$id==='prisma-academic-enrollment'?self::compactFieldValue($label,$raw):$raw;
                 $original=$technicalNotices && $display!==$raw && is_string($raw) && $raw!==''
@@ -619,6 +623,8 @@ final class IntranetEnrollmentAcademicReader
                     . self::escape($technical?'Registre tècnic PACK (no és una observació humana).':$display) . '</p>';
                 if ($technical) $html.='<details class="info-proof-details"><summary>Mostra el registre tècnic original</summary>'
                     .'<p class="small text-muted text-break">'.self::escape($raw).'</p></details>';
+                if ($native!==null && $technicalNotices) $html.='<details class="info-proof-details"><summary>Mostra el marcador tècnic de la baixa</summary>'
+                    .'<p class="info-technical-notice text-break">'.self::escape($native['marker']).'</p></details>';
                 $html.='</div>';
             }
             $html .= '</div></section>';
