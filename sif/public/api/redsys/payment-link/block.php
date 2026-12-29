@@ -27,12 +27,16 @@ if (!is_string($rawBody) || $rawBody === '') {
     return;
 }
 
+$stage='CONFIG';
+$authenticated=false;
 try {
     // Same signed revocation/lookup boundary used by UC006 in DEV.
     $sifSharedDevOwner='UC006';
     $config = require dirname(__DIR__, 4) . '/config/sif.php';
+    $stage='SIF_DB';
     $sifDb = ConnectionFactory::make($config);
     $internal = (array) ($config['internal_api'] ?? []);
+    $stage='AUTH';
     $actor = (new InternalApiAuthenticator(
         $sifDb,
         new InternalApiRequestRepository(),
@@ -47,6 +51,8 @@ try {
             ?? '/api/redsys/payment-link/block.php')
     );
 
+    $authenticated=true;
+    $stage='REQUEST';
     $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
     $data = json_decode($rawBody, true);
     if (!is_array($data)||!in_array($data['action']??null,['preview_original_course_link','block_original_course_link'],true))
@@ -62,8 +68,11 @@ try {
     // The HMAC assertion proves that a trusted service made this request;
     // it does not by itself prove that this actor currently has the right.
     // Independently re-read the canonical Intranet ACL before any mutation.
+    $stage='INTRA_DB';
     $intranetDb = ConnectionFactory::makeLegacyIntranet($config);
+    $stage='WEB_DB';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $stage='ACL';
     if ($courseScoped) {
         (new PaymentLinkIntranetAcl())->assertCourseStateAllowed($intranetDb,(string)$actor['actor_id']);
         if (!is_array($data['cur010_context'])||!is_string($sourceId)||!ctype_digit($sourceId)
@@ -79,6 +88,7 @@ try {
     }
     $service = new PaymentLinkSourceBlockService();
     $method = $data['action'] === 'preview_original_course_link' ? 'preview' : 'block';
+    $stage=$method==='preview'?'PREVIEW':'BLOCK';
     $result = $service->{$method}(
         $sifDb,
         $legacyDb,
@@ -100,5 +110,29 @@ try {
         $safe=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($error);
         error_log('CUR010_UC006_PAY_LINK_FAIL reason='.$reason.' http='.$http.' source='.$safe);
         JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$safe],$http);
-    } else JsonResponse::fromThrowable($error);
+    } else {
+        // Never expose SQL, actor/payment identity, credentials or exception messages
+        // in diagnostics. The existing HTTP status and denial remain authoritative.
+        $status=$error->getCode();
+        $http=is_int($status)&&$status>=400&&$status<=599?$status:500;
+        $diagnostic=match($error->getMessage()) {
+            'Cross-channel fence not qualified; retry original operation'=>'FENCE_UNQUALIFIED',
+            'Intranet payment-link authorization lookup failed',
+            'Intranet database identity unreadable',
+            'Intranet actor lookup failed',
+            'Intranet payment-link ACL unavailable'=>'INTRA_ACL_UNAVAILABLE',
+            default=>$stage.'_FAILED',
+        };
+        $reference=bin2hex(random_bytes(8));
+        $source=basename($error->getFile()).':'.$error->getLine();
+        error_log('SIF_UC006_PAY_LINK_FAIL ref='.$reference.' reason='.$diagnostic.' http='.$http.' source='.$source);
+        if ($authenticated && ($data['action']??null)==='preview_original_course_link') {
+            JsonResponse::send(['ok'=>false,'error'=>'PAY_LINK_PREVIEW_UNAVAILABLE',
+                'diagnostic'=>$diagnostic,'reference'=>$reference],$http);
+        } else {
+            // Preserve the existing error contract for block/auth failures, adding
+            // only a random correlation reference (no extra scope information).
+            JsonResponse::send(['ok'=>false,'error'=>$error->getMessage(),'reference'=>$reference],$http);
+        }
+    }
 }
