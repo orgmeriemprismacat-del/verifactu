@@ -10,12 +10,13 @@ require_once $root.'/app/IntranetRuntimeEnvironment.php';
 $stage='ENVIRONMENT';
 $reader=null;
 $writer=null;
+$failed=false;
 try {
     IntranetRuntimeEnvironment::load();
     if (getenv('SIF_ENV')!=='development') throw new RuntimeException('DEV_ONLY');
     $stage='WEB_READ';
     require_once $root.'/app/ConnexioWeb.php';
-    require_once $root.'/app/LegacyConnexioWeb.php';
+    require_once $root.'/app/IntranetAcademicCertificateService.php';
     $reader=new ConnexioWeb();
     $reader->connectarBD();
     $stmt=$reader->prepareIndependent('SELECT 1');
@@ -23,8 +24,8 @@ try {
     finally { $stmt->close(); }
     echo "CERTIFICATE WEB READ: PASS\n";
     $stage='WEB_WRITER';
-    $writer=new LegacyConnexioWeb('CERTIFICATE');
-    $writer->connectarBD();
+    $writer=IntranetAcademicCertificateService::openJournalWriter();
+    $stage='WEB_WRITER_READ';
     $stmt=$writer->prepare('SELECT 1');
     try { if (!$stmt->execute()) throw new RuntimeException('WRITER_READ'); }
     finally { $writer->closeStmt(); }
@@ -34,13 +35,22 @@ try {
         ? "CERTIFICATE WEB WRITER: PASS (dedicated grants verified)\n"
         : "CERTIFICATE WEB WRITER: CONNECTED (fence off; write grant not verified)\n";
 } catch (Throwable $e) {
-    // No exception text or configuration details, even for CLI logs.
+    // Only fixed codes; no arbitrary exception text or secret.
+    if ($stage==='WEB_WRITER') {
+        $stage = match ($e->getMessage()) {
+            'CERTIFICATE_WEB_WRITER_CONFIG' => 'WEB_WRITER_CONFIG',
+            'CERTIFICATE_WEB_WRITER_CONNECT' => 'WEB_WRITER_CONNECT',
+            'CERTIFICATE_WEB_WRITER_VERIFY' => 'WEB_WRITER_VERIFY',
+            default => 'WEB_WRITER',
+        };
+    }
     echo "CERTIFICATE DEV READINESS: FAIL [$stage]\n";
-    exit(1);
+    $failed=true;
 } finally {
     if ($writer instanceof LegacyConnexioWeb && $writer->connexio instanceof mysqli) $writer->desconectarBD();
     if ($reader instanceof ConnexioWeb && $reader->connexio instanceof mysqli) $reader->desconectarBD();
 }
+if ($failed) exit(1);
 // Same real vendor/local JPEG/private cache smoke used in CI; synthetic
 // document only. The runtime script has its own CLI-only gate.
 require __DIR__.'/test-academic-certificate-runtime.php';

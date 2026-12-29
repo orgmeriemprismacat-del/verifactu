@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetAcademicIdentityProjection.php';
 require_once __DIR__.'/ConnexioWeb.php';
+require_once __DIR__.'/LegacyConnexioWeb.php';
 
 /**
  * Academic certificates from the original Intranet.php template.
@@ -550,6 +551,36 @@ final class IntranetAcademicCertificateService
     }
 
     /**
+     * Open the original certificate journal owner without an enrollment read
+     * or write. Used both by the download and the private DEV preflight.
+     */
+    public static function openJournalWriter(): LegacyConnexioWeb
+    {
+        try {
+            $db = new LegacyConnexioWeb('CERTIFICATE');
+        } catch (Throwable $error) {
+            throw new RuntimeException('CERTIFICATE_WEB_WRITER_CONFIG', 503, $error);
+        }
+        try {
+            $db->connectarBD();
+        } catch (Throwable $error) {
+            $code = match ($error->getMessage()) {
+                'INTRA_MYSQL_CONFIGURATION_INVALID', 'Dedicated WEB configuration changed' =>
+                    'CERTIFICATE_WEB_WRITER_CONFIG',
+                'INTRA_MYSQL_CONNECT_FAILED', 'INTRA_MYSQL_CHARSET_FAILED' =>
+                    'CERTIFICATE_WEB_WRITER_CONNECT',
+                default => 'CERTIFICATE_WEB_WRITER_VERIFY',
+            };
+            // The legacy connector closes a rejected grant session.
+            if ($db->connexio instanceof mysqli) {
+                try { $db->desconectarBD(); } catch (Throwable $ignored) {}
+            }
+            throw new RuntimeException($code, 503, $error);
+        }
+        return $db;
+    }
+
+    /**
      * Preserve the original OBS CERT journal, only after PDF render.
      * The source WEB bootstrap uses MyISAM for inscripcions and curs:
      * BEGIN / FOR UPDATE are not effective on these tables. Use one atomic
@@ -591,8 +622,7 @@ final class IntranetAcademicCertificateService
         if (isset($expected['projection_revision'])) {
             $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
         }
-        $db = new LegacyConnexioWeb('CERTIFICATE');
-        $db->connectarBD();
+        $db = self::openJournalWriter();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);
             if (isset($expected['projection_revision'])) {
