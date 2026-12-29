@@ -6315,3 +6315,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 ## 2026-12-29 · UC-107: missatge explícit de matrícula duplicada (ACORDADA)
 [DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01](DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01.md): Meriem aprova l'avís explícit al POST ordinari CURS, només HTTP 409 i duplicat confirmat. Sense codi ni referència visible, log privat preservat, header de màquina compatible, cap canvi de predicat, flags o desplegament. Node de contracte PASS, PHP/DEV NV.
+
+
+### 29/12/2026 · DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01
+
+[Verificació real després de #2754 i cobertura per canal](DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01.md): permisos corregits 0550/0440, owner LOADED, parell DEV i mutex correctes. PROOF_MISSING, índex estricte absent, 15 drafts sense acreditació demostrada; fitxa 401. Correctiva validador: totes les parelles grup/canal aplicables, proves locals PASS. Cap relaxació, flag ni DDL; candidat FTP/HTTP NV, escriptors i titularitat pendents.
