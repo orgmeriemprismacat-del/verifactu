@@ -46,7 +46,7 @@ test('retry only reopens the read-only editor for transient modal failures',()=>
 });
 
 test('modal-only corrective palette, exact follow-up source and audited schema compatibility',()=>{
- const css=read('public/css/alumnes-mostrar-alumne.css').split('/* Consulta informació only: approved mock-up palette').pop();
+ const css=read('public/css/alumnes-mostrar-alumne.css').split('/* Consulta informació only: approved mock-up palette').pop().split('/* Only the Consulta informació modal:')[0];
  assert.ok(css.includes('#145680!important') && css.includes('#e3effa!important'));
  for (const selector of css.matchAll(/^body[^{}]+\{/gm)) assert.ok(selector[0].includes('#prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off))'));
  const edit=read('app/IntranetConsultaInformacioEdit.php');
@@ -56,4 +56,20 @@ test('modal-only corrective palette, exact follow-up source and audited schema c
  assert.ok(reader.includes('!==1146') && reader.includes('canUseSelectedEditionFollowup') && reader.includes('FOLLOWUP_SELECTED_EDITION_SQL'));
  const preflight=read('bin/consulta-informacio-dev-preflight.php');
  assert.ok(preflight.includes('studentRead:true') && preflight.includes('GESTIO_FOLLOWUP'));
+});
+
+test('followup owner failure is isolated, and modal display does not turn a payment outage into absence',()=>{
+ const reader=read('app/IntranetEnrollmentAcademicReader.php');
+ const followup=reader.slice(reader.indexOf('if ($identityVerified) {'),reader.indexOf('$fresh ='));
+ assert.match(followup,/\$gestio=null;\s*try \{\s*\$gestio=new ConnexioGestio\(\);/);
+ assert.match(followup,/if \(\$gestio instanceof ConnexioGestio && \$gestio->connexio instanceof mysqli\)/);
+ assert.ok(followup.includes('INTRA_CONSULTA_INFO_FOLLOWUP_GESTIO_CLOSE'));
+ const fields=read('app/IntranetConsultaInformacioFields.php');
+ assert.ok(fields.includes("!array_key_exists('seguiment',$row)"));
+ assert.ok(fields.includes('public static function compactDateLabel'));
+ assert.ok(reader.includes("[0]'=>'No generat'") && reader.includes("[1]'=>'Generat (registre WEB)'"));
+ const payment=read('app/IntranetEnrollmentPaymentReader.php');
+ assert.ok(payment.includes('$informationModal && $onProjection===null)'));
+ assert.ok(payment.includes('IntranetConsultaInformacioFields::compactDateLabel($row[$field])'));
+ assert.ok(payment.includes('Evidència incompleta; no es pot concloure que no hi hagi cobraments'));
 });
