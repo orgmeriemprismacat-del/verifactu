@@ -46,6 +46,10 @@ final class IntranetTransitionalCourseChangePricing
     /** INTRA stores a textual tariff. Accept exact cents in either decimal notation, never round. */
     private static function managementFeeCents(mixed $value): int
     {
+        // An existing but unconfigured tariff is neither missing nor zero.
+        if ($value===null||(is_string($value)&&trim($value)==='')) {
+            throw new RuntimeException('Tarifa vigent de despeses sense import',409);
+        }
         if (is_string($value)) {
             $value=trim($value);
             if (preg_match('/^[0-9]{1,8},[0-9]{1,2}0*$/D',$value)) $value=str_replace(',','.',$value);
@@ -137,6 +141,7 @@ final class IntranetTransitionalCourseChangePricing
     /** Fixed diagnostic vocabulary, not a second parser or a pricing fallback. */
     private static function managementFeeIssue(mixed $value): string
     {
+        if ($value===null) return 'EMPTY';
         if (!is_string($value)&&!is_int($value)&&!is_float($value)) return 'NON_SCALAR';
         $s=trim((string)$value);
         if ($s==='') return 'EMPTY';
@@ -156,6 +161,7 @@ final class IntranetTransitionalCourseChangePricing
                 'Hores d’origen no verificades'=>'HOURS',
                 'Falta el paràmetre vigent de despeses'=>'MISSING',
                 'Tarifa o paràmetre ambigu'=>'AMBIGUOUS',
+                'Tarifa vigent de despeses sense import'=>'EMPTY',
                 'Import absent o invàlid'=>'INVALID',
                 default=>'UNAVAILABLE',
             };
