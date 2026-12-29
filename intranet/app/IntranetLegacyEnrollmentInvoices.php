@@ -16,10 +16,7 @@ final class IntranetLegacyEnrollmentInvoices
             $web->connectarBD();
             // The browser never supplies FACTURA_RELACIONADA. It is read on WEB
             // from the exact selected enrollment, not inferred from student/payer.
-            $sql = 'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP, f.id, f.tipus, f.num, f.data, f.generada, f.rao, f.cif, f.adreca, f.cp, f.poblacio,
-                           f.concepte1, f.concepte2, f.import
-                    FROM inscripcions i LEFT JOIN factures f ON f.factura_relacionada=i.FACTURA_RELACIONADA AND i.FACTURA_RELACIONADA>0
-                    WHERE i.ID=? AND BINARY i.DNI=BINARY ?';
+            $sql = self::selectionSql($documentId!==null);
             $rows = $documentId === null
                 ? IntranetStudentIdentityEditor::rows($web->connexio, $sql.' ORDER BY f.id LIMIT 51','is',[$id,$dni])
                 : IntranetStudentIdentityEditor::rows($web->connexio, $sql.' AND f.id=? LIMIT 2','isi',[$id,$dni,$documentId]);
@@ -35,6 +32,27 @@ final class IntranetLegacyEnrollmentInvoices
                 'documents'=>$status==='LINKED'?self::project($rows):[],
                 'pdf_readiness'=>self::pdfReadiness()];
         } finally { if ($web->connexio instanceof mysqli) $web->desconectarBD(); }
+    }
+
+    /** List metadata only. Billing identity and concepts are read solely
+     * for the separately authorized exact document requested by the operator. */
+    public static function selectionSql(bool $document): string
+    {
+        return 'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP, f.id, f.tipus, f.num, f.data, f.generada, f.import'
+            . ($document?', f.rao, f.cif, f.adreca, f.cp, f.poblacio, f.concepte1, f.concepte2':'')
+            . ' FROM inscripcions i LEFT JOIN factures f ON f.factura_relacionada=i.FACTURA_RELACIONADA AND i.FACTURA_RELACIONADA>0
+                WHERE i.ID=? AND BINARY i.DNI=BINARY ?';
+    }
+
+    /** Fixed diagnostic; no exception text, query, account or data values. */
+    public static function sqlDiagnostic(int $errno): string
+    {
+        return match ($errno) {
+            1044,1045,1142,1143 => 'Permisos de lectura WEB insuficients.',
+            1054,1146 => 'Esquema de factures WEB no disponible o incompatible.',
+            2002,2003,2006,2013 => 'Connexió de lectura WEB no disponible.',
+            default => 'Consulta SQL WEB no disponible.',
+        };
     }
 
     private static function issued(array $row): bool
