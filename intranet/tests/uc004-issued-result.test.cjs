@@ -96,3 +96,29 @@ test('UC004 link continuation is isolated from generic mail and validates bearer
     assert.match(mail,/\$directRecovery[\s\S]*?\!\$allowPublish[\s\S]*?publishAfterIssue/);
     assert.match(mail,/if\(\$directRecovery\)\{[\s\S]*?WAIT_SETTLEMENT/);
 });
+
+
+test('current mail/link evidence cannot silently fall back to the issuance snapshot',()=>{
+    assert.equal(ctx.uc004ResultStatusIncomplete({document_status:'READY'}),true);
+    const pending={document_status:'READY',payment_status:'PENDING',mail_delivery:{status:'QUEUED',primary_status:'SENT',copy_status:'SENT'},invoice_payment_link:{state:'NOT_CREATED'},invoice_payment_link_publication_enabled:true};
+    assert.equal(ctx.uc004ResultStatusIncomplete(pending),false);
+    assert.equal(ctx.uc004ResultWaiting(pending),true);
+    assert.equal(ctx.uc004ResultWaiting({...pending,invoice_payment_link_publication_enabled:false}),false);
+    assert.equal(ctx.uc004ResultWaiting({...pending,invoice_payment_link:{state:'ACTIVE'}}),false);
+    assert.equal(ctx.uc004ResultStatusIncomplete({...pending,mail_delivery:{status:'QUEUED'}}),true);
+    const render=src.slice(src.indexOf('function uc004RenderResultStatuses'),src.indexOf('function renderUc004IssuedInvoice'));
+    assert.doesNotMatch(render,/if\(initial \|\| response\.(mail_delivery|invoice_payment_link)\)/);
+    assert.match(src,/const waiting=incomplete \|\| uc004ResultWaiting\(response\)/);
+    const focus=src.slice(src.indexOf('function uc004RefreshVisibleResult'),src.indexOf("window.addEventListener('pagehide'"));
+    assert.match(focus,/uc004DocumentPollController !== null/);
+    assert.match(focus,/refreshUc004DocumentStatus\(\)/);
+    assert.doesNotMatch(focus,/confirm|publishAfterIssue/);
+});
+
+test('checkout reads the persisted root using exact UUID equality across collations',()=>{
+    const factory=fs.readFileSync(path.join(__dirname,'../../sif/src/Database/ConnectionFactory.php'),'utf8');
+    assert.match(factory,/JOIN factura f ON BINARY f\.UUID_FACTURA=BINARY l\.UUID_FACTURA/);
+    const status=fs.readFileSync(path.join(__dirname,'../../sif/src/Service/Uc004IssuedResultStatus.php'),'utf8');
+    assert.match(status,/invoice_payment_link_publication_enabled'\] = InvoicePaymentLinkRuntime::enabled\(\)/);
+    assert.doesNotMatch(status,/publishAfterIssue|InvoicePaymentLinkToken::sign/);
+});

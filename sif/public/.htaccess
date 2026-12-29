@@ -21,6 +21,9 @@ Header unset Expires
 Header always unset Expires
 Header always set Pragma "no-cache"
 Header always set Referrer-Policy "no-referrer"
+# Invoice checkout only: no external referrer; native POST must carry Origin.
+# Cover both the clean public path and the physical endpoint after rewrite.
+Header always set Referrer-Policy "same-origin" "expr=%{REQUEST_URI} =~ m#^/(factura/?|api/invoice-payment/checkout[.]php)$#"
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
 # PHP emits the environment-specific resource policy. This fallback also protects errors.

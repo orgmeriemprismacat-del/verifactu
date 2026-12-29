@@ -97,6 +97,9 @@ final class Uc004IssuedResultStatus
             }
             $result['invoice_payment_link'] = ['state'=>in_array($state, ['ACTIVE','EXPIRED','PENDING','SETTLED','REVOKED','NOT_CREATED'], true)
                 ? $state : 'REVIEW_REQUIRED'];
+            // NOT_CREATED can be transient after issuance; expose the existing
+            // publication gate for bounded read-only polling, not a bearer.
+            $result['invoice_payment_link_publication_enabled'] = InvoicePaymentLinkRuntime::enabled();
         } catch (\Throwable $failure) {
             error_log('SIF_UC004_RESULT_LINK_REVIEW kind='.get_class($failure));
             $result['invoice_payment_link'] = ['state'=>'REVIEW_REQUIRED'];
