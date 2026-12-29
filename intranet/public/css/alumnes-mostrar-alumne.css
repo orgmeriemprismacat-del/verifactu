@@ -2038,7 +2038,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
     background:#486aa9!important;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-header > .btn-close {
-    color:#486aa9!important;
+    background:transparent!important;color:#fff!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-header > .btn-close:focus-visible {
+    outline:2px solid #fff;outline-offset:2px;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-footer > button[data-bs-dismiss="modal"] {
     background:#486aa9!important;color:#fff!important;border-color:#486aa9!important;
