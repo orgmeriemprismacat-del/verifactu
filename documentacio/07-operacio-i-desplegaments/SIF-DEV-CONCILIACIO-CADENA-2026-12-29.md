@@ -43,3 +43,11 @@ En hosting sense SSH, un operador autoritzat pot executar aquest script en un cr
 | Postflight | Repetir auditoria global amb nova àncora esperada i verificar efectes exactes de la prova; registrar refs i resultats no personals. |
 
 Cerca PROVA observada després de refrescar sessió (0 compres, 1 àmbit pendent de conciliació). Cap emissió real executada. Tests locals 36 PASS UC035 i 1 regressió predecessor PASS amb PHP WASM/SQLite, no dades reals. Verificació SQL MySQL, recuperació i circuit real pendents d'accés i còpia original.
+
+## Actualització DEV real (29/12/2026, posterior a la PR #2763)
+
+Meriem confirma l'eliminació expressa de dades de prova. Nova consulta real aportada: `LAST_FISCAL_ORDER=32`, `MAX_ORDER=32`, `RECORD_COUNT=32`. Les files 26–29 són ALTA ACCEPTED; 30–32 són ALTA PENDING. Els prefixos visibles del HASH_FACT_ANT concorden amb els prefixos de HASH_FACT precedents i el del cap amb 32; els hashes estan truncats a la sortida. No s'ha acreditat encara el canvi d'àncora de 36 a 32, ni si 30–32 són originals o noves emissions. **No restaurar automàticament 30–36 ni aplicar l'àncora antiga al DEV actual.** Cal capturar estat actual, atribuir el reancoratge/eliminació, comparar hashes complets internament i distingir els possibles registres eliminats/noves files, reconciliar cua i factures.
+
+Navegació DEV real amb la matrícula del cas original (IDPAG 3000049): cerca 7 compres, 3 àmbits en conciliació; selecció correcta; preu original 70,00 €, descompte 14,00 €, net i pendent 56,00 €. Preparació pendent de cobrament comprovada pel SIF; editor amb dues línies i sense detall redundant; província original buida va requerir introducció manual de Girona al draft. La revisió fiscal retorna esborrany sense número, dues línies, règim EXEMPT E1, IVA 0,00 €, total 56,00 €, link PDF de mostra i pantalla de previsualització de correu amb imports correctes. Retorn a revisió, cap confirmació, factura nova, enviament o cobrament executats. La previsualització fiscal no és emissió ni prova de verificació de cadena. 
+
+La fase 1 s'ha de repetir al nou estat; l'exemple d'ordre 36 ja **no** és una instrucció de restauració. No executar cap restauració sobre la cadena que ara conté ordres 30–32 sense procedència independent. El mode i els flags continuen intactes.
