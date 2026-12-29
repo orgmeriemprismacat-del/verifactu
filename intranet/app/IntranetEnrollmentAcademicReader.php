@@ -343,7 +343,7 @@ final class IntranetEnrollmentAcademicReader
         return $modal
             . '<details class="my-3"><summary>Històric, pagaments i enllaç PAY</summary>' . $html . $paymentHtml
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
-            . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
+            . '<p data-baixa-pay-state>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
             . '</details><details data-baixa-preflight><summary>Comprovacions pendents del mode transitori</summary>'
              . '<div class="alert alert-info" role="status"><strong>Mode transitori</strong>'

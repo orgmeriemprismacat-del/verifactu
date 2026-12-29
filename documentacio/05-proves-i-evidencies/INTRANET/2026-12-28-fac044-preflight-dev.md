@@ -75,3 +75,11 @@ A DEV, amb sessió activa, es recupera la mateixa preparació de 180 € en revi
 En aquesta revisió, l’històric de DEV consulta l’enllaç amb el client individual. Es comproven la identitat i el booleà de bloqueig i es diferencien els errors de PAY. Després de perdre la resposta a la preparació només es demana una recuperació. Cal que coincideixin l’import, l’opció, el retorn parcial si escau, el motiu, les notes i l’opció de comunicació. Una discrepància conserva el formulari. Cap confirmació automàtica ni canvi de permisos o flags.
 
 Proves locals de recuperació, contracte de decisió, PHP i Chromium a 1280, 740, 390 i 320 px. Pendent publicar i repetir a DEV amb la preparació existent. Verificar el resultat de PAY i el desament abans de tramitar cap operació. No s’han executat baixes acadèmiques, retirades de Moodle, comunicacions ni moviments de diners a DEV.
+
+### 29/12 · Revalidació del vincle en recuperar una baixa individual
+
+DEV amb sessió activa i càrrega nova de Consulta alumne. Recuperació de la preparació de 180 € i la mateixa factura del SIF. Es manté la revisió per possible rectificativa i l’avís genèric de PAY sense codi ni referència de diagnòstic. El resultat no permet acreditar quin component de la versió v23 està publicat. Colors mesurats en repòs #486aa9 i #f0f8ff. Sense nou desament, confirmació, moviments ni comunicacions.
+
+En recuperar READY o APPROVED, el servidor torna a consultar el vincle original. Si PAY no confirma que estigui lliure, conserva l’estat de la decisió i omet el tiquet. La comprovació de la confirmació continua vigent. En recuperar PREPARING sense pagament, una fallada de PAY conserva la informació de revisió i el diagnòstic sense repetir la consulta. L’històric del modal reflecteix la nova lectura.
+
+Proves locals PHP 8.3, diagnòstics FAC044, DOM i contractes de baixa, incloent resposta absent, incoherent, bloqueig, indisponibilitat i recuperació del servei. Chromium a quatre amplades sense desbordament. Pendent validar en servidor després de publicar INTRA v24 i el diagnòstic corresponent de PAY. Cal identificar la causa del 503 abans de validar el desament i els efectes finals.

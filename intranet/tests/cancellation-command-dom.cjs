@@ -348,3 +348,42 @@ for (const mode of ['lost','different','denied','unavailable','malformed']) {
     if(mode==='denied') assert.equal(message,'Denegat');
 }
 console.log('OK single recovery after lost prepare, no replay or overwrite');
+
+for(const phase of ['READY','APPROVED']){
+    const node=originalPanel.cloneNode(true);
+    delete node.dataset.ready;
+    const host=w.document.createElement('div');
+    host.className='modal-body';
+    host.append(node);
+    host.insertAdjacentHTML('beforeend','<p data-baixa-pay-state>Estat anterior</p>');
+    w.document.body.append(host);
+    const history=host.querySelector('[data-baixa-pay-state]');
+    const result=node.querySelector('[data-result]');
+    const resume=node.querySelector('[data-resume]');
+    const confirm=node.querySelector('[data-confirm]');
+    let check;
+    w.PrismaBaixa.init(host,action=>({
+        done(cb){
+            assert.equal(action,'resume');
+            cb({ok:true,phase,draft:recoveryDraft,ticket:'5'.repeat(64),
+                withdrawal_reference:'CANCEL-'+'c'.repeat(32),pay_check:check});
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    for (check of [undefined,{pay_clear:true,issues:['PAY_LINK']},{pay_clear:false,issues:['PAY_BLOCKED']},
+        {pay_clear:false,issues:['PAY_UNAVAILABLE'],pay_diagnostic:{reason:'INTRA_ACL_UNAVAILABLE',reference:'a'.repeat(16)}}]) {
+        resume.click();
+        assert(confirm.hidden);
+        assert.match(resume.textContent,/comprovar PAY/);
+        assert.doesNotMatch(result.textContent,/Confirmar (tramitarà|bloquejarà)/);
+        if(check?.issues.includes('PAY_BLOCKED')) assert.match(history.textContent,/Bloqueig CURS/);
+    }
+    assert.match(history.textContent,/INTRA_ACL_UNAVAILABLE/);
+    assert.match(result.textContent,/aaaaaaaaaaaaaaaa/);
+    check={pay_clear:true,issues:[]};
+    resume.click();
+    assert(!confirm.hidden);
+    assert.match(history.textContent,/No consta bloqueig/);
+    assert.doesNotMatch(result.textContent,/INTRA_ACL_UNAVAILABLE/);
+}
+console.log('OK resumed READY and APPROVED require current PAY evidence, history follows recheck');
