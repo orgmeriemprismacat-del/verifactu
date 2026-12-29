@@ -6290,3 +6290,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-FAC044-ACREDITACIO-DEV-2026-12-29-01
 
 [Consulta econòmica i acreditació real](DEC-FAC044-ACREDITACIO-DEV-2026-12-29-01.md): Meriem confirma #2718 desplegada i exigeix acreditació real, no simulada. DEV observat: 11 inscripcions, IA 80 € cobrament/reserva, saldo no acreditat; log OWNER_PERMISSIONS_UNSAFE i artefactes de proves absents. Diagnòstic segur, manifest de casos amb cobertura d'entrades concretes, custòdia de lectura nativa i preflight DEV autenticat sense activació. Proves sense BD positives; nou candidat NV a DEV, no escriptors ni titularitats declarats acreditats.
+
+### 29/12/2026 · DEC-CUR010-QUOTA-NO-INICIADA-2026-12-29-01
+
+[Quota no iniciada, abast fiscal exacte i diagnòstic de REVIEW](DEC-CUR010-QUOTA-NO-INICIADA-2026-12-29-01.md): LOGO 3/6 acreditades, tres fills REVIEW confirmats per consultes DEV; correcció del pla no iniciat a zero, lector exacte de línies i relacions SIF i diagnòstic Developer de fills pendents. Proves de contracte locals PASS; documents HISTORICAL A2026/2440 i A2026/2611 localitzats per grup, atribució fiscal/monetària pendent, FTP i retest DEV NV. Sense flags ni SQL.

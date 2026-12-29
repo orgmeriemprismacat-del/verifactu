@@ -60,7 +60,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         };
         $name=trim($display($user->getNom()).' '.$display($user->getCognom()));
         if ($batchCommandContext!==null&&$name==='') $name=$actor;
-        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$readChild,$actor,$roles,$name,$assertEditionFence,$batchPaymentMethods,$batchCommandContext,$batchFac044):bool {
+        return new self($owner,static function(array $manifest,array $action,array $facts,?Closure $recordReview=null)use($user,$readChild,$actor,$roles,$name,$assertEditionFence,$batchPaymentMethods,$batchCommandContext,$batchFac044):bool {
             if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
             $id=$action['enrollment_id']??null;
             return self::canonicalChildStep($manifest,$action,$facts,
@@ -78,13 +78,13 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                             $manifest['event_uuid'],$manifest['edition_id'],$id);
                     if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
                     return $result;
-                });
+                },$recordReview);
         });
     }
 
     /** Dispatch a single canonical step. Only fresh owner facts may move
      * the coordinator forward; an HTTP 200 or COMPLETE result is not ACK. */
-    public static function canonicalChildStep(array $manifest,array $action,array $facts,Closure $baixa,Closure $fac044):bool
+    public static function canonicalChildStep(array $manifest,array $action,array $facts,Closure $baixa,Closure $fac044,?Closure $recordReview=null):bool
     {
         $kind=$action['action']??null;
         if (!in_array($kind,['OWNER_PREPARE_CANONICAL_HANDOFF','OWNER_RECOVER_HANDOFF','OWNER_RECONCILE_CHILD'],true))
@@ -113,6 +113,11 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         }
         $status=$baixa('resume',null);
         $phase=$status['phase']??null;
+        if ($phase==='REVIEW' && $recordReview!==null) {
+            // A review is an observed refusal, not an uncertain transport or
+            // a successful ACK. The independent children can still progress.
+            $recordReview($id,$status['course_review_reason']??'CUR010_UC006_ECONOMIC_REVIEW');
+        }
         if ($phase==='COMPLETE') return true; // re-read the canonical ACK
         if (!in_array($phase,['READY','APPROVED','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW','FINALIZING'],true)
             || !is_string($status['ticket']??null) || !preg_match('/^[a-f0-9]{64}$/D',$status['ticket']))
@@ -157,7 +162,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
     private function advance(array $manifest): array
     {
         // The budget bounds synchronous requests; recovery uses the same root.
-        $seen=[];$lastFacts=[];
+        $seen=[];$lastFacts=[];$reviews=[];
         for ($i=0;$i<128;$i++) {
             try {$facts=$this->owner->facts($manifest);$lastFacts=$facts;}
             catch (Throwable $e) {
@@ -188,11 +193,21 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 if ($action==='OWNER_RECOVER_NOTICES') $k.=':'.hash('sha256',json_encode($facts['messages']??[],JSON_THROW_ON_ERROR));
                 if (!isset($seen[$k])) {$candidate=$possible;$key=$k;break;}
             }
-            if ($candidate===null)
-                return self::progress($manifest,$facts,$specialist?'SPECIALIST_REVIEW_REQUIRED':'OWNER_ACK_PENDING',$candidates);
+            if ($candidate===null) {
+                $reply=self::progress($manifest,$facts,$specialist?'SPECIALIST_REVIEW_REQUIRED':'OWNER_ACK_PENDING',$candidates);
+                return self::withPendingReviewDiagnostic($reply,$manifest,$candidates,$reviews);
+            }
             $seen[$key]=true;
             try {
-                if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)
+                $recordReview=static function(int $id,string $reason)use(&$reviews,$manifest,$candidate):void {
+                    if ($id!==($candidate['enrollment_id']??null) || $id<=0) return;
+                    $error=new DomainException($reason,409);
+                    $reason=Cur010CommandDiagnostics::classify($error);
+                    $ref=Cur010CommandDiagnostics::log($error,$manifest['operation_id'],'UC006_FISCAL_REVIEW',409,$id,$candidate['action']);
+                    $reviews[$id]=['reference'=>$ref,'stage'=>'UC006_FISCAL_REVIEW','reason'=>$reason,
+                        'enrollment_id'=>$id,'action'=>$candidate['action']];
+                };
+                if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts,$recordReview)!==true)
                     $this->owner->step($manifest,$candidate);
             } catch (Throwable $e) {
                 // Transport/commit failure is not proof of no effect. Stop,
@@ -210,6 +225,21 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             return self::uncertain($manifest,$lastFacts,$e,'OWNER_CONTINUATION');
         }
     }
+    /** The diagnostics only concern still-pending children, never completed
+     * ones. No additional HTTP or journal mutations. */
+    public static function withPendingReviewDiagnostic(array $reply,array $manifest,array $pending,array $reviews):array
+    {
+        if (($manifest['actor']??null)!=='meriem_developer') return $reply;
+        foreach ($pending as $candidate) {
+            $id=$candidate['enrollment_id']??null;
+            if (is_int($id) && isset($reviews[$id])) {
+                $reply['developer_diagnostic']=$reviews[$id];
+                break;
+            }
+        }
+        return $reply;
+    }
+
     /** Never expose exception messages/SQL or change the recovery policy.
      * Developer needs the correlated failure even if the last facts are empty. */
     private static function uncertain(array $m,array $facts,Throwable $error,string $stage,array $pending=[]):array

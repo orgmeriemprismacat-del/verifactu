@@ -162,9 +162,18 @@ final class IntranetCancellationCommand
 
     public static function automatic(array $row,array $snapshot,array $intent): bool
     {
+        // CUR010's frozen administrative intent can cancel an unstarted
+        // instalment plan. FRACCIONAT=1 is a payment preference, not proof
+        // of a collected instalment. Keep the individual rule unchanged;
+        // the actual instalment counter, dates, invoices and SIF funds must
+        // still be empty, including on replay and before confirmation.
+        $unstartedPlan=isset($intent['course_cancellation'])
+            && in_array($row['FRACCIONAT']??null,[1,'1'],true)
+            && in_array($row['FRACCIO']??null,[null,'',0,'0'],true);
         return $intent['choice']==='NO_PAYMENT' && $intent['paid']===0
             && IntranetCancellationModal::cents($row['PAGAMENT'])===0
-            && in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true) && empty($row['FRACCIONAT'])
+            && in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true)
+            && (empty($row['FRACCIONAT']) || $unstartedPlan)
             && empty($row['FRACCIO']) && in_array((string)$row['paid_at'],['','0000-00-00','0000-00-00 00:00:00'],true)
             && ($snapshot['enrollment_id']??null)===(int)$row['ID']
             && ($snapshot['invoice_count']??null)===0 && ($snapshot['related_invoice_count']??null)===0
@@ -787,13 +796,35 @@ final class IntranetCancellationCommand
                 }
             }
         }
-        if($action==='resume'&&($result['phase']??null)==='REVIEW'&&($result['draft']['paid']??0)>0
-            &&in_array('PAID_WITHOUT_INVOICE',$result['review']['issues']??[],true)){
-            Cur010CommandDiagnostics::log(new DomainException('CUR010_HISTORICAL_INVOICE_MISSING',409),
-                $binding['operation_id'],'UC006_FISCAL_REVIEW',409);
+        if ($action==='resume' && ($result['phase']??null)==='REVIEW') {
+            $result['course_review_reason']=self::courseReviewReason($result);
         }
         $guard();
         return $result+['baixa_request'=>$binding['baixa_request'],'child_key'=>$binding['child_key']];
+    }
+
+    /** Safe explanation of a stored review; never a decision or an ACK. */
+    public static function courseReviewReason(array $result):string
+    {
+        if (($result['review_stored']??false)!==true) return 'CUR010_UC006_REVIEW_SNAPSHOT_UNVERIFIED';
+        $review=$result['review']??[];$issues=$review['issues']??[];
+        if (in_array('PAID_WITHOUT_INVOICE',$issues,true)) {
+            // A WEB legacy reference with no exact SIF document by enrollment
+            // is an attribution gap, not proof that the invoice does not exist.
+            return in_array('INCOMPLETE',$issues,true)
+                ?'CUR010_HISTORICAL_INVOICE_ATTRIBUTION_REQUIRED':'CUR010_HISTORICAL_INVOICE_MISSING';
+        }
+        if (in_array('PAY_BLOCKED',$issues,true)) return 'CUR010_UC006_REVIEW_LINK_BLOCKED';
+        if (in_array('PAY_PERMISSION',$issues,true)) return 'CUR010_UC006_REVIEW_PAY_PERMISSION';
+        if (in_array('PAY_UNAVAILABLE',$issues,true)) return 'CUR010_UC006_REVIEW_PAY_UNAVAILABLE';
+        if (in_array('PAY_IDENTITY',$issues,true)) return 'CUR010_UC006_REVIEW_PAY_IDENTITY';
+        if (in_array('PAY_LINK',$issues,true)) return 'CUR010_UC006_PAY_LINK';
+        if (in_array('SHARED',$issues,true)||in_array('MULTIPLE',$issues,true)) return 'CUR010_UC006_REVIEW_FISCAL_SCOPE';
+        if (in_array('EXCESS',$issues,true)) return 'CUR010_UC006_REVIEW_EXCESS';
+        if (in_array('BALANCE',$issues,true)||in_array('LOTS',$issues,true)||in_array('OWNER',$issues,true)) return 'CUR010_HISTORICAL_RECEIPT_REVIEW';
+        if (in_array('INCOMPLETE',$issues,true)) return 'CUR010_UC006_REVIEW_FISCAL_SCOPE';
+        if (in_array('INSTALMENTS',$issues,true)) return 'CUR010_UC006_REVIEW_INSTALMENT_EVIDENCE';
+        return 'CUR010_UC006_ECONOMIC_REVIEW';
     }
 
     /** Actual signed composition for the canonical batch owner. The lease
