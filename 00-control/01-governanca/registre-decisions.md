@@ -6303,3 +6303,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-FAC044-PREFLIGHT-REAL-DEV-2026-12-29-01
 
 [Preflight FAC044 real DEV](DEC-FAC044-PREFLIGHT-REAL-DEV-2026-12-29-01.md): Meriem aporta la resposta real de #2740: connexions físiques i mutex verificats, runtime schema READY, owner/proof directory permissions unsafe, strict digest null. Correcció del perfil FAC044 del diagnòstic, diferenciació del probe aïllat i de l'acreditació, modes efectius i crons de titularitat, i lectura segura de manifests. Proves sense BD positives; candidat nou NV. No s'ha aprovat cap escriptor/titular real ni s'han activat flags o fet DDL; la regla estricta es manté.
+
+
+### 29/12/2026 · DEC-UC004-RESUM-DIAGNOSTIC-JSON-2026-12-29-01
+
+[Resum i diagnòstic de confirmació JSON](DEC-UC004-RESUM-DIAGNOSTIC-JSON-2026-12-29-01.md): Meriem aprova simplificar resum fiscal i demana corregir HTTP 500. Es treuen els títols visibles i camps tècnics duplicats, es conserva el contracte fiscal i s'afegeix diagnòstic segur de fitxer/línia, error JSON i operació, també en fallada de recuperació. 41 Node, 8 PHP i tres regressions PASS locals; causa concreta del 500 no acreditada, DEV/FTP/HTTP/MySQL NV. No reemissió, flags, DDL, secrets ni canvis de dades.
