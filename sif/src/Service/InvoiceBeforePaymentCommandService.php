@@ -254,7 +254,7 @@ final class InvoiceBeforePaymentCommandService
                     $result['invoice_payment_link']['mail']=$mail['mail'];
                 }
             }
-            catch(\Throwable $e){$result['invoice_payment_link']=['state'=>'REVIEW_REQUIRED'];error_log('UC004 invoice link postcommit review '.get_class($e));}
+            catch(\Throwable $e){$result['invoice_payment_link']=['state'=>'REVIEW_REQUIRED'];InvoicePaymentLinkService::logFailure('ISSUE',$e);}
         }
         return $result;
     }
@@ -313,7 +313,7 @@ final class InvoiceBeforePaymentCommandService
             if (isset($link['version'])) $result['invoice_payment_link']['version'] = $link['version'];
         } catch (\Throwable $e) {
             $result['invoice_payment_link'] = ['state'=>'REVIEW_REQUIRED'];
-            error_log('UC004 recovered invoice link review '.get_class($e));
+            InvoicePaymentLinkService::logFailure('RECOVER',$e);
         }
         // Do not initiate a receipt, regenerate an invitation or enqueue an
         // extra email here. The original delivery decision is unchanged.

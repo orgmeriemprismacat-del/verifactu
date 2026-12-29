@@ -67,3 +67,32 @@ test('read-only exact-number lookup preserves the scope and never confirms',()=>
     const route=fs.readFileSync(path.join(__dirname,'../../sif/public/api/factures/before-payment-document.php'),'utf8');
     assert.match(route,/document_status'=>'REVIEW_REQUIRED','download_available'=>false,'document_id'=>null/);
 });
+
+test('both fiscal PDF actions share the exact authorized document and availability; no UC001 dependency',()=>{
+    const result=src.slice(src.indexOf('const actions=$(\'<div>\').addClass(\'uc004-result-actions\')'),src.indexOf('function lookupUc004Result'));
+    assert.match(result,/button\('Veure factura','uc004-view-document'/);
+    assert.match(result,/downloadUc004Document\(uc004IssuedUuid,id,true\)/);
+    assert.doesNotMatch(result,/\/alumnes\/factura\/#\/uuid/);
+    const refresh=src.slice(src.indexOf('function refreshUc004DocumentStatus()'),src.indexOf('function downloadUc004Document'));
+    assert.match(refresh,/#uc004-download-document, #uc004-view-document/);
+    const download=src.slice(src.indexOf('function downloadUc004Document'),src.indexOf("window.addEventListener('pagehide'"));
+    assert.match(download,/window.open\('about:blank', '_blank'\)/);
+    assert.match(download,/popup.opener = null/);
+    assert.match(download,/serverUuid !== uuid/);
+    assert.match(download,/popup.location.replace\(url\)/);
+    assert.match(download,/if \(popup && !opened && !popup.closed\) popup.close\(\)/);
+    assert.doesNotMatch(download,/iframe|action:\s*['"]confirm/);
+});
+
+test('UC004 link continuation is isolated from generic mail and validates bearer before checkout owner selection',()=>{
+    const read=p=>fs.readFileSync(path.join(__dirname,'../../',p),'utf8');
+    const factory=read('sif/src/Database/ConnectionFactory.php');
+    const checkout=read('sif/public/api/invoice-payment/checkout.php');
+    const mail=read('sif/src/Service/ManualWorkspaceInvoiceMail.php');
+    assert.match(factory,/makeUc004MailCollectionSessions[\s\S]*?PHP_SAPI!==\'cli\'[\s\S]*?directEnabled\(\)[\s\S]*?InvoicePaymentLinkRuntime::enabled\(\)/);
+    assert.match(factory,/directUc004CheckoutSessions[\s\S]*?InvoicePaymentLinkToken::verify[\s\S]*?\$proof\[\'version\'\][\s\S]*?GroupedUc004Coverage::isCandidateKey/);
+    assert.match(checkout,/directUc004CheckoutSessions\(\$cfg,\$db,\$token\)[\s\S]*?->checkout\(/);
+    assert.match(mail,/Original linked delivery reservation unavailable[\s\S]*?readVerified[\s\S]*?\$directUc004Collection\(\)/);
+    assert.match(mail,/\$directRecovery[\s\S]*?\!\$allowPublish[\s\S]*?publishAfterIssue/);
+    assert.match(mail,/if\(\$directRecovery\)\{[\s\S]*?WAIT_SETTLEMENT/);
+});

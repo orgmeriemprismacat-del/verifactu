@@ -189,6 +189,53 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** Only the already-authorized direct invoice mail continuation uses
+     * the same DEV application owner as UC004 issuance. The general SMTP
+     * reader/outbox connection remains unchanged. Never promote PRE/PROD. */
+    public static function makeUc004MailCollectionSessions(array $config): array
+    {
+        if (PHP_SAPI!=='cli'
+            || !\Prisma\Sif\Service\TransitionalCronEnvironment::mailReady('MANUAL')
+            || !\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::directEnabled()
+            || !\Prisma\Sif\Service\InvoicePaymentLinkRuntime::enabled())
+            throw \Prisma\Sif\Exception\SifException::unavailable('UC004 mail collection owner unavailable');
+        return self::makeUc004CollectionPair($config);
+    }
+
+    /** Public checkout may reuse the UC004 owner only after an authentic
+     * bearer selects a persisted direct UC004 root. No browser invoice ID,
+     * no fallback for unrelated links, and the checkout itself still
+     * rechecks token, scope, bank custody and original authorization. */
+    public static function directUc004CheckoutSessions(array $config,\PDO $reader,string $token):?array
+    {
+        if (!\Prisma\Sif\Service\InvoicePaymentLinkRuntime::enabled()) return null;
+        $proof=\Prisma\Sif\Service\InvoicePaymentLinkToken::verify($token,
+            \Prisma\Sif\Service\InvoicePaymentLinkRuntime::key());
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($reader,'sif');
+        $q=$reader->prepare("SELECT f.IDEMPOTENCY_KEY,f.TIPUS_FACTURA,f.EMESA_ABANS_COBRAMENT,l.VERSION_NO
+            FROM invoice_payment_link l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+            WHERE l.PUBLIC_ID=? LIMIT 2");
+        $q->execute([$proof['public_id']]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $f=$rows[0]??null;
+        if(count($rows)!==1||(int)$f['VERSION_NO']!==$proof['version'])
+            throw \Prisma\Sif\Exception\SifException::notFound('Invoice link unavailable');
+        if($f['TIPUS_FACTURA']!=='F1'||(int)$f['EMESA_ABANS_COBRAMENT']!==1
+            ||!\Prisma\Sif\Service\GroupedUc004Coverage::isCandidateKey($f['IDEMPOTENCY_KEY']))return null;
+        return self::makeUc004CollectionPair($config);
+    }
+
+    private static function makeUc004CollectionPair(array $config):array
+    {
+        $owner=$config;
+        $owner['shared_dev_owner']='UC004';
+        if (!self::sharedDevOwner($owner))
+            throw \Prisma\Sif\Exception\SifException::unavailable('UC004 collection owner unavailable');
+        $sif=self::make($owner);
+        $web=self::makeLegacy($owner);
+        \Prisma\Sif\Service\InvoicePaymentLinkRuntime::assertAdmission($sif,$web);
+        return [$sif,$web];
+    }
+
     private static function requireStudentReadOnlySession(\PDO $db):void
     {
         if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql'

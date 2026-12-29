@@ -14,7 +14,7 @@ namespace Prisma\Sif\Service;
 final class NotificationMailComposer
 {
     /** Optional isolated session resolver for the dedicated DEV manual cron. */
-    public function __construct(private ?\Closure $manualLinkWeb=null) {}
+    public function __construct(private ?\Closure $manualLinkWeb=null, private ?\Closure $directUc004Collection=null) {}
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot, bool $allowGiftRender = false, bool $allowInvoiceLinkPublish = false): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
@@ -42,7 +42,7 @@ final class NotificationMailComposer
         ], true)) {
             return (new ManualIndependentInvoiceResguardMailComposer())->prepare($sif, $row, $documentRoot);
         }
-        if(in_array($code,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY,ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,ManualWorkspaceInvoiceMail::DIRECT_COPY],true))return (new ManualWorkspaceInvoiceMail())->prepare($sif,$row,$documentRoot,$legacy,$allowInvoiceLinkPublish,$this->manualLinkWeb);
+        if(in_array($code,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY,ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,ManualWorkspaceInvoiceMail::DIRECT_COPY],true))return (new ManualWorkspaceInvoiceMail())->prepare($sif,$row,$documentRoot,$legacy,$allowInvoiceLinkPublish,$this->manualLinkWeb,$this->directUc004Collection);
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);

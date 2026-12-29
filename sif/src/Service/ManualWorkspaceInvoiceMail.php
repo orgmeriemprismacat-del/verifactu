@@ -539,7 +539,7 @@ final class ManualWorkspaceInvoiceMail
 
     /** Private worker: re-verify the frozen ALTA, intended mailbox and PDF.
      * Delivery worker re-runs this after its exclusive SMTP claim. */
-    public function prepare(PDO $db,array $row,string $root,?PDO $web=null,bool $allowPublish=false,?\Closure $linkWeb=null):array
+    public function prepare(PDO $db,array $row,string $root,?PDO $web=null,bool $allowPublish=false,?\Closure $linkWeb=null,?\Closure $directUc004Collection=null):array
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
         if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
@@ -578,7 +578,19 @@ final class ManualWorkspaceInvoiceMail
             $name=self::filename($f['invoice']['num_visible']);
             if($p['destination']!=='COPY'&&$f['invoice']['type']==='F1'
                 &&in_array($f['invoice']['payment_status'],['PENDING','PARTIAL'],true)){
-                $presentation=self::paymentPresentation($db,$web,$f,$p['mode'],$actor,in_array($row['TEMPLATE_VERSION'],['v5','v7','v8','v10'],true),$allowPublish,$linkWeb);
+                $paymentDb=$db;$paymentWeb=$web;$resolveWeb=$linkWeb;
+                if($direct&&$directUc004Collection!==null&&InvoicePaymentLinkRuntime::enabled()){
+                    // The notice, frozen F1, original audit and PDF have all
+                    // been verified above. Do not use the SMTP read-only
+                    // session or grant a generic shared owner to other mail.
+                    try{[$paymentDb,$paymentWeb]=$directUc004Collection();}
+                    catch(\Throwable $e){
+                        InvoicePaymentLinkService::logFailure('MAIL_OWNER',$e);
+                        return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                    }
+                    $resolveWeb=null;
+                }
+                $presentation=self::paymentPresentation($paymentDb,$paymentWeb,$f,$p['mode'],$actor,in_array($row['TEMPLATE_VERSION'],['v5','v7','v8','v10'],true),$allowPublish,$resolveWeb);
                 if(!$presentation['ready'])return $presentation;
                 $r=self::deliveryRender($f,$r,$presentation['pending'],$presentation['url'],in_array($row['TEMPLATE_VERSION'],['v7','v8'],true),$row['TEMPLATE_VERSION']==='v8',in_array($row['TEMPLATE_VERSION'],['v9','v10'],true));
             }elseif(in_array($row['TEMPLATE_VERSION'],['v9','v10'],true)||(in_array($row['TEMPLATE_VERSION'],['v5','v7','v8'],true)&&$p['destination']!=='COPY')){
@@ -641,29 +653,62 @@ final class ManualWorkspaceInvoiceMail
             if($web===null)throw SifException::unavailable('Payment link source unavailable');
             $service=new InvoicePaymentLinkService();
             $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
-            if($mayPublish&&($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true){
+            $directRecovery=$mode==='UC004_DIRECT'&&$mayPublish;
+            if($mayPublish&&($link['state']??null)==='NOT_CREATED'
+                &&(($link['eligible']??false)===true||$directRecovery)){
                 if(!$allowPublish)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
-                // Use the immutable original human audit actor. PUBLISH is
-                // idempotent and fenced by the canonical commercial owner.
-                try{$service->publishAfterIssue($db,$web,$invoice,$actor);}catch(SifException $e){if($e->getCode()!==409)throw $e;}
-                $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
+                // READ can report REVIEW while the V7 projection still needs
+                // its canonical postcommit recovery. PUBLISH first runs that
+                // owner, then revalidates the full live scope and bank fence.
+                // Never rotate an existing token or publish a foreign root
+                // through the direct single-invoice notice.
+                if(!$directRecovery||InvoicePaymentLinkService::collectionRoot($db,$invoice)===$invoice){
+                    try{$service->publishAfterIssue($db,$web,$invoice,$actor);}
+                    catch(SifException $e){
+                        InvoicePaymentLinkService::logFailure('MAIL_PUBLISH',$e);
+                        if($e->getCode()!==409)throw $e;
+                    }
+                    $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
+                }
                 if(($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
             }
             $live=self::verifiedLinkPresentation($link,$invoice,$total);
             if($live!==null)return $live;
+            // Direct UC004 requested an integrated invitation. If card
+            // collection is enabled but cannot be verified, leave its
+            // original primary reservation pending rather than deliver a
+            // misleading email without the agreed payment link. The archive
+            // is independent, and disabled gates retain the bank-only path.
+            if($directRecovery){
+                error_log('SIF_UC004_LINK_MAIL_WAIT state='.self::safeLinkState($link));
+                return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+            }
             // Ineligible, expired, revoked or ambiguous links do not get
             // a clickable button. For uncertain custody, omit ALL payment
             // instructions instead of asking the customer to pay twice.
             if(($link['state']??null)==='NOT_CREATED'&&empty($link['review_required']))return $bank;
             return $neutral;
         }catch(SifException $e){
-            if(in_array($e->getCode(),[404,409],true))return $neutral;
+            if(in_array($e->getCode(),[404,409],true)){
+                if($mode==='UC004_DIRECT'&&$mayPublish&&InvoicePaymentLinkRuntime::enabled()){
+                    InvoicePaymentLinkService::logFailure('MAIL_PREFLIGHT',$e);
+                    return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                }
+                return $neutral;
+            }
             // Payment options on ordinary settled/collection modalities
             // are optional; a disabled or unavailable native link must not
             // block delivery of their independently proven fiscal PDF.
             if(!$mayPublish&&$e->getCode()===503)return $neutral;
             throw $e;
         }
+    }
+
+    private static function safeLinkState(array $link):string
+    {
+        $state=$link['state']??null;
+        return in_array($state,['NOT_CREATED','ACTIVE','PENDING','SETTLED','REVOKED','EXPIRED'],true)
+            ?$state.(!empty($link['review_required'])?'_REVIEW':''):'UNKNOWN';
     }
 
     /** Only the owner-verified exact single fiscal document is eligible for
@@ -681,4 +726,3 @@ final class ManualWorkspaceInvoiceMail
         return ['ready'=>true,'pending'=>ManualLinkedSettlementPolicy::money($pending),'url'=>$link['url']];
     }
 }
-
