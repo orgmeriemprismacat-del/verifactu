@@ -37,7 +37,20 @@ final class ManualWorkspaceIndependentIssueService
             ||preg_match('/[\x00-\x1f\x7f]/',$request['term'])!==0)
             throw SifException::validation('Invalid bank reference search');
         try {
-            $position=$this->existingBankPayment($sif,$request['term'])===null?'NOT_FOUND':'FOUND';
+            $payment=$this->existingBankPayment($sif,$request['term']);
+            // A manual bank attestation is written atomically with the original
+            // F1/CHARGE. Its presence must never be treated as a fresh receipt,
+            // even if the payment has been removed or its aliases disagree.
+            $audit=$sif->prepare('SELECT UUID_PAYMENT FROM manual_invoice_independent_bank_audit WHERE BANK_REFERENCE=? LIMIT 2');
+            if(!$audit->execute([$request['term']]))throw SifException::unavailable('Manual bank audit lookup unavailable');
+            $reviews=$audit->fetchAll(PDO::FETCH_ASSOC);
+            if(count($reviews)>1 || ($reviews!==[] && ($payment===null
+                || !is_string($reviews[0]['UUID_PAYMENT']??null)
+                || ($payment['UUID_PAYMENT']??null)!==$reviews[0]['UUID_PAYMENT']))) {
+                $position='REVIEW_REQUIRED';
+            } else {
+                $position=$payment===null?'NOT_FOUND':'FOUND';
+            }
         } catch(SifException $error) {
             if($error->getCode()!==409)throw $error;
             $position='REVIEW_REQUIRED';
@@ -174,8 +187,8 @@ final class ManualWorkspaceIndependentIssueService
         $paid=is_array($receipt);
         $review=$paid ? $this->bankReviewRow($sif,$commandId,$receipt['reference']) : null;
         if ($review!==null
-            && (!$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt,$reason)
-                || ($existing!==null && $review['UUID_FACTURA']!==$existing['UUID_FACTURA']))) {
+            && ($existing===null || !$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt,$reason)
+                || $review['UUID_FACTURA']!==$existing['UUID_FACTURA'])) {
             throw SifException::conflict('Bank reference belongs to a different manual invoice command');
         }
 
