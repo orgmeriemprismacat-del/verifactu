@@ -54,6 +54,9 @@ final class InternalInvoiceIssueScopeResolver
             }
         }
 
-        return array_keys($normalized);
+        // Numeric string array keys become integers in PHP. Keep the
+        // authenticated role identity textual (including "0") for strict
+        // downstream audit membership; the authorized role set is unchanged.
+        return array_map('strval', array_keys($normalized));
     }
 }

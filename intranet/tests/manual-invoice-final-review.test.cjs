@@ -36,6 +36,18 @@ for(const invalid of [{command_id:'other'},{can_repeat_issue:true},{no_fiscal_wr
   assert(!verify({...ack,...invalid}));
 assert.match(php,/ManualInvoiceIssueSessionJournal::assertClosable/);
 assert.match(php,/ManualInvoiceIssueSessionJournal::markClosed/);
+const resolver=read('sif/src/Service/InternalInvoiceIssueScopeResolver.php');
+const audit=read('sif/src/Service/PaymentAuditContextFactory.php');
+assert.match(resolver,/return array_map\('strval', array_keys\(\$normalized\)\)/,'numeric role identity must remain text');
+assert.match(audit,/static fn \(string \$role\): bool => \$role !== ''/,'zero role must not be dropped');
+assert.match(audit,/!in_array\(\$effectiveRole, \$roles, true\)/,'strict audit membership retained');
+assert.match(php,/in_array\(\$upstream,\[401,403,404,409,422\],true\)\?\$upstream:503/,'PAY validation error must not become generic 503');
+assert.match(php,/\$closurePayReference=is_string\(\$payRef\)&&preg_match\(/);
+assert.match(php,/\$outcomeUncertain=\$dispatchStarted\|\|\$closureUncertain/);
+assert.match(php,/'invoice_issued'=>\$outcomeUncertain\?null:false/);
+assert.match(php,/'payment_registered'=>\$outcomeUncertain\?null:false/);
+assert.match(php,/'reconciliation_required'=>\$outcomeUncertain/);
+
 assert.match(endpoint,/ManualIndependentIssueClosure::closed/);
 assert.match(endpoint,/in_array\(\$action,\['ISSUE','STATUS'\],true\)\?\$native::withCommand/);
 assert.match(closure,/ManualIndependentTpvService::withCommand/);
