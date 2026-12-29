@@ -35,17 +35,44 @@
             typeof page.has_more==='boolean' && (!page.has_more || page.items.length===20) &&
             page.next_offset===offset+page.items.length;
     }
+    function validDirectorySearch(items) {
+        return Array.isArray(items)&&items.length<=40&&items.every(item=>!!item&&
+            typeof item.entity==='string'&&/^[1-9][0-9]{0,9}$/.test(item.entity)&&
+            typeof item.company==='string'&&typeof item.nif==='string');
+    }
+    function directoryContactChoices(current,detail,entity) {
+        if(!detail||!detail.profile||String(detail.profile.entity)!==entity||
+            typeof detail.profile.revision!=='string'||!detail.profile.revision||
+            !Array.isArray(detail.contacts)) return null;
+        const key=c=>JSON.stringify([c.name.trim(),c.surname.trim(),c.email.trim().toLowerCase()]);
+        const valid=c=>!!c&&['name','surname','email'].every(k=>typeof c[k]==='string'&&c[k].trim()!=='');
+        const seen=new Set(), choices=[];
+        if(valid(current))seen.add(key(current));
+        const append=(c,primary)=> {
+            if(!valid(c)||seen.has(key(c)))return;
+            seen.add(key(c));
+            choices.push({name:c.name,surname:c.surname,email:c.email,
+                responsible:primary&&typeof c.responsible==='string'&&/^[1-9][0-9]{0,9}$/.test(c.responsible)?c.responsible:'',
+                primary});
+        };
+        append(detail.profile,true);
+        detail.contacts.forEach(c=>{if(c&&c.primary===false)append(c,false);});
+        return choices;
+    }
     function validPreview(reply,context,mode,requested) {
         if (!validContext(reply) || !context || !requested || !['MAIL','PAY','CONFIRM'].includes(mode) ||
             reply.version!==context.version || !Number.isSafeInteger(context.enrollment_id) || context.enrollment_id<=0 ||
             !Number.isSafeInteger(context.idpag) || context.idpag<=0 || reply.enrollment_id!==context.enrollment_id ||
             reply.idpag!==context.idpag || reply.pending!==context.pending || reply.paid!==context.paid ||
+            reply.price!==context.price || reply.debt_status!==context.debt_status ||
+            reply.fiscal_coverage!==context.fiscal_coverage ||
             !reply.draft || typeof reply.reason!=='string' || typeof reply.blocked!=='boolean' ||
             !Array.isArray(reply.missing) || (mode!=='CONFIRM' && reply.ticket!==null) ||
             (reply.ticket!==null && (typeof reply.ticket!=='string'||!/^[a-f0-9]{32}$/.test(reply.ticket)||
                 reply.blocked||reply.missing.length))) return false;
         const p=reply.draft;
-        return ['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email']
+        return p.entity===requested.entity&&p.responsible===requested.responsible&&reply.reason===(requested.reason??'')&&
+            ['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email']
             .every(k=>typeof p[k]==='string') &&
             ['debt','release','invoice','rotate','sync','send'].every(k=>typeof p[k]==='boolean' &&
                 p[k]===(k==='release'?(requested[k]??false):requested[k])) &&
@@ -407,7 +434,7 @@
                 const grid=$('<div class="row g-2"></div>').appendTo(card);
                 spec.forEach(([key,label,width])=>{
                     const wrap=$('<label class="col-12"></label>').addClass('col-sm-'+width).text(label).appendTo(grid);
-                    inputs[key]=$('<input class="form-control" maxlength="150">').attr('type',key==='email'?'email':'text').appendTo(wrap);
+                    inputs[key]=$('<input class="form-control">').attr({type:key==='email'?'email':'text',maxlength:key==='email'||key==='reason'?254:150}).appendTo(wrap);
                 });
             }
             function option(key,text,on) {
@@ -468,6 +495,9 @@
                 const term=query.val().trim();
                 if (term.length<2) return status.text('Escriu almenys dos caràcters.');
                 request({op:'search',query:term},res=>{
+                    if(!validDirectorySearch(res.entities)) {
+                        status.text('No s’ha pogut acreditar el resultat de la cerca.');return;
+                    }
                     items=res.entities;
                     results.empty().append(new Option(items.length?'Selecciona una entitat':'Cap coincidència',''));
                     selectionPending=true;
@@ -551,7 +581,7 @@
             });
             people.on('change',()=>{
                 const pick=people.val(), p=pick==='current'?selected:contacts[pick]||{};
-                responsible=pick==='current'?(p.responsible||''):'';
+                responsible=pick==='current'||p.primary===true?(p.responsible||''):'';
                 ['name','surname','email'].forEach(k=>inputs[k].val(p[k]||''));
                 flags.sync.prop('checked',false).prop('disabled',pick!=='current'&&pick!=='new');
                 changed();
@@ -706,8 +736,31 @@
                 button('Vista PAY',()=>draft(2,false)));
             view.on('payer:closing',e=>{if(busy || uncertain || (dirty&&!root.confirm('Descartar la proposta de pagador?'))) e.preventDefault();});
             show(0);
+            // The saved enrollment profile is not the current directory card.
+            // Read the same owner detail on reopening, but do not replace any
+            // saved field, fiscal proposal, revision or scope automatically.
+            // The usual explicit entity search is still required for sync.
+            if(typeof initial.entity==='string'&&/^[1-9][0-9]{0,9}$/.test(initial.entity)) {
+                const initialEntity=initial.entity;
+                request({op:'entity_detail',entity:initialEntity},res=>{
+                    if(selected!==initial||entity!==initialEntity)return;
+                    const choices=directoryContactChoices(initial,res,initialEntity);
+                    if(choices===null) {
+                        status.text('No s’han pogut acreditar els responsables del directori. Es conserva el perfil de la matrícula.');
+                        return;
+                    }
+                    const currentChoice=people.val();
+                    people.find('option[value="new"]').remove();
+                    contacts=choices;
+                    contacts.forEach((c,i)=>people.append(new Option(
+                        (c.primary?'Principal del directori · ':'')+c.name+' '+c.surname+' · '+c.email,String(i))));
+                    people.append(new Option('+ Nou responsable','new')).val(currentChoice);
+                    if(res.additional_contacts_available!==true)
+                        status.text('Responsables complementaris no disponibles. Es conserva el perfil de la matrícula.');
+                });
+            }
         }
     }
-    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard,openFailure};
+    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard,openFailure,validDirectorySearch,directoryContactChoices};
 }(window));
 

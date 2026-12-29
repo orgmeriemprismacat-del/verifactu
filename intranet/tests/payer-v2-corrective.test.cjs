@@ -141,7 +141,7 @@ const scoped={...v,enrollment_id:8,idpag:123};
 const profile=Object.fromEntries(['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email'].map(k=>[k,'value']));
 Object.assign(profile,{debt:false,release:false,invoice:true,rotate:true,sync:false,send:false});
 const draft={...scoped,draft:profile,reason:'Motiu',blocked:false,missing:[],ticket:'c'.repeat(32)};
-const valid=root.PrismaPayerV2.validPreview;
+const valid=(reply,context,mode,requested)=>root.PrismaPayerV2.validPreview(reply,context,mode,{...requested,reason:'Motiu'});
 assert(valid(draft,scoped,'CONFIRM',profile));
 assert(valid({...draft,ticket:null},scoped,'PAY',profile));
 assert(valid({...draft,ticket:null,mail:{subject:'Assumpte',text:'Missatge'}},scoped,'MAIL',profile));
@@ -159,6 +159,11 @@ assert(!valid({...draft,draft:{...profile,debt:true}},scoped,'CONFIRM',profile))
 assert(!valid({...draft,draft:{...profile,release:true}},scoped,'CONFIRM',profile));
 assert(!valid({...draft,draft:{...profile,sync:true}},scoped,'CONFIRM',profile));
 assert(valid({...draft,draft:{...profile,company:'Nom normalitzat'}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,entity:'un altre ID'}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,responsible:'un altre responsable'}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,reason:'Un altre motiu'},scoped,'CONFIRM',profile));
+assert(!valid({...draft,debt_status:'REVIEW'},scoped,'CONFIRM',profile));
+assert(!valid({...draft,fiscal_coverage:'PRIOR'},scoped,'CONFIRM',profile));
 console.log('PASS isolated read-only preview tickets and exact server draft scope (unit/static)');
 
 // HTML Pagador V2: distinct letter/PAY/review cards, real proposal only.
@@ -271,3 +276,32 @@ new Function('window',js)(fakeWindow);
 assert.equal(inserted.length,1);
 assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261229-1'});
 console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');
+
+// Reopening an existing profile needs the real directory choices without
+// replacing the enrollment snapshot or granting a directory-update revision.
+const {directoryContactChoices,validDirectorySearch}=root.PrismaPayerV2;
+const stored={entity:'3',name:'Joana',surname:'Pou',email:'j@example.org'};
+const primary={entity:'3',responsible:'7',name:'Maria',surname:'Pou',email:'m@example.org',revision:'r'};
+const secondary={name:'Núria',surname:'Serra',email:'n@example.org',primary:false};
+const detail={profile:primary,contacts:[secondary,{...stored,primary:false},{...primary,primary:false},{primary:false,email:12}]};
+assert.deepEqual(directoryContactChoices(stored,detail,'3'),[
+    {name:'Maria',surname:'Pou',email:'m@example.org',responsible:'7',primary:true},
+    {name:'Núria',surname:'Serra',email:'n@example.org',responsible:'',primary:false}
+]);
+assert.deepEqual(directoryContactChoices(primary,detail,'3'),[
+    {name:'Núria',surname:'Serra',email:'n@example.org',responsible:'',primary:false},
+    {name:'Joana',surname:'Pou',email:'j@example.org',responsible:'',primary:false}
+]);
+assert.equal(directoryContactChoices(stored,detail,'4'),null);
+assert.equal(directoryContactChoices(stored,{...detail,contacts:null},'3'),null);
+assert(validDirectorySearch([{entity:'3',company:'Centre',nif:'TEST'}]));
+assert(validDirectorySearch([]));
+assert(!validDirectorySearch(null));
+assert(!validDirectorySearch([{entity:'0',company:'Centre',nif:'TEST'}]));
+assert(!validDirectorySearch([{entity:'3',company:{},nif:'TEST'}]));
+assert(!validDirectorySearch(Array(41).fill({entity:'3',company:'Centre',nif:'TEST'})));
+const reopen=js.slice(js.indexOf('// The saved enrollment profile is not the current directory card.'));
+assert(reopen.includes("request({op:'entity_detail',entity:initialEntity}"));
+assert(reopen.includes('if(selected!==initial||entity!==initialEntity)return;'));
+assert(!/populate\(|revision=|flags\.(?:sync|invoice)/.test(reopen),'no silent change of profile or scope on lookup');
+console.log('PASS reopening payer directory: exact contact choices, malformed results, no implicit sync or fiscal replacement');

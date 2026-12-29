@@ -233,6 +233,34 @@ wpress('Recuperar la mateixa retirada');
 withdrawConfirm.resolve({ok:true,saved:true,queued:false,receipt:ticket});
 check(withdrawAttempts===3&&withdrawRefresh===1&&!wClosing()&&wCanOpen(),'same receipt recovery unlocks after success');
 withdrawPanel.remove();
+// Existing enrollment snapshot may differ from today's directory. Reopen
+// and offer actual choices, without overwriting fields or enabling sync.
+const reopened=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let lookups=0,unexpected=0;
+const savedProfile={entity:'3',responsible:'7',company:'Centre desat',name:'Joana',surname:'Pou',email:'j@example.org',nif:'NIF',invoice:true};
+PrismaPayerV2.mount($,reopened,reopened.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>unexpected++,
+ post:x=>{
+  if(x.op==='open')return $.Deferred().resolve({...base,profile:savedProfile,fiscal_coverage:'NO_LINK_FOUND'}).promise();
+  if(x.op==='entity_detail'){
+   check(x.entity==='3','exact saved entity');lookups++;
+   return $.Deferred().resolve({ok:true,profile:{...savedProfile,company:'Centre actualitzat',name:'Maria',email:'m@example.org',revision:'rev'},
+    contacts:[{name:'Núria',surname:'Serra',email:'n@example.org',primary:false}],additional_contacts_available:true}).promise();
+  }
+  unexpected++;return $.Deferred().reject({status:422}).promise();
+ }
+});
+reopened.find('.payer-v2-open').click();
+check(lookups===1&&!unexpected,'read current directory once on reopen');
+check(reopened.find('input[type=email]').val()==='j@example.org','saved contact preserved');
+check(reopened.find('label:contains("Raó social") input').val()==='Centre desat','saved fiscal proposal preserved');
+check(reopened.find('label:contains("Facturar") input').prop('checked'),'saved fiscal choice preserved');
+const reopenedPeople=reopened.find('select[aria-label="Responsable"]');
+check(reopenedPeople.find('option').length===4&&reopenedPeople.val()==='current','available current, primary, secondary, new');
+reopenedPeople.val('1').change();
+check(reopened.find('input[type=email]').val()==='n@example.org','select additional owner');
+check(reopened.find('label:contains("Actualitzar també") input').prop('disabled'),'secondary contact never implies directory write');
+reopened.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
