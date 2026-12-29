@@ -336,3 +336,39 @@ assert(js.includes("validWithdrawalPreview(reply,data,reason.val().trim())"));
 assert(js.includes("line(target,'Responsable del pendent',debtImpact(p,scope,eur))"));
 assert(css.includes('.payer-v2-impact > div')&&css.includes('.payer-v2-impact-note'));
 console.log('PASS exact withdrawal and proposal context; distinguish debt owner, OTP and outstanding amount in V2 impact');
+
+// Exercise the actual editor search callbacks with a deterministic clock and deferred responses.
+{
+    const handlers={}, timers=new Map(), pending=[], options=[];
+    let next=0, term='', notice='', live=true;
+    const clock={setTimeout(fn,ms){assert.equal(ms,300);timers.set(++next,fn);return next;},
+        clearTimeout(id){timers.delete(id);}};
+    const query={on(event,fn){handlers[event]=fn;},val(v){if(v===undefined)return term;term=v;}};
+    const results={empty(){options.length=0;return this;},append(item){options.push(item);return this;}};
+    const status={empty(){notice='';},text(v){notice=v;}};
+    const api={post(data){assert.equal(data.op,'search');const req={data,
+        done(fn){this.success=fn;return this;},fail(fn){this.error=fn;return this;}};
+        pending.push(req);return req;}};
+    const start=js.indexOf('let searchVersion='),end=js.indexOf("heading('Entitat pagadora'",start);
+    assert(start>=0&&end>start);
+    const setup=new Function('root','query','results','status','api','Option','valid','validDirectorySearch',
+        "let busy=false,uncertain=false,selectionPending=false,entity='9',selected={company:'Original'};"+
+        js.slice(start,end)+';return {resetSearch,blocked:()=>selectionPending};');
+    const ui=setup(clock,query,results,status,api,function Option(label,value){this.label=label;this.value=value;},
+        ()=>live,validDirectorySearch);
+    const type=v=>{term=v;handlers.input();};
+    const tick=()=>{const jobs=[...timers.values()];timers.clear();jobs.forEach(fn=>fn());};
+    type('A');tick();assert(ui.blocked());assert.equal(pending.length,0);
+    type('AB');type('ABC');tick();assert.equal(pending.length,1);assert.equal(pending[0].data.query,'ABC');
+    type('DEF');handlers.keydown({key:'Enter',preventDefault(){}});tick();assert.equal(pending.length,2);
+    const row={company:'Centre',entity:'3',nif:'TEST'};
+    pending[1].success({ok:true,entities:[row,row]});
+    pending[0].success({ok:true,entities:[]});
+    assert.deepEqual(options.map(x=>x.value),['','3']);assert(ui.blocked());
+    type('ZZ');assert.equal(options.length,1);tick();pending[2].success({ok:true,entities:[]});
+    assert.match(notice,/Cap coincidència/);type('');assert(!ui.blocked());assert.equal(options[0].label,'Original');
+    type('old');tick();ui.resetSearch();pending[3].error();assert.equal(notice,'');assert(!ui.blocked());
+    type('new');tick();pending[4].error();assert(ui.blocked());assert.match(notice,/directori/);
+    type('gone');live=false;tick();assert.equal(pending.length,5);
+    console.log('PASS payer live directory search, debounce, stale responses, clear, failures and closing');
+}
