@@ -1,3 +1,7 @@
+## 2026-12-29 · Gestió de diners · Conservació del formulari
+
+Reobrir la mateixa direcció conserva la matrícula i els imports fins a la conciliació. La navegació multiorigen i USOC enfoca el primer control habilitat. Sense canvis de permisos ni de moviments.
+
 ## 2026-12-29 · Gestió de diners · Projecció pendent
 
 Després del registre SIF, es manté la recuperació WEB i es desactiva la revisió del traspàs individual o conjunt. La correcció d’imports de contrast en revisió fiscal individual manté la matrícula i la referència bloquejades.

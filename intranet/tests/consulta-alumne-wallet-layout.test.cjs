@@ -81,6 +81,10 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   const amount=transfer.locator('[inputmode=decimal]');
   assert.ok(await transfer.locator("input,select").evaluateAll(nodes=>nodes.length===3 && nodes.every(n=>getComputedStyle(n).borderTopStyle==="solid" && n.offsetHeight>=38)));
   await amount.fill('23,46');
+  await card.locator('[data-wallet-action=OUT]').click();
+  assert.equal(await transfer.count(),1);
+  assert.equal(await transfer.locator('select').inputValue(),'43');
+  assert.equal(await amount.inputValue(),'23,46');
   assert.match(await transfer.innerText(),/99,99/);
   await amount.fill('123.46');
   await transfer.getByText('Prepara el traspàs').click();
@@ -135,6 +139,8 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.match(await transfer.innerText(),/Projecció WEB pendent/);
   assert.match(await transfer.innerText(),/11111111-2222-4333-8444-555555555555/);
   await card.locator('[data-wallet-action=IN]').click();
+  assert.equal(await card.locator('[data-wallet-action=OUT]').getAttribute('aria-pressed'),'true');
+  assert.equal(await card.locator('[data-wallet-action=IN]').getAttribute('aria-pressed'),'false');
   assert.equal(await amount.inputValue(),'25');
   await transfer.getByText('Recupera el traspàs original').click();
   assert.match(await transfer.innerText(),/projecció WEB confirmada/);
