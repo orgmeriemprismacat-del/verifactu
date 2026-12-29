@@ -298,12 +298,18 @@ final class AccountingReceiptOwnership
 
     public static function readPrivateCurrent(PDO $sif,PDO $web,string $lot,array $root,array $source):?array
     {
-        return self::read($sif,$web,$lot,$root,$source,static function(PDO $s,PDO $w,array $scope):bool {
-            try {
-                $record=json_decode(self::privateRecord($scope['uuid_payment']),true,8,JSON_THROW_ON_ERROR);
-                return $record===($scope['accounting_certificate']??null);
-            } catch (\Prisma\Sif\Exception\SifException|\JsonException|\DomainException $e) { return false; }
-        });
+        return self::read($sif,$web,$lot,$root,$source,self::privateApprovalCurrent(...));
+    }
+
+    /** Re-read the same private accounting certificate after canonical
+     * per-member coverage verification, including V2 and V3 receipts. */
+    public static function privateApprovalCurrent(PDO $sif,PDO $web,array $scope):bool
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        try {
+            $record=json_decode(self::privateRecord($scope['uuid_payment']),true,8,JSON_THROW_ON_ERROR);
+            return $record===($scope['accounting_certificate']??null);
+        } catch (\Prisma\Sif\Exception\SifException|\JsonException|\DomainException $e) { return false; }
     }
 
     /** Null denotes a different payment rail. A missing or invalid record for

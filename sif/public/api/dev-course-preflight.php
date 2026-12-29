@@ -34,6 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
         . '<form method="post" autocomplete="off">'
         . '<label>Token temporal de preflight (configuració privada): '
         . '<input type="password" name="token" minlength="32" required autocomplete="off"></label>'
+        . '<p><label>Comprovació <select name="check"><option value="uc014">UC014 · pagament</option><option value="fac044">FAC044 · disponibilitat i escriptors</option></select></label></p>'
         . '<button type="submit">Executar comprovacions</button></form>'
         . '<p>El token no ha d\'anar mai a la URL ni al repositori; retira aquest endpoint en acabar.</p>'
         . '</body></html>';
@@ -55,4 +56,5 @@ if (!is_string($provided) || strlen($provided) > 256
 unset($expected, $provided, $_POST['token']);
 header('Content-Type: application/json; charset=utf-8');
 define('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED', true);
-require dirname(__DIR__, 2) . '/scripts/preflight-uc014-dev.php';
+$script=($_POST['check']??null)==='fac044'?'preflight-fac044-dev.php':'preflight-uc014-dev.php';
+require dirname(__DIR__, 2) . '/scripts/'.$script;
