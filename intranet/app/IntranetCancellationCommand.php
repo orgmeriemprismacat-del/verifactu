@@ -269,7 +269,11 @@ final class IntranetCancellationCommand
             $blocked=$links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null;
         } catch (RuntimeException $failure) {
             // Keep the draft and fiscal diagnostics available during a PAY outage.
+            // Only the service's closed reason vocabulary is exposed, not exception messages.
             $blocked=null;
+            $review['pay_diagnostic']=$failure instanceof IntranetPaymentLinkPreviewFailure
+                ? ['reason'=>$failure->diagnostic,'reference'=>$failure->reference]
+                : ['reason'=>'LOCAL_PREFLIGHT_FAILED','reference'=>null];
             $issue=match ($failure->getCode()) {
                 401,403=>'PAY_PERMISSION',
                 503=>'PAY_UNAVAILABLE',
