@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\FiscalAuditChainVerifier;
+use Prisma\Sif\Service\FiscalQueueSnapshotVerifier;
 
 // Private CLI only. No repair, migration, claim, queue send or invoice writes.
 if (PHP_SAPI !== 'cli') {
@@ -34,6 +35,7 @@ try {
         throw new RuntimeException('Read-only transaction unavailable');
     }
     $report = (new FiscalAuditChainVerifier())->verify($db);
+    $queueReport = (new FiscalQueueSnapshotVerifier())->verify($db);
     $head = $report['head'] ?? null;
     $matches = is_array($head)
         && ($head['LAST_FISCAL_ORDER'] ?? null) === $argv[1]
@@ -41,14 +43,17 @@ try {
         && hash_equals($argv[2], $head['LAST_HASH']);
     $verified = $matches && ($report['full_chain_verified'] ?? false) === true
         && ($report['warnings'] ?? null) === [];
+    $queueVerified = ($queueReport['status'] ?? null) === 'PASS';
+    $verified = $verified && $queueVerified;
     if (!$db->rollBack()) {
         throw new RuntimeException('Read-only transaction close failed');
     }
-    // Exit zero is chain evidence ONLY, not authorization to issue or send.
+    // Exit zero is chain and queue integrity evidence ONLY, not authorization to issue or send.
     echo json_encode([
-        'status' => $verified ? 'CHAIN_VERIFIED_ONLY' : 'RECONCILIATION_REQUIRED',
+        'status' => $verified ? 'CHAIN_AND_QUEUE_VERIFIED_ONLY' : 'RECONCILIATION_REQUIRED',
         'original_anchor_matches' => $matches,
         'audit' => $report,
+        'queue_audit' => $queueReport,
         'issuance_authorized' => false,
     ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
     exit($verified ? 0 : 1);
