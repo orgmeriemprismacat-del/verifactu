@@ -6341,3 +6341,6 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01
 
 [Conciliació cadena fiscal DEV](DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01.md): Meriem autoritza recuperació i revisió en mode transitori, cap flag. Àncora 36, màxim 29, registre 36 absent; diagnòstic SQL només lectura i verificador UC035 privat amb àncora original, restauració exclusiva d'evidències completes acreditades. 36 PASS SQLite + regressió predecessor PASS; cerca DEV de lectura respon, sessió phpMyAdmin tancada; dades, MySQL, FTP i E2E no verificats. No s'ha modificat la cadena ni activat cap flag; NO GO de l'emissió.
+
+
+**Actualització DEV de DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01:** Meriem confirma eliminació expressa de dades de prova; nova lectura cap/màxim/comptatge 32/32/32, 30–32 PENDING, hash complet i origen del canvi de cap pendents. Preview fiscal real MICRO 70 − 14 = 56 €, EXEMPT E1 IVA 0,00 €, PDF de mostra disponible i previsualització de correu. No s'ha emès ni enviat. No restaurar l'interval antic sobre estat nou, cal comprovar cues/dependències i atribució. Flags intactes.
