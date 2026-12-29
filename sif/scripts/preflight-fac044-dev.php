@@ -12,6 +12,7 @@ use Prisma\Sif\Service\Cur010ProjectionScope;
 use Prisma\Sif\Service\PendingRefundRuntimeOwner;
 use Prisma\Sif\Service\StudentWalletSummary;
 use Prisma\Sif\Service\Fac044DevPreflightDiagnostics as Diagnostics;
+use Prisma\Sif\Service\IndividualSpecialistCancellationReadiness as WithdrawalReadiness;
 
 $out=['diagnostic_only'=>true,'actual_writer_cases'=>'NOT_TESTED_BY_THIS_DIAGNOSTIC',
     'receipt_ownership'=>'NOT_TESTED_BY_THIS_DIAGNOSTIC','qualification'=>'NOT_CHECKED'];
@@ -50,6 +51,7 @@ try {
     $out['schema_profile']=Readiness::FAC044_SCHEMA_PROFILE;
     $out['schema_sha256']=$fac044['sha256'];
     $out['qualification']=Readiness::diagnostic($web,false,true);
+    $out['individual_withdrawal_schema']=WithdrawalReadiness::diagnostic($sif,$web);
     $stage='ISOLATED_LOCK';
     // Random non-business mutex, no actual enrollment IDs or writes.
     $name='fac044:probe:'.bin2hex(random_bytes(16));
@@ -60,12 +62,15 @@ try {
     $out['isolated_lock_probe']=$out['contender_blocked']&&$out['contender_after_release'];
     $out['probe_ok']=$out['isolated_lock_probe'];
     $out['writer_prerequisites_ready']=$out['probe_ok']&&$out['owner']==='LOADED'&&$out['qualification']==='QUALIFIED'&&$out['fac044_schema_status']==='FAC044_SCHEMA_READY';
+    $out['individual_withdrawal_pay_prerequisites_ready']=$out['writer_prerequisites_ready']
+        && $out['individual_withdrawal_schema']['ready']===true;
     $out['ok']=$out['writer_prerequisites_ready'];
 } catch (Throwable $e) {
     $out['ok']=false;$out['unavailable_stage']=$stage;
 } finally {
     if ($name!==null) foreach ([$sif,$web] as $db) if ($db instanceof PDO) {
-        try {$lock($db,'SELECT RELEASE_LOCK(?)',$name);}catch(Throwable){$out['ok']=false;$out['writer_prerequisites_ready']=false;$out['cleanup']='UNCONFIRMED';}
+        try {$lock($db,'SELECT RELEASE_LOCK(?)',$name);}catch(Throwable){$out['ok']=false;$out['writer_prerequisites_ready']=false;$out['individual_withdrawal_pay_prerequisites_ready']=false;$out['cleanup']='UNCONFIRMED';}
     }
 }
 echo json_encode($out,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";
+
