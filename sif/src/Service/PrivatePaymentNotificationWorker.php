@@ -545,7 +545,12 @@ final class PrivatePaymentNotificationWorker
                     throw new \RuntimeException('Notification postponement failed');
                 }
             }
-            return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
+            $result=['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
+            if($this->manualInvoiceScope&&$result['status']==='WAIT_SETTLEMENT'){
+                $diagnostic=InvoicePaymentLinkDiagnostic::normalize($prepared['link_wait']??null);
+                if($diagnostic!==null)$result['link_wait']=$diagnostic;
+            }
+            return $result;
         }
         if (!$sendReal) {
             return ['uuid_notification' => $uuid, 'status' => 'SIMULATED_READY', 'sent' => false];

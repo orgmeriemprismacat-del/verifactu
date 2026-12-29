@@ -210,6 +210,13 @@ final class PostPaymentCronResultRecorder
                     if (isset($payload[$key]) && is_int($payload[$key]) && $payload[$key]>=0)
                         $summary['worker_result'][$key]=$payload[$key];
                 }
+                // The worker emits only bounded phase/classification counts,
+                // never per-invoice identifiers or exception text.
+                if(isset($payload['link_waits'])){
+                    require_once __DIR__.'/InvoicePaymentLinkDiagnostic.php';
+                    $waits=InvoicePaymentLinkDiagnostic::sanitizeCounts($payload['link_waits']);
+                    if($waits!==[])$summary['worker_result']['link_waits']=$waits;
+                }
             }
             if ($role === 'GIFT_SMTP_QA') {
                 // Keep the fiscal phase independent of commercial receipt counts.
