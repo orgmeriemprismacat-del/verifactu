@@ -74,7 +74,7 @@ try {
         <option value="INDEPENDENT">Factura independent</option>
       </select>
     </label>
-    <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p id="manual-recovery-message">Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button></div>
+    <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p id="manual-recovery-message" role="status" aria-live="polite">Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><div class="manual-actions"><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button><button type="button" class="manual-button manual-outline" id="manual-discard-current" hidden>Descartar operació</button></div></div>
   </section>
   <p id="manual-startup-status" class="manual-note" role="status">Carregant l’assistent de factura manual. Si no apareix la cerca, recarrega la pàgina.</p>
   <dialog id="manual-tpv-collection" class="manual-dialog" aria-labelledby="manual-tpv-collection-title">
@@ -363,7 +363,7 @@ try {
       <div class="manual-inline manual-confirm-actions">
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
         <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
-        <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Tancar intent sense emissió</button>
+        <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Descartar operació</button>
         <button type="button" id="manual-park-issue" class="manual-button manual-outline" hidden>← Tornar a la cerca</button>
         <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
       </div>
