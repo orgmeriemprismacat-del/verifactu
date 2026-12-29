@@ -163,7 +163,25 @@ $check(str_starts_with($bytes,'%PDF-'),'DEV actual PDF rendering');
 $service::recordDownload(2,'INSCRIT',$dni,$expected);
 $check(str_ends_with((string)$journal(2),'(I)'),'qualified dedicated writer records original journal');
 $before=$journal(2);
+$writerFailure = static function(string $code,string $label) use ($service,$dni,$expected,$check,$journal,$before):void {
+    try {
+        $service::recordDownload(2,'INSCRIT',$dni,$expected);
+    } catch (RuntimeException $error) {
+        $check($error->getCode()===503 && $error->getMessage()===$code,$label);
+        $check($journal(2)===$before,'rejected writer leaves journal intact');
+        return;
+    }
+    throw new RuntimeException('Unexpected acceptance: '.$label);
+};
 putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD');
-$reject(fn()=>$service::recordDownload(2,'INSCRIT',$dni,$expected),503,'missing dedicated credentials fail closed, no shared writer fallback');
-$check($journal(2)===$before,'missing dedicated writer leaves journal intact');
+$writerFailure('CERTIFICATE_WEB_WRITER_CONFIG','missing dedicated credentials fail closed, no shared writer fallback');
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD=certificate-ci-invalid-password');
+$writerFailure('CERTIFICATE_WEB_WRITER_CONNECT','wrong dedicated secret distinguished from grants');
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD=cert-dev-ci-dedicated');
+$admin->query("REVOKE UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions FROM 'cert_dev_ci_dedicated'@'%'");
+$writerFailure('CERTIFICATE_WEB_WRITER_VERIFY','missing required column grant distinguished from connection');
+$admin->query("GRANT UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions TO 'cert_dev_ci_dedicated'@'%'");
+$service::recordDownload(2,'INSCRIT',$dni,$expected);
+$check(str_starts_with((string)$journal(2),(string)$before.' - ') && str_ends_with((string)$journal(2),'(I)'),
+    'restoring exact grant recovers the real dedicated writer');
 echo 'ACADEMIC CERTIFICATE MYSQL: '.$n.' PASS / 0 FAIL (real isolated MySQL, legacy templates, PDF; no DEV HTTP)'.PHP_EOL;

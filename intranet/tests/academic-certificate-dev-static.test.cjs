@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const controller = read('app/ajax/alumnes/certificat.php');
+const readiness = read('tests/test-academic-certificate-dev-readiness.php');
 const gateway = read('public/ajax/alumnes/certificat.php');
 const service = read('app/IntranetAcademicCertificateService.php');
 const access = read('app/IntranetStudentConsultationAccess.php');
@@ -137,6 +138,14 @@ check(js.includes('prisma-certificate-close') && js.includes('data-bs-dismiss="m
 check(js.includes("'aria-busy':'true'") && js.includes('role="region" tabindex="0"'), 'keyboard-accessible preview and pending state');
 check(service.includes('trim($journal) ===') && service.includes('class="prisma-certificate-journal" hidden') && !service.includes('No consten anotacions.'), 'empty observations hidden without removing preview context');
 check(controller.includes('ob_start();') && controller.includes('$discardOutput();') && controller.includes('CERTIFICATE_WEB_WRITER') && controller.includes('CERTIFICATE_PDF_CACHE'), 'binary response isolated and bounded operational diagnostics');
+check(service.includes("new LegacyConnexioWeb('CERTIFICATE')") && service.includes('$db = self::openJournalWriter();') &&
+  readiness.includes('IntranetAcademicCertificateService::openJournalWriter()'), 'same real certificate writer in PDF and private preflight');
+for (const stage of ['CONFIG','CONNECT','VERIFY']) {
+  const code='CERTIFICATE_WEB_WRITER_'+stage;
+  check(service.includes(code) && controller.includes("['"+code+"'") && readiness.includes("'"+code+"' => 'WEB_WRITER_"+stage+"'"), 'bounded writer stage '+stage);
+}
+check(readiness.includes("PHP_SAPI !== 'cli'") && readiness.includes("getenv('SIF_ENV')!=='development'") &&
+  readiness.includes("prepare('SELECT 1')") && !readiness.includes('recordDownload('), 'preflight stays private, DEV-only, read-only');
 check(js.includes('response.arrayBuffer()') && js.includes('new Uint8Array(bytes,0,5)') && js.includes('magic[4]!==45'), 'reject corrupt PDF despite MIME');
 check(js.includes('prisma-certificate-pdf-ready') && js.includes('discardCertificatePdf(context)') && js.includes('No second POST/journal entry'), 'manual browser fallback without duplicate write');
 check((page.match(/cert-download-20261228/g)||[]).length===2, 'download CSS and JS cache bust together');

@@ -55,6 +55,7 @@ jobs:
           php -l intranet/app/ajax/alumnes/certificat.php
           php -l intranet/app/ajax/alumnes/consulta.php
           php -l intranet/tests/test-academic-certificate-mysql.php
+          php -l intranet/tests/test-academic-certificate-dev-readiness.php
           node --check intranet/public/js/alumnes-mostrar-alumne.js
       - name: Certificate static regressions
         run: node intranet/tests/academic-certificate-dev-static.test.cjs
