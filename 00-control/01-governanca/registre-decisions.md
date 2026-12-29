@@ -6344,3 +6344,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 
 **Actualització DEV de DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01:** Meriem confirma eliminació expressa de dades de prova; nova lectura cap/màxim/comptatge 32/32/32, 30–32 PENDING, hash complet i origen del canvi de cap pendents. Preview fiscal real MICRO 70 − 14 = 56 €, EXEMPT E1 IVA 0,00 €, PDF de mostra disponible i previsualització de correu. No s'ha emès ni enviat. No restaurar l'interval antic sobre estat nou, cal comprovar cues/dependències i atribució. Flags intactes.
+
+### 29/12/2026 · DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01
+
+[Recuperació acotada d'exclusió original UC004](DEC-UC004-EXCLUSIO-ORIGEN-RECOVERY-2026-12-29-01.md): només V7 original íntegre pendent, sota propietari i gate existents, reclamació fiscal exclusiva i cap altre enllaç/arrel/intent/moviment. Conserva l'exclusió INVOICE_COVERAGE, rebutja qualsevol altra causa i impedeix reiniciar una versió amb historial existent. 60 assertions PHP WASM, 3 regressions i 4 lints PASS locals; 409 real A2026/2967 encara no correlacionat amb caller, MySQL/HTTP/FTP/SMTP/Redsys NV. Cap flag, DDL, reemissió o modificació de dades.

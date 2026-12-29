@@ -11,6 +11,7 @@ on:
       - "codi-drive/intranet-actual/tests/uc004_sif_static_test.php"
       - "codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh"
       - "sif/src/**"
+      - "sif/tests/uc004-source-exclusion-recovery-no-db.php"
       - "sif/public/api/factures/before-payment.php"
       - "sif/scripts/*invoice-before-payment*"
       - "sif/database/migrations/*internal_api*"
@@ -34,3 +35,10 @@ jobs:
           coverage: none
       - name: UC-004 syntax and secure-contract checks
         run: sh codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh
+      - name: UC-004 guarded source exclusion recovery (unit only)
+        run: |
+          php -l sif/src/Service/Uc004InvoiceLinkExclusionRecovery.php
+          php -l sif/src/Service/InvoicePaymentLinkService.php
+          php -l sif/src/Service/SharedInvoicePaymentLinkScope.php
+          php -l sif/tests/uc004-source-exclusion-recovery-no-db.php
+          php sif/tests/uc004-source-exclusion-recovery-no-db.php
