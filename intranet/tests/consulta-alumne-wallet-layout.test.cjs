@@ -185,6 +185,23 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await confirm.count(),1);
   await origins.nth(1).locator('[inputmode=decimal]').fill('10.00');
   assert.equal(await confirm.count(),0);
+  await page.evaluate(()=>{
+    const writeOriginal=window.write;
+    window.write=(action,data)=>{
+      window.write=writeOriginal;
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'FISCAL_READY'});
+    };
+  });
+  await multi.getByText('Recupera el traspàs original').click();
+  await review.click();
+  assert.equal(await confirm.count(),0);
+  assert.ok(await multi.locator('[maxlength="36"]').isDisabled());
+  assert.ok(await origins.nth(1).locator('[data-origin-field=id]').isDisabled());
+  await origins.nth(1).locator('[inputmode=decimal]').fill('10,01',{timeout:2000});
+  assert.equal(await confirm.count(),0);
+  await review.click();
+  assert.equal(await confirm.count(),1);
+  assert.ok(await origins.nth(1).locator('[inputmode=decimal]').isDisabled());
   await multi.getByText('Recupera el traspàs original').click();
   assert.match(await multi.innerText(),/Traspàs conjunt conciliat/);
   assert.ok(await multi.getByText('Recupera el traspàs original').isDisabled());
