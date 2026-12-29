@@ -33,7 +33,7 @@ final class Cur010PhpAdmissionReadiness
         foreach ($required as $t) {
             if (($actual[$t]??null)!=='InnoDB') {
                 $reason=!array_key_exists($t,$actual)?'CUR010_WEB_TABLE_MISSING_':'CUR010_WEB_ENGINE_';
-                throw new \RuntimeException($runtime?$reason.strtoupper($t):'CUR010_WEB_ENGINE');
+                throw new \RuntimeException($reason.strtoupper($t));
             }
         }
         $columns=self::rows($db,"SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,COLLATION_NAME,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME,ORDINAL_POSITION");
@@ -42,7 +42,7 @@ final class Cur010PhpAdmissionReadiness
         foreach (['ANY','MES','CURS'] as $key) {
             $c=$by['curs'][$key]??null;$a=$marker[$key]??null;
             if (!$c||!$a||$c['COLUMN_TYPE']!==$a['COLUMN_TYPE']||$c['COLLATION_NAME']!==$a['COLLATION_NAME']||$a['IS_NULLABLE']!=='NO')
-                throw new \RuntimeException($runtime?'CUR010_WEB_MARKER_KEY_'.$key:'CUR010_WEB_MARKER_KEY');
+                throw new \RuntimeException('CUR010_WEB_MARKER_KEY_'.$key);
         }
         $r=$marker['REQUEST_ID']??[];
         if ($runtime && isset($by['curs']['CUR010_ADMISSION_REQUEST']))
@@ -62,7 +62,8 @@ final class Cur010PhpAdmissionReadiness
         $unique=false;foreach ($groups['curs']??[] as $parts) if ($exact($parts,['ANY','MES','CURS'],false)) $unique=true;
         $idpag=false;foreach ($groups['inscripcions']??[] as $parts) if (($parts[0]['COLUMN_NAME']??null)==='IDPAG'&&$parts[0]['SUB_PART']===null) $idpag=true;
         if (!$runtime) {
-            if (!$unique||!$idpag) throw new \RuntimeException('CUR010_WEB_INDEX');
+            if (!$unique) throw new \RuntimeException('CUR010_WEB_EDITION_UNIQUE_INDEX');
+            if (!$idpag) throw new \RuntimeException('CUR010_WEB_IDPAG_INDEX');
         } else {
             // PrisMa's original curs uses PRIMARY KEY (ID_CURS), with
             // separate indexes on ANY/MES/CURS. Accept that actual identity
@@ -130,6 +131,20 @@ final class Cur010PhpAdmissionReadiness
         $bytes=file_get_contents($file);
         return is_string($bytes)&&$bytes!==''?$bytes:null;
     }
+    /** FAC044 files must be read-only to PHP and read through the existing
+     * bounded private-file reader (open identity/size verification). */
+    private static function fac044PrivateFile(string $file,int $max,string $kind):string
+    {
+        clearstatcache(true,$file);
+        if (!file_exists($file)&&!is_link($file)) throw new \DomainException($kind.'_MISSING');
+        $mode=@fileperms($file);
+        if (is_link($file)||!is_file($file)||!is_int($mode)||($mode&0077)!==0
+            ||!is_readable($file)||is_writable($file))
+            throw new \DomainException($kind.'_PERMISSIONS_UNSAFE');
+        try {return RefundRegistrationEvidenceSource::readPrivateFile($file,$max);}
+        catch (\Prisma\Sif\Exception\SifException) {throw new \DomainException($kind.'_INVALID');}
+    }
+
     /** DEV transitional admission: validate actual schema only. Runtime owners
      * must independently hold and verify the edition/request leases and marker.
      * Operational writer accreditation remains separate and can be reapplied
@@ -178,6 +193,29 @@ final class Cur010PhpAdmissionReadiness
         } catch (\Throwable) {return false;}
     }
 
+    /** Diagnostic only: strict future CUR010 certification prerequisites.
+     * Always return the known cause instead of an unlabelled null digest. */
+    public static function strictSchemaDiagnostic(PDO $web):array
+    {
+        if (getenv('SIF_ENV')!=='development') return ['status'=>'SCHEMA_ENVIRONMENT','sha256'=>null];
+        try {return ['status'=>'SCHEMA_READY','sha256'=>self::schemaDigest($web)];}
+        catch (\Throwable $e) {return ['status'=>self::schemaFailureCode($e),'sha256'=>null];}
+    }
+
+    private static function schemaFailureCode(\Throwable $e):string
+    {
+        $known=['CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_WEB_MARKER_KEY_ANY','CUR010_WEB_MARKER_KEY_MES',
+            'CUR010_WEB_MARKER_KEY_CURS','CUR010_WEB_LEGACY_MARKER','CUR010_WEB_MARKER_SCHEMA',
+            'CUR010_WEB_MARKER_PK','CUR010_WEB_COURSE_ID_KEY','CUR010_WEB_ENROLLMENT_ID_KEY',
+            'CUR010_WEB_EDITION_UNIQUE_INDEX','CUR010_WEB_IDPAG_INDEX'];
+        foreach (array_unique(array_merge(self::TABLES,self::RUNTIME_TABLES)) as $table) {
+            $known[]='CUR010_WEB_TABLE_MISSING_'.strtoupper($table);
+            $known[]='CUR010_WEB_ENGINE_'.strtoupper($table);
+        }
+        return $e instanceof \RuntimeException&&in_array($e->getMessage(),$known,true)
+            ?$e->getMessage():'SCHEMA_METADATA_UNAVAILABLE';
+    }
+
     /** Evidence-only certification. Never equate runtimeReady with qualification. */
     public static function qualified(PDO $web):bool
     {return self::diagnostic($web,false)==='QUALIFIED';}
@@ -220,33 +258,42 @@ final class Cur010PhpAdmissionReadiness
                 clearstatcache(true,$dir);
                 if (is_writable($dir)) return 'PROOF_DIRECTORY_UNSAFE';
             }
-            $raw=self::privateFile($dir.'/cur010-php-admission-proof.json',65536);
+            $path=$dir.'/cur010-php-admission-proof.json';
+            $raw=$fac044?self::fac044PrivateFile($path,65536,'PROOF'):self::privateFile($path,65536);
             if ($raw===null) return 'PROOF_MISSING';
-            if ($fac044 && is_writable($dir.'/cur010-php-admission-proof.json')) return 'PROOF_PERMISSIONS_UNSAFE';
             $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema??self::schemaDigest($web),self::releaseDigest(),time())) return 'PROOF_INVALID';
+            if ($schema===null) {
+                try {$schema=self::schemaDigest($web);}
+                catch (\Throwable $e) {return self::schemaFailureCode($e);}
+            }
+            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema,self::releaseDigest(),time())) return 'PROOF_INVALID';
             $inventories=[];
             foreach (self::CHANNELS as $channel) {
                 $path=$dir.'/cur010-php-admission-'.strtolower($channel).'.json';
-                $bytes=self::privateFile($path,2097152);
+                $bytes=$fac044?self::fac044PrivateFile($path,2097152,'INVENTORY'):self::privateFile($path,2097152);
                 if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return 'INVENTORY_INVALID';
                 if ($fac044) {
-                    if (is_writable($path)) return 'INVENTORY_PERMISSIONS_UNSAFE';
                     $inventory=json_decode($bytes,true,32,JSON_THROW_ON_ERROR);
                     if (!is_array($inventory)) return 'INVENTORY_INVALID';
                     $inventories[$channel]=$inventory;
                 }
             }
             $path=$dir.'/cur010-php-admission-writer-cases.ndjson';
-            $cases=self::privateFile($path,2097152);
+            $cases=$fac044?self::fac044PrivateFile($path,2097152,'WRITER_CASES'):self::privateFile($path,2097152);
             if ($cases===null || !hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases)))
                 return 'WRITER_CASES_INVALID';
             if ($fac044) {
-                if (is_writable($path)) return 'WRITER_CASES_PERMISSIONS_UNSAFE';
                 if (!self::fac044ScopeValid($p,hash('sha256',$cases))) return 'FAC044_SCOPE_UNVERIFIED';
                 if (!Fac044WriterAccreditation::valid($p,$inventories,$cases)) return 'FAC044_WRITER_CASES_UNVERIFIED';
             }
             return 'QUALIFIED';
+        } catch (\DomainException $e) {
+            $code=$e->getMessage();
+            return $fac044&&in_array($code,[
+                'PROOF_MISSING','PROOF_PERMISSIONS_UNSAFE','PROOF_INVALID',
+                'INVENTORY_MISSING','INVENTORY_PERMISSIONS_UNSAFE','INVENTORY_INVALID',
+                'WRITER_CASES_MISSING','WRITER_CASES_PERMISSIONS_UNSAFE','WRITER_CASES_INVALID',
+            ],true)?$code:'PROOF_INVALID';
         } catch (\Throwable) {return 'PROOF_INVALID';}
     }
 }

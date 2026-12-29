@@ -6299,3 +6299,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-UC004-RESULTAT-CORREU-COBRAMENT-2026-12-29-01
 
 [Continuïtat del resultat, correu i cobrament UC004](DEC-UC004-RESULTAT-CORREU-COBRAMENT-2026-12-29-01.md): autoritzada la correcció dels tres bloquejos i fusió sense activar flags. GRUP UC088 amb una sola F1 nativa acreditada: receptor fiscal signat i participants/bindings originals, sense PAYER artificial; cron primari recupera publicació dins propietari UC004, checkout verifica bearer abans d'accedir, Veure factura reutilitza document privat i ACL UC004, diagnòstic 503 UC001 amb gates intactes. 39 Node i 20 proves noves PHP PASS, regressions PHP/SQLite i lints PASS; sense desplegament, SMTP/TPV ni MySQL/HTTP DEV de la nova revisió. No reemissió, canvis de dades, grants, flags ni secrets.
+
+### 29/12/2026 · DEC-FAC044-PREFLIGHT-REAL-DEV-2026-12-29-01
+
+[Preflight FAC044 real DEV](DEC-FAC044-PREFLIGHT-REAL-DEV-2026-12-29-01.md): Meriem aporta la resposta real de #2740: connexions físiques i mutex verificats, runtime schema READY, owner/proof directory permissions unsafe, strict digest null. Correcció del perfil FAC044 del diagnòstic, diferenciació del probe aïllat i de l'acreditació, modes efectius i crons de titularitat, i lectura segura de manifests. Proves sense BD positives; candidat nou NV. No s'ha aprovat cap escriptor/titular real ni s'han activat flags o fet DDL; la regla estricta es manté.
