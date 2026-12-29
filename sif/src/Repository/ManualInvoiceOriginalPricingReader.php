@@ -36,6 +36,13 @@ final class ManualInvoiceOriginalPricingReader
         if($locked&&!in_array($kind,['P','G'],true))throw new DomainException('Locked price read requires shared purchase');
         $members=self::members($web,$idpag);
         $map=self::validateScope($root,$members);
+        if($kind==='I'){
+            // The common CURS observer takes SIF evidence locks before WEB
+            // reads. Do not start a WEB transaction ahead of that guard.
+            $rows=$this->course($web,$sif,$idpag,$map);
+            if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
+            return self::project($kind,$idpag,$map,$rows);
+        }
         if($kind!=='I'){
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$sif,$anchor);
             self::assertFamily($family,$members,$map);
@@ -46,7 +53,6 @@ final class ManualInvoiceOriginalPricingReader
         try {
             if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
             $rows=match($kind){
-                'I'=>$this->course($web,$idpag,$map),
                 'P'=>$this->pack($web,$idpag,$map),
                 'G'=>$this->group($web,$idpag,$map),
                 default=>throw new DomainException('Unsupported original pricing scope')
@@ -65,31 +71,27 @@ final class ManualInvoiceOriginalPricingReader
         return $result;
     }
 
-    private function course(PDO $web,int $idpag,array $map):array
+    private function course(PDO $web,PDO $sif,int $idpag,array $map):array
     {
-        // Reuse the canonical immutable WEB promotion/affiliate readers and
-        // their existing flags. The CURS_PAYMENT line is the receipt amount,
-        // not the original base; never infer that gross equals the net.
-        $context=(new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,$idpag);
+        if(count($map)!==1)throw new DomainException('Individual course scope changed');
+        $id=(int)array_key_first($map);
+        $context=\Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::readOriginalPriceContext($sif,$web,$id,$idpag);
         $i=$context['inscription'];
-        $id=self::id($i['ID']??null);
-        if(!isset($map[$id])||self::id($i['IDPAG']??null)!==$idpag
+        if(self::id($i['ID']??null)!==$id||self::id($i['IDPAG']??null)!==$idpag
             ||self::edition($i)!==self::edition($map[$id])
             ||self::cents($i['A_PAGAR']??null)!==self::cents($map[$id]['NET']))
             throw new DomainException('Course price source changed');
-        if(($i['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING')
-            throw new DomainException('Separate entity-financing source');
-        $d=$context['discount']??null;
-        if(is_array($d)){
-            $components=$d['components']??[['origin'=>$d['origin']??null,'amount'=>$d['amount']??null]];
-            return [['id'=>$id,'base'=>$d['base']??null,'discount'=>$d['amount']??null,
-                'net'=>$i['A_PAGAR'],'components'=>$components,'source'=>'CURS_FROZEN_PROMOTION']];
-        }
-        if(($i['USOC_PAYMENT_MODEL']??null)==='AFFILIATE_DISCOUNT')
-            return [['id'=>$id,'base'=>$i['IMPORT_BASE']??null,'discount'=>$i['DESC_IMPORT']??null,
-                'net'=>$i['A_PAGAR'],'components'=>[['origin'=>'AFILIACIO_USOC','amount'=>$i['DESC_IMPORT']??null]],
-                'source'=>'CURS_FROZEN_AFFILIATE']];
-        throw new DomainException('No frozen original gross/discount evidence');
+        $p=\Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::price($context,$i['A_PAGAR']);
+        $source=match($p['source']){
+            'WEB_FROZEN_PROMOTION'=>'CURS_FROZEN_PROMOTION',
+            'WEB_FROZEN_USOC_AFFILIATE'=>'CURS_FROZEN_AFFILIATE',
+            'WEB_EXPLICIT_ORDINARY_NO_DISCOUNT'=>'CURS_VERIFIED_ORDINARY',
+            'WEB_VERIFIED_DOCUMENTARY'=>'CURS_VERIFIED_DOCUMENTARY',
+            'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'=>'CURS_VERIFIED_AP',
+            default=>throw new DomainException('Unknown course original price source')
+        };
+        return [['id'=>$id,'base'=>$p['gross'],'discount'=>$p['discount'],'net'=>$i['A_PAGAR'],
+            'components'=>$p['components'],'source'=>$source]];
     }
 
     private function pack(PDO $web,int $idpag,array $map):array
@@ -198,8 +200,8 @@ final class ManualInvoiceOriginalPricingReader
      * internal discount codes, raw snapshots or invoice/receipt commands. */
     public static function project(string $kind,int $idpag,array $map,array $rows):array
     {
-        $sources=['I'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE'],'P'=>['PACK_FROZEN_MARKERS'],'G'=>['GRUP_ACCEPTED_QUOTE']];
-        $origins=['I'=>['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES','AFILIACIO_USOC'],'P'=>['PACK'],'G'=>['GRUP']];
+        $sources=['I'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE','CURS_VERIFIED_ORDINARY','CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],'P'=>['PACK_FROZEN_MARKERS'],'G'=>['GRUP_ACCEPTED_QUOTE']];
+        $origins=['I'=>['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES','AFILIACIO_USOC','DESCOMPTE','ALUMNE_PRISMA'],'P'=>['PACK'],'G'=>['GRUP']];
         if(!isset($sources[$kind])||count($rows)!==count($map)||!$rows)
             throw new DomainException('Incomplete original price lines');
         $seen=[];$result=[];
@@ -218,11 +220,15 @@ final class ManualInvoiceOriginalPricingReader
                 $origin=$c['origin']??null;$amount=self::cents($c['amount']??null);
                 if(!in_array($origin,$origins[$kind],true)||isset($seenOrigins[$origin])||$amount===0
                     ||($source==='CURS_FROZEN_AFFILIATE'&&$origin!=='AFILIACIO_USOC')
-                    ||($source==='CURS_FROZEN_PROMOTION'&&$origin==='AFILIACIO_USOC'))
+                    ||($source==='CURS_FROZEN_PROMOTION'&&!in_array($origin,['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES'],true))
+                    ||($source==='CURS_VERIFIED_DOCUMENTARY'&&$origin!=='DESCOMPTE')
+                    ||($source==='CURS_VERIFIED_AP'&&$origin!=='ALUMNE_PRISMA')
+                    ||$source==='CURS_VERIFIED_ORDINARY')
                     throw new DomainException('Invalid original discount provenance');
                 $seenOrigins[$origin]=true;$sum+=$amount;$parts[]=['origin'=>$origin,'amount'=>self::money($amount)];
             }
-            if($sum!==$discount)throw new DomainException('Discount components differ from total');
+            if($sum!==$discount||(in_array($source,['CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],true)&&$discount===0))
+                throw new DomainException('Discount components differ from total');
             $seen[$id]=true;
             $result[]=['enrollment_id'=>$id,'original_price'=>self::money($gross),'discount'=>self::money($discount),
                 'net'=>self::money($net),'components'=>$parts,'source'=>$source];

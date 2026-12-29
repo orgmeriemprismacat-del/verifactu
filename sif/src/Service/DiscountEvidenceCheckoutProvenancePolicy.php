@@ -86,6 +86,17 @@ final class DiscountEvidenceCheckoutProvenancePolicy
                 ||$net!==$original||$acceptance!==null) {
                 throw SifException::conflict('UC116 approved documentary payment lacks final projection.');
             }
+            // The applied review journal freezes the original base.
+            try{$gross=DecimalAmount::cents($projection['BASE_AMOUNT']??null);}
+            catch(\InvalidArgumentException){$gross=0;}
+            // Preserve legacy checkout approval when an old journal has no
+            // usable base; the manual split still requires the positive proof.
+            if($gross>$net)return ['provenance'=>'UC116_VERIFIED','decision'=>'APPROVED',
+                'enrollment_id'=>$id,'idpag'=>$idpag,'payable_amount'=>DecimalAmount::format($net),
+                'gross_amount'=>DecimalAmount::format($gross),'discount_amount'=>DecimalAmount::format($gross-$net),
+                'approved_price_sha256'=>hash('sha256',json_encode([
+                    $uuid,$review['REQUEST_ID'],$id,$idpag,DecimalAmount::format($gross),DecimalAmount::format($net)
+                ],JSON_THROW_ON_ERROR))];
         } elseif($rejected) {
             if((string)($review['STATUS']??'')==='PROJECTED'
                 &&(string)($projection['STATE']??'')==='APPLIED'){

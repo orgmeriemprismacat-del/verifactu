@@ -68,4 +68,24 @@ $usoc=$discounted;$usoc['inscription']['TIPUS_DESC']='4';$usoc['discount']['orig
 denied(fn()=>P::build($usoc,$s80,$r40,$uuid));
 $r80=array_replace($r,['amount'=>'80.00']);
 check($draft(P::build($usoc,$s80,$r80,$uuid),$r80)['lines'][1]['discount_origin']==='AFILIACIO_USOC','full affiliate receipt');
+// Approved documentary decision: same split for full and fractional receipt.
+$doc=$c;$doc['inscription']=array_replace($c['inscription'],['A_PAGAR'=>'80.00','TIPUS_DESC'=>'5','FRACCIONAT'=>'1']);
+$doc['qualification']='UC116_VERIFIED';
+$doc['verified_documentary_price']=['gross'=>'100.00','discount'=>'20.00','net'=>'80.00','proof_sha256'=>str_repeat('a',64),'enrollment_id'=>31,'idpag'=>12];
+foreach(['UC116_VERIFIED','UC020B_VERIFIED'] as $qualified){
+    $doc['qualification']=$qualified;
+    $full=$draft(P::build($doc,$s80,$r80,$uuid),$r80);
+    check($full['lines'][0]['total']==='100.00'&&$full['lines'][1]['total']==='-20.00'
+        &&$full['lines'][1]['discount_origin']==='DESCOMPTE'&&$full['totals']['total']==='80.00','approved neutral documentary lines');
+    $half=$draft(P::build($doc,$s80,$r40,$uuid),$r40);
+    check($half['lines'][0]['total']==='50.00'&&$half['lines'][1]['total']==='-10.00','approved documentary fraction');
+}
+$bad=$doc;unset($bad['verified_documentary_price']['proof_sha256']);denied(fn()=>P::build($bad,$s80,$r80,$uuid));
+$bad=$doc;$bad['verified_documentary_price']['net']='79.00';denied(fn()=>P::build($bad,$s80,$r80,$uuid));
+$bad=$doc;$bad['inscription']['VALID_DESC']='0';denied(fn()=>P::build($bad,$s80,$r80,$uuid));
+$bad=$doc;$bad['qualification']='NOT_DOCUMENTARY';denied(fn()=>P::build($bad,$s80,$r80,$uuid));
+$bad=$doc;$bad['promotion_snapshot_present']=true;denied(fn()=>P::build($bad,$s80,$r80,$uuid));
+$ap=$doc;unset($ap['verified_documentary_price']);$ap['qualification']='NOT_DOCUMENTARY';$ap['inscription']['TIPUS_DESC']='1';
+$ap['verified_ap_price']=['gross_amount'=>'100.00','discount_amount'=>'20.00','net_amount'=>'80.00','price_rule_version'=>'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'];
+check($draft(P::build($ap,$s80,$r80,$uuid),$r80)['lines'][1]['discount_origin']==='ALUMNE_PRISMA','verified AP tariff split');
 echo "PASS UC023 frozen commercial source, fiscal timing, canonical invoice lines and immutable digest\n";

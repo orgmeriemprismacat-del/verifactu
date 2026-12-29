@@ -67,6 +67,9 @@ function erased(array $case):array {
 $valid=sample();
 $res=G::assertEligible(...$valid);
 pass($res['decision']==='APPROVED','approved requires full documentary lineage');
+pass($res['gross_amount']==='100.00'&&$res['discount_amount']==='36.00'&&strlen($res['approved_price_sha256'])===64,'approved frozen gross and public discount proof');
+$bad=sample();$bad[5]['BASE_AMOUNT']='63.00';
+pass(!isset(G::assertEligible(...$bad)['approved_price_sha256']),'legacy approval alone cannot authorize an invalid manual split');
 pass($res['payable_amount']==='64.00','approved amount exact');
 $denied=sample('REJECTED');
 $res=G::assertEligible(...$denied);
