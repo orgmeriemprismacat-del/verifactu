@@ -28,6 +28,40 @@ final class IndividualSpecialistCancellationBridge
         return $candidate;
     }
     public static function configured():bool{return self::path()!==null;}
+
+    /** Only finite, known reasons are exposed; unclassified exceptions remain
+     * behind the controller's redacted correlation boundary. */
+    public static function failureReason(Throwable $failure):?array
+    {
+        $message=$failure->getMessage();
+        if($message==='Falten dependències de dades del circuit de baixa especialitzada. No s’ha iniciat cap nou efecte acadèmic en aquesta petició.')
+            return [503,'SPECIALIST_SCHEMA'];
+        if($message==='Cal conciliar la baixa individual amb el propietari especialitzat.' && $failure->getCode()===409)
+            return [409,'SPECIALIST_NATIVE_SCOPE'];
+        if($message==='FAC044_WRITER_COVERAGE_UNVERIFIED')return [503,'SPECIALIST_WRITER_COVERAGE'];
+        if(!class_exists(\Prisma\Sif\Service\IndividualSpecialistCancellationPreview::class))return null;
+        [$status,$reason]=\Prisma\Sif\Service\IndividualSpecialistCancellationPreview::failure($failure);
+        return in_array($reason,['SPECIALIST_SCHEMA','SPECIALIST_RECEIPT_OWNER','SPECIALIST_RECEIPT_SCOPE',
+            'SPECIALIST_PENDING_PAY','SPECIALIST_BUSY','SPECIALIST_WRITER_COVERAGE'],true)?[$status,$reason]:null;
+    }
+
+    private static function validation(int $status,string $reason,Throwable $failure):IntranetCancellationValidation
+    {
+        $message=match($reason){
+            'SPECIALIST_FACTORY'=>'No es pot configurar el propietari de baixa especialitzada.',
+            'SPECIALIST_SCHEMA'=>'Falta una dependència de dades del circuit de baixa especialitzada.',
+            'SPECIALIST_WRITER_COVERAGE'=>'Els escriptors del circuit econòmic encara no estan acreditats.',
+            'SPECIALIST_RECEIPT_OWNER'=>'Falta acreditar el titular real d’almenys un rebut d’aquesta inscripció.',
+            'SPECIALIST_RECEIPT_SCOPE'=>'Cal conciliar els lots i documents fiscals d’aquesta inscripció.',
+            'SPECIALIST_PENDING_PAY'=>'Hi ha un pagament pendent de conciliació de la família d’inscripcions.',
+            'SPECIALIST_BUSY'=>'Hi ha una altra operació oberta en aquesta família d’inscripcions.',
+            default=>'Cal conciliar la baixa individual amb el propietari especialitzat.',
+        };
+        $reference=bin2hex(random_bytes(8));
+        error_log('INTRA_INDIVIDUAL_SPECIALIST_RUNTIME reason='.$reason.' status='.$status.' class='.get_class($failure).' reference='.$reference);
+        return new IntranetCancellationValidation($message.' Recupera la preparació original abans de repetir. Referència: '.$reference.'.',
+            $status,$failure,basename(__FILE__),$reason);
+    }
     public static function run(Usuari $user,PDO $web,int $id,string $dni,string $action,array $payload,?string $finalTicket=null):?array
     {
         $reason=null;$path=self::path($reason);
@@ -43,12 +77,13 @@ final class IndividualSpecialistCancellationBridge
             if(!$executor instanceof IndividualSpecialistCancellationExecutor)throw new RuntimeException('Invalid native specialist executor',503);
         } catch (Throwable $failure) {
             error_log('INTRA_INDIVIDUAL_SPECIALIST_RUNTIME reason=FACTORY_COMPOSITION class='.get_class($failure));
-            throw new RuntimeException('No es pot configurar el propietari de baixa especialitzada.',503,$failure);
+            throw self::validation(503,'SPECIALIST_FACTORY',$failure);
         }
         try {return $executor->run($id,$dni,$action,$payload,$finalTicket);}
-        catch (DomainException $failure) {
-            if ($failure->getMessage()==='FAC044_WRITER_COVERAGE_UNVERIFIED')
-                throw new RuntimeException('La cobertura dels escriptors econòmics no està acreditada. Recupera la preparació original abans de repetir una confirmació.',503,$failure);
+        catch (IntranetCancellationValidation $failure) {throw $failure;}
+        catch (Throwable $failure) {
+            $reason=self::failureReason($failure);
+            if($reason!==null)throw self::validation($reason[0],$reason[1],$failure);
             throw $failure;
         }
     }
