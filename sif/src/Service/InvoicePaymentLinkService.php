@@ -17,27 +17,13 @@ final class InvoicePaymentLinkService
     public const PUBLIC_PATH='/factura/';
     /** Diagnostic only: fixed stage, exception class and source location;
      * never exception messages, URLs, token, SQL text or account identity. */
-    public static function logFailure(string $stage,\Throwable $e):void
+    public static function logFailure(string $stage,\Throwable $e):array
     {
-        if(!in_array($stage,['ISSUE','RECOVER','READ_SCOPE','MAIL_OWNER','MAIL_PREFLIGHT','MAIL_PUBLISH','CHECKOUT'],true))
-            $stage='UNKNOWN';
-        $sqlstate=$e instanceof \PDOException?(string)($e->errorInfo[0]??''):'';
-        $errno=$e instanceof \PDOException?(int)($e->errorInfo[1]??0):0;
-        $file=basename($e->getFile());$line=$e->getLine();
-        // SifException factories construct at a common line; the first real
-        // caller frame identifies the failing contract without logging arguments.
-        if($e instanceof SifException && $file==='SifException.php'){
-            foreach($e->getTrace() as $frame){
-                $candidate=basename((string)($frame['file']??''));
-                if($candidate!==''&&$candidate!=='SifException.php'&&preg_match('/^[A-Za-z0-9_-]+[.]php$/D',$candidate)===1){
-                    $file=$candidate;$line=(int)($frame['line']??0);break;
-                }
-            }
-        }
-        if(preg_match('/^[A-Za-z0-9_-]+[.]php$/D',$file)!==1)$file='UNKNOWN';
-        error_log('SIF_UC004_LINK_FAILURE stage='.$stage.' kind='.get_class($e)
-            .' code='.(int)$e->getCode().' source='.$file.':'.$line
-            .' sqlstate='.(preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)?$sqlstate:'NONE').' mysql_errno='.$errno);
+        $d=InvoicePaymentLinkDiagnostic::failure($stage,$e);
+        error_log('SIF_UC004_LINK_FAILURE stage='.$d['stage'].' kind='.get_class($e)
+            .' code='.$d['code'].' source='.$d['source'].':'.$d['line']
+            .' sqlstate='.$d['sqlstate'].' mysql_errno='.$d['mysql_errno']);
+        return $d;
     }
     public static function money(int $c):string {return GroupedUc004Coverage::money($c);}
     public static function expectedAmount(array $snapshot):string
@@ -68,9 +54,9 @@ final class InvoicePaymentLinkService
                 return self::view($row,$invoice,false)+['eligible'=>false,'expired_without_response'=>$intent!==null&&$status===null&&!InvoicePaymentLinkRecovery::beforeDeadline($intent['EXPIRES_AT']),'denial_candidate'=>$status&&$status['STATUS']==='ERROR'&&(int)$status['SIGNATURE_VALID']===1&&CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry((string)$status['RESPONSE_CODE'])];
             }
         }
-        if(in_array($action,['PUBLISH','ROTATE'],true)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null)
-            (new Uc004MultilineWebProjection())->sync($db,$web,$invoice);
-        try{return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
+        $native=in_array($action,['PUBLISH','ROTATE'],true)
+            ?\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice):null;
+        $run=function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if($action==='READ') {
                 if($row&&$row['STATE']==='SETTLED')self::assertRotatable($db,$row,$scope);
@@ -131,7 +117,27 @@ final class InvoicePaymentLinkService
             }
             self::event($db,$invoice,$next,$action,$actor);
             return self::view(self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]),$invoice,true);
-        });}catch(SifException $e){if($action==='READ'&&$e->getCode()===409){
+        };
+        try{
+            if($native!==null){
+                // An original, fully unpaid ordinary V7 can already have its
+                // exact WEB ACK. The original issue owner wrote that ACK in
+                // its postcommit projection. Do not execute another WEB
+                // UPDATE/ACK just to publish a link that can be proven under
+                // the existing custody locks. Shared and specialist owners,
+                // rotations and changed economic histories keep their sync.
+                if($action==='PUBLISH'&&$expectedVersion===0
+                    &&self::ordinaryOriginalTargets($native)
+                    &&SharedInvoicePaymentLinkScope::discover($db,$invoice)===null
+                    &&UsocEntityInvoiceLinkScope::discover($db,$invoice)===null){
+                    return self::publishCurrentOrRecover($invoice,$native,
+                        fn(callable $callback):array=>$this->underScope($db,$web,$invoice,$callback),
+                        fn():array=>(new Uc004MultilineWebProjection())->sync($db,$web,$invoice),$run);
+                }
+                (new Uc004MultilineWebProjection())->sync($db,$web,$invoice);
+            }
+            return $this->underScope($db,$web,$invoice,$run);
+        }catch(SifException $e){if($action==='READ'&&$e->getCode()===409){
             self::logFailure('READ_SCOPE',$e);
             $view=self::view($row??null,$invoice,false);
             $paid=($view['state']==='SETTLED')
@@ -139,6 +145,72 @@ final class InvoicePaymentLinkService
             return $view+['review_required'=>($paid['ESTAT_COBRAMENT']??null)!=='PAID','eligible'=>false];
         }throw $e;}
     }
+
+    /** One actual custody transaction on the common path. An original ACK
+     * recovery precedes a second full scope validation. No retry after
+     * entering the publication callback, even when its outcome is uncertain. */
+    private static function publishCurrentOrRecover(string $invoice,array $targets,callable $locked,callable $sync,callable $publish):array
+    {
+        $enteredPublication=false;
+        try{
+            $result=$locked(function(array $scope,callable $checkpoint)use($invoice,$targets,$publish,&$enteredPublication):array{
+                if(!self::hasCurrentOriginalProjection($invoice,$targets,$scope))return [];
+                $enteredPublication=true;
+                return $publish($scope,$checkpoint);
+            });
+            if($enteredPublication)return $result;
+        }catch(SifException $e){
+            // Only the canonical missing/stale ACK condition can request
+            // projection recovery. Never retry a failed or uncertain
+            // publication, unrelated 409 or bank fence.
+            if($enteredPublication||!self::ackRecoveryRequired($e))throw $e;
+        }
+        $sync();
+        return $locked($publish);
+    }
+
+    /** Only the ordinary, member-only original is eligible for the
+     * no-redundant-projection path. The real validation is underScope. */
+    public static function ordinaryOriginalTargets(array $targets):bool
+    {
+        if($targets===[])return false;
+        $seen=[];
+        foreach($targets as $key=>$target){
+            if(!is_array($target))return false;
+            $id=$target['id_insc']??null;$idpag=$target['idpag']??null;$total=$target['total']??null;
+            if(($target['kind']??null)!=='MEMBER'||!is_int($id)||$id<1||$key!=='M:'.$id
+                ||!is_int($idpag)||$idpag<1||isset($seen[$idpag])||!is_int($total)||$total<=0)return false;
+            $seen[$idpag]=true;
+        }
+        return true;
+    }
+
+    /** The callback is reached only after the actual account, journal, WEB
+     * ACK, member image, native funds and receipt history have been checked.
+     * Match every frozen member, not only the aggregate. No scope or
+     * custody assertion in the normal publish callback is skipped. */
+    public static function hasCurrentOriginalProjection(string $invoice,array $targets,array $scope):bool
+    {
+        if(!self::ordinaryOriginalTargets($targets)||($scope['kind']??null)!==Uc004MultilineInvoiceLinkScope::KIND
+            ||($scope['uuid_factura']??null)!==$invoice||($scope['fiscal_document']??null)!==$invoice
+            ||($scope['replacement_preflight_ready']??null)!==true||($scope['bank_review_required']??null)!==false
+            ||!empty($scope['partial_coverage'])||!empty($scope['installment_excluded'])
+            ||!is_array($scope['members']??null)||count($scope['members'])!==count($targets))return false;
+        $expected=array_column($targets,'total','id_insc');
+        $allocations=[];
+        foreach($scope['members'] as $member){
+            if(!is_array($member))return false;
+            $id=$member['id_insc']??null;$t=$targets['M:'.$id]??null;
+            if(!$t||!isset($expected[$id])||($member['idpag']??null)!==$t['idpag']
+                ||($member['pending_cents']??null)!==$t['total']||($member['bank_review_required']??null)!==false)return false;
+            $allocations['M:'.$id]=$t['total'];unset($expected[$id]);
+        }
+        return $expected===[]&&($scope['pending_cents']??null)===array_sum($allocations)
+            &&($scope['target_allocations']??null)===$allocations;
+    }
+
+    public static function ackRecoveryRequired(SifException $e):bool
+    {return $e->getCode()===409&&$e->getMessage()==='UC004 WEB projection needs recovery';}
 
     private static function assertRotatable(PDO $db,array $row,array $scope):void
     {

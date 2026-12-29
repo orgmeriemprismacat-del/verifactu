@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-UC004-PUBLICACIO-CORREU-CONTINUITAT-2026-12-29-01
+
+Encàrrec de Meriem: factura original sense enllaç i primari pendent; publicació ordinària sobre el journal i l'ACK WEB ja acreditats sense escriptura redundant, recuperació de l'ACK amb revalidació, diagnòstic privat per WAIT_SETTLEMENT. Custòdia, cobertura i flags intactes, no reemissió ni canvis de dades directes. [Decisió, límits, proves i FTP](DEC-UC004-PUBLICACIO-CORREU-CONTINUITAT-2026-12-29-01.md). 34 + 60 comprovacions, tres suites PHP WASM i sis lints PASS; causa del 409 concret, HTTP/MySQL/SMTP DEV i FTP NV.
+
 **Retest DEV posterior a #2783 (29/12):** mostres PDF i correu CONTACT/GESTIO reals amb referència QA nova, sense emissió. Asset DEV c1874d00f061 coincideix amb JS anterior a la PR en CRLF; main 2015dda77501 LF / 189cd7b05906 CRLF. Desplegament complet i cas 409 original NV. [Evidència i següent pas](DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01.md). Flags intactes.
 
 ## 2026-12-29 · DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01
