@@ -36,6 +36,23 @@ final class EnrollmentCancellationRouteAuthority
         return $rows[0];
     }
 
+    /** DEC-INTRA-ACCESSIBILITAT-2026-12-25-01: both FAC044 public
+     * addresses represent one real ACL row (not a union of permissions).
+     * Keep other routes exact. LIMIT 2 detects even identical duplicates.
+     */
+    private function routeAcl(string $route): array
+    {
+        $routes=$route===self::REFUNDS
+            ?[self::REFUNDS,'/gestio/devolucions','/facturacio/gestio-devolucions/','/facturacio/gestio-devolucions']
+            :[$route];
+        $where=implode(' OR ',array_fill(0,count($routes),'BINARY URL=BINARY ?'));
+        $q=$this->intra->prepare('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE ('.$where.') LIMIT 2');
+        $q->execute($routes);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new DomainException('Cancellation route ACL absent or ambiguous');
+        return $rows[0];
+    }
+
     /** Same pipe-separated role catalog and READ + WRITE policy as the
      * existing INTRA payment-link and FAC044 route readers. */
     public static function allows(string $roles,string $view,string $edit,array $catalog): bool
@@ -59,7 +76,7 @@ final class EnrollmentCancellationRouteAuthority
         if (!self::validActor($actor))
             throw new DomainException('Invalid cancellation permission identity');
         $user=$this->one('SELECT ROLS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
-        $acl=$this->one('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2',$route);
+        $acl=$this->routeAcl($route);
         if (!self::allows((string)$user['ROLS'],(string)$acl['ROLS_VISUALITZAR'],(string)$acl['ROLS_EDITAR'],$catalog))
             throw new DomainException('Cancellation route permission denied');
     }
@@ -94,7 +111,7 @@ final class EnrollmentCancellationRouteAuthority
     public function refundGrants(string $actor,bool $requireActor=true):array
     {
         $catalog=$this->catalog();
-        $acl=$this->one('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2',self::REFUNDS);
+        $acl=$this->routeAcl(self::REFUNDS);
         $rows=$this->intra->query('SELECT USUARI,ROLS FROM usuaris')->fetchAll(PDO::FETCH_ASSOC);
         $grants=[];
         foreach($rows as $user){

@@ -1,3 +1,7 @@
+## 2026-12-29 · CUR010 / FAC044 · ACL única de devolucions
+
+Correcció tècnica sota DEC-INTRA-ACCESSIBILITAT-2026-12-25-01, en el mandat vigent de Meriem. El lector UC006 de PAY resol la mateixa única fila real entre les quatre variants FAC044 tant per a grants inicials com per a revalidació; no uneix permisos. El 409 ACL es distingeix de revisió econòmica. [Codi, evidència i FTP](DEC-CUR010-FAC044-ACL-ALIAS-2026-12-29-01.md). 34 comprovacions locals i cinc regressions PASS; DEV/FTP NV, sense flags ni dades.
+
 ## 2026-12-29 · DEC-INTRA-FAC036-SORTIDA-RESULTAT-PENDENT-2026-12-29-01
 
 **Encàrrec de Meriem:** recuperar la sortida de Resultat pendent de verificar; autoritzar només el tancament canònic de la comanda original al transport DEV, reconsultar l'estat si falla i permetre tornar a la cerca de només lectura amb recuperació persistent. [Decisió](DEC-INTRA-FAC036-SORTIDA-RESULTAT-PENDENT-2026-12-29-01.md). PHP WASM i Node PASS, DEV/FTP NV, sense flags.

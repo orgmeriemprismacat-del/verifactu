@@ -540,8 +540,18 @@ try {
     } elseif(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
         &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
         &&in_array($exception->getCode(),[0,409],true)){
-        $reason=$exception->getMessage()==='CUR010_HISTORICAL_RECEIPT_REVIEW'
-            ?'CUR010_HISTORICAL_RECEIPT_REVIEW':'CUR010_UC006_ECONOMIC_REVIEW';
+        // Distinguish the live INTRA ACL from genuine economic review.
+        // Only these fixed domain errors are exposed; never raw messages.
+        $reason=match($exception->getMessage()){
+            'CUR010_HISTORICAL_RECEIPT_REVIEW'=>'CUR010_HISTORICAL_RECEIPT_REVIEW',
+            'Cancellation route ACL absent or ambiguous',
+            'Cancellation permission source absent or ambiguous',
+            'Cancellation INTRA permission source unavailable',
+            'Cancellation route permission denied',
+            'Refund route permission unavailable',
+            'Ambiguous refund editor'=>'CUR010_UC006_PAY_ACL',
+            default=>'CUR010_UC006_ECONOMIC_REVIEW',
+        };
         $source=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($exception);
         error_log('CUR010_UC006_PAY_REVIEW request='.($request??'-').' reason='.$reason.' source='.$source);
         JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$source],409);
