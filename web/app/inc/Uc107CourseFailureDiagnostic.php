@@ -65,7 +65,11 @@ final class Uc107CourseFailureDiagnostic
     {
         header('Cache-Control: no-store, private');
         header('X-Prisma-Enrollment-Error: ' . $diagnostic['code']);
-        header('X-Prisma-Enrollment-Incident: ' . $diagnostic['reference']);
+        // The confirmed duplicate is an expected academic rejection; retain
+        // the machine code for the modal but keep the incident reference in logs.
+        if ($diagnostic['code'] !== 'CURS_ACADEMIC_CONFLICT' || $diagnostic['status'] !== 409) {
+            header('X-Prisma-Enrollment-Incident: ' . $diagnostic['reference']);
+        }
     }
 
     /** Headers and text use exclusively safe classification data, no raw exception. */
@@ -74,6 +78,10 @@ final class Uc107CourseFailureDiagnostic
         http_response_code($diagnostic['status']);
         header('Content-Type: text/plain; charset=UTF-8');
         self::headers($diagnostic);
+        if ($diagnostic['code'] === 'CURS_ACADEMIC_CONFLICT' && $diagnostic['status'] === 409) {
+            echo 'Error: Ja estàs inscrit/a en aquest curs i edició. Si necessites modificar la teva inscripció o tens dubtes, contacta amb Secretaria.';
+            return;
+        }
         $message = $customMessage ?? self::publicMessage($diagnostic['code']);
         echo 'Error: ' . $message . ' Codi: ' . $diagnostic['code']
             . '. Referència: ' . $diagnostic['reference'] . '.';

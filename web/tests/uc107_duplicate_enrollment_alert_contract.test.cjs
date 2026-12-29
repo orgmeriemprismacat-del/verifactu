@@ -44,9 +44,16 @@ function xhr(status, code, responseText) {
 }
 const original = "Ja t'has inscrit en el curs";
 const ordinary = format(xhr(409, 'CURS_ACADEMIC_CONFLICT', 'Error'), 'Curs X', 'De l\'1 al 15');
-assert.ok(ordinary.includes(original));
-assert.ok(ordinary.includes('Curs X'));
-assert.ok(ordinary.includes('de l&#39;1 al 15'));
+const duplicateMessage = 'Ja estàs inscrit/a en aquest curs i edició.';
+assert.ok(ordinary.includes(duplicateMessage));
+assert.ok(ordinary.includes('contacta amb Secretaria.'));
+assert.ok(!ordinary.includes('CURS_ACADEMIC_CONFLICT') && !ordinary.includes('Referència:'));
+const fixedBody = 'Error: ' + duplicateMessage + ' Si necessites modificar la teva inscripció o tens dubtes, contacta amb Secretaria.';
+assert.ok(courseDiagnostic.includes(fixedBody));
+assert.equal(format(xhr(409, '', fixedBody)), ordinary);
+assert.ok(!format(xhr(503, '', fixedBody)).includes(duplicateMessage));
+assert.ok(!format(xhr(409, 'CURS_PENDING_REVIEW', fixedBody)).includes(duplicateMessage));
+assert.ok(!format(xhr(409, '', fixedBody + '<script>')).includes(duplicateMessage));
 
 const documentary = format(xhr(409, '', JSON.stringify({status:'ALREADY_ENROLLED'})),
     'Curs amb descompte', '1 de novembre');
@@ -62,7 +69,7 @@ for (const problem of [
     xhr(503, 'CURS_ACADEMIC_CONFLICT', JSON.stringify({status:'ALREADY_ENROLLED'})),
     xhr(409, '', 'not-json'),
 ]) {
-    assert.ok(!format(problem, 'Curs X', 'Dates').includes(original),
+    assert.ok(!format(problem, 'Curs X', 'Dates').includes(original) && !format(problem, 'Curs X', 'Dates').includes(duplicateMessage),
         'Other errors may not falsely say enrollment already exists');
 }
 const encoded = format(xhr(409, '', JSON.stringify({status:'ALREADY_ENROLLED'})),
