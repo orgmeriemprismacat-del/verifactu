@@ -418,7 +418,7 @@
             const modalTitle=body.closest('.modal-content').find('#prisma-academic-title');
             const oldTitle=modalTitle.text();
             modalTitle.text('Gestió del pagador');
-            let dirty=false, busy=false, uncertain=false, sequence=0, items=[], contacts=[], revision='', entity='', responsible='', selectionPending=false;
+            let dirty=false, busy=false, uncertain=false, sequence=0, contacts=[], revision='', entity='', responsible='', selectionPending=false;
             let back;
             const valid = () => live() && view[0].isConnected;
             function close() {
@@ -467,8 +467,8 @@
                 $('<label class="d-block my-2"></label>').append(flags[key],label).appendTo(card);
                 return label;
             }
-            const query=$('<input type="search" class="form-control" placeholder="Nom o NIF" aria-label="Nom o NIF">');
-            const results=$('<select class="form-select mt-2" aria-label="Entitat"></select>');
+            const query=$('<input type="search" class="form-control" placeholder="Escriu per cercar…" aria-label="Nom o NIF">');
+            const results=$('<select class="form-select mt-1" aria-label="Entitat"></select>');
             const people=$('<select class="form-select mb-2" aria-label="Responsable"></select>');
             function markUncertain() {
                 uncertain=true;
@@ -515,28 +515,54 @@
                     }
                 });
             }
-            function search() {
-                const term=query.val().trim();
-                if (term.length<2) return status.text('Escriu almenys dos caràcters.');
-                request({op:'search',query:term},res=>{
-                    if(!validDirectorySearch(res.entities)) {
-                        status.text('No s’ha pogut acreditar el resultat de la cerca.');return;
-                    }
-                    items=res.entities;
-                    results.empty().append(new Option(items.length?'Selecciona una entitat':'Cap coincidència',''));
-                    selectionPending=true;
-                    const ids=new Set();
-                    items.forEach(item=>{
-                        if (!ids.has(item.entity)) results.append(new Option(item.company+' · '+item.nif,item.entity));
-                        ids.add(item.entity);
-                    });
-                    if (items.length===40) status.text('Es mostren fins a 40 contactes. Concreta la cerca.');
-                });
+            // Directory reads must not freeze typing or replace a newer selection.
+            let searchVersion=0, searchTimer;
+            function resetSearch() {
+                ++searchVersion;
+                root.clearTimeout(searchTimer);
+                query.val('');
+                selectionPending=false;
+                results.empty().append(new Option(entity?(selected.company||'Entitat actual'):'Nova entitat',entity));
+                status.empty();
             }
+            function search(delayed) {
+                if(busy||uncertain||!valid()) return;
+                const term=query.val().trim();
+                if(!term) return resetSearch();
+                root.clearTimeout(searchTimer);
+                const version=++searchVersion;
+                const active=()=>version===searchVersion&&valid()&&query.val().trim()===term;
+                selectionPending=true;
+                results.empty().append(new Option('Selecciona una entitat',''));
+                if(term.length<2) return status.text('Escriu almenys dos caràcters.');
+                status.text('Cercant entitats…');
+                function lookup() {
+                    if(!active()) return;
+                    api.post({op:'search',query:term}).done(res=>{
+                        if(!active()) return;
+                        if(!res||res.ok!==true||!validDirectorySearch(res.entities)) {
+                            status.text('No s’ha pogut acreditar el resultat de la cerca.');return;
+                        }
+                        const items=res.entities;
+                        results.empty().append(new Option(items.length?'Selecciona una entitat':'Cap coincidència',''));
+                        const ids=new Set();
+                        items.forEach(item=>{
+                            if(!ids.has(item.entity)) results.append(new Option(item.company+' · '+item.nif,item.entity));
+                            ids.add(item.entity);
+                        });
+                        status.text(items.length===40?'Es mostren fins a 40 contactes. Concreta la cerca.':
+                            ids.size?'Entitats trobades: '+ids.size:'Cap coincidència. Esborra la cerca per recuperar la selecció.');
+                    }).fail(()=>{
+                        if(active()) status.text('No s’ha pogut consultar el directori. Torna-ho a provar o esborra la cerca.');
+                    });
+                }
+                if(delayed===true) searchTimer=root.setTimeout(lookup,300);
+                else lookup();
+            }
+            query.on('input',()=>search(true));
             query.on('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
             heading('Entitat pagadora',button('+ Nova entitat',()=>{
-                query.val('');results.empty().append(new Option('Nova entitat',''));selectionPending=false;
-                selected={};populate(selected);changed();
+                selected={};populate(selected);resetSearch();changed();
             }));
             const entityFields=$('<div class="row g-2"></div>').appendTo(card);
             entityFields.append($('<label class="col-12 col-sm-6"></label>').text('Cerca per nom o NIF').append(
@@ -597,7 +623,7 @@
                     }
                     selected=res.profile;
                     populate(selected,res.contacts);
-                    selectionPending=false;
+                    resetSearch();
                     changed();
                     if(res.fiscal_fields_available!==true) status.text('Província i país no acreditats al directori. Completa o revisa aquestes dades per a la proposta; no són dades fiscals desades.');
                     else if(res.additional_contacts_available!==true) status.text('Responsables complementaris no disponibles.');
@@ -718,7 +744,7 @@
             }
             function draft(n,send) {
                 const data=values(send);
-                if(selectionPending) return status.text('Selecciona una entitat o tria Nova entitat.');
+                if(selectionPending) return status.text('Selecciona una entitat, esborra la cerca o tria Nova entitat.');
                 if (data.sync && data.entity && !revision) return status.text('Torna a cercar l’entitat abans de modificar el directori.');
                 if (n===3&&!data.reason) return status.text('Indica el motiu del canvi.');
                 const mode=n===1?'MAIL':n===2?'PAY':'CONFIRM';
