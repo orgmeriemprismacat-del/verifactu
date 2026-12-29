@@ -20,13 +20,22 @@ final class PendingRefundRuntimeOwner
         if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV owner only');
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
             throw new \LogicException('Shared projection fence disabled');
-        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $directory=dirname(__DIR__,2).'/private/config';
+        if (!is_dir($directory)) throw new \RuntimeException('FAC044 shared owner file missing');
+        try {$directory=RefundRegistrationEvidenceSource::assertPrivateDirectory($directory);}
+        catch (\Prisma\Sif\Exception\SifException $error) {
+            error_log('SIF_FAC044_PROJECTION_OWNER reason=DIRECTORY_UNSAFE');
+            throw new \RuntimeException('FAC044 shared owner permissions unsafe',0,$error);
+        }
         $path=$directory.'/fac044-projection-owner.php';
         clearstatcache(true,$path);
         clearstatcache(true,$directory);
         if (!is_file($path)) throw new \RuntimeException('FAC044 shared owner file missing');
-        if (is_link($path) || (fileperms($path)&0022)!==0
-            || is_writable($directory) || is_writable($path)) {
+        $mode=fileperms($path);
+        $unsafe=is_link($path)?'FILE_SYMLINK':($mode===false||($mode&0022)!==0?'FILE_MODE':
+            (is_writable($directory)?'DIRECTORY_WRITABLE':(is_writable($path)?'FILE_WRITABLE':null)));
+        if ($unsafe!==null) {
+            error_log('SIF_FAC044_PROJECTION_OWNER reason='.$unsafe);
             throw new \RuntimeException('FAC044 shared owner permissions unsafe');
         }
         // This is trusted deployment PHP, not evidence data. The directory
@@ -194,6 +203,12 @@ final class PendingRefundRuntimeOwner
     {
         $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
         $path=$dir.'/fac044-withdrawal-transfer-owner.php';
+        // A missing optional command owner must not prevent use of the
+        // existing independent read-only custody. An unsafe or invalid
+        // present file is NEVER treated as absent.
+        if ($walletRead&&!file_exists($path)&&!is_link($path)&&!is_writable($dir)) {
+            return ['providers'=>NativeStudentWalletEvidence::providers()];
+        }
         if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
             throw new \LogicException('FAC044 withdrawal owner not provisioned');
         $config=(static fn(string $file)=>require $file)($path);
@@ -378,7 +393,12 @@ final class PendingRefundRuntimeOwner
                 },$historicalPlan['shared'],$receiptMembers,$historicalPlan['idpags'],$this->base);
             $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
-            if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
+            if ($availability['status']!=='CALCULATED') {
+                $reason=($snapshot['owner_verified']??null)!==true?'RECEIPT_OWNERSHIP_UNVERIFIED':
+                    (($snapshot['protected_cents']??null)===null?'COMMERCIAL_PROTECTION_UNVERIFIED':'LEDGER_OR_RESERVATION_UNRECONCILED');
+                error_log('SIF_STUDENT_WALLET_READ_REVIEW reason='.$reason);
+                return StudentWalletSummary::review($id);
+            }
             $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
             if (!$this->fence->held($sif,$web,$baseline)
                 ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni)
