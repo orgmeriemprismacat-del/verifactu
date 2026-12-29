@@ -157,12 +157,15 @@ try {
         $document=$action!=='legacy_enrollment_invoices';
         if (!$hasExactFields($input,$document?['id','dni','document_id']:['id','dni']))
             throw new RuntimeException('Consulta WEB invàlida',422);
+        $stage=$document?'LEGACY_INVOICE_DOCUMENT':'LEGACY_INVOICE_LIST';
         require_once $root.'/app/IntranetLegacyEnrollmentInvoices.php';
         $result=IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),
             $document?$positiveId($input['document_id']):null);
         if (!$document) { $renderJson($result); return; }
+        $stage=$pdf?'LEGACY_INVOICE_PDF':'LEGACY_INVOICE_PREVIEW';
         $bytes=$pdf?IntranetLegacyEnrollmentInvoices::pdf($result):IntranetLegacyEnrollmentInvoices::preview($result);
         // Recheck the authorized source after rendering; refuse stale copies.
+        $stage='LEGACY_INVOICE_RECHECK';
         if ($result!==IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),$positiveId($input['document_id'])))
             throw new RuntimeException('Ha canviat el document WEB. Actualitza les factures.',409);
         if ($pdf) {
@@ -836,6 +839,14 @@ try {
         && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)
         && $error instanceof IntranetConsultaInfoEditUnavailable) {
         $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
+    }
+    if (in_array($action??null,['legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
+        header('X-Intra-Invoice-Reference: '.$reference);
+        if ($status===503 && $error instanceof mysqli_sql_exception
+            && class_exists(IntranetLegacyEnrollmentInvoices::class,false)
+            && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)) {
+            $message=IntranetLegacyEnrollmentInvoices::sqlDiagnostic((int)$error->getCode()).' Referència: '.$reference;
+        }
     }
     $fail($status,$message);
 }

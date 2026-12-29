@@ -192,9 +192,10 @@ async function testLegacyViewer(){
     assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_preview');
     assert.deepEqual(JSON.parse(fetches.at(-1).opts.body),{id:'42',dni:'TEST',document_id:'102'});
     const before=downloads.length;
-    fetches.at(-1).resolve({ok:false,status:403,headers:{get:()=> 'application/json'}});
+    fetches.at(-1).resolve({ok:false,status:403,headers:{get:key=>key==='X-Intra-Invoice-Reference'?'1234567890abcdef':'application/json'}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,before,'legacy JSON cannot open a viewer');
+    assert.match(legacyStatus.value,/Referència: 1234567890abcdef/);
     const html='<!DOCTYPE html><html><meta http-equiv="Content-Security-Policy"><body>Factura TEST</body></html>';
     view.handlers.click();
     fetches.at(-1).resolve({ok:true,headers:{get:()=> 'text/html; charset=utf-8'},text:()=>Promise.resolve(html)});
