@@ -22,3 +22,9 @@ Meriem ha aportat els logs INTRA i PAY DEV del mateix intent. INTRA registra `CL
 - INTRA: `app/ajax/facturacio/facturaManual.php`.
 
 El següent pas és desplegar aquests tres fitxers juntament amb la PR #2773 ja penjada i repetir només el descart de la mateixa comanda original. Comprovar ACK ISSUE_CLOSED sense efectes o recuperació F1/TPV si ja existia, i confirmar que no es perd el bloqueig si PAY denega l'acció.
+
+## Revalidació posterior a la fusió de #2774 (29/12/2026)
+
+Sobre main `7a1c07c764b8b77dbdb0ae734cb7128e33727c81`: PHP WASM ha executat `manual-independent-issue-closure-roles-no-db.php` PASS i l'ampliació de `manual-independent-issue-closure-no-db.php` amb el servei, resolutor, fàbrica i repositori real sobre fixture PDO sense BD. La nova regressió verifica rols 0, 2 (entrada entera/textual) i FINANCE, mutex de la comanda original, verificació de les sis fonts d'evidència, INSERT d'auditoria i COMMIT, ACK exacte, reconsulta idempotent sense duplicar registre, negatives i rollback quan falla l'auditoria. Manté la validació textual estricta del rol efectiu. UC002 context d'auditoria 9/9 PASS, journal sessió INTRA PASS i cinc lints PHP PASS (dos serveis, AJAX, dos tests). Regressió anterior reproduïda amb el resolutor anterior a #2774.
+
+No és una execució sobre MySQL DEV: desplegament FTP, tancament real del UUID original, permisos físics i emissió fiscal continuen pendents. No es modifica el runtime, la BD, cap flag ni el contracte del tancament en aquesta revisió de proves.
