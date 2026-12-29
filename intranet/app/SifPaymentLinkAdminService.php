@@ -5,6 +5,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/SifAuthenticatedActor.php';
 require_once __DIR__ . '/SifInternalApiClient.php';
 
+/** Only a closed diagnostic vocabulary crosses the UI boundary. */
+final class IntranetPaymentLinkPreviewFailure extends RuntimeException
+{
+    public function __construct(public readonly string $diagnostic,public readonly ?string $reference,int $http,bool $individual=false)
+    {
+        $permission=$individual && in_array($http,[401,403],true);
+        parent::__construct($permission?'Consulta de PAY no autoritzada pel SIF':'El SIF no ha verificat la identitat del pagament original',
+            $permission?$http:($http>=500?503:409));
+    }
+}
+
 /**
  * Application service for use from an EXISTING authenticated Intranet controller.
  *
@@ -158,6 +169,29 @@ final class SifPaymentLinkAdminService
         return $result;
     }
 
+    /** Compatibility with PAY before and after the closed diagnostic response.
+     * Never forward arbitrary returned text (which may contain SQL or identifiers). */
+    public static function previewFailure(array $result,bool $individual=false): IntranetPaymentLinkPreviewFailure
+    {
+        $http=(int)($result['_http_status']??0);
+        $known=['FENCE_UNQUALIFIED','INTRA_ACL_UNAVAILABLE','CONFIG_FAILED','SIF_DB_FAILED',
+            'AUTH_FAILED','REQUEST_FAILED','INTRA_DB_FAILED','WEB_DB_FAILED','ACL_FAILED','PREVIEW_FAILED'];
+        $code=$result['diagnostic']??null;
+        if (!is_string($code)||!in_array($code,$known,true)) {
+            $code=match($result['error']??null) {
+                'Cross-channel fence not qualified; retry original operation'=>'FENCE_UNQUALIFIED',
+                'Intranet payment-link authorization lookup failed',
+                'Intranet database identity unreadable',
+                'Intranet actor lookup failed',
+                'Intranet payment-link ACL unavailable'=>'INTRA_ACL_UNAVAILABLE',
+                default=>$http===403?'ACL_FAILED':($http===401?'AUTH_FAILED':'PAY_RESPONSE_UNVERIFIED'),
+            };
+        }
+        $ref=$result['reference']??null;
+        if (!is_string($ref)||preg_match('/^[a-f0-9]{16}$/D',$ref)!==1) $ref=null;
+        return new IntranetPaymentLinkPreviewFailure($code,$ref,$http,$individual);
+    }
+
     /**
      * Read-only identity check for the EXACT enrollment + IDPAG that will be
      * cancelled. No invoice-read feature flag and no economic mutation.
@@ -186,16 +220,12 @@ final class SifPaymentLinkAdminService
             || (int) ($result['_http_status'] ?? 0) !== 200
         ) {
             $http = (int) ($result['_http_status'] ?? 0);
-            // The SIF response can be 401/403/503; never log its body or payment IDs.
+            // Use only fixed diagnostic codes and a validated opaque reference.
+            $failure=self::previewFailure($result,$this->client?->hasIndividualCancellationContext()===true);
             error_log('INTRA_PAYMENT_LINK_SIF_PREVIEW_REJECTED http=' . $http
-                . ' ok=' . (($result['ok'] ?? false) === true ? '1' : '0'));
-            if ($this->client?->hasIndividualCancellationContext() && in_array($http,[401,403],true)) {
-                throw new RuntimeException('Consulta de PAY no autoritzada pel SIF', $http);
-            }
-            throw new RuntimeException(
-                'El SIF no ha verificat la identitat del pagament original',
-                $http >= 500 ? 503 : 409
-            );
+                . ' ok=' . (($result['ok'] ?? false) === true ? '1' : '0')
+                . ' reason='.$failure->diagnostic.' ref='.($failure->reference??'-'));
+            throw $failure;
         }
         return $result;
     }
