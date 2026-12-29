@@ -2150,7 +2150,7 @@
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
-        var busy=false, fixed=false, completed=false;
+        var busy=false, fixed=false, completed=false, projectionPending=false, correctAmount=false;
         var feedback=$('<p class="small v12-wallet-remainder" role="status"></p>');
         var full=$('<button type="button" class="btn btn-outline-primary btn-sm">Utilitza tot l’import disponible</button>');
         amount.closest('label').after(full,feedback);
@@ -2190,7 +2190,7 @@
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         function call(action,data,done,mutate){
             if(!current()||busy||completed||mutationBusy())return;
-            busy=true;if(mutate){fixed=true;box.attr('data-preserve-request','1');}box.find('button,input,select').prop('disabled',true);
+            busy=true;if(mutate){correctAmount=false;fixed=true;box.attr('data-preserve-request','1');}box.find('button,input,select').prop('disabled',true);
             var req=mutate?trackModalMutation(write(action,data)):read(action,data);
             req.done(function(r){
                 if(!current())return;
@@ -2203,7 +2203,8 @@
                 status.text(mutate?'Resultat incert. Recupera o revisa la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una proposta acreditada disponible per a aquesta selecció.');
                 if(mutate) recoveryButton(data);
             }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
-                if(completed)review.prop('disabled',true);}});
+                if(completed||projectionPending)review.prop('disabled',true);
+                else if(fixed&&correctAmount)amount.prop('disabled',false);}});
         }
         function recoveryButton(data){
             box.attr('data-preserve-request','1');
@@ -2220,7 +2221,7 @@
                 return true;
             }
             if(r.status==='PROJECTION_PENDING'){
-                fixed=true;refreshWalletAfterEffect(view);
+                fixed=true;projectionPending=true;refreshWalletAfterEffect(view);
                 status.text('Moviment registrat al SIF. Projecció WEB pendent de completar.');
                 recoveryButton(data);return true;
             }
@@ -2238,7 +2239,9 @@
                 if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
                     !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
                     (data.amount_cents!==undefined&&p.cents!==data.amount_cents)||p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
+                correctAmount=false;
                 if(amount.val().trim()!=='' && enteredCents()!==p.cents){
+                    correctAmount=fixed;
                     status.text('L’import autoritzat és '+balanceCurrency(p.cents)+'. Revisa l’import introduït abans de continuar.');
                     return true;
                 }
@@ -2386,7 +2389,7 @@
         var recover=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>');
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>');
         var output=$('<div class="mt-2"></div>');
-        var fixed=false,completed=false,correctAmounts=false;
+        var fixed=false,completed=false,correctAmounts=false,projectionPending=false;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
         function originCents(raw){
@@ -2443,6 +2446,7 @@
         }
         function disable(){
             box.find('button,input').prop('disabled',busy);updateOrigins();
+            if(projectionPending)review.prop('disabled',true);
             if(completed)review.add(recover).prop('disabled',true);
             if(fixed)rows.find('button,input').add(ref).add(add).add(draft).prop('disabled',true);
             if(fixed&&correctAmounts&&!busy&&!completed)rows.find('[data-origin-field="amount"]').prop('disabled',false);
@@ -2467,14 +2471,14 @@
                 return true;
             }
             if(r.status==='PROJECTION_PENDING'){
-                fixed=true;output.empty();status.text('Tots els moviments registrats al SIF. Recupera la projecció WEB conjunta.');refreshWalletAfterEffect(view);return true;
+                fixed=true;projectionPending=true;output.empty();status.text('Tots els moviments registrats al SIF. Recupera la projecció WEB conjunta.');refreshWalletAfterEffect(view);return true;
             }
             if(r.status==='ACKNOWLEDGED'){
                 fixed=true;completed=true;output.empty();
                 status.addClass('text-break').text('Traspàs conjunt conciliat. Referència · '+r.request_id);
                 $('<button type="button" class="btn btn-outline-primary btn-sm">Nou traspàs conjunt</button>').appendTo(output).on('click',function(){
                     if(!current()||busy||mutationBusy()||!completed)return;
-                    completed=false;fixed=false;rows.empty();ref.val('');output.empty();status.empty();
+                    completed=false;fixed=false;projectionPending=false;rows.empty();ref.val('');output.empty();status.empty();
                     row();row();disable();rows.find('input').first().trigger('focus');
                 });
                 refreshWalletAfterEffect(view);return true;

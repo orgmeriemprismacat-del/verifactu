@@ -1,3 +1,7 @@
+## 2026-12-29 · Gestió de diners · Projecció pendent
+
+Després del registre SIF, es manté la recuperació WEB i es desactiva la revisió del traspàs individual o conjunt. La correcció d’imports de contrast en revisió fiscal individual manté la matrícula i la referència bloquejades.
+
 ## 2026-12-29 · Gestió de diners · Represa multiorigen
 
 En reprendre una autorització conjunta amb imports locals discrepants, només es poden corregir els imports de contrast. Es mantenen els titulars, les matrícules i la referència. Cal tornar a revisar abans de confirmar.
