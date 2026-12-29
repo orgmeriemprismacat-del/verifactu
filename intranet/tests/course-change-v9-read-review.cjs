@@ -139,7 +139,7 @@ assert(reader.includes('self::EVENT.$lock'));
 assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['target'])"));
 assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;"));
 const canonicalTreatment=d=>({NONE:'',KEEP:'reserva',REFUND_ALL:'devolucio-total',REFUND_PART:'devolucio-parcial',LINK_HOLD:'reserva-vinculada',REFUND_PART_HOLD:'parcial-pendent',DECIDE_LATER:'decisio-pendent'})[d.choice];
-let eventTarget=false, reviewOverride={}, sourceOverride={}, targetOverride={};
+let eventTarget=false, reviewOverride={}, sourceOverride={}, targetOverride={}, feeIssue='MISSING', verifiedFee=null;
 const commands=[];
 const body=new Control('main'), pending=[];
 const frameTitle=new Control('h2');
@@ -152,7 +152,7 @@ scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(ta
         pending.push(()=>fn({source:{...initial,...sourceOverride},target:{...target,title:'Destí',event:eventTarget,...targetOverride},status:'NOT_AUTHORIZED',
             edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
-                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:null,fee_issue:'MISSING'},
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:verifiedFee,...(verifiedFee===null?{fee_issue:feeIssue}:{})},
             confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[],...reviewOverride}}));
         return this;
     },fail(){}
@@ -186,6 +186,21 @@ assert.match(body.text,/Generats 0/);
 select(kind,'4');
 assert(go.disabled);
 assert.match(body.text,/No hi ha cap tarifa de gestió vigent/);
+// Re-read the same selected edition without accepting a missing tariff as zero.
+const feeRetry=body.all().find(el=>el.label==='Torna a consultar la tarifa');
+assert(feeRetry&&!feeRetry.hidden);
+feeIssue='EMPTY';feeRetry.onclick();
+assert(go.disabled&&feeRetry.hidden);
+pending.shift()();
+assert(go.disabled&&!feeRetry.hidden&&kind.value==='4'&&course.value==='A'&&month.value==='10');
+assert.match(body.text,/no té cap import configurat/);
+// A configured zero is valid, in contrast to an empty/null amount.
+verifiedFee=0;feeRetry.onclick();
+assert(go.disabled&&feeRetry.hidden);
+pending.shift()();
+assert(!go.disabled&&feeRetry.hidden);
+assert.doesNotMatch(body.text,/no té cap import configurat/);
+console.log('PASS UC071 empty tariff stays blocked, contextual retry re-reads the edition and explicit zero is accepted');
 select(kind,'0');
 assert(!go.disabled);
 // A separate mail preview uses the same server review, never the command.
@@ -683,7 +698,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.25-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.26-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
@@ -710,6 +725,7 @@ assert(pricing.includes("self::durationKey($duration)!==$key"));
 assert(pricing.includes("if ($found) throw new RuntimeException('Tarifa o paràmetre ambigu',409)"));
 assert(pricing.includes("self::selectManagementFee($key,self::activeManagementFees($intra))"));
 assert(pricing.includes("$feeIssue=self::feeError($error)"));
+assert(pricing.includes("'Tarifa vigent de despeses sense import'=>'EMPTY'"));
 assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours,$formatIssue)]"));
 const audit=read('scripts/audit-course-change-dev.php');
 assert(audit.includes("PHP_SAPI!=='cli'")&&audit.includes("getenv('SIF_ENV')!=='development'"));
