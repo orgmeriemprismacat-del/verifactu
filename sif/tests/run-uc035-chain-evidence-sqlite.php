@@ -265,6 +265,26 @@ $tests['missing global order remains a gap instead of a successful shorter chain
     uc035CEHas('GLOBAL_FISCAL_ORDER_GAP', uc035CECodes($report));
     uc035CEHas('GLOBAL_PREVIOUS_LINK_INVALID', uc035CECodes($report));
 };
+$tests['missing tail 30 through 36 fails until identical original records are restored'] = static function (): void {
+    // SQLite fixture only; the captured head is never changed.
+    [$db, $rows] = uc035CEFixture(36);
+    $original = $db->query('SELECT LAST_FISCAL_ORDER, LAST_HASH FROM fiscal_chain_state')->fetch(PDO::FETCH_ASSOC);
+    $db->exec('DELETE FROM factura_registres WHERE FISCAL_ORDER >= 30');
+    $report = uc035CEVerify($db);
+    uc035CESame('29', $report['record_count']);
+    uc035CESame('FAIL', $report['status']);
+    uc035CESame(false, $report['full_chain_verified']);
+    uc035CEHas('CHAIN_HEAD_MISMATCH', uc035CECodes($report));
+    $insert = $db->prepare('INSERT INTO factura_registres VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach (array_slice($rows, 29) as $row) {
+        $insert->execute(array_values($row));
+    }
+    $report = uc035CEVerify($db);
+    uc035CESame('36', $report['record_count']);
+    uc035CESame('PASS', $report['status']);
+    uc035CESame(true, $report['full_chain_verified']);
+    uc035CESame($original, $db->query('SELECT LAST_FISCAL_ORDER, LAST_HASH FROM fiscal_chain_state')->fetch(PDO::FETCH_ASSOC));
+};
 $tests['duplicate order spanning the batch boundary is read and diagnosed'] = static function (): void {
     [$db] = uc035CEFixture(405, false);
     $db->exec('UPDATE factura_registres SET FISCAL_ORDER = 200 WHERE ID = 201');

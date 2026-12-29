@@ -6336,3 +6336,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01
 
 [Esquema WEB original i abast real](DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01.md): acord explícit de Meriem, perfil FAC044_WEB_SCOPE_V1 separat, totes les taules/identitats transaccionals, cens exacte IDPAG i edició única real sota locks existents, CUR010 estricte intacte. Sessió DEV restaurada, 12 inscripcions i imports pendents visibles, IA 80 EUR cobrats/reservats però saldo encara REVIEW de procedència. Proves locals PASS; nou candidat FTP/HTTP/MySQL NV. Fonts de titularitat i casos d'escriptors reals pendents de verificació. Cap DDL, flag, secret ni moviment.
+
+
+### 29/12/2026 · DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01
+
+[Conciliació cadena fiscal DEV](DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01.md): Meriem autoritza recuperació i revisió en mode transitori, cap flag. Àncora 36, màxim 29, registre 36 absent; diagnòstic SQL només lectura i verificador UC035 privat amb àncora original, restauració exclusiva d'evidències completes acreditades. 36 PASS SQLite + regressió predecessor PASS; cerca DEV de lectura respon, sessió phpMyAdmin tancada; dades, MySQL, FTP i E2E no verificats. No s'ha modificat la cadena ni activat cap flag; NO GO de l'emissió.

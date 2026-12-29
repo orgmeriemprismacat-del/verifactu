@@ -1,0 +1,13 @@
+# DEC-SIF-DEV-CONCILIACIO-CADENA-2026-12-29-01
+
+**Acordada 29/12/2026 per Meriem:** completar la conciliació de la cadena fiscal DEV, revisar el circuit d'emissió i integrar la feina a main en mode transitori, sense activar cap flag. Continuïtat de [DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01](DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01.md) i [sortida de resultat pendent](DEC-INTRA-FAC036-SORTIDA-RESULTAT-PENDENT-2026-12-29-01.md).
+
+**Motiu:** resposta de consulta real de Meriem: cap de cadena 36, fila 36 absent, MAX_ORDER 29. És una incoherència de dades, no prova que els set registres assolissin commit o AEAT, ni que es puguin reconstruir. GET manual DEV accessible després de refrescar CSRF; cerca PROVA: 0 compres i 1 àmbit pendent de conciliació; no s'ha emès ni cobrat. Sessió phpMyAdmin no autenticada; còpia original i resultat de l'inventari encara no acreditats.
+
+**Decisió i abast:** mantenir immutabilitat, ancoratge original, gates, mode i autoritats actuals. Diagnòstic SQL DEV només lectura, verificador privat reutilitzant l'auditoria global UC035 amb àncora original obligatòria i procediment de recuperació de còpia autèntica. No escriure cap registre sense evidència d'identitat, estat i llinatge; ni tornar a executar una comanda incerta. No hi ha nou terminal d'escriptura. Sense canvis de criteri fiscal, ACL, config o flags.
+
+**Alternatives descartades:** baixar LAST_FISCAL_ORDER a MAX_ORDER, regenerar hashes, reemetre files, usar fiscal_queue com a còpia completa de la fila o fer RESET/DELETE de DEV sense decisió separada i còpia verificable. Si manca font original: NO GO.
+
+**Traçabilitat:** [runbook](../../documentacio/07-operacio-i-desplegaments/SIF-DEV-CONCILIACIO-CADENA-2026-12-29.md); `sif/database/diagnostics/2026_12_29_dev_fiscal_chain_reconciliation_readonly.sql`; `sif/scripts/verify-dev-fiscal-chain-recovery.php`; regressió UC035.
+
+**Estat:** DOCUMENTAT i IMPLEMENTAT eines de diagnòstic; PROVAT PHP WASM 36 PASS (SQLite inclou cua final 30–36 absent i recuperació exacta de files originals sintètiques sense moure cap) i regressió predecessor PASS; lints PHP PASS. SQL MySQL físic, reconciliació de dades reals, publicació FTP, E2E emissió, PDF, correu i cobraments NV. NO GO fins a recuperar i verificar evidències reals. L'autorització no equival a conciliació executada.
