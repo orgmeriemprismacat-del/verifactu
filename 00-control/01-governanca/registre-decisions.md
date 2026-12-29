@@ -6324,3 +6324,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01
 
 [Verificació real després de #2754 i cobertura per canal](DEC-FAC044-VERIFICACIO-PERMISOS-DEV-2026-12-29-01.md): permisos corregits 0550/0440, owner LOADED, parell DEV i mutex correctes. PROOF_MISSING, índex estricte absent, 15 drafts sense acreditació demostrada; fitxa 401. Correctiva validador: totes les parelles grup/canal aplicables, proves locals PASS. Cap relaxació, flag ni DDL; candidat FTP/HTTP NV, escriptors i titularitat pendents.
+
+### 29/12/2026 · DEC-UC004-CHECKOUT-ORIGIN-2026-12-29-01
+
+[Checkout, collation i estat real UC004](DEC-UC004-CHECKOUT-ORIGIN-2026-12-29-01.md): log CHECKOUT:30 i 1267 físics, Origin/CSRF preservats, política same-origin només al terminal de factura i sense referrer extern, comparació binària de UUID, estat A2026/2967 còpia SENT/primari PENDING/link absent. Resultat de lectura amb actualització acotada i diagnòstic de caller del 409; no prova de resolució de publicació, 11 Node PASS, Chromium SKIP, PHP/Apache/MySQL/HTTP/FTP NV. Cap flag, DDL, secrets, enviament manual o reemissió.

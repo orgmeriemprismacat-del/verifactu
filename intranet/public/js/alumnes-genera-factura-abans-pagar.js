@@ -1350,9 +1350,17 @@ function uc004StatusBadge(id, kind, value) {
     const [label,tone]=uc004ResultState(kind,value);
     $('#'+id).attr('class','uc004-status-badge uc004-status-'+tone).text(label);
 }
+// Older or partial status responses cannot attest a fresh mail/link state.
+// Keep the bounded read-only refresh going and show the missing evidence.
+function uc004ResultStatusIncomplete(response) {
+    const mail=response?.mail_delivery;
+    return typeof mail?.status !== 'string' || typeof response?.invoice_payment_link?.state !== 'string' ||
+        (mail.status==='QUEUED' && (typeof mail.primary_status!=='string' || typeof mail.copy_status!=='string'));
+}
 function uc004ResultWaiting(response) {
     const waiting=value=>['PENDING','QUEUED','PROCESSING','RUNNING','RETRY','CREATED','SENDING'].includes(String(value||'').toUpperCase());
     return waiting(response.document_status) ||
+        (response.invoice_payment_link?.state === 'NOT_CREATED' && response.invoice_payment_link_publication_enabled === true && ['PENDING','PARTIAL'].includes(response.payment_status)) ||
         waiting(uc004ResultMailState(response.mail_delivery,'primary')) ||
         waiting(uc004ResultMailState(response.mail_delivery,'copy')) ||
         waiting(response.invoice_payment_link?.state);
@@ -1367,11 +1375,10 @@ function uc004RenderResultStatuses(response, initial=false) {
         if(!issued) $('#uc004-result-heading').text('Resultat de la factura');
     }
     if(initial || typeof response.document_status==='string') uc004StatusBadge('uc004-document-status','pdf',response.document_status);
-    if(initial || response.mail_delivery) {
-        uc004StatusBadge('uc004-result-mail','mail',uc004ResultMailState(response.mail_delivery,'primary'));
-        uc004StatusBadge('uc004-result-archive','mail',uc004ResultMailState(response.mail_delivery,'copy'));
-    }
-    if(initial || response.invoice_payment_link) uc004StatusBadge('uc004-result-link','link',response.invoice_payment_link?.state);
+    // A fresh response without mail evidence must not display the initial queued snapshot.
+    uc004StatusBadge('uc004-result-mail','mail',uc004ResultMailState(response.mail_delivery,'primary'));
+    uc004StatusBadge('uc004-result-archive','mail',uc004ResultMailState(response.mail_delivery,'copy'));
+    uc004StatusBadge('uc004-result-link','link',response.invoice_payment_link?.state);
     if(initial || typeof response.projection_status==='string') uc004StatusBadge('uc004-result-web','projection',response.projection_status);
     if(initial || response.aeat_transmission_enabled===false) uc004StatusBadge('uc004-result-aeat','aeat',response.aeat_transmission_enabled===false?'PAUSED':'');
     const total=response.total || (initial && !response.recovered_result ? uc004Preview?.totals?.total : null);
@@ -1584,10 +1591,13 @@ function refreshUc004DocumentStatus() {
             Number.isSafeInteger(documentId) && documentId>0;
         $('#uc004-download-document, #uc004-view-document').prop('disabled',!ready).removeAttr('data-document-id');
         if(ready) $('#uc004-download-document, #uc004-view-document').attr('data-document-id',documentId);
-        const waiting=uc004ResultWaiting(response);
-        $('#uc004-result-refresh-note').text(waiting
-            ? 'Els estats pendents s’actualitzen automàticament cada 10 segons.'
-            : 'Darrera consulta: '+new Date().toLocaleTimeString('ca-ES'));
+        const incomplete=uc004ResultStatusIncomplete(response);
+        const waiting=incomplete || uc004ResultWaiting(response);
+        const archiveOnly=uc004ResultMailState(response.mail_delivery,'copy')==='SENT' && ['PENDING','QUEUED','SENDING'].includes(uc004ResultMailState(response.mail_delivery,'primary'));
+        const lastCheck=(archiveOnly?'La còpia d’arxiu consta acceptada; el correu al destinatari encara està pendent. ':'')+'Darrera consulta: '+new Date().toLocaleTimeString('ca-ES');
+        $('#uc004-result-refresh-note').text(incomplete
+            ? 'No s’han pogut acreditar tots els estats de correu o enllaç. '+lastCheck+' · Es tornarà a consultar.'
+            : waiting ? lastCheck+' · Els estats pendents s’actualitzen automàticament cada 10 segons.' : lastCheck);
         if(waiting) scheduleUc004DocumentStatusRefresh(uuid,generation);
     }).catch(function(error) {
         if (error && error.name === 'AbortError') {
@@ -1696,6 +1706,20 @@ function downloadUc004Document(uuidFactura, documentId, openPdf = false) {
         }
     });
 }
+
+// Returning from the mail client or another tab rechecks the same fiscal UUID,
+// even after the bounded timer stopped. Never issue or publish from this view.
+function uc004RefreshVisibleResult() {
+    if (document.visibilityState === 'hidden' || uc004Step !== 5 || !uc004IssuedUuid || uc004DocumentPollController !== null || !document.getElementById('uc004-document-status')) return;
+    if (uc004DocumentPollTimer !== null) {
+        window.clearTimeout(uc004DocumentPollTimer);
+        uc004DocumentPollTimer = null;
+    }
+    uc004DocumentPollAttempts = 0;
+    refreshUc004DocumentStatus();
+}
+window.addEventListener('focus',uc004RefreshVisibleResult);
+if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange',uc004RefreshVisibleResult);
 
 window.addEventListener('pagehide', function() {
     stopUc004DocumentTracking();

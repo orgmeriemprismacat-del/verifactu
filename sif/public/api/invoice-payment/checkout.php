@@ -7,7 +7,9 @@ use Prisma\Sif\Service\InvoicePaymentLinkService;
 use Prisma\Sif\Service\ManualIndependentTpvService;
 use Prisma\Sif\Service\TransitionalBusinessRuntime;
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
+// A native same-origin form POST needs its true Origin; never send a
+// referrer to Redsys or any other origin. Match the PAY Apache override.
+header('Referrer-Policy: same-origin');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -27,7 +29,14 @@ try{
     session_start(['cookie_secure'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Strict','cookie_path'=>$checkoutPath,'use_strict_mode'=>true]);
     if(!isset($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
-        if(($_SERVER['HTTP_ORIGIN']??'')!=='https://pay-dev.prisma.cat'||!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf']))throw new RuntimeException('Invalid checkout origin');
+        if(($_SERVER['HTTP_ORIGIN']??'')!=='https://pay-dev.prisma.cat'){
+            error_log('SIF_UC004_LINK_REQUEST_REJECT reason=ORIGIN');
+            throw new RuntimeException('Invalid checkout origin');
+        }
+        if(!is_string($_SESSION['csrf']??null)||!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])){
+            error_log('SIF_UC004_LINK_REQUEST_REJECT reason=CSRF');
+            throw new RuntimeException('Invalid checkout CSRF');
+        }
         $action=$_POST['action']??null;
         if($action==='preview'){
             $token=$_POST['token']??null;

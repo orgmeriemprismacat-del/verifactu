@@ -23,8 +23,20 @@ final class InvoicePaymentLinkService
             $stage='UNKNOWN';
         $sqlstate=$e instanceof \PDOException?(string)($e->errorInfo[0]??''):'';
         $errno=$e instanceof \PDOException?(int)($e->errorInfo[1]??0):0;
+        $file=basename($e->getFile());$line=$e->getLine();
+        // SifException factories construct at a common line; the first real
+        // caller frame identifies the failing contract without logging arguments.
+        if($e instanceof SifException && $file==='SifException.php'){
+            foreach($e->getTrace() as $frame){
+                $candidate=basename((string)($frame['file']??''));
+                if($candidate!==''&&$candidate!=='SifException.php'&&preg_match('/^[A-Za-z0-9_-]+[.]php$/D',$candidate)===1){
+                    $file=$candidate;$line=(int)($frame['line']??0);break;
+                }
+            }
+        }
+        if(preg_match('/^[A-Za-z0-9_-]+[.]php$/D',$file)!==1)$file='UNKNOWN';
         error_log('SIF_UC004_LINK_FAILURE stage='.$stage.' kind='.get_class($e)
-            .' code='.(int)$e->getCode().' source='.basename($e->getFile()).':'.$e->getLine()
+            .' code='.(int)$e->getCode().' source='.$file.':'.$line
             .' sqlstate='.(preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)?$sqlstate:'NONE').' mysql_errno='.$errno);
     }
     public static function money(int $c):string {return GroupedUc004Coverage::money($c);}

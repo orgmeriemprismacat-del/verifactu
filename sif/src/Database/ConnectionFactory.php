@@ -213,7 +213,7 @@ final class ConnectionFactory
             \Prisma\Sif\Service\InvoicePaymentLinkRuntime::key());
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($reader,'sif');
         $q=$reader->prepare("SELECT f.IDEMPOTENCY_KEY,f.TIPUS_FACTURA,f.EMESA_ABANS_COBRAMENT,l.VERSION_NO
-            FROM invoice_payment_link l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+            FROM invoice_payment_link l JOIN factura f ON BINARY f.UUID_FACTURA=BINARY l.UUID_FACTURA
             WHERE l.PUBLIC_ID=? LIMIT 2");
         $q->execute([$proof['public_id']]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
         $f=$rows[0]??null;
