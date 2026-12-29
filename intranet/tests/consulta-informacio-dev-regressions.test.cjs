@@ -37,17 +37,36 @@ test('only modal opts into partially available payment reads; authorization fail
  assert.ok(payment.includes('data-info-payment-unavailable="1"'));
  assert.ok(payment.includes("if ($complete) $html.=$history"));
 });
-test('retry only reopens the read-only editor for transient modal failures',()=>{
+test('failed modal GET releases navigation, keeps the reference and permits a fresh edit',()=>{
  const source=read('public/js/alumnes-mostrar-alumne.js');
- const retry=source.slice(source.indexOf("if (scope === 'enrollment' && xhr && [502,503,504]"),source.indexOf('function savePersonalEdit()'));
- assert.ok(retry.includes("startPersonalEdit('enrollment')"));
- assert.ok(retry.includes('!personalContextCurrent(context) || mutationBusy() || personalSaveInFlight'));
- assert.ok(!retry.includes("write("));
+ const start=source.indexOf('}).fail(function (xhr, status)',source.indexOf("personalReadRequest = read('personal_fields'"));
+ assert.ok(start>0);
+ const handler=source.slice(start+8,source.indexOf('\n            });',start))+'\n}';
+ const events=[];
+ const alert={text(m){events.push(m);return this},insertAfter(){return this},trigger(v){events.push(v)}};
+ const run=(message,current=true,scope='enrollment',status='error')=>{
+   events.length=0;
+   const fail=require('node:vm').runInNewContext('('+handler+')',{
+     context:{},scope,personalContextCurrent:()=>current,errorMessage:()=>message,
+     clearPersonalEditor:()=>events.push('clear'),section:{find:()=>({})},$:()=>alert,
+     personalStatus:()=>events.push('other')
+   });
+   fail({status:503},status);
+   return events.slice();
+ };
+ assert.deepEqual(run('AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT Ref. ABC'),['clear','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT Ref. ABC','focus']);
+ assert.deepEqual(run('Ref. ABC'),['clear','Ref. ABC Pots tornar-ho a provar amb «Editar».','focus']);
+ assert.deepEqual(run('late',false),[]);
+ assert.deepEqual(run('abort',true,'enrollment','abort'),[]);
+ assert.deepEqual(run('payment',true,'payment'),['other']);
+ assert.ok(source.includes("enrollment.children('.info-edit-failure').remove()"));
+ assert.ok(source.includes("section.children('.info-edit-failure').remove()"));
+ assert.ok(!handler.includes('write('));
 });
 
 test('modal-only corrective palette, exact follow-up source and audited schema compatibility',()=>{
  const css=read('public/css/alumnes-mostrar-alumne.css').split('/* Consulta informació only: approved mock-up palette').pop().split('/* Only the Consulta informació modal:')[0];
- assert.ok(css.includes('#145680!important') && css.includes('#e3effa!important'));
+ assert.ok(css.includes('background:#486aa9!important') && css.includes('background:#f0f8ff!important;color:#486aa9!important') && css.includes('#e3effa!important'));
  for (const selector of css.matchAll(/^body[^{}]+\{/gm)) assert.ok(selector[0].includes('#prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off))'));
  const edit=read('app/IntranetConsultaInformacioEdit.php');
  assert.ok(edit.includes('NULL AS correu_curs_superat') && edit.includes("if ($col==='correu_curs_superat' && !$certificateMailAvailable) continue"));
