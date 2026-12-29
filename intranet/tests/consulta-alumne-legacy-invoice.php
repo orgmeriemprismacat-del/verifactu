@@ -24,3 +24,9 @@ check(IntranetLegacyEnrollmentInvoices::isCompletePdf("%PDF-1.4\n%%EOF\n"),'comp
 check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('%PDF-1.4 truncated'),'truncated PDF rejected');
 check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('JSON %%EOF'),'non-PDF rejected');
 check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('%PDF-1.4'.str_repeat('x',20971520).'%%EOF'),'oversized PDF rejected');
+
+$listSql=IntranetLegacyEnrollmentInvoices::selectionSql(false);
+$documentSql=IntranetLegacyEnrollmentInvoices::selectionSql(true);
+check(!str_contains($listSql,'f.cif') && !str_contains($listSql,'f.concepte1') && str_contains($documentSql,'f.cif') && str_contains($documentSql,'f.concepte1'),'list minimizes billing PII; document selects original fields');
+check(str_contains($listSql,'i.ID=? AND BINARY i.DNI=BINARY ?') && str_contains($documentSql,'i.ID=? AND BINARY i.DNI=BINARY ?'),'exact scope for both queries');
+check(IntranetLegacyEnrollmentInvoices::sqlDiagnostic(1142)==='Permisos de lectura WEB insuficients.' && IntranetLegacyEnrollmentInvoices::sqlDiagnostic(1054)==='Esquema de factures WEB no disponible o incompatible.' && IntranetLegacyEnrollmentInvoices::sqlDiagnostic(2006)==='Connexió de lectura WEB no disponible.','fixed database diagnostics');
