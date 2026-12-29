@@ -1,3 +1,5 @@
+**Retest DEV posterior a #2783 (29/12):** mostres PDF i correu CONTACT/GESTIO reals amb referència QA nova, sense emissió. Asset DEV c1874d00f061 coincideix amb JS anterior a la PR en CRLF; main 2015dda77501 LF / 189cd7b05906 CRLF. Desplegament complet i cas 409 original NV. [Evidència i següent pas](DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01.md). Flags intactes.
+
 ## 2026-12-29 · DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01
 
 Correcció tècnica aprovada per Meriem. HTTP 409 PREVIEW acreditat a PAY (origin ManualWorkspaceIndependentIssueService.php:179); comprovació prèvia de referència inclou l'auditoria, bloqueja abans del correu i identifica el conflicte/refs PAY i INTRA. Sense reemissió ni manipulació d'auditoria, mode transitori i flags intactes. [Decisió, proves i FTP](DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01.md). PHP WASM 10 comprovacions i 3 lints, 3 suites Node PASS; conciliació física, HTTP/MySQL/FTP NV.
