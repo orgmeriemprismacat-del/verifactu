@@ -96,11 +96,13 @@ final class SharedInstallmentCommercialCoverageRepository
         $uuidOperation = (string) $fiscal['uuid_operation'];
 
         $sourceStmt = $db->prepare(
-            'SELECT SOURCE_ID FROM commercial_operation
+            'SELECT SOURCE_ID, CLASSIFICATION_REASON, UUID_FACTURA FROM commercial_operation
              WHERE UUID_OPERATION = ?' . ($lock ? ' FOR UPDATE' : '')
         );
         $sourceStmt->execute([$uuidOperation]);
-        $sourceId = $sourceStmt->fetchColumn();
+        $operation=$sourceStmt->fetch(\PDO::FETCH_ASSOC);
+        $sourceId=$operation['SOURCE_ID']??null;
+        $scoped=($operation['CLASSIFICATION_REASON']??null)==='RECIPIENT_SCOPED_EDUCATIONAL_OBLIGATION';
         if (!is_string($sourceId) || $sourceId === '') {
             throw SifException::conflict('Shared commercial operation has no frozen source');
         }
@@ -113,16 +115,16 @@ final class SharedInstallmentCommercialCoverageRepository
         );
         $payerStmt->execute([$uuidOperation]);
         $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($payers) !== 1) {
+        if ($scoped ? $payers!==[] : count($payers)!==1) {
             throw SifException::conflict('Shared installment has ambiguous fiscal payer scope');
         }
 
         $lineStmt = $db->prepare(
             'SELECT l.UUID_LINE, l.ORDRE, l.LINE_TYPE,
                     l.PARTICIPANT_PARTY_KEY, l.SNAPSHOT_JSON,
-                    l.DESCRIPTION, l.GROSS_AMOUNT, l.DISCOUNT_AMOUNT, l.NET_AMOUNT,
+                    l.DESCRIPTION, l.GROSS_AMOUNT, l.DISCOUNT_AMOUNT, l.NET_AMOUNT, l.PRICE_RULE_VERSION,
                     l.TAX_REGIME, l.EXEMPTION_OR_NON_SUBJECT_REASON,
-                    p.PARTY_KEY, p.PARTY_ROLE
+                    p.PARTY_KEY, p.PARTY_ROLE, p.SNAPSHOT_JSON AS PARTICIPANT_SNAPSHOT
              FROM commercial_operation_line l
              JOIN commercial_operation_party p
                ON p.UUID_OPERATION = l.UUID_OPERATION
@@ -136,7 +138,7 @@ final class SharedInstallmentCommercialCoverageRepository
         }
 
         $binding=self::recipientBinding($db,$uuidOperation,$lock);
-        $original=self::billingIdentity(['nif'=>$payers[0]['NIF_CIF'],'name'=>$payers[0]['NOM_RAO']]);
+        $original=$scoped?null:self::billingIdentity(['nif'=>$payers[0]['NIF_CIF'],'name'=>$payers[0]['NOM_RAO']]);
         $identity=$binding??$original;
         $linksStmt = $db->prepare(
             'SELECT l.UUID_LINE, l.LINKED_AMOUNT, l.FACTURA_LINE_ID,
@@ -267,9 +269,37 @@ final class SharedInstallmentCommercialCoverageRepository
             }
         }
 
-        $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
-            $fiscal, $sourceId, $payers[0], $rows, $idpag,$binding['recipient_key']??null
-        );
+        if($scoped){
+            // UC088 has participants and independent BILLING_RECIPIENT
+            // relations, not a fictional legacy PAYER. Admit only the
+            // complete single native UC004 GRUP already accepted and issued.
+            $issued=$fiscal['issued_coverage'];
+            $root=$operation['UUID_FACTURA']??null;
+            $account=is_string($root)?($native[$root]??null):null;
+            if(getenv('SIF_ENV')!=='development'||!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
+                ||$fiscal['source_type']!=='GRUP'||$sourceId!=='IDPAG:'.$idpag
+                ||count($issued)!==1||($issued[0]['uuid_factura']??null)!==$root
+                ||($issued[0]['covered_amount']??null)!==$fiscal['contract_total']||!is_array($account)
+                ||array_filter($account['events']??[],static fn(array $e):bool=>$e['kind']==='CORRECTION')!==[])
+                throw SifException::conflict('Recipient-scoped installment requires one complete original UC004 group');
+            $identity=self::billingIdentity($account['billing']);
+            if(($binding!==null&&$binding!==$identity)||$identity['recipient_key']!==$fiscal['recipient_key'])
+                throw SifException::conflict('Recipient-scoped group fiscal identity differs from original UC004');
+            $q=$db->prepare("SELECT r.UUID_OPERATION,r.UUID_LINE,r.PARTY_ROLE,r.CONSENT_SHA256,
+                    p.PARTY_ROLE AS RECIPIENT_ROLE,p.NIF_CIF
+                FROM commercial_operation_line_recipient r
+                LEFT JOIN commercial_operation_party p ON p.UUID_OPERATION=r.UUID_OPERATION
+                    AND p.PARTY_KEY=r.PARTY_KEY AND p.PARTY_ROLE=r.PARTY_ROLE
+                WHERE r.UUID_OPERATION=? OR r.UUID_LINE IN
+                    (SELECT UUID_LINE FROM commercial_operation_line WHERE UUID_OPERATION=?)
+                ORDER BY r.UUID_LINE".($lock?' FOR UPDATE':''));
+            $q->execute([$uuidOperation,$uuidOperation]);
+            $scope=self::resolveScopedDirectGroup($uuidOperation,$idpag,$fiscal,$account,$rows,$q->fetchAll(\PDO::FETCH_ASSOC),$identity);
+        }else{
+            $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
+                $fiscal, $sourceId, $payers[0], $rows, $idpag,$binding['recipient_key']??null
+            );
+        }
         $recipientKey = $scope['recipient_key'];
 
         $commercial = [];
@@ -346,7 +376,57 @@ final class SharedInstallmentCommercialCoverageRepository
             }
         }
         return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial,
-            'recipient_identity'=>$identity,'recipient_binding'=>$binding];
+            'recipient_identity'=>$identity,'recipient_binding'=>$binding]+($scoped?['recipient_scoped_direct'=>true]:[]);
+    }
+
+    /** Pure boundary after the original native journal and materializations
+     * have been locked/verified. No PAYER is synthesized, and historical or
+     * other recipient-scoped settlement is not admitted by this method. */
+    public static function resolveScopedDirectGroup(string $operation,int $idpag,array $fiscal,array $account,array $lines,array $bindings,array $identity):array
+    {
+        $service=new self();
+        $recipient=$identity['recipient_key']??null;
+        if(!is_string($recipient)||!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',$recipient)
+            ||($fiscal['recipient_key']??null)!==$recipient||count($lines)<2||count($lines)>500
+            ||count($bindings)>count($lines))
+            throw SifException::conflict('Invalid recipient-scoped UC004 group');
+        $participants=[];$byLine=[];$total=0;
+        foreach($lines as $row){
+            $s=json_decode((string)($row['SNAPSHOT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+            $party=json_decode((string)($row['PARTICIPANT_SNAPSHOT']??''),true,32,JSON_THROW_ON_ERROR);
+            $id=filter_var($s['source_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            $uuid=$row['UUID_LINE']??null;
+            $target=$id!==false?($account['targets']['M:'.$id]??null):null;
+            $net=$service->cents($row['NET_AMOUNT']??null);
+            if($id===false||isset($participants[$id])||!is_string($uuid)||isset($byLine[$uuid])
+                ||($s['source_type']??null)!=='INSCRIPCIO'||(string)($s['idpag']??'')!==(string)$idpag
+                ||($row['LINE_TYPE']??null)!=='PRODUCT'||($row['PRICE_RULE_VERSION']??null)!=='UC088-SCOPED-V1'
+                ||($row['PARTY_ROLE']??null)!=='PARTICIPANT'||($row['PARTY_KEY']??null)!=='enrollment:'.$id
+                ||($row['PARTICIPANT_PARTY_KEY']??null)!=='enrollment:'.$id
+                ||($party['source_type']??null)!=='INSCRIPCIO'||(string)($party['source_id']??'')!==(string)$id
+                ||($target['kind']??null)!=='MEMBER'||($target['idpag']??null)!==$idpag
+                ||($target['total']??null)!==$net||$net<=0)
+                throw SifException::conflict('Recipient-scoped UC004 participant or price differs');
+            $byLine[$uuid]=$id;$participants[$id]=['id_insc'=>$id,'recipient_key'=>$recipient];$total+=$net;
+        }
+        if(count($participants)!==count($account['targets']??[])||$total!==$service->cents($fiscal['contract_total']??null))
+            throw SifException::conflict('Recipient-scoped UC004 group coverage incomplete');
+        $seen=[];
+        foreach($bindings as $r){
+            $line=$r['UUID_LINE']??null;
+            if(!is_string($line)||!isset($byLine[$line])||isset($seen[$line])
+                ||($r['UUID_OPERATION']??null)!==$operation||($r['PARTY_ROLE']??null)!=='BILLING_RECIPIENT'
+                ||($r['RECIPIENT_ROLE']??null)!=='BILLING_RECIPIENT'
+                ||!is_string($r['CONSENT_SHA256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['CONSENT_SHA256'])
+                ||!is_string($r['NIF_CIF']??null)||!preg_match('/^[A-Z0-9]{9}$/D',$r['NIF_CIF'])
+                ||'NIF:'.$r['NIF_CIF']!==$recipient)
+                throw SifException::conflict('Recipient-scoped UC004 original billing binding differs');
+            $seen[$line]=true;
+        }
+        // Unbound lines are already decided by the signed native UC004 fiscal
+        // snapshot above, exactly as initial issuance. Never create a binding.
+        ksort($participants,SORT_NUMERIC);
+        return ['recipient_key'=>$recipient,'participants'=>array_values($participants)];
     }
 
     private function cents(mixed $value): int
@@ -375,4 +455,3 @@ final class SharedInstallmentCommercialCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
-

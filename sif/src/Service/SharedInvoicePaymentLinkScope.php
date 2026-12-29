@@ -117,6 +117,11 @@ final class SharedInvoicePaymentLinkScope
         $previous=self::priorReceipts($db,$issuedIds,$identity,$scope);
         $review=$previous['review'];
         $coverage=(new SharedReceiptFundCoverageRepository())->lockForSettlement($db,$op,$targets,$paidByInvoice);
+        // The newly admitted UC088 group may materialize all participants
+        // on the same physical fiscal line. Stable member order is required
+        // for its signed token scope. Legacy existing token shapes are intact.
+        if(($f['recipient_scoped_direct']??false)===true)
+            usort($coverage['rows'],static fn(array $a,array $b):int=>$a['id_insc']<=>$b['id_insc']);
         $rows=[];$aggregate=[];
         foreach($coverage['rows'] as $r){
             $id=$r['id_insc'];$paid=ManualLinkedSettlementPolicy::cents($r['paid_before']);

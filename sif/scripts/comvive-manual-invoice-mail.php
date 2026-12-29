@@ -46,7 +46,7 @@ try {
     $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
     $stage='MANUAL_SMTP_WEB_CONNECTION_FAILED';
     $factory=\Prisma\Sif\Database\ConnectionFactory::class;
-    $linkWeb=null;
+    $linkWeb=null;$directUc004Collection=null;
     if($env==='development' && $policy::runtimeTransitional()){
         try {
             $web=$factory::makeManualMailWebReader($config);
@@ -74,6 +74,9 @@ try {
             }
             return $connection;
         };
+        // Created only after the direct primary notice and immutable audit
+        // are verified. No shared-owner override on the ordinary mail reader.
+        $directUc004Collection=static fn():array=>$factory::makeUc004MailCollectionSessions($config);
     }else{
         $web=$factory::makeLegacy($config);
     }
@@ -118,7 +121,7 @@ try {
     $workerClass=\Prisma\Sif\Service\PrivatePaymentNotificationWorker::class;
     $worker=new $workerClass(
         new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new \Prisma\Sif\Domain\UuidGenerator()),
-        new \Prisma\Sif\Service\NotificationMailComposer($linkWeb),
+        new \Prisma\Sif\Service\NotificationMailComposer($linkWeb,$directUc004Collection),
         $transport,$workerClass::MANUAL_INVOICE_CODES
     );
     $stage='MANUAL_SMTP_WORKER_FAILED';

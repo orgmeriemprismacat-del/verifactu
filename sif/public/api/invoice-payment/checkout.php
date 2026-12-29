@@ -43,7 +43,9 @@ try{
             $result=ManualIndependentTpvService::publicCheckout($db,$token,$action==='start',$_SESSION['invoice_reviewed_amount']??null);
             if($action==='preview')$_SESSION['invoice_reviewed_amount']=$result['amount'];
         }else{
-            $web=ConnectionFactory::makeLegacy($cfg);
+            $directPair=ConnectionFactory::directUc004CheckoutSessions($cfg,$db,$token);
+            if($directPair!==null)[$db,$web]=$directPair;
+            else $web=ConnectionFactory::makeLegacy($cfg);
             $result=(new InvoicePaymentLinkService())->checkout($db,$web,$token,$action==='start',is_string($_POST['payer_document']??null)?$_POST['payer_document']:null,is_string($_POST['gift_amount']??null)?$_POST['gift_amount']:null,is_string($_POST['invoice_amount']??null)?$_POST['invoice_amount']:null);
         }
         $mode=$action==='start'?'BANK':'PREVIEW';
@@ -60,7 +62,7 @@ try{
             unset($_SESSION['invoice_token'],$_SESSION['invoice_reviewed_amount']);
         }
     }elseif(($_SERVER['REQUEST_METHOD']??'')!=='GET')throw new RuntimeException('Method not allowed');
-}catch(Throwable $e){$mode='ERROR';http_response_code(409);$error='Aquest enllaç no està disponible o hi ha un pagament pendent de confirmar. Si tens algun dubte, contacta amb Secretaria.';error_log('UC004 invoice checkout '.get_class($e));}
+}catch(Throwable $e){$mode='ERROR';http_response_code(409);$error='Aquest enllaç no està disponible o hi ha un pagament pendent de confirmar. Si tens algun dubte, contacta amb Secretaria.';InvoicePaymentLinkService::logFailure('CHECKOUT',$e);}
 $csrf=$_SESSION['csrf']??'';if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagament de factura · PrisMa</title>

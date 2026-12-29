@@ -18,6 +18,18 @@ $preflight = Uc001InvoicePageCutoverGate::inspect(
 );
 
 if (!$preflight['ready_for_authenticated_runtime']) {
+    // Report only code-owned names and booleans. Never print configured
+    // values, filesystem roots, observed hashes or user/session details.
+    $disabled = array_keys(array_filter($preflight['flags_enabled'], static fn ($value) => $value !== true));
+    $disabled = array_values(array_diff($disabled, ['SIF_UC005_RECTIFICATION_UI_ENABLED']));
+    error_log('INTRA_UC001_PAGE_PREFLIGHT '.json_encode([
+        'disabled_flags'=>$disabled,
+        'rectification_flag_valid'=>$preflight['rectification_flag_valid'],
+        'approved_js_blob'=>$preflight['approved_js_blob'],
+        'missing_files'=>$preflight['missing_files'],
+        'mismatched_blobs'=>$preflight['mismatched_blobs'],
+        'unapproved_security_files'=>$preflight['unapproved_security_files'],
+    ], JSON_UNESCAPED_SLASHES));
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET') {
         require_once dirname(__DIR__) . '/IntranetErrorPage.php';
         IntranetErrorPage::render(503, 'consulta-factures');
@@ -105,6 +117,8 @@ try {
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     $status = $status === 401 || $status === 403 ? $status : 503;
+    if ($status === 503) error_log('INTRA_UC001_PAGE_RUNTIME kind='.get_class($exception)
+        .' source='.basename($exception->getFile()).':'.$exception->getLine());
     require_once dirname(__DIR__) . '/IntranetErrorPage.php';
     IntranetErrorPage::render($status, 'consulta-factures');
     return;

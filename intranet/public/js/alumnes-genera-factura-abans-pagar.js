@@ -1405,7 +1405,10 @@ function renderUc004IssuedInvoice(response) {
             const id=Number($(this).attr('data-document-id'));
             if(Number.isSafeInteger(id)&&id>0&&uc004IssuedUuid) downloadUc004Document(uc004IssuedUuid,id);
         }).prop('disabled',true),
-        $('<a>').addClass('uc004-button uc004-outline').attr('href','/alumnes/factura/#/uuid/'+encodeURIComponent(response.uuid_factura)).text('Veure factura')
+        button('Veure factura','uc004-view-document',function(){
+            const id=Number($(this).attr('data-document-id'));
+            if(Number.isSafeInteger(id)&&id>0&&uc004IssuedUuid) downloadUc004Document(uc004IssuedUuid,id,true);
+        }).prop('disabled',true)
     );
     body.append(actions,$('<p>').attr({id:'uc004-result-refresh-note',role:'status'}).addClass('uc004-result-refresh-note'));
     if(uc004Developer()) body.append($('<details>').addClass('uc004-developer-detail').append(
@@ -1480,7 +1483,7 @@ function startUc004DocumentTracking(uuidFactura, number) {
     uc004IssuedUuid = uuid;
     uc004IssuedNumber = String(number);
     uc004DocumentPollAttempts = 0;
-    $('#uc004-download-document').prop('disabled',true).removeAttr('data-document-id');
+    $('#uc004-download-document, #uc004-view-document').prop('disabled',true).removeAttr('data-document-id');
     refreshUc004DocumentStatus();
 }
 
@@ -1563,7 +1566,7 @@ function refreshUc004DocumentStatus() {
         if (!response || response.ok !== true
             || String(response.uuid_factura || '').toLowerCase() !== uuid || response.num_visible !== uc004IssuedNumber) {
             $('#uc004-result-refresh-note').text('La resposta no correspon a la factura. Actualitza els estats de nou.');
-            $('#uc004-download-document').prop('disabled',true).removeAttr('data-document-id');
+            $('#uc004-download-document, #uc004-view-document').prop('disabled',true).removeAttr('data-document-id');
             $('#uc004-refresh-result').prop('disabled',false);
             stopUc004DocumentTracking();
             return;
@@ -1573,8 +1576,8 @@ function refreshUc004DocumentStatus() {
         const documentId=Number(response.document_id);
         const ready=response.document_status==='READY' && response.download_available===true &&
             Number.isSafeInteger(documentId) && documentId>0;
-        $('#uc004-download-document').prop('disabled',!ready).removeAttr('data-document-id');
-        if(ready) $('#uc004-download-document').attr('data-document-id',documentId);
+        $('#uc004-download-document, #uc004-view-document').prop('disabled',!ready).removeAttr('data-document-id');
+        if(ready) $('#uc004-download-document, #uc004-view-document').attr('data-document-id',documentId);
         const waiting=uc004ResultWaiting(response);
         $('#uc004-result-refresh-note').text(waiting
             ? 'Els estats pendents s’actualitzen automàticament cada 10 segons.'
@@ -1587,7 +1590,7 @@ function refreshUc004DocumentStatus() {
         if (!uc004DocumentTrackingIsCurrent(uuid, generation)) {
             return;
         }
-        $('#uc004-download-document').prop('disabled',true).removeAttr('data-document-id');
+        $('#uc004-download-document, #uc004-view-document').prop('disabled',true).removeAttr('data-document-id');
         if (error && /^UC004_HTTP_(401|403|404|409)$/.test(String(error.message || ''))) {
             $('#uc004-result-refresh-note').text('Consulta no autoritzada o no disponible. Es conserva el darrer resultat; no tornis a emetre la factura.');
             $('#uc004-refresh-result').prop('disabled',false);
@@ -1604,7 +1607,7 @@ function refreshUc004DocumentStatus() {
     });
 }
 
-function downloadUc004Document(uuidFactura, documentId) {
+function downloadUc004Document(uuidFactura, documentId, openPdf = false) {
     var uuid = String(uuidFactura || '').toLowerCase().trim();
     if (uuid === '' || uuid !== uc004IssuedUuid
         || !Number.isSafeInteger(documentId) || documentId <= 0) {
@@ -1613,6 +1616,11 @@ function downloadUc004Document(uuidFactura, documentId) {
     if (uc004DocumentDownloadController !== null) {
         uc004DocumentDownloadController.abort();
     }
+    // A user-initiated top-level tab avoids the embedded PDF CSP restriction
+    // and the independent UC001 cutover. Never expose a fiscal URL or token.
+    var popup = openPdf ? window.open('about:blank', '_blank') : null;
+    if (popup) popup.opener = null;
+    var opened = false;
     var controller = new AbortController();
     uc004DocumentDownloadController = controller;
     fetch(path + "alumnes/sifFacturaAbansPagarDocument.php", {
@@ -1656,6 +1664,12 @@ function downloadUc004Document(uuidFactura, documentId) {
             return;
         }
         var url = window.URL.createObjectURL(download.blob);
+        if (popup && !popup.closed) {
+            popup.location.replace(url);
+            opened = true;
+            window.setTimeout(function() { window.URL.revokeObjectURL(url); }, 60000);
+            return;
+        }
         var link = document.createElement('a');
         link.href = url;
         link.download = download.filename;
@@ -1667,9 +1681,10 @@ function downloadUc004Document(uuidFactura, documentId) {
         }, 1000);
     }).catch(function(error) {
         if (!error || error.name !== 'AbortError') {
-            showUc004Error('No s\'ha pogut descarregar el document fiscal.');
+            showUc004Error(openPdf ? 'No s’ha pogut obrir el PDF fiscal.' : 'No s’ha pogut descarregar el document fiscal.');
         }
     }).finally(function() {
+        if (popup && !opened && !popup.closed) popup.close();
         if (uc004DocumentDownloadController === controller) {
             uc004DocumentDownloadController = null;
         }

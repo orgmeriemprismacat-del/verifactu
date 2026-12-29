@@ -6294,3 +6294,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-CUR010-QUOTA-NO-INICIADA-2026-12-29-01
 
 [Quota no iniciada, abast fiscal exacte i diagnòstic de REVIEW](DEC-CUR010-QUOTA-NO-INICIADA-2026-12-29-01.md): LOGO 3/6 acreditades, tres fills REVIEW confirmats per consultes DEV; correcció del pla no iniciat a zero, lector exacte de línies i relacions SIF i diagnòstic Developer de fills pendents. Proves de contracte locals PASS; documents HISTORICAL A2026/2440 i A2026/2611 localitzats per grup, atribució fiscal/monetària pendent, FTP i retest DEV NV. Sense flags ni SQL.
+
+
+### 29/12/2026 · DEC-UC004-RESULTAT-CORREU-COBRAMENT-2026-12-29-01
+
+[Continuïtat del resultat, correu i cobrament UC004](DEC-UC004-RESULTAT-CORREU-COBRAMENT-2026-12-29-01.md): autoritzada la correcció dels tres bloquejos i fusió sense activar flags. GRUP UC088 amb una sola F1 nativa acreditada: receptor fiscal signat i participants/bindings originals, sense PAYER artificial; cron primari recupera publicació dins propietari UC004, checkout verifica bearer abans d'accedir, Veure factura reutilitza document privat i ACL UC004, diagnòstic 503 UC001 amb gates intactes. 39 Node i 20 proves noves PHP PASS, regressions PHP/SQLite i lints PASS; sense desplegament, SMTP/TPV ni MySQL/HTTP DEV de la nova revisió. No reemissió, canvis de dades, grants, flags ni secrets.

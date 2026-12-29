@@ -15,6 +15,18 @@ final class InvoicePaymentLinkService
     public const SOURCE='INVOICE_COLLECTION';
     public const PATH='/api/invoice-payment/checkout.php';
     public const PUBLIC_PATH='/factura/';
+    /** Diagnostic only: fixed stage, exception class and source location;
+     * never exception messages, URLs, token, SQL text or account identity. */
+    public static function logFailure(string $stage,\Throwable $e):void
+    {
+        if(!in_array($stage,['ISSUE','RECOVER','READ_SCOPE','MAIL_OWNER','MAIL_PREFLIGHT','MAIL_PUBLISH','CHECKOUT'],true))
+            $stage='UNKNOWN';
+        $sqlstate=$e instanceof \PDOException?(string)($e->errorInfo[0]??''):'';
+        $errno=$e instanceof \PDOException?(int)($e->errorInfo[1]??0):0;
+        error_log('SIF_UC004_LINK_FAILURE stage='.$stage.' kind='.get_class($e)
+            .' code='.(int)$e->getCode().' source='.basename($e->getFile()).':'.$e->getLine()
+            .' sqlstate='.(preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)?$sqlstate:'NONE').' mysql_errno='.$errno);
+    }
     public static function money(int $c):string {return GroupedUc004Coverage::money($c);}
     public static function expectedAmount(array $snapshot):string
     {
@@ -101,6 +113,7 @@ final class InvoicePaymentLinkService
             self::event($db,$invoice,$next,$action,$actor);
             return self::view(self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]),$invoice,true);
         });}catch(SifException $e){if($action==='READ'&&$e->getCode()===409){
+            self::logFailure('READ_SCOPE',$e);
             $view=self::view($row??null,$invoice,false);
             $paid=($view['state']==='SETTLED')
                 ?self::one($db,'SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA=?',[$invoice]):null;
