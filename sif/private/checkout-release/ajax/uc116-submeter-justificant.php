@@ -51,7 +51,7 @@ try {
         throw new RuntimeException('UC116_DOCUMENT_CHANGED', 409);
     }
 
-    $db = new ConnexioBBDDSTMT();
+    $db = new ConnexioBBDDSTMT('READ_ONLY');
     $db->connectarBD();
     $q = $db->connexio->prepare('SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2');
     if ($q === false) throw new RuntimeException('UC116_CONFIRMATION_CONFIGURATION_UNAVAILABLE', 503);

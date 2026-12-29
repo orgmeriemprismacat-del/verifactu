@@ -25,7 +25,7 @@ class PagamentRegal {
          throw new RuntimeException('INVALID_GIFT_ID', 422);
       }
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT IMPORT, NOM_CURS, MAILC, CODI, CCURS, FACT_REL FROM regal WHERE ID=?";

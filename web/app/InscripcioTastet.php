@@ -29,7 +29,7 @@ class InscripcioTastet {
       $this->url = new Url($idUrl);
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cns = "SELECT CODI_CURS, TITOL FROM reptes WHERE ID_URL=? AND ESTAT=1";

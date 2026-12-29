@@ -66,7 +66,7 @@ try {
     }
     [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
     $amount = $whole . '.' . str_pad($decimal, 2, '0');
-    $db = new ConnexioBBDDSTMT();
+    $db = new ConnexioBBDDSTMT('READ_ONLY');
     $db->connectarBD();
     try {
         $approved = GroupBillingScopeReader::read($db->connexio, $identity['idpag'], $amount);

@@ -37,7 +37,7 @@ try {
    $checkVictViolencia = $previewInput['checkVictViolencia']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
    $doc = $previewInput['doc']; //buscquem si és alumne prisma
 
-   $connexio = new ConnexioBBDDSTMT();
+   $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    $connexio->connectarBD();
 
    //Busco el preu car

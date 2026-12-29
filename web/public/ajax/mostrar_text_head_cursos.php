@@ -25,7 +25,7 @@ try {
 
 
    if ( $tipusParam != '' || $idfrase != '') {
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cns="SELECT VALOR FROM params WHERE TIPUS=? AND

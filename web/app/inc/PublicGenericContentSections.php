@@ -12,7 +12,7 @@ final class PublicGenericContentSections
             throw new InvalidArgumentException('WEB_SECTION_NOT_ALLOWED');
         }
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         try {
             return $path === '/preguntes-frequents' ? self::faq($db) : self::fiss($db);

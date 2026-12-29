@@ -25,7 +25,7 @@ class Docent {
       }
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca nom, els cognoms, imatge petita i url del registre que el DNI de la taula PERSONAL correspon al DNI passat per paràmetre */

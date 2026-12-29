@@ -27,7 +27,7 @@ class Perfil {
       }
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $consultaTutor = "SELECT NOM, NDEPT, NCURT, NHORES FROM perfils_list WHERE ID=?";

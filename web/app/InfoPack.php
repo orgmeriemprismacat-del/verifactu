@@ -33,7 +33,7 @@ class InfoPack extends Pack {
       $this->estat=1;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca la presentacio, autoria, destinataris, objectius, programa_min,
@@ -52,7 +52,7 @@ class InfoPack extends Pack {
             $connexio->closeStmt();
             $this->estat=0;
 
-            $connexio2 = new ConnexioBBDDSTMT();
+            $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
             $connexio2->connectarBD();
 
             $cnsExistInfoPack = "SELECT ID FROM info_pack WHERE ID_URL=? AND ESTAT=0";
@@ -160,7 +160,7 @@ class InfoPack extends Pack {
       $idTemes = "";
       $textConsId = "";
 
-      $connexio3 = new ConnexioBBDDSTMT();
+      $connexio3 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio3->connectarBD();
 
       /* Es busca els objectius i els programes del registre dels cursos que trobarem
@@ -1124,7 +1124,7 @@ class InfoPack extends Pack {
       $numero_edicions = count($edicions);
       $nomCursPendent = '';
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnt = 0; $mesPendent='';
@@ -1430,7 +1430,7 @@ class InfoPack extends Pack {
          // Cal buscar la última edició de FISS => edLastFiss => desembre de 2021
 
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       	$connexio->connectarBD();
 
          $cnsFirst = "SELECT DATAI FROM curs WHERE FISS IS NOT NULL AND CURS= ? AND ESTAT != 'T' ORDER BY DATAI ASC LIMIT 1";
@@ -1520,7 +1520,7 @@ class InfoPack extends Pack {
    */
    private function __mostrarPreu( $vista ) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $cnsPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
@@ -1803,7 +1803,7 @@ class InfoPack extends Pack {
          $curs = $edicio->obtenirCurs();
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          $cnsParam = "SELECT ID FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
@@ -1907,7 +1907,7 @@ class InfoPack extends Pack {
          $curs = $edicio->obtenirCurs();
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          $cnsParam = "SELECT ID FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";

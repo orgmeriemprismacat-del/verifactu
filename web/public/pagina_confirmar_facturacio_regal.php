@@ -50,7 +50,7 @@ $freshAuthorization = $_POST['fresh_authorization'] ?? null;
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
     $giftId = GiftCheckoutToken::verify($token);
-    $db = new ConnexioBBDDSTMT();
+    $db = new ConnexioBBDDSTMT('READ_ONLY');
     $db->connectarBD();
     try {
         $trusted = GiftBillingScopeReader::read($db->connexio, $giftId);

@@ -26,7 +26,7 @@ if (TransitionalLegacyWriterGuard::requested()
 require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 require_once PrismaWebLayout::path('inc/TallerLegacyAmountGuard.php');
 try {
-    $tallerDb = new ConnexioBBDDSTMT();
+    $tallerDb = new ConnexioBBDDSTMT('READ_ONLY');
     $tallerDb->connectarBD();
     try {
         $tallerAuthorized = TallerLegacyAmountGuard::authorize($tallerDb->connexio, $_POST);

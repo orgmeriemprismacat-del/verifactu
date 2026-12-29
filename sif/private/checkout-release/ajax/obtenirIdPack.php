@@ -15,7 +15,7 @@ try {
 	$url_consulta = "/packs/".$nom_amigable;
 	$idUrl = buscarPagina($url_consulta);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsPack = "SELECT ID_PACK FROM info_pack WHERE ID_URL=? AND ESTAT = 1";

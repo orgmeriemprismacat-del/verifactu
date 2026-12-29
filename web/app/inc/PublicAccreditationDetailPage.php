@@ -71,7 +71,7 @@ final class PublicAccreditationDetailPage
     private static function fetchReadOnly(string $kind, string $courseUrl): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         try {
@@ -186,7 +186,7 @@ final class PublicAccreditationDetailPage
     private static function fetchOriginalProfile(string $courseUrl): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         try {
@@ -269,7 +269,7 @@ final class PublicAccreditationDetailPage
             $stmt = null;
             return [$title, $courseUrl, $activities];
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
             $db->desconectarBD();
         }
     }

@@ -50,7 +50,7 @@ try {
     }
     // The academic bearer is in a short-lived, endpoint-only HttpOnly cookie.
     $academicToken = PayBrowserAccess::token($path);
-    $connection = new ConnexioBBDDSTMT();
+    $connection = new ConnexioBBDDSTMT('READ_ONLY');
     $connection->connectarBD();
     $scope = GroupEnrollmentConfirmation::readScope($connection->connexio, $academicToken);
     $idPag = $scope['idpag'];
@@ -155,7 +155,7 @@ try {
     header('Content-Type: text/plain; charset=utf-8');
     echo 'No hem pogut obrir el pagament. Torna a la confirmació o consulta el correu de la persona responsable del grup. No cal repetir la inscripció.';
 } finally {
-    if ($stmt instanceof mysqli_stmt) {
+    if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) {
         try { $stmt->close(); } catch (Throwable) {}
     }
     if ($connection !== null) {

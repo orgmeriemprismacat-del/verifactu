@@ -29,7 +29,7 @@ class Slider {
    */
    public function __construct($id_slider) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca els ids del sliders que estan actius ordenats per ORDRE */

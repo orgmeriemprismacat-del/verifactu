@@ -22,7 +22,7 @@ class Video {
       }
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca el codi del registre que la ID de la taula VIDEOS correspon a la ID

@@ -216,7 +216,7 @@ class DescompteGrup {
 
 		//Es calcula el nombre de grups de participants per aplicar descomptes per a grup
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
 		//Es busca el nº de descomptes diferents per nombre de participants
@@ -257,7 +257,7 @@ class DescompteGrup {
       }
       $connexio->closeStmt();
 
-      $connexio2 = new ConnexioBBDDSTMT();
+      $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio2->connectarBD();
       $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
         DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
@@ -429,7 +429,7 @@ class DescompteGrup {
    */
 	public function mostraCursos($hores) {
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
 		$cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
@@ -489,7 +489,7 @@ class DescompteGrup {
 			$this->groupEnrollmentCommitted = false;
 		}
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
 		/* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
@@ -1028,7 +1028,7 @@ class DescompteGrup {
 
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
@@ -1067,7 +1067,7 @@ class DescompteGrup {
       $codiCurs = $textCodiCurs->convertirMaj();
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
@@ -1247,7 +1247,7 @@ class DescompteGrup {
    */
    private function __buscarEdicions() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $mostrar='';
@@ -1347,7 +1347,7 @@ class DescompteGrup {
 		Uc118GroupCurrentPriceGuard::assertSelectedEdition(
 			$this->obtenirCodiCurs()->obtenirText(), $codi, $any, $edicio
 		);
-		$previewConnexio = new ConnexioBBDDSTMT();
+		$previewConnexio = new ConnexioBBDDSTMT('READ_ONLY');
 		$previewConnexio->connectarBD();
 		try {
 			$previewGuard = new Uc118GroupCurrentPriceGuard();
@@ -1707,7 +1707,7 @@ class DescompteGrup {
 			$tipusInsc, $comentaris, $mailing
 		);
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-		$conn = new ConnexioBBDDSTMT();
+		$conn = new ConnexioBBDDSTMT('READ_ONLY');
 		$conn->connectarBD();
 		try {
 			$token = $this->groupEnrollmentCommittedToken(
@@ -2223,7 +2223,7 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio2 = new ConnexioBBDDSTMT();
+      $connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio2->connectarBD();
 
       // echo $codiCurs;
@@ -2900,7 +2900,7 @@ class DescompteGrup {
 		else $comentarisAlumne = "";
 
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
 		/* ######################################################################### */

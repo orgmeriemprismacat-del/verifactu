@@ -15,7 +15,7 @@ require_once PrismaWebLayout::path('inc/Uc091GroupTierQuotePolicy.php');
 final class Uc091GroupTierQuoteReader
 {
     public static function preview(
-        mysqli $db,
+        mysqli|WebReadOnlySession $db,
         string $courseCode,
         int $year,
         string $month,

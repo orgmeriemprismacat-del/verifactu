@@ -87,7 +87,7 @@ catch(Throwable $e) {
 function uc017GenerateUniqueGiftCode(): string
 {
     $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
     try {

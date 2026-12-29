@@ -83,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 
         try {
-            $preflightDb = new ConnexioBBDDSTMT();
+            $preflightDb = new ConnexioBBDDSTMT('READ_ONLY');
             $preflightDb->connectarBD();
         } catch (Throwable $error) {
             // No intent or bank order has been created yet. Never disclose

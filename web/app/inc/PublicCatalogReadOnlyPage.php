@@ -95,7 +95,7 @@ final class PublicCatalogReadOnlyPage
             (int) $now->format('Y'),
             (int) $now->format('n')
         );
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         $stmt = null;
         $faqStmt = null;
@@ -221,7 +221,7 @@ final class PublicCatalogReadOnlyPage
         } catch (Throwable $error) {
             error_log('WEB_CDD_LEVEL_LABELS_UNAVAILABLE: ' . get_class($error));
         } finally {
-            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            if (($stmt instanceof mysqli_stmt || $stmt instanceof WebReadOnlyStatement)) $stmt->close();
         }
         foreach ($courses as &$row) {
             $row[] = $labels[$row[8] ?? ''] ?? '';
@@ -303,8 +303,8 @@ final class PublicCatalogReadOnlyPage
         } catch (Throwable $error) {
             error_log('WEB_CDD_CARD_LEVELS_UNAVAILABLE: ' . get_class($error));
         } finally {
-            if ($filterStmt instanceof mysqli_stmt) $filterStmt->close();
-            if ($levelStmt instanceof mysqli_stmt) $levelStmt->close();
+            if (($filterStmt instanceof mysqli_stmt || $filterStmt instanceof WebReadOnlyStatement)) $filterStmt->close();
+            if (($levelStmt instanceof mysqli_stmt || $levelStmt instanceof WebReadOnlyStatement)) $levelStmt->close();
         }
 
         $profilesByYear = [];
@@ -343,7 +343,7 @@ final class PublicCatalogReadOnlyPage
         } catch (Throwable $error) {
             error_log('WEB_CDD_CARD_PROFILES_UNAVAILABLE: ' . get_class($error));
         } finally {
-            if ($profilesStmt instanceof mysqli_stmt) $profilesStmt->close();
+            if (($profilesStmt instanceof mysqli_stmt || $profilesStmt instanceof WebReadOnlyStatement)) $profilesStmt->close();
         }
 
         // Preserve the existing tuple positions: [9] is the CDD badge label.

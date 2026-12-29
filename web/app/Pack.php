@@ -47,7 +47,7 @@ class Pack {
       $this->estat=1;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       /* Es busca la presentacio, autoria, destinataris, objectius, programa_min,
@@ -150,7 +150,7 @@ class Pack {
             $idTemes = "";
             $textConsId = "";
 
-            $connexio3 = new ConnexioBBDDSTMT();
+            $connexio3 = new ConnexioBBDDSTMT('READ_ONLY');
             $connexio3->connectarBD();
 
             /* Es busca els objectius i els programes del registre dels cursos que trobarem
@@ -647,7 +647,7 @@ class Pack {
          $codiCurs = $cursEd->obtenirCodi()->obtenirText();
          $hores = $firstEd->obtenirHores()->obtenirNumero();
 
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       	$connexio->connectarBD();
 
          /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
@@ -818,7 +818,7 @@ class Pack {
          $mostrar .= $textHores.$textNivells;
 
          require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
+         $connexio = new ConnexioBBDDSTMT('READ_ONLY');
          $connexio->connectarBD();
 
          $cnsPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
@@ -985,7 +985,7 @@ class Pack {
    */
    public function __esPackNou() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
       /* busco la primer data d'inici i el mes.
          Si la (data d'inici - dues setmanes) és posterior al current_date, $curs_a_partir = true;
@@ -1184,7 +1184,7 @@ class Pack {
    */
    public function getNivellCDD() {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
 
      $cns="SELECT NOM_CURT FROM acredit_cdd WHERE ID_CDD = ?";

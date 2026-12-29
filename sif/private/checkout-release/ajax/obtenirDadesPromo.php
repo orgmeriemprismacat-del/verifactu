@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST'
     return;
 }
 try {
-    $connection = new ConnexioBBDDSTMT();
+    $connection = new ConnexioBBDDSTMT('READ_ONLY');
     $connection->connectarBD();
     $sql = 'SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF,
                    TIPUS_CALC, PREU, PREU_FIX, ACUM,

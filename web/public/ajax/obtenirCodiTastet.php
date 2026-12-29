@@ -18,7 +18,7 @@ try {
 	if ($idUrlConsulta == null || $idUrlConsulta == '')
 		throw new Exception('',404);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cns = "SELECT CODI_CURS FROM reptes WHERE ID_URL=? AND ESTAT=1";

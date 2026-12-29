@@ -45,7 +45,7 @@ final class GiftBillingScopeReader
             && in_array($document['type'] ?? null, ['DNI','NIE'], true);
     }
 
-    public static function read(mysqli $db, int $giftId): array
+    public static function read(mysqli|WebReadOnlySession $db, int $giftId): array
     {
         if ($giftId <= 0) throw new RuntimeException('GIFT_CHECKOUT_ID_INVALID');
         $stmt = $db->prepare(

@@ -19,9 +19,9 @@ class CarousselPerfils extends Caroussel {
    public function __construct($dispositiu) {
       // parent::__construct();
 
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
-   	$connexio2 = new ConnexioBBDDSTMT();
+   	$connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio2->connectarBD();
 
    	setlocale(LC_ALL,"es_ES");

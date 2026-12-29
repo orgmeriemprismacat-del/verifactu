@@ -11,7 +11,7 @@ $input = $requestMethod === 'POST' ? $_POST : $_GET;
 $mail = $input['mail'] ?? '';
 
 if ($mail != '') {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$stmt = $connexio->prepare("SELECT mail FROM mailing WHERE mail=?");

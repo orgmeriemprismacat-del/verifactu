@@ -46,7 +46,7 @@ $connexio = null;
 $connected = false;
 $stmt = null;
 try {
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
     $connected = true;
     try {

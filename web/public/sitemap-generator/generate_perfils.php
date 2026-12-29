@@ -1,7 +1,7 @@
 <?php
 // include("../ConnexioBBDD_PreparedStatment.php");
 
-$connexio = new ConnexioBBDDSTMT();
+$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 $connexio->connectarBD();
 
 $baseUrl = "https://www.prisma.cat/perfils-professionals/";
@@ -17,7 +17,7 @@ $sql = "
    FROM informacio AS i
    INNER JOIN amigable AS a ON i.ID_AMIGABLE = a.ID
    INNER JOIN perfils_list on perfils_list.ID = i.ID_PERFILS_PENDENT
-   WHERE a.URL IS NOT NULL AND i.ESTAT = 1;
+   WHERE a.URL IS NOT NULL AND i.ESTAT = 1
 ";
 
 $stmt=$connexio->prepare($sql);

@@ -11,7 +11,7 @@ $cp = $_GET['cp'] ?? null;
 if (!is_string($cp) || preg_match('/\A[0-9]{5}\z/D', $cp) !== 1) { http_response_code(422); return; }
 
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$mostrar = '';

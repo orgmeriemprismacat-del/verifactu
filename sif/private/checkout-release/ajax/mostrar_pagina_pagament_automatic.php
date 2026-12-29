@@ -14,7 +14,7 @@ include PrismaWebLayout::path('PagamentCursAutomatic.php');
 
 $stage = 'WEB_DB_CONNECT';
 try {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	// Selective promotion of the UC-106 v1 handoff from the owner PR #1004.

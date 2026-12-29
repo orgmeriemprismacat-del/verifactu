@@ -11,9 +11,9 @@ try {
 	$idPreuAc = $_GET['idPreu'];
 	$idPack = $_GET['idPack'];
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
-	$connexio2 = new ConnexioBBDDSTMT();
+	$connexio2 = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio2->connectarBD();
 	$cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIME AND
 					(CURRENT_TIME<=DATAF OR DATAF IS NULL)";

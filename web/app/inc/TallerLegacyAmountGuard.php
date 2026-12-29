@@ -28,7 +28,7 @@ final class TallerLegacyAmountGuard
     }
 
     /** @return array<string, mixed> */
-    public static function authorize(mysqli $connection, array $posted): array
+    public static function authorize(mysqli|WebReadOnlySession $connection, array $posted): array
     {
         $rawId = $posted['idPag'] ?? null;
         if (!is_string($rawId) && !is_int($rawId)) {

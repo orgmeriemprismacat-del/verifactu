@@ -1,7 +1,7 @@
 <?php
 
 function buscarPagina($urlActual) {
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$consultaUrl = "SELECT ID FROM amigable WHERE URL=?";

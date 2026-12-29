@@ -10,7 +10,7 @@ include PrismaWebLayout::path('Numero.php');
 try {
 	$idPreu = $_GET['idPreu'];
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 	$cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIME AND
 					(CURRENT_TIME<=DATAF OR DATAF IS NULL)";

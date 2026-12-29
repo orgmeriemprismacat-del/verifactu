@@ -28,7 +28,7 @@ class Text {
    */
    public function searchTextBD() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 		$cns = "SELECT DESCRIPCIO FROM textos WHERE NOM LIKE ? AND DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY DATAI";
 		$stmt = $connexio->prepare($cns);
@@ -61,7 +61,7 @@ class Text {
    */
    public function obtenirTextHTML() {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
    	$connexio->connectarBD();
 
       $cns = "SELECT PARAULA FROM cursives";

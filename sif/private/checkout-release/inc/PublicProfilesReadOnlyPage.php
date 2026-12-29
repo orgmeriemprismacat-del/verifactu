@@ -95,7 +95,7 @@ final class PublicProfilesReadOnlyPage
         $current = $start . '/' . ($start + 1);
         $prior = ($start - 1) . '/' . $start;
 
-        $db = new ConnexioBBDDSTMT();
+        $db = new ConnexioBBDDSTMT('READ_ONLY');
         $db->connectarBD();
         try {
             // Mandatory: failures in the confirmed source must remain errors.

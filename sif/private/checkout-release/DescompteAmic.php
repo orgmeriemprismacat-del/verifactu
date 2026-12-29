@@ -294,7 +294,7 @@ class DescompteAmic {
    */
    private function __searchEd( $codiCurs ) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       $select='';
@@ -367,7 +367,7 @@ class DescompteAmic {
    */
    private function __searchNameCourse( $course ) {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ( $stmt=$connexio->prepare( $this->cnsBD["nomCurs"] ) ) {
@@ -390,7 +390,7 @@ class DescompteAmic {
    */
    private function __getPriceOriginal($any, $mes, $codiCurs) {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
 
      if ( $stmt=$connexio->prepare( $this->cnsBD["dadesCurs"] ) ) {
@@ -428,7 +428,7 @@ class DescompteAmic {
    */
    private function __getOfferCompy() {
      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-     $connexio = new ConnexioBBDDSTMT();
+     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
      $connexio->connectarBD();
 
      if ( $stmt=$connexio->prepare( $this->cnsBD["cnsParams2"] ) ) {
@@ -471,7 +471,7 @@ class DescompteAmic {
    */
    public function getCursos( $hores ) {
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ( $stmt=$connexio->prepare( $this->cnsBD["cnsParams"] ) ) {
@@ -957,7 +957,7 @@ class DescompteAmic {
       $nameCurs = $this->__searchNameCourse( $course );
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ( $stmt=$connexio->prepare( $this->cnsBD["dadesCurs2"] ) ) {
@@ -1004,7 +1004,7 @@ class DescompteAmic {
       $nameCurs = $this->__searchNameCourse( $course );
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ( $stmt=$connexio->prepare( $this->cnsBD["dadesCurs2"] ) ) {
@@ -1049,7 +1049,7 @@ class DescompteAmic {
       $nameCourse2 = $this->__searchNameCourse( $codiCurs2 );
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('READ_ONLY');
       $connexio->connectarBD();
 
       if ( $stmt=$connexio->prepare( $this->cnsBD["dadesCurs2"] ) ) {

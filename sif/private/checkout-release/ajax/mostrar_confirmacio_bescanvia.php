@@ -34,7 +34,7 @@ try {
 }
 
 try {
-    $connexio = new ConnexioBBDDSTMT();
+    $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
     $stmt = $connexio->prepare('SELECT 1 FROM regal r INNER JOIN inscripcions i ON i.ID=r.USAT WHERE r.USAT=? LIMIT 1');
     if (!$stmt || !$stmt->bind_param('i', $original_id) || !$stmt->execute() || !$stmt->store_result()) {

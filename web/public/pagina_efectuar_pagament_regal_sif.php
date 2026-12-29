@@ -50,7 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
     $giftId = GiftCheckoutToken::verify($token);
-    $db = new ConnexioBBDDSTMT();
+    $db = new ConnexioBBDDSTMT('READ_ONLY');
     $db->connectarBD();
     try {
         $trusted = GiftBillingScopeReader::read($db->connexio, $giftId);

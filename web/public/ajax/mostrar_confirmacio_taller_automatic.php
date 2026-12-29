@@ -16,7 +16,7 @@ include PrismaWebLayout::path('PagamentTallerAutomatic.php');
 try {
 	$encr = PayBrowserAccess::token('mostrar_confirmacio_taller_automatic.php');
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
