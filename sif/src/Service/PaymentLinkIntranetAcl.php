@@ -35,6 +35,7 @@ final class PaymentLinkIntranetAcl
         if ($actorId === '' || trim($actorId) !== $actorId || strlen($actorId) > 120) {
             throw SifException::forbidden('Invalid Intranet payment-link actor');
         }
+        $stage='SCHEMA';
         try {
             $identityQuery = $intranetDb->query('SELECT DATABASE()');
             if ($identityQuery === false) {
@@ -48,6 +49,7 @@ final class PaymentLinkIntranetAcl
                 throw SifException::forbidden('Payment-link ACL is outside isolated Intranet');
             }
 
+            $stage='ACTOR';
             $userQuery = $intranetDb->prepare(
                 'SELECT ROLS FROM usuaris WHERE BINARY USUARI = BINARY ? LIMIT 2'
             );
@@ -60,6 +62,7 @@ final class PaymentLinkIntranetAcl
                 throw SifException::forbidden('Unknown or ambiguous Intranet actor');
             }
 
+            $stage='ROUTE';
             $routeQuery = $intranetDb->prepare(
                 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats '
                 . 'WHERE BINARY URL = BINARY ? LIMIT 2'
@@ -78,7 +81,13 @@ final class PaymentLinkIntranetAcl
                 throw SifException::forbidden('Intranet payment-link permission denied');
             }
         } catch (\PDOException $error) {
-            throw SifException::unavailable('Intranet payment-link authorization lookup failed');
+            // Keep the 503 fail-closed; retain a bounded statement stage and
+            // numeric SQL diagnostics, never the driver message or bindings.
+            $state=(string)($error->errorInfo[0]??$error->getCode());
+            if (preg_match('/^[A-Z0-9]{5}$/D',$state)!==1) $state='-';
+            $errno=(int)($error->errorInfo[1]??0);
+            error_log('SIF_PAYMENT_LINK_ACL_READ_FAIL stage='.$stage.' sqlstate='.$state.' mysql_errno='.$errno);
+            throw new SifException('Intranet payment-link authorization lookup failed',503,$error);
         }
     }
 
