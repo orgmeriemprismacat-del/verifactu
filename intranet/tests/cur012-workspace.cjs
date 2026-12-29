@@ -1,0 +1,51 @@
+const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+(async()=>{
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined});
+try {
+const root=__dirname+'/../';
+const source=fs.readFileSync(root+'app/pages/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php','utf8').split("<<<'HTML'")[1].split('HTML;')[0];
+for (const preview of ['0','1']){
+const page=await browser.newPage({viewport:{width:390,height:850}});
+page.setDefaultTimeout(2500);
+const errors=[],requests=[];
+page.on('pageerror',e=>errors.push(String(e)));
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+await page.route('https://test.invalid/**',async route=>{
+const r=route.request();
+if(r.method()==='GET')return route.fulfill({contentType:'text/html; charset=utf-8',body:source.replace('__PREVIEW__',preview).replace('__CAN_PREPARE__',preview).replace('__YEAR__','2026').replace('__CSRF__','a'.repeat(64))});
+const d=r.postDataJSON(); requests.push(d);
+let json={ok:true,email_sent:false,mutation_performed:false,has_more:false,next_after:null};
+if(d.action==='editions')json.editions=['11','12'].map(mes=>({curs:'AB-C',any:'2026',mes,title:'Prova'}));
+else if(d.action==='list')json={...json,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',entries:[1,2].map(n=>({id_insc:Number(d.mes)*10+n,nom:'<img src=x>',correu:'a@example.org',notice_eligible:n===1,notice_state:n===1?'NOT_SENT':'SENT',payment_state:'UNPAID',amount_due:'15.00',default_notice_selection:true,mes:d.mes,curs:d.curs,any:d.any}))};
+else if(d.action==='preview')json={...json,drafts:[{id_insc:d.ids[0],recipient:'a@example.org',body_text:'Prova avís'}],blocked:[]};
+else errors.push('unexpected request');
+await route.fulfill({json});
+});
+await page.goto('https://test.invalid/');
+await page.addStyleTag({path:root+'public/css/intra-pending-notice.css'});
+for(let name of ['intra-pending-notice','intra-pending-notice-list'])await page.addScriptTag({path:root+'public/js/'+name+'.js'});
+const edition=page.locator('#pending-notice-edition'),drafts=page.locator('#intra-pending-notice-drafts');
+await edition.selectOption({index:1});
+await page.getByText('111',{exact:true}).waitFor();
+assert.equal(await page.locator('img').count(),0);
+assert.equal(await drafts.isVisible(),preview==='1');
+if(preview==='1'){
+assert.equal(await page.locator('input:checked').count(),1);
+assert.equal(await page.locator('input[type=checkbox]').last().isDisabled(),true);
+await drafts.click();await page.getByText('Prova avís').waitFor();
+assert.deepEqual(requests.at(-1).ids,[111]);
+await page.locator('#intra-pending-notice-prepare').click();
+await page.getByText('Cancel·lar').click();
+await page.locator('dialog').waitFor({state:'hidden'});
+assert.deepEqual(requests.map(r=>r.action),['editions','list','preview']);
+}
+await edition.selectOption({index:2});
+await page.getByText('121',{exact:true}).waitFor();
+assert.equal(await page.getByText('111',{exact:true}).count(),0);
+assert.equal(await page.getByText('Prova avís').count(),0);
+assert.deepEqual(errors,[]);
+console.log('PASS',preview,requests.map(r=>r.action));
+await page.close();
+}
+}finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})
