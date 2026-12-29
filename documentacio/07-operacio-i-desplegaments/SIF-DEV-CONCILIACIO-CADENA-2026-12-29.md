@@ -75,3 +75,22 @@ SELECT STATUS, COUNT(*) AS TOTAL FROM fiscal_queue GROUP BY STATUS;
 ```
 
 Són una comprovació inicial, no una verificació criptogràfica completa. L'última evidència real segueix sent la consulta 32/32/32 i preview MICRO 56 €. No s'ha obtingut accés de consulta a phpMyAdmin en aquesta sessió ni executat l'emissió: no GO i cap flag activat. 16 + 36 proves locals PASS, MySQL real NV.
+
+
+## Via PAY-DEV sense phpMyAdmin (29/12/2026)
+
+[DEC-SIF-DEV-PREFLIGHT-FISCAL-SENSE-PHPMYADMIN-2026-12-29-01](../../00-control/01-governanca/DEC-SIF-DEV-PREFLIGHT-FISCAL-SENSE-PHPMYADMIN-2026-12-29-01.md). Meriem exclou l'accés a phpMyAdmin. El preflight temporal existent [PAY DEV](https://pay-dev.prisma.cat/api/dev-course-preflight.php) ofereix una tercera opció **Cadena fiscal · hashes, cues i intents AEAT**. Només PAY-DEV, token existent introduït privadament i POST; no enviar-lo per chat, URL o Git. No activar UC035_READ_ENABLED ni cap altre flag. No exposar cap fitxer privat al DocumentRoot, mantenir el control temporal existent i retirar l'endpoint en acabar les comprovacions segons el runbook original.
+
+### FTP PAY DEV
+
+Promoció necessària (rutes relatives a `sif/` al repositori i `htdocs/` al hosting):
+
+- `public/api/dev-course-preflight.php` (selector i dispatch existent, amb el mateix token).
+- `scripts/preflight-fiscal-chain-dev.php` (script privat).
+- `src/Service/DevFiscalChainPreflight.php` (orquestrador de lectura).
+- `src/Service/FiscalQueueSnapshotVerifier.php` (de #2768, si no s'havia publicat; ara inclòs al manifest).
+- Verificar que `src/Service/FiscalAuditChainVerifier.php`, `src/Service/FiscalAuditReadProjector.php`, `src/Service/AeatTerminalResponseConsistency.php` i les dependències canòniques de main ja són a PAY DEV. El CLI `scripts/verify-dev-fiscal-chain-recovery.php` també consta al manifest, opcional per comprovar l'àncora original acreditada.
+
+Executar el selector amb el token privat existent. El JSON retornat ha d'indicar `environment=development` i `physical_schema=sif_dev`. `CURRENT_SNAPSHOT_VERIFIED_ONLY` + `chain.full_chain_verified=true` + `queues.status=PASS` + dependències natives/control a zero acrediten integritat **actual** de la cadena i cues. `REVIEW`, `FAIL` o `VERIFICATION_UNAVAILABLE` no permeten declarar-les verificades. Conservar redactat l'informe (cap/ordre/hash tècnic i estat) i data; no divulgar el token. `historical_anchor_verified=false`, `issuance_authorized=false` i `remote_acceptance_proven=false` són límits explícits: aquest diagnòstic no recupera registres antics, autoritza emissions ni prova acceptació externa. El cap abans/després es pot comparar sense consultar directament la BD. Quan s'hagi acreditat la procedència i l'estat del DEV actual, la prova d'una factura de test inequívoca ha de passar pel circuit canònic; comprovar resultat, PDF i nova auditoria, sense duplicar cobraments, repetir comanda incerta o enviar a destinatari real no autoritzat.
+
+L'última observació del hosting és l'informe FAC044 anterior i el draft MICRO 56 €. Nou preflight encara no publicat ni executat físicament, no s'ha emès ni enviat. 42+16 PASS locals, 12 contractes estàtics PASS; cap flag activat.
