@@ -191,8 +191,12 @@ final class IntranetCancellationModal
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
             'A pagar'=>self::money($balance['total_cents']??$price),'Pagat'=>self::money($balance['paid_cents']??$paid),
             'Pendent'=>self::money($balance['pending_cents']??$due)];
-        $out = '<section class="pr-baixa"'.($specialist?' data-specialist="1"':'').' data-paid="'.($paid ?? '').'"><div class="pr-baixa-course"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
-            .'<p>'.self::h(trim(($e['NOM'] ?? '').' '.($e['COGNOMS'] ?? ''))).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
+        $name=trim(($e['NOM']??'').' '.($e['COGNOMS']??''));
+        $state=match($e['INSCRIT']??''){'0'=>'No inscrit','1'=>'Inscrit','M'=>'Morositat','X'=>'Baixa',default=>''};
+        $course=implode(' · ',array_filter([(string)($e['CURS']??''),$state],static fn(string $v):bool=>$v!==''));
+        $context=implode(' / ',array_filter([$name,$course],static fn(string $v):bool=>$v!==''));
+        $out = '<section class="pr-baixa"'.($specialist?' data-specialist="1"':'').' data-paid="'.($paid ?? '').'" data-baixa-heading="'.self::h($context).'"><div class="pr-baixa-course"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
+            .'<p>'.self::h($name).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
         foreach ($metrics as $label=>$value) {
             $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && ($balance['paid_cents']??$paid)?'text-danger':'').'">'.self::h($value).'</b></div>';
         }

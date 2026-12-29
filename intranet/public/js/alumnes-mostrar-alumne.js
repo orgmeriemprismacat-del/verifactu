@@ -3989,7 +3989,8 @@
         invalidateAcademicDetail();
         // A type summary is read-only and cannot open the personal editor.
         academicEnrollmentId = (kindOnly || cancellationOnly) ? '' : id;
-        setEnrollmentModalContext(id);
+        if (cancellationOnly) $('#prisma-academic-context').text('Matrícula '+id).attr('title','Matrícula '+id);
+        else setEnrollmentModalContext(id);
         $('#prisma-academic-title').text(cancellationOnly ? 'Donar de baixa la inscripció' :
             (kindOnly ? 'Informació del tipus d’inscripció' : 'Consulta informació'));
         var version = academicDetailVersion;
@@ -4025,6 +4026,12 @@
                     return;
                 }
                 $body.html(html);
+                if(cancellationOnly) {
+                    const heading=$body.find('.pr-baixa[data-baixa-heading]');
+                    // The authenticated enrollment fragment supplies the name;
+                    // a stale search header is not the selected enrollment.
+                    if(heading.length===1) $('#prisma-academic-context').text(heading.attr('data-baixa-heading')||'Matrícula '+id);
+                }
                 $body.toggleClass('v12-kind-view',!!kindOnly);
                 showKindNavigation($body);
                 if (!kindOnly && !cancellationOnly) {

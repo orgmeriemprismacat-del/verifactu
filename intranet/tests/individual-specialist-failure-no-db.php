@@ -20,4 +20,8 @@ $p=new PDOException('private statement');$p->errorInfo=['HY000',1045,'private'];
 $src=file_get_contents(__DIR__.'/../app/ajax/alumnes/consulta.php');
 if(!str_contains($src,'$fail(in_array($status,[403,409,422,503],true)?$status:409,$validation->getMessage());'))
     throw new RuntimeException('Safe HTTP status lost');
-echo "12 specialist failure contracts PASS\n";
+foreach(['GATE'=>'SPECIALIST_GATE','FACTORY_PIN'=>'SPECIALIST_FACTORY_PIN','FACTORY_PATH'=>'SPECIALIST_FACTORY_PATH','FACTORY_DIGEST'=>'SPECIALIST_FACTORY_DIGEST','unknown'=>'SPECIALIST_FACTORY'] as $input=>$reason)
+    if(IndividualSpecialistCancellationBridge::prerequisiteReason($input)!==$reason)throw new RuntimeException('Invalid prerequisite reason');
+$bridge=file_get_contents(__DIR__.'/../app/IndividualSpecialistCancellationBridge.php');
+if(!str_contains($bridge,'if($action!==\'prepare\'||$finalTicket!==null)'))throw new RuntimeException('Missing owner still falls back on resume');
+echo "18 specialist failure/prerequisite contracts PASS\n";
