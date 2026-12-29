@@ -1,0 +1,25 @@
+# DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01 · Validació de referència bancària abans de previsualitzar el correu
+
+**ACORDADA (correcció tècnica):** Meriem, 29/12/2026, demana corregir el 409 de la mostra de correu i integrar a main, en mode transitori i sense activar flags. Complementa DEC-INTRA-MANUAL-REVISIO-PREDEV-2026-12-28-01 i DEC-INTRA-FAC036-DESCARTAR-ROL-AUDITORIA-2026-12-29-01. FAC-010/FAC-036. No nova interpretació fiscal.
+
+## Incidència acreditada
+
+HTTP 409 de PREVIEW a DEV a les 07:03:05 CET; INTRA ref 4c12132bb3eaac4a, PAY ref 201b64ed1e139866: DISPATCH, ManualWorkspaceIndependentIssueService.php:179 (origen de SifException::conflict). La consulta de l'auditoria manual per comanda o referència retorna una fila no concordant amb la proposta. No s'ha consultat la fila física: no es pot afirmar si existeix encara el CHARGE/F1 original, si la referència es reutilitza o si l'auditoria ha quedat sense correspondència després de neteges DEV. El conflicte no és SMTP/PHPMailer ni un gate d'emissió.
+
+## Contracte
+
+- CHECK_BANK_REFERENCE, DEV signat amb la mateixa ACL, consulta els aliases i moviment original mitjançant PaymentRepository i també l'auditoria de transferència independent per referència exacta. FOUND si consta cobrament; REVIEW_REQUIRED si l'auditoria és ambigua, no té cobrament o apunta a un altre UUID; NOT_FOUND només si no hi ha cap evidència d'aquestes fonts. La resposta conserva camps i no exposa identitat, imports ni UUID; lectura fallida tanca el pas.
+- Continuar del pas 2 per transferència independent exigeix nova lectura satisfactòria NOT_FOUND; no prova cobrament bancari real. No canvia altres modalitats. Les respostes tardanes després de canviar referència o mode no poden avançar.
+- PREVIEW manté empremta, propietari, F1/CHARGE i auditoria concordants. Si hi ha una acreditació sense F1, no s'admet ni amb mateix UUID/empremta. No es canvia l'emissor ni el bloqueig de duplicitats, no es crea una nova comanda per esquivar el conflicte.
+- La Intranet tradueix els conflictes bancaris coneguts, conserva HTTP 409, exposa referència opaca PAY si la resposta en conté una de vàlida i la referència INTRA. Si el conflicte apareix durant la mostra PDF o correu, torna al pas 2 conservant l'editor; cap ISSUE ni enviament. Per a referència usada, recuperar el cobrament/factura originals en els circuits de consulta. Si falta evidència, conciliació humana; no inventar una altra referència.
+- Alternatives descartades: ometre/actualitzar/esborrar l'auditoria, reutilitzar una referència d'una altra comanda, deixar passar el 409, permetre un enviament o emissió amb una mostra fiscal invàlida, activar flags. No s'autoritzen mutacions de DEV.
+
+## Traçabilitat i proves
+
+Fitxers de runtime: sif/src/Service/ManualWorkspaceIndependentIssueService.php; intranet/app/ajax/facturacio/facturaManual.php; intranet/public/js/facturacio-crear-factura-manual.js (asset cache-busting per hash existent). Sense canvis de secrets, DDL, ACL, flags, document fiscal, SMTP, transport, PRE/PROD. El servei PAY ja és al manifest de desplegament.
+
+DOCUMENTAT/IMPLEMENTAT: candidata. PROVAT: PHP WASM lint 3 fitxers i 10 comprovacions reals de servei/repositori amb fixture PDO sense BD (nou, present, alias, auditoria concordant, òrfena, contradictòria, ambigua, pagament ambigu, lectura fallida, ACL); Node syntax, test bancari, editor i revisió fiscal final PASS. VERIFICAT: causa PHP DEV anterior acreditada; QA HTTP/MySQL/FTP i emissió/SMTP reals no verificades. DESPLEGAT: no.
+
+## FTP i següent pas
+
+Publicar primer la classe PAY a src/Service/ManualWorkspaceIndependentIssueService.php, després AJAX i JS INTRA als paths canònics. Repetir el pas 2 amb referència real no utilitzada i verificar PDF/correu. Referència conflictiva: consultar auditoria, cobrament i factura originals en mode lectura; no eliminar ni reemetre fins conciliació. Cap GO operatiu PRE/PROD ni declaració d'emissió DEV verificada.

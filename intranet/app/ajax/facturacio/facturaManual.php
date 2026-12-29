@@ -14,6 +14,8 @@ $dispatchStarted=false;
 $externalPayReference=null;
 $linkedFiscalPayReference=null;
 $closurePayReference=null;
+$previewPayReference=null;
+$previewBankConflict=false;
 $stage='AJAX_DEPENDENCIES';
 try {
     $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
@@ -1366,8 +1368,12 @@ try {
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'PREVIEW','command_id'=>$input['command_id'],'draft'=>$input['draft']]
         );
-        if(($result['_http_status']??null)===200&&($result['status']??null)==='BANK_RECEIPT_ALREADY_RECORDED')
-            throw new RuntimeException('Aquest cobrament ja consta al SIF; cal conciliar-lo, no emetre una segona factura.',409);
+        $payRef=$result['reference']??null;
+        $previewPayReference=is_string($payRef)&&preg_match('/^[a-f0-9]{16}$/D',$payRef)===1?$payRef:null;
+        if(($result['_http_status']??null)===200&&($result['status']??null)==='BANK_RECEIPT_ALREADY_RECORDED'){
+            $previewBankConflict=true;
+            throw new RuntimeException('Aquest cobrament ja consta al SIF. Consulta l’operació original; no registris una segona factura ni un segon cobrament.',409);
+        }
         if(($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
             || ($result['status']??null)!=='SIF_PREVIEW_VALID'
@@ -1376,7 +1382,18 @@ try {
             || !is_string($result['fingerprint']??null)
             || preg_match('/^[a-f0-9]{64}$/D',$result['fingerprint'])!==1) {
             error_log('INTRA_MANUAL_SIF_REPLY action=PREVIEW http='.(int)($result['_http_status']??0));
+            $previewBankConflict=($local['receipt']['mode']??null)==='BANK_DECLARED'
+                &&(int)($result['_http_status']??0)===409&&in_array($result['error']??null,[
+                'Bank reference belongs to a different manual invoice command','Bank review identity is ambiguous',
+                'External receipt aliases point to different payment transactions','External receipt matches multiple existing payments',
+                'Receipt claim conflicts with stored payment reference','External receipt identifiers point to different payments',
+                'External receipt identifier conflicts with existing payment metadata'
+            ],true);
             $reason=match($result['error']??null){
+                'Bank reference belongs to a different manual invoice command'=>'La referència bancària ja té una acreditació anterior al SIF. Consulta l’operació original o concilia la referència; no la tornis a registrar.',
+                'Bank review identity is ambiguous','External receipt aliases point to different payment transactions',
+                'External receipt matches multiple existing payments','Receipt claim conflicts with stored payment reference',
+                'External receipt identifiers point to different payments','External receipt identifier conflicts with existing payment metadata'=>'La referència del cobrament té registres contradictoris al SIF. Cal conciliar el cobrament original abans de continuar.',
                 'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
                 'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada. Revisa la raó social, NIF, adreça, CP, població i província desada.',
                 'UC069 fiscal province is not valid'=>'Revisa i confirma la província fiscal de la fitxa.',
@@ -1661,6 +1678,10 @@ try {
         $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic;
     } elseif($stage==='AJAX_LINKED_FISCAL_PREVIEW') {
         $message=($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic;
+    } elseif($stage==='AJAX_SIF_PREVIEW') {
+        $message=($code>=500?$unavailable:$error->getMessage())
+            .($previewPayReference!==null?' Referència PAY: '.$previewPayReference.'.':'')
+            .($reference!==null?' Referència: '.$reference:'');
     } elseif($dispatchStarted) {
         $message='Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.';
     } else {
@@ -1674,7 +1695,7 @@ try {
         'reconciliation_required'=>$outcomeUncertain,
         'can_repeat_issue'=>false,
         'message'=>$message
-    ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    ]+($stage==='AJAX_SIF_PREVIEW'&&$previewBankConflict?['reason_code'=>'BANK_REFERENCE_REVIEW_REQUIRED']:[]),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){
         try{$db->closeStmt();}catch(Throwable){}

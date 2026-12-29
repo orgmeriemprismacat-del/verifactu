@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01
+
+Correcció tècnica aprovada per Meriem. HTTP 409 PREVIEW acreditat a PAY (origin ManualWorkspaceIndependentIssueService.php:179); comprovació prèvia de referència inclou l'auditoria, bloqueja abans del correu i identifica el conflicte/refs PAY i INTRA. Sense reemissió ni manipulació d'auditoria, mode transitori i flags intactes. [Decisió, proves i FTP](DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01.md). PHP WASM 10 comprovacions i 3 lints, 3 suites Node PASS; conciliació física, HTTP/MySQL/FTP NV.
+
 ## 2026-12-29 · Gestió de diners · Disponibilitat sense verificar
 
 La fitxa distingeix permisos, servei pendent de configurar i configuració incompleta. Els imports sense acreditar continuen sense valor numèric. No canvia cap permís ni cap operació FAC044.
