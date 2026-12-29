@@ -43,6 +43,28 @@
         return (doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+scope
             +(cents===null?'Import no acreditat':euro(cents));
     }
+    function payLinkDiagnostic(review) {
+        if (review?.pay_clear!==false || !Array.isArray(review.issues)
+            || !review.issues.some(issue=>['PAY_LINK','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))) return null;
+        const d=review.pay_diagnostic;
+        const labels={
+            FENCE_UNQUALIFIED:'La protecció de concurrència dels canals de cobrament encara no està qualificada.',
+            INTRA_ACL_UNAVAILABLE:'PAY no ha pogut consultar els permisos vigents de la intranet.',
+            CONFIG_FAILED:'La configuració del servei PAY no està disponible.',
+            SIF_DB_FAILED:'No s’ha pogut connectar a la base de dades SIF de PAY.',
+            AUTH_FAILED:'No s’ha pogut validar la petició interna a PAY.',
+            REQUEST_FAILED:'PAY no ha pogut verificar les dades del vincle original.',
+            INTRA_DB_FAILED:'PAY no ha pogut connectar a la base de dades de la intranet.',
+            WEB_DB_FAILED:'PAY no ha pogut connectar a la base de dades WEB.',
+            ACL_FAILED:'PAY no ha pogut validar el permís de gestió del vincle.',
+            PREVIEW_FAILED:'PAY no ha pogut consultar el vincle original a WEB i SIF.',
+            PAY_RESPONSE_UNVERIFIED:'La resposta del servei PAY no s’ha pogut verificar.',
+            LOCAL_PREFLIGHT_FAILED:'La intranet no ha pogut preparar la comprovació autoritzada a PAY.'
+        };
+        if (!d || typeof d.reason!=='string' || !Object.hasOwn(labels,d.reason)) return null;
+        const reference=typeof d.reference==='string' && /^[a-f0-9]{16}$/.test(d.reference) ? ' · Referència: '+d.reference : '';
+        return labels[d.reason]+' ('+d.reason+')'+reference;
+    }
     function showReview(result, review, approvalEnabled) {
         const labels = {
             OWNER:'Cal comprovar la procedència del cobrament. Un rebut directe confirmat no requereix un certificat personal.',
@@ -85,6 +107,10 @@
         for (const issue of Array.isArray(review.issues)?review.issues:[]) {
             if (issue==='APPROVAL' && review.pay_clear===false) continue;
             if (Object.hasOwn(labels,issue)) add(labels[issue]);
+            if (['PAY_LINK','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue)) {
+                const diagnostic=payLinkDiagnostic(review);
+                if (diagnostic) add(diagnostic);
+            }
         }
         if (list.childElementCount) result.append(list);
     }
