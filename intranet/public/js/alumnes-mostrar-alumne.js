@@ -760,9 +760,9 @@
             case 'OWNER_DISABLED': return 'Disponibilitat no acreditada · propietari econòmic no habilitat';
             case 'FENCE_DISABLED': return 'Disponibilitat no acreditada · conciliació compartida no habilitada';
             case 'EVIDENCE_UNRECONCILED': return 'Disponibilitat no acreditada · revisió de procedència pendent';
-            case 'OWNER_NOT_PROVISIONED':
-            case 'OWNER_PERMISSIONS_UNSAFE':
-            case 'OWNER_CONTRACT_INVALID': return 'Disponibilitat no acreditada · servei econòmic no preparat';
+            case 'OWNER_NOT_PROVISIONED': return 'Disponibilitat no acreditada · falta configurar el servei econòmic';
+            case 'OWNER_PERMISSIONS_UNSAFE': return 'Disponibilitat no acreditada · cal revisar els permisos del servei econòmic';
+            case 'OWNER_CONTRACT_INVALID': return 'Disponibilitat no acreditada · configuració del servei econòmic incompleta';
             case 'ACCESS_DENIED': return 'Disponibilitat no acreditada · sense permís de consulta';
             default: return 'Disponibilitat no acreditada';
         }
@@ -1547,6 +1547,8 @@
                         409:'El document WEB ha canviat. Actualitza l’històric.',
                         503:preview?'Consulta WEB temporalment no disponible.':'Motor PDF o consulta WEB temporalment no disponible.'};
                     failure=reasons[response.status]||'El servei no ha retornat el document esperat.';
+                    var reference=response.headers.get('X-Intra-Invoice-Reference');
+                    if (typeof reference==='string' && /^[a-f0-9]{16}$/.test(reference)) failure+=' Referència: '+reference;
                     throw new Error('Document unavailable');
                 }
                 if (preview) return response.text().then(function(html){
@@ -1670,7 +1672,14 @@
             return Object.prototype.hasOwnProperty.call(labels,value) ? labels[value] : (value?'Estat per consultar':'');
         }
         function pdfReason(row, channelReady) {
-            var labels = {DISABLED:'Canal PDF UC080 desactivat.',FILES_MISSING:'Falten fitxers del canal PDF a INTRANET.',READ_GATE:'Prevalidació de sessió/lectura UC080 no superada.',TARGET_CONFIG:'Configuració de transport UC080 no disponible.'};
+            var labels = {DISABLED:'Canal PDF UC080 desactivat.',FILES_MISSING:'Falten fitxers del canal PDF a INTRANET.',READ_GATE:'Prevalidació de sessió/lectura UC080 no superada.',TARGET_CONFIG:'Configuració de transport UC080 no disponible.',
+                READ_GATE_ENVIRONMENT:'Entorn de lectura UC080 no autoritzat.',
+                READ_GATE_BOOTSTRAP_PIN:'Manca l’aprovació de la versió de sessió UC080.',
+                READ_GATE_BOOTSTRAP_FILE:'Fitxer de sessió UC080 no disponible.',
+                READ_GATE_BOOTSTRAP_MISMATCH:'La versió desplegada de la sessió no coincideix amb l’aprovada per UC080.',
+                READ_GATE_CONTEXT_PIN:'Manca l’aprovació del context de lectura SIF.',
+                READ_GATE_CONTEXT_FILE:'Fitxer de context de lectura SIF no disponible.',
+                READ_GATE_CONTEXT_MISMATCH:'El context de lectura SIF desplegat no coincideix amb l’aprovat per UC080.'};
             var channel = $('meta[name="prisma-uc080-fiscal-pdf-status"]').attr('content');
             var why = !channelReady ? (labels[channel] || 'Canal PDF UC080 no disponible.') : '';
             var docs = {LIMITED:'Permís de lectura limitat; PDF no autoritzat.',NOT_READY:'El SIF retorna un PDF que encara no és apte per a la consulta.',NO_RECORD:'El SIF no retorna cap registre PDF accessible per a aquesta factura.'};
@@ -1940,7 +1949,10 @@
             req.done(function(result) {
                 if (!current() || walletRequest!==req) return;
                 var reason=rowWalletReviewReason(result,id);
-                if (reason) { status.text(rowWalletReviewText(reason)); return; }
+                if (reason) {
+                    status.text(rowWalletReviewText(reason)+'. El guió indica un import sense verificar. El pagament WEB, per si sol, no permet traspassar diners.');
+                    return;
+                }
                 var amount=rowWalletAvailability(result,id);
                 if (amount===null || !result.metrics ||
                     Object.keys(result.metrics).length!==metrics.length) { unavailable(); return; }
