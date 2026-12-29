@@ -17,10 +17,14 @@ final class EnrollmentCancellationSnapshotService
 
     public function resolve(int $idInsc): array
     {
+        // An exact canonical invoice line is fiscal evidence even if an old
+        // writer omitted the redundant fact_rels origin. Use the existing
+        // selected-enrollment reader (line + relation + fiscal family), not
+        // the broader legacy FACTURA_RELACIONADA group. No inferred ownership.
         $rows = $this->invoices->search($this->db, [
             'source_type' => 'INSCRIPCIO',
             'source_ids' => [$idInsc],
-        ], 100);
+        ], 100, 0, true);
 
         $invoiceSummaries = [];
         $fiscalRoots = [];

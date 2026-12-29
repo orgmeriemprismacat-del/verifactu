@@ -91,3 +91,42 @@ check(str_contains($transport,"'ordinary_fac044_scope','ordinary_fac044'"),'root
 $bridge=file_get_contents(__DIR__.'/../app/CourseStatusExecutionBridge.php');
 check(str_contains($bridge,'$owner->reconcileOrdinaryChild(...)'),'runtime bridge uses rooted FAC044 owner');
 check(Cur010CommandDiagnostics::source(new Cur010RootPayFailure('CUR010_FAC044_EVIDENCE_REVIEW','ordinary_fac044',409,'CourseCancellationOrdinaryFac044.php:74'))==='CourseCancellationOrdinaryFac044.php:74','developer can locate the real PAY owner failure');
+
+// DEV LOGO: an unstarted instalment plan is not a collected instalment.
+$batchZero=['choice'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0,'course_cancellation'=>$binding];
+$unstarted=array_replace($row,['FRACCIONAT'=>'1','FRACCIO'=>null,'FACTURA_RELACIONADA'=>null,'A_PAGAR'=>'180.00']);
+check(IntranetCancellationCommand::automatic($unstarted,$snapshot,$batchZero),'CUR010 unstarted instalment plan with negative evidence can cancel');
+check(!IntranetCancellationCommand::automatic($unstarted,$snapshot,array_diff_key($batchZero,['course_cancellation'=>true])),'individual instalment policy unchanged');
+foreach (['FRACCIO'=>'1','paid_at'=>'2026-12-15','PAGAMENT'=>'1.00','FACTURA_RELACIONADA'=>'63987','FRACCIONAT'=>'2'] as $k=>$v)
+    check(!IntranetCancellationCommand::automatic(array_replace($unstarted,[$k=>$v]),$snapshot,$batchZero),'never ignore actual or unknown instalment evidence '.$k);
+foreach (['invoice_count'=>1,'related_invoice_count'=>1,'available_funds'=>'1.00','net_paid_allocated'=>'1.00',
+    'fund_attribution_review_required'=>true,'fund_source'=>'ENROLLMENT_FUND_LEDGER','invoice_before_payment_detected'=>true] as $k=>$v)
+    check(!IntranetCancellationCommand::automatic($unstarted,array_replace($snapshot,[$k=>$v]),$batchZero),'actual SIF evidence stays review '.$k);
+check(IntranetCancellationCommand::courseReviewReason(['review_stored'=>true,'review'=>['issues'=>['PAID_WITHOUT_INVOICE']]])
+    ==='CUR010_HISTORICAL_INVOICE_MISSING','known historical invoice gap is surfaced');
+check(IntranetCancellationCommand::courseReviewReason(['review_stored'=>true,'review'=>['issues'=>['PAY_BLOCKED']]])
+    ==='CUR010_UC006_REVIEW_LINK_BLOCKED','verified link block is distinguished');
+check(IntranetCancellationCommand::courseReviewReason([])==='CUR010_UC006_REVIEW_SNAPSHOT_UNVERIFIED','missing snapshot not a monetary decision');
+$reviewDiag=['reference'=>'1234567890abcdef','stage'=>'UC006_FISCAL_REVIEW','reason'=>'CUR010_HISTORICAL_INVOICE_MISSING','enrollment_id'=>124553];
+$pending=[['action'=>'OWNER_RECONCILE_CHILD','enrollment_id'=>124553]];
+$partial=['status'=>'OWNER_ACK_PENDING','children_verified'=>4];
+check(CourseCancellationBatchExecutor::withPendingReviewDiagnostic($partial,['actor'=>'meriem_developer'],$pending,[124553=>$reviewDiag])
+    ===$partial+['developer_diagnostic'=>$reviewDiag],'Developer sees pending child diagnostic without claiming ACK');
+check(CourseCancellationBatchExecutor::withPendingReviewDiagnostic($partial,['actor'=>'gestio'],$pending,[124553=>$reviewDiag])===$partial,'non-Developer sees no private diagnosis');
+check(CourseCancellationBatchExecutor::withPendingReviewDiagnostic($partial,['actor'=>'meriem_developer'],[],[124553=>$reviewDiag])===$partial,'do not report completed child diagnostic');
+$source=['edition'=>['key'=>'2027:01:TEST','state'=>'1'],'rooms'=>[],'legacy_rooms'=>[],'tutors'=>[],'future_editions'=>[],
+    'enrollments'=>[['id'=>1,'state'=>'0','web_paid_cents'=>16000,'web_due_cents'=>0,'invoice_hint'=>true,'payment_link_hint'=>false]]];
+$m=CourseCancellationBatchPlan::freeze(str_repeat('b',32),'11111111-2222-3333-4444-555555555555','meriem_developer',$source);
+$f=['manifest_digest'=>$m['digest'],'operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'owner_protocol_verified'=>true,
+    'edition_fence'=>'VERIFIED','roster_verified'=>true,'edition_commit'=>'NOT_STARTED','notifications'=>'NOT_STARTED','children'=>[
+        1=>$m['children'][0]+['pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'NOT_STARTED','reservation'=>'NOT_STARTED']]];
+$action=CourseCancellationBatchPlan::next($m,$f)['pending'][0];$observed=[];
+check(CourseCancellationBatchExecutor::canonicalChildStep($m,$action,$f,
+    static function(string $phase,?string $ticket):array {if($phase!=='resume')throw new LogicException('Review must not confirm');
+        return ['phase'=>'REVIEW','course_review_reason'=>'CUR010_HISTORICAL_INVOICE_MISSING'];},
+    static fn()=>throw new LogicException('Review cannot invoke FAC044'),
+    static function(int $id,string $reason)use(&$observed):void {$observed[$id]=$reason;})===true
+    &&$observed===[1=>'CUR010_HISTORICAL_INVOICE_MISSING'],'stored review records a diagnostic without confirm, FAC044 or false ACK');
+
+check(IntranetCancellationCommand::courseReviewReason(['review_stored'=>true,'review'=>['issues'=>['PAID_WITHOUT_INVOICE','INCOMPLETE']]])
+    ==='CUR010_HISTORICAL_INVOICE_ATTRIBUTION_REQUIRED','WEB reference without exact SIF invoice is attribution gap, not absent document');
