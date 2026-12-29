@@ -111,6 +111,13 @@ final class IntranetLegacyEnrollmentInvoices
         return self::html($row,self::logo(),true);
     }
 
+    /** Reject truncated/oversized renderer output before exposing a document. */
+    public static function isCompletePdf($bytes): bool
+    {
+        return is_string($bytes) && strlen($bytes)<=20971520 && str_starts_with($bytes,'%PDF-')
+            && preg_match('/%%EOF[ \t\r\n]*$/D',substr($bytes,-128))===1;
+    }
+
     public static function pdf(array $row): string
     {
         if (self::pdfReadiness()!=='READY')
@@ -129,7 +136,7 @@ final class IntranetLegacyEnrollmentInvoices
         $pdf->setPaper('A4','portrait');
         $pdf->render();
         $bytes=$pdf->output();
-        if (!is_string($bytes) || !str_starts_with($bytes,'%PDF-')) throw new RuntimeException('Còpia PDF no disponible.',503);
+        if (!self::isCompletePdf($bytes)) throw new RuntimeException('Còpia PDF no disponible.',503);
         return $bytes;
     }
 }

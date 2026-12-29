@@ -19,3 +19,8 @@ try { IntranetLegacyEnrollmentInvoices::project(array_fill(0,51,$row)); throw ne
 
 check(str_contains(IntranetLegacyEnrollmentInvoices::preview($row),'Content-Security-Policy'),'HTML preview independent of PDF renderer with CSP');
 check(in_array(IntranetLegacyEnrollmentInvoices::pdfReadiness(),['READY','VENDOR_MISSING','LOGO_MISSING','PHP_EXTENSIONS_MISSING'],true),'fixed PDF readiness diagnostic');
+
+check(IntranetLegacyEnrollmentInvoices::isCompletePdf("%PDF-1.4\n%%EOF\n"),'complete PDF accepted');
+check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('%PDF-1.4 truncated'),'truncated PDF rejected');
+check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('JSON %%EOF'),'non-PDF rejected');
+check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('%PDF-1.4'.str_repeat('x',20971520).'%%EOF'),'oversized PDF rejected');
