@@ -10,17 +10,22 @@ foreach ([
 ] as [$value,$expected]) {
     if ($parse->invoke(null,$value)!==$expected) throw new RuntimeException('Unexpected exact tariff');
 }
-foreach ([null,'','15,001','15.001','15 €','1.200,00','-1','1e2',true] as $value) {
+$feeError=new ReflectionMethod(IntranetTransitionalCourseChangePricing::class,'feeError');
+foreach ([null,''," \t\n",'15,001','15.001','15 €','1.200,00','-1','1e2',true] as $value) {
     try {
         $parse->invoke(null,$value);
     } catch (RuntimeException $error) {
-        if ($error->getCode()===409) continue;
+        if ($error->getCode()===409) {
+            $expected=$value===null||(is_string($value)&&trim($value)==='')?'EMPTY':'INVALID';
+            if ($feeError->invoke(null,$error)!==$expected) throw new RuntimeException('Unexpected tariff status');
+            continue;
+        }
         throw $error;
     }
     throw new RuntimeException('Invalid tariff accepted');
 }
 $classify=new ReflectionMethod(IntranetTransitionalCourseChangePricing::class,'managementFeeIssue');
-foreach ([['','EMPTY'],['15 €','CURRENCY_MARKER'],['15%','PERCENTAGE'],['1.200,00','AMBIGUOUS_SEPARATOR'],
+foreach ([[null,'EMPTY'],['','EMPTY'],[" \t",'EMPTY'],['15 €','CURRENCY_MARKER'],['15%','PERCENTAGE'],['1.200,00','AMBIGUOUS_SEPARATOR'],
     ['-1','NEGATIVE'],['15,001','SUBCENT'],['123456789','OUT_OF_RANGE'],['foo','NON_DECIMAL']] as [$input,$expected]) {
     if ($classify->invoke(null,$input)!==$expected) throw new RuntimeException('Unexpected tariff diagnosis');
 }

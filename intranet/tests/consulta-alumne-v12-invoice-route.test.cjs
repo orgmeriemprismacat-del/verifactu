@@ -82,3 +82,36 @@ assert.match(css,/modal-content:has\(\.v12-invoice-panel\) > \.modal-header\s*\{
 assert.match(css,/modal-content:has\(\.v12-invoice-panel\) \.v12-invoice-secondary\s*\{\s*background:#f0f8ff!important/);
 assert.match(client,/v12-invoice-preview-head/);
 console.log('Scoped invoice palette overrides common modal without altering other views PASS');
+
+assert.match(css,/modal-content:has\(\.v12-invoice-panel\) > \.modal-header > \.btn-close\s*\{\s*background:transparent!important;color:#fff!important/);
+
+// Execute the real visible-row probe. Only the authenticated read is stubbed.
+const probeSource=client.slice(client.indexOf('    var invoiceLinkObserver ='),client.indexOf('    function toggleEnrollmentGroups('));
+let records, pending;
+function verifyRows(documents, expected, override={}, stale=false) {
+    records=[{id:'factura-42',attrs:{},disabled:true},{id:'factura-43',attrs:{},disabled:true}];pending=[];
+    function $probe(selector) {
+        if (selector.startsWith('meta')) return {attr:()=>selector.includes('uc007-query')?'1':undefined};
+        const collection=rows=>({filter(fn){return collection(typeof fn==='function'?rows.filter(row=>fn.call(row)):rows);},
+            each(fn){rows.forEach(row=>fn.call(row));return this;},
+            attr(k,v){rows.forEach(row=>row.attrs[k]=v);return this;},
+            prop(k,v){rows.forEach(row=>row[k]=v);return this;}});
+        return collection(records);
+    }
+    const p=vm.createContext({currentDni:'TEST',navigationVersion:1,$:$probe,window:{},
+        read(action,data){assert.equal(action,'enrollment_invoice_query');assert.equal(data.dni,'TEST');
+            const r={data,done(fn){this.success=fn;return this;},fail(fn){this.failure=fn;return this;},always(fn){this.final=fn;return this;}};
+            pending.push(r);return r;}});
+    vm.runInContext(probeSource,p);p.verifyVisibleInvoiceLinks();
+    assert.equal(pending.length,2);
+    if(stale)p.navigationVersion++;
+    pending[0].success({ok:true,id:42,coverage:'SELECTED_DOCUMENTS',documents,...override});pending[0].final();
+    pending[1].success({ok:true,id:43,coverage:'SELECTED_DOCUMENTS',documents:[]});pending[1].final();
+    assert.equal(records[0].disabled,!expected);assert.equal(records[1].disabled,true);
+}
+verifyRows([{reference:''},{reference:'A2026/TEST'}],true);
+verifyRows([{reference:'   '}],false);
+verifyRows([{reference:'A2026/TEST'},null],false);
+verifyRows([{reference:'A2026/TEST'}],false,{id:43});
+verifyRows([{reference:'A2026/TEST'}],false,{},true);
+console.log('Multiple documents, no positive reference, malformed/wrong/stale scope: row activation PASS');

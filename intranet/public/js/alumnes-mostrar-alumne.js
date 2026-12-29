@@ -686,8 +686,11 @@
                     read(query?'enrollment_invoice_query':'enrollment_invoices',input,true).done(function(result){
                         if (!current()) return;
                         var valid=result && result.ok===true && result.id===Number(id) &&
-                            result.coverage==='SELECTED_DOCUMENTS' && Array.isArray(result.documents);
-                        var linked=!!(valid && result.documents.length && result.documents.every(function(row){return row && typeof row.reference==='string' && row.reference.length>0;}));
+                            result.coverage==='SELECTED_DOCUMENTS' && Array.isArray(result.documents) &&
+                            result.documents.every(function(row){return row && typeof row.reference==='string';});
+                        // A document without a visible number must not mask another
+                        // positively linked invoice in the same authorized selection.
+                        var linked=!!(valid && result.documents.some(function(row){return row.reference.trim().length>0;}));
                         setResult(id,linked,linked?'Consulta factures de la matrícula':valid?'La factura de la inscripció no està disponible':'Vinculació SIF no verificada');
                     }).fail(function(){setResult(id,false,'Vinculació SIF no verificada');}).always(function(){active--;pump();});
                 })(queue.shift());
@@ -1708,7 +1711,7 @@
                 var item = $('<li></li>');
                 if (invoicesOnly) {
                     var detail = $('<div class="v12-invoice-detail"></div>').appendTo(item);
-                    detail.append($('<strong class="v12-invoice-reference"></strong>').text([text(row.reference),kind].filter(Boolean).join(' · ')));
+                    detail.append($('<strong class="v12-invoice-reference"></strong>').text([text(row.reference).trim()||'Factura SIF sense número visible',kind].filter(Boolean).join(' · ')));
                     detail.append($('<div class="v12-invoice-meta"></div>').text([invoiceDate(row.date),invoiceState(row.state,false)].filter(Boolean).join(' · ')));
                     var total = invoiceTotal(row.invoice_total);
                     if (total) detail.append($('<div class="v12-invoice-total"></div>').text('Total factura: '+total));
