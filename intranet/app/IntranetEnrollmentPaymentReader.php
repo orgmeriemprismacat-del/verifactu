@@ -137,7 +137,7 @@ final class IntranetEnrollmentPaymentReader
                             error_log('INTRA_PAYER_V2_FAIL stage=ENTRY_SCOPE class='.get_class($error).' code='.(int)$error->getCode());
                         }
                     }
-                    $html = self::render($row,$evidence,$id,$invoiceEntry,$payerEntry,$onProjection===null?($history??''):'');
+                    $html = self::render($row,$evidence,$id,$invoiceEntry,$payerEntry,$onProjection===null?($history??''):'',$informationModal && $onProjection===null);
                     // #2008: only a complete scoped read may populate the draft.
                     $stage = 'PROJECTION';
                     if ($onProjection !== null && $complete && $evidence['review'] === [] && $html !== self::unavailable()) {
@@ -374,7 +374,7 @@ final class IntranetEnrollmentPaymentReader
     }
 
     public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
-        bool $payerEntry = false, string $history = ''): string
+        bool $payerEntry = false, string $history = '', bool $informationModal = false): string
     {
         $labels = [
             'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAMENT', 'DATA_PAG' => 'DATA PAGAMENT',
@@ -421,6 +421,12 @@ final class IntranetEnrollmentPaymentReader
                 $label=$labels[$field];
                 if (!array_key_exists($field, $row)) return self::unavailable();
                 $value = $field === 'FRACCIONAT' ? self::installmentPreference($row[$field]) : $row[$field];
+                if ($informationModal) {
+                    if (in_array($field,['DATA_PAG','DATA_RECLAMACIO'],true)) {
+                        require_once __DIR__.'/IntranetConsultaInformacioFields.php';
+                        $value=IntranetConsultaInformacioFields::compactDateLabel($row[$field]);
+                    } elseif ($value===null || $value==='') $value='—';
+                }
                 // Preserve zeros, historical amounts and long notes; never
                 // calculate monetary state from these projected fields.
                 $html .= '<div class="field-wrap v12-native-value'.(in_array($field,['PAG_OBSERVACIONS','RECLAMAT','FRACCIO'],true)?' v12-field-wide':'').'"><p class="v12-field-label">'
@@ -439,7 +445,8 @@ final class IntranetEnrollmentPaymentReader
             if ($heading === 'Dades del pagament') {
                 $html .= '<div class="field-wrap v12-native-value"><p class="v12-field-label">MÈTODE</p>'
                     . '<p class="form-control no-edit v12-field-value">'
-                    . self::escape($names === [] ? 'No acreditat' : implode(' · ', $names))
+                    . self::escape($names === [] ? ($informationModal && !$complete
+                        ? ($unavailable!==[] ? 'No disponible' : 'Pendent de conciliar') : 'No acreditat') : implode(' · ', $names))
                     . '</p></div>';
             }
             $html .= '</div></section>';
@@ -447,7 +454,9 @@ final class IntranetEnrollmentPaymentReader
         $html .= '</div><div class="w-100 text-start mt-2"><details class="info-proof-details">'
             . '<summary>Evidència dels mètodes de pagament</summary><p class="small text-muted mb-2">'
             . 'MÈTODES AMB EVIDÈNCIA ATRIBUÏDA SIF O HISTÒRIC WEB VERIFICAT. '
-            . self::escape($names === [] ? 'Sense coincidències acreditades en els mètodes consultats' : implode(' · ', $names))
+            . self::escape($names === [] ? ($informationModal && !$complete
+                ? 'Evidència incompleta; no es pot concloure que no hi hagi cobraments'
+                : 'Sense coincidències acreditades en els mètodes consultats') : implode(' · ', $names))
             . '. La compensació no és un nou cobrament extern. '
             . 'La transferència pot incloure l’històric Caixa/BBVA. Aquesta evidència no acredita el saldo, '
             . 'la conciliació d’imports ni l’absència de cobraments.</p></details>';
