@@ -16,8 +16,9 @@ final class Fac044NativeProjectionCoverage
     {
         return static function(PDO $sif,PDO $web,array $scope):bool {
             if (!self::runtimeScope($sif,$web,$scope)) return false;
-            if (!Cur010PhpAdmissionReadiness::fac044Qualified($web)) {
-                error_log('SIF_FAC044_PROJECTION_COVERAGE qualification=UNVERIFIED');
+            $qualification=Cur010PhpAdmissionReadiness::diagnostic($web,false,true);
+            if ($qualification!=='QUALIFIED') {
+                error_log('SIF_FAC044_PROJECTION_COVERAGE qualification='.$qualification);
                 return false;
             }
             return self::runtimeScope($sif,$web,$scope);

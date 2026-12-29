@@ -214,18 +214,38 @@ final class Cur010PhpAdmissionReadiness
             catch (\Throwable) {return 'SCHEMA_INVALID';}
         }
         try {
+            if ($fac044) {
+                try {RefundRegistrationEvidenceSource::assertPrivateDirectory($dir);}
+                catch (\Prisma\Sif\Exception\SifException) {return 'PROOF_DIRECTORY_UNSAFE';}
+                clearstatcache(true,$dir);
+                if (is_writable($dir)) return 'PROOF_DIRECTORY_UNSAFE';
+            }
             $raw=self::privateFile($dir.'/cur010-php-admission-proof.json',65536);
             if ($raw===null) return 'PROOF_MISSING';
+            if ($fac044 && is_writable($dir.'/cur010-php-admission-proof.json')) return 'PROOF_PERMISSIONS_UNSAFE';
             $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
             if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema??self::schemaDigest($web),self::releaseDigest(),time())) return 'PROOF_INVALID';
+            $inventories=[];
             foreach (self::CHANNELS as $channel) {
-                $bytes=self::privateFile($dir.'/cur010-php-admission-'.strtolower($channel).'.json',2097152);
+                $path=$dir.'/cur010-php-admission-'.strtolower($channel).'.json';
+                $bytes=self::privateFile($path,2097152);
                 if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return 'INVENTORY_INVALID';
+                if ($fac044) {
+                    if (is_writable($path)) return 'INVENTORY_PERMISSIONS_UNSAFE';
+                    $inventory=json_decode($bytes,true,32,JSON_THROW_ON_ERROR);
+                    if (!is_array($inventory)) return 'INVENTORY_INVALID';
+                    $inventories[$channel]=$inventory;
+                }
             }
-            $cases=self::privateFile($dir.'/cur010-php-admission-writer-cases.ndjson',2097152);
+            $path=$dir.'/cur010-php-admission-writer-cases.ndjson';
+            $cases=self::privateFile($path,2097152);
             if ($cases===null || !hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases)))
                 return 'WRITER_CASES_INVALID';
-            if ($fac044 && !self::fac044ScopeValid($p,hash('sha256',$cases))) return 'FAC044_SCOPE_UNVERIFIED';
+            if ($fac044) {
+                if (is_writable($path)) return 'WRITER_CASES_PERMISSIONS_UNSAFE';
+                if (!self::fac044ScopeValid($p,hash('sha256',$cases))) return 'FAC044_SCOPE_UNVERIFIED';
+                if (!Fac044WriterAccreditation::valid($p,$inventories,$cases)) return 'FAC044_WRITER_CASES_UNVERIFIED';
+            }
             return 'QUALIFIED';
         } catch (\Throwable) {return 'PROOF_INVALID';}
     }

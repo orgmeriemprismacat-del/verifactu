@@ -6286,3 +6286,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-FAC044-TRANSPORT-PDF-2026-12-29-01
 
 [Transport individual UC006 i visor PDF FAC044](DEC-FAC044-TRANSPORT-PDF-2026-12-29-01.md): Meriem autoritza corregir, verificar i integrar en mode transitori. Es preserva #2727 i l'ACL real; transport limitat al propietari DEV, diagnòstic dels pins i visor del PDF original. 9 Node, 33+16 PHP i suite baixa PASS offline. DEV abans del canvi: 4 QA només consulta, factura consultable, UC080 READ_GATE. Sense flags, mutacions, acreditacions simulades ni crons; NO GO operatiu fins a desplegament i proves reals.
+
+### 29/12/2026 · DEC-FAC044-ACREDITACIO-DEV-2026-12-29-01
+
+[Consulta econòmica i acreditació real](DEC-FAC044-ACREDITACIO-DEV-2026-12-29-01.md): Meriem confirma #2718 desplegada i exigeix acreditació real, no simulada. DEV observat: 11 inscripcions, IA 80 € cobrament/reserva, saldo no acreditat; log OWNER_PERMISSIONS_UNSAFE i artefactes de proves absents. Diagnòstic segur, manifest de casos amb cobertura d'entrades concretes, custòdia de lectura nativa i preflight DEV autenticat sense activació. Proves sense BD positives; nou candidat NV a DEV, no escriptors ni titularitats declarats acreditats.
