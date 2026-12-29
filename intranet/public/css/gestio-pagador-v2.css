@@ -36,3 +36,11 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 input[type=checkbox] {
     accent-color:#486aa9;
 }
+
+/* Impact summary and confirmation follow the agreed V2 line/note layout. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-impact > div {
+    padding:8px 0;border-bottom:1px solid #e1e9f1;margin:0!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-impact-note {
+    background:#f0f8ff;border-left:3px solid #486aa9;padding:10px;margin-top:12px;
+}
