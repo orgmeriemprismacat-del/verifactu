@@ -353,6 +353,31 @@
     const copy=node('div');copy.append(node('strong',title),node('p',description));
     heading.append(icon,copy);summary.append(heading);return summary;
   }
+  async function checkManualBankReference(term){
+    const res=await callApi('CHECK_BANK_REFERENCE',{term});
+    if(res.status!=='BANK_REFERENCE_CHECK'||res.no_fiscal_write!==true||
+        !['FOUND','NOT_FOUND','REVIEW_REQUIRED'].includes(res.position))
+      throw new Error('No es pot confirmar el resultat de la consulta.');
+    return res.position;
+  }
+  async function confirmBankReferenceBeforeContinue(){
+    const term=value('receipt_reference'),generation=receiptLookupGeneration;
+    const current=()=>step===2&&value('receipt_mode')==='BANK_DECLARED'
+      &&value('receipt_reference')===term&&receiptLookupGeneration===generation;
+    busy=true;next.disabled=true;
+    try{
+      const position=await checkManualBankReference(term);
+      if(!current())return false;
+      if(position==='NOT_FOUND')return true;
+      alertMessage(position==='FOUND'?'Aquesta referència bancària ja consta al SIF. Consulta el cobrament i la factura originals; no els tornis a registrar.':
+        'Aquesta referència bancària té una acreditació anterior o inconsistent al SIF. Cal conciliar-la abans de continuar.');
+      field('receipt_reference').focus();
+      return false;
+    }catch(error){
+      if(current())alertMessage('No es pot comprovar la referència bancària al SIF. '+error.message);
+      return false;
+    }finally{busy=false;if(step===2)next.disabled=false;}
+  }
   async function lookupReceipt() {
     clearReceiptLookup();
     const generation=receiptLookupGeneration;
@@ -371,12 +396,9 @@
     box.textContent='Cercant…';
     try {
       if(bank){
-        const res=await callApi('CHECK_BANK_REFERENCE',{term});
+        const position=await checkManualBankReference(term);
         if(!current())return;
-        if(res.status!=='BANK_REFERENCE_CHECK'||res.no_fiscal_write!==true||
-            !['FOUND','NOT_FOUND','REVIEW_REQUIRED'].includes(res.position))
-          throw new Error('No es pot confirmar el resultat de la consulta.');
-        const found=res.position==='FOUND',unseen=res.position==='NOT_FOUND';
+        const found=position==='FOUND',unseen=position==='NOT_FOUND';
         const summary=settlementSummary(found?'Cobrament ja registrat':unseen?'Referència no localitzada':'Cal revisar el cobrament',
           found?'No registris el cobrament una altra vegada.':unseen?'Comprova el banc i l’històric abans de registrar-lo. No acredita que sigui nou.':'La referència requereix conciliació. No es pot confirmar com a nova.',found);
         const facts=node('dl',null,'manual-settlement-facts');appendDefinition(facts,'Referència bancària',term);summary.append(facts);
@@ -524,7 +546,10 @@
     let data;
     try { data = await response.json(); } catch (_) { throw new Error('Resposta del servidor no disponible.'); }
     if (!response.ok || data.ok !== true) {
-      throw new Error(data.message || 'No s’ha pogut completar l’operació (' + response.status + ').');
+      const error=new Error(data.message || 'No s’ha pogut completar l’operació (' + response.status + ').');
+      if(action==='PREVIEW_SIF'&&response.status===409&&data.reason_code==='BANK_REFERENCE_REVIEW_REQUIRED')
+        error.bankReferenceConflict=true;
+      throw error;
     }
     return data;
   }
@@ -1268,7 +1293,10 @@
     }
     if(busy || linkedDispatching || !validateCurrentStep()) return;
     if(step === 1) return showStep(2);
-    if(step === 2) return showStep(3);
+    if(step === 2){
+      if(value('receipt_mode')==='BANK_DECLARED'&&!(await confirmBankReferenceBeforeContinue()))return;
+      return showStep(3);
+    }
     if(step === 3) {
       if(value('receipt_mode')==='TPV_HISTORICAL'&&(tpvHandoff?.report_available||value('receipt_date')||value('receipt_amount'))){
         const d=collectDraft(),amount=exactHundredths(value('receipt_amount'),9,true),order=d.receipt.reference,day=value('receipt_date');
@@ -1311,7 +1339,10 @@
             panel.append(draftPdfActions(draftPdfUrl));
           }
           status.textContent='Resum i PDF de mostra preparats pel SIF. No s’ha emès cap factura.';
-        }catch(error){status.textContent='Resum orientatiu: el PDF del SIF no està disponible. '+error.message;}
+        }catch(error){
+          if(error.bankReferenceConflict){showStep(2);alertMessage(error.message);field('receipt_reference').focus();}
+          else status.textContent='Resum orientatiu: el PDF del SIF no està disponible. '+error.message;
+        }
 
       } catch(error) {alertMessage(error.message);}
       finally {busy=false;next.disabled=false;}
@@ -1377,7 +1408,10 @@
       if(step!==5||issueCommand!==command||primaryDestination.value!==destination||JSON.stringify(collectDraft())!==snapshot)
         throw new Error('Les dades han canviat. Torna a revisar la proposta.');
       sifPreview=res;serverMailPreviews=res.mail_previews;reviewedMailDraft=snapshot;
-    }catch(error){primaryMailError=error.message;}
+    }catch(error){
+      primaryMailError=error.message;
+      if(error.bankReferenceConflict){showStep(2);alertMessage(error.message);field('receipt_reference').focus();}
+    }
     finally{busy=false;back.disabled=false;primaryDestination.disabled=false;retry.disabled=false;renderPrimarySample();}
   }
   const manualMailStyles=Object.freeze({
