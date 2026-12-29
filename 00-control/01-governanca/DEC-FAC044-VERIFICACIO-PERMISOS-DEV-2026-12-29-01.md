@@ -27,3 +27,5 @@ El validador FAC044 anterior comprovava que cada grup de negoci aparegués almen
 4. Revalidar la fitxa amb sessió i ACL reals; absència d'acreditació significa REVIEW, no saldo zero ni saldo lliure.
 
 Cap operació de negoci, aprovació, moviment, canvi d'usuari, permís, secret, flag ni cron executat en aquesta intervenció.
+
+**Complement aprovat 29/12/2026:** [perfil FAC044 amb esquema WEB original](DEC-FAC044-ESQUEMA-WEB-ORIGINAL-2026-12-29-01.md). Queda substituïda l'exigència FAC044 dels índexs estrictes per la nova empremta específica amb verificació exacta de l'abast real; CUR010 estricte segueix intacte. La sessió INTRANET està restaurada, el saldo segueix REVIEW de procedència. No s'ha acreditat cap escriptor ni titular amb el diagnòstic.

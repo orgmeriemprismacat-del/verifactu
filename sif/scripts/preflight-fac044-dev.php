@@ -44,7 +44,11 @@ try {
     $stage='STRICT_SCHEMA';
     $strict=Readiness::strictSchemaDiagnostic($web);
     $out['strict_schema_status']=$strict['status'];
-    $out['schema_sha256']=$strict['sha256'];
+    $out['strict_schema_sha256']=$strict['sha256'];
+    $fac044=Readiness::fac044SchemaDiagnostic($web);
+    $out['fac044_schema_status']=$fac044['status'];
+    $out['schema_profile']=Readiness::FAC044_SCHEMA_PROFILE;
+    $out['schema_sha256']=$fac044['sha256'];
     $out['qualification']=Readiness::diagnostic($web,false,true);
     $stage='ISOLATED_LOCK';
     // Random non-business mutex, no actual enrollment IDs or writes.
@@ -55,7 +59,7 @@ try {
     $out['contender_after_release']=$lock($web,'SELECT GET_LOCK(?,0)',$name)==='1';
     $out['isolated_lock_probe']=$out['contender_blocked']&&$out['contender_after_release'];
     $out['probe_ok']=$out['isolated_lock_probe'];
-    $out['writer_prerequisites_ready']=$out['probe_ok']&&$out['owner']==='LOADED'&&$out['qualification']==='QUALIFIED';
+    $out['writer_prerequisites_ready']=$out['probe_ok']&&$out['owner']==='LOADED'&&$out['qualification']==='QUALIFIED'&&$out['fac044_schema_status']==='FAC044_SCHEMA_READY';
     $out['ok']=$out['writer_prerequisites_ready'];
 } catch (Throwable $e) {
     $out['ok']=false;$out['unavailable_stage']=$stage;

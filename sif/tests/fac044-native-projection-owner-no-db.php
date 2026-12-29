@@ -19,6 +19,8 @@ final class OwnerSession extends PDO {
     public array $owners=[];
     public array $members=[];
     public string $engine='InnoDB';
+    public string $editionEngine='InnoDB';
+    public array $editionParents=[];
     public function __construct(public string $schema,public string $id) {}
     public function inTransaction():bool {return $this->tx;}
     public function getAttribute(int $attr):mixed {return match($attr) {
@@ -40,11 +42,22 @@ final class OwnerStatement extends PDOStatement {
             $this->sql==='SELECT CONNECTION_ID()'=>[[$db->id]],
             $this->sql==='SELECT @@server_uuid'=>[[$db->server]],
             $this->sql==='SELECT IS_USED_LOCK(?)'=>[[$db->owners[$params[0]]??null]],
-            str_starts_with($this->sql,'SELECT ENGINE FROM information_schema.TABLES')=>[[$db->engine]],
-            str_starts_with($this->sql,'SELECT ID,IDPAG,')=>array_values(array_intersect_key($db->members,array_flip($params))),
+            str_starts_with($this->sql,'SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES')=>[
+                ['TABLE_NAME'=>'curs','ENGINE'=>$db->editionEngine],['TABLE_NAME'=>'inscripcions','ENGINE'=>$db->engine]],
+            str_starts_with($this->sql,'SELECT /*+ MAX_EXECUTION_TIME(2000) */')=>$this->census($params),
             default=>throw new RuntimeException('Unexpected SQL')
         };
         return true;
+    }
+    private function census(array $payments):array {
+        $rows=[];$members=$this->db->members;ksort($members,SORT_NUMERIC);
+        foreach ($members as $id=>$row) {
+            if (!in_array((int)$row['IDPAG'],$payments,true)) continue;
+            $parents=$this->db->editionParents[$id]??[[$row['ANY'],$row['MES'],$row['CURS']]];
+            foreach ($parents?:[[null,null,null]] as [$y,$m,$c])
+                $rows[]=$row+['edition_year'=>$y,'edition_month'=>$m,'edition_course'=>$c];
+        }
+        return $rows;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
         return match($mode) {
@@ -87,6 +100,21 @@ $w->members[44]['IDPAG']='74';
 $w->engine='MyISAM';
 check(!Coverage::runtimeScope($s,$w,$baseline),'nontransactional table rejected');
 $w->engine='InnoDB';
+$w->editionEngine='MyISAM';
+check(!Coverage::runtimeScope($s,$w,$baseline),'nontransactional edition rejected');
+$w->editionEngine='InnoDB';
+$w->editionParents[42]=[];
+check(!Coverage::runtimeScope($s,$w,$baseline),'missing edition rejected');
+$w->editionParents[42]=[['2026','12','TEST'],['2026','12','TEST']];
+check(!Coverage::runtimeScope($s,$w,$baseline),'duplicate edition rejected without unique index');
+$w->editionParents[42]=[['2026','12','OTHER']];
+check(!Coverage::runtimeScope($s,$w,$baseline),'wrong parent edition rejected');
+unset($w->editionParents[42]);
+$w->members[45]=['ID'=>'45','IDPAG'=>'73','ANY'=>'2026','MES'=>'12','CURS'=>'TEST'];
+$w->editionParents[45]=[];
+check(!Coverage::runtimeScope($s,$w,$baseline),'unlisted same-IDPAG member with no parent is not hidden');
+unset($w->members[45],$w->editionParents[45]);
+check(Coverage::runtimeScope($s,$w,$baseline),'original scope restored');
 unset($w->owners['intra-cancel-2008:44']);
 check(!Coverage::runtimeScope($s,$w,$baseline),'lost member mutex rejected');
 $w->owners['intra-cancel-2008:44']='28';
@@ -111,10 +139,13 @@ check(!Coverage::runtimeScope($s,$w,$shared),'changed shared-member edition reje
 $hash=str_repeat('a',64);
 $proof=['concurrency'=>['actual_writer_cases_sha256'=>$hash]];
 check(!Readiness::fac044ScopeValid($proof,$hash),'CUR010-only proof not FAC044 authority');
-$proof['fac044_projection']=['reviewed'=>true,'writer_cases_sha256'=>$hash,'cases'=>[
+$proof['fac044_projection']=['schema_profile'=>Readiness::FAC044_SCHEMA_PROFILE,'schema_sha256'=>$hash,'reviewed'=>true,'writer_cases_sha256'=>$hash,'cases'=>[
     'CRONS','CUR010','EXTERNAL_SQL','FAC044_REFUND','FAC044_TRANSFER',
     'INTRANET_MONEY','PAY_CALLBACKS','UC071','WEB_PAYMENTS']];
 check(Readiness::fac044ScopeValid($proof,$hash),'explicit matching FAC044 scope');
 check(!Readiness::fac044ScopeValid($proof,str_repeat('b',64)),'changed tested writer evidence rejected');
+$proof['fac044_projection']['schema_profile']='OLD';
+check(!Readiness::fac044ScopeValid($proof,$hash),'old schema profile cannot qualify');
+$proof['fac044_projection']['schema_profile']=Readiness::FAC044_SCHEMA_PROFILE;
 array_pop($proof['fac044_projection']['cases']);
 check(!Readiness::fac044ScopeValid($proof,$hash),'incomplete cases rejected');
