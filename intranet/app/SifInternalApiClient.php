@@ -275,9 +275,11 @@ class SifInternalApiClient
                         && count($payload)===5 && ($payload['method']??null)==='AL012_ALL'
                         && ($payload['after']??null)===0 && is_int($payload['enrollment_ids'][0]??null)
                         && $payload['enrollment_ids'][0]>0 && $payload['enrollment_ids'][0]<=2147483647)),
-                '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate','apply_operator_course'],true),
-                '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
-                    && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
+                '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate','apply_operator_course'],true)
+                    || (is_array($payload['cur010_context']??null)
+                        && ($payload['source_type']??null)==='CURS'
+                        && (($action==='link_preview'&&($payload['reason_code']??null)==='ADMIN_INVALIDATION')
+                            ||($action==='link_block'&&($payload['reason_code']??null)==='WITHDRAWAL'))),
                 default=>false,
             };
             if (getenv('SIF_ENV')!=='development'||!$allowed||!in_array($url,['https://pay-dev.prisma.cat'.$path,'https://pay-dev.prisma.cat:443'.$path],true))
@@ -2249,14 +2251,25 @@ class SifInternalApiClient
         ) {
             throw new InvalidArgumentException('Invalid original payment link identity');
         }
-        $signedPath = $this->devScope==='CUR010' ? '/api/redsys/payment-link/block.php' : trim((string) (
+        // A bulk child already has a canonical UC006 owner with live CUR010
+        // ACL, admitted root and lease. Don't send it through the separate
+        // payment-link admin endpoint or ask for an unrelated role grant.
+        if ($this->devScope==='CUR010') {
+            if (!$this->hasCourseCancellationContext())
+                throw new RuntimeException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+            return $this->manageEnrollmentCancellation($actorId,$roles,[
+                'action'=>$preview?'link_preview':'link_block',
+                'id_insc'=>$idInsc,'idpag'=>$idpag,'source_type'=>$sourceType,'reason_code'=>$reasonCode,
+            ]);
+        }
+        $signedPath = trim((string) (
             getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH')
             ?: '/api/redsys/payment-link/block.php'
         ));
         if ($signedPath !== '/api/redsys/payment-link/block.php') {
             throw new RuntimeException('Unexpected signed payment link block path');
         }
-        $url = $this->devScope==='CUR010' ? 'https://pay-dev.prisma.cat'.$signedPath : trim((string) (
+        $url = trim((string) (
             getenv('SIF_PAYMENT_LINK_BLOCK_API_URL')
             ?: $this->urlWithPath($this->url, $signedPath, $this->signedPath)
         ));
@@ -2277,21 +2290,7 @@ class SifInternalApiClient
             'idpag' => $idpag,
             'reason_code' => $reasonCode,
         ];
-        if ($this->hasCourseCancellationContext()) $payload['cur010_context']=($this->cur010CommandContext)();
-        $diagnostic=['action'=>$preview?'link_preview':'link_block']+$payload;
-        try {$reply=$this->requestTo($url,$signedPath,$actorId,$roles,$payload);}
-        catch (Throwable $e) {
-            if ($this->hasCourseCancellationContext()) {
-                require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
-                EnrollmentCancellationWorkflow::assertScopedPayReply($diagnostic,['_http_status'=>0]);
-            }
-            throw $e;
-        }
-        if ($this->hasCourseCancellationContext()) {
-            require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
-            EnrollmentCancellationWorkflow::assertScopedPayReply($diagnostic,$reply);
-        }
-        return $reply;
+        return $this->requestTo($url,$signedPath,$actorId,$roles,$payload);
     }
 
     /**

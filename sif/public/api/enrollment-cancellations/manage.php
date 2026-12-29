@@ -97,10 +97,18 @@ try {
         $intraScope=ConnectionFactory::makeLegacyIntranet($config);
         (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed($intraScope,(string)$actor['actor_id']);
         $webScope=ConnectionFactory::makeLegacy($config);
-        (new \Prisma\Sif\Service\Cur010HmacEconomics(
-            $db,$webScope,(string)$actor['actor_id'],(array)$actor['roles']))->authorizeOrdinaryCommand($cur010Context,$payload);
+        $courseOwner=new \Prisma\Sif\Service\Cur010HmacEconomics(
+            $db,$webScope,(string)$actor['actor_id'],(array)$actor['roles']);
+        if (in_array($action,['link_preview','link_block'],true)) {
+            JsonResponse::send($courseOwner->ordinaryLinkCommand($cur010Context,$payload));
+            return;
+        }
+        $courseOwner->authorizeOrdinaryCommand($cur010Context,$payload);
         $courseScoped=true;
     }
+    // Never admit the scoped link actions through an individual/general role.
+    if (in_array($action,['link_preview','link_block'],true))
+        throw SifException::forbidden('CUR010_CHILD_BINDING_UNVERIFIED');
     $cancellationConfig = $config['enrollment_cancellation'] ?? [];
     $previewRoles = (array) (
         $cancellationConfig['preview_roles'] ?? []
@@ -543,7 +551,7 @@ try {
                 default=>'CUR010_UC006_PAY_UNAVAILABLE',
             };
         $source=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($exception);
-        $safeAction=in_array($action??null,['status','preview','execute','apply_operator_course','academic','communicate'],true)?$action:'-';
+        $safeAction=in_array($action??null,['status','preview','execute','apply_operator_course','academic','communicate','link_preview','link_block'],true)?$action:'-';
         $child=is_int($payload['id_insc']??null)?$payload['id_insc']:0;
         error_log('CUR010_UC006_PAY_FAIL action='.$safeAction.' child='.$child.' http='.$status.' reason='.$reason.' source='.$source.' mysql_errno='.$errno);
         JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$source],$status);

@@ -118,6 +118,36 @@ final class Cur010HmacEconomics
         self::need($this->lock($s,$lease)&&$this->marker($s),'CUR010_LEASE_LOST');
     }
 
+    /** Strict transport shape for the two original link commands. The
+     * request/actor come only from the admitted root and authenticated HMAC. */
+    public static function ordinaryLinkInput(array $payload,string $actor):array
+    {
+        $keys=['action','id_insc','idpag','source_type','reason_code'];
+        $id=$payload['id_insc']??null;$idpag=$payload['idpag']??null;
+        $action=$payload['action']??null;$reason=$payload['reason_code']??null;
+        self::need(count($payload)===count($keys)&&array_diff($keys,array_keys($payload))===[]
+            &&is_int($id)&&$id>0&&$id<=2147483647&&is_int($idpag)&&$idpag>0
+            &&($payload['source_type']??null)==='CURS'
+            &&(($action==='link_preview'&&$reason==='ADMIN_INVALIDATION')
+                ||($action==='link_block'&&$reason==='WITHDRAWAL')),'CUR010_CHILD_BINDING_UNVERIFIED');
+        return ['source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$idpag,
+            'reason_code'=>$reason,'actor_id'=>$actor];
+    }
+
+    /** Reuse the canonical link owner, never a new write path. The endpoint
+     * has checked HMAC and live course-state ACL before reaching this method. */
+    public function ordinaryLinkCommand(array $context,array $payload):array
+    {
+        $input=self::ordinaryLinkInput($payload,$this->actor);
+        $this->authorizeOrdinaryCommand($context,$payload);
+        $service=new PaymentLinkSourceBlockService();
+        // Both existing methods retain the WEB IDPAG checks. The block
+        // additionally requires the real withdrawal and existing FLOW locks.
+        return $payload['action']==='link_preview'
+            ?$service->preview($this->sif,$this->web,$input)
+            :$service->block($this->sif,$this->web,$input);
+    }
+
     /** Pure boundary policy, also exercised without DB. */
     public static function ordinaryCommandBinding(array $binding,array $draft,string $action,array $payload,string $phase,string $state):bool
     {

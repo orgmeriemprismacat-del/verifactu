@@ -3,6 +3,7 @@ declare(strict_types=1);
 // Pure boundary contracts. No cancellation, DB, HMAC transport or payment.
 require_once __DIR__.'/../app/EnrollmentCancellationWorkflow.php';
 require_once __DIR__.'/../app/Cur010CommandDiagnostics.php';
+require_once __DIR__.'/../app/SifInternalApiClient.php';
 require_once __DIR__.'/../../sif/src/Service/Cur010HmacEconomics.php';
 require_once __DIR__.'/../../sif/src/Service/EnrollmentCancellationRouteAuthority.php';
 use Prisma\Sif\Service\Cur010HmacEconomics as Owner;
@@ -51,3 +52,66 @@ ck(str_contains(file_get_contents($pay.'public/api/enrollment-cancellations/mana
 ck(str_contains(file_get_contents($pay.'public/api/redsys/payment-link/block.php'),'->authorizeOrdinaryCommand($data[\'cur010_context\']'),'PAY link uses same owner');
 ck(str_contains(file_get_contents($pay.'src/Service/Cur010HmacEconomics.php'),'EnrollmentCancellationWebApproval::matchesIntentDigest'),'PAY verifies persisted journal digest');
 ck(str_contains(file_get_contents($pay.'public/api/enrollment-cancellations/manage.php'),"getenv('SIF_CANCELLATION_2008_PAID')!=='1'"),'existing paid gate untouched');
+
+// Transport regression: the bulk link never uses the separate payment-link ACL.
+// No HTTP or databases: assert real payload construction and the real allowlist.
+$old=[];foreach(['SIF_ENV'=>'development','SIF_INTERNAL_API_KEY_ID'=>'test-key','SIF_INTERNAL_API_SECRET'=>'test-secret'] as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
+try {
+    $context=['scope'=>['edition_id'=>'2027:01:TEST','request_id'=>str_repeat('c',32),'actor'=>'operator'],
+        'lease'=>['server'=>'test-server','connection'=>'12']];
+    $client=new class(devScope:'CUR010') extends SifInternalApiClient {
+        public array $commands=[];
+        public function manageEnrollmentCancellation(string $actorId,array $roles,array $payload):array {
+            $this->commands[]=[$actorId,$roles,$payload];
+            return [];
+        }
+    };
+    $prop=new ReflectionProperty(SifInternalApiClient::class,'cur010CommandContext');
+    $prop->setValue($client,static fn()=>$context);
+    $client->previewOriginalCoursePaymentLink('operator',['1'],123,456);
+    $client->blockOriginalCoursePaymentLink('operator',['1'],123,456,'WITHDRAWAL');
+    $preview=['action'=>'link_preview','id_insc'=>123,'idpag'=>456,'source_type'=>'CURS','reason_code'=>'ADMIN_INVALIDATION'];
+    $block=array_replace($preview,['action'=>'link_block','reason_code'=>'WITHDRAWAL']);
+    ck($client->commands===[['operator',['1'],$preview],['operator',['1'],$block]],'CUR010 links exclusively use canonical UC006 request builder');
+    ck(Owner::ordinaryLinkInput($preview,'operator')===['source_type'=>'CURS','source_id'=>'123','idpag'=>456,'reason_code'=>'ADMIN_INVALIDATION','actor_id'=>'operator'],'exact preview maps to existing link service');
+    ck(Owner::ordinaryLinkInput($block,'operator')['reason_code']==='WITHDRAWAL','exact block maps to existing link service');
+    $bad=[
+        array_replace($preview,['id_insc'=>'123']),array_replace($preview,['idpag'=>0]),
+        array_replace($preview,['source_type'=>'USOC_ALUMNE']),array_replace($preview,['reason_code'=>'WITHDRAWAL']),
+        array_replace($block,['reason_code'=>'ADMIN_INVALIDATION']),$preview+['actor_id'=>'other'],
+        $preview+['source_id'=>'999'],$preview+['request_id'=>'other'],
+    ];
+    foreach($bad as $n=>$payload){
+        try {Owner::ordinaryLinkInput($payload,'operator');throw new LogicException('unexpected acceptance');}
+        catch(DomainException $e){ck($e->getMessage()==='CUR010_CHILD_BINDING_UNVERIFIED','reject malformed link '.$n);}
+    }
+    $allow=new ReflectionMethod(SifInternalApiClient::class,'assertScopedRequest');
+    $path='/api/enrollment-cancellations/manage.php';$url='https://pay-dev.prisma.cat'.$path;
+    foreach([$preview,$block] as $payload){$allow->invoke($client,$url,$path,$payload+['cur010_context'=>$context]);ck(true,'canonical scoped '.$payload['action']);}
+    $denied=[
+        [$url,$path,$preview],[$url,$path,$preview+['cur010_context'=>null]],
+        [$url,$path,array_replace($block,['reason_code'=>'COURSE_CHANGE'])+['cur010_context'=>$context]],
+        ['https://pay-dev.prisma.cat/api/redsys/payment-link/block.php','/api/redsys/payment-link/block.php',
+            ['action'=>'preview_original_course_link','source_type'=>'CURS','cur010_context'=>$context]],
+        ['https://pay-pre.prisma.cat'.$path,$path,$block+['cur010_context'=>$context]],
+    ];
+    foreach($denied as $n=>[$target,$route,$payload]){
+        try {$allow->invoke($client,$target,$route,$payload);throw new LogicException('unexpected transport acceptance');}
+        catch(RuntimeException $e){ck($e->getCode()===403,'reject transport scope '.$n);}
+    }
+    $prop->setValue($client,null);
+    try {$client->previewOriginalCoursePaymentLink('operator',['1'],123,456);throw new LogicException('unexpected contextless link');}
+    catch(RuntimeException $e){ck($e->getMessage()==='CUR010_CHILD_BINDING_UNVERIFIED','no link fallback without original context');}
+    $individual=SifInternalApiClient::forIndividualCancellation();
+    $legacyPath='/api/redsys/payment-link/block.php';$legacyUrl='https://pay-dev.prisma.cat'.$legacyPath;
+    $allow->invoke($individual,$legacyUrl,$legacyPath,['action'=>'preview_original_course_link','source_type'=>'CURS']);
+    ck(true,'individual original link ACL transport unchanged');
+    try {$allow->invoke($individual,$url,$path,$preview+['cur010_context'=>$context]);throw new LogicException('unexpected individual scope');}
+    catch(RuntimeException $e){ck($e->getCode()===403,'individual cannot use CUR010 link commands');}
+} finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}
+$endpoint=file_get_contents($pay.'public/api/enrollment-cancellations/manage.php');
+ck(strpos($endpoint,'->assertCourseStateAllowed($intraScope')<strpos($endpoint,'->ordinaryLinkCommand($cur010Context,$payload)'),'HMAC route rechecks live course ACL before link service');
+ck(str_contains($endpoint,"throw SifException::forbidden('CUR010_CHILD_BINDING_UNVERIFIED');"),'unscoped link action fails closed');
+$source=file_get_contents($pay.'src/Service/Cur010HmacEconomics.php');
+ck(strpos($source,'$this->authorizeOrdinaryCommand($context,$payload);')<strpos($source,'$service=new PaymentLinkSourceBlockService();'),'root, marker, lease and journal verified before link service');
+ck(str_contains($source,'?$service->preview($this->sif,$this->web,$input)')&&str_contains($source,':$service->block($this->sif,$this->web,$input)'),'reuse unchanged canonical link service for read and block');
