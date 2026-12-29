@@ -57,7 +57,7 @@ const tabs=[{dataset:{invoiceType:'POSITIVE'},setAttribute(){}},{dataset:{invoic
 context.root.querySelectorAll=()=>tabs;
 Object.assign(context,{invoiceType:get('manual-invoice-type'),origin:get('manual-origin'),linked:get('manual-linked-enrollment'),
   originalEntry:get('manual-rectification-entry'),recoverCurrent:get('manual-recover-current'),form:get('manual-invoice-form'),
-  issueDispatched:false,issueRecoveryPending:true,step:2,clearOriginalSearch(){},clearEnrollmentSearch(){},setWorkflowStage(){}});
+  issueDispatched:false,issueRecoveryPending:true,issueParked:false,step:2,clearOriginalSearch(){},clearEnrollmentSearch(){},setWorkflowStage(){}});
 vm.runInContext(js.slice(syncStart,syncEnd)+'syncOrigin();',context);
 assert.equal(get('manual-linked-enrollment').hidden,false,'ordinary search is visible even while recovery is checked');
 assert.equal(get('manual-independent-entry').disabled,true,'startup recovery gate is retained');
@@ -69,6 +69,15 @@ assert.equal(get('manual-linked-enrollment').hidden,true);
 vm.runInContext("invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();",context);
 assert.equal(get('manual-invoice-form').hidden,false);
 assert.equal(get('manual-linked-enrollment').hidden,true);
+vm.runInContext("issueDispatched=true;issueParked=true;origin.value='LINKED';recoverCurrent.hidden=false;syncOrigin();",context);
+assert.equal(get('manual-invoice-form').hidden,true,'pending result view can be left');
+assert.equal(get('manual-linked-enrollment').hidden,false,'consultation remains visible');
+assert.equal(get('manual-independent-entry').disabled,true,'new fiscal entry locked while parked');
+assert.equal(get('manual-linked-recovery-panel').inert,true,'other recovery actions not interactive while parked');
+assert.equal(get('manual-recovery-notice').hidden,false,'original command remains recoverable');
+vm.runInContext("issueParked=false;origin.value='INDEPENDENT';syncOrigin();",context);
+assert.equal(get('manual-invoice-form').hidden,false,'reopen original result');
+assert.equal(get('manual-linked-recovery-panel').inert,false);
 
 assert.match(php,/id="manual-startup-status"/);
 assert.match(js,/if\(startupStatus\)startupStatus.hidden=true/);

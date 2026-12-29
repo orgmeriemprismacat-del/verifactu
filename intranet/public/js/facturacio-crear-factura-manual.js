@@ -182,6 +182,9 @@
   let reviewedMailDraft=null;
   let issueDispatched = false;
   let issueRecoveryPending = true;
+  // Leaving the result is only navigation; the original server journal and
+  // command ID survive. A parked search must never start a second operation.
+  let issueParked = false;
 
   function field(name) { return form.elements.namedItem(name); }
   function value(name) { return String(field(name)?.value || '').trim(); }
@@ -202,6 +205,7 @@
     return el;
   }
   function setWorkflowStage(stage) {
+    if(issueParked)stage=1;
     for (const label of root.querySelectorAll('[data-step-label]')) {
       const current=Number(label.dataset.stepLabel);
       if (current===stage) label.setAttribute('aria-current','step');
@@ -497,6 +501,12 @@
     return true;
   }
   async function callApi(action, payload) {
+    if(issueParked&&!['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SELECT_ENROLLMENT_SCOPE',
+      'CURRENT_ENTITY','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT',
+      'SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT',
+      'SPECIALIST_WORKSPACE_RECENT','EXTERNAL_TPV_WORKSPACE_CURRENT'].includes(action)){
+      throw new Error('Recupera l’emissió pendent abans de continuar amb una altra operació.');
+    }
     const response = await fetch(apiUrl, {
       method: 'POST',
       credentials: 'same-origin',
@@ -1543,7 +1553,7 @@
   });
 
   async function loadSifPreview() {
-    issueReady(false);closeUnissuedButton.hidden=true;reconcileButton.hidden=true;
+    issueReady(false);closeUnissuedButton.hidden=true;reconcileButton.hidden=true;parkIssueButton.hidden=true;
     document.getElementById('manual-independent-issue-sample').hidden=false;
     document.getElementById('manual-confirm-title').textContent='Confirmar operació';
     document.getElementById('manual-confirm-intro').hidden=false;
@@ -1642,7 +1652,7 @@
   }
   function showIssued(res) {
     setWorkflowStage(6);
-    lastIssuedResult=res;closeUnissuedButton.hidden=true;
+    lastIssuedResult=res;closeUnissuedButton.hidden=true;parkIssueButton.hidden=true;
     document.getElementById('manual-independent-issue-sample').hidden=true;
     document.getElementById('manual-tpv-issue-result').replaceChildren();
     const collectButton=document.getElementById('manual-tpv-collection-from-result');
@@ -1845,7 +1855,7 @@
     });target.append(button);
   }
   function showTpvPending(res) {
-    issueButton.hidden=true;reconcileButton.hidden=false;closeUnissuedButton.hidden=true;
+    issueButton.hidden=true;reconcileButton.hidden=false;closeUnissuedButton.hidden=true;parkIssueButton.hidden=false;
     document.getElementById('manual-independent-issue-sample').hidden=!preview;
     document.getElementById('manual-confirm-title').textContent=res.status==='TPV_SETTLED'?'Cobrament TPV confirmat':res.status==='TPV_RETIRED'?'Comanda TPV retirada':res.status==='TPV_REVIEW'?'TPV pendent de conciliació':'Pagament TPV pendent';
     document.getElementById('manual-confirm-intro').hidden=true;
@@ -2160,7 +2170,7 @@
     }finally{busy=false;}
   });
   function showUnknownIssue(res){
-    issueButton.hidden=true;issueReady(false);reconcileButton.hidden=false;
+    issueButton.hidden=true;issueReady(false);reconcileButton.hidden=false;parkIssueButton.hidden=false;
     document.getElementById('manual-independent-issue-sample').hidden=!preview;
     document.getElementById('manual-confirm-title').textContent='Resultat pendent de verificar';
     document.getElementById('manual-tpv-issue-result').replaceChildren();
@@ -2213,9 +2223,36 @@
       const res=await callApi('CLOSE_ISSUE',{command_id:issueCommand});
       if(!isClosedIssue(res))throw new Error('Tancament no acreditat.');
       busy=false;resolveIssueStatus(res);
-    }catch(error){showUnknownIssue(null);alertMessage('No s’ha pogut tancar l’intent. Comprova el resultat original. '+error.message);}
+    }catch(error){
+      // A refused/lost closure ACK is not a closure. Recheck the SAME command
+      // read-only so an already closed/issued result can be recovered and an
+      // eligible NOT_ISSUED command never loses its closure action forever.
+      try{
+        const fresh=await callApi('ISSUE_STATUS',{command_id:issueCommand});
+        resolveIssueStatus(fresh);
+        if(fresh.status==='NOT_ISSUED')alertMessage('No s’ha pogut tancar l’intent. '+error.message);
+      }catch(_){
+        showUnknownIssue(null);alertMessage('No s’ha pogut tancar l’intent. Comprova el resultat original. '+error.message);
+      }
+    }
     finally{busy=false;}
   });
+
+  const parkIssueButton=document.getElementById('manual-park-issue');
+  function parkIndependentIssue(){
+    if(busy||linkedDispatching||!issueDispatched||!issueCommand||lastIssuedResult)return;
+    issueParked=true;stopIssuedRefresh();recoverCurrent.hidden=false;
+    invoiceType.value='POSITIVE';origin.value='LINKED';syncOrigin();
+    alertMessage('');enrollmentTerm.focus();
+  }
+  async function resumeIndependentIssue(){
+    if(busy||linkedDispatching||!issueParked||!issueDispatched||!issueCommand)return;
+    issueParked=false;recoverCurrent.hidden=true;
+    invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();
+    showStep(6);showUnknownIssue(null);
+    reconcileButton.click();
+  }
+  parkIssueButton.addEventListener('click',parkIndependentIssue);
 
   document.getElementById('manual-new-invoice').addEventListener('click',()=>{
     if(busy || issuedResult.hidden || entityPendingRequest || entityRecoveryPending)return;
@@ -2223,6 +2260,7 @@
   });
   function resetManualInvoice(){
     stopIssuedRefresh();
+    issueParked=false;recoverCurrent.hidden=true;parkIssueButton.hidden=true;
     form.reset();
     document.getElementById('manual-invoice-type').disabled=false;
     document.getElementById('manual-origin').disabled=false;
@@ -2355,11 +2393,15 @@
   }
   function syncOrigin(){
     const rectifying=invoiceType.value==='RECTIFICATION'&&!issueDispatched;
-    const independent=issueDispatched||(!rectifying&&origin.value==='INDEPENDENT');
+    const independent=!issueParked&&(issueDispatched||(!rectifying&&origin.value==='INDEPENDENT'));
     const locked=issueRecoveryPending||issueDispatched||busy||linkedDispatching;
     origin.disabled=locked;
     for(const tab of root.querySelectorAll('[data-invoice-type]')){tab.disabled=locked;tab.setAttribute('aria-pressed',String(tab.dataset.invoiceType===invoiceType.value));}
     document.getElementById('manual-recovery-notice').hidden=recoverCurrent.hidden;
+    document.getElementById('manual-recovery-message').textContent=issueParked
+      ?'Pots cercar i consultar inscripcions i factures. Per emetre o registrar un cobrament, recupera primer l’intent original.'
+      :'Consulta el resultat abans de tornar a emetre o registrar el cobrament.';
+    document.getElementById('manual-linked-recovery-panel').inert=issueParked;
     const enter=document.getElementById('manual-independent-entry'),returnSearch=document.getElementById('manual-return-search');
     enter.disabled=locked;returnSearch.hidden=!independent||issueDispatched;returnSearch.disabled=locked;
     document.getElementById('manual-tpv-collection-open').disabled=locked;
@@ -3663,6 +3705,7 @@
     const labels={FISCAL_BALANCE:'Saldo de la factura fiscal confirmada',AWAITING_PAYMENT_EVIDENCE:'Compra pendent de verificar el cobrament',STUDENT_INSTALLMENT:'Quota de l’alumne USOC · cobrament parcial',PENDING_ENTITY_INVOICE:'Obligació USOC pendent de factura d’entitat',REVIEW:'Cal revisar les evidències del propietari especialista'};
     details.append(node('p',labels[item.state]||labels.REVIEW),node('p','El circuit especialista conserva l’autoritat sobre l’emissió i el cobrament. No utilitzar la factura de CURS per a aquesta operació.','manual-note'));
     for(const inv of item.invoices||[])details.append(existingInvoiceCard(inv));
+    if(issueParked){card.append(details);return card;}
     const search=enrollmentSearchId,gen=enrollmentGeneration;
     const current=()=>card.isConnected&&gen===enrollmentGeneration&&search===enrollmentSearchId&&!linked.hidden;
     const context={search_id:search,kind:item.kind,id:item.id};
@@ -3904,7 +3947,7 @@
     return data.scope;
   }
   async function inspectEnrollment(key){
-    if(linked.hidden||issueRecoveryPending||issueDispatched||!enrollmentSearchId)return;
+    if(linked.hidden||issueRecoveryPending||(issueDispatched&&!issueParked)||!enrollmentSearchId)return;
     const generation=enrollmentGeneration,infoGeneration=++enrollmentInfoGeneration,searchId=enrollmentSearchId;
     enrollmentInfoBody.replaceChildren(node('p','Consultant el detall de la compra…'));
     if(!enrollmentInfoDialog.open)enrollmentInfoDialog.showModal();
@@ -3938,7 +3981,7 @@
     }
   }
   async function searchEnrollments(historicalSearch=false,handoffToken=null){
-    if(linked.hidden||issueRecoveryPending||issueDispatched||linkedDispatching)return;
+    if(linked.hidden||issueRecoveryPending||(issueDispatched&&!issueParked)||linkedDispatching||(issueParked&&handoffToken))return;
     const criterion=enrollmentCriterion.value,term=enrollmentTerm.value.trim();
     clearEnrollmentSearch();
     if(!term&&!handoffToken){enrollmentStatus.textContent='Introdueix el criteri de cerca.';return;}
@@ -3989,7 +4032,7 @@
         text.append(node('strong',scope.subject),purchaseMeta(scope.kind,scope.courses.join(' / ')+' · IDPAG '+scope.idpag));
         const actions=node('div',null,'manual-enrollment-actions');
         const choose=node('button','Seleccionar','manual-button manual-outline manual-select-scope');
-        choose.type='button';choose.setAttribute('aria-pressed','false');
+        choose.type='button';choose.hidden=issueParked;choose.disabled=issueParked;choose.setAttribute('aria-pressed','false');
         choose.addEventListener('click',()=>selectEnrollment(scope.key,true));
         const info=node('button','ⓘ','manual-enrollment-info');info.type='button';
         info.title='Consultar informació de les inscripcions';info.setAttribute('aria-label',info.title);
@@ -4241,7 +4284,7 @@
     }catch(error){if(generation===originalGeneration&&!originalEntry.hidden)originalStatus.textContent=error.message;}
     finally{if(generation===originalGeneration)originalSearchButton.disabled=false;}
   });
-  recoverCurrent.addEventListener('click',restoreCurrentManualInvoice);
+  recoverCurrent.addEventListener('click',()=>issueParked?resumeIndependentIssue():restoreCurrentManualInvoice());
   async function restoreCurrentManualInvoice() {
     if(restoringCommand)return;
     restoringCommand=true;

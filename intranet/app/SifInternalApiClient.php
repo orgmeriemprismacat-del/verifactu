@@ -294,7 +294,11 @@ class SifInternalApiClient
                     'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
                     'manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation',
                 ],true),
-                '/api/factures/manual-workspace.php'=>in_array($action,[
+                '/api/factures/manual-workspace.php'=>$action==='CLOSE_ISSUE'
+                    ? array_keys($payload)===['action','command_id']
+                        &&is_string($payload['command_id'])
+                        &&preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$payload['command_id'])===1
+                    : in_array($action,[
                     'CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
                     'EXTERNAL_TPV_WORKSPACE',
                     'SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER',

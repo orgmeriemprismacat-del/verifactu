@@ -52,7 +52,8 @@ assert.match(priceAction,/development/);
 assert.match(priceAction,/count\(\$payload\)!==2/);
 assert.match(priceAction,/ManualInvoiceOriginalPricingReader/);
 assert.doesNotMatch(priceAction,/issueInvoice\(|registerPayment\(/);
-assert.match(original,/LegacyCourseSnapshotRepository/);
+assert.match(original,/Uc023ManualCommercialSnapshotProducer::readOriginalPriceContext/);
+assert.match(read('sif/src/Service/Uc023ManualCommercialSnapshotProducer.php'),/LegacyCourseSnapshotRepository/);
 assert.match(original,/LegacyPackSnapshotRepository/);
 assert.match(original,/Uc091FrozenGroupQuoteReader/);
 assert.match(original,/assertCanonicalPrices/);
@@ -79,13 +80,14 @@ console.log('manual invoice original pricing boundary checks: PASS');
         prepend(...x){this.children.unshift(...x);}
         setAttribute(){}
         addEventListener(){}
+        remove(){}
     }
     const ids={};const get=id=>ids[id]??(ids[id]=new Element());
     const calls=[],selected=[],linked=new Element(),list=new Element();
     const scope={key:'I:12',kind:'CURS',subject:'Fixture',courses:['Formació'],idpag:12,can_issue_invoice:false,can_register_payment:false};
     const handoff={holder:'12345678X',concept:'Formació',order:'00001234',date:'2022-04-21',amount:'80.00',method:'TPV'};
     let suggested='I:12';
-    const context={linked,issueRecoveryPending:false,issueDispatched:false,tpvHandoff:null,suggestedTpvOrder:null,tpvHandoffHint:null,
+    const context={linked,issueRecoveryPending:false,issueDispatched:false,issueParked:false,linkedDispatching:false,tpvHandoff:null,suggestedTpvOrder:null,tpvHandoffHint:null,
         enrollmentCriterion:new Element(),enrollmentTerm:new Element(),enrollmentStatus:new Element(),
         enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentHistoricalButton:new Element(),enrollmentSearchId:null,enrollmentList:list,
         document:{getElementById:get},node:(tag,text)=>new Element(text),
@@ -113,5 +115,16 @@ console.log('manual invoice original pricing boundary checks: PASS');
     await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
     assert.equal(selected.length,1,'ambiguous or missing suggestion never auto-selects');
     assert.equal(list.children.length,1,'candidate remains selectable');
-    console.log('PASS manual TPV handoff search and preload; ambiguity does not select');
+    context.issueDispatched=true;context.issueParked=true;
+    context.enrollmentTerm.value='Fixture';
+    await context.searchEnrollments(false);
+    assert.equal(calls.at(-1)[0],'SEARCH_ENROLLMENTS','parked case permits a read-only search');
+    assert.equal(list.children.length,1);
+    const actions=list.children[0].children[0].children[1];
+    assert.equal(actions.children[0].hidden,true,'no operation selection while parked');
+    assert.equal(actions.children[0].disabled,true);
+    const before=calls.length;
+    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    assert.equal(calls.length,before,'parked case cannot begin a handoff');
+    console.log('PASS manual TPV handoff search and preload; ambiguity does not select; parked search read-only');
 })().catch(error=>{console.error(error);process.exitCode=1;});

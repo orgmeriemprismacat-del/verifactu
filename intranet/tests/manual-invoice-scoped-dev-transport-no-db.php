@@ -51,6 +51,11 @@ foreach(['CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEN
     'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT',
     'UC023_WORKSPACE_POSTCOMMIT_RECOVERY','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT',
     'UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_PREVIEW'] as $a)$allow($manual,['action'=>$a]);
+$closure=['action'=>'CLOSE_ISSUE','command_id'=>'11111111-1111-4111-8111-111111111111'];
+$allow($manual,$closure);
+foreach([['action'=>'CLOSE_ISSUE'],array_replace($closure,['command_id'=>'other']),$closure+['force'=>true]] as $bad)
+    reject(fn()=>$allow($manual,$bad),403,'closure requires exact existing command identity');
+reject(fn()=>$allow($query,$closure),403,'closure not allowed via query');
 foreach(['proposal_status','approved_rectification_context','preview','confirm','grouped_members',
     'propose_grouped_correction','propose_recipient_correction','approve_proposal'] as $a)$allow($rect,['action'=>$a,'manual_workspace'=>true]);
 $allow('/api/factures/before-payment.php',['action'=>'CONFIRM_WORKSPACE_UC004','confirmed'=>true]);
@@ -84,6 +89,7 @@ putenv('SIF_INTERNAL_QUERY_API_URL');putenv('SIF_INTERNAL_API_SECRET');
 reject(fn()=>SifInternalApiClient::forManualInvoiceWorkspace(),503,'missing HMAC rejected');
 putenv('SIF_ENV=preproduction');
 reject(fn()=>$allow($manual,['action'=>'STATUS']),403,'DEV client cannot be reused in PRE');
+reject(fn()=>$allow($manual,$closure),403,'closure not allowed outside DEV');
 $controller=file_get_contents(dirname(__DIR__).'/app/ajax/facturacio/facturaManual.php');
 check(!str_contains($controller,'new SifInternalApiClient(')&&substr_count($controller,'SifInternalApiClient::forManualInvoiceWorkspace()')>=25,'all controller call sites use scoped transport');
 echo "Manual invoice scoped DEV transport: PASS\n";
