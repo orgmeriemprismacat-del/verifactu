@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/EnrollmentCancellationRuntime.php';
 require_once __DIR__.'/PendingRefundInbox.php';
 require_once __DIR__.'/SifAuthenticatedActor.php';
-require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+require_once __DIR__.'/IntranetDevOwnerConnection.php';
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Editions;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository as Locks;
@@ -105,7 +105,7 @@ final class IndividualSpecialistCancellationExecutor
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->sif,'sif');
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->web,'web');
         self::need($this->sif!==$this->web&&!$this->sif->inTransaction()&&!$this->web->inTransaction());
-        TransitionalDedicatedWebWriter::assertPdo($this->web,'CANCELLATION');
+        IntranetDevOwnerConnection::assertWebSession($this->web);
         $person=$this->source($id,$dni);$owner=Preview::owner($person);
         if($owner===null)return null;
         self::need($finalTicket===null||($owner==='PACK'&&$action==='prepare'&&preg_match('/^[a-f0-9]{64}$/D',$finalTicket)===1));
@@ -120,7 +120,7 @@ final class IndividualSpecialistCancellationExecutor
         $fence=fn():bool=>(string)self::q($this->sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()===(string)$session;
         try{
             (new Editions())->assertIngressAvailable($this->sif,$edition);
-            return Lease::run($this->sif,$this->web,$b,$fence,function(Closure $current,array $scope)use($id,$dni,$action,$payload,$b,$finalTicket,$roles):array{
+            return Lease::runIndividualWrite($this->sif,$this->web,$b,$fence,function(Closure $current,array $scope)use($id,$dni,$action,$payload,$b,$finalTicket,$roles):array{
                 $finalLocks=[];
                 $claims=null;$finalActor=['actor_id'=>$b['actor'],'roles'=>$roles];
                 try{
@@ -134,8 +134,9 @@ final class IndividualSpecialistCancellationExecutor
                         self::need($b['owner']==='PACK');
                         // Same named locks as the FINAL/PAY owner, never wait
                         // while holding the existing native edition lease.
-                        foreach([GroupedPaymentInvitationPolicy::lockName('PACK',$scope['idpag']),
-                            ...array_map(static fn(int $member):string=>'sif:uc014:course:'.$member,array_keys($scope['members']))] as $lock){
+                        // UC014 member locks already belong to the outer individual
+                        // lease. Only the distinct FINAL invitation lock is acquired here.
+                        foreach([GroupedPaymentInvitationPolicy::lockName('PACK',$scope['idpag'])] as $lock){
                             self::need(self::q($this->sif,'SELECT IS_USED_LOCK(?)',[$lock])->fetchColumn()===null);
                             $finalLocks[]=$lock;
                             self::need((string)self::q($this->sif,'SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()==='1');

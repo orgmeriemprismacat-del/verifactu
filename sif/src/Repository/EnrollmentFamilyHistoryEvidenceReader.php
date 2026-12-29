@@ -76,6 +76,22 @@ final class EnrollmentFamilyHistoryEvidenceReader
         return [(string)($row['ANY']??''),(string)($row['MES']??''),(string)($row['CURS']??'')];
     }
 
+    /** Frozen JSON may encode the same month as 3 or 03. Compare only
+     * the validated academic identity here; retain byte-exact WEB
+     * fingerprints and historical manual-pack audit digests unchanged. */
+    public static function sameFrozenEdition(array $frozen,array $web):bool
+    {
+        $normalize=static function(array $row):?array {
+            $year=$row['ANY']??null;$month=$row['MES']??null;$course=$row['CURS']??null;
+            if ((!is_string($year)&&!is_int($year))||(!is_string($month)&&!is_int($month))
+                ||!is_string($course)||$course===''||!preg_match('/^[0-9]{4}$/D',(string)$year)
+                ||!preg_match('/^(?:0?[1-9]|1[0-2])$/D',(string)$month)) return null;
+            return [(string)$year,(int)$month,$course];
+        };
+        $a=$normalize($frozen);$b=$normalize($web);
+        return $a!==null&&$a===$b;
+    }
+
     private static function byId(array $rows): array
     {
         if ($rows === [] || count($rows)>self::MAX_MEMBERS) throw new \DomainException('Family scope unavailable');
@@ -310,7 +326,7 @@ final class EnrollmentFamilyHistoryEvidenceReader
                 $id=self::id($row['ID']??null);
                 if (!isset($ids[$id]) || isset($seen[$id]) || ($item['operation_line_uuid']??null)!==$ids[$id]
                     || self::id($row['IDPAG']??null)!==$idpag || ($row['TIPUS_INSC']??null)!==$kind
-                    || ($row['DNI']??null)!==$members[$id]['DNI'] || self::edition($row)!==self::edition($members[$id])) {
+                    || ($row['DNI']??null)!==$members[$id]['DNI'] || !self::sameFrozenEdition($row,$members[$id])) {
                     throw new \DomainException('Frozen purchase member mismatch');
                 }
                 $seen[$id]=true;
@@ -364,6 +380,21 @@ final class EnrollmentFamilyHistoryEvidenceReader
             return ['state'=>'VERIFIED','fingerprint'=>self::fingerprint($rows),'origins'=>$canonical['origins'],
                 'contact_fingerprint'=>$canonical['contact_fingerprint']];
         } catch (\DomainException | \JsonException $error) {
+            // Fixed categories only: no IDPAG, member identity or SQL in logs.
+            $reason=match($error->getMessage()) {
+                'Frozen purchase member mismatch'=>'FROZEN_MEMBER',
+                'Conflicting frozen purchase'=>'FROZEN_PURCHASE',
+                'Missing commercial origin','No unique commercial family'=>'COMMERCIAL_ORIGIN',
+                'Invalid commercial line scope','Original edition no longer matches commercial line'=>'COMMERCIAL_LINE',
+                'Missing original manual PACK command','Manual PACK original members differ'=>'MANUAL_PACK',
+                'Conflicting pack marker'=>'PACK_MARKER',
+                'Unverified course-change edge','Missing successor of changed enrollment','Unrelated or cyclic member'=>'CHANGE_GRAPH',
+                'Mixed family scope','Contradictory purchase scope','Invalid family row'=>'FAMILY_SCOPE',
+                'Group responsible changed','Conflicting group responsible'=>'GROUP_RESPONSIBLE',
+                'Family changed during read'=>'REVALIDATION',
+                default=>'CANONICAL_EVIDENCE',
+            };
+            error_log('SIF_STUDENT_FAMILY_EVIDENCE_REVIEW reason='.$reason);
             return ['state'=>'REVIEW'];
         }
     }
