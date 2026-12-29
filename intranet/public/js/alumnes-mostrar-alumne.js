@@ -760,9 +760,9 @@
             case 'OWNER_DISABLED': return 'Disponibilitat no acreditada · propietari econòmic no habilitat';
             case 'FENCE_DISABLED': return 'Disponibilitat no acreditada · conciliació compartida no habilitada';
             case 'EVIDENCE_UNRECONCILED': return 'Disponibilitat no acreditada · revisió de procedència pendent';
-            case 'OWNER_NOT_PROVISIONED':
-            case 'OWNER_PERMISSIONS_UNSAFE':
-            case 'OWNER_CONTRACT_INVALID': return 'Disponibilitat no acreditada · servei econòmic no preparat';
+            case 'OWNER_NOT_PROVISIONED': return 'Disponibilitat no acreditada · falta configurar el servei econòmic';
+            case 'OWNER_PERMISSIONS_UNSAFE': return 'Disponibilitat no acreditada · cal revisar els permisos del servei econòmic';
+            case 'OWNER_CONTRACT_INVALID': return 'Disponibilitat no acreditada · configuració del servei econòmic incompleta';
             case 'ACCESS_DENIED': return 'Disponibilitat no acreditada · sense permís de consulta';
             default: return 'Disponibilitat no acreditada';
         }
@@ -1940,7 +1940,10 @@
             req.done(function(result) {
                 if (!current() || walletRequest!==req) return;
                 var reason=rowWalletReviewReason(result,id);
-                if (reason) { status.text(rowWalletReviewText(reason)); return; }
+                if (reason) {
+                    status.text(rowWalletReviewText(reason)+'. El guió indica un import sense verificar. El pagament WEB, per si sol, no permet traspassar diners.');
+                    return;
+                }
                 var amount=rowWalletAvailability(result,id);
                 if (amount===null || !result.metrics ||
                     Object.keys(result.metrics).length!==metrics.length) { unavailable(); return; }
