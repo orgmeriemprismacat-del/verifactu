@@ -261,11 +261,12 @@ assert(app.includes("($archived['id']??null)!==$id"));
 assert(app.includes("self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket)"));
 assert(app.slice(app.indexOf("if ($op==='withdraw_preview')"),app.indexOf("if ($pending===0) throw",app.indexOf("if ($op==='withdraw_preview')"))).includes('self::retireTicket($_SESSION,$id)'));
 const css=read('intranet/public/css/gestio-pagador-v2.css');
-assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261229-2'"));
+assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261230-1'"));
 assert(css.includes('background:#486aa9!important;color:#fff!important'));
 assert(css.includes('background:#f0f8ff!important;color:#486aa9!important'));
 assert(css.includes(':has(section.payer-v2) > .modal-header'));
 for(const selector of css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{/g)){
+    if(selector[1].trim().startsWith('@media')) continue;
     assert(selector[1].split(',\n').every(x=>x.includes('#prisma-modal-academic-enrollment')&&x.includes('payer-v2')));
 }
 const inserted=[];
@@ -274,7 +275,7 @@ const fakeWindow={document:fakeDocument};
 new Function('window',js)(fakeWindow);
 new Function('window',js)(fakeWindow);
 assert.equal(inserted.length,1);
-assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261229-2'});
+assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261230-1'});
 console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');
 
 // Reopening an existing profile needs the real directory choices without
@@ -372,3 +373,12 @@ console.log('PASS exact withdrawal and proposal context; distinguish debt owner,
     type('gone');live=false;tick();assert.equal(pending.length,5);
     console.log('PASS payer live directory search, debounce, stale responses, clear, failures and closing');
 }
+
+const fillEntity=js.slice(js.indexOf('function populate(p,additional)'),js.indexOf('let initial=context.profile'));
+assert(fillEntity.includes("flags.debt.prop('checked',false)"));
+assert(fillEntity.includes("if(flags.release) flags.release.prop('checked',false)"));
+assert(!js.slice(js.indexOf('function resetSearch()'),js.indexOf('function search(delayed)')).includes('populate('));
+assert(css.includes('.v12-payer-form:not(.v3-off)'));
+assert(css.includes('grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:22px'));
+assert(css.includes('@media (max-width:740px)')&&css.includes('grid-template-columns:minmax(0,1fr);gap:0'));
+console.log('PASS payer V2 layout boundaries and explicit debt choice after entity selection');

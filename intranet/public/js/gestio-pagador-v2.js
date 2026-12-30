@@ -6,7 +6,7 @@
     if (root.document && !root.document.getElementById('prisma-payer-v2-style')) {
         const css=root.document.createElement('link');
         css.id='prisma-payer-v2-style'; css.rel='stylesheet';
-        css.href='/css/gestio-pagador-v2.css?v=20261229-2';
+        css.href='/css/gestio-pagador-v2.css?v=20261230-1';
         root.document.head.appendChild(css);
     }
     function validContext(data) {
@@ -611,6 +611,9 @@
                 people.append(new Option('+ Nou responsable','new'));
                 flags.sync.prop('checked',false).prop('disabled',false);
                 flags.invoice.prop('checked',false);
+                // Replacing the proposal must never carry an earlier debt decision.
+                flags.debt.prop('checked',false);
+                if(flags.release) flags.release.prop('checked',false);
             }
             let initial=context.profile||{}, selected=initial;
             results.on('change',()=>{
@@ -675,7 +678,6 @@
             else results.empty().append(new Option('Nova entitat',''));
             // Debt is never carried into a new request implicitly. Preserve the
             // existing fiscal proposal for the same profile, not a new entity.
-            flags.debt.prop('checked',false);
             if (context.profile && initial.invoice===true) flags.invoice.prop('checked',true);
             if (events.link) {
                 flags.rotate.prop('checked',true).prop('disabled',true);
@@ -799,7 +801,7 @@
                         status.text('No s’han pogut acreditar els responsables del directori. Es conserva el perfil de la matrícula.');
                         return;
                     }
-                    const currentChoice=people.val();
+                    const currentChoice=people[0].value; // Options are temporarily disabled by request().
                     people.find('option[value="new"]').remove();
                     contacts=choices;
                     contacts.forEach((c,i)=>people.append(new Option(

@@ -231,7 +231,7 @@ final class EnrollmentCancellationRouteAuthority
         $q->execute([$payload['id_insc'],$payload['idpag']]);
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1 || (!$preview && !self::matchesIndividualBlock($payload,$rows[0],$actor)))
-            throw new DomainException('Invalid withdrawal journal');
+            throw \Prisma\Sif\Exception\SifException::conflict('Unverified withdrawal payment binding');
     }
 
     /** Preview/context is not an approval and must not invent an accreditor. */

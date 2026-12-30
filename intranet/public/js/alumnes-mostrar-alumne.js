@@ -2059,24 +2059,50 @@
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Inscripció de destí'),select),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització'),ref),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review,recover),status,preview);
-        var busy=false,uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        var busy=false,lockedFlow=null,completed=false,expectedScope=null,expectedDestination=null,uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected;}
+        function lockGiftControls(){
+            box.find('button,input,select,textarea').prop('disabled',busy||lockedFlow!==null);
+            if(!busy&&!completed&&lockedFlow!==null){
+                (lockedFlow==='right'?recover:recoverStage).prop('disabled',false);
+            }
+        }
+        function canRunGift(flow,action){
+            return current()&&!busy&&!completed&&!mutationBusy()&&
+                (lockedFlow===null||(lockedFlow===flow&&action.endsWith('_recover')));
+        }
+        function pinGift(flow,scope){
+            lockedFlow=flow;
+            if(scope)expectedScope=scope;
+            // Invalidate any other preview of the same original right.
+            preview.empty();stagePreview.empty();
+            var otherStatus=flow==='right'?stageStatus:status;
+            otherStatus.text('Hi ha una operació REGAL oberta. Recupera la referència original abans de continuar.');
+        }
+        function validGiftResponse(r,data){
+            return r&&r.ok===true&&r.id===Number(id)&&r.request_id===data.request_id&&
+                /^[a-f0-9]{64}$/.test(r.scope_hash||'')&&
+                (expectedScope===null||r.scope_hash===expectedScope);
+        }
         function command(create){
             var other=select.val(),request=ref.val().trim().toLowerCase();
             if(create&&!request&&window.crypto&&typeof window.crypto.randomUUID==='function'){request=window.crypto.randomUUID();ref.val(request);}
             if(!seen.has(other)||other===id||!uuid.test(request)){status.text('Selecciona el destí i una referència UUID vàlida.');return null;}
             return {id:id,dni:student,counterpart:other,request_id:request};
         }
-        function call(action,data,mutate){
-            if(!data||busy||!current()||mutationBusy())return;
-            busy=true;preview.empty();box.find('button,input,select').prop('disabled',true);
+        function call(action,data,mutate,scope){
+            if(!data||!canRunGift('right',action))return;
+            if(mutate)pinGift('right',scope);
+            busy=true;preview.empty();lockGiftControls();
             var req=mutate?trackModalMutation(write(action,data)):read(action,data);
             req.done(function(r){
                 if(!current())return;
-                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!/^[a-f0-9]{64}$/.test(r.scope_hash||'')){
-                    status.text('Resposta no acreditada. Revisa la referència original.');return;
+                if(!validGiftResponse(r,data)){
+                    status.text('Resposta no acreditada. Recupera la referència original.');return;
                 }
                 if(r.status==='ACKNOWLEDGED'){
+                    pinGift('right',r.scope_hash);completed=true;
+                    stageStatus.text('El dret de REGAL ja s’ha traslladat. Consulta novament les inscripcions.');
                     status.text('Dret de REGAL traslladat i conciliat. Bescanvi, pagament i factura originals preservats.');
                     view.find('.v12-wallet-refresh').trigger('click');view.trigger('wallet:history-refresh');return;
                 }
@@ -2087,14 +2113,14 @@
                 if(r.status==='READY'&&action==='gift_right_preview'&&/^[a-f0-9]{64}$/.test(r.review_token||'')){
                     status.text('Autorització acreditada. Es traslladarà només el dret acadèmic, sense efectes econòmics ni fiscals.');
                     preview.append($('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs del dret</button>').on('click',function(){
-                        if(current()&&window.confirm('Confirma el traspàs del dret de REGAL?'))
-                            call('gift_right_confirm',Object.assign({},data,{review_token:r.review_token}),true);
+                        if(canRunGift('right','gift_right_confirm')&&window.confirm('Confirma el traspàs del dret de REGAL?'))
+                            call('gift_right_confirm',Object.assign({},data,{review_token:r.review_token}),true,r.scope_hash);
                     }));return;
                 }
                 status.text('Resposta no acreditada. Revisa la referència original.');
             }).fail(function(){
                 if(current())status.text(mutate?'Resultat incert. Recupera la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una associació acadèmica acreditada o una autorització compatible per a aquesta selecció.');
-            }).always(function(){busy=false;if(current())box.find('button,input,select').prop('disabled',false);});
+            }).always(function(){busy=false;if(current())lockGiftControls();});
         }
         select.add(ref).on('change input',function(){preview.empty();status.text('Cal revisar aquesta selecció.');});
         draft.on('click',function(){call('gift_right_draft',command(true),false);});
@@ -2109,6 +2135,8 @@
             stageRef=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència del canvi REGAL">'),
             stageStatus=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Manté el dret del regal i tanca els accessos originals de Moodle si escau. No modifica la factura ni el pagament del comprador.'),
             stagePreview=$('<div class="mt-2"></div>');
+        var recoverStage=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el canvi</button>')
+            .on('click',function(){stageCall('gift_course_recover',stageCommand(false),true);});
         native.append($('<div class="v12-money-choice-grid"></div>').append(
             $('<label></label>').text('Any').append(year),$('<label></label>').text('Mes').append(month),$('<label></label>').text('Curs').append(course)),
             $('<label class="d-block mb-2"></label>').text('Referència de l’autorització').append(stageRef),stageStatus,stagePreview);
@@ -2120,16 +2148,31 @@
             }
             return {id:id,dni:student,year:y,month:m,course:c,request_id:req};
         }
-        function stageCall(action,data,mutate){
-            if(!data||busy||!current()||mutationBusy())return;
-            busy=true;stagePreview.empty();box.find('button,input,select').prop('disabled',true);
+        function validStageDestination(r){
+            return Number.isSafeInteger(r.destination)&&r.destination>0&&r.destination!==Number(id)&&
+                (expectedDestination===null||r.destination===expectedDestination);
+        }
+        function stageCall(action,data,mutate,scope){
+            if(!data||!canRunGift('stage',action))return;
+            if(mutate)pinGift('stage',scope);
+            busy=true;stagePreview.empty();lockGiftControls();
             (mutate?trackModalMutation(write(action,data)):read(action,data)).done(function(r){
                 if(!current())return;
-                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!/^[a-f0-9]{64}$/.test(r.scope_hash||'')){
+                if(!validGiftResponse(r,data)){
                     stageStatus.text('Resposta no acreditada. Recupera la referència original.');return;
                 }
                 if(r.status==='ACKNOWLEDGED'){
+                    if(!validStageDestination(r)){
+                        stageStatus.text('Destí no acreditat. Recupera la referència original.');return;
+                    }
+                    pinGift('stage',r.scope_hash);completed=true;
+                    status.text('El dret de REGAL ja s’ha traslladat. Consulta novament les inscripcions.');
                     stageStatus.text('Canvi REGAL conciliat. Nova matrícula: '+r.destination+'. Cal tornar a executar la cerca per actualitzar les inscripcions.');return;
+                }
+                if(r.status==='MOODLE_PENDING'&&mutate&&validStageDestination(r)){
+                    pinGift('stage',r.scope_hash);expectedDestination=r.destination;
+                    stageStatus.text('Canvi REGAL pendent de conciliació de Moodle i SIF. Matrícula de destí: '+r.destination+'. Recupera aquesta mateixa referència.');
+                    return;
                 }
                 if(r.status==='DRAFT'&&action==='gift_course_draft'&&r.draft&&r.draft.scope_hash===r.scope_hash){
                     stageStatus.text('Sol·licitud preparada. Pendent de signatura independent.');
@@ -2138,18 +2181,18 @@
                 if(r.status==='READY'&&action==='gift_course_preview'&&/^[a-f0-9]{64}$/.test(r.review_token||'')){
                     stageStatus.text('Autorització acreditada. Es crearà la matrícula de destí i es traslladarà només el dret acadèmic.');
                     stagePreview.append($('<button type="button" class="btn btn-primary btn-sm">Confirma el canvi de curs REGAL</button>').on('click',function(){
-                        if(current()&&window.confirm('Confirma el canvi de curs REGAL?'))stageCall('gift_course_confirm',Object.assign({},data,{review_token:r.review_token}),true);
+                        if(canRunGift('stage','gift_course_confirm')&&window.confirm('Confirma el canvi de curs REGAL?'))stageCall('gift_course_confirm',Object.assign({},data,{review_token:r.review_token}),true,r.scope_hash);
                     }));return;
                 }
                 stageStatus.text('Resposta no acreditada.');
             }).fail(function(){if(current())stageStatus.text(mutate?'Resultat incert. Recupera la mateixa referència.':'No hi ha una edició o autorització acreditada per a aquesta matrícula.');})
-                .always(function(){busy=false;if(current())box.find('button,input,select').prop('disabled',false);});
+                .always(function(){busy=false;if(current())lockGiftControls();});
         }
         year.add(month).add(course).add(stageRef).on('change input',function(){stagePreview.empty();stageStatus.text('Cal revisar aquesta selecció.');});
         native.append($('<div class="v12-money-choice-grid"></div>').append(
             $('<button type="button" class="btn btn-outline-primary btn-sm">Prepara la sol·licitud</button>').on('click',function(){stageCall('gift_course_draft',stageCommand(true),false);}),
             $('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>').on('click',function(){stageCall('gift_course_preview',stageCommand(false),false);}),
-            $('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el canvi</button>').on('click',function(){stageCall('gift_course_recover',stageCommand(false),true);})));
+            recoverStage));
         box.append(native);
         return box;
     }
@@ -2903,7 +2946,7 @@
                     .appendTo(linksToPanels).on('click',function(){
                         if(mutationBusy()||!view[0].isConnected)return;
                         if(!giftTransfer||!giftTransfer[0].isConnected)giftTransfer=mountGiftRightTransfer(view,detail);
-                        if(giftTransfer)giftTransfer.find('select').trigger('focus');
+                        showWalletForm(giftTransfer);
                     });
             }
 

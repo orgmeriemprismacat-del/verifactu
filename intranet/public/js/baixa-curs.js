@@ -239,9 +239,11 @@
         }
         const documents=get('[data-documents]');
         const tax=get('[data-tax]');
+        const webPlaceholder=get('[data-web-invoice-placeholder]');
         function fiscalReview(reply) {
             if (!documents || !tax) return;
             documents.replaceChildren();
+            if (webPlaceholder) webPlaceholder.hidden=false;
             tax.hidden=true;
             const review=reply.review;
             if (reply.phase!=='REVIEW' || !Array.isArray(review?.documents) || !Array.isArray(review.issues)) return;
@@ -258,6 +260,7 @@
                 documents.append(line);
             }
             if (!documents.childElementCount && !review.issues.includes('PAID_WITHOUT_INVOICE')) return;
+            if (webPlaceholder && documents.childElementCount) webPlaceholder.hidden=true;
             tax.hidden=false;
             tax.classList.toggle('pr-pending',review.issues.some(issue=>
                 ['SHARED','INCOMPLETE','MULTIPLE','RECTIFIED','PAID_WITHOUT_INVOICE','CLASSIFY'].includes(issue)));
@@ -288,7 +291,11 @@
             ticket = null;
             confirm.hidden = true;
             resume.textContent = 'Recupera la preparació';
-            fiscalReview({});
+            // Keep the invoice visible as history only. Editing invalidates all actions.
+            for (const line of documents?.children || []) {
+                if (!line.textContent.endsWith(' · Última comprovació desada')) line.append(' · Última comprovació desada');
+            }
+            if (tax) tax.hidden=true;
             result.classList.remove('alert','alert-danger');
             result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
         }
@@ -403,6 +410,20 @@
                     if (action==='confirm' || action==='apply_signed') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
                     return;
                 }
+                const finalizing = reply.phase === 'FINALIZING';
+                const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING'].includes(reply.phase);
+                const done = reply.phase === 'COMPLETE';
+                const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
+                if (retry || done || reply.phase==='APPROVED') {
+                    pendingApplication=null;
+                    fields.dataset.locked = '1';
+                    if (prepare) prepare.hidden = true;
+                }
+                if (recovering && (retry || done || reply.phase==='APPROVED')) {
+                    result.textContent=done ? 'La baixa ja consta com a completada. Recupera la preparació per consultar-ne el resultat.'
+                        : 'La tramitació ja ha avançat. Recupera la preparació per revisar l’estat actual abans de continuar.';
+                    return;
+                }
                 if (recovering && !recoveredPreparation(reply,recovering,root.dataset.specialist==='1')) {
                     result.classList.add('alert','alert-danger');
                     result.textContent='No s’ha pogut verificar el desament. Es mantenen els canvis del formulari. Recupera la preparació per consultar l’estat registrat.';
@@ -479,15 +500,6 @@
                     return;
                 }
                 if (registeredDraft && !reply.draft) registeredDraft.hidden=true;
-                const finalizing = reply.phase === 'FINALIZING';
-                const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING'].includes(reply.phase);
-                const done = reply.phase === 'COMPLETE';
-                const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
-                if (retry || done || reply.phase==='APPROVED') {
-                    pendingApplication=null;
-                    fields.dataset.locked = '1';
-                    if (prepare) prepare.hidden = true;
-                }
                 const economic = decisionMessage(reply.draft);
                 const payPending=ready && action==='resume' && (reply.withdrawal_reference || reply.pay_check)
                     && (reply.pay_check?.pay_clear!==true || !Array.isArray(reply.pay_check.issues)

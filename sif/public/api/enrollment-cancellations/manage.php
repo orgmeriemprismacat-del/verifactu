@@ -116,6 +116,7 @@ try {
             if (!in_array($http,[401,403,409,422,503],true)) $http=503;
             $diagnostic=$stage.'_FAILED';
             if ($failure->getMessage()==='Cross-channel fence not qualified; retry original operation') $diagnostic='FENCE_UNQUALIFIED';
+            elseif ($stage==='ACL' && $http===409) $diagnostic='REQUEST_FAILED';
             elseif ($stage==='ACL' && $http===503) $diagnostic='INTRA_ACL_UNAVAILABLE';
             error_log('SIF_UC006_PAY_LINK_FAIL ref='.$reference.' reason='.$diagnostic.' http='.$http
                 .' source='.basename($failure->getFile()).':'.$failure->getLine());
