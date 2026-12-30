@@ -6746,3 +6746,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · FAC-044 · Paritat final de modal i documents amb HTML V5.3
 
 **ACORDADA per Meriem:** corregir les diferències de revisió, observacions, permisos, historial i documents dels comptes independents. [Evidència i abast](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-fac044-paritat-html-v53-revisio-retorn.md). Sense nova decisió fiscal, flags o simulacions operatives; QA física pendent.
+
+
+### 30/12/2026 · DEC-MIG-PRIORITAT-LOTS-HISTORICS-2026-12-30-01
+
+**ACORDADA expressament per Meriem:** revisar projeccions imprescindibles i preparar lots DEV i PROD amb font real GESTIO, excloent proves, sense flags ni migrar. [Decisió, revisió de consumidors i límits](DEC-MIG-PRIORITAT-LOTS-HISTORICS-2026-12-30-01.md). Candidats per rang i digest; P0 família sencera quan hi ha deute, edició activa o discrepància; P2 només revisió comercial potencialment ajornable, no exclusió de fiscalitat/fons. Cua de producció font GESTIO, destins encara no inspeccionats; manifest no executable, sense aprovació. PHP 8.3 WASM contracte/lint PASS, MySQL/cron/FTP NV. Cap canvi de motor, flags, DDL, ACL o autorització; NO GO operatiu.
