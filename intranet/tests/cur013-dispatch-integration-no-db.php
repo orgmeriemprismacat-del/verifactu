@@ -220,7 +220,43 @@ FAKEPHP
         checkCur013($mail['to']===[['qa-fixture@prisma.cat','QA DEV']] && $mail['reply']===[['qa-fixture@prisma.cat','QA DEV']]
             && str_contains($mail['body'],'avis-legal'),'all remaining variants retain QA envelope and legal signature');
     }
+    // Dedicated fixed diagnostic: same pair builder/transport, never a real enrolment.
+    $before=ConnexioWeb::$people;
+    $filesBefore=glob($fixture.'/private/cur013/*');
+    $signature=['Secretaria de PrisMa','Secretaria'];
+    checkCur013(PendingCourseDelivery::runQaVariant('other',$signature)==='blocked','allowlist');
+    $_SERVER['HTTP_HOST']='intranet-pre.prisma.cat';
+    checkCur013(PendingCourseDelivery::runQaVariant('entity',$signature)==='blocked','host boundary');
+    $_SERVER['HTTP_HOST']='intranet-dev.prisma.cat';
+    $startCount=count(PHPMailer::$attempts);
+    foreach (['entity'=>'Pagament d’entitat','response'=>'Resposta prèvia'] as $case=>$label) {
+        $at=count(PHPMailer::$attempts);
+        checkCur013(PendingCourseDelivery::runQaVariant($case,$signature)==='sent','synthetic '.$case);
+        checkCur013(count(PHPMailer::$attempts)===$at+2,'exact pair '.$case);
+        $copy=PHPMailer::$attempts[$at]; $notice=PHPMailer::$attempts[$at+1];
+        foreach ([$copy,$notice] as $message) {
+            checkCur013($message['to']===[['qa-fixture@prisma.cat','QA DEV']] && $message['reply']===[['qa-fixture@prisma.cat','QA DEV']],'fixed envelope '.$case);
+            checkCur013(str_contains($message['subject'],'[DEV QA CUR013] ') && str_contains($message['subject'],'PROVA FICTÍCIA CUR013') && str_contains($message['subject'],$label),'explicit synthetic subject '.$case);
+            checkCur013(str_contains($message['body'],'DUES possibilitats') && !str_contains($message['body'],'Recuperar el que has pagat.') && str_contains($message['body'],'avis-legal'),'original template and signature '.$case);
+            checkCur013(substr_count($message['body'],'<li style=')===2 && str_contains($message['body'],'alumne-prova@example.invalid'),'exact alternatives and fictitious identity '.$case);
+        }
+        checkCur013(str_contains($copy['subject'],'Resguard de Secretaria') && !str_contains($notice['subject'],'Resguard de Secretaria') && $copy['body']===$notice['body'],'resguard precedes notice '.$case);
+        checkCur013(PendingCourseDelivery::runQaVariant($case,$signature)==='duplicate' && count(PHPMailer::$attempts)===$at+2,'no duplicate '.$case);
+    }
+    checkCur013(ConnexioWeb::$people===$before && count(PHPMailer::$attempts)===$startCount+4,'no enrolment edits, four attempts');
+    $added=array_values(array_diff(glob($fixture.'/private/cur013/*'),$filesBefore));
+    checkCur013(count($added)===4 && !array_filter($added,static fn($file)=>!str_starts_with(basename($file),'qa-variants-20261230-')),'only isolated reservations');
+    // Simulate partial acceptance in the isolated fixture; never auto-replay.
+    $path=$fixture.'/private/cur013/qa-variants-20261230-response.state';
+    unlink($path);
+    unlink($path.'.copy');
+    PHPMailer::$failureAt=count(PHPMailer::$attempts)+2;
+    checkCur013(PendingCourseDelivery::runQaVariant('response',$signature)==='review','synthetic partial failure');
+    PHPMailer::$failureAt=null;
+    $attempts=count(PHPMailer::$attempts);
+    checkCur013(PendingCourseDelivery::runQaVariant('response',$signature)==='review' && count(PHPMailer::$attempts)===$attempts,'partial not retried');
     putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
+    checkCur013(PendingCourseDelivery::runQaVariant('entity',$signature)==='blocked','synthetic gate unchanged');
     checkCur013(PendingCourseDelivery::dispatch($third,$secret)==='blocked','gate unchanged');
     echo "CUR013 dispatch integration PASS\n";
 } finally {

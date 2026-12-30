@@ -6626,3 +6626,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01
 
 [Excepció administrativa WEB DEV de Consulta informació](DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01.md). **ACORDADA expressament** per Meriem: reutilitzar el compte WEB existent amb sessió verificada, SQL tancat, CAS i auditoria obligatòria només per a dades personals, observacions i reclamacions. Supera parcialment l'exclusivitat física de DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01; resta de propietaris i flags intactes. Journal INTRA i evidències V1 preservats; clau de pagament encara pendent de decisió. 79 Node i PHP WASM PASS, qualificació MySQL/HTTP i desament real pendents.
+
+### 30/12/2026 · DEC-CUR013-QA-VARIANTS-FICTICIES-2026-12-30-01
+
+**ACORDADA per Meriem:** comprovar les dues vies de dues alternatives amb dades fictícies, només SMTP QA real. [Decisió](DEC-CUR013-QA-VARIANTS-FICTICIES-2026-12-30-01.md). Acció acotada al POST CUR013 autenticada, casos constants, constructor compartit i reserva de QA independent, cap matrícula/observació real ni bandera. PHP WASM i lint PASS; FTP i quatre acceptacions SMTP físiques pendents.

@@ -179,18 +179,10 @@ SQL;
         return 'stale';
     }
 
-    private static function deliver(array $course, string $type, array $person, string $deadline,
-        string $email, string $channel, array $signature): string
+    /** Shared composer, signature, envelope and transport for normal and isolated QA pairs. */
+    private static function prepareMailPair(array $course, string $type, array $person, string $deadline,
+        string $email, ?string $qa, array $signature): array|string
     {
-        $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
-        if ($channel === 'qa' && !$qa) return 'blocked';
-        try {
-            // Previous confirmed or uncertain delivery takes precedence over a
-            // subsequent outage of the profile or mailer.
-            $paths = self::claimPaths($course,$type,$person);
-            $status = self::claimStatus([$paths['canonical'],...$paths['legacy']]);
-            if ($status !== '') return $status;
-        } catch (RuntimeException) { return 'storage'; }
         $profile = MailConfig::readSmtpProfile('autentificacioSecretaria');
         if (!$profile) return 'profile';
         [$from,$password,$name] = $profile;
@@ -217,6 +209,63 @@ SQL;
                 $mails[$part] = $mail;
             }
         } catch (Throwable $e) { return 'mailer'; }
+        return $mails;
+    }
+
+    /** Fixed, one-shot QA cases. Call only from the authenticated CUR013
+     * POST (WRITE + origin + CSRF). No enrolment IDs, data writes or natural channel. */
+    public static function runQaVariant(string $case, array $signature): string
+    {
+        if (!in_array($case,['entity','response'],true) || self::channel()!=='qa') return 'blocked';
+        $qa=MailConfig::tpvIncidentQaRecipient();
+        if ($qa===null) return 'blocked';
+        try {
+            $dir=self::storageDirectory(rtrim(dirname(__DIR__),'/').'/private',false);
+            // Separate namespace: cannot collide with the hashed real enrolment claims.
+            $path=$dir.'/qa-variants-20261230-'.$case.'.state';
+            $status=self::claimStatus([$path]);
+            if ($status!=='') return $status;
+            if (self::claimStatus([$path.'.copy'])!=='') return 'review';
+        } catch (RuntimeException) { return 'storage'; }
+
+        $date=new DateTimeImmutable('today',new DateTimeZone('Europe/Madrid'));
+        $start=$date->modify('+14 days');
+        $deadline=self::deadline($date->modify('+7 days')->format('Y-m-d'),'12:00');
+        $label=$case==='entity' ? 'Pagament d’entitat' : 'Resposta prèvia';
+        $course=['ANY'=>$start->format('Y'),'MES'=>$start->format('m'),'CURS'=>'QA-CUR013',
+            'NOM_CURS'=>'PROVA FICTÍCIA CUR013 · '.$label,'DATAI'=>$start->format('Y-m-d')];
+        $person=['NOM'=>'Persona fictícia','COGNOMS'=>'QA '.$label,'CORREU'=>'alumne-prova@example.invalid',
+            'PAGAMENT'=>$case==='entity' ? '60.00' : '0','ENTITAT'=>$case==='entity' ? 'Entitat fictícia QA' : '',
+            'legacy_response'=>$case==='response'];
+        if (IntranetPendingCourseMailComposer::generalVariant('students',$person)!=='two') return 'stale';
+        $mails=self::prepareMailPair($course,'students',$person,$deadline,$person['CORREU'],$qa,$signature);
+        if (is_string($mails)) return $mails;
+        try { self::storageDirectory(rtrim(dirname(__DIR__),'/').'/private',true); }
+        catch (RuntimeException) { return 'storage'; }
+        return self::once($path,static function() use ($path,$mails,$qa) {
+            if (self::channel()!=='qa' || MailConfig::tpvIncidentQaRecipient()!==$qa) return 'blocked';
+            $copy=self::once($path.'.copy',static fn()=>MailConfig::sendCur013($mails['copy'],$qa));
+            if ($copy!=='sent') return $copy==='duplicate' ? 'review' : $copy;
+            // Do not retry a partially accepted pair or switch mailbox mid-run.
+            if (self::channel()!=='qa' || MailConfig::tpvIncidentQaRecipient()!==$qa) return 'review';
+            return MailConfig::sendCur013($mails['notice'],$qa)==='sent' ? 'sent' : 'review';
+        });
+    }
+
+    private static function deliver(array $course, string $type, array $person, string $deadline,
+        string $email, string $channel, array $signature): string
+    {
+        $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
+        if ($channel === 'qa' && !$qa) return 'blocked';
+        try {
+            // Previous confirmed or uncertain delivery takes precedence over a
+            // subsequent outage of the profile or mailer.
+            $paths = self::claimPaths($course,$type,$person);
+            $status = self::claimStatus([$paths['canonical'],...$paths['legacy']]);
+            if ($status !== '') return $status;
+        } catch (RuntimeException) { return 'storage'; }
+        $mails = self::prepareMailPair($course,$type,$person,$deadline,$email,$qa,$signature);
+        if (is_string($mails)) return $mails;
         try { $paths = self::claimPaths($course,$type,$person,true); }
         catch (RuntimeException) { return 'storage'; }
         $writer = null;

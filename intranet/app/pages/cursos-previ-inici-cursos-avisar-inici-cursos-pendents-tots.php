@@ -36,7 +36,14 @@ try {
             || empty($_SESSION['cur013_key'])) throw new RuntimeException('CUR013_ORIGIN',403);
         $sectionPhase = 'DELIVERY';
         try {
-            $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key'],IntranetPendingCourseMailComposer::signatureFor($user));
+            if (array_key_exists('qa_variant',$_POST)) {
+                // Explicit isolated action: never fall through to delivery of actual enrolments.
+                $case=$_POST['qa_variant'];
+                $result=is_string($case) && ($_POST['channel']??null)==='qa'
+                    ? PendingCourseDelivery::runQaVariant($case,IntranetPendingCourseMailComposer::signatureFor($user)) : 'blocked';
+            } else {
+                $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key'],IntranetPendingCourseMailComposer::signatureFor($user));
+            }
         } catch (InvalidArgumentException $invalid) {
             $result = $invalid->getCode() === 422 ? 'deadline' : 'blocked';
         }
@@ -67,6 +74,16 @@ try {
         $groups = PendingCourseNotices::read(new ConnexioWeb(),null,getenv('SIF_ENV') === 'development');
         $sectionPhase = 'NOTICE_RENDER';
         $fragment = PendingCourseNotices::render($groups,$channel,$_SESSION['cur013_key'],$reason);
+        if ($channel === 'qa') {
+            $fragment .= '<section class="cur013" data-qa-variant-suite>'
+                .'<h2>Prova de correus amb dades fictícies</h2>'
+                .'<p>Només a la bústia de proves: un avís i un resguard per cas. No modifica cap matrícula ni observació.</p>'
+                .'<div class="notice-actions"><button type="button" data-qa-variant="entity">Prova pagament d’entitat</button>'
+                .'<output role="status" data-qa-result="entity" aria-live="polite"></output></div>'
+                .'<div class="notice-actions"><button type="button" data-qa-variant="response">Prova resposta prèvia</button>'
+                .'<output role="status" data-qa-result="response" aria-live="polite"></output></div></section>'
+                .'<script defer src="/js/cur013-qa-variants.js?v=20261230a"></script>';
+        }
     } catch (Throwable $readError) {
         while (ob_get_level() > $sectionBufferLevel + 1) ob_end_clean();
         $diagnostic = IntranetSectionLoadDiagnostic::describe(__FILE__,$sectionPhase,$readError);
