@@ -26,6 +26,7 @@ final class HistoricalFixtureDb extends PDO {
                 'BILLING_NOM_RAO'=>'Persona de prova','BILLING_NIF_CIF'=>'12345678Z','BILLING_ADRECA'=>'Carrer de prova 1',
                 'BILLING_CP'=>'08911','BILLING_POBLACIO'=>'Badalona','BILLING_PROVINCIA'=>'Barcelona','BILLING_PAIS'=>'ES']],
             'planner'=>[['UUID_FACTURA'=>$uuid,'ESTAT_FACTURA'=>'HISTORICAL']],
+            'detached'=>[], 'unique_legacy'=>[['UUID_FACTURA'=>$uuid]], 'unique_order'=>[['UUID_PAYMENT'=>$payment]],
             'regs'=>[],'rectifications'=>[],
             'relations'=>[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101','RELATION_TYPE'=>'ORIGIN','IDPAG'=>'501'],
                 ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','RELATION_TYPE'=>'HISTORIC_LINK','IDPAG'=>null]],
@@ -46,6 +47,9 @@ final class HistoricalFixtureDb extends PDO {
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         $key=match(true){
             str_contains($query,'JOIN fact_rels rel ON')=>'planner',
+            str_contains($query,'SELECT m.UUID_FACTURA FROM enrollment_fund_movement m')=>'detached',
+            str_contains($query,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES'")=>'unique_legacy',
+            str_contains($query,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=')=>'unique_order',
             str_contains($query,'FROM factura WHERE')=>'invoice',
             str_contains($query,'FROM factura_registres')=>'regs',
             str_contains($query,'FROM factura_rectificacio')=>'rectifications',
@@ -163,7 +167,7 @@ foreach ([
  $deny(fn()=>H::read($db,$uuid,101,501),$key.'.'.$field);
 }
 $db=$make();array_shift($db->fixture['relations']);
-$deny(fn()=>H::read($db,$uuid,101,501),'missing canonical enrollment origin remains review');
+$deny(fn()=>H::read($db,$uuid,101,501),'missing canonical enrollment origin without exact import evidence remains review');
 foreach (['legacy_claim','lines','payments','lots','receipt_claim'] as $key){
  $db=$make();$db->fixture[$key]=[];
  $deny(fn()=>H::read($db,$uuid,101,501),'missing '.$key);
@@ -172,6 +176,61 @@ foreach (['regs','rectifications','intent'] as $key){
  $db=$make();$db->fixture[$key]=[['ID'=>1]];
  $deny(fn()=>H::read($db,$uuid,101,501),'unexpected '.$key);
 }
+// The only admitted alternative to a canonical ORIGIN is an exact,
+ // already persisted, single direct lot and its original import keys.
+$detached=static function(string $channel)use($make,$uuid,$payment):HistoricalFixtureDb{
+    $db=$make();array_shift($db->fixture['relations']);$db->fixture['planner']=[];
+    $db->fixture['detached']=[['UUID_FACTURA'=>$uuid]];
+    $db->fixture['invoice'][0]['IDEMPOTENCY_KEY']='HISTORIC|LEGACY:ASSO:123';
+    $db->fixture['legacy_claim'][0]['IDEMPOTENCY_KEY']='HISTORIC|LEGACY:ASSO:123';
+    $db->fixture['payments'][0]['SOURCE_CHANNEL']=$channel;
+    $db->fixture['payments'][0]['PAYLOAD_HASH']=str_repeat('b',64);
+    $order=$db->fixture['payments'][0]['DS_ORDER'];
+    if($channel==='MIGRACIO'){
+        $db->fixture['payments'][0]['IDEMPOTENCY_KEY']='HISTORIC_TPV|DS_ORDER:'.$order;
+        $db->fixture['lots'][0]['IDEMPOTENCY_KEY']='FUND|HISTORIC|PAY:'.$payment.'|LINE:42|INSC:101';
+    }else{
+        $db->fixture['payments'][0]['IDEMPOTENCY_KEY']='C51|HIST_BOOK|GESTIO:123|ORDER:'.$order;
+        $db->fixture['lots'][0]['IDEMPOTENCY_KEY']='C51|HIST_BOOK_FUND|GESTIO:123|ORDER:'.$order;
+    }
+    return $db;
+};
+foreach(['MIGRACIO','MIGRATION'] as $channel){
+    $db=$detached($channel);
+    $check(H::read($db,$uuid,101,501)['total']===3000,'detached exact original import '.$channel);
+    H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
+    $check(true,'detached exact receipt authoritative balance '.$channel);
+    $check(array_keys(H::readDetachedForEnrollment($db,101,501))===[$uuid],'detached discovered '.$channel);
+    $plan=(new P())->selectReceiptPlan($db,101,501,'next-order',2500,9000,3000,$current);
+    $check($plan['new_invoice_amount']==='25.00' && $plan['invoice_allocations']===[], 'detached coverage counted once in checkout '.$channel);
+    foreach([
+        ['lots','IDEMPOTENCY_KEY','wrong'],['lots','ID_INSC_DESTI',999],
+        ['payments','IDEMPOTENCY_KEY','wrong'],['payments','PAYLOAD_HASH','wrong'],
+        ['payments','IDPAG','999'],['payments','SOURCE_CHANNEL','REDSYS'],
+        ['invoice','IDEMPOTENCY_KEY','wrong'],['legacy_claim','IDEMPOTENCY_KEY','wrong'],
+        ['receipt_claim','UUID_PAYMENT',$new],['unique_legacy','UUID_FACTURA',$new],
+        ['unique_order','UUID_PAYMENT',$new],['relations','IDPAG','999'],
+    ] as [$key,$field,$value]){
+        $bad=$detached($channel);$bad->fixture[$key][0][$field]=$value;
+        $deny(fn()=>H::read($bad,$uuid,101,501),'detached rejects '.$channel.' '.$key.'.'.$field);
+    }
+    $db=$detached($channel);$db->fixture['receipt_claim']=[];
+    $deny(fn()=>H::read($db,$uuid,101,501),'detached missing bank claim '.$channel);
+    $db=$detached($channel);$db->fixture['unique_order'][]=['UUID_PAYMENT'=>$new];
+    $deny(fn()=>H::read($db,$uuid,101,501),'detached duplicate DS_ORDER '.$channel);
+    $db=$detached($channel);$db->fixture['unique_legacy'][]=['UUID_FACTURA'=>$new];
+    $deny(fn()=>H::read($db,$uuid,101,501),'detached duplicate legacy relation '.$channel);
+    $db=$detached($channel);$db->fixture['relations'][]=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'999','RELATION_TYPE'=>'ORIGIN','IDPAG'=>'501'];
+    $deny(fn()=>H::read($db,$uuid,101,501),'detached contradictory origin '.$channel);
+    $db=$detached($channel);$db->fixture['detached'][]=['UUID_FACTURA'=>$uuid];
+    $deny(fn()=>H::readDetachedForEnrollment($db,101,501),'detached duplicate lot discovery '.$channel);
+    $db=$detached($channel);$db->fixture['allocation'][0]['IMPORT_ASSIGNAT']='10.00';
+    $db->fixture['allocation'][]=['ID'=>2,'UUID_FACTURA'=>$uuid,'IMPORT_ASSIGNAT'=>'20.00','TIPUS_ASSIGNACIO'=>'INSTALLMENT_PAYMENT'];
+    $deny(fn()=>H::read($db,$uuid,101,501),'detached multi allocation not proven '.$channel);
+}
+$db=$detached('MIGRACIO');$db->fixture['planner']=[['UUID_FACTURA'=>$uuid,'ESTAT_FACTURA'=>'HISTORICAL']];
+$deny(fn()=>(new P())->selectReceiptPlan($db,101,501,'duplicate-order',2500,9000,3000,$current),'detached discovery cannot double prior invoice');
+$check(str_contains($atomic,'HistoricalClosedCourseCoverage::readDetachedForEnrollment') && str_contains($atomic,'isset($covered[$uuid]) || isset($seenActual[$uuid])'),'atomic issuer also proves detached coverage and prevents duplicate');
 $db=$make();$db->database='factures';
 $deny(fn()=>H::read($db,$uuid,101,501),'wrong schema');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
