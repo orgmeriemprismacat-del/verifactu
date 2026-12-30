@@ -19,6 +19,7 @@ PAY:
 
 INTRANET:
 - `intranet/app/IntranetCancellationCommand.php`
+- `intranet/app/pages/alumnes-mostrar-alumne.php` (versió del JS v27)
 - `intranet/public/js/baixa-curs.js`
 - `intranet/public/js/gestio-devolucions.js`
 
