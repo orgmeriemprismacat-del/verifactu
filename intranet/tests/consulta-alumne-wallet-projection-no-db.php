@@ -77,7 +77,13 @@ echo "OK mixed fiscal preview split, exact amount and dedicated document counts,
 $shared=['shared_fiscal_original_count'=>1];
 checkProjection(IntranetEnrollmentWalletReader::multiSharedOriginals([], 'READY_FOR_REVIEW',2,2,2)===[]);
 checkProjection(IntranetEnrollmentWalletReader::multiSharedOriginals($shared,'READY_FOR_REVIEW',2,2,2)===$shared);
+$joint=$shared+['joint_fiscal_original_count'=>1];
+checkProjection(IntranetEnrollmentWalletReader::multiSharedOriginals($joint,'READY_FOR_REVIEW',2,2,2)===$joint);
 foreach([
+    [['joint_fiscal_original_count'=>1],'READY_FOR_REVIEW',2,2,2],
+    [$shared+['joint_fiscal_original_count'=>2],'READY_FOR_REVIEW',2,2,2],
+    [$shared+['joint_fiscal_original_count'=>'1'],'READY_FOR_REVIEW',2,2,2],
+    [$joint,'FISCAL_REVIEW',2,2,2],
     [$shared,'FISCAL_REVIEW',2,2,2],[$shared,'READY_FOR_REVIEW',1,2,2],
     [$shared,'READY_FOR_REVIEW',2,1,2],[$shared,'READY_FOR_REVIEW',2,2,1],
     [['shared_fiscal_original_count'=>0],'READY_FOR_REVIEW',2,2,2],

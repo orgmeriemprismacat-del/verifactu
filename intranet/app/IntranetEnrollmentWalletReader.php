@@ -349,12 +349,23 @@ final class IntranetEnrollmentWalletReader
      * Each common original covers at least two distinct selected lots. */
     public static function multiSharedOriginals(array $p,string $status,int $lots,int $invoices,int $origins):array
     {
-        if(!array_key_exists('shared_fiscal_original_count',$p))return [];
+        if(!array_key_exists('shared_fiscal_original_count',$p)){
+            if(array_key_exists('joint_fiscal_original_count',$p))
+                throw new RuntimeException('Documents fiscals compartits no acreditats.',409);
+            return [];
+        }
         $n=$p['shared_fiscal_original_count'];
         if($status!=='READY_FOR_REVIEW'||!is_int($n)||$n<1||$n>intdiv($lots,2)
             ||$origins<2||$invoices<$origins)
             throw new RuntimeException('Documents fiscals compartits no acreditats.',409);
-        return ['shared_fiscal_original_count'=>$n];
+        $out=['shared_fiscal_original_count'=>$n];
+        if(array_key_exists('joint_fiscal_original_count',$p)){
+            $joint=$p['joint_fiscal_original_count'];
+            if(!is_int($joint)||$joint<1||$joint>$n)
+                throw new RuntimeException('Rectificatives conjuntes no acreditades.',409);
+            $out['joint_fiscal_original_count']=$joint;
+        }
+        return $out;
     }
 
     /** Each source must pass its own enrollment and actor ACL; no source is

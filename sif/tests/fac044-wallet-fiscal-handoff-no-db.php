@@ -114,3 +114,47 @@ reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r1,44=>$r1]));
 reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r2,44=>u(90)]));
 reject(fn()=>Fiscal::correctionPrefix(array_intersect_key($history,[$r1=>true]),$r1,$batch));
 echo "FAC044 coordinated correction suffix: $n assertions PASS (cumulative)\n";
+
+// A single joint R has two distinct native line/member reductions. Each
+// child proves its own selected lots; unknown sibling reductions fail.
+$jointProof=array_replace($proof,['after'=>['30.00','40.00'],'scope'=>[
+    ['line_index'=>1,'final_amount'=>'30.00'],['line_index'=>2,'final_amount'=>'40.00']]]);
+ck(Fiscal::assertSharedReduction($o1,42,$family,$lines,$jointProof,[101=>2000],2000,null,[42,44])===[42=>2000,44=>2000]);
+ck(Fiscal::assertSharedReduction($o1,44,$family,$lines,$jointProof,[102=>2000],2000,null,[42,44])===[42=>2000,44=>2000]);
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$jointProof,[101=>2000],2000));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$jointProof,[101=>2000],2000,null,[42,45]));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$jointProof,[101=>1999],1999,null,[42,44]));
+$jointGrouped=array_replace($group,['before'=>[42=>'50.00',44=>'60.00'],'after'=>[42=>'30.00',44=>'40.00']]);
+ck(Fiscal::assertGroupedReduction($o1,42,$members,$jointGrouped['before'],$jointGrouped,[101=>2000],2000,[42,44])===[42=>2000,44=>2000]);
+ck(Fiscal::assertGroupedReduction($o1,44,$members,$jointGrouped['before'],$jointGrouped,[101=>2000],2000,[42,44])===[42=>2000,44=>2000]);
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$jointGrouped['before'],$jointGrouped,[101=>2000],2000));
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$jointGrouped['before'],$jointGrouped,[101=>2000],2000,[42,45]));
+ck(Fiscal::correctionPrefix($history,$r2,[42=>$r2,44=>$r2],true)===array_slice($history,0,2,true));
+reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r1,44=>$r1],true));
+reject(fn()=>Fiscal::correctionPrefix($history,$r2,[42=>$r1,44=>$r2],true));
+
+$batch=u(95);$request42=\Prisma\Sif\Service\StudentWalletMultiOriginTransfer::childRequest($batch,42);
+$request44=\Prisma\Sif\Service\StudentWalletMultiOriginTransfer::childRequest($batch,44);
+$joint=['parent_request'=>$batch,'owner_request'=>$request44,'rectification'=>$r1,'classification'=>$cl1,
+    'member_cents'=>[42=>2000,44=>2000],'kind'=>'SPECIALIST_LINE_CHAIN_V1'];
+$facts=[42=>['corrections'=>[$o1=>['rectification_invoice_uuid'=>$r1,'classification_event_uuid'=>$cl1]],
+    'original_cents'=>[$o1=>2000],'replacement_cents'=>[$f1=>2000],'scoped_originals'=>[$o1],
+    'batch_shared_originals'=>[$o1=>[42=>$r1,44=>$r1]],'joint_corrections'=>[$o1=>$joint]]];
+$facts[44]=array_replace($facts[42],['replacement_cents'=>[$f2=>2000]]);
+ck(Fiscal::jointClaims($facts[42],$request42,$batch)===[$o1=>$joint]);
+reject(fn()=>Fiscal::jointClaims($facts[42],$request42,u(96)));
+reject(fn()=>Fiscal::jointClaims($facts[42],u(96),$batch));
+if(isset($db)){
+    $db->exec('DELETE FROM sif_audit_event');
+    $db->beginTransaction();
+    Fiscal::record($db,$request42,$facts[42],u(96),$audit);
+    Fiscal::verify($db,$request42,$facts[42],u(96));
+    ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_CLAIM_RECTIFICATION'")->fetchColumn()===0);
+    Fiscal::record($db,$request44,$facts[44],u(97),$audit);
+    Fiscal::verify($db,$request44,$facts[44],u(97));
+    ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_CLAIM_ORIGINAL'")->fetchColumn()===1);
+    ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_CLAIM_RECTIFICATION'")->fetchColumn()===1);
+    ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_CLAIM_REPLACEMENT'")->fetchColumn()===2);
+    $db->rollBack();ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+}
+echo "FAC044 joint R per-member proof and exclusive claim: $n assertions PASS (cumulative)\n";
