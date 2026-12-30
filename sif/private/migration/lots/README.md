@@ -42,6 +42,12 @@ Fer WEB, CHECK i després DOCUMENTS per dependències. Separar fases que exigeix
 4. Cada pas fa una comprovació o una aplicació. El navegador permet un sol pas o peticions successives amb la pestanya oberta. Actualitzar la pàgina no envia cap ordre. Aturar la seqüència del navegador només frena les peticions següents. Fer pausa al panell per desautoritzar. El cron no pot aplicar una autorització exclusiva del navegador.
 5. Conservar l'estat i els rebuts. El bloqueig evita concurrència, el número de revisió rebutja formularis antics. Una interrupció d'escriptura queda marcada com a resultat incert. Aturar cron, preservar el tall, contrastar registres i destins amb les unitats confirmades i preparar un nou run només després de conciliar. No esborrar l'estat ni repetir una operació a cegues. En tall de lectura, revisar l'error i tornar a comprovar. Una confirmació de lot no substitueix la conciliació final.
 
+## Diagnòstic de desplegament PAY-DEV (només lectura)
+
+Si el GET del panell retorna 404, comprovar els tres destins FTP de la taula anterior, especialment el fitxer ocult `.htaccess` i el `local.php` propi de l'entorn (no la plantilla). No sobreescriure credencials ni regles locals.
+
+Pujar opcionalment `sif/private/diagnostic-pay-dev.php` a `htdocs/private/diagnostic-pay-dev.php` i executar-lo una sola vegada per cron PHP sense arguments. Retirar aquesta programació després de la comprovació. Descarregar `htdocs/private/diagnostic-pay-dev.json` per FTP. El diagnòstic comprova la ubicació de fitxers, la regla de ruta, l'entorn i les tres connexions configurades amb la fàbrica existent i consultes mínimes de lectura. No carrega el local.php, no invoca el migrador, no modifica dades ni flags i no publica secrets ni grants. `OPEN_POLICY_REJECTED` significa que s'ha obert la connexió WEB però ha fallat una barrera: no és una autorització per migrar ni una verificació del panell. Si apareix un fitxer local sota public, retirar-lo i revisar possibles secrets exposats. Eliminar els fitxers de diagnòstic quan s'hagi acabat.
+
 ## Cron i temps
 
 El cron opcional executa el fitxer privat htdocs/private/migration/lots/cron.php amb PHP sense arguments. També s'admet una crida HTTPS POST buida a /migracio.php amb HTTP Basic exclusiu cron-migracio i secret independent de 20 caràcters o més verificat amb cron_hash. No es permet GET per executar, ni credencials a la URL. Si el proveïdor només permet GET anònim, fer servir el navegador. Cap cron queda creat ni programat. Sense ordre explícita el cron roman inactiu.
