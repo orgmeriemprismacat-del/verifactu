@@ -4294,8 +4294,34 @@
                                 retry();
                             }
                             function validCampusResponse(html) {
-                                return typeof html === 'string' && html.trim().startsWith('<div data-info-campus-links="1"') &&
-                                    html.trim().endsWith('<!--info-campus-end-->');
+                                if (typeof html !== 'string' || !html.trim().startsWith('<div data-info-campus-links="1"') ||
+                                    !html.trim().endsWith('<!--info-campus-end-->')) return false;
+                                // The boundary markers alone also accept an empty or truncated group.
+                                // Inspect the detached fragment before replacing the four safe slots.
+                                var template = document.createElement('template');
+                                template.innerHTML = html.trim();
+                                var root = template.content;
+                                var wrappers = root.querySelectorAll('[data-info-campus-links]');
+                                if (wrappers.length !== 1 || root.firstElementChild !== wrappers[0] ||
+                                    wrappers[0].tagName !== 'DIV' || wrappers[0].getAttribute('data-info-campus-links') !== '1' ||
+                                    root.children.length > 2 || (root.children.length === 2 && root.children[1].tagName !== 'P')) return false;
+                                var slots = Array.from(wrappers[0].children);
+                                // These are the existing labels and routes of IntranetEnrollmentCourseNavigation.
+                                // No URL or user/course identifier is constructed by this client.
+                                var labels = ['Usuaris inscrits al Moodle', 'Qualificacions de l’alumne',
+                                    'Participacions de l’alumne', 'Accés al curs del Moodle'];
+                                var paths = ['/user/index.php', '/course/user.php', '/report/outline/user.php', '/course/view.php'];
+                                if (slots.length !== labels.length || root.querySelectorAll('a,button').length !== slots.length) return false;
+                                if (!slots.every(function (slot, index) {
+                                    if (slot.getAttribute('aria-label') !== labels[index]) return false;
+                                    if (slot.tagName === 'BUTTON') return slot.disabled && slot.getAttribute('type') === 'button' && slot.getAttribute('aria-disabled') === 'true';
+                                    return slot.tagName === 'A' && (slot.getAttribute('href') || '').startsWith('https://campus.prisma.cat' + paths[index] + '?') &&
+                                        slot.getAttribute('target') === '_blank' && (slot.getAttribute('rel') || '').split(/\s+/).includes('noopener');
+                                })) return false;
+                                // Course-wide and personal accesses are returned in pairs; personal links
+                                // cannot be credited if the course-wide pair is not available.
+                                var enabled = slots.map(function (slot) { return slot.tagName === 'A'; });
+                                return enabled[0] === enabled[3] && enabled[1] === enabled[2] && (!enabled[1] || enabled[0]);
                             }
                             req.done(function (links) {
                                 if (!current() || campusRequest!==req) return;
