@@ -18,3 +18,24 @@ PASS local: `node --check` del controlador, `course-change-reuse-web-scope.cjs` 
 Actualitzar els cinc fitxers de runtime afectats a INTRANET DEV (Command, NoticeOwner, WebScope, pàgina i JS) conjuntament amb el main, no només el webroot públic. El manifest és per al paquet privat de PAY de UC071; en regenerar el paquet es conserva la resta de fitxers. Repetir CEMI→MED fins a previsualització; si es mostra un codi físic, contrastar compte/taula real segons la referència, no crear comptes ni eliminar proteccions. Si és font activa WEB, executar només procediment manual autoritzat de còpia i arxiu. Si persistent, cal accés de manteniment al hosting/phpMyAdmin o log privat per poder reparar la causa real sense una nova suposició.
 
 **NO GO per donar UC071 completat fins al resultat real del preflight i del circuit complet.**
+
+## Revalidació real DEV posterior a la fusió
+
+- Entorn INTRANET DEV autenticada; actiu públic `alumnes-canvi-curs.js?ver=9.32-uc071` i diagnòstics tipats del backend coincidents amb la V9.32 integrada per #2949. No s'infereix desplegament complet de totes les dependències de PAY/SIF.
+- CEMI gener 2027: origen ja tancat a WEB per baixa, sense expedient de devolució obert; vista permet comparar tarifes però impedeix crear canvi/traspassar. No s'ha forçat una matrícula de baixa.
+- MICRO→MED de febrer 2027: selector any/mes/curs dinàmic, Primer canvi, 56→72 €, WEB 10 € pagats, 46 € pendents a origen, 10 € de traspàs **previst**, 62 € pendents destí. «Continuar per previsualitzar» i revisió de dades, facturació, Moodle/PAY, tutoria i correus observades; manca contrast SIF i accessos Moodle. La revisió no ha desat res.
+- Resultat de preflight de la revisió: `UC071 · NOTICE_WEB_SOURCE` (font activa homònima encara present a WEB DEV), `UC071 · NOTICE_2 · 1146` (EXPLAIN de l'UPDATE INTRA: taula no resolta a la connexió efectiva; la causa física exacta — host, nom o existència — requereix metadades). «Confirma el canvi · Pendent de validació» **desactivat**. No s'atribueix a credencials absents, despeses de gestió, CSS o error de desplegament del JS. No s'ha clicat confirmació, executat cap SQL de manteniment ni fet efectes acadèmics, econòmics o de correu.
+
+### Següent pas de manteniment DEV (no executat)
+
+Comprovar des del panell de BD amb compte de manteniment existent i els dos esquemes al mateix servidor físic:
+
+```sql
+SELECT TABLE_SCHEMA, TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA IN ('web_dev','intra_dev')
+  AND TABLE_NAME IN ('intra_course_change_notice_2007',
+                     'archive_20261228_intra_course_change_notice_2007');
+```
+
+Seguir només el procediment UC071 del [DDL INTRA](../../../intranet/database/migrations/2026_12_28_course_change_notice_intra_dev.sql) i [còpia manual](../../../intranet/database/maintenance/2026_12_28_course_change_notice_copy_dev.sql), amb backup, escriptors/workers aturats, concordança de l'host, esquema i contingut exactes, zero diferències, arxiu de la font WEB sense DROP. No executar el bloc de condicions, altres UC, grants generals o flags. Si hi ha conflicte, aturar i reconciliar; no regenerar o perdre resguards antics. Necessari accés de manteniment autoritzat o execució supervisada de la responsable; la pujada de fitxers no aplica DDL. Repetir preflight després del tall i validar execució autoritzada de totes les fronteres. NO GO terminal fins a prova positiva; PRE/PROD NV.
