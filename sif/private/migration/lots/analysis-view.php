@@ -49,7 +49,7 @@ function lotLiveAnalysisView():void{
 <p>Escenaris de sensibilitat, no rendiments observats d'escriptura. Cada columna inclou marge <?=$report['margin_percent']?>% i reserva de retorn <?=$report['reserve_minutes']?> min; la columna conjunta compta la reserva i el temps fix una sola vegada, no inclou SIF PROD ni la gestió de producció. <?php if($report['fixed_minutes']===null):?>No inclouen còpies, canvi, comprovació funcional ni revisió humana (temps fix pendent).<?php else:?>Inclouen <?=$report['fixed_minutes']?> min de temps fix declarat.<?php endif;?></p>
 <p>Pressupost DEV amb rendiments de clon declarats: <strong><?=lotDevFormEscape(lotAnalysisTime($report['measured_minutes']))?></strong>. <?php if($report['measured_minutes']!==null):?>Marge restant fins a 23:59: <?=1439-$report['measured_minutes']?> minuts, abans d'incidències no resoltes.<?php endif;?></p>
 <?php endif;?>
-<?php lotPreparationSummary((string)$report['run']); ?>
+<?php lotPreparationSummary((string)$report['run']); lotProductionCheckSummary((string)$report['run']); ?>
 <p><strong>NO GO:</strong> manca la línia base validada, la conciliació d'inscripcions i documents, els destins productius i els temps reals de còpies, comprovació, escriptura i retorn. No és un pla executable ni una certificació de l'horari.</p>
 <?php
 }
@@ -99,5 +99,39 @@ function lotPreparationSummary(string $analysisRun):void{
 <p>Estructura no observada a WEB DEV: <?=lotDevFormEscape($name)?>. Només cal provisionar-la si és exigida pel circuit; no s'executa DDL.</p>
 <?php endif;endforeach;endif;?>
 <p>Informe agregat privat: <code>private/migration-data/preparation-live/report.json</code>. No transferiu els lots amb claus de negoci a GitHub ni a la web pública. <strong>NO GO · no executable.</strong></p>
+<?php
+}
+
+
+/** Aggregate counts only; no production credentials, identity hashes or private lot files. */
+function lotProductionCheckSummary(string $analysisRun):void{
+    $parent=dirname(__DIR__,2).'/migration-data/preparation-live';$base=$parent.'/production-check';
+    $read=static function(string $p,int $max):?array{
+        if(!is_file($p)||is_link($p)||is_link(dirname($p))||is_link(dirname(dirname($p)))||filesize($p)>$max)return null;
+        try{$v=json_decode(file_get_contents($p),true,64,JSON_THROW_ON_ERROR);return is_array($v)&&($v['format']??null)==='PRODUCTION_CENSUS_NOT_EXECUTABLE_V1'?$v:null;}catch(Throwable){return null;}
+    };
+    $status=$read($base.'/status.json',16384);$fallback=$read($parent.'/production-check-status.json',16384);
+    if($fallback&&(!$status||strcmp($fallback['updated'],$status['updated'])>0))$status=$fallback;
+    $r=$read($base.'/report.json',1048576);
+    ?>
+<h4>Producció · verificació real i cua mínima de revisió</h4>
+<p>Cron privat <code>production-check-cron.php</code>, sense arguments, amb comptes WEB i SIF PROD configurats a <code>production-check.local.php</code> (0600). Només lectura; no s'aplica cap lot.</p>
+<?php if($status):?><p><strong><?=lotDevFormEscape((string)$status['status'])?></strong> · <?=lotDevFormEscape((string)$status['stage'])?><?=!empty($status['code'])?' · '.lotDevFormEscape((string)$status['code']):''?> · <?=lotDevFormEscape((string)$status['updated'])?> UTC.</p><?php endif;?>
+<?php if($status&&!empty($status['connections'])):?><p><?php foreach($status['connections'] as $name=>$v):?> <?=lotDevFormEscape((string)($v['schema']??$name))?>: <?=lotDevFormEscape(!empty($v['read_only'])?'LECTURA_OK':(string)($v['code']??'PENDENT'))?>;<?php endforeach;?></p><?php endif;?>
+<?php if(!$r||$r['preparation_run']!==$analysisRun):?><p>Informe pendent. Si hi ha error o canvi de fotografia, no s’utilitza l’informe anterior.</p><?php return;endif;?>
+<?php if($status&&(($status['status']??null)==='ERROR'||($status['run']??null)!==$r['run'])):?><p role="alert">Informe anterior: no representa l’última execució.</p><?php endif;?>
+<p><?=($r['phase']==='finished'?'Cens complet':'Cens en curs')?> · <?= (int)$r['progress']['tables']?> taules / 75 · <?= (int)$r['progress']['pages']?> pàgines · <?= (int)$r['progress']['groups']?> lots de famílies.</p>
+<table><tr><th>Connexió</th><th>Sessió lectora</th><th>Pin configurat</th></tr><?php foreach(['web','factures'] as $name):$pin=$r['pins'][$name]??[];?><tr><td><?=lotDevFormEscape((string)($pin['schema']??$name))?></td><td><?=!empty($pin['read_only'])?'LECTURA_OK':'PENDENT'?></td><td><?=!empty($pin['configured_pin_matches'])?'COINCIDENT':'PENDENT DE CONTRAST'?></td></tr><?php endforeach;?></table>
+<p>DEV: <?=(int)$r['dev_candidate_rows']?> registres en <?=(int)$r['dev_page_lots']?> lots amb canvis observats. WEB PROD: <?=(int)$r['prod_page_lots']?> lots amb candidats/revisions, sense copiar DEV. Els iguals amb traça coherent no formen part de la cua de canvis.</p>
+<table><tr><th>WEB PROD · estat</th><th>Registres</th></tr><?php foreach($r['web_counts'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table>
+<?php if($r['phase']==='finished'):?><p>Files només al destí (recompte viu): <?=(int)$r['prod_only_estimate_live']?>. Taules amb controls de propietat/estructura a revisar: <?=(int)$r['web_table_review']?>. No s'elimina cap registre.</p>
+<p>Inscripcions absents de PROD amb IDPAG ja present: <?=(int)($r['prod_enrollment_overlap']['idpag_overlap']??0)?>; amb família de factura ja present: <?=(int)($r['prod_enrollment_overlap']['family_overlap']??0)?>. Són revisions de col·lisió, no ordres de modificació.</p><?php endif;?>
+<table><tr><th>Prioritat de revisió comercial</th><th>Famílies</th><th>Matrícules</th><th>DEV pendents</th><th>PROD pendents</th><th>PROD desconegudes</th></tr>
+<?php foreach(['ACTIVE_OR_BALANCE_REVIEW'=>'Actives, deute o import ambigu','HISTORICAL_UNRESOLVED'=>'Altres discrepàncies P0 (no ajornades)','CLOSED_SETTLED_DEFERRAL_CANDIDATE'=>'P2 · candidata a ajornar només la fotografia'] as $k=>$label):$v=$r['lanes'][$k];?><tr><td><?=$label?></td><?php foreach(['groups','members','dev_pending','prod_pending','prod_unknown'] as $field):?><td><?=(int)$v[$field]?></td><?php endforeach;?></tr><?php endforeach;?></table>
+<p>Conservar totes les famílies senceres; ni l'estat P2 ni una fotografia present acrediten saldos, preus o cobertura fiscal.</p>
+<table><tr><th>SIF PROD · cobertura observada</th><th>Factures</th></tr><?php foreach($r['fiscal_prod'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table>
+<details><summary>Estructures WEB/SIF PROD observades</summary><?php foreach($r['structures'] as $kind=>$tables):?><h5><?=lotDevFormEscape((string)$kind)?></h5><table><?php foreach($tables as $t=>$v):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=lotDevFormEscape(is_bool($v)?($v?'PRESENT':'STRUCTURE_PENDING'):(string)$v)?></td></tr><?php endforeach;?></table><?php endforeach;?></details>
+<?php if($r['partial_scenarios_minutes']):?><p>Escenaris parcials, només candidats de fila, factures/ponts absents i prioritat operativa de preus: <?php foreach($r['partial_scenarios_minutes'] as $k=>$v):?> <?=lotDevFormEscape((string)$k)?> <?=lotDevFormEscape(lotAnalysisTime($v))?>;<?php endforeach;?> No inclouen les discrepàncies sense resoldre, el cost de bloquejos, el tall ni una mesura real d'escriptura.</p><?php endif;?>
+<p>Informe privat: <code>private/migration-data/preparation-live/production-check/report.json</code>. <strong>NO GO</strong>: cal contrastar pins, línia base, còpies/retorn, bloqueig d'escriptors, cobertura i autorització separada. No és un manifest aplicable.</p>
 <?php
 }

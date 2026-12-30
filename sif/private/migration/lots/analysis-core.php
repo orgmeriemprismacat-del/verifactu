@@ -39,13 +39,14 @@ final class MigrationLiveAnalysis
         // reads or session/user-variable mutations. All callers build closed SELECTs.
         self::check(str_starts_with($sql,'SELECT ')&&!preg_match('/;|--|\/\*|#|:=|\bINTO\b|\bFOR\s+(?:UPDATE|SHARE)\b|\bLOCK\s+IN\s+SHARE\s+MODE\b|\b(?:GET_LOCK|RELEASE_LOCK|RELEASE_ALL_LOCKS|SLEEP|BENCHMARK|LOAD_FILE)\s*\(/i',$sql),'READ_QUERY');
     }
-    public static function sourceDsn(array $b):string{
+    public static function sourceDsn(array $b,string $schema='gestio'):string{
+        self::check(in_array($schema,['gestio','web','web_prisma','factures'],true),'DSN_INVALID');
         foreach(['dsn','user','password'] as $k)self::check(is_string($b[$k]??null)&&$b[$k]!=='','SOURCE_CONFIG');
         self::check(!isset($b['options'])&&str_starts_with($b['dsn'],'mysql:'),'DSN_INVALID');$parts=[];
         foreach(explode(';',substr($b['dsn'],6)) as $p){if($p==='')continue;
             self::check(str_contains($p,'='),'DSN_INVALID');[$k,$v]=array_map('trim',explode('=',$p,2));
             self::check(in_array($k,['host','port','dbname','charset'],true)&&!isset($parts[$k])&&$v!==''&&!preg_match('/[\x00-\x1f\x7f]/',$v),'DSN_INVALID');$parts[$k]=$v;}
-        $port=$parts['port']??'3306';self::check(($parts['dbname']??null)==='gestio'&&!empty($parts['host'])&&!str_starts_with(strtolower($parts['host']),'p:')&&($parts['charset']??'utf8mb4')==='utf8mb4'&&ctype_digit($port)&&(int)$port>=1&&(int)$port<=65535,'DSN_INVALID');
+        $port=$parts['port']??'3306';self::check(($parts['dbname']??null)===$schema&&!empty($parts['host'])&&!str_starts_with(strtolower($parts['host']),'p:')&&($parts['charset']??'utf8mb4')==='utf8mb4'&&ctype_digit($port)&&(int)$port>=1&&(int)$port<=65535,'DSN_INVALID');
         return $b['dsn'];
     }
     public static function validate(array $c):void{

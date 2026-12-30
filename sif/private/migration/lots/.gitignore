@@ -6,3 +6,5 @@ state/
 analysis.local.php
 
 source.local.php
+
+production-check.local.php

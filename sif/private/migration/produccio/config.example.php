@@ -6,7 +6,9 @@ return [
     // Només els lectors de gestio i intranet_prisma i l'escriptor de web.
     // factures es resol mitjançant ConnectionFactory::make del PAY productiu.
     'connections'=>[],
-    'pins'=>[], // esquema => ['server'=>UUID, 'account'=>CURRENT_USER()]
+    'pins'=>[], // rol => ['server'=>UUID, 'account'=>CURRENT_USER()]
+    // Si es confirma web_prisma com destí físic, pins['web']['schema']='web_prisma'.
+    // Ha de coincidir exactament amb DATABASE() i amb els pins del rebut de còpia.
     'release'=>'', // commit de la versió coordinada
     'backup'=>'', // SHA-256 del rebut privat de còpies i restauració provada
     'snapshot'=>'', // identificador del tall congelat
