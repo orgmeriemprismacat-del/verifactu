@@ -66,3 +66,23 @@ Verificació local PHP 8.4 WASM: lector, variants i signatura, email amb caràct
 ## Recuperació de l'enregistrament de resposta (30/12/2026)
 
 [Decisió i dossier d'implementació/FTP](cur012-respostes-2026-12-30.md): aprovada l'alta/edició de la resposta independent de WEB OBSERVACIONS i l'acusament més resguard QA. CUR013 consumeix l'indicador resultant sense mostrar text; diagnòstic d'històric preservat. Proves locals PASS; DEV verificat amb asset 20261230d (versió anterior), nova FTP/SMTP encara NV. Cap flag ni SMTP real executat en aquesta revisió.
+
+
+## 30/12/2026 — revalidació DEV després de l'FTP de #2882
+
+- Revalidació física autenticada: la primera entrada directa ha retornat `SESSION_PRINCIPAL_MISSING`; accedint a Inici i tornant a la ruta CUR-013 es recupera la sessió i es renderitza el shell comú, canal `qa`. No es modifica l'autenticació, els permisos o la configuració.
+- El diagnòstic nou és visible a les **7/7 edicions** i totes retornen `directory_missing` («Directori històric no localitzat»). Confirma que el directori `private/fitxers` esperat no és present en la ubicació privada del runtime; no confirma que no existeixin còpies antigues en un altre servidor o carpeta. No s'ha obtingut un inventari FTP ni s'han llegit fitxers reals. L'original `sendMsgAvisCursosPendentsTots` llegia `../../fitxers/observacions-cursos-pendents-ANY-MES-CURS.txt` i triava la primera coincidència. En l'estructura actual, la ubicació aprovada és `intranet/private/fitxers/`, fora del DocumentRoot. No buscar ni exposar fitxers dins `public/` ni copiar dades de PROD indiscriminadament.
+- Fitxers exactes esperats per les edicions visibles (només si existeixen):
+
+  - `observacions-cursos-pendents-2026-11-ART.txt`
+  - `observacions-cursos-pendents-2026-11-CEMI.txt`
+  - `observacions-cursos-pendents-2026-11-GUST.txt`
+  - `observacions-cursos-pendents-2026-11-HTP.txt`
+  - `observacions-cursos-pendents-2026-11-LING.txt`
+  - `observacions-cursos-pendents-2026-11-TEA.txt`
+  - `observacions-cursos-pendents-2027-01-LING.txt`
+
+  Verificar a FileZilla quina és la carpeta `private` del mateix site que conté `cur013`, recuperar només arxius autoritzats per DEV i contrastar els IDs d'inscripció amb el cens DEV abans de desplegar-los. Mantenir els noms i delimitadors originals, només lectura pel lector. Si no hi ha arxiu d'una edició, conservar l'absència; no crear registres ficticis que aparentin respostes reals. Crear un directori buit únicament canviaria el diagnòstic, no acreditaria la recuperació.
+- Cens DEV: 7 edicions, 32 persones, 7 «Enviat a proves» persistents, 25 seleccionables (15 tres alternatives, 7 confirmació d'interès, 3 tutors, **0 dues alternatives**). Es preserva l'estat i no s'executa cap POST SMTP, no hi ha corpus de prova elegible de pagament d'entitat ni de resposta prèvia. La cerca dels missatges `DEV QA CUR013` a Gmail connectat continua sense coincidències; recepció física a QA NV.
+- Reexecució de les tres suites `cur013-delivery-no-db.php`, `cur013-pending-notices-no-db.php`, `cur013-dispatch-integration-no-db.php` amb els fitxers actuals de main PHP 8.4 WASM PASS, i lint de nou PHP PASS. La cobertura sintètica no és prova d'acceptació SMTP real. Main també conté DEC-CUR012-RESPOSTES-2026-12-30-01, que incorpora un journal privat de respostes; la GET no demostra el desplegament complet de totes les seves peces. No s'ha enregistrat una resposta inventada ni canviat imports perquè aparegui forçadament una variant.
+- Seguiment: cal inventari/fitxers autoritzats i una matrícula existent elegible per cada via, o autorització específica d'un test SMTP QA amb identitats fictícies i reserva separada. No cal tornar a pujar cap fitxer de codi pel diagnòstic de #2882. Auditoria de seguiment documental; cap canvi a flags, reserva, WEB, transport ni publicació.
