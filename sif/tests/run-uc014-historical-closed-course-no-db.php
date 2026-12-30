@@ -5,7 +5,7 @@ require dirname(__DIR__).'/src/autoload.php';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalClosedCourseCoverage as H;
 use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy as R;
-use Prisma\Sif\Service\CourseInstallmentBillingContinuityGuard as G;
+use Prisma\Sif\Service\CourseReceiptCoveragePlanner as P;
 
 final class HistoricalFixtureStatement extends PDOStatement {
     public function __construct(private array $rows) {}
@@ -25,6 +25,7 @@ final class HistoricalFixtureDb extends PDO {
                 'IDEMPOTENCY_PAYLOAD_HASH'=>str_repeat('a',64),'TOTAL'=>'30.00',
                 'BILLING_NOM_RAO'=>'Persona de prova','BILLING_NIF_CIF'=>'12345678Z','BILLING_ADRECA'=>'Carrer de prova 1',
                 'BILLING_CP'=>'08911','BILLING_POBLACIO'=>'Badalona','BILLING_PROVINCIA'=>'Barcelona','BILLING_PAIS'=>'ES']],
+            'planner'=>[['UUID_FACTURA'=>$uuid,'ESTAT_FACTURA'=>'HISTORICAL']],
             'regs'=>[],'rectifications'=>[],
             'relations'=>[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101','RELATION_TYPE'=>'ORIGIN','IDPAG'=>'501'],
                 ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','RELATION_TYPE'=>'HISTORIC_LINK','IDPAG'=>null]],
@@ -44,6 +45,7 @@ final class HistoricalFixtureDb extends PDO {
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         $key=match(true){
+            str_contains($query,'JOIN fact_rels rel ON')=>'planner',
             str_contains($query,'FROM factura WHERE')=>'invoice',
             str_contains($query,'FROM factura_registres')=>'regs',
             str_contains($query,'FROM factura_rectificacio')=>'rectifications',
@@ -71,16 +73,27 @@ $check=static function(bool $ok,string $name)use(&$checks){if(!$ok)throw new Run
 $deny=static function(callable $run,string $label)use($check){try{$run();}catch(SifException){$check(true,$label);return;}throw new RuntimeException('Unexpected admission: '.$label);};
 $db=$make();$history=H::read($db,$uuid,101,501);
 $check($history['total']===3000&&$history['receipts']===[$payment=>3000],'closed historic receipt conserved');
-$current=$history['billing'];$current['email']='changed@example.invalid';
-G::assertSameBilling($history['billing'],$current);
-$check(true,'email not fiscal identity');
-$current['nif']='00000000T';
-$deny(fn()=>G::assertSameBilling($history['billing'],$current),'changed recipient');
+// A separately invoiced receipt can use different fiscal details; old F1 is not allocated.
+$current=['name'=>'Nou receptor','nif'=>'00000000T','address'=>'Adreça nova','cp'=>'17001','city'=>'Girona','province'=>'Girona','country'=>'ES','email'=>'new@example.invalid'];
+$plan=(new P())->selectReceiptPlan($db,101,501,'next-order',2500,9000,3000,$current);
+$check($plan['new_invoice_amount']==='25.00' && $plan['invoice_allocations']===[], 'planner permits a new recipient on a distinct fraction');
+$atomic=file_get_contents(dirname(__DIR__).'/src/Repository/CommercialCourseInvoiceCoverageRepository.php');
+$check(is_string($atomic) && !str_contains($atomic,'CourseInstallmentBillingContinuityGuard') && str_contains($atomic,'assertAllocationsMatch('),'atomic issuer retains current allocation guard without removed continuity class');
 H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
 $check(true,'migrated Redsys exact bank claim without intent');
+$db=$make();$db->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRACIO';
+$check(H::read($db,$uuid,101,501)['total']===3000,'legacy Catalan migration receipt channel');
+H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
+$check(true,'legacy migration channel passes balance proof');
+$db->fixture['receipt_claim']=[];
+$deny(fn()=>H::read($db,$uuid,101,501),'legacy migration channel cannot waive missing bank claim');
+$db=$make();
 $opening=['opening_legacy_paid'=>'30.00','paid_before'=>'30.00','sif_confirmed_before'=>'0.00'];
 $prior=$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null,'DATA_MOVIMENT'=>'2026-10-01 11:15:00'];
 $check(H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[$prior]),'reconciled initial historic opening counted once');
+$db->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRACIO';
+$check(H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[array_replace($prior,['SOURCE_CHANNEL'=>'MIGRACIO'])]),'legacy migration opening counted once');
+$db->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRATION';
 $check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-01 12:00:00',[$prior]),'same day not sufficient proof');
 $check(!H::provesFrozenOpening($db,101,501,3000,3000,2999,$opening,'2026-10-03 12:00:00',[$prior]),'projection mismatch remains review');
 $check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,array_replace($opening,['sif_confirmed_before'=>'10.00']),'2026-10-03 12:00:00',[$prior]),'mixed opening remains review');
@@ -90,12 +103,12 @@ $db->fixture['receipt_claim']=[];
 $deny(fn()=>H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[$prior]),'unclaimed opening remains review');
 $db=$make();
 $db=$make();$db->fixture['invoice'][0]['BILLING_PROVINCIA']=null;
-$hist=H::read($db,$uuid,101,501);
-$check($hist['billing']['province']==='Barcelona' && $db->fixture['invoice'][0]['BILLING_PROVINCIA']===null,'V3 omitted province, comparison from same historical CP only');
-$changed=$hist['billing'];$changed['province']='Girona';
-$deny(fn()=>G::assertSameBilling($hist['billing'],$changed),'CP-derived expected province mismatch');
 $db->fixture['invoice'][0]['BILLING_CP']='00000';
-$deny(fn()=>H::read($db,$uuid,101,501),'unknown historic CP');
+$db->fixture['invoice'][0]['BILLING_PAIS']='FR';
+$hist=H::read($db,$uuid,101,501);
+$check($hist['billing']['province']===null && $hist['total']===3000,'fully settled historical invoice does not need new-checkout billing normalization');
+$plan=(new P())->selectReceiptPlan($db,101,501,'next-order',2500,9000,3000,$current);
+$check($plan['new_invoice_amount']==='25.00' && $plan['invoice_allocations']===[],'historical address or country does not block distinct fraction');
 $db=$make();$db->fixture['lines'][0]['TOTAL']='20.00';
 $db->fixture['lines'][]=['ID'=>43,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','TOTAL'=>'10.00'];
 $db->fixture['lots'][0]['IMPORT']='20.00';
@@ -142,13 +155,15 @@ $deny(fn()=>(new R())->plan('90.00','30.00','25.00',[],501,'overstated','ON_RECE
 $deny(fn()=>(new R())->plan('90.00','30.00','61.00',[],501,'overcharge','ON_RECEIPT',3000),'overcharge');
 foreach ([
  ['invoice','ESTAT_FACTURA','ISSUED'],['invoice','EMESA_ABANS_COBRAMENT',1],['invoice','ESTAT_COBRAMENT','PARTIALLY_PAID'],
- ['invoice','ESTAT_AEAT','PENDING'],['invoice','BILLING_PAIS','FR'],['relations','IDPAG','999'],
- ['payments','SOURCE_CHANNEL','REDSYS'],['payments','ESTAT','ERROR'],['allocation','IMPORT_ASSIGNAT','29.99'],
+ ['invoice','ESTAT_AEAT','PENDING'],['relations','IDPAG','999'],
+ ['payments','SOURCE_CHANNEL','REDSYS'],['payments','SOURCE_CHANNEL','MIGRATED'],['payments','ESTAT','ERROR'],['allocation','IMPORT_ASSIGNAT','29.99'],
  ['lots','IMPORT','29.99'],['lots','ID_INSC_DESTI',999],['lots','ID_FACTURA_LINIA',99],['receipt_claim','UUID_PAYMENT',$new]
 ] as [$key,$field,$value]){
  $db=$make();$db->fixture[$key][0][$field]=$value;
  $deny(fn()=>H::read($db,$uuid,101,501),$key.'.'.$field);
 }
+$db=$make();array_shift($db->fixture['relations']);
+$deny(fn()=>H::read($db,$uuid,101,501),'missing canonical enrollment origin remains review');
 foreach (['legacy_claim','lines','payments','lots','receipt_claim'] as $key){
  $db=$make();$db->fixture[$key]=[];
  $deny(fn()=>H::read($db,$uuid,101,501),'missing '.$key);

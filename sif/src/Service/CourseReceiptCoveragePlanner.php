@@ -49,7 +49,8 @@ final class CourseReceiptCoveragePlanner
             if ($row['ESTAT_FACTURA'] === 'HISTORICAL' && $courseChange === null
                 && HistoricalClosedCourseCoverage::enabled()) {
                 $old = HistoricalClosedCourseCoverage::read($db, (string)$row['UUID_FACTURA'], $idInsc, $idpag);
-                if ($confirmedBilling !== null) CourseInstallmentBillingContinuityGuard::assertSameBilling($old['billing'], $confirmedBilling);
+                // Fully settled historical F1: coverage only, never a
+                // recipient constraint for a distinct new receipt.
                 $closedHistoricalCents += $old['total'];
                 continue;
             }
