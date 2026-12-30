@@ -46,7 +46,10 @@ class LegacyConnexioWeb {
       $this->nomUsuari=$usuari;
       $this->password=$pw;
       $this->numRows=0;
-      TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
+      if ($profile !== 'COURSE_CHANGE_INTRA')
+         TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
+      // UC071 qualified its canonical existing WEB bundle above; its dedicated
+      // logical scope still requires session preflight before any write.
    }
 
    /*

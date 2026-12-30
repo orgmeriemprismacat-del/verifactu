@@ -107,6 +107,14 @@ final class TransitionalDedicatedWebWriter
         if(!self::requested()){if(self::courseChange($profile))self::deny();return $base;}
         self::qualify($profile);
         if($profile==='LEGACY_SHARED')self::deny(); // not a dedicated writer credential
+        // UC071 INTRA uses the existing private WEB bundle, not another account.
+        // Its exact DML scope is verified in the session below, not by sharing
+        // or relaxing the physical grants policies of other owner profiles.
+        if($profile==='COURSE_CHANGE_INTRA'){
+            $configured=self::courseChangeIntraBase();
+            if($base!==$configured)self::deny();
+            return $configured;
+        }
         $prefix='SIF_TRANSITIONAL_'.$profile.'_'.self::suffix();
         $user=getenv($prefix.'_USER');$password=getenv($prefix.'_PASSWORD');
         if(!is_string($user)||trim($user)===''||!is_string($password)||$password===''
@@ -117,12 +125,32 @@ final class TransitionalDedicatedWebWriter
         $base['user']=$user;$base['password']=$password;
         return $base;
     }
+    private static function courseChangeIntraBase():array
+    {
+        self::qualify('COURSE_CHANGE_INTRA');
+        require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+        $base=IntranetLegacyDatabaseConfig::read('WEB');
+        self::assertNoOtherCredentials($base['user'],$base['password'],'COURSE_CHANGE_INTRA',true);
+        return $base;
+    }
+
     public static function assertIndependent(string $user,string $password,string $profile): void
     {
         if($profile==='COURSE_TERMS')self::deny(); // never provision a dedicated terms account
         if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         if(trim($user)===''||$password==='')self::deny();
+        if($profile==='COURSE_CHANGE_INTRA'){
+            // Compatibility name: this owner now proves the canonical existing
+            // WEB bundle, not a separately provisioned credential.
+            $base=self::courseChangeIntraBase();
+            if($user!==$base['user']||!hash_equals($base['password'],$password))self::deny();
+            return;
+        }
+        self::assertNoOtherCredentials($user,$password,$profile,false);
+    }
+    private static function assertNoOtherCredentials(string $user,string $password,string $profile,bool $reuseWeb):void
+    {
         $prefixes=['WEB_DB','SIF_DB','SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','INTRA_STUDENT_AUDIT_DB','SIF_UC002_WEB_WRITER',
             'SIF_CLAIM_WEB_WRITER','SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE'];
         $existing=['DISCOUNT_DOCUMENTARY'=>'SIF_UC116_WEB_WRITE','DISCOUNT_NOVICE'=>'SIF_NOVICE_WEB_WRITE',
@@ -134,6 +162,10 @@ final class TransitionalDedicatedWebWriter
             foreach(['DEV','PRE','PROD'] as $target)if($target!==self::suffix())$prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.$target;
         }
         foreach($prefixes as $prefix){
+            // Canonical existing WEB identities were validated (including same DEV
+            // DSN for SIF_LEGACY_DB) by IntranetLegacyDatabaseConfig; never reuse
+            // another operational, fiscal or PRE/PROD writer.
+            if($reuseWeb&&in_array($prefix,['WEB_DB','SIF_LEGACY_DB'],true))continue;
             $u=getenv($prefix.'_USER');$p=getenv($prefix.'_PASSWORD');
             if((is_string($u)&&$u!==''&&strcasecmp($u,$user)===0)
                 ||(is_string($p)&&$p!==''&&$p===$password))self::deny();
@@ -146,6 +178,12 @@ final class TransitionalDedicatedWebWriter
         self::qualify($profile);
         $stage = 'SCHEMA';
         try {
+            if($profile==='COURSE_CHANGE_INTRA'){
+                $stage='UC071_NATIVE_SQL_PREFLIGHT';
+                require_once __DIR__.'/IntranetCourseChangeWebScope.php';
+                IntranetCourseChangeWebScope::assertMysqli($db,self::courseChangeIntraBase()['user']);
+                return;
+            }
             $r=$db->query('SELECT DATABASE(), @@GLOBAL.partial_revokes');
             $row=$r->fetch_row();$r->free();
             if(($row[0]??null)!==self::schema())self::deny();
@@ -165,6 +203,11 @@ final class TransitionalDedicatedWebWriter
         if(!self::requested()&&$profile!=='COURSE_TERMS'){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         try {
+            if($profile==='COURSE_CHANGE_INTRA'){
+                require_once __DIR__.'/IntranetCourseChangeWebScope.php';
+                IntranetCourseChangeWebScope::assertPdo($db,self::courseChangeIntraBase()['user']);
+                return;
+            }
             if($db->inTransaction()||$db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
                 ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
                 ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))self::deny();
@@ -218,6 +261,11 @@ final class TransitionalDedicatedWebWriter
     {
         self::qualify($profile);
         if(preg_match('/^\s*SELECT\b/i',$sql)){\TransitionalLegacyWriterGuard::assertSql($sql);return;}
+        if($profile==='COURSE_CHANGE_INTRA'){
+            require_once __DIR__.'/IntranetCourseChangeWebScope.php';
+            IntranetCourseChangeWebScope::mutation($sql);
+            return;
+        }
         if(!preg_match('/^\s*(INSERT\s+INTO|UPDATE)\s+(?:(`?intra_dev`?)\.)?`?([a-zA-Z0-9_]+)`?(?:\s|\()/i',$sql,$m))self::deny();
         $verb=strtoupper($m[1])==='UPDATE'?'UPDATE':'INSERT';
         $table=$m[3];$intra=self::intraTable($profile);

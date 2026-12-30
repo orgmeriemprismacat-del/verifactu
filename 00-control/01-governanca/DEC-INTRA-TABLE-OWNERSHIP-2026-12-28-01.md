@@ -4,6 +4,8 @@
 
 **SUPERADA PARCIALMENT PER** [DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01](DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01.md): l'exigència de compte i secrets exclusius del punt 5. Resta vigent el tall físic, propietat INTRA i la mateixa transacció.
 
+**SUPERADA PARCIALMENT PER** [DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01](DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md): només l'exclusivitat del compte físic COURSE_CHANGE_INTRA del punt 4; es conserva l'àmbit de SQL/taula, preflight efectiu, propietat i atomicitat. COURSE_CHANGE_SIF no canvia.
+
 ## Inventari de propietat (main immutable 46ae70132691cdd9cbb546cf8e6921e488fcca83)
 
 Revisió de les 402 SQL sota database/ de WEB, INTRA i SIF, i lectors/escriptors relacionats dels canals i miralls privats PAY. No és un cens físic de les BDs del hosting; pot existir DDL privat o antic no versionat. El [diagnòstic només lectura](../../intranet/database/diagnostics/2026_12_28_intra_table_ownership_dev_readonly.sql) mostra explícitament taules no classificades, origen antic o propietat incorrecta.

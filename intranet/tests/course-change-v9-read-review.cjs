@@ -265,10 +265,10 @@ console.log('PASS V9 controller: stale selection, preview and edit');
 // The same read-only V9 review stays available when the owner configuration
 // is incomplete, without issuing any command or disclosing credential values.
 for (const [code,message] of [
-    ['WRITER_PROFILE_MISSING',/Falten l’usuari i la contrasenya/],
-    ['WRITER_PROFILE_USER_MISSING',/Falta l’usuari del perfil/],
-    ['WRITER_PROFILE_PASSWORD_MISSING',/Falta la contrasenya del perfil/],
-    ['WRITER_PROFILE_UNAVAILABLE',/No s’ha pogut validar la configuració del perfil/]
+    ['WRITER_PROFILE_MISSING',/No s’ha pogut carregar la connexió WEB existent/],
+    ['WRITER_PROFILE_USER_MISSING',/Falta l’usuari de la connexió WEB existent/],
+    ['WRITER_PROFILE_PASSWORD_MISSING',/Falta la contrasenya de la connexió WEB existent/],
+    ['WRITER_PROFILE_UNAVAILABLE',/No s’ha pogut validar la configuració de la connexió WEB existent/]
 ]) {
     confirmationOverride={enabled:false,status:'UNAVAILABLE',can_resume:false,availability_code:code};
     go.onclick();pending.shift()();
@@ -723,7 +723,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.27-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.28-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

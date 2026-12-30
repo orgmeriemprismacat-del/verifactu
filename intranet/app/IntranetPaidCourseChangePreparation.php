@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 
 require_once __DIR__.'/LegacyConnexioWeb.php';
 require_once __DIR__.'/IntranetStudentConsultationAccess.php';
@@ -637,6 +638,7 @@ final class IntranetPaidCourseChangePreparation
 
     private static function write(mysqli $db,string $sql,array $args):void
     {
+        IntranetCourseChangeWebScope::mutation($sql);
         if ($db->execute_query($sql,$args)!==true||$db->affected_rows!==1||$db->warning_count)
             throw new RuntimeException('WEB checkpoint not confirmed');
     }

@@ -5,3 +5,5 @@
 Motiu: reduir el privilegi dels escriptors WEB/PAY/Intranet sense canviar les regles de negoci ni el mode fiscal. Abast: connexions delimitades, comptes per perfil, IDPAG separat, prova de grants i plantilles PRE/PROD. Alternativa descartada: donar DML global als comptes compartits o habilitar flags per tal de provar. Conserva les decisions #2241/#2242. [Contracte, límits i seguiment](../../sif/database/permissions/dedicated-web-writers.md).
 
 Estat: codi preparat; qualificació MySQL/HTTP i desplegament NV, permisos reals no aplicats. No-go operatiu; cap activació ni ampliació dels gates existents. No es declara eliminat tot escriptor antic.
+
+**SUPERADA PARCIALMENT PER** [DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01](DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md): només compte exclusiu i grants físics exactes del perfil COURSE_CHANGE_INTRA, en DEV. Resta vigent la resta d'escriptors, gates, IDPAG i proteccions.

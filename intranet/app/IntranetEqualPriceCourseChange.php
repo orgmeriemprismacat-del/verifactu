@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 
 require_once __DIR__ . '/IntranetStudentConsultationAccess.php';
 require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
@@ -209,6 +210,7 @@ final class IntranetEqualPriceCourseChange
 
     private static function change(mysqli $db, string $sql, array $args): void
     {
+        IntranetCourseChangeWebScope::mutation($sql);
         if ($db->execute_query($sql, $args) !== true || $db->affected_rows !== 1 || $db->warning_count) {
             throw new RuntimeException('Escriptura no acreditada', 409);
         }
