@@ -44,7 +44,7 @@ try {
 
     // The CSRF token was already checked by authorizePreview; do not
     // recreate a missing group from client fields or overwrite participant data.
-    $groupState = $_SESSION['descompteGrup'] ?? null;
+    $groupState = Uc118GroupFormTransport::readDraft($_SESSION);
     if (!is_string($groupState) || $groupState === '') {
         http_response_code(409);
         header('X-Prisma-Group-Error: UC118_GROUP_SESSION_MISSING');
@@ -66,7 +66,7 @@ try {
     $mostrar .= "<input type='hidden' id='grup-inscripcio-csrf' value='" .
         htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
 
-	$_SESSION['descompteGrup'] = serialize($descompteGrup);
+	Uc118GroupFormTransport::persistDraft(serialize($descompteGrup));
 
 	echo $mostrar;
 }
@@ -78,6 +78,11 @@ catch (InvalidArgumentException $e) {
     echo 'Revisa el tipus, el número i el país emissor del document de contacte.';
 }
 catch(Throwable $e) {
+    if ($e->getMessage() === 'UC118_GROUP_SESSION_SAVE_FAILED') {
+        http_response_code(503);
+        header('X-Prisma-Group-Error: UC118_GROUP_SESSION_SAVE_FAILED');
+        exit('No s’ha pogut conservar la sessió del grup.');
+    }
 	if ($e->getCode()==404)
       echo mostrarPagina404();
    else

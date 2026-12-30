@@ -42,7 +42,7 @@ try {
         throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
     }
     $summaryStage = 'GROUP_SESSION';
-    $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', array('allowed_classes' => true));
+    $descompteGrup = unserialize(Uc118GroupFormTransport::readDraft($_SESSION) ?? 'N;', array('allowed_classes' => true));
     if (!($descompteGrup instanceof DescompteGrup)) {
         throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
     }
@@ -106,7 +106,7 @@ try {
         ),
         session_id(), time()
     );
-    $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    Uc118GroupFormTransport::persistDraft(serialize($descompteGrup));
     echo $mostrar . "<input type='hidden' id='uc118_quote_token' value='" .
         htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>" .
         "<input type='hidden' id='uc091_quote_token' value='" .
@@ -178,8 +178,21 @@ try {
         ob_end_clean();
     }
     if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
-        http_response_code(422);
-        echo '<p>El grup requereix almenys tres participants.</p>';
+        // A browser reporting three staged members must not be told to add
+        // them again if the server draft was replaced or lost.
+        if (isset($_GET['numAlumnes']) && is_string($_GET['numAlumnes'])
+            && ctype_digit($_GET['numAlumnes']) && (int) $_GET['numAlumnes'] >= 3) {
+            $trace = bin2hex(random_bytes(6));
+            error_log('UC118_GROUP_SUMMARY_REJECTED trace=' . $trace .
+                ' stage=' . $summaryStage . ' code=UC118_GROUP_SESSION_COUNT_MISMATCH');
+            header('X-Prisma-Group-Error: UC118_GROUP_SESSION_COUNT_MISMATCH');
+            header('X-Prisma-Group-Trace: ' . $trace);
+            http_response_code(409);
+            echo '<p>No es pot verificar el recompte del grup. Conserva les dades dels participants.</p>';
+        } else {
+            http_response_code(422);
+            echo '<p>El grup requereix almenys tres participants.</p>';
+        }
     } elseif ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
         http_response_code(422);
         echo '<p>El grup no pot superar 500 participants.</p>';
@@ -214,6 +227,7 @@ try {
             'UC-091 group tier binding failed',
             'UC-091 group tier result incomplete' => 'UC118_UC091_TIER_QUERY_FAILED',
             'UC118_GROUP_EDITION_DETAILS_INVALID' => 'UC118_GROUP_EDITION_DETAILS_INVALID',
+            'UC118_GROUP_SESSION_SAVE_FAILED' => 'UC118_GROUP_SESSION_SAVE_FAILED',
             default => 'UC118_GROUP_RUNTIME_FAILURE',
         };
         $trace = bin2hex(random_bytes(6));

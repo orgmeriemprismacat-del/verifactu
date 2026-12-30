@@ -184,7 +184,7 @@ assert.match(academicMarkup, /Resolució:/);
 
 assert.match(previewEndpoint, /http_response_code\(422\)/);
 assert.match(previewEndpoint, /http_response_code\(503\)/);
-assert.match(previewEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descompteGrup\)/);
+assert.match(previewEndpoint, /Uc118GroupFormTransport::persistDraft\(serialize\(\$descompteGrup\)\)/);
 const previewFail = browser.slice(browser.indexOf('requestPagina5.fail(function'), browser.indexOf('requestPagina5.fail(function') + 1050);
 assert.match(previewFail, /jqXHR.status === 409/);
 assert.match(previewFail, /jqXHR.status === 422/);

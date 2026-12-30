@@ -6635,3 +6635,6 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · Reprova i correctiva CURS/agrupades DEV
 
 [DEC-WEB-PAY-MAILCONFIG-2026-12-30-01](DEC-WEB-PAY-MAILCONFIG-2026-12-30-01.md): evidència HTTP real CURS commit=1, MySQL 2014 en INSERT auxiliar; PACK preflight d'enllaç sense COMMIT; GRUP 503, recuperació no concloent. Correcció de cicle de cursors CURS i lectura FEUSOC abans d'efectes, diagnòstic tancat PACK/GRUP sense alterar gates ni criptografia. Proves locals PASS; FTP, lliurament a QA i confirmació de pagaments reals pendents. No esborrar matrícula ni repetir intents incerts.
+
+### 30/12/2026 · DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01
+[Continuïtat dels participants GRUP](./DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01.md): encàrrec de Meriem; draft UC118 separat de la clau legacy, persistència de sessió abans de l'ACK i protecció de recompte regressiu. Reproducció DEV anterior 3→0; causa exacta de hosting NV. Proves de sessió PHP WASM i regressions JS PASS; FTP i nova prova DEV pendents. Cap canvi comercial, fiscal, DDL, flag o cobrament.

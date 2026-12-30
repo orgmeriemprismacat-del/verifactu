@@ -97,6 +97,35 @@ final class Uc118GroupFormTransport
         return true;
     }
 
+    // Dedicated UC118 slot: historical catalogue/preview code can still assign
+    // descompteGrup, but cannot overwrite an active UC118 draft. Read an old
+    // session only until its first successful write on this release.
+    private const DRAFT_SLOT = 'uc118_group_enrollment_draft_v2';
+
+    public static function readDraft(array $session): ?string
+    {
+        $state = array_key_exists(self::DRAFT_SLOT, $session)
+            ? $session[self::DRAFT_SLOT] : ($session['descompteGrup'] ?? null);
+        return is_string($state) && $state !== '' ? $state : null;
+    }
+
+    public static function writeDraft(array &$session, ?string $state): void
+    {
+        $session[self::DRAFT_SLOT] = $state;
+        unset($session['descompteGrup']);
+    }
+
+    public static function persistDraft(string $state): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('UC118_GROUP_SESSION_SAVE_FAILED');
+        }
+        self::writeDraft($_SESSION, $state);
+        if (!session_write_close()) {
+            throw new RuntimeException('UC118_GROUP_SESSION_SAVE_FAILED');
+        }
+    }
+
     private static function startSession(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) return;

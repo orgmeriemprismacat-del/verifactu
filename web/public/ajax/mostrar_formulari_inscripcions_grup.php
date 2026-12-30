@@ -22,15 +22,12 @@ try {
 
     // Any failed reinitialization must not leave a previous group's accepted
     // commercial context available to later steps in this browser session.
-    unset($_SESSION['descompteGrup']);
+    Uc118GroupFormTransport::writeDraft($_SESSION, null);
     $descompteGrup = new DescompteGrup('ordinador');
     $mostrar = $descompteGrup->mostraFormulariInscripcionsGrup($codi, $tipusInsc);
-    $_SESSION['descompteGrup'] = serialize($descompteGrup);
     // Make the prepared group durable BEFORE returning the initialized
     // marker: the next AJAX POST is allowed to use this same session.
-    if (session_status() !== PHP_SESSION_ACTIVE || !session_write_close()) {
-        throw new RuntimeException('UC118_GROUP_SESSION_SAVE_FAILED');
-    }
+    Uc118GroupFormTransport::persistDraft(serialize($descompteGrup));
     while (ob_get_level() > $groupObLevel) {
         ob_end_clean();
     }
@@ -42,7 +39,7 @@ try {
     // Do not return an error fragment as HTTP 200: the client requires exactly
     // one 'initialized' participant-count marker to advance to step 3.
     // Keep MySQL details and exception messages out of the public response.
-    unset($_SESSION['descompteGrup']);
+    Uc118GroupFormTransport::writeDraft($_SESSION, null);
     $reason = $e->getMessage();
     $known = [
         'UC118_GROUP_COURSE_NOT_AVAILABLE' => [409, 'No hi ha cap edició del curs disponible per a aquesta inscripció.'],

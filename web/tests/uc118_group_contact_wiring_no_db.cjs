@@ -63,5 +63,5 @@ assert.match(payFiscal,/billing_id_country/);
 assert.match(payGroup,/CourseBillingConfirmation::normalize\(\$billing\)/);
 assert.match(payGroup,/normalizePayer\(/);
 assert.match(web,/descompte-grup\.min\.css\?ver=uc118-passport-summary-20261104/);
-assert.match(web,/mostrarDescompteGrup\.min\.js\?ver=uc118-passport-summary-20261104/);
+assert.match(web,/mostrarDescompteGrup\.min\.js\?ver=uc118-draft-session-20261230/);
 console.log('UC118 typed group contact source: PASS; no DB, HTTP or fiscal effects.');

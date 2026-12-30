@@ -24,11 +24,8 @@ assert.doesNotMatch(catalog, /\$_SESSION\s*\[/,
 assert.doesNotMatch(catalog, /session_start\s*\(/,
   'catalog GET must not mutate the session');
 assert.match(step2, /Uc118GroupFormTransport::authorizePreview\(\['codi', 'tipusInsc'\]\)/);
-assert.ok(step2.indexOf("$_SESSION['descompteGrup'] = serialize($descompteGrup);")
-  < step2.indexOf('session_write_close()'),
-  'commit group state to the session before the success response');
-assert.ok(step2.indexOf('session_write_close()') < step2.indexOf('echo $mostrar;'),
-  'the next step must not see success before the session is written');
+assert.ok(step2.indexOf('Uc118GroupFormTransport::persistDraft(serialize($descompteGrup))') < step2.indexOf('echo $mostrar;'), 'initial state persisted before success');
+assert.match(transport, /session_write_close\(\)/);
 assert.match(step2, /UC118_GROUP_SESSION_SAVE_FAILED/);
 assert.match(transport, /PublicWebMutationAuthorization::assertSameOriginAjax\(\)/);
 assert.match(transport, /hash_equals\(\$token, \$given\)/);
@@ -50,7 +47,7 @@ for (const [name, handler] of [['step3', step3], ['step4', step4]]) {
 assert.match(js, /function recuperarSessioGrupPerduda\(jqXHR\)/);
 assert.match(js, /requestPagina3\.fail\([\s\S]*?recuperarSessioGrupPerduda\(jqXHR\)/);
 assert.match(js, /requestPagina4\.fail\([\s\S]*?recuperarSessioGrupPerduda\(jqXHR\)/);
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-post-409-diagnostics-20261115/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-draft-session-20261230/);
 
 // Simulate only the session-loss UI function, not the payment/enrollment logic.
 const begin = js.indexOf('function recuperarSessioGrupPerduda(jqXHR) {');

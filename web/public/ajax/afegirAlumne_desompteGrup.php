@@ -25,7 +25,9 @@ if (!is_string($providedCsrf) || !is_string($expectedCsrf) ||
     echo 'Error: sessio del formulari no autoritzada';
     exit;
 }
-if (!isset($_SESSION['descompteGrup']) || !is_string($_SESSION['descompteGrup'])) {
+require_once PrismaWebLayout::path('inc/Uc118GroupFormTransport.php');
+$groupState = Uc118GroupFormTransport::readDraft($_SESSION);
+if ($groupState === null) {
     http_response_code(409);
     echo 'Error: sessio de compra caducada';
     exit;
@@ -50,14 +52,15 @@ try {
         }
         $values[] = $value;
     }
-    $group = unserialize($_SESSION['descompteGrup'], ['allowed_classes' => true]);
+    $group = unserialize($groupState, ['allowed_classes' => true]);
     if (!($group instanceof DescompteGrup)) {
         http_response_code(409);
         echo 'Error: sessio de compra no valida';
         exit;
     }
     $group->afegirDadesAlumne(...$values);
-    $_SESSION['descompteGrup'] = serialize($group);
+    // ACK only after the authoritative participant list has been written.
+    Uc118GroupFormTransport::persistDraft(serialize($group));
     echo 'OK';
 } catch (DomainException $error) {
     // La sessio ja conte aquesta persona o l'alta ja es CONFIRMADA.
