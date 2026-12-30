@@ -58,11 +58,15 @@ assert.match(result.textContent,/factura prèvia/);
 assert.match(result.textContent,/fraccions/);
 assert(get('[data-tax]').classList.contains('pr-pending'));
 edit(get('#prisma-cancellation-reason'),'Motiu nou');
-assert.equal(get('[data-documents]').childElementCount,0);
+assert.equal(get('[data-documents]').childElementCount,2);
+for (const line of get('[data-documents]').children) assert.equal(line.textContent.match(/Última comprovació desada/g)?.length,1);
+assert(get('[data-web-invoice-placeholder]').hidden);
 assert(get('[data-tax]').hidden);
 assert(!result.querySelector('li'));
 review=null;
 get('[data-prepare]').click();
+assert.equal(get('[data-documents]').childElementCount,0);
+assert(!get('[data-web-invoice-placeholder]').hidden);
 assert.equal(calls[0].payload.choice,'NO_PAYMENT');
 assert.equal(calls[0].payload.expectedPaid,0);
 assert(!get('[data-confirm]').hidden);
@@ -311,7 +315,7 @@ assert(!draftResult.classList.contains('alert-danger'));
 assert(preparing.querySelector('[data-confirm]').hidden);
 console.log('OK WEB draft and independent SIF status recovery');
 
-for (const mode of ['lost','different','denied','unavailable','malformed']) {
+for (const mode of ['lost','different','denied','unavailable','malformed','APPROVED','BLOCKING_PAY','COMPLETE']) {
     const node=originalPanel.cloneNode(true);
     delete node.dataset.ready;
     const host=w.document.createElement('div'); host.append(node); w.document.body.append(host);
@@ -325,7 +329,7 @@ for (const mode of ['lost','different','denied','unavailable','malformed']) {
                 if(action==='prepare' && mode==='malformed') cb(null);
                 if(action==='resume' && mode!=='unavailable'){
                     assert.equal(Object.keys(payload).length,0);
-                    cb({ok:true,phase:'REVIEW',draft,review:{documents:[],issues:['PAY_PERMISSION'],pay_clear:false}});
+                    cb({ok:true,phase:mode===mode.toUpperCase()?mode:'REVIEW',draft,review:{documents:[],issues:['PAY_PERMISSION'],pay_clear:false}});
                 }
                 return this;
             },
@@ -344,6 +348,12 @@ for (const mode of ['lost','different','denied','unavailable','malformed']) {
     assert(node.querySelector('[data-confirm]').hidden);
     const message=node.querySelector('[data-result]').textContent;
     if(mode==='lost'||mode==='malformed') assert.match(message,/mateixa preparació.*PAY no autoritzada/);
+    if(mode===mode.toUpperCase()){
+        assert(node.querySelector('fieldset').disabled);
+        assert(node.querySelector('[data-prepare]').hidden);
+        assert(!node.querySelector('[data-resume]').disabled);
+        assert.match(message,/avançat|completada/);
+    }
     if(mode==='different') assert.match(message,/mantenen els canvis/);
     if(mode==='denied') assert.equal(message,'Denegat');
 }

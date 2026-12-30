@@ -99,3 +99,11 @@ Ordre de publicació a DEV des de la mateixa revisió de main
 3. INTRA · intranet/app/SifInternalApiClient.php
 
 Recuperar la preparació existent abans de desar. Si hi ha error, contrastar la referència amb SIF_UC006_PAY_LINK_FAIL. Verificar el vincle real, la resposta del desament i la decisió fiscal abans de passar a la baixa acadèmica. Queden pendents Moodle, comunicacions i la continuïtat fins a Gestió de devolucions a DEV.
+
+### 30/12/2026 · AL-012 · Recuperació individual i factura V4
+
+En editar es conserva la factura de l’última consulta com a històric i es retira l’autorització. El text provisional de WEB queda ocult si el SIF mostra documents. Si després de perdre la resposta la consulta troba la decisió aprovada, en tramitació o acabada, el formulari impedeix tornar a desar i permet consultar l’estat. La discrepància de matrícula, pagament o registre de baixa després de validar els permisos retorna 409 REQUEST_FAILED. Es manté el bloqueig.
+
+Proves locals PHP 8.3 WASM, DOM i Chromium amb el formulari PHP i el shell a 1280, 740, 390 i 320 px sense desbordament. PASS de les 45 combinacions, comunicacions, recuperació, transport, permisos i propietaris de cobrament. La prova comuna consulta-alumne-dev-seguretat.test.cjs falla a la línia 111 per la comprovació literal del lector de Campus. Fora de l’abast d’aquest canvi.
+
+DEV ha retornat DEV_ACCESS_CSRF_REQUIRED en reprendre l’accés. Pendent repetir la consulta PAY de la preparació existent després del desplegament. Sense confirmació de baixa, transferència, enviament ni modificació de flags.
