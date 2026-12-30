@@ -72,7 +72,7 @@ final class RedsysCourseSifBalanceGuard
 
         $intents = $this->rowsRequired($this->executeRequired(
             $db,
-            "SELECT SNAPSHOT_JSON, DS_ORDER
+            "SELECT SNAPSHOT_JSON, DS_ORDER, CREATED_AT
              FROM redsys_payment_intent
              WHERE SOURCE_TYPE = 'CURS' AND SOURCE_ID = ? AND IDPAG = ?
              ORDER BY CREATED_AT, DS_ORDER
@@ -126,7 +126,7 @@ final class RedsysCourseSifBalanceGuard
         $payments = $this->rowsRequired($this->executeRequired(
             $db,
             "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
-                    p.TIPUS_MOVIMENT, p.METODE, p.ESTAT, p.SOURCE_CHANNEL,
+                    p.TIPUS_MOVIMENT, p.METODE, p.ESTAT, p.SOURCE_CHANNEL, p.DATA_MOVIMENT,
                     i.SOURCE_TYPE, i.SOURCE_ID,
                     (SELECT COALESCE(SUM(m.IMPORT), 0)
                      FROM enrollment_fund_movement m
@@ -186,6 +186,16 @@ final class RedsysCourseSifBalanceGuard
             // Freeze any old amount: later browser changes cannot create
             // another checkout until the SIF ledger advances too.
             $opening = $legacyPaidCents - $sifPaidCents;
+        }
+
+        if ($opening > 0 && $intents !== [] && $courseChange === null && $uc130Context === null
+            && HistoricalClosedCourseCoverage::provesFrozenOpening(
+                $db, $idInsc, $idpag, $opening, $legacyPaidCents, $sifPaidCents,
+                $snapshot['payment'], $intents[0]['CREATED_AT'] ?? null, $payments
+            )) {
+            // The frozen opening is now represented by exactly the same
+            // confirmed historical SIF receipts. Count the ledger once.
+            $opening = 0;
         }
 
         if ($opening > 0 && ($courseChange !== null || !$this->permitUnmigratedLegacyOpening)) {
