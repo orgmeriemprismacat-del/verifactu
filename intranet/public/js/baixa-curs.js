@@ -696,7 +696,7 @@
                 if (payPending && reply.pay_check?.pay_clear===false) showReview(result,reply.pay_check,false);
                 if (reply.phase==='REVIEW' && reply.review) {
                     if(reply.fiscal_intent_locked===true)
-                        result.append(' Hi ha una tramitació fiscal iniciada. Es manté la decisió original; recupera i aplica la mateixa baixa, sense canviar-ne els imports.');
+                        result.append(' Hi ha una tramitació fiscal iniciada. Es manté la decisió original; recupera i aplica la mateixa baixa, sense canviar-ne els imports. Si no s’ha executat la proposta fiscal, es tornarà a validar; si ja hi ha document, es conciliarà sense duplicar-lo.');
                     if (reply.review_stored === true && reply.fiscal_intent_locked!==true) {
                         result.append(' Dades de l’última comprovació desada. Si has resolt la factura o el cobrament, prem «Desa i comprova la baixa» per actualitzar aquesta preparació, sense crear-ne una de nova.');
                     }

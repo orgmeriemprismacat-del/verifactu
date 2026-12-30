@@ -549,6 +549,79 @@ $tests['approval scope remains mandatory on status and completed replay'] = stat
     workflowReject(403, static fn () => $f->service->handle($actor, workflowConfirmation($p)));
 };
 
+function al012WorkflowRequest(): array
+{
+    return \Prisma\Sif\Service\Fac044IndividualCancellationRectification::correctionRequest(
+        'CANCEL-'.str_repeat('a',32), '10000000-0000-4000-8000-000000000001',
+        ['intent'=>['choice'=>'REFUND_PARTIAL','paid'=>18000,'refund'=>6000,'keep'=>12000,'hold'=>0],
+            'source'=>['price_cents'=>18000],'input_hash'=>str_repeat('b',64),'source_hash'=>str_repeat('c',64)],
+        18000);
+}
+$tests['AL012 renews an expired unexecuted proposal under the original identity'] = static function (): void {
+    $f=workflowFixture(); $f->service=workflowService($f,'DEVELOPMENT');
+    $r=al012WorkflowRequest(); $p=$f->service->propose(workflowActor(),$r);
+    $f->clock->now=1901;
+    workflowReject(409,static fn()=>$f->service->confirm(workflowActor(),workflowConfirmation($p)));
+    $n=$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']);
+    workflowAssert($n['case_uuid']===$p['case_uuid'] && $n['operation_request_id']===$p['operation_request_id']
+        && $n['expires_at']===2801 && $n['proposal_fingerprint']!==$p['proposal_fingerprint']
+        && $f->executor->executions===0 && count($f->store->cases)===1,'Renew only the original proposal');
+    workflowReject(409,static fn()=>$f->service->confirm(workflowActor(),workflowConfirmation($p)));
+    $done=$f->service->confirm(workflowActor(),workflowConfirmation($n));
+    $f->clock->now=4000;
+    workflowAssert($done===$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid'])
+        && $done===$f->service->confirm(workflowActor(),workflowConfirmation($n))
+        && $f->executor->executions===1 && $f->source->builds===2,'Completed fiscal effect is never renewed or duplicated');
+};
+$tests['AL012 revalidates blocked and changed proposals without creating a second case'] = static function (): void {
+    $f=workflowFixture(); $f->service=workflowService($f,'DEVELOPMENT');
+    $r=al012WorkflowRequest(); $f->source->available=false;
+    $p=$f->service->propose(workflowActor(),$r);
+    workflowAssert($p['state']==='REVIEW_REQUIRED','Blocked source');
+    $same=$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']);
+    workflowAssert($same===$p && $f->store->events===['REVIEW_REQUIRED'],'Unchanged blocked source is not rewritten');
+    $f->source->available=true; $f->service=workflowService($f,'DEVELOPMENT','POLICY-2');
+    $n=$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']);
+    workflowAssert($n['state']==='PROPOSED' && $n['policy_version']==='POLICY-2'
+        && $n['proposal_fingerprint']!==$p['proposal_fingerprint'] && $n['case_uuid']===$p['case_uuid']
+        && $f->store->events===['REVIEW_REQUIRED','PROPOSED'] && $f->executor->executions===0,
+        'Revalidate through the canonical source, not a bypass');
+    workflowReject(409,static fn()=>$f->service->confirm(workflowActor(),workflowConfirmation($p)));
+    $f->service->confirm(workflowActor(),workflowConfirmation($n));
+    workflowAssert($f->executor->executions===1,'Explicit confirmation executes once');
+};
+$tests['AL012 renewal rejects changed facts, different owners, ordinary requests and other environments'] = static function (): void {
+    $f=workflowFixture(); $f->service=workflowService($f,'DEVELOPMENT');
+    $r=al012WorkflowRequest(); $p=$f->service->propose(workflowActor(),$r);
+    $changed=$r; $changed['details']['correction']['amount']='-50.00';
+    workflowReject(409,static fn()=>$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$changed,$p['case_uuid']));
+    workflowReject(403,static fn()=>$f->service->renewUnexecutedIndividualCancellation(workflowActor('other'),$r,$p['case_uuid']));
+    workflowReject(422,static fn()=>$f->service->renewUnexecutedIndividualCancellation(workflowActor(),workflowRequest(),$p['case_uuid']));
+    workflowReject(403,static fn()=>workflowService($f,'TEST')->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']));
+    $actor=workflowActor(); $actor['fiscal_correction_scope']=[];
+    workflowReject(403,static fn()=>$f->service->renewUnexecutedIndividualCancellation($actor,$r,$p['case_uuid']));
+    $f->store->blockLocks=true;
+    workflowReject(409,static fn()=>$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']));
+    workflowAssert($f->source->builds===1 && $f->executor->executions===0 && $f->store->events===['PROPOSED'],'No rejected renewal changes the case');
+};
+$tests['AL012 never renews confirmed or potentially executed cases even after expiry'] = static function (): void {
+    foreach (['CONFIRMED','EXECUTION_STARTED','EXECUTION_UNCERTAIN'] as $state) {
+        $f=workflowFixture(); $f->service=workflowService($f,'DEVELOPMENT');
+        $r=al012WorkflowRequest(); $p=$f->service->propose(workflowActor(),$r);
+        $f->store->cases[$p['case_uuid']]['state']=$state;
+        $f->clock->now=1901;
+        $n=$f->service->renewUnexecutedIndividualCancellation(workflowActor(),$r,$p['case_uuid']);
+        workflowAssert($n['state']===$state && $n['proposal_fingerprint']===$p['proposal_fingerprint']
+            && $n['expires_at']===$p['expires_at'] && $f->source->builds===1 && $f->executor->executions===0,
+            'Potential effect must not acquire a renewed validity period');
+        if($state!=='CONFIRMED'){
+            $f->executor->committed=CaseWorkflowMemoryExecutor::canonicalResult();
+            $done=$f->service->confirm(workflowActor(),workflowConfirmation($n));
+            workflowAssert($done['state']==='COMPLETED' && $f->executor->executions===0,'Reconcile only canonical result');
+        }
+    }
+};
+
 $pass = 0; $fail = 0;
 foreach ($tests as $name => $test) {
     try {
