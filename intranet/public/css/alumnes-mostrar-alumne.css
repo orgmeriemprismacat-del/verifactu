@@ -1908,6 +1908,20 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-he
     padding-bottom:10px;
 }
 #prisma-modal-academic-enrollment .v3-money .v12-wallet-origin > * {min-width:0;padding:0}
+/* USOC is embedded in the wallet detail column, not a Bootstrap row.
+   Avoid negative gutters and size columns by the actual available width. */
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-billing {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
+    gap:10px;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-billing > label {
+    min-width:0;margin:0;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-invoice .btn {
+    max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+
 
 /* DEV visual audit: the common shell's .no-edit rule resets min-height and
    padding with !important; restore the reference fields only in Pagament. */
@@ -2052,3 +2066,19 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) .v12-invoice-secondary:not(:disabled):hover {
     background:#e2edfb!important;
 }
+
+/* The common modal skin must not override Gestió de diners' agreed PrisMa
+   palette on specialist forms, links, disabled controls or active decisions. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(.btn-outline-primary,.btn-outline-secondary):not([aria-pressed=true]) {
+    background:#f0f8ff!important;color:#486aa9!important;border-color:#cddced!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(.btn-outline-primary,.btn-outline-secondary):not([aria-pressed=true]):hover:not(:disabled) {
+    background:#e2edfa!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(.btn-primary,.v12-money-choice-grid button[aria-pressed=true]) {
+    background:#486aa9!important;border-color:#486aa9!important;color:#fff!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money .btn-primary:hover:not(:disabled) {
+    background:#385991!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(.v12-money-heading,.v12-money-top h3) {color:#486aa9}

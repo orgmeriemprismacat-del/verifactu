@@ -2382,13 +2382,13 @@
 
     function mountUsocEntityInvoice(view,detail) {
         if(!canEdit||view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT'||!$('meta[name="prisma-wallet-transfer"]').length)return null;
-        var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion,busy=false,fixed=false;
-        var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
+        var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion,busy=false,fixed=false,receipt=null,expectedTotal=null,mailComplete=false;
+        var box=$('<section class="v12-money-intake mt-3 v12-specialist-money v12-usoc-invoice"></section>').prependTo(detail);
         box.append($('<h3 class="v12-money-heading">Nova factura de l’entitat USOC</h3>'),
             $('<p class="small">Només per a finançament USOC amb el pagament de l’alumne acreditat i la quota de l’entitat pendent de facturar. No registra cap cobrament.</p>'));
-        var fields=$('<div class="row g-2"></div>').appendTo(box);
+        var fields=$('<div class="v12-usoc-billing"></div>').appendTo(box);
         [['name','Nom fiscal'],['nif','NIF de l’entitat'],['address','Adreça'],['cp','Codi postal'],['city','Població'],['province','Província'],['email','Correu de facturació']].forEach(function(f){
-            $('<label class="col-md-6 small"></label>').text(f[1]).append($('<input class="form-control form-control-sm" autocomplete="off" maxlength="190">').attr('data-billing-field',f[0])).appendTo(fields);
+            $('<label class="small"></label>').text(f[1]).append($('<input class="form-control form-control-sm" autocomplete="off" maxlength="190">').attr('data-billing-field',f[0])).appendTo(fields);
         });
         var ref=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència de facturació USOC">');
         var preview=$('<button type="button" class="btn btn-outline-primary btn-sm">Previsualitza la factura</button>');
@@ -2409,22 +2409,56 @@
             }
             return c;
         }
-        function disable(){box.find('input,button,select').prop('disabled',busy);if(fixed)fields.find('input').add(ref).add(preview).prop('disabled',true);}
+        function disable(){
+            box.find('input,button,select').prop('disabled',busy);
+            if(fixed)fields.find('input').add(ref).add(preview).prop('disabled',true);
+            if(mailComplete)recover.prop('disabled',true);
+        }
+        var mailText={
+            NOT_CHECKED:'Reserva del correu no comprovada. Pots recuperar la mateixa referència.',
+            RESERVED:'Correu i còpia de resguard reservats a la cua fiscal. No acredita l’enviament.',
+            PENDING_DISABLED:'Reserva del correu pendent: enviament no habilitat.',
+            PENDING_RECOVERY:'Reserva del correu pendent. Recupera la mateixa referència.',
+            NOT_REQUESTED:'No consta una petició de correu en l’ordre original.'
+        };
+        function issuedStatus(message){
+            status.text('Factura '+receipt.num_visible+' emesa · '+receipt.total+' € · cap cobrament registrat. '+message);
+        }
         function result(r){
             if(r.status==='ISSUED'){
-                fixed=true;out.empty();status.text('Factura '+r.num_visible+' emesa · '+r.total+' € · cap cobrament registrat.');
-                view.trigger('wallet:history-refresh');
+                var mail=r.mail_reservation||'NOT_CHECKED';
+                if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.uuid_factura||'')||
+                    typeof r.num_visible!=='string'||!r.num_visible.trim()||r.num_visible.length>80||
+                    typeof r.total!=='string'||!/^[0-9]{1,10}\.[0-9]{2}$/.test(r.total)||Number(r.total)<=0||
+                    !Object.prototype.hasOwnProperty.call(mailText,mail)||
+                    (expectedTotal!==null&&Number(expectedTotal)!==Number(r.total))||
+                    (receipt&&(receipt.uuid_factura!==r.uuid_factura||receipt.num_visible!==r.num_visible||receipt.total!==r.total)))return false;
+                var first=!receipt;
+                receipt={uuid_factura:r.uuid_factura,num_visible:r.num_visible,total:r.total};
+                fixed=true;mailComplete=mail==='RESERVED'||mail==='NOT_REQUESTED';out.empty();issuedStatus(mailText[mail]);
+                if(first)view.trigger('wallet:history-refresh');
+                recover.text('Recupera el correu de la factura original');
                 out.append($('<a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Consulta les factures de la matrícula</a>').attr('href','/alumnes/factura/#/enrollment/'+encodeURIComponent(id)));return true;
             }
-            if(r.status==='OUTCOME_UNCERTAIN'){fixed=true;out.empty();status.text('Resultat pendent de verificar. Recupera la mateixa referència; no emetis una segona factura.');return true;}
+            if(r.status==='OUTCOME_UNCERTAIN'){
+                fixed=true;
+                if(receipt){issuedStatus('La reserva del correu no s’ha pogut verificar. Recupera la mateixa referència.');return true;}
+                out.empty();status.text('Resultat pendent de verificar. Recupera la mateixa referència; no emetis una segona factura.');return true;
+            }
             return false;
         }
         function call(action,data,done,mutate){
-            if(!current()||busy||mutationBusy())return;
+            if(!current()||busy||mutationBusy()||mailComplete)return;
             busy=true;if(mutate)fixed=true;disable();
             (mutate?trackModalMutation(write(action,data)):read(action,data)).done(function(r){
-                if(current()&&(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r)))status.text('Resposta no acreditada.');
-            }).fail(function(){if(current())status.text(mutate?'Resultat incert. Recupera la mateixa referència.':'No hi ha una obligació USOC apta o les dades fiscals no són vàlides.');})
+                if(current()&&(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r))){
+                    if(receipt)issuedStatus('Resposta de correu no acreditada. Recupera la mateixa referència.');
+                    else status.text('Resposta no acreditada. Recupera la mateixa referència si ja has confirmat l’emissió.');
+                }
+            }).fail(function(){if(current()){
+                if(receipt)issuedStatus('Reserva del correu no comprovada. Recupera la mateixa referència.');
+                else status.text(mutate?'Resultat incert. Recupera la mateixa referència.':'No hi ha una obligació USOC apta o les dades fiscals no són vàlides.');
+            }})
                 .always(function(){busy=false;if(current())disable();});
         }
         box.on('input','input',function(){out.empty();status.text('Revisa la factura.');});
@@ -2432,7 +2466,8 @@
             var c=command(true);if(!c)return;out.empty();
             call('usoc_entity_invoice_preview',c,function(r){
                 if(result(r))return true;
-                if(r.status!=='READY_FOR_REVIEW'||!r.billing||!r.delivery||!/^[a-f0-9]{64}$/.test(r.review_token||''))return false;
+                if(r.status!=='READY_FOR_REVIEW'||!r.billing||!r.delivery||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
+                    typeof r.total!=='string'||!/^[0-9]{1,10}\.[0-9]{2}$/.test(r.total)||Number(r.total)<=0)return false;
                 status.text('Quota pendent de facturar: '+r.total+' € · '+r.billing.name+' · '+r.billing.nif);
                 out.append($('<p class="small"></p>').text([r.billing.address,r.billing.cp,r.billing.city,r.billing.province].join(' · ')));
                 if(!r.execution_available){out.append($('<p class="small">Emissió no autoritzada en el mode transitori actual.</p>'));return true;}
@@ -2440,7 +2475,7 @@
                 ['GESTIO','CONTACT'].forEach(function(k){if(r.delivery[k])choices.append($('<option></option>').val(k).text((k==='GESTIO'?'Gestió':'Contacte')+' · '+r.delivery[k].to));});
                 out.append($('<button type="button" class="btn btn-primary btn-sm mt-2">Confirma l’emissió fiscal</button>').on('click',function(){
                     var k=choices.val();if(!r.delivery[k]||!window.confirm('Confirma l’emissió de la factura USOC de '+r.total+' €?'))return;
-                    out.empty();call('usoc_entity_invoice_confirm',Object.assign({},c,{review_token:r.review_token,delivery:{destination:k,fingerprint:r.delivery[k].fingerprint}}),result,true);
+                    expectedTotal=r.total;out.empty();call('usoc_entity_invoice_confirm',Object.assign({},c,{review_token:r.review_token,delivery:{destination:k,fingerprint:r.delivery[k].fingerprint}}),result,true);
                 }));return true;
             });
         });
