@@ -1,7 +1,7 @@
 // node intranet/tests/payer-v2-dom.cjs path/to/jquery.min.js > fixture.html
 const read=p=>require('fs').readFileSync(p,'utf8');
 console.log(`<!doctype html><meta charset="utf-8"><div class="modal-content"><h2 id="prisma-academic-title">Informació</h2><main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main></div>
-<script>${read(process.argv[2])}</script><script>${read(__dirname+'/../public/js/gestio-pagador-v2.js')}</script>
+<script>${read(process.argv[2])}</script><script>${read(__dirname+'/../public/js/prisma-fiscal-province.js')}</script><script>${read(__dirname+'/../public/js/gestio-pagador-v2.js')}</script>
 <script>
 try {
 let confirmed=0,stale=true,changedDebtor=false;
@@ -10,7 +10,7 @@ const press=t=>$('button').filter(function(){return $(this).text()===t}).click()
 const ticket='a'.repeat(32), version='b'.repeat(64);
 const canonicalPreview=x=>({draft:Object.assign({release:false},x.data),mail:{text:'<img src=x>\\n[ENLLAC_PAY]\\nMoltes gràcies',subject:'Prova'},
  reason:x.data.reason,blocked:false,missing:[],ticket:x.preview_mode==='CONFIRM'?ticket:null});
-const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
+const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST',zip:'17486',country:'ES',province:''};
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
@@ -40,9 +40,22 @@ check(!$('label:contains("Facturar") input').prop('checked'),'no implicit fiscal
 release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
 debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
 check(!debt.prop('checked')&&!release.prop('checked'),'entity selection clears old assignment');
+const fiscalInput=t=>$('label').filter(function(){return $(this).contents().first().text()===t}).find('input')[0];
+const cp=fiscalInput('Codi postal'), country=fiscalInput('País · ISO'), province=fiscalInput('Província');
+const edit=(el,value,event='input')=>{el.value=value;el.dispatchEvent(new Event(event,{bubbles:true}));};
+check(province.value==='Girona','saved entity missing province: ES postal suggestion');
+edit(cp,'08001');check(province.value==='Barcelona','same draft changes postal prefix');
+edit(province,'Barcelona','change');edit(cp,'28001');check(province.value==='Barcelona','explicit change-only province retained');
 release.click();press('+ Nova entitat');
 check(!release.prop('checked')&&!debt.prop('checked'),'new entity clears release');
+check(province.value===''&&country.value==='ES','new recipient does not inherit previous province');
+edit(cp,'43001');check(province.value==='Tarragona','new entity province');
+edit(country,'FR');check(province.value==='','foreign proposal clears only automatically created province');
+edit(country,'ES');check(province.value==='Tarragona','Spanish country restores proposal');
+item.country='';
 $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
+check(country.value===''&&province.value==='','existing entity with unknown country is never assumed Spanish');
+edit(country,'ES');check(province.value==='Girona','explicitly choosing Spain allows postal proposal');
 debt.click();
 $('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');

@@ -454,9 +454,9 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
-<script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script>
-<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116-province-20261230"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117-province-20261230"></script>
+<script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230b"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116-province-20261230b"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117-province-20261230b"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>

@@ -296,7 +296,7 @@ try {
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
 </div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20261026"></script>
 <?php } ?>
-<script src="/js/prisma-fiscal-province.js?ver=20261230"></script>
+<script src="/js/prisma-fiscal-province.js?ver=20261230b"></script>
 <script src="/js/alumnes-usoc-financament.js?ver=20261230"></script>
 <script src="/js/alumnes-usoc-canvi-curs.js?ver=20261026"></script>
 <script src="/js/alumnes-usoc-canvi-curs-fiscal.js?ver=20261230"></script>

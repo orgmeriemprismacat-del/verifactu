@@ -44,6 +44,7 @@ function scenario(cp,country,province) {
 }
 let s = scenario('17486','ES','');
 assert.equal(s.region.value,'Girona');
+assert.equal(s.region.required,true);
 assert.equal(s.rendered.textContent,'Girona');
 assert.equal(s.warning.hidden,true);
 assert.equal(s.notice.hidden,true);
@@ -65,8 +66,10 @@ s.type(s.postal,'17001');
 assert.equal(s.region.value,'Girona');
 s.type(s.nation,'FR');
 assert.equal(s.region.value,'','only automatic ES proposal may be cleared');
+assert.equal(s.region.required,false);
 s.type(s.nation,'ES');
 assert.equal(s.region.value,'Girona');
+assert.equal(s.region.required,true);
 s = scenario('17486','FR','');
 assert.equal(s.region.value,'','no ES province in foreign addresses');
 s = scenario('17486','FR','Région saisie');

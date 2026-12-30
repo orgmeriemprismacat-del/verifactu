@@ -60,7 +60,7 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
-    <script src="/js/prisma-fiscal-province.js?v=20261230" defer></script>
+    <script src="/js/prisma-fiscal-province.js?v=20261230b" defer></script>
     <script src="/js/invoice-fiscal-case.js?v=4" defer></script>
 <?php endif; ?>
 <?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>

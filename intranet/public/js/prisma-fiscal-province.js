@@ -38,15 +38,23 @@
                 field.addEventListener('input',update);field.addEventListener('change',update);
             }
         }
-        province.addEventListener('input',manual);
+        province.addEventListener('input',manual);province.addEventListener('change',manual);
         update();
         return Object.freeze({update,reset,manual,automatic:()=>province.value===last?last:''});
+    }
+    // Checkout forms require the province for Spain, not for foreign
+    // addresses. Keep native validity in sync with the same draft proposal.
+    function bindCheckout(postal,country,province,reflect=()=>{},automatic=''){
+        return bind(postal,country,province,()=>{
+            province.required=trimSpaces(String(country.value||'')).toUpperCase()==='ES';
+            reflect();
+        },automatic);
     }
     function bindDraftForm(form,reflect=()=>{}){
         const field=key=>form.elements.namedItem('billing_'+key);
         const postal=field('cp'),country=field('country'),province=field('province');
         if(!postal||!country||!province)return null;
-        return bind(postal,country,province,reflect,form.getAttribute('data-province-suggested')||'');
+        return bindCheckout(postal,country,province,reflect,form.getAttribute('data-province-suggested')||'');
     }
-    return Object.freeze({suggest,bind,bindDraftForm});
+    return Object.freeze({suggest,bind,bindCheckout,bindDraftForm});
 });

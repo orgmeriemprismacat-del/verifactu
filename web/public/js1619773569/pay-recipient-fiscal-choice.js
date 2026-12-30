@@ -90,7 +90,7 @@
             }
         }
         if(root.PrismaFiscalProvince&&postal&&country&&province){
-            provinceController=root.PrismaFiscalProvince.bind(postal,country,province,reflectProvince,
+            provinceController=(root.PrismaFiscalProvince.bindCheckout||root.PrismaFiscalProvince.bind)(postal,country,province,reflectProvince,
                 form.getAttribute('data-province-suggested')||'');
         }else reflectProvince();
 

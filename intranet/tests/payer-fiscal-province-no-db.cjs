@@ -1,0 +1,52 @@
+'use strict';
+// Execute the real payer hydration and manual draft change handlers using
+// simple field doubles. No database, browser session, invoice, or mail.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'../..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const api=require(path.join(root,'intranet/public/js/prisma-fiscal-province.js'));
+const payer=read('intranet/public/js/gestio-pagador-v2.js');
+const page=read('intranet/app/pages/alumnes-mostrar-alumne.php');
+assert.ok(page.indexOf('/js/prisma-fiscal-province.js')<page.indexOf('/js/gestio-pagador-v2.js'));
+function input(initial=''){
+ const f={value:initial,callbacks:{},addEventListener(e,fn){(this.callbacks[e]||=[]).push(fn)},edit(v,e='input'){this.value=v;for(const fn of this.callbacks[e]||[])fn()}};
+ return {0:f,val(v){if(arguments.length){f.value=v;return this}return f.value},prop(){return this}};
+}
+const inputs={zip:input(),country:input(),province:input(),company:input()};
+const flags={sync:input(),invoice:input(),debt:input(),release:input()};
+const people={empty(){},append(){}};
+const context=vm.createContext({root:{PrismaFiscalProvince:api},inputs,flags,people,Option:function(){},revision:'',entity:'',responsible:'',contacts:[]});
+const binding=payer.match(/const provinceBinding=root\.PrismaFiscalProvince\?\.bind\(inputs\.zip\[0\],inputs\.country\[0\],inputs\.province\[0\]\);/);
+assert.ok(binding,'real shared payer binding');
+const hydration=payer.slice(payer.indexOf('            function populate(p,additional)'),payer.indexOf('            let initial=context.profile'));
+assert.ok(hydration.includes('provinceBinding?.reset()'));
+vm.runInContext(binding[0]+'\n'+hydration,context);
+const fill=p=>{context.p=p;vm.runInContext('populate(p)',context);};
+const cp=inputs.zip[0], country=inputs.country[0], province=inputs.province[0];
+fill({entity:'1',country:'ES',zip:'17486',province:''});assert.equal(province.value,'Girona');
+cp.edit('08001');assert.equal(province.value,'Barcelona');
+province.edit('Barcelona','change');cp.edit('28001');assert.equal(province.value,'Barcelona');
+fill({entity:'2',country:'ES',zip:'28001',province:'Barcelona'});cp.edit('43001');assert.equal(province.value,'Barcelona','stored identical province is not an automatic suggestion');
+fill({entity:'3',zip:'43001'});assert.equal(country.value,'');assert.equal(province.value,'','unknown legacy country is not assumed to be ES');
+country.edit('ES');assert.equal(province.value,'Tarragona');
+country.edit('FR');assert.equal(province.value,'');
+fill({});assert.equal(country.value,'ES');assert.equal(province.value,'');
+cp.edit('17001');assert.equal(province.value,'Girona');
+fill({entity:'4',country:'FR',zip:'17001',province:'Région'});assert.equal(province.value,'Région');
+const manual=read('intranet/public/js/facturacio-crear-factura-manual.js');
+let invalidated=0; const handlers={};const form={addEventListener(e,f){handlers[e]=f}};
+const term={},mode={},entities={};
+const linked=manual.slice(manual.indexOf('    const changedFiscalField='),manual.indexOf("    find.addEventListener('click',async()=>",manual.indexOf('    const changedFiscalField=')));
+assert.ok(linked.includes("form.addEventListener('change',changedFiscalField)"));
+vm.runInNewContext(linked,{form,term,mode,entities,invalidate:()=>invalidated++});
+handlers.change({target:province});assert.equal(invalidated,1);
+handlers.input({target:cp});assert.equal(invalidated,2);
+handlers.change({target:entities});assert.equal(invalidated,2,'entity selector has dedicated guarded handler');
+const independent=manual.slice(manual.indexOf('  function invalidateIndependentDraft('),manual.indexOf('  addLine();',manual.indexOf('  function invalidateIndependentDraft(')));
+const independentContext={form,step:3,issueDispatched:false,preview:{},sifPreview:{},issueCommand:'test',updateEditorTotals(){}};
+vm.runInNewContext(independent,independentContext);
+handlers.change({target:province});assert.equal(independentContext.preview,null);assert.equal(independentContext.issueCommand,null);
+independentContext.issueCommand='preserved';independentContext.issueDispatched=true;
+handlers.change({target:cp});assert.equal(independentContext.issueCommand,'preserved','never invalidate a dispatched command');
+console.log('PASS payer recipient draft transitions and manual input/change preview invalidation (offline)');

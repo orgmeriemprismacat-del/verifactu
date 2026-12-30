@@ -599,6 +599,10 @@
             heading('Dades fiscals de l’entitat');
             fields([['company','Raó social',8],['nif','NIF',4],['address','Adreça',8],['zip','Codi postal',4],
                 ['city','Població',4],['province','Província',4],['country','País · ISO',4]]);
+            // The invoice recipient belongs to this draft, not to the
+            // directory. An existing entity with no country must declare it
+            // explicitly; only new forms keep their existing ES default.
+            const provinceBinding=root.PrismaFiscalProvince?.bind(inputs.zip[0],inputs.country[0],inputs.province[0]);
             const syncLabel=option('sync','Actualitzar també la fitxa de l’entitat i el responsable principal',false);
             const syncHelp=$('<p class="small text-muted mb-1"></p>').appendTo(card);
             card.append('<p class="small text-muted mb-0">En una alta es desaran també les dades fiscals. Per modificar les dades fiscals d’una entitat existent, utilitza Generar i editar entitats.</p>');
@@ -626,6 +630,7 @@
             function populate(p,additional) {
                 revision=p.revision||''; entity=p.entity||''; responsible=p.responsible||'';
                 Object.keys(inputs).forEach(k=>inputs[k].val(p[k]||(k==='country'&&!entity?'ES':'')));
+                provinceBinding?.reset();
                 people.empty();
                 contacts=Array.isArray(additional)?additional:[];
                 if (responsible || p.name || p.email) people.append(new Option((p.name||'')+' '+(p.surname||'')+' · '+(p.email||''),'current'));

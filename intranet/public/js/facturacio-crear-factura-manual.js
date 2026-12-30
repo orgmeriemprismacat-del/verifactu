@@ -3181,7 +3181,12 @@
       else{sourceNotice.textContent=scope.original_billing?'Dades de la inscripció. El SIF les validarà abans d’emetre.':'No s’han pogut recuperar totes les dades originals. El SIF comprovarà el destinatari; pots cercar una entitat o completar dades noves.'; contactNote.textContent='Es recupera el contacte original de la compra.';}
       invalidate();
     }
-    mode.addEventListener('change',sync);form.addEventListener('input',e=>{if(e.target!==term&&e.target!==mode&&e.target!==entities)invalidate();});
+    mode.addEventListener('change',sync);
+    const changedFiscalField=e=>{if(e.target!==term&&e.target!==mode&&e.target!==entities)invalidate();};
+    // Native autofill can commit only a change event. A delayed preview for
+    // the previous postal address must not be approved against new fields.
+    form.addEventListener('input',changedFiscalField);
+    form.addEventListener('change',changedFiscalField);
     find.addEventListener('click',async()=>{
       selectedEntity=null;fill(null);loadingEntity=false;invalidate();const gen=++entityLoad;find.disabled=true;entities.replaceChildren();
       try{
@@ -4557,11 +4562,12 @@
 
   field('service_completed').addEventListener('change',syncServiceDate);
   form.addEventListener('submit',e=>e.preventDefault());
-  form.addEventListener('input',e=>{
+  function invalidateIndependentDraft(e){
     if(step>=5||issueDispatched||e.target.id==='manual-confirm-draft')return;
     preview=null;sifPreview=null;issueCommand=null;updateEditorTotals();
-  });
-  form.addEventListener('change',updateEditorTotals);
+  }
+  form.addEventListener('input',invalidateIndependentDraft);
+  form.addEventListener('change',invalidateIndependentDraft);
   addLine();
   syncReceiptFields(false);
   syncServiceDate();
