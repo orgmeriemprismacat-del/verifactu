@@ -26,6 +26,39 @@ final class InternalFiscalCorrectionScopeResolver
         }
     }
 
+    /**
+     * The DEV rectification-only workflow may reuse the operator's current
+     * UC005 write authorization when no separate UC074 list was provisioned.
+     * An explicit UC074 list remains authoritative (including denial).
+     * Never use this for general fiscal classification or other executors.
+     * The caller still owns authentication, confirmation and action gates.
+     */
+    public static function resolveForRectification(array $config, array $authenticatedActor): array
+    {
+        $classification = (array) ($config['fiscal_correction'] ?? []);
+        $roles = (array) ($classification['write_roles'] ?? []);
+        if (($classification['enabled'] ?? false) !== true) {
+            throw SifException::forbidden('UC-074 fiscal classification is disabled');
+        }
+        if ($roles !== [] || ($config['env'] ?? null) !== 'development') {
+            return (new self($roles))->resolve($authenticatedActor);
+        }
+
+        $rectification = (array) ($config['rectification'] ?? []);
+        if (($rectification['enabled'] ?? false) !== true) {
+            throw SifException::forbidden('UC-005 rectification is disabled');
+        }
+
+        // Resolve against PAY's configured UC005 roles, never payload scopes,
+        // an old invoice, the mere existence of a PDF, or a guessed role.
+        $verified = (new InternalRectificationScopeResolver(
+            (array) ($rectification['write_roles'] ?? [])
+        ))->resolve($authenticatedActor);
+        // Keep the canonical UC074 result/audit contract and only the matched
+        // real UC005 role. Do not copy the rectification executor scope.
+        return (new self([(string) $verified['rectification_role']]))->resolve($authenticatedActor);
+    }
+
     public function resolve(array $authenticatedActor): array
     {
         $actorId = trim((string) ($authenticatedActor['actor_id'] ?? ''));

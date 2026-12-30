@@ -159,7 +159,7 @@ final class TransitionalCourseChangeFiscalProducer
             &&($cfg['fiscal_correction']['workflow_enabled']??false)===true&&($cfg['rectification']['enabled']??false)===true
             &&is_string($a['actor_role']??null)&&$a['actor_role']!=='');
         $actor=['actor_id'=>$a['actor'],'roles'=>[$a['actor_role']],'request_id'=>self::correlation($a)];
-        return [(new InternalFiscalCorrectionScopeResolver($cfg['fiscal_correction']['write_roles']??[]))->resolve($actor),
+        return [InternalFiscalCorrectionScopeResolver::resolveForRectification($cfg,$actor),
             (new InternalInvoiceIssueScopeResolver($cfg['invoice_issue']['write_roles']??[]))->resolve($actor)];
     }
 
