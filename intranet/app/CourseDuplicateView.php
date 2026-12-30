@@ -9,35 +9,59 @@ final class CourseDuplicateView
         return htmlspecialchars((string)($v ?? '—'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
+    private static function stateBadge(mixed $state): string
+    {
+        [$label, $class] = match ((string)$state) {
+            '0' => ['NO INSCRIT', 'duplicate-state-pending'],
+            '1' => ['INSCRIT', 'duplicate-state-active'],
+            default => ['—', 'duplicate-state-unknown'],
+        };
+        return '<span class="duplicate-state ' . $class . '">' . $label . '</span>';
+    }
+
     public static function render(array $data, int $page, bool $canViewStudent): string
     {
         $route = CourseDuplicateReader::ROUTE;
         $html = '<section id="cursos" class="card card-blau duplicate-courses" aria-labelledby="duplicates-title">'
-            . '<div class="card-header"><h2 id="duplicates-title" class="title">Duplicats</h2></div>'
-            . '<div class="card-body"><p>Inscripcions dels últims 30 dies pendents de revisar: cursos ja realitzats, derivats o inscripcions duplicades.</p>'
-            . '<p class="small text-muted">Imports informatius del WEB. Aquesta consulta no autoritza baixes, cobraments ni devolucions.</p>';
+            . '<div class="card-header"><h2 id="duplicates-title" class="title">Inscripcions per revisar</h2></div>'
+            . '<div class="card-body"><div class="duplicates-intro">'
+            . '<p>Inscripcions dels últims 30 dies amb un curs ja realitzat, derivat o una inscripció duplicada.</p>'
+            . '<p class="small text-muted">Imports informatius del WEB.</p></div>';
         if ($data['rows'] === []) {
-            $html .= '<p>No hi ha resultats en aquesta pàgina.</p>';
+            $html .= '<p class="duplicates-empty" role="status">No hi ha resultats en aquesta pàgina.</p>';
         } else {
-            $html .= '<div class="table-responsive"><table class="table table-hover table-striped text-center align-middle">'
-                . '<thead><tr><th>Any</th><th>Mes</th><th>Curs</th><th>DNI</th><th>E-mail</th><th>Data Inscrit</th>'
-                . '<th>Inscrit</th><th>A Pagar</th><th>Pagament</th><th>Motiu</th><th>Accions</th></tr></thead><tbody>';
+            $html .= '<div class="table-responsive" role="region" aria-label="Inscripcions detectades" tabindex="0">'
+                . '<table class="table table-hover table-striped text-center align-middle">'
+                . '<thead><tr><th scope="col">Any</th><th scope="col">Mes</th><th scope="col">Curs</th>'
+                . '<th scope="col">DNI</th><th scope="col">E-mail</th><th scope="col">Data inscripció</th>'
+                . '<th scope="col">Inscrit</th><th scope="col">A pagar</th><th scope="col">Pagament</th>'
+                . '<th scope="col">Motiu</th><th scope="col">Accions</th></tr></thead><tbody>';
             foreach ($data['rows'] as $r) {
-                $state = match ((string)$r['state']) {'0'=>'NO INSCRIT','1'=>'INSCRIT',default=>'—'};
-                $reason = match ($r['reason']) {'REALITZAT'=>'Curs ja realitzat','DERIVAT'=>'Curs derivat','DUPLICAT'=>'Inscripció duplicada',default=>'Revisar'};
+                $reason = match ($r['reason']) {
+                    'REALITZAT' => 'Curs ja realitzat',
+                    'DERIVAT' => 'Curs derivat',
+                    'DUPLICAT' => 'Inscripció duplicada',
+                    default => 'Revisar',
+                };
                 $date = (string)($r['date'] ?? '');
                 $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $date);
                 if ($parsed !== false && $parsed->format('Y-m-d H:i:s') === $date) $date = $parsed->format('d/m/Y H:i:s');
-                $html .= '<tr' . ((string)$r['pending'] === '1' ? ' class="text-danger"' : '') . '>';
-                foreach ([$r['year'],$r['month'],$r['course'],$r['dni'],$r['email'],$date,$state,$r['price'],$r['paid'],$reason] as $v) {
+                $pending = (string)$r['pending'] === '1';
+                $html .= '<tr' . ($pending ? ' class="duplicate-pending"' : '') . '>';
+                foreach ([$r['year'],$r['month'],$r['course'],$r['dni'],$r['email'],$date] as $v) {
                     $html .= '<td>' . self::e($v) . '</td>';
                 }
-                $html .= '<td>';
+                $html .= '<td>' . self::stateBadge($r['state']) . '</td>'
+                    . '<td class="duplicate-amount">' . self::e($r['price']) . '</td>'
+                    . '<td class="duplicate-amount">' . self::e($r['paid'])
+                    . ($pending ? '<span class="duplicate-payment-label">Pendent</span>' : '') . '</td>'
+                    . '<td class="duplicate-reason">' . self::e($reason) . '</td><td>';
                 // Keep the original student consultation link same-origin.
                 // No authorization is inferred from this link; destination rechecks its own ACL.
                 if ($canViewStudent && is_string($r['dni']) && trim($r['dni']) !== '') {
                     $html .= '<a class="duplicate-student-link" href="/alumnes/mostrar-alumne/#/' . self::e(rawurlencode($r['dni']))
-                        . '" target="_blank" rel="noopener noreferrer" title="Consulta la informació de l’alumne">'
+                        . '" target="_blank" rel="noopener noreferrer" title="Consulta la informació de l’alumne (finestra nova)"'
+                        . ' aria-label="Consultar l’alumne de la matrícula ' . self::e($r['id']) . ' (finestra nova)">'
                         . '<i class="material-icons" aria-hidden="true">info</i><span>Consultar</span></a>';
                 } else {
                     $html .= '—';
@@ -48,7 +72,7 @@ final class CourseDuplicateView
         }
         $html .= '<nav class="pagination-row" aria-label="Paginació de duplicats">';
         if ($page > 1) $html .= '<a href="' . $route . '?pagina=' . ($page-1) . '">Anterior</a>';
-        $html .= '<span>Pàgina ' . $page . '</span>';
+        $html .= '<span aria-current="page">Pàgina ' . $page . '</span>';
         if ($data['has_more'] && $page < 999999) $html .= '<a href="' . $route . '?pagina=' . ($page+1) . '">Següent</a>';
         return $html . '</nav></div></section>';
     }
