@@ -563,7 +563,7 @@
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
-      "sha256": "57a1ae717db10e8eadf6ab720e75d230afae4f96c7a901a3bc46aca259f549db"
+      "sha256": "38996ef10915a1d5d079953d0db319b08957d23ba009ddaec0a44ede23372761"
     },
     {
       "path": "ajax/mostra_dades_curs_i_grup.php",
@@ -571,11 +571,11 @@
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "1c8f4128626131775dbfab66bafedf4486ab723035cdbcf2b110256a847f9745"
+      "sha256": "148a27c2ae93e85b4ea0835328972d5470885a172d553f35bb55a4306a6f09d8"
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "d13e3c22cbf0c15298158db9b1dfe02432635adbca99ada5a2cc6c42c02c150b"
+      "sha256": "a7a7039ecc1163a35d522d036a8f6ea96d22b560fbd639180b47fd85702fe7b1"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -3739,7 +3739,7 @@
     },
     {
       "path": "inc/Uc118Uc091GroupHandoff.php",
-      "sha256": "9df428a37c91d45d1e7fcac58f3255227ad4c683c49b638ba9fbc23bf685e430"
+      "sha256": "8d0801fc2f9549ba8c5f1a04a79b55978b9669180c3e8679e65adc8097cd9a78"
     },
     {
       "path": "inc/GroupBillingHandoffPolicy.php",
