@@ -70,3 +70,34 @@ El lector de cobertura històrica reconeix **només** aquests dos formats exacte
 El planificador abans de Redsys i l'emissor atòmic descobreixen les F1 històriques des dels lots físics atribuïts que no tenen relació ORIGIN, revaliden exactament la mateixa prova i afegeixen exclusivament la cobertura ja pagada, sense assignar-hi el rebut nou. L'emissor revalida dins la transacció i impedeix que la cobertura es compti dues vegades; una referència d'operació a una F1 històrica només passa si aquesta mateixa F1 ha estat íntegrament provada. Es manté el guard de destinatari de les assignacions efectives del DS_ORDER actual. No es canvien gates, SQL DDL, dades, claims, factures originals, AEAT o PRE/PROD. Cap canvi funcional ni visual INTRANET.
 
 **PROVAT:** PHP 8.4 WASM, 12 lints, 104 assertions no-DB PASS (formats exactes, descobriment compartit, càlcul de fracció, origen contradictori, ordre duplicada, lot equivocat, falta de claim, múltiples assignacions, doble cobertura, límit DEV; verificació estàtica de la crida a l'emissor). **VERIFICAT:** contrast SQL real SELECT de les 108 files. **NO DESPLEGAT / NO VALIDAT E2E:** 107 tenen la prova necessària en el conjunt analitzat però no es declara un checkout complet ni es diu que tots els altres requisits comercials del checkout estiguin qualificats. Cap escrit a les bases de dades. Els tres fitxers runtime R4 substitueixen els mateixos tres de R3, sense SQL ni configuració addicional.
+
+## R5 — contrast documental de GESTIÓ DEV (31/12/2026)
+
+**Verificat a les bases reals de DEV, només SELECT:** s'han contrastat les 466 matrícules parcials (437 amb marcador i 29 sense). Hi ha 72 sense referència de grup de factura original; les altres 394 files apunten a 385 grups diferents (no són 385 cobraments). 384 grups existeixen a `gestio_dev.factures`, un no. Resultat de l'agrupació de documents tipus A amb TPV, import positiu, data i número de comanda positiu únic a GESTIÓ:
+
+| Tipus de grup a WEB parcial | Grups | Import TPV exacte amb la suma parcial WEB | TPV amb evidència però import diferent | Sense TPV únic acreditat | Sense document |
+|---|---:|---:|---:|---:|---:|
+| CURS | 381 | 155 | 23 | 202 | 1 |
+| PACK | 3 | 1 | 0 | 2 | 0 |
+| GRUP | 1 | 0 | 0 | 1 | 0 |
+| Total | 385 | 156 | 23 | 205 | 1 |
+
+150 dels 156 coincideixen amb un únic document i una única comanda TPV, sense E_FACT. **Aquest és un cribratge documental, no una autorització de migració o prova d'atribució a la matrícula:** inclou rebuts ja presents en SIF, no compara tots els membres de les famílies, i no acredita devolucions, altres mètodes, ni moviments posteriors. No deduir un lot per la coincidència del preu, ni convertir el camp WEB.PAGAMENT en un cobrament.
+
+- **CURS 101448, IDPAG 18301:** document original GESTIÓ 45321 (grup 39070), tipus A, TPV, 40,00 EUR, 01/01/2022, E_FACT=0, una sola fila per número de comanda; el número original normalitzat, data i import coincideixen exactament amb el rebut SIF existent. Atès el contrast R4, falta únicament el claim d'ordre en el conjunt de proves observat. Per tant les 108 factures històriques amb fons directes tenen evidència econòmica, però 101448 continua no elegible al checkout fins a la reparació i verificació efectiva del claim.
+- **PACK 125072, IDPAG 184410:** document 64928, grup 64278, TPV 0,10 EUR del 30/09/2026, ordre única. És candidat a contrast de lot i atribució completa de família, no un cobrament SIF acreditat ni autorització de creació.
+- **GRUP 1515:** documents 27965 (TPV 200 EUR, sense ordre) i 40534 (Caixa -20 EUR); no són prova d'atribució de 140 EUR als membres parcials. **PACK 18552:** document 45569 TPV 50 EUR sense ordre. **PACK 19084:** document 46061 TPV 125 EUR sense ordre. **18668:** família mixta I/P i document no identificat per al membre parcial PACK. Continuen REVIEW. Les cinc denegacions GRUP i els deu rebuts aprovats PACK/GRUP de R3 no es reescriuen.
+
+### Reparació acotada del claim (no del cobrament)
+
+S'afegeix `sif/scripts/repair-historical-course-receipt-claim-dev.php`, exclusivament CLI, amb tres identificadors exactes i previsualització per defecte. El mode transitori i els gates del circuit ordinari es mantenen. Reutilitza el lector de cobertura per provar íntegrament el rebut tancat, però només la previsualització de manteniment pot contrastar una absència de claim, via el lector GESTIÓ DEV ja existent. Exigeix ORIGIN i HISTORIC_LINK canònics, una única factura històrica, una línia, una assignació i un lot original, les claus originals literals i el hash, mateix import, ordre i dia, única ordre incloent variants amb zeros inicials, cap claim alternatiu, intent, notificació o evidència callback. El lector ordinari continua rebutjant el claim absent. El propietari privat de reparació torna a provar el pla sota bloqueig, invoca només `PaymentRepository::claimVerifiedExternalReceipts` (mai `registerPayment`), revalida el document original i la lectura canònica, audita com RECONCILE, confirma en la mateixa transacció. No emet factures, no modifica imports, no crea rebuts ni activa flags.
+
+Previsualització de l'únic cas concret:
+
+```sh
+php sif/scripts/repair-historical-course-receipt-claim-dev.php --enrollment=101448 --idpag=18301 --legacy=45321
+```
+
+Només si la previsualització real retorna PREVIEW_ONLY, es pot considerar aplicar el hash exacte amb aprovació explícita de l'escriptura i finestra de manteniment. El CLI exigeix aquesta confirmació i conserva l'exclusió de manteniment del recuperador històric existent. No s'ha obtingut un hash real ni aprovat/aplicat la mutació durant l'auditoria; l'accés autoritzat ha estat de lectura. El script requereix la configuració existent de DEV, incloent el lector GESTIÓ i la tanca transitòria ja configurada; no s'activa cap flag per forçar-lo.
+
+**PROVAT:** 14 lints PHP 8.4 WASM i 123 assertions en fixtures (19 noves; proves negatives d'origen, comanda, import, data, duplicat/claim, intent, notificació, callback i entorn). **PENDENT:** execució real del CLI i postflight amb MySQL DEV, amb aprovació d'escriptura de l'índex, desplegament dels fitxers R4/R5 i checkout efectiu. No s'ha aplicat migració, no s'ha escrit a cap BD i no s'ha efectuat cap pagament. 
