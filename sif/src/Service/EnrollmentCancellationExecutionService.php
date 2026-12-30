@@ -364,7 +364,12 @@ final class EnrollmentCancellationExecutionService
                 throw SifException::conflict('Unpaid fiscal cancellation requires reconciliation');
             }
             self::unpaidFiscalIdentity($fiscal);
-            $this->assertFiscalEvidence($live,$fiscal);
+            $linked=false;
+            foreach ($live['invoices']??[] as $document) {
+                if (($document['uuid_factura']??null)===($fiscal['uuid_rectifying_invoice']??null)
+                    && ($document['enrollment_attribution']??null)==='REVIEW_REQUIRED') $linked=true;
+            }
+            $this->assertFiscalEvidence($live,$fiscal,$linked);
             return (new EnrollmentCancellationReservation($this->db,$this->cases))->reserveApproved(
                 $requestId,$actorId,$actorName,$decision,$approval['display'],[],[],
                 static function (): array { throw new \LogicException('Unpaid cancellation cannot consume receipts'); });
@@ -445,7 +450,7 @@ final class EnrollmentCancellationExecutionService
                 || ($relation['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
                 || ($rectification['fiscal_role']??null)!=='RECTIFICATIVE'
                 || !$exactRectification
-                || ($rectification['enrollment_attribution']??null)!==($grouped?'GROUPED_UC004_MEMBER':'EXCLUSIVE_OR_SINGLE_ENROLLMENT')
+                || !in_array($rectification['enrollment_attribution']??null,$grouped?['GROUPED_UC004_MEMBER']:['EXCLUSIVE_OR_SINGLE_ENROLLMENT','REVIEW_REQUIRED'],true)
                 || ($rectification['net_paid']??null)!=='0.00'
                 || count($rectification['rectifies']??[])!==1
                 || ($rectification['rectifies'][0]['UUID_FACTURA_RECTIFICADA']??null)!==$original
@@ -456,14 +461,9 @@ final class EnrollmentCancellationExecutionService
             // A mixed document can still contain unrelated or unattributed
             // lines; its entire total is not an exclusive cancellation root.
             foreach ($grouped?[]:($noEffect?[$original]:[$original,$rectifying]) as $document) {
-                $lines=$this->db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
-                $lines->execute([$document]);
-                $rows=$lines->fetchAll(\PDO::FETCH_ASSOC);
-                if (!$rows) throw SifException::conflict('Missing cancellation document lines');
-                foreach ($rows as $line) {
-                    if ($line['SOURCE_TYPE']!=='INSCRIPCIO' || (string)$line['SOURCE_ID']!==(string)$id)
-                        throw SifException::conflict('Cancellation document includes unrelated or unattributed lines');
-                }
+                $linkedOriginal=$document===$rectifying&&($rectification['enrollment_attribution']??null)==='REVIEW_REQUIRED'?$original:null;
+                if(!EnrollmentCancellationReservation::exclusiveFiscalLines($this->db,$id,$document,$linkedOriginal))
+                    throw SifException::conflict('Cancellation document includes unrelated or unattributed lines');
             }
             $totals[$original]=$net;
             $documented+=$total;$allocated+=$net;
@@ -471,7 +471,8 @@ final class EnrollmentCancellationExecutionService
             // linked rectification. Never classify or emit documents here.
             $this->assertFiscalEvidence(['invoice_count'=>1,'enrollment_id'=>$id,'fiscal_roots'=>[$root]],
                 ['fiscal_action'=>$fiscal['fiscal_action'],'uuid_original'=>$original,
-                    'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$event]);
+                    'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$event],
+                !$grouped&&!$noEffect&&($rectification['enrollment_attribution']??null)==='REVIEW_REQUIRED');
         }
         if (count($docs)!==$docCount||$allocated!==$paid || !in_array($documented,[$paid,$price],true))
             throw SifException::conflict('Cancellation document totals require reconciliation');
@@ -940,7 +941,7 @@ final class EnrollmentCancellationExecutionService
         ];
     }
 
-    private function assertFiscalEvidence(array $snapshot, array $decision): void
+    private function assertFiscalEvidence(array $snapshot, array $decision, bool $linkedCanonical=false): void
     {
         $invoiceCount = (int) ($snapshot['invoice_count'] ?? 0);
         if ($invoiceCount === 0) {
@@ -1020,6 +1021,11 @@ final class EnrollmentCancellationExecutionService
                 $rectification,
                 (string) ($matchingRelation['MODE_RECTIFICACIO'] ?? '')
             );
+            if ($linkedCanonical) {
+                $executed=$this->invoices->findRectificationExecutionByDecisionEvent($this->db,(string)$decision['classification_event_uuid']);
+                if (($executed['RESOURCE_ID']??null)!==(string)$decision['uuid_rectifying_invoice'])
+                    throw SifException::conflict('Cancellation rectification execution evidence differs');
+            }
             if(($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER')
                 GroupedUc004Coverage::assertApprovedMemberCorrection($this->db,$uuidOriginal,(string)$decision['uuid_rectifying_invoice'],(int)($snapshot['enrollment_id']??0),$event);
             return;

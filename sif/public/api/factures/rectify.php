@@ -370,5 +370,36 @@ try {
 
     throw SifException::validation('Unknown rectification action');
 } catch (\Throwable $exception) {
+    if(($workspace??false)===true&&isset($actor,$action)){
+        // The signed workspace is an internal consumer. Correlate an exact
+        // failure with PAY without returning a SQL string, filesystem path,
+        // personal data or raw exception to the operator.
+        $ref=bin2hex(random_bytes(8));
+        $status=$exception->getCode();
+        $status=is_int($status)&&$status>=400&&$status<=599?$status:500;
+        $safeAction=in_array($action,['grouped_members','proposal_status','approved_rectification_context','preview',
+            'propose_grouped_correction','propose_recipient_correction','approve_proposal','confirm'],true)?$action:'unknown';
+        $reason=match($exception->getMessage()){
+            'UC074_ORDINARY_SCOPE_REVIEW'=>'ORDINARY_SCOPE_REVIEW',
+            'UC-074 requires an immutable fiscal record for the original invoice','Original invoice has no immutable AEAT snapshot for UC-074',
+            'Original fiscal record payload is malformed'=>'SOURCE_RECORD_REQUIRED',
+            'AEAT state divergence must be reconciled before fiscal correction'=>'AEAT_STATE_DIVERGENCE',
+            'UC-005 requires the current original fiscal record to be an ALTA','Rejected AEAT invoice requires subsanation, not UC-005 rectification',
+            'Historical NO_VERIFACTU invoice is outside UC-005 rectification'=>'SOURCE_STATE_REVIEW',
+            'UC-074 fiscal classification is disabled','UC-005 rectification is disabled','Manual rectification terminal disabled'=>'FISCAL_GATE',
+            'UC-074 requires resolved fiscal correction approval scope','Fiscal correction classification role is not authorized'=>'FISCAL_PERMISSION',
+            'Fiscal correction classification write roles are not configured','Rectification write roles are not configured'=>'FISCAL_ROLES_CONFIG',
+            'UC-074 policy version is not configured'=>'FISCAL_POLICY',
+            'UC-074 source environment is not configured','Manual rectification workspace requires DEV','Business target unknown'=>'FISCAL_ENVIRONMENT',
+            default=>$exception instanceof \PDOException?'PAY_DATABASE_FAILURE':($status>=500?'PAY_RUNTIME_FAILURE':'PAY_REVIEW')
+        };
+        $errno=$exception instanceof \PDOException&&is_numeric($exception->errorInfo[1]??null)?(int)$exception->errorInfo[1]:0;
+        $sqlstate=$exception instanceof \PDOException&&preg_match('/^[A-Z0-9]{5}$/D',(string)($exception->errorInfo[0]??''))?$exception->errorInfo[0]:'-';
+        $source=basename($exception->getFile()).':'.$exception->getLine();
+        error_log('SIF_UC005_RECTIFICATION_FAIL ref='.$ref.' action='.$safeAction.' http='.$status
+            .' reason='.$reason.' type='.get_class($exception).' sqlstate='.$sqlstate.' mysql_errno='.$errno.' source='.$source);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$ref],$status);
+        return;
+    }
     JsonResponse::fromThrowable($exception);
 }

@@ -17,14 +17,15 @@ vm.runInNewContext(segment(b,'    const euro =','    function validProposal')+
     'globalThis.api={nativeRectificationNumber,caseInvoiceAccountingUrl,rectificationSearchSuggestion};',ctx);
 const {nativeRectificationNumber,caseInvoiceAccountingUrl,rectificationSearchSuggestion}=ctx.api;
 const number='A2026/2956', uuid='72ff9f35-bce7-49c1-a851-8c46c2256b0e';
-const reply=()=>({ok:true,phase:'REVIEW',approval_enabled:true,review_stored:true,
+const reply=()=>({ok:true,phase:'REVIEW',approval_enabled:true,review_stored:true,ticket:'a'.repeat(64),withdrawal_reference:'CANCEL-'+'b'.repeat(32),
     draft:{choice:'REVIEW',paid:18000,refund:0,keep:0,hold:18000},
     review:{pay_clear:true,issues:['CLASSIFY','APPROVAL'],documents:[{role:'ROOT',number,total:'180.00'}]}});
 assert.equal(nativeRectificationNumber(reply()),number);
+const fresh=reply();delete fresh.review_stored;assert.equal(nativeRectificationNumber(fresh),number);
 const required=reply();required.review.native_fiscal_check='REQUIRED';assert.equal(nativeRectificationNumber(required),number);
 const auto=reply();auto.review.native_fiscal_check='AUTO';auto.draft={choice:'REFUND_TOTAL',paid:18000,refund:18000,keep:0,hold:0};assert.equal(nativeRectificationNumber(auto),null);
 for(const modify of [
-    r=>r.fiscal_intent_locked=true, r=>r.approval_enabled=false, r=>r.review_stored=false, r=>r.phase='APPROVED',
+    r=>r.fiscal_intent_locked=true, r=>r.approval_enabled=false, r=>r.ticket='', r=>r.withdrawal_reference='invalid', r=>r.phase='APPROVED',
     r=>r.review.pay_clear=false, r=>r.review.issues.push('INCOMPLETE'),
     r=>r.review.documents[0].scope='member', r=>r.review.documents[0].scope='unattributed',
     r=>r.review.documents.push({role:'ROOT',number:'A2026/2957',total:'10.00'}),

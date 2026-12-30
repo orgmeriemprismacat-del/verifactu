@@ -239,7 +239,7 @@ final class IntranetCancellationCommand
         if(count($rects)!==1||count($links)!==1||($r['rectifies']??null)!==[$link]||!empty($r['rectifications'])
             ||($link['MODE_RECTIFICACIO']??null)!=='DIFERENCIES'||($link['UUID_FACTURA_RECTIFICADA']??null)!==$root['uuid_factura']
             ||!is_string($r['uuid_factura']??null)||($link['UUID_FACTURA_RECTIFICATIVA']??null)!==$r['uuid_factura']
-            ||($r['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'||($r['net_paid']??null)!=='0.00'
+            ||!in_array($r['enrollment_attribution']??null,['EXCLUSIVE_OR_SINGLE_ENROLLMENT','REVIEW_REQUIRED'],true)||($r['net_paid']??null)!=='0.00'
             ||!in_array($root['estat_factura']??null,['ISSUED','RECTIFIED'],true)||($r['estat_factura']??null)!=='ISSUED'
             ||$delta===null||$delta<=0||$delta>$total||!in_array($total,[$price,$paid],true))return 'SCOPE';
         $protected=$total-$delta;
@@ -286,7 +286,7 @@ final class IntranetCancellationCommand
             } elseif ($scope!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT') {
                 $links=$doc['rectifies']??[];
                 $rootLinks=$exclusiveRoot['rectifications']??[];
-                $linked=$role==='RECTIFICATIVE'&&is_array($exclusiveRoot)&&is_array($links)&&is_array($rootLinks)&&count($links)===1&&count($rootLinks)===1
+                $linked=$role==='RECTIFICATIVE'&&$scope==='REVIEW_REQUIRED'&&is_array($exclusiveRoot)&&is_array($links)&&is_array($rootLinks)&&count($links)===1&&count($rootLinks)===1
                     &&($links[0]['UUID_FACTURA_RECTIFICADA']??null)===($exclusiveRoot['uuid_factura']??null)
                     &&is_string($doc['uuid_factura']??null)&&($links[0]['UUID_FACTURA_RECTIFICATIVA']??null)===$doc['uuid_factura']
                     &&($links[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES'&&$links[0]===$rootLinks[0]

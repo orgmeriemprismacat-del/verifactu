@@ -350,28 +350,35 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         $stage='AJAX_RECTIFICATION_WORKSPACE';
         $roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
-        $call=static function(array $request)use($client,$rectActor,$roles):array{
+        $rectificationDiagnosticMessage=null;$rectificationPayRef=null;
+        $call=static function(array $request)use($client,$rectActor,$roles,&$rectificationDiagnosticMessage,&$rectificationPayRef):array{
             $r=$client->manualWorkspaceRectification($rectActor,$roles,$request);
             if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
                 $http=(int)($r['_http_status']??0);
                 // Closed diagnostic vocabulary. Never print raw PAY responses,
                 // SQL, credentials, recipient information or exception details.
                 [$reason,$message]=match($r['error']??null){
-                    'UC074_ORDINARY_SCOPE_REVIEW'=>['ORDINARY_SCOPE_REVIEW','Cal revisar l’abast fiscal original o una rectificativa ja emesa.'],
-                    'UC-074 requires an immutable fiscal record for the original invoice','Original invoice has no immutable AEAT snapshot for UC-074',
+                    'ORDINARY_SCOPE_REVIEW','UC074_ORDINARY_SCOPE_REVIEW'=>['ORDINARY_SCOPE_REVIEW','Cal revisar l’abast fiscal original o una rectificativa ja emesa.'],
+                    'SOURCE_RECORD_REQUIRED','UC-074 requires an immutable fiscal record for the original invoice','Original invoice has no immutable AEAT snapshot for UC-074',
                     'Original fiscal record payload is malformed'=>['SOURCE_RECORD_REQUIRED','Falta el registre fiscal original immutable o no es pot verificar.'],
-                    'AEAT state divergence must be reconciled before fiscal correction'=>['AEAT_STATE_DIVERGENCE','Cal conciliar l’estat AEAT de la factura i del registre fiscal.'],
-                    'UC-005 requires the current original fiscal record to be an ALTA','Rejected AEAT invoice requires subsanation, not UC-005 rectification',
+                    'AEAT_STATE_DIVERGENCE','AEAT state divergence must be reconciled before fiscal correction'=>['AEAT_STATE_DIVERGENCE','Cal conciliar l’estat AEAT de la factura i del registre fiscal.'],
+                    'SOURCE_STATE_REVIEW','UC-005 requires the current original fiscal record to be an ALTA','Rejected AEAT invoice requires subsanation, not UC-005 rectification',
                     'Historical NO_VERIFACTU invoice is outside UC-005 rectification'=>['SOURCE_STATE_REVIEW','L’estat del document original requereix un altre tractament fiscal.'],
-                    'UC-074 fiscal classification is disabled','UC-005 rectification is disabled','Manual rectification terminal disabled'
+                    'FISCAL_GATE','UC-074 fiscal classification is disabled','UC-005 rectification is disabled','Manual rectification terminal disabled'
                         =>['FISCAL_GATE','El circuit fiscal encara no està disponible amb la configuració vigent.'],
-                    'UC-074 requires resolved fiscal correction approval scope'=>['FISCAL_PERMISSION','Cal el permís vigent de classificació fiscal.'],
-                    'UC-074 policy version is not configured'=>['FISCAL_POLICY','La versió de política fiscal del SIF no està configurada.'],
+                    'FISCAL_PERMISSION','UC-074 requires resolved fiscal correction approval scope','Fiscal correction classification role is not authorized'=>['FISCAL_PERMISSION','Cal el permís vigent de classificació fiscal.'],
+                    'FISCAL_POLICY','UC-074 policy version is not configured'=>['FISCAL_POLICY','La versió de política fiscal del SIF no està configurada.'],
+                    'FISCAL_ROLES_CONFIG','Fiscal correction classification write roles are not configured','Rectification write roles are not configured'=>['FISCAL_ROLES_CONFIG','Cal revisar els rols fiscals ja configurats a PAY.'],
+                    'FISCAL_ENVIRONMENT','UC-074 source environment is not configured','Manual rectification workspace requires DEV','Business target unknown'=>['FISCAL_ENVIRONMENT','El circuit de rectificació no ha pogut verificar l’entorn PAY.'],
+                    'PAY_DATABASE_FAILURE'=>['PAY_DATABASE_FAILURE','Error de base de dades al SIF en comprovar la rectificació.'],
+                    'PAY_RUNTIME_FAILURE'=>['PAY_RUNTIME_FAILURE','Error intern del SIF en comprovar la rectificació.'],
                     default=>['PAY_REVIEW','El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.']
                 };
                 $operation=in_array($request['action']??null,['grouped_members','proposal_status','approved_rectification_context','preview',
                     'propose_grouped_correction','propose_recipient_correction','approve_proposal','confirm'],true)?$request['action']:'unknown';
-                error_log('INTRA_MANUAL_RECTIFICATION_REJECTED action='.$operation.' http='.$http.' reason='.$reason);
+                $rectificationPayRef=is_string($r['reference']??null)&&preg_match('/^[a-f0-9]{16}$/D',$r['reference'])===1?$r['reference']:null;
+                $rectificationDiagnosticMessage=$message.' ('.$reason.')';
+                error_log('INTRA_MANUAL_RECTIFICATION_REJECTED action='.$operation.' http='.$http.' reason='.$reason.' pay_ref='.($rectificationPayRef??'-'));
                 $status=match($http){403=>403,422=>422,409,404=>409,default=>503};
                 throw new RuntimeException($message.' ('.$reason.')',$status);
             }
@@ -1692,7 +1699,8 @@ try {
     } elseif($stage==='AJAX_EXTERNAL_TPV_WORKSPACE') {
         $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic;
     } elseif($stage==='AJAX_RECTIFICATION_WORKSPACE') {
-        $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).($reference!==null?' Referència: '.$reference:'');
+        $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($rectificationDiagnosticMessage??$unavailable))
+            .(isset($rectificationPayRef)?' Referència PAY: '.$rectificationPayRef.'.':'').($reference!==null?' Referència: '.$reference:'');
     } elseif($stage==='AJAX_LINKED_FISCAL_PREVIEW') {
         $message=($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic;
     } elseif($stage==='AJAX_SIF_PREVIEW') {

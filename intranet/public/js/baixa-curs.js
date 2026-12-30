@@ -52,7 +52,9 @@
     // The operator navigates to the independent fiscal owner, selecting the
     // original explicitly. This never approves or dispatches a rectification.
     function nativeRectificationNumber(reply) {
-        if (reply?.phase!=='REVIEW' || reply.review_stored!==true || reply.approval_enabled!==true
+        if (reply?.ok!==true || reply.phase!=='REVIEW' || reply.approval_enabled!==true
+            || typeof reply.ticket!=='string' || !/^[a-f0-9]{64}$/.test(reply.ticket)
+            || typeof reply.withdrawal_reference!=='string' || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)
             || reply.fiscal_intent_locked===true || !payLinkClear(reply.review)
             || (reply.review.native_fiscal_check!=null && reply.review.native_fiscal_check!=='REQUIRED')
             || !nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired

@@ -80,6 +80,47 @@ final class EnrollmentCancellationReservation
         return true;
     }
 
+    /** A canonical UC005 difference names the original fiscal document, not
+     * an enrollment. It grants no ownership. Keep legacy enrollment lines
+     * strictly exclusive; accept only the single exact original-linked line
+     * for the otherwise unattributed rectifying document. */
+    public static function exclusiveLineShape(array $rows,int $id,?string $originalId=null):bool
+    {
+        if(!array_is_list($rows)||$rows===[]||$id<=0)return false;
+        if($originalId!==null){
+            return preg_match('/^[1-9][0-9]*$/D',$originalId)===1&&count($rows)===1
+                &&($rows[0]['SOURCE_TYPE']??null)==='RECTIFICATIVA'
+                &&(string)($rows[0]['SOURCE_ID']??'')===$originalId;
+        }
+        foreach($rows as $line)
+            if(($line['SOURCE_TYPE']??null)!=='INSCRIPCIO'||(string)($line['SOURCE_ID']??'')!==(string)$id)return false;
+        return true;
+    }
+
+    /** Must be called under the existing cancellation transaction and only
+     * after checking the exact original/rectification relation, zero net paid
+     * and amount. The caller separately validates UC074/UC005. */
+    public static function exclusiveFiscalLines(PDO $db,int $id,string $document,?string $linkedOriginal=null):bool
+    {
+        if(!$db->inTransaction()||$id<=0||$document===''||$document===$linkedOriginal)return false;
+        $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
+        $q->execute([$document]);$lines=$q->fetchAll(PDO::FETCH_ASSOC);
+        if($linkedOriginal===null)return self::exclusiveLineShape($lines,$id);
+        $q=$db->prepare('SELECT ID,TIPUS_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+        $q->execute([$linkedOriginal]);$roots=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($roots)!==1||($roots[0]['TIPUS_FACTURA']??null)!=='F1'
+            ||!self::exclusiveLineShape($lines,$id,(string)($roots[0]['ID']??'')))return false;
+        $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICADA,UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? OR UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? FOR UPDATE');
+        $q->execute([$linkedOriginal,$document,$document,$linkedOriginal]);$links=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($links)!==1||$links[0]['UUID_FACTURA_RECTIFICADA']!==$linkedOriginal
+            ||$links[0]['UUID_FACTURA_RECTIFICATIVA']!==$document||$links[0]['MODE_RECTIFICACIO']!=='DIFERENCIES')return false;
+        // A linked correction is exclusively fiscal; no receipt or money
+        // movement can be attributed through the original invoice identifier.
+        $q=$db->prepare('SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE');
+        $q->execute([$document]);return $q->fetchColumn()===false;
+    }
+
     /** A zero net is not proof of no payment: reject any allocation history,
      * fund-ledger movement, mixed source or unreconciled fiscal family.
      * This is a read-only cancellation check, not a debt calculation. */
@@ -122,7 +163,7 @@ final class EnrollmentCancellationReservation
             $r=$indexed[$rectifying]??[];
             if (($indexed[$original]??null)!==$root || ($r['fiscal_role']??null)!=='RECTIFICATIVE'
                 || (!$grouped&&($r['total']??null)!=='-'.$root['total'])
-                || ($r['enrollment_attribution']??null)!==($grouped?'GROUPED_UC004_MEMBER':'EXCLUSIVE_OR_SINGLE_ENROLLMENT')
+                || !in_array($r['enrollment_attribution']??null,$grouped?['GROUPED_UC004_MEMBER']:['EXCLUSIVE_OR_SINGLE_ENROLLMENT','REVIEW_REQUIRED'],true)
                 || ($r['net_paid']??null)!=='0.00' || !empty($r['rectifications'])
                 || ($r['rectifies']??null)!==[$link]) return false;
         } else return false;
@@ -142,11 +183,8 @@ final class EnrollmentCancellationReservation
         }
         foreach ($docs as $doc) {
             $uuid=$doc['uuid_factura'];
-            $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
-            $q->execute([$uuid]);
-            $lines=$q->fetchAll(PDO::FETCH_ASSOC);
-            if (!$lines) return false;
-            foreach ($lines as $line) if ($line['SOURCE_TYPE']!=='INSCRIPCIO' || (string)$line['SOURCE_ID']!==(string)$id) return false;
+            $linkedOriginal=$uuid===$rectifying&&($doc['enrollment_attribution']??null)==='REVIEW_REQUIRED'?$original:null;
+            if(!self::exclusiveFiscalLines($db,$id,$uuid,$linkedOriginal))return false;
             $q=$db->prepare('SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE');
             $q->execute([$uuid]);
             if ($q->fetchColumn()!==false) return false;
