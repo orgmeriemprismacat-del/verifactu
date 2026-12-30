@@ -28,7 +28,8 @@ final class ConfirmedReceiptInvoiceRoutingPolicy
         array $issuedCoverage,
         int $idpag,
         string $receiptReference,
-        string $fiscalTiming = 'ON_RECEIPT'
+        string $fiscalTiming = 'ON_RECEIPT',
+        int $closedHistoricalCents = 0
     ): array {
         $total = $this->cents($contractTotal);
         $paid = $this->cents($paidBefore);
@@ -48,8 +49,14 @@ final class ConfirmedReceiptInvoiceRoutingPolicy
         $rows = [];
         $seenInvoices = [];
         $seenOrder = [];
-        $sumCovered = 0;
-        $sumPreviouslyAllocated = 0;
+        // Closed historical coverage has no native fiscal order; it can
+        // consume existing coverage only, never receive a new allocation.
+        if ($closedHistoricalCents < 0 || $closedHistoricalCents > $paid
+            || $closedHistoricalCents > $total) {
+            throw SifException::conflict('Invalid reconciled historical course coverage');
+        }
+        $sumCovered = $closedHistoricalCents;
+        $sumPreviouslyAllocated = $closedHistoricalCents;
         foreach ($issuedCoverage as $row) {
             if (!is_array($row)) {
                 throw SifException::validation('Invalid fiscal invoice coverage');

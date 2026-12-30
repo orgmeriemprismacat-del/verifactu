@@ -85,10 +85,33 @@ final class WebRuntimeSecrets
             throw new RuntimeException('Conflicting WEB database configuration.');
         }
 
-        // Process-level values win; the private INI fills missing values only.
+        // FPM on WEB DEV can publish blank connection placeholders. Treat
+        // only those non-secret DB identity fields as absent when the existing
+        // complete private DEV bundle is coherent with all non-empty process
+        // identity settings. Do not mix credentials from two configurations.
+        // Never replace an explicitly set password, feature flag or PRE/PROD value.
+        $dbFields = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PORT'];
+        $fillBlankDb = $environment === 'development' && $host === 'web-dev.prisma.cat'
+            && ($accepted['WEB_DB_NAME'] ?? null) === 'web_dev'
+            && isset($accepted['WEB_DB_PASSWORD']) && $accepted['WEB_DB_PASSWORD'] !== '';
+        if ($fillBlankDb) {
+            foreach (['WEB_DB_HOST','WEB_DB_USER'] as $name) {
+                if (trim((string)($accepted[$name] ?? '')) === '') $fillBlankDb = false;
+            }
+            foreach (array_merge($dbFields, ['WEB_DB_PASSWORD']) as $name) {
+                $present = getenv($name);
+                $configured = $accepted[$name] ?? ($name === 'WEB_DB_PORT' ? '3306' : null);
+                if ($present !== false && ($name === 'WEB_DB_PASSWORD' || trim($present) !== '')
+                    && ($configured === null || !hash_equals($configured, $present))) $fillBlankDb = false;
+            }
+        }
         foreach ($accepted as $name => $value) {
-            if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')) {
-                putenv($name . '=' . $value);
+            $present = getenv($name);
+            if ($present === false || ($name === 'SIF_ENV' && $present === '')
+                || ($fillBlankDb && in_array($name, $dbFields, true) && trim((string)$present) === '')) {
+                if (!putenv($name . '=' . $value)) {
+                    throw new RuntimeException('WEB private runtime configuration import failed.');
+                }
             }
         }
         putenv('WEB_RUNTIME_SECRETS_LOADED=1');

@@ -126,7 +126,7 @@ final class RedsysCourseSifBalanceGuard
         $payments = $this->rowsRequired($this->executeRequired(
             $db,
             "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
-                    p.TIPUS_MOVIMENT, p.METODE, p.ESTAT,
+                    p.TIPUS_MOVIMENT, p.METODE, p.ESTAT, p.SOURCE_CHANNEL,
                     i.SOURCE_TYPE, i.SOURCE_ID,
                     (SELECT COALESCE(SUM(m.IMPORT), 0)
                      FROM enrollment_fund_movement m
@@ -155,7 +155,9 @@ final class RedsysCourseSifBalanceGuard
                 && ((string) $payment['SOURCE_TYPE'] !== 'CURS'
                     || (string) $payment['SOURCE_ID'] !== (string) $idInsc)
             ) {
-                throw SifException::conflict('Redsys payment is not attributable to this course enrollment.');
+                // A verified migrated TPV CHARGE has no native SIF intent.
+                // Re-read its historical invoice, exact external claim and fund lot.
+                HistoricalClosedCourseCoverage::assertMigratedRedsys($db, $payment, $idInsc, $idpag);
             }
         }
 
