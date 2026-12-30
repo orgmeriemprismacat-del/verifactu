@@ -37,6 +37,15 @@
             || nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired===true) return null;
         return {ticket:reply.ticket};
     }
+    // The operator must recover the same request after ANY unconfirmed apply.
+    // A verified 409 can explain a concrete precondition; it is not success.
+    function applicationFailure(xhr) {
+        const detail=[403,409,422,503].includes(xhr?.status) && xhr.responseJSON?.ok===false
+            && typeof xhr.responseJSON.message==='string' && xhr.responseJSON.message.trim()
+            ? xhr.responseJSON.message.trim()+' ' : '';
+        return detail+'Aplicació no confirmada. Recupera la preparació per comprovar l’estat del SIF abans de repetir.'
+            +(detail?'':' Si continua pendent, revisa el cobrament, les factures i els permisos.');
+    }
     function reviewLinks(issues) {
         const links = [];
         if (issues.includes('EXCESS')) links.push(['money','Revisa l’excés a Gestió de diners']);
@@ -570,7 +579,9 @@
                 }
                 resume.textContent = payPending || (reply.phase==='REVIEW' && reply.review?.pay_clear===false)
                     ? 'Recupera la preparació i torna a comprovar PAY'
-                    : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : registeredDraft ? 'Recupera l’estat de la baixa' : 'Recupera la preparació';
+                    : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL')
+                        ? (nativeFiscalReview(reply.review,reply.draft)?'Recupera la preparació i comprova l’estat':'Recupera la preparació i comprova l’aprovació')
+                        : registeredDraft ? 'Recupera l’estat de la baixa' : 'Recupera la preparació';
                 result.textContent = (recovering ? 'No s’ha rebut la resposta al desament. S’ha recuperat la mateixa preparació de WEB. ' : '')
                     + (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
@@ -614,7 +625,9 @@
                 }
                 if (payPending && reply.pay_check?.pay_clear===false) showReview(result,reply.pay_check,false);
                 if (reply.phase==='REVIEW' && reply.review) {
-                    if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada.');
+                    if (reply.review_stored === true) {
+                        result.append(' Dades de l’última comprovació desada. Si has resolt la factura o el cobrament, prem «Desa i comprova la baixa» per actualitzar aquesta preparació, sense crear-ne una de nova.');
+                    }
                     showReview(result,reply.review,reply.approval_enabled,reply.draft);
                     for (const [view,label] of reviewLinks(issues)) {
                         const action = document.createElement('button');
@@ -657,7 +670,7 @@
                     if (prepare) prepare.hidden = true;
                 }
                 if (action==='apply_signed') {
-                    result.textContent='Aplicació no confirmada. Recupera la preparació per comprovar l’estat del SIF abans de repetir. Si continua pendent, revisa el cobrament, les factures i els permisos.';
+                    result.textContent=applicationFailure(xhr);
                     return;
                 }
                 result.textContent = xhr.responseJSON?.message || 'Resposta no confirmada. Recupera la preparació abans de repetir.';
