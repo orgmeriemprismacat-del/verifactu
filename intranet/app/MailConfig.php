@@ -268,6 +268,24 @@ final class MailConfig {
         return self::sendRestrictedQa($mailer,$qa);
     }
 
+    /** CUR013 uses the existing restricted QA channel. Natural delivery retains
+     * the global SMTP and provider switches, including in PRE. */
+    public static function sendCur013($mailer, ?string $qa): string {
+        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return 'blocked';
+        if ($qa !== null) {
+            if (!preg_match('/^\[DEV QA CUR013\] [^\r\n]+$/D', $mailer->Subject)) return 'blocked';
+            return self::sendRestrictedQa($mailer, $qa);
+        }
+        if (!self::SEND_ENABLED || !in_array(getenv('SIF_ENV'), ['preproduction','production'], true)
+            || !in_array($mailer->Host, [self::WORKSPACE_HOST,self::COMVIVE_HOST], true)
+            || ($mailer->Host === self::WORKSPACE_HOST && (!self::WORKSPACE_ENABLED || !self::WORKSPACE_RELAY_ENABLED))
+            || count($mailer->getToAddresses()) !== 1 || $mailer->getCcAddresses() || $mailer->getBccAddresses()
+            || $mailer->getAttachments() || $mailer->SMTPSecure !== 'tls' || (int)$mailer->Port !== self::PORT
+            || !str_starts_with($mailer->Subject, 'Curs pendent de començar · ')) return 'blocked';
+        try { return $mailer->send() === true ? 'sent' : 'review'; }
+        catch (Throwable $e) { return 'review'; }
+    }
+
     private static function validRestrictedQa($mailer,string $qa): bool {
         $current=self::tpvIncidentQaRecipient();
         if ($current===null || !hash_equals($current,$qa)) return false;
