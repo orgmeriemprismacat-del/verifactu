@@ -72,3 +72,29 @@ check013(MailConfig::sendCur013($fake,null)==='blocked');
 $_SERVER['HTTP_HOST']='intranet-pre.prisma.cat';
 check013(PendingCourseDelivery::channel()==='');
 echo "CUR013 transport PASS\n";
+
+// Storage preflight must not create files on GET; invalid storage must block
+// delivery without preventing the read page from rendering.
+$storage = (new ReflectionClass(PendingCourseDelivery::class))->getMethod('storageDirectory');
+$fixture = sys_get_temp_dir().'/cur013-storage-'.bin2hex(random_bytes(8));
+mkdir($fixture,0700);
+try {
+    $path = $storage->invoke(null,$fixture,false);
+    check013($path===$fixture.'/cur013' && !file_exists($path));
+    check013($storage->invoke(null,$fixture,true)===$path && is_dir($path));
+    rmdir($path);
+    file_put_contents($path,'not a directory');
+    try { $storage->invoke(null,$fixture,false); throw new LogicException('Invalid storage accepted'); }
+    catch (RuntimeException $expected) { check013($expected->getMessage()==='CUR013_STORAGE'); }
+    unlink($path);
+    if (function_exists('symlink') && @symlink($fixture,$path)) {
+        try { $storage->invoke(null,$fixture,false); throw new LogicException('Symlink accepted'); }
+        catch (RuntimeException $expected) { check013($expected->getMessage()==='CUR013_STORAGE'); }
+        unlink($path);
+    }
+} finally {
+    if (is_link($fixture.'/cur013') || is_file($fixture.'/cur013')) unlink($fixture.'/cur013');
+    elseif (is_dir($fixture.'/cur013')) rmdir($fixture.'/cur013');
+    rmdir($fixture);
+}
+echo "CUR013 storage PASS\n";

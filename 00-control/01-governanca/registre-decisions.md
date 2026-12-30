@@ -6411,3 +6411,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 30/12/2026 · DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01
 
 [Recuperació del cens i consulta exacta](DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01.md): LOGO ref. 1cd8694fc0821fe0; fets de l’arrel preservats, diferència per ID, conciliació només de fills originals verificats i tancament/avisos bloquejats amb excedents actius. CUR-002 lectura sense mysqlnd, fonts parcials i cens sense D. Proves locals; tractament dels excedents, FTP/DEV/MySQL/Moodle/SMTP NV. Sense flags ni SQL.
+
+### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
+
+La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, hosting pendent.

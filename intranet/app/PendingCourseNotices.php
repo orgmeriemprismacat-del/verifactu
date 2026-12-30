@@ -5,59 +5,84 @@ declare(strict_types=1);
 final class PendingCourseNotices
 {
     private const STUDENTS = <<<'SQL'
-SELECT c.ANY, c.MES, c.CURS, c.NOM_CURS, c.DATAI,
+SELECT c.`ANY`, c.MES, c.CURS, c.NOM_CURS, c.DATAI,
        i.PAGAMENT, i.ENTITAT, i.ID, i.NOM, i.COGNOMS, i.CORREU, i.DATA_INSC, i.correu_pendent_inici_gen AS avisat
 FROM curs c
-LEFT JOIN inscripcions i ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS AND i.`INSC CURS`='0'
+LEFT JOIN inscripcions i ON i.`ANY`=c.`ANY` AND i.MES=c.MES AND i.CURS=c.CURS AND i.`INSC CURS`='0'
 WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%'
-ORDER BY c.ANY, c.MES, c.CURS, i.COGNOMS, i.NOM, i.ID
+ORDER BY c.`ANY`, c.MES, c.CURS, i.COGNOMS, i.NOM, i.ID
 SQL;
 
     private const TUTORS = <<<'SQL'
-SELECT DISTINCT c.ANY, c.MES, c.CURS, p.DNI, p.NOM, p.COGNOMS, p.MAIL_PRISMA AS CORREU
+SELECT DISTINCT c.`ANY`, c.MES, c.CURS, p.DNI, p.NOM, p.COGNOMS, p.MAIL_PRISMA AS CORREU
 FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA
 JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho
 JOIN honoraris h ON r.id_hono=h.ID
 JOIN personal p ON h.DNI_TUTOR=p.DNI
 WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%' AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1
-ORDER BY c.ANY, c.MES, c.CURS, p.COGNOMS, p.NOM
+ORDER BY c.`ANY`, c.MES, c.CURS, p.COGNOMS, p.NOM
 SQL;
+
+    private static function key(array $row): string
+    {
+        return serialize([(string)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]);
+    }
+
+    /** Fetch bound columns; works without mysqli_stmt::get_result/mysqlnd. */
+    private static function rows(ConnexioWeb $db, string $sql, array $columns, ?array $edition): iterable
+    {
+        if ($edition !== null) {
+            $sql = str_replace('ORDER BY', 'AND c.`ANY`=? AND c.MES=? AND c.CURS=? ORDER BY', $sql);
+        }
+        try {
+            $stmt = $db->prepare($sql);
+            if ($edition !== null && !$stmt->bind_param('sss', $edition[0], $edition[1], $edition[2])) {
+                throw new RuntimeException('CUR013_SCOPE_FAILED', 503);
+            }
+            $values = array_fill_keys($columns, null);
+            $refs = [];
+            foreach ($values as &$value) $refs[] = &$value;
+            unset($value);
+            if (!$stmt->execute() || !$stmt->bind_result(...$refs)) {
+                throw new RuntimeException('CUR013_READ_FAILED', 503);
+            }
+            while (($fetched = $stmt->fetch()) === true) {
+                // Copy values, never retain mysqli's references to the following row.
+                $row = [];
+                foreach ($values as $name=>$value) $row[$name] = $value;
+                yield $row;
+            }
+            if ($fetched === false) throw new RuntimeException('CUR013_FETCH_FAILED', 503);
+        } finally {
+            $db->closeStmt();
+        }
+    }
 
     public static function read(ConnexioWeb $db, ?array $edition = null): array
     {
-        $db->connectarBD();
         try {
+            $db->connectarBD();
             $groups = [];
-            foreach ([self::STUDENTS, self::TUTORS] as $index => $sql) {
-                if ($index && !$groups) break;
-                if ($edition !== null) {
-                    $sql = str_replace('ORDER BY', 'AND c.ANY=? AND c.MES=? AND c.CURS=? ORDER BY', $sql);
+            $columns = ['ANY','MES','CURS','NOM_CURS','DATAI','PAGAMENT','ENTITAT','ID','NOM','COGNOMS','CORREU','DATA_INSC','avisat'];
+            foreach (self::rows($db,self::STUDENTS,$columns,$edition) as $row) {
+                $key = self::key($row);
+                $course = array_intersect_key($row,array_flip(array_slice($columns,0,5)));
+                $groups[$key] ??= ['course'=>$course,'students'=>[],'tutors'=>[],'review'=>false];
+                if ($groups[$key]['course'] !== $course || ($row['ID'] !== null && isset($groups[$key]['students'][$row['ID']]))) {
+                    // More than one source row for the same recipient/edition is ambiguous.
+                    $groups[$key]['review'] = true;
                 }
-                $stmt = $db->prepare($sql);
-                if ($edition !== null && !$stmt->bind_param('sss', $edition[0], $edition[1], $edition[2])) {
-                    throw new RuntimeException('CUR013_SCOPE_FAILED', 503);
+                if ($row['ID'] !== null) $groups[$key]['students'][$row['ID']] = $row;
+            }
+            if (!$groups) return [];
+            foreach (self::rows($db,self::TUTORS,['ANY','MES','CURS','DNI','NOM','COGNOMS','CORREU'],$edition) as $row) {
+                $key = self::key($row);
+                if (empty($groups[$key]['students'])) continue;
+                if (!$row['DNI'] || (isset($groups[$key]['tutors'][$row['DNI']]) && $groups[$key]['tutors'][$row['DNI']] !== $row)) {
+                    $groups[$key]['review'] = true;
+                    continue;
                 }
-                $columns = $index
-                    ? ['ANY','MES','CURS','DNI','NOM','COGNOMS','CORREU']
-                    : ['ANY','MES','CURS','NOM_CURS','DATAI','PAGAMENT','ENTITAT','ID','NOM','COGNOMS','CORREU','DATA_INSC','avisat'];
-                $values = array_fill(0, count($columns), null);
-                if (!$stmt->execute() || !$stmt->bind_result(...$values)) {
-                    throw new RuntimeException('CUR013_READ_FAILED', 503);
-                }
-                while (($fetched = $stmt->fetch()) === true) {
-                    // mysqli reuses bound references on each fetch. Snapshot this recipient.
-                    $row = [];
-                    foreach ($columns as $position => $column) $row[$column] = $values[$position];
-                    $key = serialize([$row['ANY'], $row['MES'], $row['CURS']]);
-                    if (!$index) {
-                        $groups[$key] ??= ['course'=>$row, 'students'=>[], 'tutors'=>[]];
-                        if ($row['ID'] !== null) $groups[$key]['students'][$row['ID']] = $row;
-                    } elseif (!empty($groups[$key]['students'])) {
-                        $groups[$key]['tutors'][$row['DNI']] = $row;
-                    }
-                }
-                if ($fetched === false) throw new RuntimeException('CUR013_FETCH_FAILED', 503);
-                $db->closeStmt();
+                $groups[$key]['tutors'][$row['DNI']] = $row;
             }
             return $groups;
         } finally {
@@ -96,11 +121,12 @@ SQL;
               <summary><strong><?= $escape($course['CURS'].' · '.$course['NOM_CURS']) ?></strong>
                 <span><?= $escape($course['MES'].' / '.$course['ANY']) ?> · Inici <?= self::date($course['DATAI']) ?></span>
               </summary>
+              <?php if (!empty($group['review'])): ?><p class="notice-warning" role="alert">Cal revisar les dades d’aquesta edició abans d’enviar avisos. S’han detectat registres repetits o discrepants.</p><?php endif; ?>
               <?php if (!$group['students']): ?>
                 <p>No hi ha alumnes per avisar.</p>
               <?php else: ?>
                 <div class="notice-actions">
-                  <span>Alumnes inscrits · <?= count($group['students']) ?></span>
+                  <span>Alumnes · <?= count($group['students']) ?> · Tutors · <?= count($group['tutors']) ?></span>
                   <button type="button" data-all>Selecciona tothom</button>
                   <button type="button" data-none>Desmarca tothom</button>
                 </div>
@@ -118,6 +144,7 @@ SQL;
                           <td><?= $escape($email ?: '—') ?></td>
                           <td><?= self::date($person['DATA_INSC'] ?? null, true) ?></td>
                           <td><?php if ($sent): ?>Ja avisat/da
+                              <?php elseif (!empty($group['review'])): ?>Pendent de revisió
                               <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
                               <?php elseif (!in_array($person['avisat'] ?? null,[null,'','0',0],true)): ?>Revisa l’estat
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu

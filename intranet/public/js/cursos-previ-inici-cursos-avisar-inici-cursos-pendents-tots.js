@@ -86,6 +86,7 @@
                                 duplicate:'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
                                 review:'Cal revisar l’enviament. No el repeteixis.',
                                 profile:'Revisa el perfil SMTP de Secretaria a WEB.',
+                                mailer:'El servei de correu no està disponible.',
                                 storage:'No es pot reservar l’enviament al directori privat cur013.',
                                 blocked:'Enviament bloquejat. Revisa la configuració i els permisos.',
                                 deadline:'Tria una data i hora futures.'
@@ -99,7 +100,7 @@
                                 box.checked = false;
                                 box.parentElement.replaceChildren(messages[status]);
                             }
-                            if (['profile','storage','blocked','deadline','review','stale'].includes(status)) {
+                            if (['profile','mailer','storage','blocked','deadline','review','stale'].includes(status)) {
                                 note = messages[status] + ' S’ha aturat el lot.';
                                 break;
                             }
@@ -110,7 +111,7 @@
                             pending.checked = false;
                             pending.parentElement.replaceChildren('Pendent de comprovació');
                         }
-                        note = 'Lot interromput. Comprova l’últim enviament abans de continuar.';
+                        note = 'Lot interromput. Actualitza la pàgina i comprova l’últim enviament abans de continuar.';
                     } finally {
                         progress.textContent = 'Enviaments confirmats en aquest lot · ' + done + ' de ' + recipients.length + '. ' + note;
                         busy = false;
