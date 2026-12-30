@@ -264,7 +264,8 @@ final class CommercialCourseInvoiceCoverageRepository
                 && \Prisma\Sif\Service\HistoricalClosedCourseCoverage::enabled()) {
                 if (isset($covered[$uuid])) throw SifException::conflict('Historical invoice already has native coverage');
                 $old = \Prisma\Sif\Service\HistoricalClosedCourseCoverage::read($db,$uuid,$enrollmentId,(int)$idpag);
-                \Prisma\Sif\Service\CourseInstallmentBillingContinuityGuard::assertSameBilling($old['billing'],$payload['billing']);
+                // DEC-WEB-PAY-BILLING-PER-RECEIPT: a fully paid prior F1 is
+                // coverage only; this DS_ORDER does not allocate money to it.
                 $closedHistoricalCents += $old['total'];
                 $totalCovered += $old['total'];
                 $paidBefore += $old['total'];
