@@ -35,6 +35,22 @@ foreach(['PACK','GRUP'] as $source) {
         refuseCase(fn()=>GroupedPaymentAccessToken::decodeTransitional($token,'web_dev',$master));
         putenv($flag.'=0');
     }
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=1');
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=1');
+    verifyCase(GroupedPaymentAccessToken::mixedCourseOtpMode());
+    $mixed=$sign()(127);
+    verifyCase(GroupedPaymentAccessToken::decodeTransitional($mixed,'web_dev',$master)===['source'=>$source,'idpag'=>127]);
+    foreach (['SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED','SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED'] as $blocked) {
+        putenv($blocked.'=1');refuseCase($sign);
+        refuseCase(fn()=>GroupedPaymentAccessToken::decodeTransitional($mixed,'web_dev',$master));
+        putenv($blocked.'=0');
+    }
+    putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0');refuseCase($sign);
+    verifyCase(!GroupedPaymentAccessToken::mixedCourseOtpMode());
+    putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=invalid');refuseCase($sign);
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=0');refuseCase($sign);
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
     putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0');refuseCase($sign);
     refuseCase(fn()=>GroupedPaymentAccessToken::decodeTransitional($token,'web_dev',$master));
     putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');

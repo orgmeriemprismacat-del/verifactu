@@ -114,7 +114,7 @@ try {
             $config = require dirname(__DIR__, 3) . '/config/sif.php';
             $service = new \Prisma\Sif\Service\FreshConfirmationSession(
                 \Prisma\Sif\Database\ConnectionFactory::make($config),
-                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+                \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config)
             );
             $service->authorizeCheckout($checkoutToken, $freshProof, 'GRUP');
             $stage = 'balance';

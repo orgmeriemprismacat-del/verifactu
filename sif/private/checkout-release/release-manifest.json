@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "2f2402270611afb9397ef8f04108cf4f25f759993a1fed3ca4e72dd132c112cb"
+      "sha256": "9ac8c6f831494bf7dd7eb5a8c096a81c6b195f602544646ee39c2058fd6059a9"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -75,7 +75,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "80e42a37cffbb96745d32f6d5e63a15a10272537c85b9b9abb33313db8c6c5a0"
+      "sha256": "31debe5ff1c09b21609cfd59590d51f5900e783225836f9738fb31e9ee96bc72"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -923,7 +923,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "788a69f66f24aebb371a1eeec9269e60c602e986ff894ff8f55c881f60ab2a80"
+      "sha256": "7311d5df02aa8c05096eeb19065e9be880d775f889448d985745df4c6a5c7d2c"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "c2e4fc074e45d3c2e8e6a38ae8981e3152476f6ec20b1ec95674cfa734ecc6d9"
+      "sha256": "f6f1ab4c5bb9f349831bd35a0becd4f331fc1268148c42f664713b1325636e16"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",

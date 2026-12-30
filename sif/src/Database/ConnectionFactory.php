@@ -58,6 +58,51 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** PAY authorization/receipt readers only. Existing WEB DEV credentials,
+     * no grant escalation or writer profile. Scope is limited to the exact
+     * HTTPS PAY DEV service and verified fresh/OTP code paths. Other
+     * environments and unqualified fence states keep their original policy. */
+    public static function makePaymentAccessWebReader(array $config): \PDO
+    {
+        if (getenv('SIF_ENV')!=='development') return self::makeLegacy($config);
+        if (($config['env']??null)!=='development')
+            throw \Prisma\Sif\Exception\SifException::unavailable('PAY_ACCESS_WEB_READER_CONTEXT');
+        if (!self::crossChannelFenceRequested()) return self::makeLegacy($config);
+        if (!\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || isset($config['shared_dev_owner'])
+            || ($config['legacy_db_profile']??'reader')!=='reader'
+            || ($config['aeat']['send_enabled']??null)!==false
+            || ($config['documents']['fiscal_qr_enabled']??null)!==false
+            || (!\Prisma\Sif\Service\FreshConfirmationSession::enabled()
+                && !\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+                && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled())) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('PAY_ACCESS_WEB_READER_CONTEXT');
+        }
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        try {
+            \SifDatabaseCredentialBoundary::assertSafe($config);
+            $bundle=$config['legacy_db']??[];
+            foreach (['dsn','user','password'] as $key)
+                if (!is_string($bundle[$key]??null)||$bundle[$key]==='')
+                    throw new \RuntimeException('Incomplete WEB credentials');
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_CONFIG',503,$error);
+        }
+        try {
+            $db=self::makeSharedDevSession($config,'legacy_db','web_dev');
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_CONNECTION',503,$error);
+        }
+        try {
+            \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'web');
+            self::requireStudentReadOnlySession($db);
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_READ_ONLY',503,$error);
+        }
+        return $db;
+    }
+
     public static function makeLegacyIntranet(array $config): \PDO
     {
         if (self::sharedDevOwner($config)) {
