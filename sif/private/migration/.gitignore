@@ -1,0 +1,7 @@
+**/local.php
+**/__pycache__/
+*.log
+*.csv
+*.jsonl
+*.db
+*.zip

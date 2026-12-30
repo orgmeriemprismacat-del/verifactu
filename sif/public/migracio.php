@@ -1,15 +1,18 @@
 <?php
 declare(strict_types=1);
-// Únic fitxer que es copia a htdocs/public/.
+// PAY public/ és el DocumentRoot. La configuració i els motors viuen a private/.
 ini_set('display_errors','0');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: same-origin');
 $nonce=bin2hex(random_bytes(16));
 header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'unsafe-inline'");
 define('PRISMA_BATCH_PRIVATE',true);
 $root=dirname(__DIR__).'/private/migration/lots';
 try{
+    if(!is_file($root.'/bootstrap.php')||!is_file($root.'/local.php')){
+        http_response_code(404);exit;
+    }
     require $root.'/bootstrap.php';
     $c=lotConfig();
     $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';

@@ -57,7 +57,7 @@ Proves locals amb dades sintètiques i PHP 8.3 WebAssembly. S'han verificat la l
 
 ## Revisió del 30/12 · Aïllament i durada
 
-[Pla de continuïtat i capacitat](../../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Les dades de proves es mantenen exclusivament a DEV. El migrador no aplica a producció. El resultat de l'assaig tampoc autoritza un canvi productiu.
+[Pla de continuïtat i capacitat](../../../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Les dades de proves es mantenen exclusivament a DEV. El migrador no aplica a producció. El resultat de l'assaig tampoc autoritza un canvi productiu.
 
 preparar.py afegeix periode/resum.csv, claus.jsonl, estructura.csv i cobertura.csv. L'informe dona les altes, modificacions per camp i baixes per PK de les 75 rutes ordinàries i inventaria la resta. Detecta també les PK coincidents noves. Una fila exclusiva de DEV no és necessàriament una prova. Una pèrdua o canvi d'UUID d'una cobertura preexistent atura el pla. Els membres econòmics han de coincidir amb l'origen verificat. Els intents WEB, rebuts TPV i titularitats especials existents aturen l'operació afectada.
 

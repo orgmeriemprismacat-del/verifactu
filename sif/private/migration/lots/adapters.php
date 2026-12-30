@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 function lotVersion(array $c):string{
-    $files=[];
+    $front=dirname(__DIR__,3).'/public/migracio.php';
+    lotAssert(is_file($front),'PAY_LAYOUT');
+    $files=[$front=>hash_file('sha256',$front)];
     foreach([__DIR__,dirname(__DIR__).'/incremental-dev/panell',dirname(__DIR__).'/produccio'] as $dir){
         foreach(glob($dir.'/*.php') as $f){
             if(!in_array(basename($f),['local.php','local.example.php','config.example.php'],true))$files[$f]=hash_file('sha256',$f);

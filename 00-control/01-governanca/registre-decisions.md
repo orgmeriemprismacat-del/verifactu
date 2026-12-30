@@ -5247,7 +5247,15 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 ## 2026-12-30 · DEC-MIG-INCREMENTAL-DEV-2026-12-30-01
 
-**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
+**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [sif/private/migration/incremental-dev](../../sif/private/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
+
+## 2026-12-30 · DEC-MIG-FTP-SIF-2026-12-30-01
+
+**ACORDADA per Meriem el 30/12/2026.** Integrar els migradors dins de PAY perquè FileZilla pugui transferir les mateixes rutes relatives des de sif fins a htdocs de cada domini. No hi ha cap arrel FTP comuna.
+
+**Abast i motiu.** Es traslladen els motors, plantilles i eines a [private/migration](../../sif/private/migration/lots/README.md) i el controlador a [public/migracio.php](../../sif/public/migracio.php). Es manté el cron privat sense arguments. Es descarten duplicats i enllaços simbòlics que exigirien redistribució manual. Es conserva el mode transitori de DEC-MIG-LOTS-FTP-2026-12-30-01. No s'autoritza cap execució, activació de flags o desplegament.
+
+**Evidència.** IMPLEMENTAT i PROVAT localment amb distribució FTP sintètica, sense BD. Pendent validar les regles Apache i el servidor real.
 
 ## 2026-12-30 · DEC-MIG-LOTS-FTP-2026-12-30-01
 
@@ -5255,7 +5263,7 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **Motiu i abast.** Evitar dependència d'una consola SSH. Controlador privat separat de les aplicacions, inventari i mostreig independents de l'aplicació, progrés compartit, execució explícita per navegador o cron i credencials per entorn. Es descarten entrades públiques sense autenticar i la connexió de producció a DEV. L'opció d'arxiu de consulta i la topologia de BD són propostes pendents. No s'autoritza cap migració, flag, cron, canvi d'accés o desplegament.
 
-**Traçabilitat.** [Controlador FTP i instruccions](../../scripts/migration/lots/README.md), DEC-MIG-PROD-RETORN-2026-12-30-01 i DEC-MIG-INCREMENTAL-DEV-2026-12-30-01. IMPLEMENTAT i PROVAT amb dades sintètiques. Pendent validació amb MySQL i allotjament.
+**Traçabilitat.** [Controlador FTP i instruccions](../../sif/private/migration/lots/README.md), DEC-MIG-PROD-RETORN-2026-12-30-01 i DEC-MIG-INCREMENTAL-DEV-2026-12-30-01. IMPLEMENTAT i PROVAT amb dades sintètiques. Pendent validació amb MySQL i allotjament.
 
 ## 2026-12-30 · DEC-MIG-PROD-RETORN-2026-12-30-01
 
@@ -5263,7 +5271,7 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **Motiu i abast.** Evitar contaminar la producció i conservar la feina de desenvolupament. Origen productiu gestio, WEB candidata web, SIF factures, INTRA intranet_prisma sense escriptura del migrador, subjectes a comprovació física. Es descarten la clonació de DEV i el retorn destructiu després de moviments reals. Els noms nous proposats no s'aproven com a canvi de topologia.
 
-**Traçabilitat.** [Eina](../../scripts/migration/produccio/README.md) i [retorn](../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md). IMPLEMENTAT amb proves sintètiques. Pendent validació integral MySQL, restauració i durada. Sense desplegament.
+**Traçabilitat.** [Eina](../../sif/private/migration/produccio/README.md) i [retorn](../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md). IMPLEMENTAT amb proves sintètiques. Pendent validació integral MySQL, restauració i durada. Sense desplegament.
 
 ## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
 

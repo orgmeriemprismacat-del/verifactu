@@ -98,3 +98,7 @@ Context de lectura: `php scripts/prepare-fac044-custody-disposition.php DS_ORDER
 
 
 Custòdia amb saldo i retorns parcials: `CUSTODY_BALANCE_UNALLOCATED` (journal acumulat signat, sense saldo utilitzable). Derivació a reserves reals múltiples: `ACCOUNTED_SPECIALIST_HANDOFF`. [Contracte i límits](../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Context i consumidors existents; gates OFF, cap cron programat ni claus provisionades.
+
+## Migradors per FTP
+
+[Instal·lació del panell i cron privat](private/migration/lots/README.md). La carpeta sif correspon a htdocs del domini PAY. Publicar només l'entrada public/migracio.php amb les regles de public/.htaccess. Els motors són a private/migration. La configuració privada es manté per entorn. Cap migració automàtica.

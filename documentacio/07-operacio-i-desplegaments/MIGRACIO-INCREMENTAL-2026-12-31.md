@@ -1,6 +1,6 @@
 # Finestra del 31 de desembre de 2026 · Europe/Madrid
 
-**Recomanació actual: mantenir la intranet i el web productius amb els seus escriptors actuals.** La incorporació de [l'eina incremental DEV](../../scripts/migration/incremental-dev/README.md) al repositori és una entrega de codi. La finestra de 00:00 a 23:59 té 1.439 minuts. No hi ha encara un temps acreditat per als dos entorns. No hi ha cap execució programada.
+**Recomanació actual: mantenir la intranet i el web productius amb els seus escriptors actuals.** La incorporació de [l'eina incremental DEV](../../sif/private/migration/incremental-dev/README.md) al repositori és una entrega de codi. La finestra de 00:00 a 23:59 té 1.439 minuts. No hi ha encara un temps acreditat per als dos entorns. No hi ha cap execució programada.
 
 ## Separar els entorns
 

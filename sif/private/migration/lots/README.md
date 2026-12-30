@@ -1,24 +1,28 @@
 # Migració per navegador i cron sense arguments
 
-**Preparació inactiva.** La integració a GitHub no instal·la res. Sense configuració privada, pla, previsualització i autorització no es poden aplicar lots. Mantenir el mode transitori. [Retorn i punts de decisió](../../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md).
+**Preparació inactiva.** La integració a GitHub no instal·la res. Sense configuració privada, pla, previsualització i autorització no es poden aplicar lots. Mantenir el mode transitori. [Retorn i punts de decisió](../../../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md).
 
 ## Distribució per FTP
 
 Fer una instal·lació independent per PAY DEV i una altra per PAY productiu. Confirmar que el DocumentRoot físic és htdocs/public, que htdocs/private no és accessible per HTTP i que no hi ha àlies públics. Si no es compleix, aturar la instal·lació. PHP 8.3, PDO MySQL, sessions i escriptura de fitxers privats amb flock i rename al mateix sistema de fitxers. No hi ha dependència d'una consola SSH.
 
-| Fitxers de GitHub dins scripts/migration | Destí a cada PAY |
-|---|---|
-| lots/migracio.php | htdocs/public/migracio.php, única entrada pública |
-| lots/adapters.php, bootstrap.php, control.php, cron.php, model.php, view.php | htdocs/private/migration/lots/ |
-| incremental-dev/panell amb base.php, canvi.php, preus.php, rang.php, runner.php, sif.php, IncrementalHistoricalImport.php i mapa.json | htdocs/private/migration/incremental-dev/panell/ |
-| produccio/core.php, jobs.php i engine.php, només a PROD | htdocs/private/migration/produccio/ |
-| lots/local.example.php adaptat com a local.php | htdocs/private/migration/lots/local.php, privat i fora de Git |
+A FileZilla obrir `sif/` local i `htdocs/` remot **dins del mateix domini PAY**. Transferir en binari els elements següents conservant les rutes relatives. No crear una altra carpeta sif al servidor. WEB i INTRA no intervenen en aquesta transferència.
 
-Transferència binària per preservar les empremtes. No pujar tests, altres entrades, local.php d'altres entorns, informes ni bases DEV a PROD. No posar fitxers de configuració a public. El directori state ha de ser absolut, 0700, únic i estable per entorn. El compte PHP necessita escriure-hi i, en DEV, al directori privat panell per als rebuts. Revisar que web i cron comparteixen permisos, configuració SIF i rellotge. Excloure migracio.php de memòria cau. Limitar l'accés per IP i intents al servidor. En acabar retirar el fitxer públic i el cron i revocar els accessos temporals.
+| GitHub | PAY DEV o PAY productiu |
+|---|---|
+| `sif/private/migration/` | `htdocs/private/migration/` |
+| `sif/public/migracio.php` | `htdocs/public/migracio.php` |
+| `sif/public/.htaccess` | `htdocs/public/.htaccess` |
+
+Pujar primer la carpeta privada. Conservar les plantilles PHP i els mapes JSON. Incloure el fitxer ocult .htaccess per evitar que el controlador web de PAY absorbeixi la ruta. Si hi ha regles locals, comparar-les i integrar els canvis abans de reemplaçar-lo. Una còpia neta de Git no conté secrets. No sincronitzar amb esborrat ni sobreescriure local.php, rebuts o dades existents. No pujar dades DEV a producció. Els tests, documentació, Python i SQL són auxiliars i es poden excloure de l'FTP. Cap script SQL s'executa en pujar-lo.
+
+En cada PAY crear privadament `htdocs/private/migration-data/` i la subcarpeta `state/` amb permisos 0700. Per a DEV, el pla i els justificants van a `migration-data/plan.jsonl` i `migration-data/evidencies/`. Per a PROD, la carpeta privada conté els rebuts i justificants productius. Tot queda dins del domini i fora de public. Si el PHP no hi té accés, aturar-se. Les rutes es calculen des de la carpeta de PAY. No cal introduir cap ruta comuna als dominis.
+
+Duplicar `lots/local.example.php` com a `lots/local.php` només a la còpia privada de cada entorn. Sense aquest fitxer la ruta pública retorna 404. Mantenir permit nul i deixar el cron sense programar fins a autorització. No reprendre lots pendents d'una versió anterior sense conciliar-ne els rebuts. Retirar l'entrada pública en acabar.
 
 - Configurar environment development a pay-dev.prisma.cat o production a pay.prisma.cat. El carregador de PAY ha de resoldre el mateix SIF_ENV. La ruta absoluta sif_root és la carpeta física htdocs. No canviar flags per desbloquejar.
 - Usuari exclusiu i password_hash PHP generat localment amb una contrasenya aleatòria de 20 caràcters o més. No compartir-la, incloure-la a l'URL ni utilitzar generadors públics. Cal que PHP rebi l'autenticació HTTP Basic per HTTPS. Si l'allotjament no la passa, corregir la configuració abans de continuar.
-- A config copiar només els valors de la plantilla del motor [DEV](../incremental-dev/panell/local.example.php) o [PROD](../produccio/config.example.php). No incloure el fitxer CLI directament. Mantenir apply_digest i authorization nuls. El controlador assigna rangs i rebuts internament. Cada run té un nom únic per tall i fase. Cap ruta de fitxer, consulta SQL, origen, destí o identificador de negoci s'accepta del navegador.
+- La plantilla del panell selecciona automàticament els valors inicials del motor [DEV](../incremental-dev/panell/local.example.php) o [PROD](../produccio/config.example.php). Completar les connexions i empremtes de `$engine` a local.php sense editar les plantilles. No incloure cap entrada CLI. Mantenir apply_digest i authorization nuls. El controlador assigna rangs i rebuts internament. Cada run té un nom únic per tall i fase. Cap ruta de fitxer, consulta SQL, origen, destí o identificador de negoci s'accepta del navegador.
 - La preparació prèvia es manté. DEV requereix el pla JSONL privat, empremta i evidències del [planificador local](../incremental-dev/README.md). PROD requereix els [justificants productius](../produccio/README.md), aprovació de còpies i congelació vigent abans de previsualitzar o aplicar. Els registres SQL de control requereixen provisionament autoritzat separat. FTP no concedeix permisos de BD. No s'ha automatitzat cap DDL.
 
 ## Ordre i volum
@@ -51,3 +55,7 @@ Per al 31/12 de 00:00 a 23:59 de Madrid hi ha 1.439 minuts. Un cron cada minut p
 Prioritat WEB i SIF. Es proposa mantenir gestio com a base productiva històrica durant la transició i reservar gestio_dev per a desenvolupament. No duplicar gestio_prod fins que hi hagi una necessitat i un tall específic. L'aplicació nova d'intranet pot tenir una publicació productiva separada amb intranet_prisma si l'esquema i els permisos són compatibles. Durant els dos dies de marge bloquejar o posposar operacions administratives que encara escriurien a la base antiga. Si són imprescindibles, ajornar el tall.
 
 Per consultar durant un mes la intranet anterior, preparar un host restringit i una fotografia de consulta del tall amb credencials SELECT, dades protegides, sessions separades i sense workers, TPV, API d'escriptura, correu, Moodle ni escriptura de fitxers. Verificar les rutes antigues incloses les GET amb efectes. Mostrar la data de la fotografia i revocar l'accés un mes després de l'obertura. Si no es pot aïllar, publicar només les consultes verificades. Aquesta proposta no crea cap host, BD ni permís.
+
+## Eines de la separació inicial
+
+El copiador CLI d'octubre, el seu manifest JSON, dos diagnòstics SQL i la prova estàtica es conserven al nivell superior de [migration](../). El panell i el cron no els invoquen. No executar el copiador inicial per reprendre una migració incremental. La prova estàtica es pot verificar localment des de l'arrel del repositori amb `node sif/private/migration/tests/web_gestio_split_safety_test.cjs`. Aquestes eines auxiliars no són necessàries al servidor.

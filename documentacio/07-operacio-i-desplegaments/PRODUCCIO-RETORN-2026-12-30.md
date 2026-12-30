@@ -1,6 +1,6 @@
 # Producció i retorn del circuit transitori
 
-**Estat del 30/12/2026. Mantenir el servei actual.** Preparació de codi i procediment. No s'ha autoritzat desplegar, executar SQL, migrar, canviar rutes, activar flags ni obrir escriptures. La integració a main no canvia els servidors. [Migrador privat](../../scripts/migration/produccio/README.md) · [Finestra i mesura](MIGRACIO-INCREMENTAL-2026-12-31.md) · [Transició WEB](../05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
+**Estat del 30/12/2026. Mantenir el servei actual.** Preparació de codi i procediment. No s'ha autoritzat desplegar, executar SQL, migrar, canviar rutes, activar flags ni obrir escriptures. La integració a main no canvia els servidors. [Migrador privat](../../sif/private/migration/produccio/README.md) · [Finestra i mesura](MIGRACIO-INCREMENTAL-2026-12-31.md) · [Transició WEB](../05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
 
 ## Què es publica
 

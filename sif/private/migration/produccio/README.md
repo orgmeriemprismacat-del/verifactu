@@ -1,6 +1,6 @@
 # Migrador transitori de producció
 
-Preparació privada i manual. Cap cron, URL, desplegament, configuració productiva o autorització inclosa. Vegeu el [pla de retorn](../../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md). El codi requereix PHP CLI 8.3, PDO MySQL i MySQL amb server_uuid. Amb FTP sol cal acordar amb l'allotjament una execució privada controlada. No publicar el migrador a htdocs.
+Preparació privada i manual. Cap cron, URL, desplegament, configuració productiva o autorització inclosa. Vegeu el [pla de retorn](../../../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md). El codi requereix PHP CLI 8.3, PDO MySQL i MySQL amb server_uuid. Amb FTP sol cal acordar amb l'allotjament una execució privada controlada. Mantenir el motor a htdocs/private/migration/produccio, fora del DocumentRoot htdocs/public.
 
 ## Instal·lació futura sota autorització
 
