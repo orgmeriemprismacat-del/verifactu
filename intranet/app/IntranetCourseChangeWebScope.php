@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-/** DEV UC071 only. The existing WEB account may have other legacy grants.
+/** DEV UC071 only. Existing WEB and INTRA accounts may have other legacy grants.
  * These exact native DML statements are the application boundary; a probe
  * uses EXPLAIN with bound parameters, NEVER a test write or rolled-back DML.
- * Do not use this policy for another owner or accept SQL from a request. */
+ * Qualify on the corresponding owner only; never accept SQL from a request. */
 final class IntranetCourseChangeWebScope
 {
     private const SQL = [
@@ -119,10 +119,10 @@ SQL,
         return 0;
     }
 
-    private static function assertSession(array $row,string $user):void
+    private static function assertSession(array $row,string $user,string $database):void
     {
         $principal=(string)($row[4]??'');$at=strrpos($principal,'@');
-        if(getenv('SIF_ENV')!=='development'||($row[0]??null)!=='web_dev'
+        if(getenv('SIF_ENV')!=='development'||($row[0]??null)!==$database
             ||$at===false||substr($principal,0,$at)!==$user||$user==='')
             self::fail('WRITER_SESSION_IDENTITY');
         if((string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0')
@@ -139,7 +139,7 @@ SQL,
     // turn a read-only session into a writer. This session is fresh and private.
     private const STRICT="SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_TRANS_TABLES')";
 
-    private static function session(callable $read,callable $setStrict,string $user):void
+    private static function session(callable $read,callable $setStrict,string $user,string $database='web_dev'):void
     {
         $sql=self::SESSION;
         try {
@@ -150,11 +150,11 @@ SQL,
                 $sql=self::SESSION_LEGACY;$row=$read($sql);
             }
         } catch(Throwable $error){self::fail('WRITER_SESSION_PROBE','SESSION',self::mysqlErrno($error));}
-        self::assertSession($row,$user);
+        self::assertSession($row,$user,$database);
         if(!self::strict($row)){
             try { $setStrict();$row=$read($sql); }
             catch(Throwable $error){self::fail('WRITER_SQL_MODE','SESSION',self::mysqlErrno($error));}
-            self::assertSession($row,$user);
+            self::assertSession($row,$user,$database);
             if(!self::strict($row)) self::fail('WRITER_SQL_MODE','SESSION');
         }
     }
@@ -173,6 +173,12 @@ SQL,
         return $notice?'WRITER_NOTICE_PREFLIGHT':'WRITER_WEB_PREFLIGHT';
     }
 
+    /** The WEB and INTRA owners must never qualify each other's statements. */
+    public static function ownerStatements(bool $intra):array
+    {
+        return array_filter(self::SQL,static fn(string $probe):bool=>str_starts_with($probe,'NOTICE_')===$intra,ARRAY_FILTER_USE_KEY);
+    }
+
     public static function assertMysqli(mysqli $db,string $user):void
     {
         self::session(static function(string $sql)use($db):array{
@@ -182,7 +188,7 @@ SQL,
         },static function()use($db):void{
             if($db->query(self::STRICT)!==true) throw new RuntimeException('Session mode unavailable');
         },$user);
-        foreach(self::SQL as $probe=>$sql){
+        foreach(self::ownerStatements(false) as $probe=>$sql){
             try {
                 $r=$db->execute_query('EXPLAIN '.$sql,self::args($sql));
                 if(!$r instanceof mysqli_result) throw new RuntimeException('Plan unavailable');
@@ -193,6 +199,12 @@ SQL,
     }
 
     public static function assertPdo(PDO $db,string $user):void
+    { self::qualifyPdo($db,$user,false); }
+
+    public static function assertNoticePdo(PDO $db,string $user):void
+    { self::qualifyPdo($db,$user,true); }
+
+    private static function qualifyPdo(PDO $db,string $user,bool $intra):void
     {
         if($db->inTransaction()||$db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -204,8 +216,8 @@ SQL,
             try {return $q->fetch(PDO::FETCH_NUM)?:[];} finally {$q->closeCursor();}
         },static function()use($db):void{
             if($db->exec(self::STRICT)===false) throw new RuntimeException('Session mode unavailable');
-        },$user);
-        foreach(self::SQL as $probe=>$sql){
+        },$user,$intra?'intra_dev':'web_dev');
+        foreach(self::ownerStatements($intra) as $probe=>$sql){
             try {
                 $q=$db->prepare('EXPLAIN '.$sql);
                 try {

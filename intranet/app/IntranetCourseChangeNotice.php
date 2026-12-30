@@ -15,14 +15,15 @@ final class IntranetCourseChangeNotice
         if (!$ok) throw new DomainException('REVIEW: course change notice');
     }
 
-    /** Same MySQL session as the exact WEB academic owner. Refuse a live
-     * source after cutover: old code must not send a second batch. */
-    public static function assertStorage(PDO $db):void
+    /** Qualified notice storage. INTRA uses its own account; the existing
+     * private SIF release retains its separately authorized writer. Refuse
+     * a visible live WEB source after cutover. */
+    public static function assertStorage(PDO $db,bool $intraOwner=false):void
     {
         self::check(getenv('SIF_ENV')==='development'
             &&$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
-            &&$db->query("SELECT DATABASE()='web_dev'")->fetchColumn()==1);
+            &&$db->query('SELECT DATABASE()')->fetchColumn()===($intraOwner?'intra_dev':'web_dev'));
         // Bind metadata in the current transaction when called from closure.
         $db->query('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 LIMIT 0')->closeCursor();
         $check=$db->query("SELECT COUNT(*) FROM information_schema.tables
@@ -37,13 +38,14 @@ final class IntranetCourseChangeNotice
      * resolvePay verifies the current destination, IDPAG, recipient and due amount.
      * No posted fields, preview jobs or arbitrary URLs are accepted by this entry. */
     public static function deliver(PDO $db,string $event,Closure $readContext,Closure $readApproved,
-        Closure $resolvePay,Closure $transport,?Closure $lookupReceipt=null):array
+        Closure $resolvePay,Closure $transport,?Closure $lookupReceipt=null,bool $intraOwner=false):array
     {
         self::check(getenv('SIF_ENV')==='development' && !$db->inTransaction()
             && $db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             && $db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
-            && $db->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
-        self::assertStorage($db);
+            && $db->query('SELECT DATABASE()')->fetchColumn()===($intraOwner?'intra_dev':'web_dev')
+            && $db->query('SELECT @@autocommit')->fetchColumn()==1);
+        self::assertStorage($db,$intraOwner);
         $c=$readContext($event);
         $a=CanviCursMail::confirmedAmounts($c);
         self::check($event===$c['event']);
