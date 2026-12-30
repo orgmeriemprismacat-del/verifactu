@@ -783,6 +783,7 @@ try {
 	}
 	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
+	$uc107BeforeEffects = true;
 	$uc107SqlStage = 'UC106_JOURNAL_START';
 	$uc107Scope->startJournal();
 	$uc107SqlStage = 'IDPAG_ALLOCATION';
@@ -1040,6 +1041,7 @@ try {
 	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
+	$uc107BeforeEffects = false;
 	$uc107SqlStage = 'PRECOMMIT_SMTP_COPY';
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -1496,6 +1498,17 @@ catch(Throwable $e) {
 			error_log('UC107_ROLLBACK_FAILED ' . get_class($rollbackFailure));
 		}
 	}
+    // A prior request, or any failure after the first possible side effect,
+    // remains fail-closed. Only this process may retire its untouched claim.
+    if (($uc107BeforeEffects ?? false) && isset($uc107Attempt) && $uc107Scope !== null) {
+        try {
+            if ($uc107Attempt->retireBeforeEffects()) {
+                $e = new RuntimeException('UC107_RECONCILED_REQUEST_RETIRED', 409, $e);
+            }
+        } catch (Throwable $retirementFailure) {
+            error_log('UC107_PRE_EFFECT_RETIREMENT_REFUSED ' . get_class($retirementFailure));
+        }
+    }
 	if ($uc107Scope !== null) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }

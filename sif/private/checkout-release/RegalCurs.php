@@ -175,7 +175,7 @@ class RegalCurs{
       }
 
       $cnsPreu = "SELECT PREU, PERCENTATGE FROM descomptes WHERE ID_PREU=? AND TIPUS=? AND CURS = 'TOTS' AND
-        DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+        DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
       $stmtPreu=$connexio2->prepare($cnsPreu);
       $stmtPreu->bind_param("dd", $idPreu, $tipus);
       $tipus=0;
@@ -358,7 +358,7 @@ class RegalCurs{
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND VALOR LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("sss", $tipus, $valor, $orderBy);
       $tipus = 'alerta-info';
@@ -397,7 +397,7 @@ class RegalCurs{
 
       // Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND VALOR LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("sss", $tipus, $valor, $orderBy);
       $tipus = 'alerta-inscripcio';
@@ -574,7 +574,7 @@ class RegalCurs{
       if ($nEstil=='') $nEstil = "estil-4";
 
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("ss", $tipus, $orderBy);
       $tipus='estil-regal';
@@ -958,22 +958,27 @@ class RegalCurs{
       /* ############################## KEY ENCRIPTACIÓ ######################## */
    	//consulta per buscar la key de prisma $key
 
-   	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-   					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+   	$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+   					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
    	$stmt=$connexio->prepare($cnsParam);
    	$stmt->bind_param("s", $tipusParam);
    	$tipusParam = 'keyEncriptar';
-   	$stmt->execute();
-   	$stmt->bind_result($keyEncr);
-   	$stmt->fetch();
-   	$connexio->closeStmt();
+   	if (!$stmt->execute() || !$stmt->store_result() || (int)$stmt->num_rows !== 1
+          || !$stmt->bind_result($keyEncr, $giftDatabase) || $stmt->fetch() !== true
+          || trim((string)$keyEncr) === '') {
+         $connexio->closeStmt();
+         throw new RuntimeException('GIFT_LINK_SECRET_NOT_CONFIGURED');
+      }
+      $connexio->closeStmt();
 
       require_once PrismaWebLayout::path('GiftLegacyLinkToken.php');
       $hashIdPag = GiftLegacyLinkToken::issue(
          (string) $codiRegal,
          (string) $keyEncr,
-         'payment'
+         'payment', (string)$giftDatabase
       );
+      // Preflight both purposes before creating any reservation or sending SMTP.
+      GiftLegacyLinkToken::issue('1', (string)$keyEncr, 'confirmation', (string)$giftDatabase);
 
 	$urlIdPag = PrismaPayUrls::url('/regal/pagament/').$hashIdPag;
 
@@ -982,7 +987,7 @@ class RegalCurs{
 
    	// Cercar paramatre X per veure si el curs actual té una alerta d'inscripció
    	$cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND VALOR LIKE ? AND
-   	DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+   	DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
    	$stmtParam = $connexio->prepare($cnsParams);
    	$stmtParam->bind_param("sss", $tipus, $valor, $orderBy);
    	$tipus = 'alerta-confirmació-inscripcio';
@@ -1558,7 +1563,7 @@ class RegalCurs{
       $hashIdInserit = GiftLegacyLinkToken::issue(
          (string) $idInserit,
          (string) $keyEncr,
-         'confirmation'
+         'confirmation', (string)$giftDatabase
       );
 
       // No ticket for an existing reservation or an unsupported direct buyer document.

@@ -10,16 +10,16 @@ final class GiftCourseCatalog
         // An invalid newest rule fails closed rather than reviving an old rule.
         $rules = "SELECT p.VALOR FROM params p WHERE p.TIPUS='dies-inscriu-cursos'
             AND p.DATAI<=CURRENT_TIMESTAMP AND (p.DATAF IS NULL OR CURRENT_TIMESTAMP<=p.DATAF)
-            AND SUBSTRING_INDEX(p.VALOR, '|', 1)=";
+            AND CONVERT(SUBSTRING_INDEX(p.VALOR, '|', 1) USING utf8mb4) COLLATE utf8mb4_unicode_ci=";
         $order = " ORDER BY p.DATAI DESC, p.VALOR ASC LIMIT 1";
         return " FROM (SELECT c.CURS, c.HORES, c.NOM_CURS, c.ID_PREU, c.DATAI,
                   c.DATAF, c.ANY, c.MES, c.ESTAT, c.CURS_ESCOLAR, c.GTAF, c.CDD,
-                  COALESCE((".$rules."c.CURS".$order."),
-                           (".$rules."CAST(c.HORES AS CHAR)".$order.")) AS deadline_rule
+                  COALESCE((".$rules."CONVERT(c.CURS USING utf8mb4) COLLATE utf8mb4_unicode_ci".$order."),
+                           (".$rules."CAST(c.HORES AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci".$order.")) AS deadline_rule
              FROM curs c
              WHERE c.PUBLIC=1 AND c.ESTAT NOT IN ('0','T') AND c.CURS!='PROVA'
                AND c.CURS NOT LIKE '%JOR%' AND c.CURS NOT LIKE '%0%'
-               AND EXISTS (SELECT 1 FROM informacio i WHERE i.CODI_CURS=c.CURS AND i.ESTAT=1)
+               AND EXISTS (SELECT 1 FROM informacio i WHERE CONVERT(i.CODI_CURS USING utf8mb4) COLLATE utf8mb4_unicode_ci=CONVERT(c.CURS USING utf8mb4) COLLATE utf8mb4_unicode_ci AND i.ESTAT=1)
                AND EXISTS (SELECT 1 FROM aula a INNER JOIN rel_cuho r ON r.ID_CUHO=a.ID_CUHO
                     INNER JOIN honoraris h ON r.ID_HONO=h.ID
                     WHERE a.ID_AULA=c.ID_AULA AND r.ACTIU=1

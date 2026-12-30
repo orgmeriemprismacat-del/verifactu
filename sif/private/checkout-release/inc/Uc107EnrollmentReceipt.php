@@ -19,6 +19,7 @@ final class Uc107EnrollmentReceipt
     private string $database;
     private array $identity;
     private int $enrollmentId = 0;
+    private bool $startedHere = false;
 
     public function __construct(
         private mysqli $db,
@@ -136,6 +137,50 @@ final class Uc107EnrollmentReceipt
             "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
             'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
         );
+        $this->startedHere = true;
+    }
+
+    /**
+     * Only the live process that created this claim can prove that it failed
+     * before external effects. Historical rows always require reconciliation.
+     * Never recycle an IDPAG or erase the UC106 operational journal.
+     */
+    public function retireBeforeEffects(): bool
+    {
+        if (!$this->startedHere || $this->database !== 'web_dev'
+            || getenv('SIF_ENV') !== 'development'
+            || !in_array($this->channel, ['CURS', 'USOC'], true)) return false;
+        $this->assertDurableJournalContext();
+        $this->assertAcademicMutexOwned();
+        if ($this->matching(null) !== []) return false;
+        $rows = $this->rows(
+            "SELECT IDPAG,STATUS FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? AND ACADEMIC_KEY=? "
+            . "AND PAYLOAD_HASH=? AND CHANNEL=? AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL "
+            . "AND RESOLUTION_JSON IS NULL",
+            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel],
+            ['idpag','status']
+        );
+        if (count($rows) !== 1) return false;
+        $idpag = (int)$rows[0]['idpag'];
+        $status = $rows[0]['status'];
+        if (!(($status === 'STARTED' && $rows[0]['idpag'] === null)
+            || ($status === 'ID_RESERVED' && $idpag > 0))) return false;
+        if ($idpag > 0 && $this->rows('SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1',
+            'i', [$idpag], ['id']) !== []) return false;
+        if ($this->rows("SELECT REQUEST_HASH FROM uc107_enrollment_receipt WHERE REQUEST_HASH<>? "
+            . "AND ((ACADEMIC_KEY=? AND STATUS<>'RECONCILED_ABORTED') OR (IDPAG=? AND IDPAG>0)) LIMIT 1",
+            'ssi', [$this->requestHash, $this->academicKey, $idpag], ['hash']) !== []) return false;
+        $this->assertAcademicMutexOwned();
+        $this->write(
+            "UPDATE uc107_enrollment_receipt SET STATUS='RECONCILED_ABORTED',UPDATED_AT=CURRENT_TIMESTAMP(6), "
+            . "RESOLUTION_JSON=JSON_OBJECT('actor',CURRENT_USER(),'action','ABORT_WITHOUT_ENROLLMENT',"
+            . "'reason','UC107_RUNTIME_BEFORE_EFFECTS','at_utc',UTC_TIMESTAMP(6)) "
+            . "WHERE REQUEST_HASH=? AND ACADEMIC_KEY=? AND PAYLOAD_HASH=? AND CHANNEL=? AND STATUS=? "
+            . "AND COALESCE(IDPAG,0)=? AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL AND RESOLUTION_JSON IS NULL",
+            'sssssi', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel, $status, $idpag]
+        );
+        $this->startedHere = false;
+        return true;
     }
 
     /**

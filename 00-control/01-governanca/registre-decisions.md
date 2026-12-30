@@ -1,3 +1,7 @@
+## 2026-12-30 · UC107 / REGAL · Continuïtat transitoria DEV
+
+[DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04.md](DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04.md): catàleg amb col·lació comuna, claus REGAL v2 coherents WEB/PAY i retirada estrictament preefecte de claims nous CURS/USOC. PHP WASM i regressió PASS; DB/SMTP/TPV i conciliació de files històriques no verificats. Cap flag ni DDL.
+
 ## 2026-12-30 · Gestió de diners (AL-025) · Represa del traspàs natiu i capçalera V3
 
 Seguiment tècnic dels acords DEC-FAC044-ESSENTIAL-DEMO-2026-12-29 i DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05. Si la confirmació nativa queda incerta, conservar referència, selecció i import: nova consulta de només lectura del propietari FAC044 amb l'import original; si consta commit, només recuperació de projecció; si hi ha proposta vigent, nova revisió i confirmació explícita. Un canvi de circuit o error manté la recuperació original sense crear cap nova autorització. El traspàs natiu lliure rebutja el journal PREPARED/READY fiscal de la mateixa referència. L'import disponible de la llista queda desconegut si la prova de pagament del destí canvia o falla; el romanent s'actualitza amb el resum. Capçalera de Gestió de diners #486aa9 centrada, acció tancar preservada, botons #f0f8ff, CSS exclusiu. 22 suites locals focals PASS, incloses Chromium 320/390/768/1280, PHP/SQLite i contractes; 75 assercions de la suite del productor fiscal. DEV/HTTP/MySQL real i acreditacions de titularitat/efectes pendents. Cap flag, desplegament o nova regla fiscal.
