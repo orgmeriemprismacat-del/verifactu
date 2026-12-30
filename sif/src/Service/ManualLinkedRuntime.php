@@ -212,6 +212,21 @@ final class ManualLinkedRuntime
         finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
     }
 
+    /** The FAC044 USOC entity F1 delegates to the existing manual UC086
+     * owner. Preserve its live native workspace ACL, PAY host/schema,
+     * operator roles and release gates; FAC044 grants are not fiscal roles.
+     * Always release the request-local authority, including on failure. */
+    public static function fac044EntityIssue(array $config,PDO $db,array $identity,callable $run):mixed
+    {
+        $actor=PendingRefundRuntimeOwner::economicIdentity($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+            throw SifException::forbidden('FAC044 entity issue unavailable');
+        self::begin($config,$db,$actor,'SPECIALIST',true);
+        try{return $run($actor);}
+        finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
+    }
+
     /** Must be called only after verification of the signed internal request. */
     public static function begin(array $config,PDO $sif,array $actor,string $scope,bool $write):void
     {

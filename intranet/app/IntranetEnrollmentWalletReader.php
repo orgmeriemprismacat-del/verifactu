@@ -298,7 +298,8 @@ final class IntranetEnrollmentWalletReader
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Factura USOC no acreditada.',409);};
         $valid(($r['ok']??null)===true&&($r['request_id']??null)===$input['request_id']
-            &&in_array($r['status']??null,['READY_FOR_REVIEW','ISSUED','OUTCOME_UNCERTAIN'],true));
+            &&in_array($r['status']??null,['READY_FOR_REVIEW','ISSUED','OUTCOME_UNCERTAIN','REVIEW_REQUIRED'],true)
+            &&(($r['status']??null)!=='REVIEW_REQUIRED'||$action==='usoc_entity_invoice_recover'));
         $out=['ok'=>true,'id'=>$id,'status'=>$r['status'],'request_id'=>$r['request_id']];
         if($r['status']==='READY_FOR_REVIEW'){
             $valid($action==='usoc_entity_invoice_preview'&&is_string($r['review_token']??null)&&preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])

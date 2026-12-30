@@ -656,6 +656,30 @@ final class ManualWorkspaceSpecialistCommand
         try{return $this->projectGiftSummary($db,$web,$cfg,$actor,$id,$this->status($db,$cfg,$actor,$id));}
         finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}
     }
+    /** FAC044 entity ISSUE only: distinguish an unsubmitted command from a
+     * potentially committed one under the same native lock as execute().
+     * No dispatch, fiscal effect, or permission to replay is created here. */
+    public function canReviewUndispatchedUsocEntity(PDO $db,array $cfg,array $actor,string $id,int $anchor):bool
+    {
+        self::authorize($db,$cfg,$actor);
+        if(!self::uuid($id)||$anchor<1||$db->inTransaction()
+            ||!self::canWrite($cfg,$actor,'ISSUE','USOC')||!ManualLinkedRuntime::active('SPECIALIST',true))return false;
+        $lock='manual_specialist_usoc_'.$anchor;
+        if((int)(self::one($db,'SELECT GET_LOCK(?,5) AS acquired',[$lock])['acquired']??0)!==1)return false;
+        try{
+            // The native command records DISPATCH before any fiscal mutation.
+            // A partial/ambiguous journal is not evidence that nothing happened.
+            if(self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? LIMIT 1",
+                [self::RESOURCE,$id])!==[])return false;
+            $case=self::case($db,$anchor);
+            if($case['UUID_ENTITY_INVOICE']!==null)return false;
+            return self::rows($db,"SELECT a.RESOURCE_ID FROM sif_audit_event a WHERE a.RESOURCE_TYPE=? AND a.ACTION='DISPATCH' AND a.RESULT='REQUESTED'
+                AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.anchor'))=? AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.kind')),'USOC')='USOC'
+                AND NOT EXISTS (SELECT 1 FROM sif_audit_event b WHERE b.RESOURCE_TYPE=a.RESOURCE_TYPE AND b.RESOURCE_ID=a.RESOURCE_ID
+                AND b.ACTION='COMPLETE' AND b.RESULT='SUCCEEDED') LIMIT 1",[self::RESOURCE,(string)$anchor])===[];
+        }finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}
+    }
+
     public function status(PDO $db,array $cfg,array $actor,string $id):array
     {
         self::authorize($db,$cfg,$actor);

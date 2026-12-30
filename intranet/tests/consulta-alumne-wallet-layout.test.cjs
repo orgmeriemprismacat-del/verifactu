@@ -364,6 +364,47 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await origins.count(),2);
   assert.equal(await origins.first().locator('[inputmode=decimal]').inputValue(),'');
   assert.ok(await review.isEnabled());
+  // An existing signed request may have blank input amounts. Pin the
+  // reviewed per-origin cents before a mutation, not just the total.
+  for(const [i,id] of ['44','43'].entries()){
+    await origins.nth(i).locator('[data-origin-field=id]').fill(id);
+    await origins.nth(i).locator('[data-origin-field=dni]').fill('TEST'+id);
+  }
+  await multi.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555556');
+  await page.evaluate(()=>{
+    window.multiWrites=[];window.multiSplit={43:1001,44:2002};window.multiTotal=3003;
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',
+      review_token:'a'.repeat(64),preview:{origin_count:2,invoice_count:2,lot_count:2,cents:multiTotal,target_after_cents:4003,
+        amount_by_origin:multiSplit,retained_by_origin:{43:0,44:25}}});
+    window.write=(action,data)=>{
+      multiWrites.push({action,data});
+      return $.Deferred().reject({status:503});
+    };
+  });
+  await review.click();
+  await confirm.click();
+  assert.match(await multi.innerText(),/Resultat incert/);
+  assert.equal(await origins.nth(0).locator('[inputmode=decimal]').inputValue(),'20.02');
+  assert.equal(await origins.nth(1).locator('[inputmode=decimal]').inputValue(),'10.01');
+  await page.evaluate(()=>{multiSplit={43:2002,44:1001};});
+  await review.click();
+  assert.match(await multi.innerText(),/repartiment de la referència original ha canviat/);
+  assert.equal(await confirm.count(),0);
+  assert.ok(await origins.nth(0).locator('[inputmode=decimal]').isDisabled());
+  await page.evaluate(()=>{multiSplit={43:1001,44:2002};multiTotal=3004;});
+  await review.click();
+  assert.match(await multi.innerText(),/Resposta no acreditada/);
+  assert.equal(await confirm.count(),0);
+  await page.evaluate(()=>{multiTotal=3003;});
+  await review.click();
+  assert.equal(await confirm.count(),1);
+  assert.equal(await page.evaluate(()=>multiWrites.length),1);
+  await page.evaluate(()=>{
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});
+  });
+  await review.click();
+  assert.equal(await confirm.count(),0);
+  assert.ok(await review.isDisabled());
   await page.addScriptTag({content:part('mountWalletDecision','mountWalletIntake')+part('mountWalletIntake','moneyView')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-case" content="1">');
@@ -469,6 +510,53 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await usocRef.inputValue(),'aaaa1111-2222-4333-8444-555555555555');
   assert.equal(await page.evaluate(()=>usocCalls.filter(x=>x.action==='usoc_entity_invoice_confirm').length),1);
   assert.ok(await page.evaluate(()=>usocCalls.filter(x=>x.action==='usoc_entity_invoice_recover').every(x=>x.data.request_id===window.usocRef&&Object.keys(x.data).length===3)));
+  // No DISPATCH is an explicit native outcome, not the generic 503.
+  // Never unlock a different reference, invoice total or billing details.
+  await page.evaluate(()=>{
+    window.usocAgainCalls=[];window.usocAgainTotal='80.00';window.usocAgainToken='a'.repeat(64);
+    window.usocAgainOutcome='REVIEW_REQUIRED';
+    const bill={name:'Entitat de prova',nif:'B12345674',address:'Carrer Prova',cp:'08001',city:'Barcelona',province:'Barcelona',email:'entitat@example.org'};
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',total:usocAgainTotal,
+      billing:bill,execution_available:true,review_token:usocAgainToken,delivery:{GESTIO:{to:'gestio@example.org',fingerprint:'b'.repeat(64)}}});
+    window.write=(action,data)=>{
+      usocAgainCalls.push({action,data});
+      if(action==='usoc_entity_invoice_confirm')return $.Deferred().reject({status:503});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:usocAgainOutcome});
+    };
+    mountUsocEntityInvoice($('.v3-money'),$('.v12-wallet-detail'));
+  });
+  const again=card.locator('.v12-usoc-invoice').first();
+  for(const field of ['name','nif','address','cp','city','province','email'])
+    await again.locator('[data-billing-field='+field+']').fill(field==='email'?'entitat@example.org':'Prova');
+  const againRef=again.getByLabel('Referència de facturació USOC'),againPreview=again.getByText('Previsualitza la factura');
+  await againRef.fill('aaaa1111-2222-4333-8444-555555555556');
+  await againPreview.click();
+  await again.getByLabel('Destinatari de la factura').selectOption('GESTIO');
+  await again.getByText('Confirma l’emissió fiscal').click();
+  assert.ok(await againPreview.isDisabled());
+  await again.getByText('Recupera la factura original').click();
+  assert.match(await again.innerText(),/no s’ha iniciat l’emissió/);
+  assert.ok(await againPreview.isEnabled());
+  assert.ok(await againRef.isDisabled());
+  assert.ok(await again.locator('[data-billing-field=name]').isDisabled());
+  await page.evaluate(()=>{usocAgainTotal='81.00';});
+  await againPreview.click();
+  assert.equal(await again.getByText('Confirma l’emissió fiscal').count(),0);
+  await page.evaluate(()=>{usocAgainTotal='80.00';usocAgainToken='c'.repeat(64);});
+  await againPreview.click();
+  assert.equal(await again.getByText('Confirma l’emissió fiscal').count(),1);
+  assert.equal(await page.evaluate(()=>usocAgainCalls.filter(x=>x.action==='usoc_entity_invoice_confirm').length),1);
+  await again.getByLabel('Destinatari de la factura').selectOption('GESTIO');
+  await again.getByText('Confirma l’emissió fiscal').click();
+  await page.evaluate(()=>{usocAgainOutcome='OUTCOME_UNCERTAIN';});
+  await again.getByText('Recupera la factura original').click();
+  assert.ok(await againPreview.isDisabled());
+  assert.equal(await again.getByText('Confirma l’emissió fiscal').count(),0);
+  const sent=await page.evaluate(()=>usocAgainCalls.filter(x=>x.action==='usoc_entity_invoice_confirm'));
+  assert.equal(sent.length,2);
+  assert.equal(sent[0].data.request_id,sent[1].data.request_id);
+  assert.equal(sent[1].data.review_token,'c'.repeat(64));
+  await again.evaluate(el=>el.remove());
   await page.mouse.move(0,0);
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:1100});

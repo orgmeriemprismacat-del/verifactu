@@ -50,4 +50,81 @@ $source=file_get_contents(dirname(__DIR__).'/src/Service/Fac044UsocEntityInvoice
 ck(str_contains($source,"$". "action==='recover_usoc_entity_invoice'")&&str_contains($source,"ManualWorkspaceInvoiceMail::continueCommitted("));
 $mailOwner=file_get_contents(dirname(__DIR__).'/src/Service/ManualWorkspaceInvoiceMail.php');
 ck(str_contains($mailOwner,"if(!self::enabled())return 'PENDING_DISABLED'")&&str_contains($mailOwner,"?'RESERVED':'PENDING_RECOVERY'"));
+// Local contract fixture: native PDO calls and lock ordering, never a
+// physical financing case, issuance, permission or environment change.
+final class Fac044ReviewStmt extends PDOStatement {
+    private array $rows=[];
+    public function __construct(private Closure $read){}
+    public function execute(?array $params=null):bool{$this->rows=($this->read)($params??[]);return true;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchColumn(int $column=0):mixed{return $this->rows===[]?false:array_values($this->rows[0])[$column];}
+}
+final class Fac044ReviewDb extends PDO {
+    public bool $held=false,$busy=false,$journal=false,$invoice=false,$prior=false,$error=false;
+    public array $queries=[];
+    public function __construct(){}
+    public function inTransaction():bool{return false;}
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false{$s=$this->prepare($query);$s->execute();return $s;}
+    public function prepare(string $sql,array $options=[]):PDOStatement|false{
+        return new Fac044ReviewStmt(function(array $args)use($sql):array{
+            $this->queries[]=$sql;
+            if($sql==='SELECT DATABASE()')return [['sif_dev']];
+            if(str_contains($sql,'GET_LOCK')){
+                ck($args===['manual_specialist_usoc_42']);
+                if($this->busy)return [[0]];
+                $this->held=true;return [['acquired'=>1]];
+            }
+            if(str_contains($sql,'RELEASE_LOCK')){
+                ck($this->held&&$args===['manual_specialist_usoc_42']);
+                $this->held=false;return [['released'=>1]];
+            }
+            ck($this->held);
+            if($this->error)throw new RuntimeException('fixture read failure');
+            if(str_contains($sql,'SELECT RESOURCE_ID FROM sif_audit_event'))return $this->journal?[['RESOURCE_ID'=>'existing']]:[];
+            if(str_contains($sql,'FROM usoc_financing_case')){
+                ck($args===[42]);
+                return [['UUID_STUDENT_INVOICE'=>'11111111-2222-4333-8444-555555555555','IDPAG'=>73,
+                    'UUID_ENTITY_INVOICE'=>$this->invoice?'22222222-2222-4222-8222-222222222222':null]];
+            }
+            if(str_contains($sql,'NOT EXISTS'))return $this->prior?[['RESOURCE_ID'=>'prior']]:[];
+            throw new LogicException('Unexpected fixture query '.$sql);
+        });
+    }
+}
+foreach(['SIF_ENV=development','SIF_AEAT_ENABLED=0','SIF_FISCAL_QR_ENABLED=0','SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED=1',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1','SIF_REDSYS_COURSE_CUTOVER_ENABLED=1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1',
+    'SIF_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED=1'] as $setting)putenv($setting);
+$cfg=['env'=>'development','aeat'=>['send_enabled'=>false],'documents'=>['fiscal_qr_enabled'=>false],
+    'student_economics'=>['full_read_roles'=>['72']],'payments'=>['write_roles'=>['72']],
+    'usoc'=>['manage_roles'=>['72']],'invoice_issue'=>['write_roles'=>['72']]];
+$actor=['actor_id'=>'actor','roles'=>['72']];
+$db=new Fac044ReviewDb();$native=new \Prisma\Sif\Service\ManualWorkspaceSpecialistCommand();
+$runtime=\Prisma\Sif\Service\ManualLinkedRuntime::class;
+ck(!$native->canReviewUndispatchedUsocEntity($db,$cfg,$actor,$id,42));
+try{$runtime::fac044EntityIssue($cfg,$db,$actor,static fn()=>throw new LogicException('Must not execute'));throw new LogicException('Missing FAC044 grant accepted');}
+catch(DomainException){ck(true);}
+ck(!$runtime::active(null,true));
+// Inject only the request-local state in this fixture: live INTRA ACL
+// admission must still be verified on actual DEV, not simulated here.
+$scope=new ReflectionProperty($runtime,'scope');$write=new ReflectionProperty($runtime,'write');
+$scope->setValue(null,'SPECIALIST');$write->setValue(null,true);
+try{
+    ck($native->canReviewUndispatchedUsocEntity($db,$cfg,$actor,$id,42)&&!$db->held);
+    foreach(['busy','journal','invoice','prior'] as $problem){
+        $db->$problem=true;
+        ck(!$native->canReviewUndispatchedUsocEntity($db,$cfg,$actor,$id,42)&&!$db->held);
+        $db->$problem=false;
+    }
+    $db->error=true;
+    try{$native->canReviewUndispatchedUsocEntity($db,$cfg,$actor,$id,42);throw new LogicException('Expected verification failure');}
+    catch(RuntimeException $e){ck($e->getMessage()==='fixture read failure'&&!$db->held);}
+}finally{$scope->setValue(null,null);$write->setValue(null,false);}
+ck(!$runtime::active(null,true));
+ck(substr_count($source,'ManualLinkedRuntime::fac044EntityIssue(')===3
+    &&str_contains($source,"$". "undispatched?'REVIEW_REQUIRED':'OUTCOME_UNCERTAIN'"));
+$runtimeSource=file_get_contents(dirname(__DIR__).'/src/Service/ManualLinkedRuntime.php');
+$facScope=substr($runtimeSource,strpos($runtimeSource,'public static function fac044EntityIssue'),strpos($runtimeSource,'/** Must be called only after verification')-strpos($runtimeSource,'public static function fac044EntityIssue'));
+ck(str_contains($facScope,'PendingRefundRuntimeOwner::economicIdentity($identity)')
+    &&str_contains($facScope,"self::begin($"."config,$"."db,$"."actor,'SPECIALIST',true)")
+    &&str_contains($facScope,'finally{self::$scope=null;self::$write=false;self::$devOperator=null;}'));
 echo "FAC044 USOC native entity invoice: $n assertions PASS (command, scoped fiscal ACK and original mail reservation continuation; no fiscal issuance or mail)\n";

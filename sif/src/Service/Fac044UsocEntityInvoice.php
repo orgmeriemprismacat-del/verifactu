@@ -91,8 +91,17 @@ final class Fac044UsocEntityInvoice
                 :null;
             return self::issuedReceipt($status,$request,$command,$continue);
         }
-        if($action==='recover_usoc_entity_invoice')
-            return ['ok'=>true,'status'=>'OUTCOME_UNCERTAIN','request_id'=>$request];
+        if($action==='recover_usoc_entity_invoice'){
+            // Only a native, lock-protected absence of DISPATCH permits a
+            // fresh explicit review of the same reference. A pending
+            // journal, an existing F1 or a changed case remains uncertain.
+            $undispatched=false;
+            try{
+                $undispatched=ManualLinkedRuntime::fac044EntityIssue($cfg,$sif,$identity,
+                    static fn(array $qualified):bool=>$native->canReviewUndispatchedUsocEntity($sif,$cfg,$qualified,$command,$id));
+            }catch(\Throwable){/* No positive proof: preserve original recovery. */}
+            return ['ok'=>true,'status'=>$undispatched?'REVIEW_REQUIRED':'OUTCOME_UNCERTAIN','request_id'=>$request];
+        }
         $r=['kind'=>'USOC','id'=>$id,'operation'=>'ISSUE','billing'=>$billing,'collection'=>['mode'=>'NONE']];
         $p=$native->preview($sif,$web,$cfg,$actor,$r);
         self::need($p['status']==='SPECIALIST_FISCAL_PREVIEW'&&$p['id']===$id&&$p['kind']==='USOC'&&$p['operation']==='ISSUE'
@@ -104,13 +113,23 @@ final class Fac044UsocEntityInvoice
                 $m=$p['mail_previews'][$name];self::need(CourseReceiptOwnershipJournal::sha($m['fingerprint']??null)&&is_string($m['to']??null));
                 $choices[$name]=['to'=>$m['to'],'fingerprint'=>$m['fingerprint']];
             }
+            // The native preview checks gates/roles, but the live manual
+            // workspace ACL is established only by the runtime. Never show
+            // an executable preview when that native admission is denied.
+            $available=false;
+            if($p['execution_available']===true){
+                try{$available=ManualLinkedRuntime::fac044EntityIssue($cfg,$sif,$identity,static fn(array $qualified):bool=>true);}
+                catch(\Throwable){/* Read-only preview remains available. */}
+            }
             return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'total'=>$p['total'],
-                'billing'=>$p['billing'],'review_token'=>$p['fingerprint'],'execution_available'=>$p['execution_available'],'delivery'=>$choices];
+                'billing'=>$p['billing'],'review_token'=>$p['fingerprint'],'execution_available'=>$available,'delivery'=>$choices];
         }
         self::need($p['execution_available']===true&&hash_equals($p['fingerprint'],$cmd['review_token']));
         $d=$cmd['delivery'];
-        $result=$native->execute($sif,$web,$cfg,$actor,$r+['command_id'=>$command,'confirmed'=>true,'fingerprint'=>$p['fingerprint'],
-            'delivery'=>['destination'=>$d['destination'],'fingerprint'=>$d['fingerprint']]]);
+        $result=ManualLinkedRuntime::fac044EntityIssue($cfg,$sif,$identity,
+            static fn(array $qualified):array=>$native->execute($sif,$web,$cfg,$qualified,
+                $r+['command_id'=>$command,'confirmed'=>true,'fingerprint'=>$p['fingerprint'],
+                    'delivery'=>['destination'=>$d['destination'],'fingerprint'=>$d['fingerprint']]]));
         if(($result['status']??null)!=='SPECIALIST_COMMITTED')
             return ['ok'=>true,'status'=>'OUTCOME_UNCERTAIN','request_id'=>$request];
         $done=$native->status($sif,$cfg,$actor,$command);
