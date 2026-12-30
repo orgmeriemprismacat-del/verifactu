@@ -34,6 +34,28 @@ final class ManualWorkspaceUc023Command
         return true;
     }
 
+    /** The same terminal gates govern the availability bit; DEV previews
+     * additionally give an allowlisted diagnosis, not an authorization. */
+    public static function executionReadiness(array $config,string $bank,bool $later,bool $snapshotNeeded):array
+    {
+        $scope=$later?'LATER':'UC023';
+        $allowed=$later?ManualWorkspaceLaterInstallmentCommand::enabled($config)
+            :((self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('UC023',$config))&&self::enabled($config));
+        $bankReady=ManualBankHumanReviewActionGateway::accountReady($bank);
+        $snapshotReady=!$snapshotNeeded||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1';
+        $available=$allowed&&$bankReady&&$snapshotReady;
+        $blockers=[];
+        if(!$available&&getenv('SIF_ENV')==='development'){
+            if(!$allowed){
+                $blockers=ManualLinkedRuntime::uc023DevBlockers($scope,$config);
+                if(!$blockers)$blockers[]='PAY_UC023_EXECUTION_UNAVAILABLE';
+            }
+            if(!$bankReady)$blockers[]='PAY_BANK_ACCOUNT_NOT_READY';
+            if(!$snapshotReady)$blockers[]='PAY_SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED';
+        }
+        return ['execution_available'=>$available,'execution_blockers'=>array_values(array_unique($blockers))];
+    }
+
     private const ROLE_SETTINGS=['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES',
         'SIF_UC023_FISCAL_APPROVAL_ROLES','SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES'];
 
@@ -159,9 +181,8 @@ final class ManualWorkspaceUc023Command
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
         $command=(new UuidGenerator())->generate();
         return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>(self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('UC023',$config))&&self::enabled($config)
-                &&ManualBankHumanReviewActionGateway::accountReady($collection['bank'])
-                &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
+            'creates_payment'=>false,...self::executionReadiness($config,$collection['bank'],false,$producer!==null),
+            'scope'=>$scope,'billing'=>$snapshot['billing'],
             'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],'totals'=>ManualWorkspaceDraftPdf::courseTotals($draft,$snapshot['tax']??[]),
             'command_id'=>$command,'fingerprint'=>$fingerprint,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$command,'anchor'=>$anchor,

@@ -1,3 +1,7 @@
+## [DEC-INTRA-FAC036-UC023-ADMISSIO-2026-12-30-01](DEC-INTRA-FAC036-UC023-ADMISSIO-2026-12-30-01.md)
+
+30/12 · FAC-036, UC023: diagnòstic tancat d'admissió PAY/INTRA, preflight coherent abans de reservar i abans de DISPATCHED; resultat no enviat acreditat i recuperació del flux sense reintent automàtic. Gates, mode transitori i controls fiscals intactes. 54 asserts PHP WASM i 9 suites Node PASS; 6 lints PHP i sintaxi JS PASS. Desplegament, configuració efectiva, emissió/CHARGE i conciliació DEV pendents; cap flag.
+
 ## [DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md)
 
 Reprova real GRUP: tres participants QA, GET resum 503. Handoff UC091 compatible amb sessió lectura dedicada, recuperació frontend segura i trace 503; PHP WASM + JS VM PASS, mirall/manifest. CURS logs mostren diagnòstic antic, desplegament efectiu pendent; Carnet Jove rebutjat per identitat sintètica no acreditada. No flags ni alta/càrrec nou.
