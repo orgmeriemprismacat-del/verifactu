@@ -843,8 +843,10 @@ try {
         && $error instanceof IntranetConsultaInfoEditUnavailable) {
         $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
     }
-    if (in_array($action??null,['legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
+    if (in_array($action??null,['enrollment_invoice_query','enrollment_invoices','legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
         header('X-Intra-Invoice-Reference: '.$reference);
+    }
+    if (in_array($action??null,['legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
         if ($status===503 && $error instanceof mysqli_sql_exception
             && class_exists(IntranetLegacyEnrollmentInvoices::class,false)
             && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)) {
