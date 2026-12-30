@@ -17,7 +17,7 @@ final class CourseDetailView
         $n=$data['edition'];$l=$data['legacy'];
         $html='<section class="course-detail"><h2>'.self::e($year.' '.$code.' '.$month).'</h2><p>Només consulta. Les dues fonts acadèmiques es mostren separades; no es modifiquen dades.</p><h3 id="dades-estat-inscripcio">Estat de l’edició</h3><dl><dt>Estat curs</dt><dd>'.self::e(match((string)($n['ESTAT']??'')){'1'=>'ACTIU','P'=>'PENDENT','0'=>'ANUL·LAT','T'=>'TANCAT',default=>'No acreditat'}).'</dd><dt>Publicació WEB (flag)</dt><dd>'.self::e($n['PUBLIC']??null).'</dd><dt>Codi UDG legacy</dt><dd>'.self::e($l['codi_udg']??null).'</dd></dl><p>No s’ha verificat obertura efectiva d’inscripcions, disponibilitat, Moodle ni situació econòmica.</p>';
         $unavailable=$data['unavailable']??[];
-        foreach (['NORMALIZED'=>'curs','LEGACY'=>'cursos (A)','ROOMS'=>'aules i honoraris','LEGACY_ROOMS'=>'aules legacy','CENSUS'=>'cens'] as $name=>$label) {
+        foreach (['NORMALIZED'=>'curs','LEGACY'=>'cursos (A)','ROOMS'=>'aules','HONORARIA'=>'assignacions d’honoraris','LEGACY_ROOMS'=>'aules legacy','CENSUS'=>'cens'] as $name=>$label) {
             if (isset($unavailable[$name])) $html.='<p role="status">No s’ha pogut consultar '.self::e($label).'. Referència: '.self::e($unavailable[$name]).'.</p>';
         }
         if (($n===null&&!isset($unavailable['NORMALIZED'])) || ($l===null&&!isset($unavailable['LEGACY'])))
@@ -46,7 +46,7 @@ final class CourseDetailView
             }
             foreach($data[$key] as $row) {
                 $name=trim(($row['NOM']??'').' '.($row['COGNOMS']??''));
-                $html.='<tr><td>'.self::e($row['AULA']).'</td><td>'.self::e($name!==''?$name:null).'</td><td>'.self::e($row['DATA_INFORME']).'</td><td>'.self::e($row['DATA_REVISIO']).'</td><td>'.self::e($row['OBSERVACIONS']).'</td></tr>';
+                $html.='<tr><td>'.self::e($row['AULA']).'</td><td>'.self::e(($row['tutor_verified']??true)===false?'No acreditat':($name!==''?$name:null)).'</td><td>'.self::e($row['DATA_INFORME']).'</td><td>'.self::e($row['DATA_REVISIO']).'</td><td>'.self::e($row['OBSERVACIONS']).'</td></tr>';
             }
             $html.='</tbody></table>';
         }

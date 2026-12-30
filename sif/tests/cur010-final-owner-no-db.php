@@ -79,3 +79,20 @@ $changed=$reverse($paidApproval);$changed['partitions'][$role]['invoice_ids']=[$
 check(Native::restoreApproval($changed,$b,'approval',$paidHash)===null,'invoice list ordering is not rewritten');
 $changed=$reverse($paidApproval);$changed['receipt_proofs'][$lot2]['certificate_fingerprint']=str_repeat('f',64);
 check(Native::restoreApproval($changed,$b,'approval',$paidHash)===null,'receipt certificate cannot be replaced');
+
+// A commercial graph mismatch is child-local evidence, not a transport
+// error. It may preserve siblings' readback but never authorize a mutation.
+$lease=\Prisma\Sif\Service\CourseCancellationSpecialistLease::class;
+$binding=['enrollment_id'=>125,'edition_id'=>'2027:01:TEST','owner'=>'GRUP'];
+$row=['ID'=>125,'IDPAG'=>20,'ANY'=>2027,'MES'=>'01','CURS'=>'TEST','TIPUS_INSC'=>'G',
+    'TIPUS_DESC'=>0,'USOC_PAYMENT_MODEL'=>null,'A_PAGAR'=>'180.00','PAGAMENT'=>'0.00'];
+check($lease::scope($binding,[$row,array_replace($row,['ID'=>126])],[])['owner']==='GRUP','group native commercial membership');
+foreach ([
+    [$row,array_replace($row,['ID'=>126,'TIPUS_INSC'=>'I'])],
+    [array_replace($row,['PAGAMENT'=>'invalid'])],
+    [array_replace($row,['MES'=>'13'])],
+    [array_replace($row,['ID'=>126])],
+] as $family) {
+    try {$lease::scope($binding,$family,[]);throw new LogicException('Expected child review');}
+    catch (DomainException $e) {check($e->getCode()===409&&$e->getMessage()==='CUR010_NATIVE_SCOPE_REVIEW','typed local graph refusal');}
+}

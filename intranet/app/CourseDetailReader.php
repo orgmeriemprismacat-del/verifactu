@@ -5,10 +5,32 @@ declare(strict_types=1);
 final class CourseDetailReader
 {
     public const ROUTE='/curs/mostrar-curs/';
-    // ACTIU is the assignment (rel_cuho), not an honorarium field.
-    // Join the eligible tutor assignment as a unit so unrelated/inactive
-    // relationships cannot duplicate a room without a tutor.
-    public const ROOM_SQL='SELECT a.AULA,a.DATA_REVISIO,a.DATA_INFORME,a.OBS AS OBSERVACIONS,p.NOM,p.COGNOMS FROM aula a LEFT JOIN (rel_cuho r JOIN honoraris h ON h.ID=r.ID_HONO AND h.PERFIL=?) ON r.ID_CUHO=a.ID_CUHO AND r.ACTIU=1 LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR WHERE a.ID_AULA=? ORDER BY a.AULA,p.NOM,p.COGNOMS';
+    // Room metadata and the original active honorarium relation are
+    // independent sources. A failed tutor read is not an unassigned room.
+    public const ROOM_SQL='SELECT a.AULA,a.ID_CUHO,a.DATA_REVISIO,a.DATA_INFORME,a.OBS AS OBSERVACIONS FROM aula a WHERE a.ID_AULA=? ORDER BY a.AULA,a.ID_CUHO';
+    public const HONORARIA_SQL='SELECT a.AULA,a.ID_CUHO,p.NOM,p.COGNOMS FROM aula a INNER JOIN rel_cuho r ON r.ID_CUHO=a.ID_CUHO INNER JOIN honoraris h ON h.ID=r.ID_HONO LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR WHERE a.ID_AULA=? AND r.ACTIU=1 AND h.PERFIL=? ORDER BY a.AULA,a.ID_CUHO,p.NOM,p.COGNOMS';
+
+    public static function combineRooms(array $rooms,array $assignments,bool $verified):array
+    {
+        $byRoom=[];
+        foreach ($assignments as $row) {
+            $key=json_encode([(string)$row['AULA'],(string)$row['ID_CUHO']],JSON_THROW_ON_ERROR);
+            $byRoom[$key][]=['NOM'=>$row['NOM'],'COGNOMS'=>$row['COGNOMS']];
+        }
+        $out=[];
+        foreach ($rooms as $room) {
+            $key=json_encode([(string)$room['AULA'],(string)$room['ID_CUHO']],JSON_THROW_ON_ERROR);
+            $names=$byRoom[$key]??[['NOM'=>null,'COGNOMS'=>null]];
+            foreach ($names as $name) {
+                $out[]=$room+$name+['tutor_verified'=>$verified];
+            }
+            unset($byRoom[$key]);
+        }
+        // An assignment to a room absent from the first source means the
+        // live read is inconsistent (e.g. concurrent classroom changes).
+        if ($verified&&$byRoom!==[]) throw new RuntimeException('COURSE_DETAIL_ROOM_SCOPE_CHANGED',409);
+        return $out;
+    }
 
     public static function identity(array $query): array
     {
@@ -81,7 +103,7 @@ final class CourseDetailReader
         $ref=bin2hex(random_bytes(8));
         error_log('INTRA_COURSE_DETAIL_FAIL ref='.$ref.' stage='.$source.' class='.get_class($error)
             .' mysql_errno='.($error instanceof mysqli_sql_exception?(int)$error->getCode():0)
-            .' source='.basename($error->getFile()).':'.$error->getLine());
+            .' source='.basename($error->getFile()).':'.$error->getLine().' release=CUR002_20261230_SPLIT_ROOMS_V2');
         return $ref;
     }
 
@@ -102,8 +124,19 @@ final class CourseDetailReader
         $old=$legacy[0]??null;
         if ($edition!==null&&!self::matchesIdentity($edition,$key,false)) throw new RuntimeException('EDITION_ID_MISMATCH',409);
         if ($old!==null&&!self::matchesIdentity($old,$key,true)) throw new RuntimeException('EDITION_ID_MISMATCH',409);
-        $rooms=$edition!==null && $edition['ID_AULA']!==null ? $source('ROOMS',$web,
-            self::ROOM_SQL,['tutor',(string)$edition['ID_AULA']]):[];
+        $rooms=[];
+        if ($edition!==null && $edition['ID_AULA']!==null) {
+            $roomId=(string)$edition['ID_AULA'];
+            $rooms=$source('ROOMS',$web,self::ROOM_SQL,[$roomId]);
+            if (!isset($unavailable['ROOMS'])) {
+                $assignments=$source('HONORARIA',$web,self::HONORARIA_SQL,[$roomId,'tutor']);
+                try {$rooms=self::combineRooms($rooms,$assignments,!isset($unavailable['HONORARIA']));}
+                catch (Throwable $e) {
+                    $unavailable['HONORARIA']=self::logFailure($e,'HONORARIA');
+                    $rooms=self::combineRooms($rooms,[],false);
+                }
+            }
+        }
         $legacyRooms=$source('LEGACY_ROOMS',$web,'SELECT c.AULA,c.DATA_REVISIO,c.DATA_INFORME,c.OBSERVACIONS,p.NOM,p.COGNOMS FROM cursos c LEFT JOIN personal p ON p.DNI=c.DNI_TUTOR WHERE c.`ANY`=? AND c.MES=? AND BINARY c.CURS=BINARY ? ORDER BY c.AULA,p.NOM,p.COGNOMS',$key);
         $counts=$source('CENSUS',$web,"SELECT `INSC CURS` AS state,COUNT(*) AS total FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND NOT (`INSC CURS` <=> 'D') GROUP BY `INSC CURS` ORDER BY `INSC CURS`",$key);
         return ['identity'=>$key,'edition'=>$edition,'legacy'=>$old,'rooms'=>$rooms,'legacy_rooms'=>$legacyRooms,'counts'=>$counts,'unavailable'=>$unavailable];

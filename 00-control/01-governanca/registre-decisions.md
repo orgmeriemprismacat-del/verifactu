@@ -1,3 +1,7 @@
+## [DEC-CUR010-QA-RESERVA-125439-2026-12-30-01](DEC-CUR010-QA-RESERVA-125439-2026-12-30-01.md)
+
+Retirada puntual de fixture FAC044 autoritzada per Meriem, preservant cobrament i factura, preflight guardat i traçabilitat. Codi de lectura especialitzada tipificat, aula/honoraris separats. 7 lints i 6 suites offline PASS. SQL físic, baixes/cens LOGO i verificació DEV pendents; cap flag activat.
+
 ## [DEC-UC017-BUYER-FORM-2026-12-30-01](DEC-UC017-BUYER-FORM-2026-12-30-01.md)
 
 Reproves reals WEB DEV 30/12: CURS normal i fraccionat HTTP 503, PACK resultat incert; REGAL catàleg recuperat i GET comprador correcte però fals positiu de classe CSS error. Correcció estructural i recuperació del GET sense repetir compra, mirall/manifest; proves locals DOM PASS. DEV post-FTP, pagament i conciliació pendents; cap flag.

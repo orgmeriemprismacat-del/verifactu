@@ -301,7 +301,7 @@ final class Cur010NativeEconomics
         $set=isset($p['specialist_cases'])?Roots::specialistCases($b['owner'],$p['specialist_cases']):null;
         if ($set!==null && (($p['specialist_owner']??null)!==$b['owner'] || $set['case_id']!==$p['case_id']
             || $set['released_cents']!==$p['released_cents'] || $set['reservation']!==$p['reservation']))
-            throw new DomainException('CUR010 specialist case set differs');
+            throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
         if (($child['enrollment_id']??null)!==$b['enrollment_id'] || ($child['child_key']??null)!==$b['child_key']
             || ($child['commercial_owner']??null)!==$b['owner'] || $n['phase']!=='ACKNOWLEDGED' || !is_array($p) || !self::ref($ack['uuid']??null)
             || ($p['event_uuid']??null)!==$b['event_uuid'] || ($p['manifest_digest']??null)!==$b['manifest_digest']
@@ -325,7 +325,7 @@ final class Cur010NativeEconomics
             || ($n['recipient_money_scope']==='THIRD_PARTY_REVIEW' && (!array_key_exists('paid_cents',$n)
                 || $n['paid_cents']!==null || ($n['payment_method_label']??null)!==''))
             || ($n['economic_snapshot_confirmed']??null)!==true)
-            throw new DomainException('CUR010 specialist terminal evidence differs');
+            throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
         return $child+($set===null?[]:['reservation_cases'=>$set['cases']])+['specialist_owner'=>$b['owner'],'pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'COMMITTED',
             'reservation'=>$p['reservation'],'reservation_case_id'=>$p['case_id'],'initial_reserved_cents'=>$p['released_cents'],
             'terminal_evidence'=>['individual_notice_excluded'=>true,'baixa_request'=>$b['baixa_request'],
@@ -362,7 +362,7 @@ final class Cur010NativeEconomics
                 AND ACTION='CANCELLATION_APPLIED' AND RESULT='SUCCEEDED' AND ACADEMIC_STATE_AFTER='CANCELLED'
                 AND ACCESS_STATE_AFTER IN ('REVOKED','NOT_APPLICABLE') AND ECONOMIC_STATE_SNAPSHOT='CANCELLATION_RESOLVED'
                 AND ACTOR_TYPE='INTERNAL_USER' AND ACTOR_ID=? AND CORRELATION_ID=?");
-            $q->execute([$n['uuid_academic_event'],(string)$b['enrollment_id'],$b['actor'],'CANCELLATION|'.$b['baixa_request']]);
+            if (!$q || !$q->execute([$n['uuid_academic_event'],(string)$b['enrollment_id'],$b['actor'],'CANCELLATION|'.$b['baixa_request']])) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);
             if ($q->fetchAll(PDO::FETCH_COLUMN)!==[$n['uuid_academic_event']]
                 || (new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey(
                     $sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])!==null)
@@ -379,26 +379,24 @@ final class Cur010NativeEconomics
             if ($ack===null) return $review;
             $facts=self::completed($b,$child,$n,$ack,$row);
             if ($b['owner']==='REGAL' && isset($ack['proof']['specialist_cases'])) {
-                $q=$web->prepare('SELECT g.ID,g.USAT,LOWER(SHA2(TRIM(g.CODI),256)) AS code_hash FROM regal g
-                    WHERE g.USAT=? ORDER BY g.ID LIMIT 2');
-                $q->execute([$b['enrollment_id']]);$g=$q->fetchAll(PDO::FETCH_ASSOC);
+                $q=self::q($web,'SELECT g.ID,g.USAT,LOWER(SHA2(TRIM(g.CODI),256)) AS code_hash FROM regal g
+                    WHERE g.USAT=? ORDER BY g.ID LIMIT 2',[$b['enrollment_id']]);$g=$q->fetchAll(PDO::FETCH_ASSOC);
                 if (count($g)!==1 || (int)$g[0]['ID']!==$ack['proof']['gift_id']
                     || hash('sha256',json_encode($g[0],JSON_THROW_ON_ERROR))!==$ack['proof']['gift_binding_hash']
                     || (new GiftRedemptionEvidenceReader())->read($web,$sif,$b['enrollment_id'],$ack['proof']['gift_id'])!==GiftRedemptionEvidenceReader::VERIFIED)
-                    throw new DomainException('CUR010 original REGAL right changed');
+                    throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
             }
 
             if (isset($facts['reservation_cases'])) {
                 $facts['case_decisions']=[];
                 foreach ($facts['reservation_cases'] as $role=>$case) {
                     if ($case['case_id']===null) continue;
-                    $q=$sif->prepare('SELECT c.display_json,c.origin_key,c.state FROM pending_refund_case c
-                        JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=?');
-                    $q->execute([$case['case_id'],$b['actor']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+                    $q=self::q($sif,'SELECT c.display_json,c.origin_key,c.state FROM pending_refund_case c
+                        JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=?',[$case['case_id'],$b['actor']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
                     $d=count($rows)===1?json_decode($rows[0]['display_json'],true,16,JSON_THROW_ON_ERROR):null;
                     if (($d['enrollment_ids']??null)!==[$b['enrollment_id']] || ($d['cancelled_edition']??null)!==$b['edition_id']
                         || $rows[0]['origin_key']!==hash('sha256',CourseCancellationSpecialistFac044::originKey($b,$role),true))
-                        throw new DomainException('CUR010 specialist partition unavailable');
+                        throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
                     $facts['case_decisions'][$role]=in_array($case['kind'],['ENTITLEMENT_REVIEW','FISCAL_REVIEW'],true)
                         ?($rows[0]['state']===$case['kind'])
                         :CourseCancellationOperationSummary::decisionPending($sif,$b['actor'],$b['enrollment_id'],$case['case_id']);
@@ -407,23 +405,22 @@ final class Cur010NativeEconomics
                 // Check the actual FAC044 case and its visibility, not a
                 // provider's case ID. The original ACK fixes the initial
                 // amount even if later independent decisions consume it.
-                $q=$sif->prepare('SELECT c.display_json FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
-                    WHERE c.case_id=? AND a.actor_id=?');
-                $q->execute([$facts['reservation_case_id'],$b['actor']]);$cases=$q->fetchAll(PDO::FETCH_COLUMN);
+                $q=self::q($sif,'SELECT c.display_json FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
+                    WHERE c.case_id=? AND a.actor_id=?',[$facts['reservation_case_id'],$b['actor']]);$cases=$q->fetchAll(PDO::FETCH_COLUMN);
                 $display=count($cases)===1?json_decode((string)$cases[0],true,32,JSON_THROW_ON_ERROR):null;
                 if (($display['enrollment_ids']??null)!==[$b['enrollment_id']])
-                    throw new DomainException('CUR010 specialist FAC044 case scope differs');
+                    throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
             }
             if (!isset($facts['reservation_cases']) && $facts['reservation']==='RESERVED') $facts['decision_pending']=CourseCancellationOperationSummary::decisionPending(
                 $sif,$b['actor'],$b['enrollment_id'],$facts['reservation_case_id']);
-            if ($read($web,$b)!==$row) throw new DomainException('CUR010 specialist WEB changed during readback');
+            if ($read($web,$b)!==$row) throw new DomainException('CUR010_NATIVE_SOURCE_REVIEW',409);
             $check();return $facts;
         }
         // Once ACK exists, anything other than verified readback is review.
         // Never start academic/economic effects during finalizer reads.
         if ($ack!==null || $web->inTransaction() || $n['phase']==='REVIEW') return $review;
         if (($n['phase']==='FAC044_READY' || ($n['phase']==='ACADEMIC_READY' && ($n['academic_web_committed']??false)===true))!==($row['state']==='X')) return $review;
-        if ($read($web,$b)!==$row) throw new DomainException('CUR010 specialist WEB changed during readback');
+        if ($read($web,$b)!==$row) throw new DomainException('CUR010_NATIVE_SOURCE_REVIEW',409);
         $check();
         return $review+['specialist_phase'=>$n['phase'],'specialist_proof_hash'=>$n['proof_hash']];
     }
