@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/MailConfig.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
@@ -50,22 +51,6 @@ class MailSMTPComvive {
       require_once PrismaWebLayout::path('PHPMailerAutoload.php');
       $this->mailer = new PHPMailer(true); // retain the actual auth/TLS failure before PHPMailer closes the SMTP session
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = '587';
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
-      if ($devMode === 'sink') {
-         // Mailpit/MailHog on the same DEV host, never a remote recipient.
-         $this->mailer->Host = '127.0.0.1';
-         $this->mailer->Port = 1025;
-         $this->mailer->SMTPSecure = '';
-         $this->mailer->SMTPAuth = false;
-      }
-
-
       $depart = ("Departament de Formaci&oacute;<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
    	972 21 75 65 - 678 12 36 87<br>
@@ -93,18 +78,9 @@ class MailSMTPComvive {
 
       $this->firma = new Text($firma);
 
-      $this->mailer->Username = trim((string) $username);
-   	$this->mailer->Password = $password;
       try {
          $this->mailer->setFrom($correuFrom, $nomFrom);
-         // DEV redirect preserves the visible From and the configured credentials.
-         // PHPMailer defaults MAIL FROM to the visible alias; use the authenticated
-         // mailbox as the envelope reverse-path where it is an actual email address.
-         // No alternative account, transport or unapproved header alias is tried.
-         if ($devMode === 'redirect'
-             && filter_var($this->mailer->Username, FILTER_VALIDATE_EMAIL) !== false) {
-            $this->mailer->Sender = $this->mailer->Username;
-         }
+         \Prisma\Mail\MailConfig::configure($this->mailer, (string)$username, (string)$password, (string)$correuFrom, $devMode);
          if ($devMode === 'redirect') {
             // The original recipient never becomes an SMTP RCPT TO in DEV.
             // Reply-To must not target the original learner either.
@@ -130,10 +106,13 @@ class MailSMTPComvive {
          // PHPMailer error text can contain addresses, server replies and message data.
          $this->enviat = false;
          $this->motiuError = self::classifySmtpFailure($error->getMessage());
+      } catch (RuntimeException $error) {
+         $this->enviat = false;
+         $this->motiuError = $error->getMessage() === 'SMTP_PROFILE_INVALID' ? 'SMTP_ADDRESS_INVALID' : 'SMTP_UNCONFIRMED';
       }
       if (!$this->enviat) {
          error_log('WEB_ENROLLMENT_SMTP_FAILED reason=' . $this->motiuError
-            . ' build=WEB-SMTP-20261230-01');
+            . ' build=WEB-SMTP-20261230-02');
       }
    }
 
@@ -182,28 +161,22 @@ class MailSMTPComvive {
       }
       require_once PrismaWebLayout::path('PHPMailerAutoload.php');
       $mailer = new PHPMailer(true);
-      $mailer->isSMTP();
-      $mailer->Host = 'prisma.cat';
-      $mailer->Port = '587';
-      $mailer->SMTPSecure = 'tls';
-      $mailer->SMTPAuth = true;
-      $mailer->SMTPDebug = 0;
       $mailer->Timeout = 12;
-      $mailer->Username = trim($username);
-      $mailer->Password = $password;
-      $result = ['auth' => 'NOT_CHECKED', 'legacy_envelope' => 'NOT_CHECKED',
+      $result = ['provider' => 'NOT_CHECKED', 'auth' => 'NOT_CHECKED', 'legacy_envelope' => 'NOT_CHECKED',
          'authenticated_envelope' => 'NOT_CHECKED', 'qa_recipient' => 'NOT_CHECKED'];
       try {
+         $settings = \Prisma\Mail\MailConfig::settings($username, $password, $visibleFrom);
+         $result['provider'] = $settings['smtp_auth'] ? 'COMVIVE' : 'WORKSPACE_RELAY';
+         \Prisma\Mail\MailConfig::applyTransport($mailer, $settings, true);
          if (!$mailer->smtpConnect()) {
             $result['auth'] = 'SMTP_CONNECT_OR_TLS_FAILED';
             return $result;
          }
-         $result['auth'] = 'ACCEPTED';
+         $result['auth'] = $mailer->SMTPAuth ? 'ACCEPTED' : 'NOT_REQUIRED_RELAY';
          $smtp = $mailer->getSMTPInstance();
          $result['legacy_envelope'] = $smtp->mail($visibleFrom) ? 'ACCEPTED' : 'REFUSED';
          if (!$smtp->reset()) return $result;
-         $envelope = filter_var($mailer->Username, FILTER_VALIDATE_EMAIL) !== false
-            ? $mailer->Username : $visibleFrom;
+         $envelope = $mailer->Sender !== '' ? $mailer->Sender : $visibleFrom;
          $result['authenticated_envelope'] = $smtp->mail($envelope) ? 'ACCEPTED' : 'REFUSED';
          if ($result['authenticated_envelope'] === 'ACCEPTED') {
             $result['qa_recipient'] = $smtp->recipient($qa) ? 'ACCEPTED' : 'REFUSED';
@@ -213,6 +186,8 @@ class MailSMTPComvive {
          if ($result['auth'] === 'NOT_CHECKED') {
             $result['auth'] = self::classifySmtpFailure($error->getMessage());
          }
+      } catch (RuntimeException $error) {
+         $result['auth'] = 'PROFILE_INVALID';
       } finally {
          $mailer->smtpClose();
       }

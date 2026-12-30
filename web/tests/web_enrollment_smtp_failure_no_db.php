@@ -46,7 +46,7 @@ class PHPMailer {
         return true;
     }
     public function getSMTPInstance(): self { return $this; }
-    public function mail($sender): bool { self::$envelopes[] = $sender; return $sender === $this->Username; }
+    public function mail($sender): bool { self::$envelopes[] = $sender; return $sender === $this->Username || (!$this->SMTPAuth && $sender === $this->Sender); }
     public function reset(): bool { return true; }
     public function recipient($recipient): bool { self::$recipients[] = $recipient; return true; }
     public function smtpClose(): void { self::$closed = true; }
@@ -54,20 +54,25 @@ class PHPMailer {
 require_once __DIR__ . '/../app/MailSMTPComvive.php';
 require_once __DIR__ . '/../app/inc/Uc106EnrollmentAttemptJournal.php';
 require_once __DIR__ . '/../app/inc/Uc107CourseFailureDiagnostic.php';
-$make = static fn() => new MailSMTPComvive(' account@example.test ', 'private-password', 'Secretaria',
-    'secretaria@example.test', 'Learner', 'learner@example.test', 'Learner', 'learner@example.test',
+$make = static fn() => new MailSMTPComvive(' account@formacio.prisma.cat ', 'private-password', 'Secretaria',
+    'inscripcions@formacio.prisma.cat', 'Learner', 'learner@example.test', 'Learner', 'learner@example.test',
     'Test', '<p>Private body</p>');
 $mail = $make();
 $m = PHPMailer::$last;
-if (!$mail->enviat() || !$m->exceptions || $m->Sender !== 'account@example.test'
-    || $m->From !== 'secretaria@example.test' || $m->Password !== 'private-password'
+if (!$mail->enviat() || !$m->exceptions || $m->Sender !== 'account@formacio.prisma.cat'
+    || $m->From !== 'inscripcions@formacio.prisma.cat' || $m->Password !== 'private-password'
     || $m->to !== ['qa@example.test'] || $m->replyTo !== ['qa@example.test']) {
     throw new RuntimeException('DEV sender or recipient contract changed');
 }
+$relay = new MailSMTPComvive('secretaria@prisma.cat', 'stale-password', 'Secretaria',
+    'secretaria@prisma.cat', 'Learner', 'learner@example.test', 'Learner', 'learner@example.test', 'Test', '<p>Body</p>');
+$m = PHPMailer::$last;
+if (!$relay->enviat() || $m->Host !== 'smtp-relay.gmail.com' || $m->SMTPAuth || $m->Username !== '' || $m->Password !== ''
+    || $m->Sender !== 'secretaria@prisma.cat' || $m->to !== ['qa@example.test']) throw new RuntimeException('Workspace relay contract invalid');
 putenv('SIF_ENV=preproduction');
 $mail = $make();
 $m = PHPMailer::$last;
-if ($m->From !== 'secretaria@example.test' || $m->Sender !== 'secretaria@example.test'
+if ($m->From !== 'inscripcions@formacio.prisma.cat' || $m->Sender !== 'inscripcions@formacio.prisma.cat'
     || $m->to !== ['learner@example.test']) throw new RuntimeException('PRE address contract changed');
 putenv('SIF_ENV=development');
 PHPMailer::$throw = 'SMTP Error: Could not authenticate. private-password learner@example.test';
@@ -88,16 +93,19 @@ try {
 }
 PHPMailer::$throw = '';
 $prior = PHPMailer::$sendCalls;
-$probe = MailSMTPComvive::probeDevTransport('account@example.test', 'private-password', 'secretaria@example.test');
-if ($probe !== ['auth'=>'ACCEPTED','legacy_envelope'=>'REFUSED','authenticated_envelope'=>'ACCEPTED','qa_recipient'=>'ACCEPTED']
+$probe = MailSMTPComvive::probeDevTransport('account@formacio.prisma.cat', 'private-password', 'inscripcions@formacio.prisma.cat');
+if ($probe !== ['provider'=>'COMVIVE','auth'=>'ACCEPTED','legacy_envelope'=>'REFUSED','authenticated_envelope'=>'ACCEPTED','qa_recipient'=>'ACCEPTED']
     || PHPMailer::$sendCalls !== $prior || PHPMailer::$recipients !== ['qa@example.test']
     || !PHPMailer::$closed) throw new RuntimeException('Probe may transmit or report incorrectly');
+$relayProbe = MailSMTPComvive::probeDevTransport('secretaria@prisma.cat', '', 'secretaria@prisma.cat');
+if ($relayProbe['provider'] !== 'WORKSPACE_RELAY' || $relayProbe['auth'] !== 'NOT_REQUIRED_RELAY'
+    || $relayProbe['qa_recipient'] !== 'ACCEPTED' || PHPMailer::$sendCalls !== $prior) throw new RuntimeException('Relay probe invalid');
 PHPMailer::$throw = 'SMTP Error: Could not authenticate. private-password';
-$probe = MailSMTPComvive::probeDevTransport('account@example.test', 'private-password', 'secretaria@example.test');
+$probe = MailSMTPComvive::probeDevTransport('account@formacio.prisma.cat', 'private-password', 'inscripcions@formacio.prisma.cat');
 if ($probe['auth'] !== 'SMTP_AUTH_REFUSED' || PHPMailer::$sendCalls !== $prior) throw new RuntimeException('Auth failure not classified');
 putenv('SIF_ENV=preproduction');
 try {
-    MailSMTPComvive::probeDevTransport('account@example.test', 'private-password', 'secretaria@example.test');
+    MailSMTPComvive::probeDevTransport('account@formacio.prisma.cat', 'private-password', 'inscripcions@formacio.prisma.cat');
     throw new LogicException('PRE probe accepted');
 } catch (RuntimeException $error) {
     if ($error->getMessage() !== 'WEB_DEV_SMTP_PROBE_REFUSED') throw $error;

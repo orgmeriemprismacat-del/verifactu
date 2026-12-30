@@ -514,23 +514,7 @@ if ($legacyCallbackStatus !== null) {
 			}
 
 			/* busco el username i el password d'autentificació de prisma */
-			$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-							 AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-			if ( $stmt=$connexio->prepare($cnsParam) ) {
-				$stmt->bind_param("s", $tipusParam);
-				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-				$autentificacioInscripcio = explode('|',$valor);
-				$username = $autentificacioInscripcio[0];
-				$password = $autentificacioInscripcio[1];
-				$nameUser = $autentificacioInscripcio[2];
-				$connexio->closeStmt();
-			}
-			else {
-				throw new Exception('',2008);
-			}
+			[$username, $password, $nameUser] = \Prisma\Mail\MailConfig::readWebProfile($connexio, 'autentificacioPagament');
 
 			$textPromoNovell = '';
 			if ( $pendentPagar == 0 && $cursPag == 'JASOM') {
@@ -890,23 +874,7 @@ if ($legacyCallbackStatus !== null) {
 			/* ############### Enviem missatge a l'alumne i a PrisMa ############### */
 
 			/* busco el username i el password d'autentificació de prisma */
-			$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-							 AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-			if ( $stmt=$connexio->prepare($cnsParam) ) {
-				$stmt->bind_param("s", $tipusParam);
-				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-				$autentificacioInscripcio = explode('|',$valor);
-				$username = $autentificacioInscripcio[0];
-				$password = $autentificacioInscripcio[1];
-				$nameUser = $autentificacioInscripcio[2];
-				$connexio->closeStmt();
-			}
-			else {
-				throw new Exception('',2013);
-			}
+			[$username, $password, $nameUser] = \Prisma\Mail\MailConfig::readWebProfile($connexio, 'autentificacioPagament');
 
 			$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 			$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");

@@ -308,20 +308,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 				$connexio->closeStmt();
 
 				//buscar el username i el password d'autentificació de prisma
-				$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND
-								DATAI<=CURRENT_TIMESTAMP AND
-								(DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-				$stmt=$connexio->prepare($cnsParam);
-				$stmt->bind_param("s", $tipusParam);
-				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-				$autentificacioInscripcio = explode('|',$valor);
-				$username = $autentificacioInscripcio[0];
-				$password = $autentificacioInscripcio[1];
-				$nameUser = $autentificacioInscripcio[2];
-				$connexio->closeStmt();
+				[$username, $password, $nameUser] = \Prisma\Mail\MailConfig::readWebProfile($connexio, 'autentificacioPagament');
 
 				$subject = "Confirmació de pagament del val regal ".$codiRegal;
 
@@ -525,20 +512,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 
 
 			//buscar el username i el password d'autentificació de prisma
-			$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND
-							DATAI<=CURRENT_TIMESTAMP AND
-							(DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-			$stmt=$connexio->prepare($cnsParam);
-			$stmt->bind_param("s", $tipusParam);
-			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-			$autentificacioInscripcio = explode('|',$valor);
-			$username = $autentificacioInscripcio[0];
-			$password = $autentificacioInscripcio[1];
-			$nameUser = $autentificacioInscripcio[2];
-			$connexio->closeStmt();
+			[$username, $password, $nameUser] = \Prisma\Mail\MailConfig::readWebProfile($connexio, 'autentificacioPagament');
 
 			$connexio->desconectarBD();
 

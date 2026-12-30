@@ -409,10 +409,8 @@ try {
 		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
 		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
 		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 	}
 	$usernameInsc = $autentificacioInscripcio[0];
@@ -426,10 +424,8 @@ try {
 		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
 		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
 		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 	}
 	$username = $autentificacioInscripcio[0];
@@ -624,28 +620,7 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	if ( $stmt=$connexio->prepare($cnsParam) ) {
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-		$connexio->closeStmt();
-	}
-	else {
-		throw new Exception('',2919);
-	}
-
-	$subject = "Inscripció al taller ".$titolTaller;
-	$subject2 = "Inscripció al taller ".$titolTaller." ".$dataInsc;
-
+	// Reuse the already validated Secretaria profile for the final copy.
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
 	$nomReplyHead = $nomCognoms;

@@ -678,22 +678,15 @@ function buildMailer(array $config): PHPMailer
 
     $settings=['host'=>$host,'port'=>$port,'username'=>$username,'password'=>$password,
         'from_email'=>$fromEmail,'security'=>$security];
+    require_once __DIR__ . '/../src/Service/MailConfig.php';
+    $settings = \Prisma\Mail\MailConfig::corporateSettings($settings);
     if (!\Prisma\Sif\Service\NotificationPhpMailerTransport::smtpConfigurationValid($settings)) {
         throw new RuntimeException('SIF_SMTP_NOT_CONFIGURED');
     }
 
     $mail = new PHPMailer(true);
     $mail->CharSet = 'UTF-8';
-    $mail->isSMTP();
-    $mail->Host = $host;
-    $mail->Port = $port;
-    $mail->SMTPAuth = $host!=='smtp-relay.gmail.com';
-    $mail->SMTPDebug=0;
-    $mail->SMTPOptions=['ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]];
-    if (!$mail->SMTPAuth) { $mail->Helo='prisma.cat'; $mail->Sender=$fromEmail; }
-    $mail->Username = $username;
-    $mail->Password = $password;
-    $mail->SMTPSecure = $security;
+    \Prisma\Mail\MailConfig::applyTransport($mail, $settings);
     $mail->Timeout = 15;
     $mail->setFrom($fromEmail, $fromName);
     $mail->addReplyTo($replyTo, $fromName);

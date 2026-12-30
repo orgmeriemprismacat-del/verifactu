@@ -12,7 +12,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
 require_once PrismaWebLayout::path('MailSMTPComvive.php');
 $connection = null;
-$output = ['build' => 'WEB-SMTP-20261230-01', 'messages_sent' => 0, 'profiles' => []];
+$output = ['build' => 'WEB-SMTP-20261230-02', 'messages_sent' => 0, 'profiles' => []];
 try {
     $config = WebDatabaseConfig::read();
     if ($config['name'] !== 'web_dev' || str_starts_with($config['host'], 'p:')) {
@@ -28,6 +28,7 @@ try {
     $profiles = [
         'COPY' => ['autentificacioInscripcioCopiaInscripcionsFormacio', 'inscripcions@formacio.prisma.cat'],
         'SECRETARIA' => ['autentificacioInscripcio', 'secretaria@prisma.cat'],
+        'PAYMENT' => ['autentificacioPagament', null],
     ];
     $credentials = [];
     foreach ($profiles as $label => [$key, $from]) {
@@ -42,12 +43,12 @@ try {
                 $output['profiles'][$label] = ['auth' => 'PROFILE_MISSING_OR_DUPLICATED'];
                 continue;
             }
-            $parts = explode('|', (string) $value);
-            if (count($parts) < 3 || trim($parts[0]) === '' || $parts[1] === '' || trim($parts[2]) === '') {
+            $parts = \Prisma\Mail\MailConfig::parameterProfile((string)$value, $key);
+            if ($parts === null) {
                 $output['profiles'][$label] = ['auth' => 'PROFILE_INVALID'];
                 continue;
             }
-            $credentials[$label] = [$parts[0], $parts[1], $from];
+            $credentials[$label] = [$parts[0], $parts[1], $from ?? $parts[0]];
         } finally {
             unset($value, $parts);
             $stmt->close();

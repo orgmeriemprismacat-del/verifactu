@@ -1972,12 +1972,12 @@ class DescompteGrup {
 		require_once PrismaWebLayout::path('inc/Uc118GroupSmtpCredentialsReader.php');
 		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
 		[$usernameInsc, $passwordInsc, $nameUserInsc] =
-			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcionsFormacio'];
 		[$username, $password, $nameUser] =
 			$uc118SmtpConfig['autentificacioInscripcio'];
 		unset($uc118SmtpConfig);
 
-      // echo "autentificacioInscripcioCopiaInscripcions<br />";
+      // echo "autentificacioInscripcioCopiaInscripcionsFormacio<br />";
 		/* ######################################################################### */
 
 		/* ############# Obtinc les dades de contacte per la inscripció ############# */
@@ -2503,12 +2503,12 @@ class DescompteGrup {
 		// A partial mail delivery is REVIEW_REQUIRED, never a second enrollment.
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = 'Inscripcions PrisMa';
-		$correuFromHead = 'inscripcions@prisma.cat';
+		$correuFromHead = 'inscripcions@formacio.prisma.cat';
 		$nomReplyHead = $nomCogPersonaContacte;
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = 'Inscripcions PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$this->groupAssertCommittedBeforeSmtp();
@@ -2531,7 +2531,7 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$this->groupAssertCommittedBeforeSmtp();
@@ -2541,7 +2541,7 @@ class DescompteGrup {
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
 
 		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$this->groupAssertCommittedBeforeSmtp();
@@ -2549,7 +2549,7 @@ class DescompteGrup {
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersCont, $msgPersonaContactLlarg);
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
-		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
+		// echo "envia missatge llarg de la persona de contacte a inscripcions@formacio.prisma.cat<br />";
 
 		/* ############# Preparo el subjtect del missatge llarg que ############# */
 		/* #############        hauria de rebre cada alumne        ############# */
@@ -2585,7 +2585,7 @@ class DescompteGrup {
 			$correuReplyHead = $email;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
@@ -2598,7 +2598,7 @@ class DescompteGrup {
                                     // echo "enviamentMissatgeCopia<br />";
 
 			$nomTo = 'Secretaria PrisMa';
-			$correuTo = 'inscripcions@prisma.cat';
+			$correuTo = 'inscripcions@formacio.prisma.cat';
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$this->groupAssertCommittedBeforeSmtp();
@@ -2606,7 +2606,7 @@ class DescompteGrup {
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne, $msgAlumneLlarg);
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
-			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
+			// echo "envia missatge llarg de cada alumne a inscripcions@formacio.prisma.cat<br />";
 		}
 
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
@@ -2676,7 +2676,7 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$this->groupAssertCommittedBeforeSmtp();
@@ -2722,7 +2722,7 @@ class DescompteGrup {
 			$correuReplyHead = $emailPersonaContacte;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$this->groupAssertCommittedBeforeSmtp();

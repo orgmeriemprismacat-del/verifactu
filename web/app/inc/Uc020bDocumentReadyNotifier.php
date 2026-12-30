@@ -247,8 +247,9 @@ final class Uc020bDocumentReadyNotifier
         if (count($rows)!==1 || !is_string($rows[0])) {
             throw new RuntimeException('UC020B_NOTICE_SMTP_CREDENTIALS_UNAVAILABLE',503);
         }
-        $fields = explode('|', $rows[0]);
-        if (count($fields)<2 || trim($fields[0])==='' || $fields[1]==='') {
+        require_once __DIR__ . '/../MailConfig.php';
+        $fields = \Prisma\Mail\MailConfig::parameterProfile($rows[0], $kind);
+        if ($fields === null) {
             throw new RuntimeException('UC020B_NOTICE_SMTP_CREDENTIALS_INVALID',503);
         }
         return [$fields[0],$fields[1]];

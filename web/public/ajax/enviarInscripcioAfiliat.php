@@ -328,11 +328,7 @@ try {
 				|| $stmt->num_rows !== 1 || !$stmt->bind_result($value) || $stmt->fetch() !== true) {
 				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 			}
-			$parts = explode('|', (string)$value);
-			if (count($parts) < 3 || trim($parts[0]) === '' || $parts[1] === '' || trim($parts[2]) === '') {
-				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-			}
-			return array_slice($parts, 0, 3);
+			return \Prisma\Mail\MailConfig::requireParameterProfile((string)$value, $profile);
 		} finally { $connexio->closeStmt(); }
 	};
 	[$usernameInsc, $passwordInsc, $nameUserInsc] = $readEnrollmentMail('autentificacioInscripcioCopiaInscripcionsFormacio');
@@ -720,20 +716,7 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
+	// Reuse the preflight-validated Secretaria profile for the final FEUSOC/student copy.
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
 	$nomReplyHead = $nomCognoms;

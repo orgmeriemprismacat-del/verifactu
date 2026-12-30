@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/MailConfig.php';
 require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('GiftCardPdfGenerator.php');
@@ -1023,10 +1024,9 @@ class RegalCurs{
           || $stmtSmtp->fetch() !== true) {
          throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
       }
-      $smtpParts = explode('|', (string) $smtpValue);
+      $smtpParts = \Prisma\Mail\MailConfig::parameterProfile((string)$smtpValue, $tipusParam);
       $connexio->closeStmt();
-      if (count($smtpParts) < 3 || trim($smtpParts[0]) === ''
-          || $smtpParts[1] === '' || trim($smtpParts[2]) === '') {
+      if ($smtpParts === null) {
          throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
       }
       $username = $smtpParts[0];

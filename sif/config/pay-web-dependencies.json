@@ -47,6 +47,7 @@
   "Mail.php",
   "MailSMTP.php",
   "MailSMTPComvive.php",
+  "MailConfig.php",
   "Numero.php",
   "PagamentCursAutomatic.php",
   "PagamentGrupAutomatic.php",

@@ -48,15 +48,15 @@ for (const writer of writers) {
   const src = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'ajax', writer)), 'utf8');
   check(!src.includes("'autentificacioInscripcioCopiaInscripcions'"), writer + ': obsolete params key not used');
 }
-// The independent PACK payment invitation must use PrisMa's original
-// bookmarkable path contract, not an in-page URL fragment.
+// Keep the later approved environment-specific PACK signed token contract.
 const pack = fs.readFileSync(
   sourcePath(path.join(__dirname, '..', 'ajax', 'enviarInscripcioPack.php')), 'utf8'
 );
-check(pack.includes("PrismaPayUrls::url('/pagaments/') . $hashIdPag"),
-  'PACK email payment link is /pagaments/HASH');
-check(!pack.includes("PrismaPayUrls::url('/pagaments/') . '#'"),
-  'PACK payment link has no # before the HASH');
+check(pack.includes("PrismaPayUrls::url('/pagaments/#')") &&
+  pack.includes("GroupedPaymentAccessToken::enrollmentSigner('PACK'"),
+  'PACK signed DEV/PRE links use the governed fragment');
+check(pack.includes("($packPayBase ?? PrismaPayUrls::url('/pagaments/')) . $hashIdPag"),
+  'PACK preserves the historical production path and the explicit environment selection');
 const transport = fs.readFileSync(
   sourcePath(path.join(__dirname, '..', 'MailSMTPComvive.php')), 'utf8'
 );
