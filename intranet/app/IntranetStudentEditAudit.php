@@ -68,34 +68,18 @@ final class IntranetStudentEditAudit
         $plan=IntranetStudentPersonalEditor::plan($scope,$id,$dni,$changes);
         $request=bin2hex(random_bytes(16));
         $record=self::envelope((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'),$request,$actor,$id,$scope,$dni,$plan['audit']);
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $journal=IntranetStudentAuditJournal::open();$db=null;
+        require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
+        $journal=IntranetStudentAuditJournal::open();
         try {
-            $journal->lock($id);$db=new LegacyConnexioWeb();$db->connectarBD();
-            $conn=$db->connexio;
-            if ($db->nomBD!=='web_dev' || !$conn->set_charset('utf8mb4') || !$conn->autocommit(true)
-                || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
-                throw new RuntimeException('Auditoria no disponible',503);
-            }
-            // Qualify and bind the actual statement before creating UNKNOWN.
-            // No mutation is possible until the journal intent is durable.
-            $stmt=$db->prepare($plan['sql']);
-            if (!$stmt) throw new RuntimeException('Edició no disponible',503);
-            try {
-                $params=$plan['params'];
-                if (!$stmt->bind_param($plan['types'],...$params)) throw new RuntimeException('Edició no disponible',503);
-                $journal->insert('GENERAL_V1',$request,$actor,$id,$scope,$record['fields'],$record['nonce'],$record['ciphertext'],null);
-                // Interrupted from now until finalization: UNKNOWN; no retry.
-                if (!$stmt->execute()) throw new RuntimeException('Edició no disponible',503);
-                $affected=$stmt->affected_rows;
-                if ($affected>1 || $affected<0) throw new RuntimeException('Resultat d’edició no verificat',503);
-                $outcome=$affected===1?'APPLIED':'CONFLICT';
-            } finally { $stmt->close(); }
+            $journal->lock($id);
+            $affected=IntranetStudentAdminWebWriter::applyPersonal('general',$id,$dni,$changes,$journal,
+                $request,$actor,$record['fields'],$record['nonce'],$record['ciphertext'],null);
+            $outcome=$affected===1?'APPLIED':'CONFLICT';
             $journal->finish('GENERAL_V1',$request,$outcome);
             if ($outcome==='CONFLICT') throw new RuntimeException('Les dades han canviat o la matrícula necessita una revisió específica. Torna a obrir l’edició.',409);
             return ['request_key'=>$request];
         } finally {
-            try {if ($db!==null && $db->connexio instanceof mysqli) $db->desconectarBD();} finally {$journal->desconectarBD();}
+            $journal->desconectarBD();
         }
     }
 }

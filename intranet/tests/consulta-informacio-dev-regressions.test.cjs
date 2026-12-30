@@ -312,17 +312,50 @@ test('Gestió de diners keeps the corporate primary action and synchronized asse
 test('writer protection denial is operational, not a row conflict or unapplied audit intent',()=>{
  const api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
  const editor=read('app/IntranetStudentPersonalEditor.php'), general=read('app/IntranetStudentEditAudit.php'), payment=read('app/IntranetPaymentNoteAudit.php');
+ const writer=read('app/IntranetStudentAdminWebWriter.php');
  assert.match(modal,/self::legacyWriterDenied\(\$error\)\) return new self\('WRITER_SCOPE',\$error\)/);
  assert.match(api,/IntranetConsultaInfoEditUnavailable::wrap\('WRITER_CONFIG',\$error\)/);
- assert.match(payment,/IntranetStudentPersonalEditor::saveAuditedPayment\(/);
- assert.match(payment,/if \(!\$intentWritten \|\| \$error->getCode\(\)!==409\) throw \$error/);
- const prepared=editor.slice(editor.indexOf('private static function savePrepared('));
- assert.ok(prepared.indexOf('->prepare(')<prepared.indexOf('$beforeWrite();'));
- assert.ok(prepared.indexOf('->bind_param(')<prepared.indexOf('$beforeWrite();'));
- assert.ok(prepared.indexOf('$beforeWrite();')<prepared.indexOf('->execute()'));
- const audit=general.slice(general.indexOf('public static function save('));
- assert.ok(audit.indexOf('->prepare(')<audit.indexOf("->insert('GENERAL_V1'"));
- assert.ok(audit.indexOf('->bind_param(')<audit.indexOf("->insert('GENERAL_V1'"));
- assert.ok(audit.indexOf("->insert('GENERAL_V1'")<audit.indexOf('->execute()'));
- assert.doesNotMatch(prepared,/putenv\(|TransitionalLegacyWriterGuard::requested\(/);
+ for (const [source,scope] of [[general,'general'],[payment,'payment']]) {
+   assert.ok(source.includes("IntranetStudentAdminWebWriter::applyPersonal('"+scope+"'"));
+   assert.match(source,/\$outcome=\$affected===1\?'APPLIED':'CONFLICT'/);
+   assert.ok(source.indexOf('->lock($id)')<source.indexOf('IntranetStudentAdminWebWriter::applyPersonal('));
+ }
+ assert.doesNotMatch(writer,/putenv\(|TransitionalLegacyWriterGuard::requested\(|public (?:static )?function (?:prepare|execute|open|apply)\(/);
+ assert.match(writer,/self::assertPlan\(\$scope,\$id,\$dni,\$plan\)/);
+ assert.match(writer,/self::explain\(\$db,\$plan\['sql'\]/);
+ assert.match(writer,/SELECT DATABASE\(\),@@server_uuid/);
+ assert.match(writer,/CURRENT_USER\(\)/);
+ assert.match(api,/IntranetStudentAdminWebWriter::probe\(\$input\['scope'\],\$id,\$dni,\$snapshot\['fields'\]\)/);
+ assert.match(modal,/IntranetStudentAdminWebWriter::probe\('enrollment',\$id,\$dni,\$data\['fields'\],\$db->connexio\)/);
+ assert.match(editor,/BINARY i.DNI = BINARY \?/);
+});
+
+test('modal and both personal scopes bind the actual CAS before durable intent and never retry',()=>{
+ const source=read('app/IntranetConsultaInformacioEdit.php');
+ const save=source.slice(source.indexOf('public static function save('));
+ const intent=save.indexOf("$journal->insert('MODAL_V1'");
+ assert.ok(intent>0);
+ for(const term of ['$writer->prepare(', '$query->bindValue(']) assert.ok(save.indexOf(term)>=0 && save.indexOf(term)<intent,term);
+ assert.ok(save.indexOf('$query->execute()')>intent);
+ assert.match(save,/finally \{\$query->closeCursor\(\);\}/);
+ assert.match(save,/IntranetStudentAdminWebWriter::applyModal\(/);
+ const writer=read('app/IntranetStudentAdminWebWriter.php');
+ const apply=writer.slice(writer.indexOf('private static function apply('));
+ const sharedIntent=apply.indexOf('$journal->insert(');
+ for(const term of ['self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
+ assert.ok(apply.indexOf('$stmt->execute()')>sharedIntent);
+ assert.match(apply,/if \(\!\$stmt->execute\(\)\) throw/);
+ assert.match(apply,/if \(!in_array\(\$affected,\[0,1\],true\)\)/);
+ assert.match(apply,/finally \{\$stmt->close\(\);\}/);
+ assert.match(apply,/finally \{\$db->close\(\);\}/);
+});
+
+test('the academic modal never labels a historical enrollment with the latest profile while loading or on read failure',()=>{
+ const source=read('public/js/alumnes-mostrar-alumne.js');
+ const open=source.slice(source.indexOf('function openAcademicDetail('),source.indexOf('academicDetailRequest = read(',source.indexOf('function openAcademicDetail(')));
+ assert.match(open,/\$\('#prisma-academic-context'\)\.text\('Matrícula '\+id\)\.attr\('title','Matrícula '\+id\)/);
+ assert.doesNotMatch(open,/setEnrollmentModalContext\(id\)|#nom-cercat|#cognoms-cercat/);
+ assert.match(source,/function decorateInfoContext\(course, enrollment, payment\)[\s\S]*?enrollment\.find\('#prisma-academic-field-nom'\)/);
+ const page=read('app/pages/alumnes-mostrar-alumne.php');
+ assert.equal((page.match(/-info-modal-anchor-20261230/g)||[]).length,2);
 });

@@ -29,23 +29,12 @@ final class IntranetPaymentNoteAudit
         $journal=IntranetStudentAuditJournal::open();
         try {
             $journal->lock($id);
-            $outcome='APPLIED';$intentWritten=false;
-            try {
-                IntranetStudentPersonalEditor::saveAuditedPayment($id,$dni,$changes,
-                    static function()use($journal,$key,$actor,$id,$fields,$digest,&$intentWritten):void {
-                        $journal->insert('PAYMENT_NOTE_V1',$key,$actor,$id,'payment',$fields,null,null,$digest);
-                        $intentWritten=true;
-                    });
-            } catch (RuntimeException $error) {
-                // A protection/configuration denial is not a verified stale
-                // row. Keep UNKNOWN for reconciliation, never invent CONFLICT.
-                if (IntranetConsultaInfoEditUnavailable::legacyWriterDenied($error))
-                    throw IntranetConsultaInfoEditUnavailable::wrap('WRITER_CONFIG',$error);
-                if (!$intentWritten || $error->getCode()!==409) throw $error;
-                $outcome='CONFLICT';
-            }
+            require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
+            $affected=IntranetStudentAdminWebWriter::applyPersonal('payment',$id,$dni,$changes,$journal,
+                $key,$actor,$fields,null,null,$digest);
+            $outcome=$affected===1?'APPLIED':'CONFLICT';
             $journal->finish('PAYMENT_NOTE_V1',$key,$outcome);
-            if ($outcome==='CONFLICT') throw $error;
+            if ($outcome==='CONFLICT') throw new RuntimeException('Les dades han canviat. Torna a obrir l’edició abans de desar.',409);
         } finally {
             $journal->desconectarBD();
         }

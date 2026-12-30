@@ -666,6 +666,8 @@ try {
             }
             $journal=IntranetStudentAuditJournal::open();
             $journal->desconectarBD();
+            require_once $root.'/app/IntranetStudentAdminWebWriter.php';
+            IntranetStudentAdminWebWriter::probe($input['scope'],$id,$dni,$snapshot['fields']);
         }
         $renderJson($snapshot);
         return;

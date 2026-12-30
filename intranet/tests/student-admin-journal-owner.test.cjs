@@ -9,11 +9,14 @@ test('each intent uses one INTRA journal and its original evidence kind',()=>{
  for(const [name,kind] of [['IntranetStudentEditAudit','GENERAL_V1'],['IntranetConsultaInformacioEdit','MODAL_V1'],['IntranetPaymentNoteAudit','PAYMENT_NOTE_V1']]){
   const source=read('intranet/app/'+name+'.php');
   assert.match(source,/IntranetStudentAuditJournal::open\(\)/);
-  assert.ok(source.includes("journal->insert('"+kind+"'"));
+  const writer=read('intranet/app/IntranetStudentAdminWebWriter.php');
+  assert.ok(writer.includes("'"+kind+"'") && writer.includes('journal->insert($kind,'));
+  assert.match(source,/IntranetStudentAdminWebWriter::apply(?:Personal|Modal)\(/);
   assert.ok(source.includes("journal->finish('"+kind+"'"));
   assert.doesNotMatch(source,/INSERT INTO intra_(?:consulta_info_edit_audit|student_edit_audit|payment_note_audit)/);
  }
  assert.match(j,/SELECT GET_LOCK/);
+ assert.match(j,/SELECT IS_USED_LOCK/);
  assert.match(j,/enrollment_id=\? AND outcome='UNKNOWN'/);
  assert.match(j,/WHERE audit_kind=\? AND request_key=\? AND outcome='UNKNOWN'/);
  assert.match(j,/SIF_LEGACY_INTRANET_DB/);

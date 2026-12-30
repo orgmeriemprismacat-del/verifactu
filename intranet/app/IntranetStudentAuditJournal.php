@@ -137,6 +137,12 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
     {
         if (!self::validKind($kind,$scope) || !preg_match('/^[a-f0-9]{32}$/D',$request) || trim($actor)==='' || strlen($actor)>255 || $id<1)
             throw new RuntimeException('Auditoria no disponible',503);
+        $lease=$this->run('SELECT IS_USED_LOCK(?)','s',['intra_student_edit:'.$id]);
+        try {
+            if (!$lease->bind_result($owner)||$lease->fetch()!==true
+                ||(int)$owner!==(int)$this->connexio->thread_id)
+                throw new RuntimeException('Auditoria sense lock verificat',503);
+        } finally {$lease->close();}
         if ($kind==='PAYMENT_NOTE_V1') {
             if ($nonce!==null || $cipher!==null || !is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D',$digest)) throw new RuntimeException('Auditoria no disponible',503);
         } elseif ($digest!==null || !is_string($nonce) || !preg_match('/^[a-f0-9]{48}$/D',$nonce) || !is_string($cipher) || base64_decode($cipher,true)===false) {

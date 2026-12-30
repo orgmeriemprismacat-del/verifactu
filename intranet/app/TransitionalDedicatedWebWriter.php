@@ -139,6 +139,21 @@ final class TransitionalDedicatedWebWriter
         return $base;
     }
 
+    /** DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01: no shared
+     * legacy writer exemption. Only IntranetStudentAdminWebWriter consumes
+     * this canonical DEV bundle and qualifies the exact administrative CAS. */
+    public static function studentAdminDevSettings(): array
+    {
+        if (self::suffix()!=='DEV' || getenv('SIF_AEAT_ENABLED')!=='0'
+            || getenv('SIF_FISCAL_QR_ENABLED')!=='0') self::deny();
+        if (self::requested() && (getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1')) self::deny();
+        require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+        $base=IntranetLegacyDatabaseConfig::read('WEB');
+        self::assertNoOtherCredentials($base['user'],$base['password'],'STUDENT_ADMIN',true);
+        return $base;
+    }
+
     private static function courseChangeIntraBase():array
     {
         self::qualify('COURSE_CHANGE_INTRA');

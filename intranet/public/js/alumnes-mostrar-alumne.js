@@ -4200,8 +4200,10 @@
         invalidateAcademicDetail();
         // A type summary is read-only and cannot open the personal editor.
         academicEnrollmentId = (kindOnly || cancellationOnly) ? '' : id;
-        if (cancellationOnly) $('#prisma-academic-context').text('Matrícula '+id).attr('title','Matrícula '+id);
-        else setEnrollmentModalContext(id);
+        // The general profile is the latest enrollment's identity and can differ
+        // from the exact selected historical enrollment. Never label this modal
+        // with that name while waiting for the authenticated enrollment fragment.
+        $('#prisma-academic-context').text('Matrícula '+id).attr('title','Matrícula '+id);
         $('#prisma-academic-title').text(cancellationOnly ? 'Donar de baixa la inscripció' :
             (kindOnly ? 'Informació del tipus d’inscripció' : 'Consulta informació'));
         var version = academicDetailVersion;

@@ -130,7 +130,7 @@ final class IntranetStudentPersonalEditor
         $columns = array_map(static fn (array $f): string => 'i.' . chr(96) . $f[0] . chr(96), self::fields($scope));
         return 'SELECT i.ID, ' . implode(', ', $columns) . ' FROM inscripcions i'
             . ($scope === 'general' ? self::latestJoin() : '')
-            . ' WHERE i.ID = ? AND i.DNI = ?'
+            . ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '') . ' LIMIT 2';
     }
 
@@ -166,7 +166,7 @@ final class IntranetStudentPersonalEditor
         if ($sets === []) throw new RuntimeException('No hi ha canvis per desar', 422);
         $sql = 'UPDATE inscripcions i' . ($scope === 'general' ? self::latestJoin() : '')
             . ' SET ' . implode(', ', $sets)
-            . (array_key_exists('obs_cert',$changes) ? ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?' : ' WHERE i.ID = ? AND i.DNI = ?')
+            . ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '')
             . ' AND ' . implode(' AND ', $conditions);
         return ['sql' => $sql, 'types' => str_repeat('s', count($sets)) . 'is' . str_repeat('s', count($sets)),
