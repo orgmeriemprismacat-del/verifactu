@@ -6555,3 +6555,6 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01
 
 [Acord Meriem: reutilitzar compte WEB existent UC071](DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md). SUPERADA PARCIALMENT l'exigència de credencial exclusiva COURSE_CHANGE_INTRA de DEC-SIF-ESCRIPTORS-DEDICATS i DEC-INTRA-TABLE-OWNERSHIP; mateixa frontera DEV, sessió i 15 SQL natius amb EXPLAIN sense DML, control d'aplicació no aïllament físic del compte. Es mantenen SIF/allocator, mode transitori i ACL. Node PASS, PHP/MySQL/HTTP/FTP NV. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-web-reuse-v928.md).
+
+
+**30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.

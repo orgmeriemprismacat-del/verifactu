@@ -30,3 +30,8 @@ El V4 distingeix «Pagament fraccionat · Amb factura» (el seu document mostra 
 - Rebutja també import original inferior al cobrat, imports discordants, cobraments múltiples o casos no acreditats. No canvia cap flag, cap ACL, cap propietari ni l'estil V4. PENDENT VALIDACIÓ FISCAL i DEV; proves locals no constitueixen una autorització d'emissió.
 
 [Traça de proves AL012](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-fac044-revisio-procediment-natiu.md#30-12--fraccionament-ordinari-i-factura-anticipada).
+
+
+## 30/12 · Recuperació tècnica de proposta fiscal sense efecte
+
+Sense modificar l'acord econòmic: en recuperar una baixa individual bloquejada per una proposta UC074 caducada o no disponible, el propietari comprova de nou el mateix intent WEB signat, els imports, la font, el cobrament, la factura, l'ACL i les guàrdies vigents. Només un cas PROPOSED o REVIEW_REQUIRED sense resultat/error es pot revalidar dins el mateix UUID i operation_request_id, amb bloqueig del cas UC074; si canvien la proposta, la vigència o la política, es desa la nova empremta en l'auditoria append-only. L'antic fingerprint deixa de ser confirmable. Si el cas ja està confirmat, iniciat, incert o completat, no es renova; s'utilitza el circuit de confirmació/conciliació canònic sobre l'evidència existent, sense evadir la caducitat ni inferir absència d'efecte. No hi ha acció HTTP nova ni alteració de l'UC074 genèric. No canvien permisos, flags, DDL, decisió fiscal ni tractament del pendent anticipat. PENDENT VALIDACIÓ FISCAL i DEV.

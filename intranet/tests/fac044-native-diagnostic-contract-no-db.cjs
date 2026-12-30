@@ -28,6 +28,8 @@ assert.match(pay,/fiscal_intent_locked.*Fac044IndividualCancellationRectificatio
 assert.match(producer,/Fac044IndividualCancellationRectification::assertAppliedBinding/);
 assert.match(auto,/FiscalCorrectionCaseRuntime::make\(\$sif,\$config,true\)/);
 assert.match(auto,/\$inspect\(\)===\$plan/);
+assert.match(auto,/\$plan\['existing'\]===null&&\$previous!==null\s*\?\$runtime->renewUnexecutedIndividualCancellation\(\$fiscalActor,\$input,\$previous\['case_uuid'\]\)/);
+assert.match(auto,/\['proposal'\]\['target_uc'\]\?\?null\)===\'UC-005\'/);
 assert.match(auto,/lockTransitionalScope/);
 assert.match(auto,/lockedIntent/);
 assert.match(auto,/refundGrants/);

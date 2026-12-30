@@ -105,6 +105,59 @@ final class FiscalCorrectionCaseService
         });
     }
 
+    /**
+     * Internal AL012 recovery only. The caller must hold the original WEB
+     * decision lock and independently revalidate the cancellation snapshot.
+     * Never replace an operation key or renew a state that may have executed.
+     * This is deliberately not exposed through handle().
+     */
+    public function renewUnexecutedIndividualCancellation(array $actor, array $payload, string $caseUuid): array
+    {
+        $this->assertActor($actor);
+        if ($this->environment !== 'DEVELOPMENT') {
+            throw SifException::forbidden('AL012 fiscal recovery is restricted to development');
+        }
+        $request = $this->normalizeRequest($payload);
+        if ($request['cause'] !== 'RECTIFICATION' || $request['source_type'] !== 'INVOICE_REVIEW'
+            || $request['source_id'] !== $request['uuid_factura']
+            || ($request['details']['invoice_type'] ?? null) !== 'R1'
+            || ($request['details']['correction']['mode'] ?? null) !== 'DIFERENCIES'
+            || !preg_match('/^Baixa individual confirmada AL012 (CANCEL-[a-f0-9]{32}) · REFUND_(TOTAL|PARTIAL) · SHA-256 decisió [a-f0-9]{64} · font [a-f0-9]{64}$/D',
+                $request['business_facts'], $matches)
+            || $request['operation_request_id'] !== Fac044IndividualCancellationRectification::operationKey($matches[1])) {
+            throw SifException::validation('UC-074 renewal requires the original AL012 fiscal intent');
+        }
+        $caseUuid = $this->uuid($caseUuid, 'case_uuid');
+        return $this->store->lock('case:' . $caseUuid, function () use ($actor, $request, $caseUuid): array {
+            $case = $this->loadOwned($actor, $caseUuid);
+            if (!hash_equals($case['request_hash'], $this->hash($request))
+                || $case['operation_request_id'] !== $request['operation_request_id']
+                || $case['uuid_factura'] !== $request['uuid_factura']) {
+                throw SifException::conflict('UC-074 operation request already identifies different facts');
+            }
+            if (!in_array($case['state'], ['PROPOSED', 'REVIEW_REQUIRED'], true)) {
+                return $this->dto($case);
+            }
+            if ($case['result'] !== null || $case['error'] !== null) {
+                throw SifException::conflict('UC-074 case may require execution reconciliation');
+            }
+            $proposal = $this->source->build($actor, $request, $caseUuid);
+            $this->validateProposal($proposal);
+            $now = $this->now();
+            if ($case['expires_at'] > $now && $case['policy_version'] === $this->policyVersion
+                && $this->hash($case['proposal']) === $this->hash($proposal)) {
+                return $this->dto($case);
+            }
+            $case['expires_at'] = $now + $this->ttl;
+            $case['policy_version'] = $this->policyVersion;
+            $case['proposal'] = $proposal;
+            $case['state'] = $proposal['available'] ? 'PROPOSED' : 'REVIEW_REQUIRED';
+            $case['proposal_fingerprint'] = $this->proposalFingerprint($case);
+            $this->store->save($case, $case['state'], $actor);
+            return $this->dto($case);
+        });
+    }
+
     public function confirm(array $actor, array $payload): array
     {
         $this->assertActor($actor);

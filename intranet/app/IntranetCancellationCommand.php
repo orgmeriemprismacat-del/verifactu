@@ -947,7 +947,7 @@ final class IntranetCancellationCommand
                     'FAC044_OPERATOR_FISCAL_SCOPE'=>'La rectificativa no és compatible amb el recorregut individual per diferències. Revisa la cobertura fiscal existent.',
                     'FAC044_OPERATOR_FISCAL_AMOUNT'=>'L’import que es vol retornar o reservar supera el que permet la rectificació existent. Revisa els imports de la decisió i la factura.',
                     'FAC044_OPERATOR_CLASSIFICATION_REQUIRED'=>'No consta una única decisió fiscal vàlida associada al document. Revisa la classificació a Facturació.',
-                    'FAC044_OPERATOR_AUTO_RECTIFICATION_REVIEW'=>'El cobrament, la factura o la configuració fiscal no permeten l’emissió automàtica ordinària. Revisa l’original a Facturació i recupera la mateixa baixa.',
+                    'FAC044_OPERATOR_AUTO_RECTIFICATION_REVIEW'=>'El cobrament, la factura o la configuració fiscal no permeten l’emissió automàtica ordinària. Revisa l’original a Facturació i recupera la mateixa baixa. Si encara no s’ha executat la proposta fiscal, es tornarà a validar.',
                     'FAC044_OPERATOR_AUTO_RECTIFICATION_CHANGED'=>'La preparació fiscal ja iniciada està vinculada a una altra versió de la decisió. Recupera-la i concilia el document original; no generis una altra rectificativa.',
                     'FAC044_OPERATOR_RETENTION_MISMATCH'=>'L’import que es conserva ha de continuar protegit per la factura original. Revisa la rectificativa i la cobertura restant abans de continuar.',
                     default=>null,

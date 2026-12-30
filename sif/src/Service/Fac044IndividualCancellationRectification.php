@@ -179,8 +179,17 @@ final class Fac044IndividualCancellationRectification
             $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
             (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles']??[])))->resolve($actor);
             $runtime=FiscalCorrectionCaseRuntime::make($sif,$config,true);
-            $proposal=$runtime->propose($fiscalActor,$input);
+            // Revalidate an unexecuted proposal with the same case UUID.
+            // If a document exists or execution may have started, the stable
+            // case proceeds only through canonical confirmation/reconciliation.
+            $previous=self::previous($sif,$operator,$request);
+            $proposal=$plan['existing']===null&&$previous!==null
+                ?$runtime->renewUnexecutedIndividualCancellation($fiscalActor,$input,$previous['case_uuid'])
+                :$runtime->propose($fiscalActor,$input);
             self::need(($proposal['proposal']['decision']??null)==='RECTIFICATION'
+                &&($proposal['proposal']['available']??null)===true
+                &&($proposal['proposal']['target_uc']??null)==='UC-005'
+                &&($proposal['proposal']['display']['mode']??null)==='DIFERENCIES'
                 &&($proposal['proposal']['display']['invoice_type']??null)==='R1'
                 &&($proposal['proposal']['display']['difference']??null)===$input['details']['correction']['amount']);
             self::need($inspect()===$plan);
