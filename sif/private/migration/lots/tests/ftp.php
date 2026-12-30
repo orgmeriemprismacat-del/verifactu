@@ -20,5 +20,8 @@ $rules=file_get_contents($payRoot.'/public/.htaccess');
 $allow=strpos($rules,'RewriteRule ^migracio\.php$ - [END]');
 $fallback=strpos($rules,'RewriteRule ^ pay-web.php [END]');
 lotAssert($allow!==false&&$fallback!==false&&$allow<$fallback,'REWRITE');
+$forward=strpos($rules,'RewriteRule ^migracio\\.php$ - [E=HTTP_AUTHORIZATION:%1]');
+lotAssert($forward!==false&&$forward<$allow&&substr_count($rules,'E=HTTP_AUTHORIZATION:')===1,'BASIC_FORWARD_SCOPE');
 lotAssert(!file_exists($lots.'/migracio.php'),'DUPLICATE');
 echo "PAY FTP layout OK\n";
+

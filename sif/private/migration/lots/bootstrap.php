@@ -4,6 +4,56 @@ if(!defined('PRISMA_BATCH_PRIVATE'))exit(1);
 ini_set('display_errors','0');
 umask(0077);
 require_once __DIR__.'/control.php';
+/**
+ * PHP-FPM may deliver genuine HTTP Basic credentials as Authorization rather
+ * than PHP_AUTH_USER/PW. Normalize before the private configuration is loaded.
+ * Never accept credentials from query/form values or conflicting server fields.
+ */
+function lotNormalizeBasic(array $server):array{
+    $nativeUser=$server['PHP_AUTH_USER']??null;
+    $nativePassword=$server['PHP_AUTH_PW']??null;
+    unset($server['PHP_AUTH_USER'],$server['PHP_AUTH_PW']);
+    $server['PRISMA_MIGRATION_AUTH_INPUT']='MISSING';
+    if(($server['HTTPS']??'')!=='on'||
+        !in_array($server['HTTP_HOST']??'',['pay-dev.prisma.cat','pay.prisma.cat'],true)||
+        !in_array($server['REQUEST_METHOD']??'',['GET','POST'],true)||
+        !empty($server['QUERY_STRING']))return $server;
+    $pairs=[];
+    foreach(['HTTP_AUTHORIZATION','REDIRECT_HTTP_AUTHORIZATION'] as $name){
+        $header=$server[$name]??null;
+        if($header===null||$header==='')continue;
+        if(!is_string($header)||strlen($header)>4096||
+            !preg_match('/\ABasic[ \t]+([A-Za-z0-9+\/]+={0,2})\z/iD',$header,$m)){
+            $server['PRISMA_MIGRATION_AUTH_INPUT']='MALFORMED';return $server;
+        }
+        $decoded=base64_decode($m[1],true);
+        if($decoded===false||base64_encode($decoded)!==$m[1]||!str_contains($decoded,':')){
+            $server['PRISMA_MIGRATION_AUTH_INPUT']='MALFORMED';return $server;
+        }
+        $pairs[]=explode(':',$decoded,2);
+    }
+    if($pairs){
+        [$user,$password]=$pairs[0];
+        foreach($pairs as $pair){
+            if($pair!==[$user,$password]){
+                $server['PRISMA_MIGRATION_AUTH_INPUT']='CONFLICT';return $server;
+            }
+        }
+        if(($nativeUser!==null&&$nativeUser!==$user)||
+            ($nativePassword!==null&&$nativePassword!==$password)){
+            $server['PRISMA_MIGRATION_AUTH_INPUT']='CONFLICT';return $server;
+        }
+    }else{
+        $user=$nativeUser;$password=$nativePassword;
+    }
+    if(!is_string($user)||!is_string($password)||$user===''||$password==='')return $server;
+    if(strlen($user)>256||strlen($password)>3072||preg_match('/[\x00-\x1f\x7f]/',$user.$password)){
+        $server['PRISMA_MIGRATION_AUTH_INPUT']='MALFORMED';return $server;
+    }
+    $server['PHP_AUTH_USER']=$user;$server['PHP_AUTH_PW']=$password;
+    $server['PRISMA_MIGRATION_AUTH_INPUT']='RECEIVED';
+    return $server;
+}
 function lotConfig():array{
     lotAssert(is_file(__DIR__.'/local.php'),'CONFIG');
     $cfg=require __DIR__.'/local.php';
@@ -26,4 +76,17 @@ function lotAccess(array $c,array $server,bool $cron):bool{
         &&empty($server['QUERY_STRING'])&&$user!==''&&$hash!==''
         &&($server['PHP_AUTH_USER']??'')===$user&&strlen($server['PHP_AUTH_PW']??'')>=20
         &&password_verify($server['PHP_AUTH_PW'],$hash);
+}
+
+
+/** Fixed diagnostic codes for the private PHP log. No identifiers or credential material. */
+function lotAuthFailure(array $c,array $server,bool $cron):string{
+    $host=$c['environment']==='production'?'pay.prisma.cat':'pay-dev.prisma.cat';
+    if(($server['HTTPS']??'')!=='on'||($server['HTTP_HOST']??'')!==$host||!empty($server['QUERY_STRING']))
+        return 'ORIGIN_REJECTED';
+    $input=$server['PRISMA_MIGRATION_AUTH_INPUT']??'MISSING';
+    if(in_array($input,['MISSING','MALFORMED','CONFLICT'],true))return 'BASIC_'.$input;
+    if(($server['PHP_AUTH_USER']??'')!==($cron?'cron-migracio':$c['user']))return 'USER_REJECTED';
+    if(strlen($server['PHP_AUTH_PW']??'')<20)return 'PASSWORD_TOO_SHORT';
+    return 'PASSWORD_OR_HASH_REJECTED';
 }
