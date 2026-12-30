@@ -369,3 +369,14 @@
     #refund-workspace #modal #barActions{flex:1 1 100%}
     #refund-workspace #modal #bar #reviewReturn{flex:1 1 100%;margin-left:0}
 }
+
+/* FAC044 v5.3: distinct, read-only verified-return review. */
+.return-review{border:1px solid var(--border,#e1e5eb);border-radius:12px;padding:20px;margin-top:16px;background:#fff}
+.return-review h3{margin:0 0 16px}
+.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.review-grid>div{background:#f6f8fb;border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.review-grid small,.review-grid b{display:block}
+.review-grid small{margin-bottom:5px;color:#596579}
+.receipt-preview-image{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin-top:12px}
+#returnForm[hidden],.return-review[hidden],#entityReceiptForm[hidden],#entityReviewActions[hidden],#modifyReturn[hidden],#barClose[hidden]{display:none}
+@media(max-width:600px){.review-grid{grid-template-columns:1fr}}

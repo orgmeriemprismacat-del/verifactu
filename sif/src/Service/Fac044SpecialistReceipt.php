@@ -111,12 +111,12 @@ final class Fac044SpecialistReceipt
 
     /** After the single payment and any native/member journals, settle each
      * authorized specialist case once, with every application in its event. */
-    public static function complete(PDO $db,array $config,array $scope,array $evidence,string $actor,string $name,string $payment):array
+    public static function complete(PDO $db,array $config,array $scope,array $evidence,string $actor,string $name,string $payment,array $observations=[]):array
     {
         if($scope===[])return [];
         $records=IndependentInvoiceRefundLedger::appendMixed($db,$payment,self::slices($scope,$evidence),$evidence);
-        $proof=IndependentInvoicePendingRefund::completeBatch($db,$scope['free'],$records,$actor,$name)
-            +(new UsocEntityPendingRefund($db,$config))->completeBatch($scope['usoc'],$records,$actor,$name);
+        $proof=IndependentInvoicePendingRefund::completeBatch($db,$scope['free'],$records,$actor,$name,$observations)
+            +(new UsocEntityPendingRefund($db,$config))->completeBatch($scope['usoc'],$records,$actor,$name,$observations);
         ksort($proof,SORT_STRING);self::verify($db,$evidence,$payment,$proof);return $proof;
     }
 
@@ -207,7 +207,8 @@ final class Fac044SpecialistReceipt
         foreach($summary as $row)if($row['case_id']===$cmd['case_id'])$anchor=$row;
         $amount=RefundRegistrationSourceResolver::cents($evidence['amount']);
         self::need($anchor!==null&&$anchor['version']===$cmd['version']&&array_sum(array_column($summary,'cents'))===$amount);
-        $hash=self::hash([$identity['actor_id'],$cmd['case_id'],$evidence['evidence_id'],$evidence['source_evidence_sha256'],self::snapshot($scope),$native,$summary]);
+        $observation=PendingRefundCases::returnObservation($cmd['observation']??null);
+        $hash=self::hash([$identity['actor_id'],$cmd['case_id'],$evidence['evidence_id'],$evidence['source_evidence_sha256'],self::snapshot($scope),$native,$summary,...($observation===''?[]:[$observation])]);
         if(in_array($cmd['action'],['entity_preview_receipt','multiline_entity_preview_receipt'],true))
             return ['ok'=>true,'status'=>'PREVIEW','preview_hash'=>$hash,'cents'=>$amount,'remaining'=>array_sum(array_column($summary,'remaining')),
                 'cases'=>$summary,'beneficiary'=>$evidence['beneficiary']['name'],'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
@@ -223,8 +224,9 @@ final class Fac044SpecialistReceipt
             static function(PDO $tx,array $actual,array $created):void{self::need(($created['idempotency_reused']??true)===false);},
             $native['parts']??[],self::amounts($scope,$evidence)));
         self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
-        self::complete($db,$config,$scope,$evidence,$identity['actor_id'],$cmd['name'],$result['uuid_payment']);
-        $np=Uc004MultilinePendingRefund::completeMixed($db,$native,$evidence,$identity['actor_id'],$result['uuid_payment']);
+        $observations=[$cmd['case_id']=>$observation];
+        self::complete($db,$config,$scope,$evidence,$identity['actor_id'],$cmd['name'],$result['uuid_payment'],$observations);
+        $np=Uc004MultilinePendingRefund::completeMixed($db,$native,$evidence,$identity['actor_id'],$result['uuid_payment'],$observations);
         Uc004MultilinePendingRefund::verifyMixed($db,$evidence,$result['uuid_payment'],$np);
         return ['ok'=>true,'status'=>$anchor['remaining']===0?'COMPLETED':'PARTIAL','cases'=>$summary];
     }

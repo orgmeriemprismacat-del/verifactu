@@ -18,7 +18,7 @@ final class RefundRegistrationRequest
             'refund_status', 'queue_refund_notice' => ['case_id'],
             default => throw SifException::validation('Unknown refund registration action'),
         };
-        if (array_diff(array_keys($raw), ['action', ...$fields]) !== []) {
+        if (array_diff(array_keys($raw), ['action', ...$fields, ...($action==='preview_pending_refund'?['observation']:[])]) !== []) {
             throw SifException::validation('Unsupported refund registration field');
         }
         $out = ['action' => $action];
@@ -34,6 +34,8 @@ final class RefundRegistrationRequest
             && !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $out['pending_case_id'])) {
             throw SifException::validation('Invalid pending refund case');
         }
+        if($action==='preview_pending_refund'&&array_key_exists('observation',$raw))
+            $out['observation']=PendingRefundCases::returnObservation($raw['observation']);
         if ($action === 'preview_refund') {
             if (!preg_match('/^[A-Z][A-Z0-9_]{1,63}$/D', $out['reason_code'])) {
                 throw SifException::validation('Invalid refund registration reason code');

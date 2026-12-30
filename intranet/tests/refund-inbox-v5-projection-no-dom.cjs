@@ -16,8 +16,8 @@ const controls=[{disabled:false},{disabled:true},{disabled:false}];
 const close={disabled:false},tab={disabled:false};
 const dom={cases:{textContent:JSON.stringify(cases)},modal:{querySelectorAll:()=>[...controls,close,tab]},close,tabs:{querySelectorAll:()=>[tab]}};
 Object.assign(dom, {cards:{},menu:{},heading:{},q:{value:''},originFilter:{value:''},sort:{selectedIndex:0},
-    count:{},amount:{},rows:{},foot:{}});
-const context={document:{getElementById:id=>dom[id]},assert,controls,close,tab,dom,glyph:{}};
+    count:{},amount:{},rows:{},foot:{},inbox:{dataset:{register:'1'}}});
+const context={editable:true,document:{getElementById:id=>dom[id]},assert,controls,close,tab,dom,glyph:{}};
 const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
 const canSettle=source.slice(source.indexOf('function choice('),source.indexOf('// Guard the entire modal'));
 const guard=source.slice(source.indexOf('let activeRequest=null;'),source.indexOf('const canLink='));
@@ -73,6 +73,10 @@ assert.match(dom.count.textContent,/10 de 10 expedients · 1 només consulta/);
 assert.ok(dom.rows.innerHTML.includes('<small>Només consulta</small>'));
 assert.equal(sum(group(6),6),42000);
 cases[0].decide=true;draw();
+Object.assign(cases[0],{manage:false,decide:false,uc004_entity_account:true,entity_terminal_available:true});
+draw();assert.doesNotMatch(dom.count.textContent,/només consulta/);
+cases[0].entity_terminal_available=false;draw();assert.match(dom.count.textContent,/1 només consulta/);
+delete cases[0].uc004_entity_account;delete cases[0].entity_terminal_available;cases[0].decide=true;draw();
 assert.ok(!dom.cards.innerHTML.includes(' card'));
 assert.ok(dom.rows.innerHTML.includes('<small>Edició: 12/2026</small>'));
 const originalCourse=cases[0].course;
@@ -131,3 +135,4 @@ assert.match(source,/if\(editable && \$\('inbox'\)\.dataset\.intake==='1'\)/);
 assert.equal(source.split("$('refund-advanced-tools').append(box);").length,2);
 assert.doesNotMatch(source,/\$\('inbox'\)\.before\(box\)/);
 console.log('PASS FAC044 shared workspace, scoped summary cards and gated advanced actions');
+

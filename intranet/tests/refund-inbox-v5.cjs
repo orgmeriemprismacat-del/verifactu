@@ -42,9 +42,11 @@ if (transferMode) {
  cases.splice(0,cases.length,base,variant(1,'PENDING',{manage:false}),variant(2,'REVIEW'),
     variant(3,'ACKNOWLEDGED'),variant(4,'ACKNOWLEDGED',{resolution:'TRANSFERRED',state:'COMPLETED',version:4}));
 }
-let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
-html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
- .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
+const page=read('app/pages/gestio-devolucions.php');
+const start=page.indexOf('<div id="refund-workspace">'), end=page.indexOf('</div>\n<?php',page.indexOf('id="cases"',start));
+if(start<0||end<0)throw Error('Missing current FAC044 workspace');
+let html='<!doctype html><html><head><style>'+read('public/css/gestio-devolucions.css')+'</style></head><body>'+
+    page.slice(start,end+6).replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'))+'</body></html>';
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
 html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
@@ -52,6 +54,7 @@ html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECO
 html=html.replace(/data-recovery="[^"]*"/,'data-recovery="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
 html=html.replace(/data-transfer-recovery="[^"]*"/,'data-transfer-recovery="'+(transferMode?'1':'0')+'"');
 html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="'+(process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'0':'1')+'"');
+html=html.replace(/<\?[\s\S]*?\?>/g,'');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
@@ -111,7 +114,8 @@ const test=async()=>{
  check(!el('close').disabled);
  window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),issued:123,remaining:6500,beneficiary:'Prova'})};};
  check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='TRANSFERENCIA' && sent.body.get('cents')==='3500');
- check(el('proofStatus').textContent.includes('65,00'));
+ check(el('returnReview').textContent.includes('65,00') && el('returnForm').hidden);
+ el('modifyReturn').click();check(!el('returnForm').hidden&&el('attached').textContent==='proof.pdf');
  el('redsys').click();
  el('returnRef').value='R-13';el('returnRef').dispatchEvent(new Event('input',{bubbles:true}));
  await el('reviewReturn').onclick();
@@ -186,7 +190,8 @@ const test=async()=>{
  window.fetch=async()=>({ok:true,blob:async()=>new Blob(['%PDF-1.4'],{type:'application/pdf'})});
  await download.onclick();
  HTMLAnchorElement.prototype.click=original;
- check(saved==='justificant-2-2.pdf');
+ check(!el('receiptPreview').hidden&&el('receiptPreview').querySelector('iframe'));
+ check(el('receiptPreview').querySelector('a').download==='justificant-2-2.pdf');
  window.fetch=async (url,options)=>{sent=options;return {status:409};};
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
@@ -413,3 +418,4 @@ const transferTest=async()=>{
  document.title='PASS FAC044 reserved transfer recovery DOM';
 };
 console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';const DIRECT_CREATE_MODE='+JSON.stringify(directCreateMode)+';('+(transferMode?transferTest:retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+

@@ -23,12 +23,55 @@ final class PendingRefundCaseInvoice
         if (count($matches)!==1) throw new RuntimeException('Case not visible',403);
         $c=$matches[0]; $ids=$c['enrollment_ids']??null; $dni=$c['dni']??null;
         $f=$c['invoices'][$cmd['invoice_index']]??null;
+        if (($c['version']??null)===$cmd['version'] && $ids===[]
+            && (($c['usoc_entity_account']??null)===true||($c['uc004_entity_account']??null)===true)
+            && is_array($f)&&is_string($f['number']??null)&&trim($f['number'])!==''&&strlen($f['number'])<=40
+            && is_string($f['type']??null)&&preg_match('/^[A-Z0-9]{1,8}$/D',$f['type']))
+            return ['specialist'=>true,'number'=>$f['number'],'type'=>$f['type']];
         if (($c['version']??null)!==$cmd['version']||!is_array($ids)||!array_is_list($ids)||count($ids)!==1
             ||!is_int($ids[0])||$ids[0]<1||$ids[0]>2147483647||!is_string($dni)||!preg_match('~^[a-z0-9./ -]{1,32}$~iD',$dni)
             ||!is_array($f)||!is_string($f['number']??null)||trim($f['number'])===''||strlen($f['number'])>40
             ||!is_string($f['type']??null)||!preg_match('/^[A-Z0-9]{1,8}$/D',$f['type']))
             throw new RuntimeException('Case document scope unavailable or stale',409);
         return ['id'=>$ids[0],'dni'=>$dni,'number'=>$f['number'],'type'=>$f['type']];
+    }
+
+    /** Preserve both the route ACL and independently authorized UC007 read. */
+    public static function read(Usuari $user,string $actor,array $scope,array $cmd):array
+    {
+        if(($scope['specialist']??false)!==true)
+            return IntranetEnrollmentEconomicHistory::readCaseInvoice($user,$scope['id'],$scope['dni'],$scope['number'],$scope['type']);
+        require_once __DIR__.'/SifInternalApiClient.php';
+        require_once __DIR__.'/Uc007InvoiceEntryPageTag.php';
+        LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/mostrar-alumne/');
+        LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/factura/');
+        if(Uc007InvoiceEntryPageTag::queryReadiness()!=='READY')
+            throw new RuntimeException('Specialist invoice read unavailable',503);
+        $native=PendingRefundInbox::dispatch($actor,['FAC044_READ'],array_replace($cmd,['action'=>'specialist_invoice_scope']))['scope']??null;
+        $uuid=$native['uuid_factura']??null;
+        if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/Di',$uuid)
+            ||($native['number']??null)!==$scope['number']||($native['type']??null)!==$scope['type'])
+            throw new RuntimeException('Specialist invoice identity mismatch',409);
+        [$current,$roles]=SifAuthenticatedActor::fromUser($user);
+        if($current!==$actor)throw new RuntimeException('Actor changed',403);
+        $view=SifInternalApiClient::forInvoiceQuery()->viewInvoice($actor,$roles,$uuid);
+        $inv=$view['invoice']??null;
+        if(($view['_http_status']??null)!==200||($view['ok']??null)!==true
+            ||($inv['uuid_factura']??null)!==$uuid||($inv['num_visible']??null)!==$scope['number']
+            ||($inv['tipus_factura']??null)!==$scope['type']||!is_array($view['documents']??null)||!array_is_list($view['documents']))
+            throw new RuntimeException('Specialist invoice not authorized or changed',409);
+        $docs=[];
+        foreach($view['documents'] as $doc){
+            if(!is_array($doc)||($doc['UUID_FACTURA']??null)!==$uuid||($doc['TIPUS']??null)!=='PDF'
+                ||!in_array($doc['ESTAT']??null,['READY','ARCHIVED'],true))continue;
+            $id=filter_var($doc['ID']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
+            if($id!==false)$docs[]=['ID'=>$id,'UUID_FACTURA'=>$uuid,'TIPUS'=>'PDF','ESTAT'=>$doc['ESTAT']];
+        }
+        $after=PendingRefundInbox::dispatch($actor,['FAC044_READ'],array_replace($cmd,['action'=>'specialist_invoice_scope']))['scope']??null;
+        if($after!==$native)throw new RuntimeException('Specialist invoice scope changed',409);
+        // Do not disclose other participants' line details. UC080 still gates the full PDF.
+        return ['ok'=>true,'contextual'=>true,'specialist'=>true,'invoice'=>array_intersect_key($inv,array_flip(['uuid_factura','num_visible','tipus_factura','data_emissio','totals'])),
+            'lines'=>[],'documents'=>$docs];
     }
 
     /** PDF only: resolve the same visible case/version/row again. The browser
@@ -84,7 +127,7 @@ final class PendingRefundCaseInvoice
         $actor=SifAuthenticatedActor::fromUser($user);
         $visible=PendingRefundInbox::dispatch($actor[0],['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
         $scope=self::scope($visible,$command);
-        $view=IntranetEnrollmentEconomicHistory::readCaseInvoice($user,$scope['id'],$scope['dni'],$scope['number'],$scope['type']);
+        $view=self::read($user,$actor[0],$scope,$command);
         self::assertPdfSelected($view,$payload['case_context']['invoice_uuid'],$documentId);
         return ['actor'=>$actor,'command'=>$command,'scope'=>$scope,
             'invoice_uuid'=>$view['invoice']['uuid_factura'],'document_id'=>$documentId];

@@ -403,7 +403,7 @@ final class PendingRefundRegistration
     public static function previewRequest(array $cmd): array
     {
         return RefundRegistrationRequest::normalize(['action'=>'preview_pending_refund',
-            'pending_case_id'=>$cmd['case_id'],'source_sha256'=>$cmd['digest']]);
+            'pending_case_id'=>$cmd['case_id'],'source_sha256'=>$cmd['digest']]+(array_key_exists('observation',$cmd)?['observation'=>PendingRefundCases::returnObservation($cmd['observation'])]:[]));
     }
 
     /** Match the original UC028 approval, not a browser-supplied payment identity. */
@@ -414,6 +414,7 @@ final class PendingRefundRegistration
             || ($case['actor_id']??null)!==$actor
             || ($case['input']['decision_ref']??null)!=='FAC044:'.$cmd['case_id']
             || ($case['input']['reason_code']??null)!=='FAC044_VERIFIED_RETURN'
+            || (array_key_exists('observation',$cmd)&&($case['input']['reason']??null)!==PendingRefundCases::verifiedReturnReason(PendingRefundCases::returnObservation($cmd['observation'])))
             || !is_string($case['preview_hash']??null) || !is_string($cmd['preview_hash']??null)
             || !hash_equals($case['preview_hash'],$cmd['preview_hash'])
             || !is_int($case['reservation_proof']['version']??null)
@@ -517,7 +518,8 @@ final class PendingRefundRegistration
             || ($proposal['input']['decision_ref']??null)!==$decision
             || ($proposal['input']['reason_code']??null)!=='FAC044_VERIFIED_RETURN'
             || $proposal['expires_at']<time()
-            || !hash_equals($proposal['preview_hash'],$cmd['preview_hash'])) throw new \DomainException();
+            || !hash_equals($proposal['preview_hash'],$cmd['preview_hash'])
+            || ($proposal['input']['reason']??null)!==PendingRefundCases::verifiedReturnReason(PendingRefundCases::returnObservation($cmd['observation']??null))) throw new \DomainException();
         $proof=(new RefundRegistrationEvidenceSource($this->config))->load($proposal['input']['evidence_id']);
         if (!hash_equals($proposal['evidence_hash'],$journal->hash($proof))) throw new \DomainException();
         PendingRefundCases::verifyReceiptFields($proof,$cmd);

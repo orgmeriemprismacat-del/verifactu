@@ -171,7 +171,8 @@ const canSettle=c=>c.state!=='COMPLETED' && c.g<2 && c.due>0 &&
     (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
 const returnStage=c=>['AUTHORIZED','IN_PROGRESS','PARTIAL'].includes(c.state)&&c.due>0
     &&c.unallocated_receipt!==true&&c.usoc_entity_account!==true&&c.uc004_entity_account!==true;
-const badge = c => '<span class="tag state'+c.g+'">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?(c.uc004_entity_account===true?'Línia lliure · ':'Quota entitat USOC · ')+names[c.state]:c.unallocated_receipt===true?(c.allocation_status==='QUARANTINE_REVIEW'?(Number.isSafeInteger(c.reported_excess_cents)&&c.reported_excess_cents>0?'Excés · quarantena':'Rebut en quarantena'):c.allocation_status==='CUSTODY_OPEN'?'Saldo en custòdia':c.allocation_status==='CUSTODY_BALANCE_SETTLED'?'Custòdia retornada':c.allocation_status==='CUSTODY_RETURNED'?'Retorn bancari conciliat':c.allocation_status==='CUSTODY_RESOLVED'?'Conciliació acreditada':c.allocation_status==='HANDED_OFF'?'Derivat al circuit econòmic':c.allocation_status==='ASSIGNED_REVIEW'?'Assignat · revisió':'Sense assignar'):c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
+const specialistCase=c=>c.usoc_entity_account===true||c.uc004_entity_account===true;
+const badge = c => '<span class="tag state'+c.g+'">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?(c.uc004_entity_account===true?'Línia lliure · ':'Quota entitat USOC · ')+(c.resolution==='ENTITY_NO_RETURN'?'Sense retorn':names[c.state]):c.unallocated_receipt===true?(c.allocation_status==='QUARANTINE_REVIEW'?(Number.isSafeInteger(c.reported_excess_cents)&&c.reported_excess_cents>0?'Excés · quarantena':'Rebut en quarantena'):c.allocation_status==='CUSTODY_OPEN'?'Saldo en custòdia':c.allocation_status==='CUSTODY_BALANCE_SETTLED'?'Custòdia retornada':c.allocation_status==='CUSTODY_RETURNED'?'Retorn bancari conciliat':c.allocation_status==='CUSTODY_RESOLVED'?'Conciliació acreditada':c.allocation_status==='HANDED_OFF'?'Derivat al circuit econòmic':c.allocation_status==='ASSIGNED_REVIEW'?'Assignat · revisió':'Sense assignar'):c.resolution==='RETAINED'?'Conservat a origen':c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
     $('menu').innerHTML=[6,0,1,2,3,4,5].map(i=>(i===4?'<hr>':'')+choice(i,false)).join('');
@@ -181,7 +182,7 @@ function draw() {
     const list=all.filter(c=>(!origin||origin===c.origin)&&(c.search.some(v=>v.includes(q))
         || (terms.length>0&&terms.every(term=>c.search.some(v=>v.includes(term))))));
     list.sort((a,b)=>[b.age_days-a.age_days,a.age_days-b.age_days,amountFor(b,page)-amountFor(a,page)][ $('sort').selectedIndex ]);
-    const consultationOnly=c=>c.g<4&&c.manage!==true&&c.decide!==true;
+    const consultationOnly=c=>c.g<4&&(!editable||(!specialistCase(c)?c.manage!==true&&c.decide!==true:(c.entity_terminal_available!==true||(['AUTHORIZED','PARTIAL'].includes(c.state)&&$('inbox').dataset.register!=='1'))));
     const readOnly=list.filter(consultationOnly).length;
     $('count').textContent=list.length+' de '+all.length+' expedients'+(readOnly?' · '+readOnly+' només consulta':'');
     $('amount').textContent=page===4?'Retornat':page===5?'Import del cas':'Pendent';
@@ -249,6 +250,7 @@ function endCaseRequest(request,retry) {
             .forEach(el=>el.disabled=false);
         $('close').disabled=false;
         if($('barBack')) $('barBack').disabled=false;
+        if($('barClose')) $('barClose').disabled=false;
         $('tabs').querySelectorAll('button').forEach(button=>button.disabled=false);
     }
 }
@@ -297,7 +299,8 @@ function payment(c) {
         <label for="proof" class="file-select">Seleccionar fitxer</label>
         <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'<div class="drop-title">Justificant del retorn</div><small>PDF, JPG o PNG · màxim 4 MiB</small><button type="button" disabled>Seleccionar fitxer</button>'}</div>
         <p id="proofStatus" class="hint" role="status"></p></div>
-        <div class="panel">${context}</div></div></div>`;
+        ${receiptEnabled?'<div class="panel"><label>Observacions (opcional)<textarea id="returnObservation" maxlength="300" rows="2"></textarea></label></div>':''}
+        <div class="panel">${context}</div></div></div><section id="returnReview" class="return-review" aria-label="Revisió del retorn" hidden></section>`;
 }
 function bindReceipt(c) {
     if (!$('proof')) return;
@@ -317,15 +320,34 @@ function bindReceipt(c) {
             || !Number.isSafeInteger(cents)||cents<1||($('value').readOnly?cents!==c.due:cents>=c.due)
             ||(method==='REDSYS'&&c.direct_receipt_return===true&&c.original_tpv_available!==true)
             ||(method==='REDSYS'&&($('redsys').disabled||!c.charges.some(isRedsysCharge)))) return null;
-        return {cents,reference,date,method};
+        const observation=($('returnObservation')?.value??'').replace(/[\r\n\t]+/g,' ').trim();
+        if(observation.length>300||/[\x00-\x1f\x7f]/.test(observation))return null;
+        return {cents,reference,date,method,observation};
+    }
+    const reviewPanel=$('returnReview'), modify=$('modifyReturn');
+    function reviewMode(review, data, detail=''){
+        if(!reviewPanel||!modify) return;
+        region.hidden=true; reviewPanel.hidden=false; modify.hidden=false;
+        $('barActions').hidden=true;
+        const rows=[['Expedient',c.reference],['Import retornat',eur(data.cents)],
+            ['Mètode',data.method==='REDSYS'?'TPV (Redsys)':'Transferència'],
+            ['Beneficiari verificat',review.beneficiary],['Data',data.date],['Referència',data.reference],
+            ['Justificant',file.name],['Romanent pendent',eur(review.remaining)],...(data.observation?[['Observacions',data.observation]]:[])];
+        reviewPanel.innerHTML='<h3>Revisa el retorn abans de confirmar</h3><div class="review-grid">'+rows.map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>'+
+            (detail?'<p class="hint">'+esc(detail)+'</p>':'')+'<p class="hint">'+(previewOnly?'Només consulta: es conserva la reserva existent.':'El retorn ja s’ha efectuat. La confirmació no executa cap operació bancària.')+'</p><p id="returnReviewStatus" role="status"></p>';
+        reviewPanel.scrollIntoView?.({block:'nearest'});
     }
     const syncSubmit=()=>{submit.disabled=busy||previewOnly||!file||!readReturn();};
     const reset=()=>{
         approval='';proposal=null;previewOnly=false;
         msg.textContent='';
+        if(reviewPanel){reviewPanel.hidden=true;reviewPanel.textContent='';region.hidden=false;}
+        if(modify)modify.hidden=true;
+        if($('barActions'))$('barActions').hidden=false;
         submit.textContent='Revisar el retorn';
         syncSubmit();
     };
+    if(modify)modify.onclick=()=>{if(!busy&&!staleCases.has(c.case_id))reset();};
     function choose(f){
         file=null;
         if(f && f.size>0 && f.size<=4194304 && ['image/jpeg','image/png','application/pdf'].includes(f.type)) file=f;
@@ -359,6 +381,7 @@ function bindReceipt(c) {
         const body=new FormData();
         const fields={case_id:c.case_id,version:c.version,method,cents,reference,date,approval,issued,
             action:applying?'link_receipt':'review_receipt'};
+        if(data.observation)fields.observation=data.observation;
         if(initial){
             fields.action=applying?'confirm_registration':'preview_registration';
             if(applying) Object.assign(fields,proposal);
@@ -385,6 +408,7 @@ function bindReceipt(c) {
                 previewOnly=true;
                 msg.textContent='Justificant verificat · '+review.beneficiary+' · '+eur(cents)+
                     (initial?'. El registre està pendent de la comprovació conjunta amb WEB. La reserva es manté i no s’ha registrat cap retorn.':'. La vinculació està pendent de la comprovació conjunta amb WEB. La reserva es manté; no s’ha registrat cap retorn nou.');
+                reviewMode(review,data,msg.textContent);
                 submit.textContent='Només consulta';
                 return;
             }
@@ -418,6 +442,7 @@ function bindReceipt(c) {
             msg.textContent='Retorn verificat · '+(method==='REDSYS'?'Redsys':'Transferència')+' · '+review.beneficiary+
                 ' · '+eur(cents)+joint+specialistCases+' · '+date+' · '+reference+' · Justificant: '+file.name+
                 '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
+            reviewMode(review,data,joint+specialistCases);
             submit.textContent=initial?'Confirmar el registre i vincular el retorn':'Confirmar la vinculació amb l’expedient';
         } catch (error) {
             approval='';
@@ -425,6 +450,7 @@ function bindReceipt(c) {
             msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'Revisa les dades i el justificant: no s’ha pogut identificar un retorn únic ja efectuat. Si ja consta al SIF, selecciona «Vincular».'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
             msg.textContent+=error?.refundHint??'';
+            if($('returnReviewStatus'))$('returnReviewStatus').textContent=msg.textContent;
         } finally {
             busy=false;
             endCaseRequest(request,retry);
@@ -536,7 +562,8 @@ function pendingCourseChangeLink(c) {
 }
 function bindEntityWorkflow(c) {
     const target=$('entityWorkflow');
-    if(!target||!editable||staleCases.has(c.case_id)||c.entity_terminal_available!==true) return;
+    if(!target)return;
+    if(!editable||staleCases.has(c.case_id)||c.entity_terminal_available!==true){if(c.g<4)target.textContent='Circuit específic: només consulta amb els permisos i la configuració actuals.';return;}
     if(['COMPLETED','CANCELLED'].includes(c.state)) return;
     const message='<p role="status" id="entityMessage"></p>';
     const send=async (action,body,mutating)=>{
@@ -610,14 +637,19 @@ function bindEntityWorkflow(c) {
     }
     if(!['AUTHORIZED','PARTIAL'].includes(c.state)||$('inbox').dataset.register!=='1'||(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'))return;
     target.innerHTML='<h3>Registra un retorn (banc o TPV)</h3><p class="hint">Adjunta el justificant del retorn ja efectuat i importat; no s’ordena cap transferència ni devolució al TPV. Si el rebut també inclou una devolució de matrícula, inicia el registre des del seu expedient.</p>'+
-        '<label>Justificant<input type="file" id="entityProof" accept="application/pdf,image/png,image/jpeg"></label>'+
-        '<button id="entityReview">Comprova el justificant</button> <button id="entityRegister" disabled>Confirma el registre</button>'+message;
+        '<div id="entityReceiptForm"><label>Justificant<input type="file" id="entityProof" accept="application/pdf,image/png,image/jpeg"></label><label>Observacions (opcional)<textarea id="entityObservation" maxlength="300" rows="2"></textarea></label>'+
+        '<button id="entityReview">Revisar el retorn</button></div><section id="entityReviewPanel" class="return-review" hidden></section>'+
+        '<div id="entityReviewActions" class="row right" hidden><button id="entityModify">Modificar</button><button id="entityRegister" class="primary" disabled>Confirma el registre</button></div>'+message;
     let review=null;
-    $('entityProof').onchange=()=>{review=null;$('entityRegister').disabled=true;$('entityMessage').textContent='';};
+    const edit=()=>{review=null;$('entityRegister').disabled=true;$('entityMessage').textContent='';
+        $('entityReceiptForm').hidden=false;$('entityReviewPanel').hidden=true;$('entityReviewActions').hidden=true;};
+    $('entityProof').onchange=edit;$('entityObservation').oninput=edit;$('entityModify').onclick=edit;
     const submit=async confirm=>{
         const file=$('entityProof').files[0];
         if(!file||file.size<1||file.size>4194304){$('entityMessage').textContent='Selecciona un justificant PDF o imatge de fins a 4 MB.';return;}
-        const body=new FormData();body.set('proof',file);
+        const observation=$('entityObservation').value.replace(/[\r\n\t]+/g,' ').trim();
+        if(observation.length>300||/[\x00-\x1f\x7f]/.test(observation))return;
+        const body=new FormData();body.set('proof',file);if(observation)body.set('observation',observation);
         if(confirm){if(!review)return;body.set('preview_hash',review.preview_hash);}
         const result=await send(c.uc004_entity_account===true?(confirm?'multiline_entity_confirm_receipt':'multiline_entity_preview_receipt'):(confirm?'entity_confirm_receipt':'entity_preview_receipt'),body,confirm);
         if(!confirm&&result&&/^[a-f0-9]{64}$/.test(result.preview_hash)&&Number.isSafeInteger(result.cents)&&Number.isSafeInteger(result.remaining)){
@@ -627,11 +659,17 @@ function bindEntityWorkflow(c) {
                     result.cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string')||result.cases.reduce((sum,x)=>sum+x.cents,0)!==result.cents)return;
                 scope=' · Expedients: '+result.cases.map(x=>x.reference+' ('+x.target+', '+eur(x.cents)+', pendent '+eur(x.remaining)+')').join('; ');
             }
+            if(typeof result.beneficiary!=='string'||typeof result.date!=='string'||typeof result.reference!=='string')return;
             review=result;$('entityRegister').disabled=false;
-            $('entityMessage').textContent='Beneficiari: '+result.beneficiary+' · '+eur(result.cents)+' · '+result.date+' · '+result.reference+' · Romanent: '+eur(result.remaining)+scope;
+            $('entityReceiptForm').hidden=true;$('entityReviewActions').hidden=false;
+            const panel=$('entityReviewPanel');panel.hidden=false;
+            panel.innerHTML='<h3>Revisa el retorn abans de confirmar</h3><div class="review-grid">'+
+                [['Beneficiari verificat',result.beneficiary],['Import retornat',eur(result.cents)],['Data',result.date],['Referència',result.reference],['Justificant',file.name],['Romanent pendent',eur(result.remaining)],...(observation?[['Observacions',observation]]:[])].map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('')+
+                '</div><p class="hint">'+esc(scope)+'</p><p class="hint">No es farà cap operació bancària.</p>';
+            $('entityMessage').textContent='';
         }
     };
-    $('entityReview').onclick=()=>{review=null;$('entityRegister').disabled=true;submit(false);};
+    $('entityReview').onclick=()=>{edit();submit(false);};
     $('entityRegister').onclick=()=>submit(true);
 }
 
@@ -901,6 +939,7 @@ function invoiceScope(c) {
 const invoiceUuid = v => typeof v==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 function invoiceCanQuery(c) {
     const data=$('inbox').dataset, ids=invoiceScope(c);
+    if(specialistCase(c))return data.invoiceQuery==='1'&&!!data.invoiceCsrf&&invoiceUuid(c.case_id)&&Number.isSafeInteger(c.version);
     return (data.invoiceQuery==='1' && ids.length>0) ||
         (data.invoiceContext==='1' && !!data.invoiceCsrf && ids.length===1 && invoiceUuid(c.case_id) && Number.isSafeInteger(c.version));
 }
@@ -916,6 +955,7 @@ function invoiceReadinessMessage(reason) {
 }
 function invoiceAccessMessage(c) {
     const data=$('inbox').dataset;
+    if(specialistCase(c))return 'El compte independent requereix la consulta general SIF: '+invoiceReadinessMessage(data.invoiceQueryReason)+'.';
     if(data.invoiceContext==='1'&&invoiceScope(c).length!==1) return 'La consulta contextual requereix una matrícula única; cal el visor general per a aquest àmbit.';
     return 'Consulta general: '+invoiceReadinessMessage(data.invoiceQueryReason)+
         '. Consulta contextual: '+invoiceReadinessMessage(data.invoiceContextReason)+'.';
@@ -931,12 +971,12 @@ async function invoiceQuery(payload) {
 }
 async function findCaseInvoice(c, f) {
     const ids=invoiceScope(c);
-    if(!invoiceCanQuery(c)||!ids.length||typeof f.number!=='string'||!f.number.trim()||f.number.length>40) throw Error();
+    if(!invoiceCanQuery(c)||(!ids.length&&!specialistCase(c))||typeof f.number!=='string'||!f.number.trim()||f.number.length>40) throw Error();
     // Require one exact visible number in the native invoice family of the
     // case's enrollments. Do not select by invoice number alone or trust the
     // historical display_json as a document/UUID authorization.
     const expected=f.number.trim().toUpperCase();
-    if($('inbox').dataset.invoiceQuery!=='1'){
+    if(specialistCase(c)||$('inbox').dataset.invoiceQuery!=='1'){
         const index=c.invoices.indexOf(f);
         const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
             headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':$('inbox').dataset.invoiceCsrf},
@@ -960,6 +1000,8 @@ async function findCaseInvoice(c, f) {
         ||typeof inv.tipus_factura!=='string'||inv.tipus_factura!==match.tipus_factura||inv.tipus_factura!==f.type||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
     return view;
 }
+let receiptPreviewUrl=null;
+function releaseReceiptPreview(){if(receiptPreviewUrl!==null){URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl=null;}}
 let caseInvoicePdfUrl=null;
 function releaseCaseInvoicePdf() {
     if(caseInvoicePdfUrl!==null) {
@@ -1014,7 +1056,7 @@ function bindInvoiceDocuments(c) {
             const rows=view.lines.map(line=>'<tr><td>'+esc(line?.CONCEPTE??'')+'</td><td>'+esc(line?.DETALL??'')+'</td><td>'+esc(line?.TOTAL??'')+'</td></tr>').join('');
             target.innerHTML='<h3>Factura '+esc(inv.num_visible)+'</h3><div class="line">'+esc(inv.tipus_factura)+' · '+esc(inv.data_emissio??'')+
                 ' · Total factura: '+esc(inv.totals?.total??'No disponible')+' €</div>'+
-                (view.contextual?'<p class="hint">Es mostren només les línies directes d’aquesta matrícula; el total fiscal correspon a la factura completa.</p>':'')+
+                (view.specialist?'<p class="hint">Document fiscal del compte independent. No es mostren línies d’altres titulars.</p>':view.contextual?'<p class="hint">Es mostren només les línies directes d’aquesta matrícula; el total fiscal correspon a la factura completa.</p>':'')+
                 (rows?'<table><thead><tr><th>Concepte</th><th>Detall</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
                 ($('inbox').dataset.invoices==='1'?'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/uuid/'+inv.uuid_factura+'">Obrir el visor complet</a>':'')+
                 (accountingUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(accountingUrl)+'">Obrir a Facturació</a>':'')+
@@ -1058,7 +1100,7 @@ function bindInvoiceDocuments(c) {
 }
 function openCase(c) {
     if(activeRequest!==null) return;
-    releaseCaseInvoicePdf();
+    releaseCaseInvoicePdf();releaseReceiptPreview();
     $('title').textContent=courseDisplayName(c);
     $('caseSubtitle').textContent=c.student+' · Expedient '+c.reference;
     const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
@@ -1068,9 +1110,9 @@ function openCase(c) {
     const invoices=c.invoices.map((f,i)=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td><td class="invoice-actions">'+
         (invoiceCanQuery(c)?'<button type="button" data-invoice-row="'+i+'">Veure factura</button>':
         '<button type="button" disabled title="Canal de consulta SIF o àmbit documental no disponible">Veure factura</button>')+'</td></tr>').join('');
-    const proof=h=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true &&
-        ['PARTIAL','COMPLETED'].includes(h.action) && Number.isSafeInteger(h.version)
-        ? '<button data-proof="'+h.version+'">Descarregar justificant</button>':'';
+    const proof=h=>editable && $('inbox').dataset.reconcile==='1' &&
+        (specialistCase(c)?['usoc_entity_return','uc004_entity_return','uc004_independent_return'].includes(h.action)&&c.projection_status==='ACKNOWLEDGED':c.manage===true&&['PARTIAL','COMPLETED'].includes(h.action)) && Number.isSafeInteger(h.version)
+        ? '<button data-proof="'+h.version+'">Veure justificant</button>':'';
     const transferRecovery=h=>editable && $('inbox').dataset.transferRecovery==='1' && c.manage===true &&
         !staleCases.has(c.case_id) && c.resolution==='TRANSFER_PROJECTION_PENDING' &&
         c.transfer_projection_status==='PENDING' && h.action==='transfer_pending' &&
@@ -1099,26 +1141,31 @@ function openCase(c) {
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
         <div data-panel>${workflowAccessNotice(c)}<div id="workflow">${c.state==='DECISION_REQUIRED'&&c.resolution!=='CHANGE_PENDING'?'<h3 class="decision-heading">Què fem amb els diners?</h3>':''}</div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}<div class="case-facts">${facts(c)}</div><div id="paymentPanel">${payment(c)}</div></div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<div class="invoice-table"><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th><th>Acció</th></tr></thead><tbody>${invoices}</tbody></table></div>${invoices?'':'Sense documents visibles'}${invoices&&!invoiceCanQuery(c)?'<p class="hint">'+esc(invoiceAccessMessage(c))+' Els números de l’expedient no acrediten un PDF.</p>':''}<div id="invoiceResult" class="invoice-result" role="status" hidden></div></div>
-        <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar"><div id="barActions"></div><button id="barBack" hidden>Tornar a l’expedient</button>${returnStage(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Registra o vincula un retorn ja efectuat. Aquesta pantalla no ordena devolucions al banc.':returnStage(c)?'El registre del retorn no està disponible per a aquest expedient.':c.state==='DECISION_REQUIRED'?'La decisió no executa cap devolució bancària.':''}</small></footer>`;
+        <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}<section id="receiptPreview" class="return-review" hidden></section></div></div>
+        <footer id="bar"><div id="barActions"></div><button id="barClose" type="button">Tancar</button><button id="modifyReturn" type="button" hidden>Modificar</button><button id="barBack" hidden>Tornar a l’expedient</button>${returnStage(c)&&!specialistCase(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Registra o vincula un retorn ja efectuat. Aquesta pantalla no ordena devolucions al banc.':returnStage(c)&&!specialistCase(c)?'El registre del retorn no està disponible per a aquest expedient.':c.state==='DECISION_REQUIRED'?'La decisió no executa cap devolució bancària.':''}</small></footer>`;
+    let receiptGeneration=0;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
         if(activeRequest!==null||button.disabled) return;
         button.disabled=true;
-        const version=Number(button.dataset.proof);
+        const version=Number(button.dataset.proof), target=$('receiptPreview'), generation=++receiptGeneration;
         try {
             const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
-                body:JSON.stringify({action:'download_receipt',case_id:c.case_id,version})});
+                body:JSON.stringify({action:specialistCase(c)?'download_specialist_receipt':'download_receipt',case_id:c.case_id,version})});
             if(!response.ok) throw Error();
             const file=await response.blob();
             const ext=new Map([['application/pdf','pdf'],['image/png','png'],['image/jpeg','jpg']]).get(file.type);
             if(!ext||!file.size||file.size>4194304) throw Error();
-            const link=document.createElement('a');
-            link.href=URL.createObjectURL(file);
-            link.download='justificant-'+c.case_id+'-'+version+'.'+ext;
-            link.click();
-            setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-            button.textContent='Descarregar justificant';
+            if(!button.isConnected||!$('modal').open||$('receiptPreview')!==target||generation!==receiptGeneration)return;
+            releaseReceiptPreview();
+            receiptPreviewUrl=URL.createObjectURL(file);
+            const link=document.createElement('a');link.href=receiptPreviewUrl;
+            link.download='justificant-'+c.case_id+'-'+version+'.'+ext;link.textContent='Descarregar justificant';
+            const media=document.createElement(ext==='pdf'?'iframe':'img');media.src=receiptPreviewUrl;
+            if(ext==='pdf'){media.title='Justificant del retorn';media.className='case-invoice-pdf-frame';}
+            else{media.alt='Justificant del retorn';media.className='receipt-preview-image';}
+            target.replaceChildren(link,media);target.hidden=false;target.scrollIntoView?.({block:'nearest'});
+            button.textContent='Veure justificant';
         } catch {
             button.textContent='Justificant no disponible · Torna-ho a provar';
         } finally { finishCaseConsultation(button); }
@@ -1169,7 +1216,10 @@ function openCase(c) {
             b.tabIndex=i===j?0:-1;
         });
         panels.forEach((el,j)=>el.hidden=i!==j);
-        $('barActions').hidden=i!==0;
+        const reviewing=$('returnReview')&&!$('returnReview').hidden;
+        $('barActions').hidden=i!==0||reviewing;
+        $('modifyReturn').hidden=i!==0||!reviewing;
+        $('barClose').hidden=i!==0;
         $('barBack').hidden=i===0;
         $('barNotice').hidden=i!==0;
         if($('reviewReturn')) $('reviewReturn').hidden=i!==0||$('workflow').dataset.editing==='true';
@@ -1189,6 +1239,7 @@ function openCase(c) {
             e.preventDefault();selectTab(next);tabs[next].focus();
         };
     });
+    $('barClose').onclick=()=>{if(activeRequest===null)$('modal').close();};
     $('barBack').onclick=()=>{selectTab(0);tabs[0].focus();};
     selectTab(0);
     bindPayment(c);
@@ -1199,7 +1250,7 @@ function openCase(c) {
 }
 $('close').onclick=()=>{if(activeRequest===null)$('modal').close();};
 $('modal').oncancel=e=>{if(activeRequest!==null)e.preventDefault();};
-$('modal').onclose=()=>{ if(!$('modal').open){releaseCaseInvoicePdf();$('detail').textContent='';} };
+$('modal').onclose=()=>{ if(!$('modal').open){releaseCaseInvoicePdf();releaseReceiptPreview();$('detail').textContent='';} };
 $('rows').onclick=e=>{ const tr=e.target.closest('[data-row]'); if(tr) openCase(cases[Number(tr.dataset.row)]); };
 for (const id of ['menu','cards']) $(id).onclick=e=>{
     const button=e.target.closest('[data-page]');

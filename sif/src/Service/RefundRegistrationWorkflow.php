@@ -379,7 +379,7 @@ final class RefundRegistrationWorkflow
             throw SifException::conflict('Receipt differs from verified private attestation');
         }
         return ['action' => 'preview_refund', 'evidence_id' => $evidenceId,
-            'reason_code' => 'FAC044_VERIFIED_RETURN', 'reason' => 'Retorn efectiu acreditat · Gestió de devolucions',
+            'reason_code' => 'FAC044_VERIFIED_RETURN', 'reason' => PendingRefundCases::verifiedReturnReason($input['observation']??''),
             'decision_ref' => 'FAC044:' . $id];
     }
 
