@@ -32,6 +32,21 @@ assert.match(lines,/No cal generar una autorització externa/);
 assert.doesNotMatch(lines,/proves signades/);
 const rectified={...reply,review:{...review,documents:[root,rect],issues:['RECTIFIED','APPROVAL']}};
 assert.equal(a.signedApplication(rectified).ticket,reply.ticket);
+const fullInvoicePartialPaid={...reply,draft:{paid:6000,hold:0,refund:6000,keep:0,choice:'REFUND_TOTAL'}};
+const partialDraft={...reply,draft:{paid:18000,hold:0,refund:6000,keep:12000,choice:'REFUND_PARTIAL'}};
+const withRect=(r,total)=>({...r,review:{...rectified.review,documents:[root,{...rect,total}]}});
+assert.equal(a.signedApplication(withRect(reply,'-60.00')),null);
+assert.equal(a.signedApplication(withRect(fullInvoicePartialPaid,'-60.00')),null);
+assert.equal(a.signedApplication(withRect(fullInvoicePartialPaid,'-180.00')).ticket,reply.ticket);
+assert.equal(a.signedApplication(withRect(partialDraft,'-59.99')),null);
+assert.equal(a.signedApplication(withRect(partialDraft,'-60.00')).ticket,reply.ticket);
+for(const value of ['0.00','60.00','-180.01','malformed']) assert.equal(a.signedApplication(withRect(reply,value)),null);
+const twoDocs={...rectified,review:{...rectified.review,documents:[root,rect,{...rect,number:'R-2'}]}};
+assert.equal(a.signedApplication(twoDocs),null);
+const insufficient=withRect(reply,'-60.00'), warning=new Element();
+a.showReview(warning,insufficient.review,true,insufficient.draft);
+assert.match(warning.children[0].children.map(x=>x.textContent).join(' '),/no allibera l’import/);
+
 for(const choice of ['REFUND_TOTAL','REFUND_PARTIAL']){
     const refund=choice==='REFUND_TOTAL'?18000:9000;
     assert.equal(a.signedApplication({...reply,draft:{paid:18000,hold:0,refund,keep:18000-refund,choice}}),null);
