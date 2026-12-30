@@ -1,3 +1,7 @@
+## Seguiment DEV 30/12/2026 · Continuïtat del grup
+
+[DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01.md): correcció del pas de tres participants a zero abans del resum. Sessió UC118 aïllada de la clau legacy, persistència abans de l'ACK, conservació del recompte anterior si es detecta divergència. Proves locals PASS; FTP i resum DEV postdesplegament pendents. Sense flags ni efectes econòmics.
+
 ## Seguiment DEV 30/12/2026 · Resum GRUP i desplegament CURS
 
 [DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md): tres participants de prova, HTTP 503 abans de POST; compatibilitat read-only i recuperació del resum sense perdre grup. CURS logs encara antics, cal verificar FTP/OPcache; no es confirma matrícula o pagament. Cap flag.

@@ -34,5 +34,5 @@ has(browser, /'RECONFIRM_REQUIRED' : 'OUTCOME_UNKNOWN'/, 'unsafe outcome remains
 has(browser, /\^\[a-f0-9\]\{12\}\$\/.test\(trace\)/, 'only normalized trace may be displayed');
 has(browser, /Object\.prototype\.hasOwnProperty\.call\(reasons, code\)/, 'only allowlisted explanations displayed');
 has(browser, /mostrarComprovacioAltaGrup\(/, 'only explicit recovery is offered');
-has(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-post-409-diagnostics-20261115/, 'cache bust selects new JS');
+has(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-draft-session-20261230/, 'cache bust selects new JS');
 console.log('UC118 group POST 409 diagnostics: ' + checked + ' PASS / 0 FAIL (static contract, no DB/HTTP)');

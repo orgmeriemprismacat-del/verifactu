@@ -35,7 +35,9 @@ if (!is_string($providedCsrf) || !is_string($expectedCsrf) ||
     echo 'Error: sol-licitud no autoritzada';
     exit;
 }
-if (!isset($_SESSION['descompteGrup']) || !is_string($_SESSION['descompteGrup'])) {
+require_once PrismaWebLayout::path('inc/Uc118GroupFormTransport.php');
+$groupState = Uc118GroupFormTransport::readDraft($_SESSION);
+if ($groupState === null) {
     http_response_code(409);
     echo 'Error: sessio de la compra caducada';
     exit;
@@ -68,7 +70,7 @@ try {
         exit;
     }
     $groupSubmitStage = 'GROUP_SESSION';
-    $descompteGrup = unserialize($_SESSION['descompteGrup'], array(
+    $descompteGrup = unserialize($groupState, array(
         'allowed_classes' => true
     ));
     if (!($descompteGrup instanceof DescompteGrup)) {
@@ -93,7 +95,7 @@ try {
             echo 'PENDENT_REVISIO';
             exit;
         }
-        $_SESSION['descompteGrup'] = serialize($descompteGrup);
+        Uc118GroupFormTransport::writeDraft($_SESSION, serialize($descompteGrup));
         echo $completedToken;
         exit;
     }
@@ -163,7 +165,7 @@ try {
         throw new RuntimeException('Token del grup no valid');
     }
     $groupSubmitStage = 'SESSION_SAVE';
-    $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    Uc118GroupFormTransport::writeDraft($_SESSION, serialize($descompteGrup));
     // Never mint a new confirmation session for a committed replay.
     $fresh = $descompteGrup->freshGroupEnrollment();
     if (is_array($fresh)) {

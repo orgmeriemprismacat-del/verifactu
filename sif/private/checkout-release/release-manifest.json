@@ -555,27 +555,27 @@
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
-      "sha256": "71c425be389e57489535bb1b614b34161e76c19a3d5187f7182e1c79d0d83c98"
+      "sha256": "3bd1c65b122314d5c341b3d06f24d455278abf70e0c35d04750f0822e5955291"
     },
     {
       "path": "ajax/enviaDades_DescompteGrup.php",
-      "sha256": "88b88936eec4d0737afd7642b5c7170d0652eff02bf6e778755e1accfc574fc0"
+      "sha256": "1dc8e4009faac146f97ee563f59e43b565d1bf97a6fe3664a78f5b00cb73e222"
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
-      "sha256": "38996ef10915a1d5d079953d0db319b08957d23ba009ddaec0a44ede23372761"
+      "sha256": "52b95936b2e04cc8fd81cb9f0700bb9b5eba04e141ebbfe07a1debc916aee153"
     },
     {
       "path": "ajax/mostra_dades_curs_i_grup.php",
-      "sha256": "384448a3e1d7ca38699bc783acad1ea341c6b3dbbd429c918b3789a847534ad6"
+      "sha256": "ba38d284c4c876555111dcff898bfebf8530427b5a1e269881f6b96979a5c0d0"
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "148a27c2ae93e85b4ea0835328972d5470885a172d553f35bb55a4306a6f09d8"
+      "sha256": "1f07de2c82d76952e3b028a372a5ddfdf5e8e85e9eb2debab6badeafc98ef8aa"
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "a7a7039ecc1163a35d522d036a8f6ea96d22b560fbd639180b47fd85702fe7b1"
+      "sha256": "258f5103741c6e1dd2fd3e8b9f855a4779de5d2b32f540d2500dbed4baa119a1"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -583,11 +583,11 @@
     },
     {
       "path": "ajax/mostrar_formulari_dades_contacte.php",
-      "sha256": "23c5e604b6c29d09435618fe1fd89d2db337930447e53fce4e84eccc599e46e4"
+      "sha256": "cd442110ed34d099626e832352ab74ed545356808512f0aa48b6a13f8ed801d6"
     },
     {
       "path": "ajax/mostrar_formulari_inscripcions_grup.php",
-      "sha256": "ea1188a151bc3d367d20cb6ee182881d55345e8b774f2a8cf733e7a4771cb91a"
+      "sha256": "955017001a026565664b97191aef2fac5a2f3b8f7a4997098ce712a1300d8392"
     },
     {
       "path": "ajax/mostrar_pagina_descompte_grup.php",
@@ -3763,7 +3763,7 @@
     },
     {
       "path": "inc/Uc118GroupFormTransport.php",
-      "sha256": "21622649ea1d73788fe1c473f6974539b32624decb8f44805b730ad598e0b078"
+      "sha256": "ab26409cb998b5bf84964ada4b2178a5f19ef04975690065b2d2936571be45b4"
     },
     {
       "path": "inc/NewsletterSubmissionRequest.php",
