@@ -34,3 +34,48 @@ check(!Hmac::ordinaryCommandBinding($binding,$draft,'fac044',['request_id'=>'B']
 check(!Hmac::ordinaryCommandBinding($binding,$draft,'fac044',['request_id'=>'B'],'COMPLETE','0'),'no FAC044 before WEB cancellation');
 $owner=file_get_contents(__DIR__.'/../src/Service/CourseCancellationOrdinaryFac044.php');
 check(!str_contains($owner,'SIF_PENDING_REFUNDS_RECONCILE_DEV')&&str_contains($owner,'executeCommittedChild('),'root uses canonical FAC044, no secondary reconciliation flag');
+
+// Exercise the exact serialization emitted by the original native owner.
+// MySQL JSON can reorder every object, but the original hash stays immutable.
+$b=['operation_id'=>'op','event_uuid'=>'event','manifest_digest'=>'digest','edition_id'=>'2027:01:TEST',
+    'actor'=>'developer','enrollment_id'=>125,'child_key'=>'child','baixa_request'=>'request','owner'=>'GRUP'];
+$member=['id'=>125,'edition'=>$b['edition_id'],'idpag'=>20,'type'=>'G','discount'=>0,'usoc_model'=>'','price_cents'=>18000,'payment_cents'=>0];
+$scope=['owner'=>'GRUP','enrollment_id'=>125,'idpag'=>20,'edition'=>$b['edition_id'],'editions'=>[$b['edition_id']],
+    'members'=>[125=>$member,126=>array_replace($member,['id'=>126])],'gift_id'=>null,'gift_binding_hash'=>null];
+$identity=['ID'=>125,'IDPAG'=>20,'DNI'=>'TEST','NOM'=>'Example','COGNOMS'=>'Student','CURS'=>'TEST','ANY'=>2027,
+    'MES'=>'01','Grup'=>'A','usuari'=>'test','CORREU'=>'test@example.invalid','GENERAT'=>0];
+$partition=['lots'=>[],'invoice_ids'=>[],'display'=>['student'=>'Example Student','dni'=>'TEST','course'=>'Example','course_code'=>'TEST','enrollment_ids'=>[125]],
+    'grants'=>[['actor_id'=>'developer','manage'=>true,'decide'=>true]]];
+$approval=['binding'=>$b,'scope'=>$scope,'approval_ref'=>'approval','identity'=>$identity,'perennial'=>'','notes_hash'=>str_repeat('a',64),
+    'actor_name'=>'developer','policy'=>'PENDING_DECISION','protected_cents'=>0,'partitions'=>['UNPAID'=>$partition],'receipt_proofs'=>[]];
+$reverse=function(mixed $v)use(&$reverse):mixed {
+    if(!is_array($v))return $v;
+    foreach($v as &$x)$x=$reverse($x);unset($x);
+    return array_is_list($v)?$v:array_reverse($v,true);
+};
+$hash=Native::digest($approval);$reordered=$reverse($approval);
+check(Native::digest($reordered)!==$hash,'database JSON order differs from serialized proof');
+check(Native::restoreApproval($reordered,$b,'approval',$hash)===$approval,'restore specialist approval using original digest only');
+check(Native::restoreApproval($approval,$b,'approval',$hash)===$approval,'native unchanged approval remains compatible');
+foreach ([
+    array_replace($reordered,['protected_cents'=>1]),
+    array_replace($reordered,['protected_cents'=>'0']),
+    array_replace($reordered,['scope'=>array_replace($scope,['members'=>[125=>$member]])]),
+    array_replace($reordered,['scope'=>array_replace($scope,['members'=>[125=>array_replace($member,['payment_cents'=>1]),126=>$scope['members'][126]]])]),
+    array_replace($reordered,['binding'=>array_replace($b,['enrollment_id'=>126])]),
+    $reordered+['extra'=>true],
+] as $tampered) check(Native::restoreApproval($tampered,$b,'approval',$hash)===null,'reject modified approval value/type/membership');
+check(Native::restoreApproval($reordered,$b,'different',$hash)===null,'reject unrelated approval ref');
+check(Native::restoreApproval($reordered,$b,'approval',str_repeat('e',64))===null,'reject unrelated proof hash');
+$lot1='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';$lot2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+$role='OWNER-'.str_repeat('c',64);
+$paidPart=array_replace($partition,['lots'=>[$lot1=>12000,$lot2=>6000],'invoice_ids'=>[$lot1,$lot2]]);
+$paidApproval=array_replace($approval,['partitions'=>[$role=>$paidPart,'UNPAID'=>$partition],
+    'receipt_proofs'=>[$lot1=>['owner_key'=>str_repeat('c',64),'certificate_fingerprint'=>str_repeat('d',64)],
+        $lot2=>['owner_key'=>str_repeat('c',64),'certificate_fingerprint'=>str_repeat('e',64)]]]);
+$paidHash=Native::digest($paidApproval);
+check(Native::restoreApproval($reverse($paidApproval),$b,'approval',$paidHash)===$paidApproval,'paid specialist maps restore with exact lots and certificates');
+$changed=$reverse($paidApproval);$changed['partitions'][$role]['invoice_ids']=[$lot2,$lot1];
+check(Native::restoreApproval($changed,$b,'approval',$paidHash)===null,'invoice list ordering is not rewritten');
+$changed=$reverse($paidApproval);$changed['receipt_proofs'][$lot2]['certificate_fingerprint']=str_repeat('f',64);
+check(Native::restoreApproval($changed,$b,'approval',$paidHash)===null,'receipt certificate cannot be replaced');

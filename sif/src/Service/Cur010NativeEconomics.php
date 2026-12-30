@@ -22,16 +22,16 @@ use Prisma\Sif\Domain\UuidGenerator;
 final class Cur010NativeEconomics
 {
     public function __construct(private string $product,private string $actor)
-    {self::need(in_array($product,['PACK','GRUP','USOC','REGAL'],true));}
+    {self::need(in_array($product,['PACK','GRUP','USOC','REGAL'],true),'CUR010_CHILD_BINDING_UNVERIFIED');}
     public function owner():string {return $this->product;}
-    private static function need(bool $ok):void
-    {if (!$ok) throw new DomainException('CUR010 native approval or academic evidence requires review',409);}
+    private static function need(bool $ok,string $reason='CUR010_NATIVE_STEP_REVIEW'):void
+    {if (!$ok) throw new DomainException($reason,409);}
     private static function json(array $a):string {return json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
     public static function digest(array $a):string {return hash('sha256',self::json($a));}
     private static function q(PDO $db,string $sql,array $args=[]):PDOStatement
-    { $q=$db->prepare($sql);if (!$q || !$q->execute($args)) throw new RuntimeException('CUR010 native journal unavailable');return $q; }
+    { $q=$db->prepare($sql);if (!$q || !$q->execute($args)) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);return $q; }
     private static function one(PDO $db,string $sql,array $args):?array
-    { $r=self::q($db,$sql,$args)->fetchAll(PDO::FETCH_ASSOC);self::need(count($r)<=1);return $r[0]??null; }
+    { $r=self::q($db,$sql,$args)->fetchAll(PDO::FETCH_ASSOC);if (count($r)>1) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);return $r[0]??null; }
     public static function installed(PDO $sif,PDO $web):bool
     {
         try {
@@ -43,9 +43,10 @@ final class Cur010NativeEconomics
     }
     private function guard(array $b,Closure $fence):void
     {
-        self::need($b['actor']===$this->actor && $b['owner']===$this->product && $fence()===true
-            && getenv('SIF_ENV')==='development' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
-            && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1');
+        self::need($b['actor']===$this->actor && $b['owner']===$this->product,'CUR010_CHILD_BINDING_UNVERIFIED');
+        self::need($fence()===true,'CUR010_SPECIALIST_LEASE_LOST');
+        self::need(getenv('SIF_ENV')==='development' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+            && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE');
     }
     private static function source(PDO $web,array $b):array
     {
@@ -53,7 +54,7 @@ final class Cur010NativeEconomics
             `INSC CURS` AS state,PERENNE,OBSERVACIONS,GENERAT,QUI_BAIXA,MOTIU_BAIXA
             FROM inscripcions WHERE ID=?'.($web->inTransaction()?' FOR UPDATE':''),[$b['enrollment_id']]);
         self::need($r!==null && in_array($r['state'],['0','X'],true) && !in_array((string)$r['GENERAT'],['1','2'],true)
-            && sprintf('%s:%02d:%s',$r['ANY'],(int)$r['MES'],$r['CURS'])===$b['edition_id']);
+            && sprintf('%s:%02d:%s',$r['ANY'],(int)$r['MES'],$r['CURS'])===$b['edition_id'],'CUR010_NATIVE_SOURCE_REVIEW');
         return $r;
     }
     private static function identity(array $r):array
@@ -64,16 +65,55 @@ final class Cur010NativeEconomics
             WHERE child_key=?'.($sif->inTransaction()?' FOR UPDATE':''),[$b['child_key']]);
         if ($r===null) return null;
         $a=json_decode($r['approval_json'],true,64,JSON_THROW_ON_ERROR);
-        self::need(($a['binding']??null)===$b && ($a['approval_ref']??null)===$r['approval_ref']
-            && self::digest($a)===$r['decision_hash']);
+        $a=self::restoreApproval($a,$b,$r['approval_ref'],$r['decision_hash']);
+        self::need($a!==null,'CUR010_NATIVE_APPROVAL_REVIEW');
         return $a+['decision_hash'=>$r['decision_hash']];
+    }
+    /** Restore the original writer serialization after a JSON column has
+     * reordered object keys. Never replace a decision hash or change values,
+     * scalar types, membership, list order or money. The stored SHA must match. */
+    public static function restoreApproval(mixed $raw,array $b,string $ref,string $hash):?array
+    {
+        if (!is_array($raw) || ($raw['approval_ref']??null)!==$ref
+            || !EnrollmentCancellationPreviewService::sameSnapshot($raw['binding']??null,$b)) return null;
+        if ($raw['binding']===$b && self::digest($raw)===$hash) return $raw;
+        $order=static function(mixed $v,array $keys):array {
+            if (!is_array($v)||count($v)!==count($keys)||array_diff($keys,array_keys($v))!==[])
+                throw new DomainException('CUR010_NATIVE_APPROVAL_REVIEW',409);
+            $out=[];foreach ($keys as $k) $out[$k]=$v[$k];return $out;
+        };
+        try {
+            $a=$order($raw,['binding','scope','approval_ref','identity','perennial','notes_hash','actor_name','policy','protected_cents','partitions','receipt_proofs']);
+            $a['binding']=$b;
+            $a['scope']=$order($a['scope'],['owner','enrollment_id','idpag','edition','editions','members','gift_id','gift_binding_hash']);
+            if (!is_array($a['scope']['members'])||!is_array($a['partitions'])||!is_array($a['receipt_proofs'])) return null;
+            ksort($a['scope']['members'],SORT_NUMERIC);
+            foreach ($a['scope']['members'] as &$member)
+                $member=$order($member,['id','edition','idpag','type','discount','usoc_model','price_cents','payment_cents']);
+            unset($member);
+            $a['identity']=$order($a['identity'],['ID','IDPAG','DNI','NOM','COGNOMS','CURS','ANY','MES','Grup','usuari','CORREU','GENERAT']);
+            ksort($a['partitions'],SORT_STRING);
+            foreach ($a['partitions'] as &$part) {
+                $part=$order($part,['lots','invoice_ids','display','grants']);
+                if (!is_array($part['lots'])||!is_array($part['grants'])||!array_is_list($part['grants'])) return null;
+                ksort($part['lots'],SORT_STRING);
+                $part['display']=$order($part['display'],['student','dni','course','course_code','enrollment_ids']);
+                foreach ($part['grants'] as &$grant) $grant=$order($grant,['actor_id','manage','decide']);
+                unset($grant);
+            }
+            unset($part);
+            ksort($a['receipt_proofs'],SORT_STRING);
+            foreach ($a['receipt_proofs'] as &$proof) $proof=$order($proof,['owner_key','certificate_fingerprint']);
+            unset($proof);
+            return EnrollmentCancellationPreviewService::sameSnapshot($raw,$a)&&self::digest($a)===$hash ? $a : null;
+        } catch (DomainException) {return null;}
     }
     private static function webReceipt(PDO $web,array $b,array $a,array $r):?array
     {
         $j=self::one($web,'SELECT * FROM intra_cur010_specialist_academic WHERE enrollment_id=?'
             .($web->inTransaction()?' FOR UPDATE':''),[$b['enrollment_id']]);
         if ($j===null) {self::need($r['state']==='0' && self::identity($r)===$a['identity']
-                && (string)$r['PERENNE']===$a['perennial'] && self::digest([(string)$r['OBSERVACIONS']])===$a['notes_hash']);return null;}
+                && (string)$r['PERENNE']===$a['perennial'] && self::digest([(string)$r['OBSERVACIONS']])===$a['notes_hash'],'CUR010_NATIVE_ACADEMIC_REVIEW');return null;}
         self::need($j['child_key']===$b['child_key'] && $j['operation_id']===$b['operation_id']
             && $j['edition_id']===$b['edition_id'] && $j['actor']===$b['actor'] && $j['owner']===$b['owner']
             && (int)$j['idpag']===(int)$r['IDPAG'] && $j['approval_ref']===$a['approval_ref']
@@ -81,7 +121,7 @@ final class Cur010NativeEconomics
             && $r['state']==='X' && $r['PERENNE']==='X' && $r['QUI_BAIXA']===$b['actor']
             && $r['MOTIU_BAIXA']==='CURS ANUL·LAT'
             && str_ends_with((string)$r['OBSERVACIONS'],' [SIF_CUR010_NATIVE:'.$a['decision_hash'].']')
-            && self::digest([substr((string)$r['OBSERVACIONS'],0,-strlen(' [SIF_CUR010_NATIVE:'.$a['decision_hash'].']'))])===$a['notes_hash']);
+            && self::digest([substr((string)$r['OBSERVACIONS'],0,-strlen(' [SIF_CUR010_NATIVE:'.$a['decision_hash'].']'))])===$a['notes_hash'],'CUR010_NATIVE_ACADEMIC_REVIEW');
         return $j;
     }
     /** MySQL JSON may reorder object keys. Compare exact values and types,
@@ -109,13 +149,13 @@ final class Cur010NativeEconomics
         self::need($j['RESULT']==='SUCCEEDED' && $j['ACTOR_ID']===$b['actor'] && $j['ENROLLMENT_KEY']===(string)$b['enrollment_id']
             && $j['ACADEMIC_STATE_AFTER']==='CANCELLED' && in_array($j['ACCESS_STATE_AFTER'],['REVOKED','NOT_APPLICABLE'],true)
             && $j['ECONOMIC_STATE_SNAPSHOT']==='CANCELLATION_RESOLVED' && $academic!==null
-            && (new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey($sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])===null);
+            && (new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey($sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])===null,'CUR010_NATIVE_ACADEMIC_REVIEW');
         return ['uuid_academic_event'=>$j['UUID_EVENT'],'academic'=>$academic];
     }
     private static function root(PDO $sif,array $b):void
     {
         $repo=new Roots();$r=$repo->child($sif,$b['event_uuid'],$b['edition_id'],$b['enrollment_id'],$b['actor']);
-        self::need($r['manifest']['digest']===$b['manifest_digest'] && $r['child_key']===$b['child_key'] && $r['baixa_request']===$b['baixa_request']);
+        self::need($r['manifest']['digest']===$b['manifest_digest'] && $r['child_key']===$b['child_key'] && $r['baixa_request']===$b['baixa_request'],'CUR010_CHILD_BINDING_UNVERIFIED');
     }
     /** After FAC044's exact original ACK, amounts may change through a later
      * authorized decision. Before ACK, every cent must match the approval. */
@@ -128,21 +168,21 @@ final class Cur010NativeEconomics
     }
     private static function originalAck(PDO $sif,array $b,array $a,array $j):?array
     {
-        self::need(!$sif->inTransaction() && $sif->beginTransaction());
+        if ($sif->inTransaction() || !$sif->beginTransaction()) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);
         try {
             (new Locks())->lockInscription($sif,$b['enrollment_id']);
             $repo=new Roots();
             $root=$repo->child($sif,$b['event_uuid'],$b['edition_id'],$b['enrollment_id'],$b['actor']);
             self::need($root['manifest']['digest']===$b['manifest_digest'] && $root['child_key']===$b['child_key']
-                && $root['baixa_request']===$b['baixa_request']);
+                && $root['baixa_request']===$b['baixa_request'],'CUR010_CHILD_BINDING_UNVERIFIED');
             $ack=$repo->childAck($sif,$root);
             if ($ack!==null) {
                 $p=$ack['proof'];
                 self::need(($p['specialist_owner']??null)===$b['owner'] && isset($p['specialist_cases'])
-                    && $p['baixa_decision_hash']===$a['decision_hash'] && $p['uuid_academic_event']===$j['uuid_academic_event']);
+                    && $p['baixa_decision_hash']===$a['decision_hash'] && $p['uuid_academic_event']===$j['uuid_academic_event'],'CUR010_NATIVE_ACK_REVIEW');
             }
             return $ack;
-        } finally {self::need($sif->rollBack());}
+        } finally {if (!$sif->rollBack()) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);}
     }
     public function read(PDO $sif,PDO $web,array $b,Closure $fence):array
     {
@@ -152,16 +192,16 @@ final class Cur010NativeEconomics
         // ACK state may have independently consumed FAC044 reserves. Never
         // re-approve or recalculate an already acknowledged child.
         if ($a===null) {
-            self::need($r['state']==='0');Lease::assertIdlePay($sif,$scope);
+            self::need($r['state']==='0','CUR010_NATIVE_SOURCE_REVIEW');Lease::assertIdlePay($sif,$scope);
             // ECONOMIC_READY identifies the original authorized root, not
             // an economic receipt. The step seals actual evidence under the
             // entire commercial lease before it can become ACADEMIC_READY.
             $n=['phase'=>'ECONOMIC_READY','approval_ref'=>$b['event_uuid'],'decision_hash'=>self::digest([$b,$scope,'PENDING_DECISION'])];
         } else {
             $w=self::webReceipt($web,$b,$a,$r);$j=self::academic($sif,$b,$a);
-            self::need($j===null || $w!==null);
+            self::need($j===null || $w!==null,'CUR010_NATIVE_ACADEMIC_REVIEW');
             $ack=$j===null?null:self::originalAck($sif,$b,$a,$j);
-            self::need(self::sameCommercialScope($a['scope'],$scope,$ack!==null));
+            self::need(self::sameCommercialScope($a['scope'],$scope,$ack!==null),'CUR010_NATIVE_SCOPE_REVIEW');
             if ($ack===null) Lease::assertIdlePay($sif,$scope);
             $n=['phase'=>$j===null?'ACADEMIC_READY':'FAC044_READY','approval_ref'=>$a['approval_ref'],
                 'decision_hash'=>$a['decision_hash'],'economic_ref'=>$a['approval_ref'],'academic_web_committed'=>$w!==null];
@@ -172,7 +212,7 @@ final class Cur010NativeEconomics
                 $n['case_id']=$ack['proof']['case_id'];$n['released_cents']=$ack['proof']['released_cents'];
             }
         }
-        self::need($fence()===true);
+        self::need($fence()===true,'CUR010_SPECIALIST_LEASE_LOST');
         return ['binding'=>$b,'pay_verified'=>true,'proof_hash'=>self::digest([$b,$n])]+$n;
     }
     private static function locked(PDO $sif,PDO $web,array $scope):void
@@ -231,7 +271,7 @@ final class Cur010NativeEconomics
         if (count($rows)!==1 || (int)$rows[0]['ID']!==$b['enrollment_id'] || !in_array($rows[0]['state'],['0','X'],true)
             || Lease::load($web,$b)['owner']!==$b['owner']
             || in_array((string)$rows[0]['GENERAT'],['1','2'],true))
-            throw new DomainException('CUR010 specialist original WEB enrollment changed');
+            throw new DomainException('CUR010_NATIVE_SOURCE_REVIEW',409);
         return $rows[0];
     }
 
@@ -240,16 +280,16 @@ final class Cur010NativeEconomics
      * This method never creates a ledger entry or normalizes a missing ACK. */
     private static function ack(PDO $sif,array $m,array $b):?array
     {
-        if ($sif->inTransaction() || !$sif->beginTransaction()) throw new DomainException('CUR010 specialist read transaction unavailable');
+        if ($sif->inTransaction() || !$sif->beginTransaction()) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);
         try {
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sif,$b['enrollment_id']);
             $repo=new Roots();
             $root=$repo->child($sif,$m['event_uuid'],$m['edition_id'],$b['enrollment_id'],$m['actor']);
             if ($root!==['manifest'=>$m,'child_key'=>$b['child_key'],'baixa_request'=>$b['baixa_request']])
-                throw new DomainException('CUR010 specialist root differs');
+                throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
             return $repo->childAck($sif,$root);
         } finally {
-            if ($sif->inTransaction() && !$sif->rollBack()) throw new DomainException('CUR010 specialist lookup rollback uncertain');
+            if ($sif->inTransaction() && !$sif->rollBack()) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);
         }
     }
 
@@ -303,7 +343,7 @@ final class Cur010NativeEconomics
         $b=self::binding($m,$child);$port=$legacyPort??$this;
         $check=function()use($b,$fence,$legacyPort):void {
             if ($legacyPort===null) $this->guard($b,$fence);
-            else self::need(getenv('SIF_ENV')==='development'&&$fence()===true);
+            else {self::need(getenv('SIF_ENV')==='development','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE');self::need($fence()===true,'CUR010_SPECIALIST_LEASE_LOST');}
         };
         $check();
         $read=$legacyReadWeb??self::webRow(...);
@@ -315,7 +355,7 @@ final class Cur010NativeEconomics
         if (in_array($n['phase'],['FAC044_READY','ACKNOWLEDGED'],true)) {
             if ($row['state']!=='X' || ($row['PERENNE']??null)!=='X' || ($row['QUI_BAIXA']??null)!==$b['actor']
                 || ($row['MOTIU_BAIXA']??null)!=='CURS ANUL·LAT')
-                throw new DomainException('CUR010 specialist academic WEB closure differs');
+                throw new DomainException('CUR010_NATIVE_ACADEMIC_REVIEW',409);
             // Each provider must persist the actual native academic event
             // under the original child correlation, not an arbitrary UUID.
             $q=$sif->prepare("SELECT UUID_EVENT FROM academic_economic_state_event WHERE UUID_EVENT=? AND ENROLLMENT_KEY=?
@@ -326,7 +366,7 @@ final class Cur010NativeEconomics
             if ($q->fetchAll(PDO::FETCH_COLUMN)!==[$n['uuid_academic_event']]
                 || (new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey(
                     $sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])!==null)
-                throw new DomainException('CUR010 specialist original academic or notice journal differs');
+                throw new DomainException('CUR010_NATIVE_ACADEMIC_REVIEW',409);
         }
         // Native FAC044 commits the child ACK itself. A provider whose
         // economic/academic journals remain FAC044_READY can recover it,
