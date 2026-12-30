@@ -787,7 +787,7 @@
     },
     {
       "path": "SifCourseBillingContinuityClient.php",
-      "sha256": "725945c3f151cd027f0c53d919b63cf1105ea557d50ad7b9c7e42252bd145925"
+      "sha256": "01cb664bee6bd00d61437f3a1335aaa1c16d082b99bdf3957171c2259817bc08"
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
