@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+// Cron manual/hosting, PHP sense arguments. Never loads local.php or an executor.
+if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
+define('PRISMA_MIGRATION_ANALYSIS',true);
+define('PRISMA_BATCH_PRIVATE',true);
+ini_set('display_errors','0');umask(0077);
+require __DIR__.'/analysis-db.php';
+$lock=null;$directory=MigrationLiveAnalysis::path();
+try{
+    $cfgFile=__DIR__.'/analysis.local.php';
+    MigrationLiveAnalysis::check(is_file($cfgFile)&&!is_link($cfgFile),'SOURCE_CONFIG');
+    $c=require $cfgFile;MigrationLiveAnalysis::validate($c);
+    $map=MigrationLiveAnalysis::map();
+    $parent=dirname($directory);
+    foreach([$parent,$directory] as $d){
+        MigrationLiveAnalysis::check(!is_link($d),'PATH');
+        if(!is_dir($d))MigrationLiveAnalysis::check(mkdir($d,0700),'PATH');
+    }
+    MigrationLiveAnalysis::check(realpath($directory)===$directory&&!is_link($directory.'/analysis.lock'),'PATH');
+    $lock=fopen($directory.'/analysis.lock','c');
+    MigrationLiveAnalysis::check(is_resource($lock),'PATH');
+    if(!flock($lock,LOCK_EX|LOCK_NB)){echo "ANALYSIS_BUSY\n";exit;}
+    $started=microtime(true);
+    $statePath=$directory.'/state.json';
+    MigrationLiveAnalysis::check(!is_link($statePath),'PATH');
+    $old=is_file($statePath)?json_decode(file_get_contents($statePath),true,64,JSON_THROW_ON_ERROR):null;
+    $sameRun=is_array($old)&&($old['run']??null)===$c['run']&&($old['version']??null)===MigrationLiveAnalysis::VERSION;
+    // Keep an already completed report; no database connections on subsequent cron runs.
+    if($sameRun)MigrationLiveAnalysis::check(($old['map_hash']??null)===hash('sha256',json_encode($map,JSON_THROW_ON_ERROR)),'PIN_CHANGED');
+    if($sameRun&&($old['phase']??null)==='finished'){
+        MigrationLiveAnalysis::atomic($directory.'/report.json',MigrationLiveAnalysis::report($old,$c));
+        if(is_file($directory.'/error.json'))unlink($directory.'/error.json');echo "ANALYSIS_FINISHED\n";exit;
+    }
+    [$db,$pins]=MigrationAnalysisDb::open($c);
+    if($sameRun){$state=$old;MigrationLiveAnalysis::check($pins===$state['pins']&&array_keys($map)===array_keys($state['tables']),'PIN_CHANGED');}
+    else $state=MigrationAnalysisDb::initial($c['run'],$map,MigrationAnalysisDb::inventory($db),$pins);
+    do{
+        MigrationAnalysisDb::advance($state,$db,$map,$c['batch_rows']);
+        $state['observed_at']=gmdate('c');
+        MigrationLiveAnalysis::atomic($statePath,$state);
+    }while($state['phase']!=='finished'&&microtime(true)-$started<$c['budget_seconds']);
+    MigrationLiveAnalysis::atomic($directory.'/report.json',MigrationLiveAnalysis::report($state,$c));
+    if(is_file($directory.'/error.json'))unlink($directory.'/error.json');
+    echo $state['phase']==='finished'?"ANALYSIS_FINISHED\n":"ANALYSIS_IN_PROGRESS\n";
+}catch(Throwable $e){
+    $code=MigrationAnalysisDb::error($e);
+    if(is_resource($lock)&&is_dir($directory)&&!is_link($directory)){
+        try{MigrationLiveAnalysis::atomic($directory.'/error.json',['code'=>$code,'updated'=>gmdate('c')]);}catch(Throwable){}
+    }
+    fwrite(STDERR,$code."\n");exit(1);
+}finally{if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}}

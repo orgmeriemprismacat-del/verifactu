@@ -122,6 +122,14 @@ section,form{padding:1.2rem;background:white;border-radius:12px;margin:1rem 0} l
 </table>
 <?php endif; ?>
 <p>Només EXPLAIN natiu de consultes del catàleg privat. No s'ha executat cap INSERT ni UPDATE; no és una autorització de lots ni una certificació de tots els registres.</p>
+<?php
+// The optional private report must never block the already validated login/checks.
+if(is_file(__DIR__.'/analysis-view.php')&&is_file(__DIR__.'/analysis-core.php')){
+    ob_start();
+    try{require_once __DIR__.'/analysis-view.php';lotLiveAnalysisView();echo ob_get_clean();}
+    catch(Throwable){ob_end_clean();echo '<p>Informe d’anàlisi no disponible. Es conserva el diagnòstic de connexions.</p>';}
+}
+?>
 <h3>Pla de lots i durada</h3>
 <?php
 $engine=$c['config']??[];
