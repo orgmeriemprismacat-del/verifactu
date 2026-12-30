@@ -37,11 +37,11 @@ test('only modal opts into partially available payment reads; authorization fail
  assert.ok(payment.includes('data-info-payment-unavailable="1"'));
  assert.ok(payment.includes("if ($complete) $html.=$history"));
 });
-test('failed modal GET releases navigation, keeps the reference and permits a fresh edit',()=>{
+test('failed modal read releases navigation, keeps the reference and permits a fresh edit',()=>{
  const source=read('public/js/alumnes-mostrar-alumne.js');
- const start=source.indexOf('}).fail(function (xhr, status)',source.indexOf("personalReadRequest = read('personal_fields'"));
+ const start=source.indexOf('function editorReadFailed(');
  assert.ok(start>0);
- const handler=source.slice(start+8,source.indexOf('\n            });',start))+'\n}';
+ const handler=source.slice(start,source.indexOf("personalReadRequest = read('personal_fields'",start)).trim();
  const events=[];
  const alert={text(m){events.push(m);return this},insertAfter(){return this},trigger(v){events.push(v)}};
  const run=(message,current=true,scope='enrollment',status='error')=>{
@@ -51,11 +51,12 @@ test('failed modal GET releases navigation, keeps the reference and permits a fr
      clearPersonalEditor:()=>events.push('clear'),section:{find:()=>({})},$:()=>alert,
      personalStatus:()=>events.push('other')
    });
-   fail({status:503},status);
+   fail({status:status==='timeout'?0:503},status);
    return events.slice();
  };
  assert.deepEqual(run('AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT Ref. ABC'),['clear','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT Ref. ABC','focus']);
  assert.deepEqual(run('Ref. ABC'),['clear','Ref. ABC Pots tornar-ho a provar amb «Editar».','focus']);
+ assert.deepEqual(run('',true,'enrollment','timeout'),['clear','S’ha esgotat el temps d’espera. Torna a prémer «Editar».','focus']);
  assert.deepEqual(run('late',false),[]);
  assert.deepEqual(run('abort',true,'enrollment','abort'),[]);
  assert.deepEqual(run('payment',true,'payment'),['other']);
@@ -111,4 +112,34 @@ test('private preflight reports only the journal independence stage and conflict
  assert.ok(preflight.includes("duplicate_profile='.$prefix.'_USER'"));
  assert.ok(preflight.includes("duplicate_profile='.$prefix.'_PASSWORD'"));
  assert.ok(!preflight.includes("echo $auditPassword") && !preflight.includes("echo $auditUser"));
+});
+
+test('only enrollment snapshot reads gain a 25 second limit',()=>{
+ const source=read('public/js/alumnes-mostrar-alumne.js');
+ const fn=source.slice(source.indexOf('function read(action,'),source.indexOf('function readList('));
+ const request=require('node:vm').runInNewContext('('+fn+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
+ for(const scope of ['general','payment','enrollment']){
+   const opts=request('personal_fields',{scope});
+   assert.equal(opts.timeout,scope==='enrollment'?25000:0);
+   assert.equal(opts.method,'POST');
+ }
+ assert.equal(request('enrollment_academic',{}).timeout,25000);
+ assert.equal(request('personal_fields',{scope:'enrollment'},true).timeout,18000);
+});
+
+test('invalid enrollment snapshots exit before any control is created',()=>{
+ const source=read('public/js/alumnes-mostrar-alumne.js');
+ const start=source.indexOf('.done(function (response)',source.indexOf("personalReadRequest = read('personal_fields'"));
+ const end=source.indexOf('var unavailable = 0;',start);
+ assert.ok(start>0 && end>start);
+ const validate=require('node:vm').runInNewContext('('+source.slice(start+6,end)+'return true;})',{
+    scope:'enrollment',id:'17',context:{},personalContextCurrent:()=>true,
+    editorReadFailed:(_,status)=>assert.equal(status,'invalid')
+ });
+ const row={ok:true,scope:'enrollment',id:'17',fields:[{key:'obs_cert'}]};
+ for(const malformed of [null,{...row,id:'18'},{...row,fields:[null]},{...row,fields:[{key:'.x'}]},{...row,edit_token:'broken'}]){
+   assert.equal(validate(malformed),undefined);
+ }
+ assert.equal(validate(row),true);
+ assert.equal(validate({...row,edit_token:'a'.repeat(64)}),true);
 });
