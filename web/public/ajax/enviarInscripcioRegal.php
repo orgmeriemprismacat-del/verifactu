@@ -96,6 +96,12 @@ try {
         throw new RuntimeException('INVALID_GIFT_STYLE');
     }
 
+    $giftStage = 'PAYMENT_ROUTE_PREFLIGHT';
+    require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+    if (!TransitionalCourseLegacyGuard::permitsCheckout(
+        filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+        filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+    )) throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
     $giftStage = 'RESERVATION';
     $regal = new RegalCurs('ordinador');
 
@@ -172,7 +178,13 @@ catch(Throwable $e) {
     header('X-Prisma-Gift-Reservation-Incident: ' . $incident);
     error_log('UC017_GIFT_RESERVATION_FAILURE ref='.$incident.' stage='.$giftStage
         .' reason='.$reason.' exception='.get_class($e).' mysql_errno='.$errno
-        .' sqlstate='.$sqlstate.' source='.$source.' build=UC017-RESERVATION-20261230-03');
+        .' sqlstate='.$sqlstate.' source='.$source.' build=UC017-RESERVATION-20261230-04');
+    if ($giftStage === 'PAYMENT_ROUTE_PREFLIGHT' && $reason === 'SIF_GIFT_LEGACY_DRAIN_INCOMPLETE') {
+        http_response_code(503);
+        header('X-Prisma-Gift-Reservation-Error: PAYMENT_ROUTE_NOT_READY');
+        echo '<p>La compra del regal no està disponible temporalment. No s’ha creat cap comanda en aquest intent ni s’ha iniciat cap cobrament. Contacta amb Secretaria. Referència: ' . $incident . '.</p>';
+        return;
+    }
     if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
         http_response_code(503);
         header('X-Prisma-Gift-Reservation-Error: CARD_PREPARATION');

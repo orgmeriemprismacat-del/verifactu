@@ -872,7 +872,8 @@ class PagamentGrupAutomatic {
    public function mostrarPaginaConfirmacio() {
       // The confirmation page is also reachable before payment OTP: never
       // show an academic, responsible-person or Secretary payer address.
-      $correu = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+      $correu = (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+         || $this->mixedCourseOtpReceiptOnly())
          ? 'autoritzada per al pagament'
          : $this->obtenirCorreu()->obtenirText();
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
@@ -931,6 +932,9 @@ class PagamentGrupAutomatic {
       $faltaPagar = $aPagar - $preuPagat;
       $editableFraction = $this->obtenirFraccionat()
          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
+      if ($this->mixedCourseOtpReceiptOnly()) {
+         return '<p role="status">El pagament amb targeta requereix la verificació del destinatari. Contacta amb Secretaria.</p>';
+      }
       $otpEnabled = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1';
       $freshProof = $vista === 2
          ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
@@ -1115,6 +1119,11 @@ class PagamentGrupAutomatic {
             l'apartat segons la pagina de pagament. Si $tipus és 2, llavors mostra
             l'apartat segons la pagina de la confirmació de pagament
    */
+   private function mixedCourseOtpReceiptOnly(): bool {
+      require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
+      return GroupedPaymentAccessToken::mixedCourseOtpMode();
+   }
+
    private function __mostrarPagamentTransferencia($vista) {
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();

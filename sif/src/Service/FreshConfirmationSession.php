@@ -123,6 +123,8 @@ final class FreshConfirmationSession
     public static function handoffFailureReason(\Throwable $error): string
     {
         $known = [
+            'PAY_ACCESS_WEB_READER_CONTEXT', 'PAY_ACCESS_WEB_READER_CONFIG',
+            'PAY_ACCESS_WEB_READER_CONNECTION', 'PAY_ACCESS_WEB_READER_READ_ONLY',
             'FRESH_CONFIRMATION_INPUT_INVALID', 'FRESH_CONFIRMATION_DISABLED',
             'FRESH_CONFIRMATION_TICKET_INVALID', 'FRESH_CONFIRMATION_TICKET_EXPIRED',
             'FRESH_CONFIRMATION_SIGNATURE_INVALID', 'FRESH_CONFIRMATION_SESSION_UNAVAILABLE',
@@ -246,7 +248,7 @@ final class FreshConfirmationSession
         if ($source==='CURS' && AcademicIdentityCheckoutFence::enabled()) {
             try {
                 $config=require dirname(__DIR__,2).'/config/sif.php';
-                $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+                $web=\Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
                 $q=$web->prepare('SELECT ACADEMIC_IDENTITY_REVISION FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2');
                 $q->execute([$idInsc,$idpag]);
                 $revisions=$q->fetchAll(PDO::FETCH_COLUMN);
