@@ -127,6 +127,10 @@ SQL;
               <?php else: ?>
                 <div class="notice-actions">
                   <span>Alumnes · <?= count($group['students']) ?> · Tutors · <?= count($group['tutors']) ?></span>
+                  <?php if ($group['tutors']): ?>
+                  <button type="button" data-only="students">Només alumnes</button>
+                  <button type="button" data-only="tutors">Només tutors</button>
+                  <?php endif; ?>
                   <button type="button" data-all>Selecciona tothom</button>
                   <button type="button" data-none>Desmarca tothom</button>
                 </div>
@@ -148,7 +152,7 @@ SQL;
                               <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
                               <?php elseif (!in_array($person['avisat'] ?? null,[null,'','0',0],true)): ?>Revisa l’estat
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu
-                              <?php else: ?><label><input type="checkbox" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
+                              <?php else: ?><label><input type="checkbox" data-kind="<?= $type ?>" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
                               <?php endif; ?></td>
                         </tr>
                     <?php endforeach; endforeach; ?>

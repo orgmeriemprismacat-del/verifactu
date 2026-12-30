@@ -3,7 +3,16 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
 const html=process.argv.includes('--stdin') ? fs.readFileSync(0,'utf8') :
     require('node:child_process').execFileSync('php',['-r',`
         require 'cur013-pending-notices-no-db.php';
-        require '../app/PendingCourseDelivery.php';
+        $base=sys_get_temp_dir().'/cur013-ui-'.bin2hex(random_bytes(8));
+        mkdir($base,0700);
+        mkdir($base.'/app',0700);
+        mkdir($base.'/private',0700);
+        copy('../app/PendingCourseDelivery.php',$base.'/app/PendingCourseDelivery.php');
+        require $base.'/app/PendingCourseDelivery.php';
+        register_shutdown_function(static function() use ($base) {
+            unlink($base.'/app/PendingCourseDelivery.php');
+            rmdir($base.'/app'); rmdir($base.'/private'); rmdir($base);
+        });
         echo PendingCourseNotices::render($groups,'qa','fixture');
     `],{cwd:__dirname,encoding:'utf8'});
 (async()=>{
@@ -28,6 +37,11 @@ await page.addStyleTag({path:__dirname+'/../public/css/cursos-previ-inici-cursos
 await page.addScriptTag({path:__dirname+'/../public/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js'});
 let first=page.locator('details').first(), review=first.locator('[data-review]');
 assert.equal(await page.locator('details').count(),3);
+for(const kind of ['tutors','students']){
+ await first.locator('[data-only='+kind+']').click();
+ assert.equal(await first.locator('input:checked').count(),1);
+ assert.equal(await first.locator('input:checked').getAttribute('data-kind'),kind);
+}
 await first.locator('[data-none]').click();assert(await review.isDisabled());
 await first.locator('[data-all]').click();await review.click();assert(!(await page.locator('dialog').isVisible()));
 await page.locator('[type=date]').fill('2027-01-18');await page.locator('select').selectOption({label:'10:00'});

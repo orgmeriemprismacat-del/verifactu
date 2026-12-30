@@ -29,6 +29,16 @@
     let busy = false;
     let sequence = 0;
     let approvedPreview = null;
+    let previewRequest = 0;
+    const selectionTools = panel.querySelector('[data-selection]');
+    function invalidateDrafts() {
+        ++previewRequest;
+        approvedPreview = null;
+        if (prepare) { prepare.hidden = true; prepare.disabled = true; }
+        if (queueStatus) queueStatus.textContent = '';
+        draftBox.hidden = true;
+        draftBox.replaceChildren();
+    }
 
     function child(tag, content, className) {
         const element = document.createElement(tag);
@@ -43,28 +53,39 @@
         return cell;
     }
     function reset() {
-        approvedPreview = null;
-        if (prepare) { prepare.hidden = true; prepare.disabled = true; }
-        if (queueStatus) queueStatus.textContent = '';
+        invalidateDrafts();
         selected.clear();
         tbody.replaceChildren();
         after = 0;
         next.hidden = true;
         tableWrap.hidden = true;
-        draftBox.hidden = true;
-        draftBox.replaceChildren();
+        if (selectionTools) selectionTools.hidden = true;
         previews.disabled = true;
         previews.textContent = 'Previsualitzar avisos seleccionats';
     }
     function updateSelection() {
-        approvedPreview = null;
-        if (prepare) { prepare.disabled = true; prepare.hidden = true; }
-        if (queueStatus) queueStatus.textContent = '';
+        invalidateDrafts();
         previews.disabled = selected.size === 0;
         previews.textContent = 'Previsualitzar avisos seleccionats (' + selected.size + ')';
-        draftBox.hidden = true;
-        draftBox.replaceChildren();
+        if (!selectionTools) return;
+        const available = tbody.querySelectorAll('input[type=checkbox]:enabled');
+        selectionTools.hidden = !available.length;
+        selectionTools.querySelector('[data-select]').disabled = selected.size >= Math.min(30, available.length);
+        selectionTools.querySelector('[data-clear]').disabled = !selected.size;
+        selectionTools.querySelector('output').textContent = selected.size + ' de ' + available.length + ' seleccionats';
     }
+    selectionTools?.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button || busy) return;
+        const select = button.hasAttribute('data-select');
+        for (const box of tbody.querySelectorAll('input[type=checkbox]:enabled')) {
+            if (select && selected.size === 30) break;
+            if (box.checked !== select) {
+                box.checked = select;
+                box.dispatchEvent(new Event('change'));
+            }
+        }
+    });
     function presentState(entry) {
         switch (entry.payment_state) {
             case 'NO_PAYMENT_REQUIRED': return 'Sense import a pagar';
@@ -418,7 +439,7 @@
             if (response.status === 409) throw new Error('Torna a previsualitzar la selecció abans de registrar-la.');
             if (!response.ok) throw new Error('No es pot registrar la cua (' + response.status + ').');
             const result = await response.json();
-            if (plan.sequence !== sequence) return;
+            if (plan !== approvedPreview || plan.sequence !== sequence) return;
             if (!result || result.ok !== true || !Array.isArray(result.prepared)
                 || !Array.isArray(result.held)
                 || result.emails_sent_by_request !== 0 || result.smtp_enabled !== false) {
@@ -438,11 +459,11 @@
             approvedPreview = null;
             prepare.hidden = true;
         } catch (error) {
-            if (plan.sequence === sequence && queueStatus) {
+            if (plan === approvedPreview && plan.sequence === sequence && queueStatus) {
                 queueStatus.textContent = error.message || 'La cua no està disponible.';
             }
         } finally {
-            prepare.disabled = true; // require another server preview before retry
+            if (plan === approvedPreview) prepare.disabled = true;
         }
     });
 
@@ -473,6 +494,7 @@
                 duplicate:'Ja enviat a proves. No s’ha repetit.',
                 stale:'Torna a previsualitzar la selecció.',
                 profile:'Revisa el perfil SMTP de Secretaria a WEB.',
+                mailer:'No s’ha pogut preparar el servei de correu.',
                 storage:'Revisa els permisos del directori privat cur012.',
                 review:'Resultat incert. Revisa l’SMTP abans de continuar.',
                 copy_review:'Avís acceptat. Cal revisar el resguard.',
@@ -510,6 +532,7 @@
         }
         approvedPreview = null;
         if (prepare) { prepare.hidden = true; prepare.disabled = true; }
+        const request = ++previewRequest;
         const draftSequence = sequence;
         const draftIds = Array.from(selected.keys());
         previews.disabled = true;
@@ -531,7 +554,7 @@
             });
             if (!response.ok) throw new Error('No es pot preparar el correu original (' + response.status + ').');
             const data = await response.json();
-            if (draftSequence !== sequence
+            if (request !== previewRequest || draftSequence !== sequence
                 || draftIds.length !== selected.size
                 || draftIds.some(function (id) { return !selected.has(id); })) return;
             if (!data || data.ok !== true || !Array.isArray(data.drafts)
@@ -603,12 +626,12 @@
                 draftBox.appendChild(child('p', 'No hi ha alumnes seleccionats disponibles.'));
             }
         } catch (error) {
-            if (draftSequence !== sequence) return;
+            if (request !== previewRequest || draftSequence !== sequence) return;
             draftBox.replaceChildren();
             draftBox.appendChild(child('p',
                 error.message || 'No es poden preparar els esborranys.'));
         } finally {
-            previews.disabled = selected.size === 0;
+            if (request === previewRequest) previews.disabled = selected.size === 0;
         }
     });
 }());
