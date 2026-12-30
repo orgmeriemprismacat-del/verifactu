@@ -81,13 +81,86 @@ final class WebRuntimeSecrets
             throw new RuntimeException('Conflicting WEB database configuration.');
         }
 
-        // Process-level values win; the private INI fills missing values only.
+        // DEV hosting may expose empty FPM placeholders. A blank is not a
+        // credential. Repair only from the same complete private WEB bundle
+        // and never replace an explicitly set password or import PAY/SIF.
+        $fill = [];
+        if ($environment === 'development' && in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
+            ['web-dev.prisma.cat', 'web-dev.prisma.cat:443'], true)) {
+            $fill = self::devDatabaseBlankFill($accepted);
+        }
+
+        // All other process-level values retain their original precedence.
         foreach ($accepted as $name => $value) {
-            if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')) {
-                putenv($name . '=' . $value);
+            if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')
+                || isset($fill[$name])) {
+                if (!putenv($name . '=' . $value)) {
+                    throw new RuntimeException('WEB private runtime configuration import failed.');
+                }
             }
         }
         putenv('WEB_RUNTIME_SECRETS_LOADED=1');
+        if ($fill !== []) {
+            // Some SAPIs can shadow putenv(); never claim the fill worked if
+            // the effective runtime value is still different.
+            $effective = true;
+            foreach ($fill as $name => $_) {
+                if (getenv($name) !== $accepted[$name]) $effective = false;
+            }
+            error_log('WEB_RUNTIME_DB_CONFIG result='.($effective ? 'PRIVATE_BLANKS_FILLED' : 'PRIVATE_FILL_NOT_EFFECTIVE')
+                .' fields='.implode(',', array_keys($fill)).' build=WEB-DB-CONFIG-20261230-01');
+        }
         return true;
+    }
+
+    /** @param array<string,string> $accepted @return array<string,true> */
+    private static function devDatabaseBlankFill(array $accepted): array
+    {
+        $required = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD'];
+        $keys = [...$required, 'WEB_DB_PORT'];
+        $fillable = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PORT'];
+        $blank = static function (string $name, string $value): bool {
+            return $name === 'WEB_DB_PASSWORD' ? $value === '' : trim($value) === '';
+        };
+        $empty = [];
+        foreach ($fillable as $name) {
+            $current = getenv($name);
+            if ($current !== false && $blank($name, $current)
+                && ($name !== 'WEB_DB_PORT' || isset($accepted[$name]) && !$blank($name, $accepted[$name]))) {
+                $empty[$name] = true;
+            }
+        }
+        if ($empty === []) return [];
+
+        $complete = true;
+        foreach ($required as $name) {
+            if (!isset($accepted[$name]) || $blank($name, $accepted[$name])) $complete = false;
+        }
+        $filePort = $accepted['WEB_DB_PORT'] ?? '';
+        if (!$complete || trim($accepted['WEB_DB_NAME'] ?? '') !== 'web_dev'
+            || str_starts_with(strtolower(trim($accepted['WEB_DB_HOST'] ?? '')), 'p:')
+            || ($filePort !== '' && (!ctype_digit($filePort) || (int)$filePort < 1 || (int)$filePort > 65535))) {
+            error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_INCOMPLETE fields='.implode(',', array_keys($empty))
+                .' build=WEB-DB-CONFIG-20261230-01');
+            return [];
+        }
+
+        // Refuse rather than combine an alternate process host/account with
+        // private values. Passwords are compared byte-for-byte, never logged.
+        foreach ($keys as $name) {
+            $configured = $accepted[$name] ?? ($name === 'WEB_DB_PORT' ? '3306' : null);
+            if ($name === 'WEB_DB_PORT' && $configured === '') $configured = '3306';
+            $current = getenv($name);
+            if ($current === false || ($name !== 'WEB_DB_PASSWORD' && $blank($name, $current))) continue;
+            $same = is_string($configured) && ($name === 'WEB_DB_PASSWORD'
+                ? hash_equals($configured, $current)
+                : trim($configured) === trim($current));
+            if (!$same) {
+                error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_CONFLICT field='.$name
+                    .' build=WEB-DB-CONFIG-20261230-01');
+                throw new RuntimeException('Conflicting WEB private database configuration.');
+            }
+        }
+        return $empty;
     }
 }

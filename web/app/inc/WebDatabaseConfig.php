@@ -27,16 +27,31 @@ final class WebDatabaseConfig
                 && preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $name) === 1;
         }
         $invalid = [];
-        if (!$allowed) $invalid[] = 'ENV_OR_DB_NAME';
-        if ($host === '') $invalid[] = 'DB_HOST';
-        if ($user === '') $invalid[] = 'DB_USER';
-        if ($password === false || ($environment === 'development' && $password === '')) $invalid[] = 'DB_PASSWORD';
-        if (!ctype_digit((string) $port) || (int) $port < 1 || (int) $port > 65535) $invalid[] = 'DB_PORT';
-        if ($invalid !== []) {
-            // Bounded field names only. Never log hosts, users, DB names, secrets
-            // or paths. Return a failing HTTP status rather than a false 200.
-            error_log('WEB_DATABASE_CONFIGURATION_INVALID fields=' . implode(',', $invalid)
-                . ' private_ini=' . (getenv('WEB_RUNTIME_SECRETS_LOADED') === '1' ? 'LOADED' : 'NOT_LOADED'));
+        if (!$allowed) {
+            if (!isset($expected[$environment]) && $environment !== 'test') $invalid[] = 'SIF_ENV_INVALID';
+            if ($name === '') $invalid[] = 'WEB_DB_NAME_MISSING';
+            elseif ((isset($expected[$environment]) && !in_array($name, $expected[$environment], true))
+                || ($environment === 'test' && preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $name) !== 1)) {
+                $invalid[] = 'WEB_DB_NAME_SCOPE';
+            }
+            if ($environment === 'test' && !in_array($host, ['127.0.0.1','localhost','::1'], true)) {
+                $invalid[] = 'WEB_DB_HOST_SCOPE';
+            }
+        }
+        if ($host === '') $invalid[] = 'WEB_DB_HOST_MISSING';
+        if ($user === '') $invalid[] = 'WEB_DB_USER_MISSING';
+        if ($password === false || ($environment === 'development' && $password === '')) {
+            $invalid[] = 'WEB_DB_PASSWORD_MISSING';
+        }
+        if (!ctype_digit((string)$port) || (int)$port < 1 || (int)$port > 65535) {
+            $invalid[] = 'WEB_DB_PORT_INVALID';
+        }
+        if (!$allowed || $invalid !== []) {
+            // The public error remains stable. Only fixed field codes and a
+            // loader state are logged, never the environment or credential values.
+            error_log('WEB_DATABASE_CONFIGURATION_INVALID fields='.implode(',', $invalid)
+                .' ini_loaded='.(getenv('WEB_RUNTIME_SECRETS_LOADED') === '1' ? '1' : '0')
+                .' build=WEB-DB-CONFIG-20261230-01');
             if (PHP_SAPI !== 'cli' && !headers_sent()) http_response_code(503);
             throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
         }
