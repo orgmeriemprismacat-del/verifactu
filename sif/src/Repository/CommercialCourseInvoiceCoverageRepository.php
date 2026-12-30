@@ -250,6 +250,8 @@ final class CommercialCourseInvoiceCoverageRepository
         $seenActual = [];
         $routingCoverage = [];
         $paidBefore = 0;
+        $closedHistoricalCents = 0;
+        $closedHistoricalCount = 0;
         foreach ($actual as $row) {
             $uuid = strtolower(trim((string) ($row['UUID_FACTURA'] ?? '')));
             if (isset($seenActual[$uuid])) {
@@ -257,6 +259,18 @@ final class CommercialCourseInvoiceCoverageRepository
             }
             if($residual!==null&&in_array($uuid,$residual['corrections'],true))continue;
             $seenActual[$uuid] = true;
+            if (($row['ESTAT_FACTURA'] ?? null) === 'HISTORICAL'
+                && $courseChange === null && $residual === null
+                && \Prisma\Sif\Service\HistoricalClosedCourseCoverage::enabled()) {
+                if (isset($covered[$uuid])) throw SifException::conflict('Historical invoice already has native coverage');
+                $old = \Prisma\Sif\Service\HistoricalClosedCourseCoverage::read($db,$uuid,$enrollmentId,(int)$idpag);
+                \Prisma\Sif\Service\CourseInstallmentBillingContinuityGuard::assertSameBilling($old['billing'],$payload['billing']);
+                $closedHistoricalCents += $old['total'];
+                $totalCovered += $old['total'];
+                $paidBefore += $old['total'];
+                ++$closedHistoricalCount;
+                continue;
+            }
             if($residual!==null&&$uuid===$residual['invoice']){
                 // The root may be a grouped fiscal document. Its global
                 // TOTAL and allocation sum are not this member's capacity.
@@ -301,7 +315,7 @@ final class CommercialCourseInvoiceCoverageRepository
             ];
 
         }
-        if (count($seenActual) !== count($covered)) {
+        if (count($seenActual) !== count($covered) + $closedHistoricalCount) {
             throw SifException::conflict('Coverage ledger contains invoices without canonical enrollment relation');
         }
 
@@ -333,7 +347,7 @@ final class CommercialCourseInvoiceCoverageRepository
         // built before this transaction cannot silently survive another writer.
         $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
             $scope['contract_total'], $this->money($paidBefore),
-            (string) $payment['amount'], $routingCoverage, (int) $idpag, $dsOrder
+            (string) $payment['amount'], $routingCoverage, (int) $idpag, $dsOrder, 'ON_RECEIPT', $closedHistoricalCents
         );
         if ($plan['new_invoice_amount'] !== $this->money($issued)
             || $plan['invoice_allocations'] !== ($payload['course_receipt_existing_allocations'] ?? [])) {
