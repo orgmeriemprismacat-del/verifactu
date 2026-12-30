@@ -972,6 +972,21 @@ function caseInvoiceAccountingUrl(inv, development) {
         ? '/facturacio/factures/crear-factura-manual/#invoice='+encodeURIComponent(inv.uuid_factura)
         : null;
 }
+// Keep the narrow FAC044 case/version/row binding for a contextual PDF.
+// The ordinary, independently authorized UC007 viewer keeps its own route.
+function caseInvoicePdfRequest(c,index,view,documentId) {
+    if(!view||!Number.isSafeInteger(documentId)||documentId<1||documentId>2147483647) throw Error();
+    const headers={'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'};
+    const body={document_id:documentId};
+    if(view.contextual===true) {
+        const csrf=$('inbox').dataset.invoiceCsrf;
+        if(!csrf||!invoiceUuid(c.case_id)||!Number.isSafeInteger(c.version)||c.version<1||c.version>4294967295||
+            !Number.isSafeInteger(index)||index<0||index>=c.invoices.length||!invoiceUuid(view.invoice?.uuid_factura)) throw Error();
+        headers['X-CSRF-Token']=csrf;
+        body.case_context={case_id:c.case_id,version:c.version,invoice_index:index,invoice_uuid:view.invoice.uuid_factura};
+    }
+    return {method:'POST',credentials:'same-origin',redirect:'error',headers,body:JSON.stringify(body)};
+}
 function bindInvoiceDocuments(c) {
     const target=$('invoiceResult');
     if(!target) return;
@@ -1009,8 +1024,7 @@ function bindInvoiceDocuments(c) {
                 const pdfButton=$('caseInvoicePdf'), status=$('caseInvoiceStatus');
                 pdfButton.disabled=true;
                 try {
-                    const response=await fetch('/ajax/alumnes/sifDocument.php',{method:'POST',credentials:'same-origin',redirect:'error',
-                        headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({document_id:pdfs[0]})});
+                    const response=await fetch('/ajax/alumnes/sifDocument.php',caseInvoicePdfRequest(c,index,view,pdfs[0]));
                     if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw refundResponseError(response);
                     const blob=await response.blob();
                     if(!current(n)||!blob.size||blob.size>20971520) throw Error();
