@@ -26,9 +26,9 @@ try {
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
     $csrf = IntranetMutationCsrf::token('avis_inici_tots');
     $sectionPhase = 'RENDER';
-    $intranet = new Intranet(serialize($user));
-    $intranet->setUrl($route);
-    $fragment = str_replace('https://intranet.prisma.cat/', '/', $intranet->mostrarPage($user));
+    require_once dirname(__DIR__) . '/PendingCourseNotices.php';
+    header('Cache-Control: private, no-store');
+    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()));
     require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
     $sectionShell = IntranetDevSectionLayout::render($user, $route, '' . $fragment);
     $sectionCanEdit = false;
@@ -41,7 +41,7 @@ try {
         }
     }
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
-    $_SESSION['intranet'] = serialize($intranet);
+
     while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
 } catch (Throwable $error) {
     while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
@@ -54,8 +54,8 @@ try {
     exit('No s’ha pogut carregar l’apartat.');
 }
 ?>
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
+<!doctype html>
+<html lang="ca">
 	<head>
 		<meta charset="utf-8">
         <meta name="avis-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
@@ -91,14 +91,8 @@ try {
 			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
 		</div>
         <?php endif; ?>
-		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=1.0"/>
-		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=1.3"></script>
-
-	</body>
+		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=2.0"/>
+        <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=2.0"></script>
+    </body>
 </html>
