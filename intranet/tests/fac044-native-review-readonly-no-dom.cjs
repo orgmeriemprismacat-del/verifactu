@@ -1,0 +1,70 @@
+// Actual client guards, isolated from DEV. No HTTP, receipts or mutations.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const cancellation=fs.readFileSync(__dirname+'/../public/js/baixa-curs.js','utf8');
+const refunds=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
+const slice=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
+class Element {
+    constructor(){this.children=[];this.textContent='';this.disabled=false;this.isConnected=true;}
+    append(...children){this.children.push(...children);}
+    get childElementCount(){return this.children.length;}
+}
+const cx={document:{createElement:()=>new Element()}};
+vm.runInNewContext(slice(cancellation,'    const euro =','    function validProposal(')+
+    slice(cancellation,'    function nativeFiscalReview(','    function reviewLinks(')+
+    slice(cancellation,'    function documentLabel(','    // A lost response')+
+    ';globalThis.api={nativeFiscalReview,signedApplication,showReview};',cx);
+const a=cx.api;
+const root={role:'ROOT',number:'F-1',total:'180.00'};
+const rect={role:'RECTIFICATIVE',number:'R-1',total:'-180.00'};
+const draft={paid:18000,hold:18000,refund:0,keep:0,choice:'REVIEW'};
+const review={documents:[root],issues:['CLASSIFY','APPROVAL'],pay_clear:true,refund:0,keep:0,hold:18000};
+const reply={ok:true,phase:'REVIEW',approval_enabled:true,ticket:'a'.repeat(64),withdrawal_reference:'CANCEL-'+'b'.repeat(32),draft,review};
+assert.equal(a.nativeFiscalReview(review,draft).rectificationRequired,true);
+assert.equal(a.signedApplication(reply),null);
+const messages=new Element();
+a.showReview(messages,review,true,draft);
+const lines=messages.children[0].children.map(x=>x.textContent).join(' ');
+assert.match(lines,/Facturació ha de validar i emetre la rectificativa/);
+assert.match(lines,/Desa i comprova la baixa/);
+assert.match(lines,/No cal generar una autorització externa/);
+assert.doesNotMatch(lines,/proves signades/);
+const rectified={...reply,review:{...review,documents:[root,rect],issues:['RECTIFIED','APPROVAL']}};
+assert.equal(a.signedApplication(rectified).ticket,reply.ticket);
+for(const choice of ['REFUND_TOTAL','REFUND_PARTIAL']){
+    const refund=choice==='REFUND_TOTAL'?18000:9000;
+    assert.equal(a.signedApplication({...reply,draft:{paid:18000,hold:0,refund,keep:18000-refund,choice}}),null);
+}
+assert.equal(a.signedApplication({...reply,draft:{paid:18000,hold:0,refund:0,keep:18000,choice:'KEEP'}}).ticket,reply.ticket);
+for(const scope of ['member','unattributed']){
+    const specialist={...reply,review:{...review,documents:[{...root,scope}]}};
+    assert.equal(a.nativeFiscalReview(specialist.review,draft),null);
+    assert.equal(a.signedApplication(specialist).ticket,reply.ticket);
+}
+assert.equal(a.signedApplication({...rectified,review:{...rectified.review,pay_clear:false}}),null);
+assert.equal(a.signedApplication({...rectified,approval_enabled:false}),null);
+
+// Lock all mutations when the response is uncertain; recover read-only controls
+// even if a document request finishes after the economic request starts.
+const control=(selector,disabled=false)=>Object.assign(new Element(),{disabled,matches:s=>s.split(', ').includes(selector)});
+const invoice=control('[data-invoice-row]'),proof=control('[data-proof]',true),pdf=control('#caseInvoicePdf',true);
+const command=control('[data-command]'),unavailable=control('[data-invoice-row]',true),tab=control('tab'),close=control('close'),back=control('back');
+const nodes={modal:{querySelectorAll:()=>[invoice,proof,pdf,command,unavailable,tab,close,back]},
+    close,barBack:back,tabs:{querySelectorAll:()=>[tab]}};
+const lockCx={$:id=>nodes[id]};
+vm.runInNewContext(slice(refunds,'let activeRequest=null;','const canLink=')+
+    ';globalThis.api={beginCaseRequest,endCaseRequest,finishCaseConsultation,staleCases};',lockCx);
+const b=lockCx.api;
+const request=b.beginCaseRequest({case_id:'fixture'});
+assert.equal(command.disabled,true);
+b.finishCaseConsultation(proof);
+assert.equal(proof.disabled,true);
+b.finishCaseConsultation(pdf);
+b.endCaseRequest(request,false);
+for(const button of [invoice,proof,pdf,tab,close,back])assert.equal(button.disabled,false);
+assert.equal(command.disabled,true);
+assert.equal(unavailable.disabled,true);
+assert.equal(b.beginCaseRequest({case_id:'fixture'}),null);
+assert.match(refunds,/const current=n=>\$\('modal'\)\.open&&/);
+console.log('PASS FAC044 native fiscal prerequisite, ordinary/specialist distinction, and consultation after uncertain write');
