@@ -35,8 +35,11 @@ function auditUc002ModalCutover(string $repoRoot): array
                 === '2baa1dd17eef3a195bd03bd4cc4998771526647d';
     }
 
-    $loadedJs = is_string($page)
-        && str_contains($page, '/js/alumnes-mostrar-alumne.js');
+    // An asset cited by a legacy snapshot is NOT an asset loaded by the
+    // canonical page. Do not report it as present in intranet/.
+    $canonicalPageSource = is_file($canonicalPage) ? file_get_contents($canonicalPage) : false;
+    $loadedJs = $canonicalPresent && is_string($canonicalPageSource)
+        && str_contains($canonicalPageSource, '/js/alumnes-mostrar-alumne.js');
     $legacyActions = is_string($js)
         && (str_contains($js, 'guardarDadesPagament_ConsultaInformacio')
             || str_contains($js, 'guardarEnviarDadesPagament_ConsultaInformacio'));
