@@ -1,104 +1,135 @@
 <?php
-// Pàgina privada: ruta fixa i autorització de lectura abans de renderitzar.
 declare(strict_types=1);
-$sectionBufferLevel = ob_get_level();
-$sectionPhase = 'DEPENDENCIES';
-ob_start();
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header('X-Frame-Options: DENY');
+$root = dirname(__DIR__, 2);
 try {
-    require_once dirname(__DIR__) . '/IntranetSectionLoadDiagnostic.php';
-    $sectionPhase = 'METHOD';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
-        throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+        throw new RuntimeException('NOTICE_PAGE_GET_REQUIRED', 405);
     }
-    $sectionPhase = 'DEPENDENCIES';
-    require_once dirname(__DIR__) . '/Intranet.php';
-    require_once dirname(__DIR__) . '/Date.php';
-    require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
-    require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
-    $sectionPhase = 'SESSION';
-    require dirname(__DIR__) . '/inc/comprovarSessio.php';
-    if (($configOk ?? false) !== true) {
-        throw new RuntimeException('INTRANET_SESSION_REVALIDATION', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
+    require_once $root . '/app/IntranetPendingNoticeAccess.php';
+    $user = IntranetPendingNoticeAccess::openList();
+    $preview = getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1';
+    $csrf = IntranetPendingNoticeAccess::token();
+    $canEditObservations = false;
+    try {
+        if ($preview) {
+            IntranetPendingNoticeAccess::assertMayEditObservations($user);
+            $canEditObservations = true;
+        }
+    } catch (Throwable) {
+        // Missing permission or disabled writer: show the existing read-only column.
     }
-    $route = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/';
-    $sectionPhase = 'ACL';
-    $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
-    $csrf = IntranetMutationCsrf::token('avis_inici');
-    $sectionPhase = 'RENDER';
-    $intranet = new Intranet(serialize($user));
-    $intranet->setUrl($route);
-    $fragment = str_replace('https://intranet.prisma.cat/', '/', $intranet->mostrarPage($user));
-    require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
-    $sectionShell = IntranetDevSectionLayout::render($user, $route, '' . $fragment);
-    $sectionCanEdit = false;
-    if ($sectionShell !== null) {
+    $canPrepare = false;
+    if ($preview && getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') === '1') {
         try {
-            IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE);
-            $sectionCanEdit = true;
-        } catch (Throwable $editError) {
-            if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
+            IntranetPendingNoticeAccess::assertMayPrepareSend($user);
+            $canPrepare = true;
+        } catch (Throwable) {
+            // A viewing role does not acquire send privileges from the UI.
         }
     }
-    $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
-    $_SESSION['intranet'] = serialize($intranet);
-    while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
-} catch (Throwable $error) {
-    while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
-    if (class_exists(IntranetSectionLoadDiagnostic::class, false)) {
-        IntranetSectionLoadDiagnostic::respond(IntranetSectionLoadDiagnostic::describe(
-            __FILE__, $sectionPhase, $error, $intraSessionFailureStatus ?? null,
-            $intraSessionStage ?? null, $intraSessionError ?? null));
+    require_once $root . '/app/IntranetDevHome.php';
+    require_once $root . '/app/IntranetDevAccess.php';
+    $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    // Rendering never mutates data. Observation edits use a separate guarded POST.
+    $content = <<<'HTML'
+<section class="card card-blau mt-4" id="intra-pending-notice" data-preview="__PREVIEW__" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__">
+  <div class="card-body px-3 px-md-4">
+    <section aria-labelledby="notice-course-list-title">
+      <h3 id="notice-course-list-title" class="h6 mb-3">Cursos pendents de confirmar</h3>
+      <p class="notice-read">Consulta les matrícules i els avisos anteriors. La previsualització de correus està desactivada.</p>
+      <p class="notice-preview">Selecciona fins a 30 alumnes de la mateixa edició per revisar els avisos. No s’enviarà cap correu.</p>
+      <div class="intra-notice-editions mb-3">
+        <label for="pending-notice-edition">Edició
+          <select id="pending-notice-edition" class="form-control"><option value="">Carregant cursos pendents…</option></select>
+        </label>
+        <button type="button" id="pending-notice-edition-refresh" class="btn btn-outline-secondary">Actualitzar</button>
+        <button type="button" id="pending-notice-edition-next" class="btn btn-outline-secondary" hidden>Carregar més edicions</button>
+        <output id="pending-notice-edition-status" class="d-block" aria-live="polite" role="status"></output>
+      </div>
+      <details><summary>Cerca manual per codi i edició</summary>
+      <form id="intra-pending-notice-list-form" autocomplete="off">
+        <div class="intra-notice-filters">
+          <label for="pending-notice-course">Codi del curs
+            <input class="form-control" id="pending-notice-course" name="curs" type="text" minlength="1" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" required>
+          </label>
+          <label for="pending-notice-year">Any
+            <input class="form-control" id="pending-notice-year" name="any" type="number" min="2000" max="2099" step="1" value="__YEAR__" required>
+          </label>
+          <label for="pending-notice-month">Mes
+            <input class="form-control" id="pending-notice-month" name="mes" type="text" maxlength="24" pattern="[A-Za-z0-9._\-]*" placeholder="Ex. 11" required>
+          </label>
+          <button type="submit" class="btn btn-primary">Consultar matrícules</button>
+        </div>
+      </form></details>
+      <output id="intra-pending-notice-list-status" class="d-block mt-3" aria-live="polite" role="status"></output>
+      <div class="table-responsive mt-3" id="intra-pending-notice-table-wrap" hidden>
+        <table class="table table-striped table-hover align-middle">
+          <caption>Imports segons les inscripcions del WEB. Els casos especials requereixen revisió.</caption>
+          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Inscripció</th><th scope="col">Observacions</th><th scope="col">Avís anterior</th><th scope="col">Pagament</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
+          <tbody id="intra-pending-notice-tbody"></tbody>
+        </table>
+      </div>
+      <div class="intra-notice-actions mt-3">
+        <button type="button" id="intra-pending-notice-next" class="btn btn-outline-secondary" hidden>Carregar més matrícules</button>
+        <button type="button" id="intra-pending-notice-drafts" class="btn btn-outline-primary" disabled>Previsualitzar avisos seleccionats</button>
+        <button type="button" id="intra-pending-notice-prepare" class="btn btn-outline-secondary" disabled hidden>Registrar a la cua (sense enviar correus)</button>
+      </div>
+      <dialog id="notice-confirm" aria-labelledby="notice-confirm-title">
+        <h3 id="notice-confirm-title" class="h5">Registrar els avisos a la cua?</h3>
+        <p>Els avisos que necessitin un enllaç de pagament quedaran retinguts. No s’enviarà cap correu.</p>
+        <form method="dialog" class="intra-notice-actions">
+          <button value="cancel" class="btn btn-outline-secondary" autofocus>Cancel·lar</button>
+          <button value="prepare" class="btn btn-primary">Registrar a la cua</button>
+        </form>
+      </dialog>
+      <output id="intra-pending-notice-queue-status" class="d-block mt-3" role="status" aria-live="polite"></output>
+      <div id="intra-pending-notice-drafts-output" class="intra-notice-drafts mt-3" aria-live="polite" hidden></div>
+    </section>
+    <div class="notice-preview"><hr class="my-4">
+    <section aria-labelledby="notice-single-title">
+      <h3 id="notice-single-title" class="h6">Consulta d'una matrícula concreta</h3>
+      <form id="intra-pending-notice-form" autocomplete="off">
+        <label for="pending-notice-id" class="form-label">ID de la matrícula WEB</label>
+        <div class="intra-notice-single-fields">
+          <input class="form-control" type="number" min="1" max="2147483647" step="1" required inputmode="numeric" id="pending-notice-id" name="id_insc">
+          <button type="submit" class="btn btn-primary">Consultar el pagament al WEB</button>
+        </div>
+      </form>
+      <output id="intra-pending-notice-result" class="d-block mt-3" aria-live="polite" role="status"></output>
+      <div id="intra-pending-notice-link" class="mt-3" hidden></div>
+    </section>
+    </div>
+  </div>
+</section>
+HTML;
+    $content = str_replace(
+        ['__PREVIEW__', '__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__'],
+        [$preview ? '1' : '0', $safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0'],
+        $content
+    );
+    $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
+    if (!is_string($logoutCsrf) || preg_match('/^[a-f0-9]{64}$/D', $logoutCsrf) !== 1) {
+        throw new RuntimeException('NOTICE_PAGE_SESSION_INVALID', 401);
     }
-    http_response_code(503);
-    exit('No s’ha pogut carregar l’apartat.');
+    $reader = new ConnexioIntranet();
+    try {
+        $reader->connectarBD();
+        $shell = IntranetDevHome::render($reader, $user, '',
+            '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">',
+            null, ['route'=>IntranetPendingNoticeAccess::ROUTE, 'content'=>$content]);
+    } finally {
+        try { $reader->desconectarBD(); } catch (Throwable) {}
+    }
+    IntranetDevAccess::renderNoticePortal($shell);
+} catch (Throwable $error) {
+    $status = in_array((int) $error->getCode(), [401,403,404,405], true)
+        ? (int) $error->getCode() : 503;
+    error_log('INTRA_PENDING_NOTICE_PAGE_FAILED ' . get_class($error) . ' status=' . $status);
+    require_once $root . '/app/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'pending-notice');
 }
-?>
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
-	<head>
-		<meta charset="utf-8">
-        <meta name="avis-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-        <?php if ($sectionShell !== null): ?><meta name="prisma-student-edit" content="<?= $sectionCanEdit ? '1' : '0' ?>"><?php endif; ?>
-
-		<title>Avís cursos pendents | Intranet</title>
-
-		<!-- Bootstrap CSS -->
-		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-		<!-- CSS General -->
-		<?php if ($sectionShell !== null): ?>
-        <?= IntranetDevSectionLayout::assets() ?>
-        <?php else: ?>
-        <link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
-        <?php endif; ?>
-		<link rel="stylesheet" href="/assets/css/general_v5.min.css?ver=1.0"/>
-
-		<!-- jQuery-->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-		<!-- Popper JS -->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
-		<!-- Bootstrap JS -->
-		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-		<!-- Fontawesome -->
-		<script src="https://kit.fontawesome.com/efc6febcf3.js" crossorigin="anonymous"></script>
-	</head>
-	<body<?= $sectionShell !== null ? ' class="portal-page intra-theme--dev"' : '' ?>>
-		<?php if ($sectionShell !== null): echo $sectionShell; else: ?>
-        <div class="contingut">
-			<div class="sidebar h-100 position-fixed bg-white"></div>
-			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
-		</div>
-        <?php endif; ?>
-		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.css?ver=1.0"/>
-		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.js?ver=1.3"></script>
-
-	</body>
-</html>

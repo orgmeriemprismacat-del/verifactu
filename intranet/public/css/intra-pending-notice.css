@@ -1,0 +1,98 @@
+/* INTRA-DEV staged review, preserving the standard Prisma card + shell. */
+#intra-pending-notice {
+    max-width: 96rem; min-width: 0;
+    margin-inline: auto;
+}
+#intra-pending-notice .card-header {
+    padding: 1rem 1.25rem;
+}
+#intra-pending-notice .form-control {
+    max-width: 18rem;
+    min-width: 0; width: 100%;
+}
+#intra-pending-notice-result {
+    min-height: 2rem;
+    line-height: 1.6;
+}
+#intra-pending-notice-link a {
+    display: inline-block;
+    padding: .65rem .85rem;
+    border: 1px solid currentColor;
+    border-radius: .3rem;
+}
+@media (max-width: 40rem) {
+    #intra-pending-notice .form-control,
+    #intra-pending-notice button[type="submit"] {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+/* Edition list and staff-only draft preview: follow Prisma's existing cards. */
+#intra-pending-notice .intra-notice-filters {
+    display: grid;
+    grid-template-columns: minmax(10rem, 1.8fr) minmax(7rem, .65fr) minmax(7rem, .8fr) auto;
+    align-items: end;
+    gap: .8rem;
+}
+#intra-pending-notice .intra-notice-filters label { display: grid; gap: .4rem; }
+#intra-pending-notice .intra-notice-single-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+#intra-pending-notice .intra-notice-actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+#intra-pending-notice .intra-notice-drafts { display: grid; gap: .75rem; }
+#intra-pending-notice .intra-notice-draft {
+    padding: .85rem 1rem;
+    border: 1px solid #d7dfe9;
+    border-radius: .45rem;
+    background: #fff;
+}
+#intra-pending-notice .intra-notice-draft p { margin: .25rem 0 .55rem; }
+#intra-pending-notice table { min-width: 65rem; }
+#intra-pending-notice table td { vertical-align: middle; }
+@media (max-width: 55rem) {
+    #intra-pending-notice .intra-notice-filters { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 34rem) {
+    #intra-pending-notice .intra-notice-filters { grid-template-columns: 1fr; }
+}
+
+/* The author stylesheet must not override the native hidden attribute. */
+#intra-pending-notice [hidden] { display: none !important; }
+
+#intra-pending-notice .intra-notice-editions {
+    display: flex;
+    align-items: flex-end;
+    gap: .85rem;
+    flex-wrap: wrap;
+}
+#intra-pending-notice .intra-notice-editions label {
+    display: grid;
+    gap: .4rem;
+    flex: 1 1 22rem;
+}
+#intra-pending-notice .intra-notice-editions select {
+    max-width: 50rem;
+}
+#intra-pending-notice .intra-notice-mail-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 28rem;
+    overflow-y: auto;
+    font: inherit;
+    line-height: 1.65;
+    background: var(--bs-light, #f5f7fa);
+    padding: 1rem;
+    border: 1px solid #d7dfe9;
+    border-radius: .3rem;
+}
+
+#intra-pending-notice[data-preview="0"] :is(.notice-preview, tr > :first-child, tr > :last-child, #intra-pending-notice-drafts),
+#intra-pending-notice[data-preview="1"] .notice-read { display: none !important; }
+#intra-pending-notice details { margin-block: 1rem; }
+#intra-pending-notice summary { color: #155878; cursor: pointer; margin-bottom: .75rem; }
+#intra-pending-notice .table-responsive { overflow-x: auto; }
+#intra-pending-notice td { overflow-wrap: anywhere; min-width: 6rem; }
+#intra-pending-notice td:nth-child(7) { min-width: 14rem; white-space: pre-wrap; }
+#intra-pending-notice .intra-notice-editions label { min-width: 0; }
+#intra-pending-notice .intra-notice-editions select { max-width: 100%; }
+#intra-pending-notice dialog { border: 0; border-radius: .75rem; padding: 1.5rem; max-width: min(28rem, 90vw); }
+#intra-pending-notice dialog::backdrop { background: rgb(20 41 59 / 45%); }
