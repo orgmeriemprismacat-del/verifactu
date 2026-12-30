@@ -14,7 +14,7 @@ const cx={document:{createElement:()=>new Element()}};
 vm.runInNewContext(slice(cancellation,'    const euro =','    function validProposal(')+
     slice(cancellation,'    function nativeFiscalReview(','    function reviewLinks(')+
     slice(cancellation,'    function documentLabel(','    // A lost response')+
-    ';globalThis.api={nativeFiscalReview,signedApplication,showReview};',cx);
+    ';globalThis.api={nativeFiscalReview,signedApplication,showReview,applicationFailure};',cx);
 const a=cx.api;
 const root={role:'ROOT',number:'F-1',total:'180.00'};
 const rect={role:'RECTIFICATIVE',number:'R-1',total:'-180.00'};
@@ -44,6 +44,18 @@ for(const scope of ['member','unattributed']){
 }
 assert.equal(a.signedApplication({...rectified,review:{...rectified.review,pay_clear:false}}),null);
 assert.equal(a.signedApplication({...rectified,approval_enabled:false}),null);
+// Authenticated fixed validation messages retain their PAY diagnostic and
+// always require recovery. Unknown, incomplete or successful replies do not.
+for(const status of [403,409,422,503]){
+    const detail=a.applicationFailure({status,responseJSON:{ok:false,message:'Falta la rectificativa corresponent.'}});
+    assert.match(detail,/Falta la rectificativa corresponent/);
+    assert.match(detail,/Recupera la preparació/);
+}
+for(const xhr of [null,{status:200,responseJSON:{ok:true,message:'No mostrar'}},
+    {status:409,responseJSON:{ok:true,message:'No mostrar'}},{status:500,responseJSON:{ok:false,message:'No mostrar'}}]){
+    assert.doesNotMatch(a.applicationFailure(xhr),/No mostrar/);
+    assert.match(a.applicationFailure(xhr),/Recupera la preparació/);
+}
 
 // Lock all mutations when the response is uncertain; recover read-only controls
 // even if a document request finishes after the economic request starts.
