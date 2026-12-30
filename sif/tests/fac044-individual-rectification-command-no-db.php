@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/src/autoload.php';
+
+use Prisma\Sif\Service\Fac044IndividualCancellationRectification as Individual;
+use Prisma\Sif\Service\EnrollmentCancellationApprovalProducer as Producer;
+use Prisma\Sif\Service\Fac044MassCancellationRectification as Mass;
+
+$n=0;
+function check(bool $ok):void {global $n;if(!$ok)throw new RuntimeException('contract failed at '.$n);++$n;}
+$uuid='a0000000-0000-4000-8000-000000000001';
+$request='CANCEL-'.str_repeat('a',32);
+$partial=['choice'=>'REFUND_PARTIAL','paid'=>18000,'refund'=>6000,'keep'=>12000,'hold'=>0];
+$full=['choice'=>'REFUND_TOTAL','paid'=>18000,'refund'=>18000,'keep'=>0,'hold'=>0];
+check(Individual::amount($partial,18000,18000)===6000);
+check(Individual::amount($full,18000,18000)===18000);
+check(Individual::amount(array_replace($partial,['refund'=>1,'keep'=>17999]),18000,18000)===1);
+foreach([
+    array_replace($partial,['refund'=>0,'keep'=>18000]),
+    array_replace($partial,['refund'=>18000,'keep'=>0]),
+    array_replace($partial,['keep'=>11999]),
+    array_replace($partial,['hold'=>1]),
+    array_replace($partial,['choice'=>'REVIEW']),
+    array_replace($partial,['choice'=>'KEEP']),
+    array_replace($partial,['choice'=>'REFUND_TOTAL']),
+    array_replace($partial,['refund'=>'6000']),
+] as $intent)check(Individual::amount($intent,18000,18000)===null);
+check(Individual::amount($partial,18001,18000)===null);
+check(Individual::amount($partial,18000,18001)===null);
+check(Individual::amount($partial,18000,6000)===null);
+check(Individual::amount(['choice'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0],18000,18000)===null);
+$draft=['source'=>['price_cents'=>18000],'intent'=>$partial,'input_hash'=>str_repeat('b',64),'source_hash'=>str_repeat('c',64)];
+$input=Individual::correctionRequest($request,$uuid,$draft,18000);
+check($input['details']['invoice_type']==='R1'&&$input['details']['correction']['mode']==='DIFERENCIES');
+check($input['details']['correction']['amount']==='-60.00');
+check(Individual::correctionRequest($request,$uuid,array_replace($draft,['intent'=>$full]),18000)['details']['correction']['amount']==='-180.00');
+check(Individual::correctionRequest($request,$uuid,$draft,18000)===$input);
+check($input['operation_request_id']!==Mass::correctionRequest($request,$uuid,18000)['operation_request_id']);
+check($input['operation_request_id']!==Individual::operationKey('CANCEL-'.str_repeat('b',32)));
+$stored=$input;unset($stored['action']);
+$case=['request'=>$stored,'operation_request_id'=>$input['operation_request_id'],'uuid_factura'=>$uuid];
+check(Individual::sameIntent($case,$input));
+check(!Individual::sameIntent($case,Individual::correctionRequest($request,$uuid,array_replace($draft,['intent'=>$full]),18000)));
+check(!Individual::sameIntent($case,Individual::correctionRequest($request,$uuid,array_replace($draft,['input_hash'=>str_repeat('d',64)]),18000)));
+check(!Individual::sameIntent($case,Individual::correctionRequest($request,$uuid,array_replace($draft,['source_hash'=>str_repeat('d',64)]),18000)));
+$other='a0000000-0000-4000-8000-000000000002';
+check(!Individual::sameIntent($case,Individual::correctionRequest($request,$other,$draft,18000)));
+check($input['operation_request_id']===Individual::correctionRequest($request,$other,$draft,18000)['operation_request_id']);
+check(Producer::operatorRectificationBalance(['total'=>'180.00','estat_factura'=>'RECTIFIED'],
+    ['TOTAL'=>$input['details']['correction']['amount'],'ESTAT_FACTURA'=>'ISSUED'],18000,18000,12000)
+    ===['reduction'=>6000,'protected'=>12000]);
+echo "PASS $n AL012 ordinary rectification amount, frozen request and retained coverage contracts\n";

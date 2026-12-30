@@ -6478,3 +6478,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01
 
 **Acord exprés de Meriem:** cerca única FAC-036 amb Totes (per defecte), Pendents i Existents; filtre validat servidor i consulta unificada, mateix àmbit comercial, selecció històrica i ACL/gates. SUPERADA PARCIALMENT la presentació de cerca històrica separada de DEC-INTRA-MANUAL-PARITAT-2026-12-28-01. [Decisió, contracte, proves i FTP](DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01.md). 8 Node i 3 PHP WASM sense BD PASS, 4 lints PHP i JS syntax PASS, MySQL/HTTP/visual/FTP NV; cap flag ni canvi fiscal.
+
+
+### 30/12/2026 · DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01
+
+**ACORDADA per Meriem:** factura exclusiva de 180 €, devolució parcial de 60 € → rectificativa −60 € i 120 € protegits a l'original. [Decisió](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md). Supera parcialment -28-03 en l'emissió ordinària individual confirmada, F1 exempta i cobrament íntegre directe; UC074/UC005, tramitació original immutable, reserva FAC044 posterior i cap retorn/traspàs real. CUR010 intacte. Imports fraccionats amb deute, factura prèvia impagada i especialistes mantenen revisió. Criteri PENDENT VALIDACIÓ FISCAL, DEV NV, cap flag.

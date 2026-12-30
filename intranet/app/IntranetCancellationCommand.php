@@ -208,6 +208,46 @@ final class IntranetCancellationCommand
         return true;
     }
 
+    /** Presentation of determinable native fiscal prerequisites, not
+     * an approval or a replacement for the real UC074/UC005 checks in PAY. */
+    public static function nativeFiscalCheck(array $snapshot,array $intent,?int $price):?string
+    {
+        $paid=$intent['paid']??null;
+        $docs=$snapshot['invoices']??[];
+        $roots=array_values(array_filter($docs,static fn(array $d):bool=>($d['fiscal_role']??null)==='ROOT'));
+        if(!is_int($paid)||$paid<=0||count($roots)!==1
+            ||($roots[0]['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT')return null;
+        $root=$roots[0];$rects=array_values(array_filter($docs,static fn(array $d):bool=>($d['fiscal_role']??null)==='RECTIFICATIVE'));
+        $total=IntranetCancellationModal::cents($root['total']??null);
+        if(($snapshot['invoice_count']??null)!==1||($snapshot['related_invoice_count']??null)!==count($docs)
+            ||count($docs)!==1+count($rects)||!is_string($root['uuid_factura']??null)
+            ||($snapshot['fiscal_roots'][0]??null)!==$root||!empty($root['rectifies'])
+            ||$total===null||$total<=0)return 'SCOPE';
+        if($rects===[]){
+            if(($root['estat_factura']??null)!=='ISSUED'||!empty($root['rectifications']))return 'SCOPE';
+            if(($intent['choice']??null)==='KEEP')return 'CLASSIFICATION';
+            if(in_array($intent['choice']??null,['REFUND_TOTAL','REFUND_PARTIAL'],true)&&$total===$paid&&$price===$paid
+                &&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
+                &&($snapshot['fund_attribution_review_required']??null)===false
+                &&IntranetCancellationModal::cents($snapshot['available_funds']??null)===$paid
+                &&IntranetCancellationModal::cents($root['net_paid']??null)===$paid)return 'AUTO';
+            return 'REQUIRED';
+        }
+        $r=$rects[0];$links=$root['rectifications']??[];$link=$links[0]??[];
+        $value=$r['total']??null;
+        $delta=is_string($value)&&str_starts_with($value,'-')?IntranetCancellationModal::cents(substr($value,1)):null;
+        if(count($rects)!==1||count($links)!==1||($r['rectifies']??null)!==[$link]||!empty($r['rectifications'])
+            ||($link['MODE_RECTIFICACIO']??null)!=='DIFERENCIES'||($link['UUID_FACTURA_RECTIFICADA']??null)!==$root['uuid_factura']
+            ||!is_string($r['uuid_factura']??null)||($link['UUID_FACTURA_RECTIFICATIVA']??null)!==$r['uuid_factura']
+            ||($r['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'||($r['net_paid']??null)!=='0.00'
+            ||!in_array($root['estat_factura']??null,['ISSUED','RECTIFIED'],true)||($r['estat_factura']??null)!=='ISSUED'
+            ||$delta===null||$delta<=0||$delta>$total||!in_array($total,[$price,$paid],true))return 'SCOPE';
+        $protected=$total-$delta;
+        if($intent['keep']<min($paid,$protected))return 'AMOUNT';
+        if(($intent['choice']??null)==='REFUND_PARTIAL'&&$intent['keep']!==$protected)return 'RETENTION';
+        return 'DOCUMENTED';
+    }
+
     /** Operator projection only. Never return billing identity or SIF evidence IDs. */
     public static function review(array $row,array $snapshot,array $intent): array
     {
@@ -264,7 +304,8 @@ final class IntranetCancellationCommand
             && preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$root['member_fiscal_net'])
             && $root['member_fiscal_net']!=='0.00') $grouped=['current_amount'=>$root['member_fiscal_net']];
         return ['documents'=>$documents,'issues'=>array_values(array_unique($issues)),'grouped_rectification'=>$grouped,
-            'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
+            'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold'],
+            'native_fiscal_check'=>self::nativeFiscalCheck($snapshot,$intent,$price)];
     }
 
     /** PAY is live data. Never infer clearance from a stored fiscal snapshot. */
@@ -856,6 +897,8 @@ final class IntranetCancellationCommand
             $roots=array_values(array_filter($saved['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
             $native=($saved['draft']['paid']??0)>0&&count($roots)===1
                 &&!in_array($roots[0]['scope']??null,['member','unattributed'],true);
+            if($native) self::ensure(!in_array($saved['review']['native_fiscal_check']??null,['SCOPE','AMOUNT','REQUIRED','RETENTION'],true),
+                'Cal resoldre la rectificativa i actualitzar la comprovació de la mateixa baixa.');
             $operation=$native?'apply_operator':'apply_signed';
             $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
                 ['action'=>$operation,'request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
@@ -868,6 +911,9 @@ final class IntranetCancellationCommand
                     'FAC044_OPERATOR_FISCAL_SCOPE'=>'La rectificativa no és compatible amb el recorregut individual per diferències. Revisa la cobertura fiscal existent.',
                     'FAC044_OPERATOR_FISCAL_AMOUNT'=>'L’import que es vol retornar o reservar supera el que permet la rectificació existent. Revisa els imports de la decisió i la factura.',
                     'FAC044_OPERATOR_CLASSIFICATION_REQUIRED'=>'No consta una única decisió fiscal vàlida associada al document. Revisa la classificació a Facturació.',
+                    'FAC044_OPERATOR_AUTO_RECTIFICATION_REVIEW'=>'El cobrament, la factura o la configuració fiscal no permeten l’emissió automàtica ordinària. Revisa l’original a Facturació i recupera la mateixa baixa.',
+                    'FAC044_OPERATOR_AUTO_RECTIFICATION_CHANGED'=>'La preparació fiscal ja iniciada està vinculada a una altra versió de la decisió. Recupera-la i concilia el document original; no generis una altra rectificativa.',
+                    'FAC044_OPERATOR_RETENTION_MISMATCH'=>'L’import que es conserva ha de continuar protegit per la factura original. Revisa la rectificativa i la cobertura restant abans de continuar.',
                     default=>null,
                 };
                 if ($message!==null) {
@@ -1167,6 +1213,7 @@ final class IntranetCancellationCommand
                             && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
                             && ($case['reason_code']??null)==='ADMIN_CANCELLATION'
                             && ($case['state']??null)==='DECISION_REQUIRED'
+                            && ($case['fiscal_intent_locked']??null)!==true
                             && array_key_exists('decision',$case) && $case['decision']===null
                             && array_key_exists('result',$case) && $case['result']===null,
                             'El SIF no confirma una baixa pendent sense decisió. Cal revisar l’expedient.');
@@ -1180,6 +1227,7 @@ final class IntranetCancellationCommand
                             $availability=self::individualStatus($existing,$request,$id);
                             self::ensure($availability==='absent' || ($availability==='present'
                                 && ($existing['case']['state']??null)==='DECISION_REQUIRED'
+                                && ($existing['case']['fiscal_intent_locked']??null)!==true
                                 && array_key_exists('decision',$existing['case']) && $existing['case']['decision']===null
                                 && array_key_exists('result',$existing['case']) && $existing['case']['result']===null),
                                 'No es pot substituir l’esborrany sense verificar la decisió al SIF. Recupera la preparació.');
@@ -1188,7 +1236,8 @@ final class IntranetCancellationCommand
                             $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                                 ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                             self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && ($status['case']['request_id']??null)===$request
-                                && ($status['case']['state']??null)==='DECISION_REQUIRED','Recupera la decisió existent abans de continuar.');
+                                && ($status['case']['state']??null)==='DECISION_REQUIRED' && ($status['case']['fiscal_intent_locked']??null)!==true,
+                                'La decisió fiscal iniciada no es pot modificar. Recupera la preparació original.');
                         }
                         self::ensure(in_array($job['phase'],['PREPARING','READY','REVIEW'],true),'Ja hi ha una baixa iniciada.');
                         $db->prepare("UPDATE ".self::TABLE." SET input_hash=?,decision_json=?,phase='PREPARING' WHERE request_id=?")
@@ -1314,6 +1363,7 @@ final class IntranetCancellationCommand
                         $response['invoices']=$snapshot['related_invoice_count']??null;
                         $response['prior_invoice']=$snapshot['invoice_before_payment_detected']??null;
                         $response['review_stored']=true;
+                        if(($case['fiscal_intent_locked']??null)===true)$response['fiscal_intent_locked']=true;
                         // A prior release sent legacy FACTURA_RELACIONADA=0
                         // to REVIEW. Recover that original no-invoice intent
                         // only when the current SIF snapshot and PAY agree.

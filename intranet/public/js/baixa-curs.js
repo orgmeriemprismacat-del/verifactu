@@ -24,6 +24,15 @@
         const roots=review.documents.filter(doc=>doc?.role==='ROOT');
         if (roots.length!==1 || ['member','unattributed'].includes(roots[0].scope)) return null;
         const rectifications=review.documents.filter(doc=>doc?.role==='RECTIFICATIVE');
+        const check=review.native_fiscal_check;
+        // Only the authorized server projection may suggest auto emission.
+        // Old responses keep the prior, more conservative review flow.
+        if (['AUTO','REQUIRED','SCOPE','AMOUNT','RETENTION','CLASSIFICATION','DOCUMENTED'].includes(check)) {
+            const auto=check==='AUTO' && ['REFUND_TOTAL','REFUND_PARTIAL'].includes(draft.choice) && rectifications.length===0;
+            return {rectificationRequired:check==='REQUIRED'||(check==='AUTO'&&!auto), fiscalConflict:['SCOPE','AMOUNT','RETENTION'].includes(check)?check:null,
+                autoRectification:auto,
+                classificationRequired:check==='CLASSIFICATION'};
+        }
         const rectificationRequired=draft.refund+draft.hold>0 && rectifications.length===0;
         // Mirror only determinate failures of the native owner's amount check.
         // An existing rectification must never be treated as proof of coverage.
@@ -46,10 +55,10 @@
             || typeof reply.withdrawal_reference!=='string' || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)
             || !Array.isArray(reply.review?.issues) || !decisionMessage(reply.draft)) return null;
         const {issues,documents}=reply.review;
+        const native=nativeFiscalReview(reply.review,reply.draft);
         if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
             || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))
-            || nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired===true
-            || nativeFiscalReview(reply.review,reply.draft)?.fiscalConflict) return null;
+            || native?.rectificationRequired===true || native?.fiscalConflict) return null;
         return {ticket:reply.ticket};
     }
     // The operator must recover the same request after ANY unconfirmed apply.
@@ -113,12 +122,18 @@
             INCOMPLETE:'Cal contrastar les referències de WEB amb la documentació del SIF.',
             SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
             MULTIPLE:'Cal revisar cada factura original per separat.',
-            CLASSIFY:native?.rectificationRequired
+            CLASSIFY:native?.autoRectification
+                ? 'En confirmar la decisió econòmica, el SIF comprovarà si pot emetre la rectificativa de '+euro(-draft.refund)+'. La resta de l’import es manté protegida per la factura original.'
+                : native?.classificationRequired
+                    ? 'Conservar els diners sense rectificativa exigeix una classificació fiscal acreditada sense efecte fiscal.'
+                    : native?.rectificationRequired
                 ? 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
                 : 'Cal validar si correspon emetre una rectificativa.',
             RECTIFIED:native?.fiscalConflict==='AMOUNT'
                 ? 'La rectificativa existent no allibera l’import a retornar o reservar de la proposta. Revisa la cobertura fiscal i recupera la mateixa preparació. No emetis una segona rectificativa sense revisar l’original.'
-                : native?.fiscalConflict==='SCOPE'
+                : native?.fiscalConflict==='RETENTION'
+                    ? 'La rectificativa existent no conserva la cobertura fiscal de l’import retingut. Revisa l’original abans de continuar.'
+                    : native?.fiscalConflict==='SCOPE'
                     ? 'La rectificativa existent no es pot verificar com a diferència individual vàlida. Revisa els documents abans de continuar.'
                     : 'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
@@ -131,7 +146,9 @@
             APPROVAL:approvalEnabled === false
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
                 : native
-                    ? (native.rectificationRequired
+                    ? (native.autoRectification
+                        ? 'La rectificativa i la reserva s’aplicaran només després de confirmar la decisió i verificar els permisos fiscals i els documents originals.'
+                        : native.rectificationRequired
                         ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
                         : native.fiscalConflict
                             ? 'La decisió econòmica directa encara no es pot aplicar: revisa la rectificativa existent.'
@@ -315,7 +332,10 @@
             tax.hidden=false;
             tax.classList.toggle('pr-pending',review.issues.some(issue=>
                 ['SHARED','INCOMPLETE','MULTIPLE','RECTIFIED','PAID_WITHOUT_INVOICE','CLASSIFY'].includes(issue)));
-            tax.textContent=review.issues.includes('PAID_WITHOUT_INVOICE')
+            const native=nativeFiscalReview(review,reply.draft);
+            tax.textContent=native?.autoRectification
+                ? 'Rectificativa prevista · '+euro(-reply.draft.refund)+'. '+(reply.draft.keep>0?euro(reply.draft.keep)+' continuaran protegits per la factura original. ':'')+'S’emetrà només si PAY valida el circuit fiscal en confirmar.'
+                : review.issues.includes('PAID_WITHOUT_INVOICE')
                 ? 'Cobrament sense factura emesa al SIF. Revisa la facturació abans de continuar.'
                 : review.issues.includes('RECTIFIED') ? 'Ja hi ha rectificatives. Revisa la cobertura abans de continuar.'
                 : 'Cal revisar la factura abans de decidir si correspon una rectificativa.';
@@ -531,12 +551,18 @@
                         && reply.review_stored===true && reply.ticket===pendingApplication
                         && reply.approval_enabled===true && Array.isArray(reply.review?.issues)
                         && Array.isArray(reply.review.documents)) {
-                        delete fields.dataset.locked;
-                        prepare.hidden=false;
-                        disabled=false;
+                        if(reply.fiscal_intent_locked!==true){
+                            delete fields.dataset.locked;
+                            prepare.hidden=false;
+                            disabled=false;
+                        }
                         pendingApplication=null;
                     }
                     restore(reply.draft);
+                    if(reply.fiscal_intent_locked===true){
+                        fields.dataset.locked='1';
+                        if(prepare)prepare.hidden=true;
+                    }
                     if (registeredDraft) registeredDraft.hidden=!['BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
                 }
                 if (reply.phase==='SPECIALIST_READY') {
@@ -646,7 +672,9 @@
                 }
                 if (payPending && reply.pay_check?.pay_clear===false) showReview(result,reply.pay_check,false);
                 if (reply.phase==='REVIEW' && reply.review) {
-                    if (reply.review_stored === true) {
+                    if(reply.fiscal_intent_locked===true)
+                        result.append(' Hi ha una tramitació fiscal iniciada. Es manté la decisió original; recupera i aplica la mateixa baixa, sense canviar-ne els imports.');
+                    if (reply.review_stored === true && reply.fiscal_intent_locked!==true) {
                         result.append(' Dades de l’última comprovació desada. Si has resolt la factura o el cobrament, prem «Desa i comprova la baixa» per actualitzar aquesta preparació, sense crear-ne una de nova.');
                     }
                     showReview(result,reply.review,reply.approval_enabled,reply.draft);
@@ -664,12 +692,13 @@
                         const title=document.createElement('summary');
                         title.textContent='Tramita la decisió de baixa';
                         const hint=document.createElement('p');
-                        hint.textContent=decisionMessage(reply.draft)+' El SIF comprovarà el cobrament i els documents fiscals i aplicarà la decisió econòmica, inclosa la reserva si correspon. No s’executarà cap retorn ni es tramitarà la baixa acadèmica fins a la fase corresponent.';
+                        const auto=nativeFiscalReview(reply.review,reply.draft)?.autoRectification===true;
+                        hint.textContent=decisionMessage(reply.draft)+(auto?' Es demana una rectificativa de '+euro(-reply.draft.refund)+' amb '+euro(reply.draft.keep)+' de cobertura fiscal restant. ':' ')+'El SIF comprovarà el cobrament i els documents fiscals i aplicarà la decisió econòmica, inclosa la reserva si correspon. No s’executarà cap retorn ni es tramitarà la baixa acadèmica fins a la fase corresponent.';
                         const apply=document.createElement('button');
                         apply.type='button';
                         apply.className='btn btn-primary';
                         apply.dataset.baixaApply='';
-                        apply.textContent='Verifica i aplica la decisió econòmica';
+                        apply.textContent=reply.fiscal_intent_locked===true?'Recupera i aplica la decisió econòmica':auto?'Confirma la decisió i emet la rectificativa':'Verifica i aplica la decisió econòmica';
                         apply.addEventListener('click',()=>{
                             if (!busy && !apply.disabled && root.dataset.reservationBlocked !== '1'
                                 && result.contains(apply) && root.isConnected) submit('apply_signed',application);

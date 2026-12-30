@@ -265,17 +265,18 @@ signedGet('fieldset').insertAdjacentHTML('beforeend','<input name="prisma-baixa"
 const applicationTicket='e'.repeat(64);
 let resumedTicket=applicationTicket;
 let rectificationPresent=false;
+let autoPresent=false, fiscalLocked=false;
 const sent=[];
 w.PrismaBaixa.init(signedHost,(action,payload)=>{
     sent.push(action);
     return {
         done(cb){
             if (action==='resume') cb({ok:true,phase:'REVIEW',ticket:resumedTicket,
-                approval_enabled:true,review_stored:true,withdrawal_reference:'CANCEL-'+'b'.repeat(32),
+                approval_enabled:true,review_stored:true,fiscal_intent_locked:fiscalLocked,withdrawal_reference:'CANCEL-'+'b'.repeat(32),
                 draft:{...recoveryDraft,paid:9000,refund:9000,choice:'REFUND_TOTAL'},
                 review:{issues:[rectificationPresent?'RECTIFIED':'CLASSIFY','APPROVAL'],
                     documents:[{role:'ROOT',number:'F-1',total:'90.00'},...(rectificationPresent?[{role:'RECTIFICATIVE',number:'R-1',total:'-90.00'}]:[])],
-                    pay_clear:true,refund:9000,keep:0,hold:0}});
+                    pay_clear:true,refund:9000,keep:0,hold:0, ...(autoPresent?{native_fiscal_check:rectificationPresent?'DOCUMENTED':'AUTO'}:{})}});
             return this;
         },
         fail(cb){if(action==='apply_signed'){assert.equal(payload.ticket,applicationTicket);cb({});}return this;},
@@ -314,6 +315,19 @@ assert(!signedGet('[data-prepare]').hidden && !signedGet('fieldset').disabled);
 assert(signedGet('[data-confirm]').hidden);
 assert.deepEqual(sent,['resume','resume','resume','apply_signed','resume','resume']);
 console.log('OK recovery after unconfirmed signed application');
+rectificationPresent=false;autoPresent=true;
+signedGet('[data-resume]').click();
+assert.match(signedGet('[data-tax]').textContent,/Rectificativa prevista.*-90,00/);
+assert.match(signedGet('[data-baixa-apply]').textContent,/Confirma la decisió i emet/);
+signedGet('[data-baixa-apply]').click();
+assert(signedGet('fieldset').disabled);
+fiscalLocked=true;rectificationPresent=true;
+signedGet('[data-resume]').click();
+assert(signedGet('fieldset').disabled && signedGet('[data-prepare]').hidden);
+assert.match(signedGet('[data-result]').textContent,/tramitació fiscal iniciada/);
+assert.match(signedGet('[data-baixa-apply]').textContent,/Recupera i aplica/);
+console.log('OK explicit fiscal confirmation and frozen intent recovery DOM');
+
 
 const preparing=originalPanel.cloneNode(true);
 delete preparing.dataset.ready;
