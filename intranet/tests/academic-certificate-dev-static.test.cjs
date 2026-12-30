@@ -6,6 +6,8 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const controller = read('app/ajax/alumnes/certificat.php');
 const readiness = read('tests/test-academic-certificate-dev-readiness.php');
+const devWriter = read('app/IntranetCertificateDevWebWriter.php');
+const writerPolicy = read('app/TransitionalDedicatedWebWriter.php');
 const gateway = read('public/ajax/alumnes/certificat.php');
 const service = read('app/IntranetAcademicCertificateService.php');
 const access = read('app/IntranetStudentConsultationAccess.php');
@@ -145,7 +147,7 @@ for (const stage of ['CONFIG','CONNECT','VERIFY']) {
   check(service.includes(code) && controller.includes("['"+code+"'") && readiness.includes("'"+code+"' => 'WEB_WRITER_"+stage+"'"), 'bounded writer stage '+stage);
 }
 check(readiness.includes("PHP_SAPI !== 'cli'") && readiness.includes("getenv('SIF_ENV')!=='development'") &&
-  readiness.includes("prepare('SELECT 1')") && !readiness.includes('recordDownload('), 'preflight stays private, DEV-only, read-only');
+  readiness.includes('$writer->probe()') && devWriter.includes("prepare('SELECT 1')") && !readiness.includes('recordDownload('), 'preflight stays private, DEV-only, read-only');
 check(js.includes('response.arrayBuffer()') && js.includes('new Uint8Array(bytes,0,5)') && js.includes('magic[4]!==45'), 'reject corrupt PDF despite MIME');
 check(js.includes('prisma-certificate-pdf-ready') && js.includes('discardCertificatePdf(context)') && js.includes('No second POST/journal entry'), 'manual browser fallback without duplicate write');
 check((page.match(/cert-download-20261228/g)||[]).length===2, 'download CSS and JS cache bust together');
@@ -153,5 +155,32 @@ check((page.match(/cert-modal-polish-20261228/g)||[]).length===2, 'modal polish 
 check(!css.includes('#modalConsultaCertificat .modal-header {background:#145680') && css.includes('.prisma-certificate-format-options'), 'certificate-only corporate header and centered format group');
 check(js.includes("viewMode:'width'") && js.includes("certificate.viewMode === 'page'") && js.includes('sheet.offsetHeight'), 'independent width, page and actual-size modes');
 check(js.includes('$preview[0].scrollTop=0; $preview[0].scrollLeft=0;') && js.includes('Generant PDF…'), 'preview reset and accessible pending download');
+check(service.includes("getenv('SIF_ENV') === 'development'") &&
+    service.includes('new IntranetCertificateDevWebWriter()') && service.includes("new LegacyConnexioWeb('CERTIFICATE')"),
+    'DEV canonical writer selected explicitly; original dedicated owner elsewhere');
+check(writerPolicy.includes('public static function certificateDevSettings()') &&
+    writerPolicy.includes("if (self::requested()) self::qualify('CERTIFICATE')") &&
+    writerPolicy.includes("IntranetLegacyDatabaseConfig::read('WEB')") &&
+    writerPolicy.includes("self::assertNoOtherCredentials($base['user'],$base['password'],'CERTIFICATE',true)"),
+    'canonical WEB bundle and existing coherent fence; no new credential pair');
+check(devWriter.includes('private ?mysqli $db') && devWriter.includes('private function prepare(') &&
+    devWriter.includes('public function readEnrollment(') && devWriter.includes('public function appendJournal('),
+    'no public raw mysqli or re-preparable statements from the certificate owner');
+check(devWriter.includes("IntranetAcademicCertificateService::journalUpdateSql('INSCRIT',$this->anchor)") &&
+    devWriter.includes("IntranetAcademicCertificateService::journalUpdateSql('DIGITAL',$this->anchor)") &&
+    devWriter.includes("execute_query('EXPLAIN '.$sql") &&
+    devWriter.includes('!in_array($sql,$this->statements,true)'),
+    'actual exact native SELECT and CAS verified without test writes');
+check(devWriter.includes('CURRENT_USER()') && devWriter.includes('@@autocommit') &&
+    devWriter.includes('transaction_read_only') && devWriter.includes('STRICT_TRANS_TABLES') &&
+    devWriter.includes('SET SESSION sql_mode=CONCAT_WS') && !devWriter.includes('SET GLOBAL') &&
+    devWriter.includes("($row[0]??null)!=='web_dev'") && devWriter.includes("getenv('SIF_ENV')!=='development'"),
+    'strict read-write DEV session, exact authorized schema and principal');
+check(service.includes('$db->appendJournal($type,$after,$id,$dni,$original,$identitySnapshot,') &&
+    devWriter.includes("$stmt->bind_param('sisssis'") && devWriter.includes("$stmt->bind_param('sisss'") &&
+    devWriter.includes('!$this->projectionLocked'),
+    'CAS binds, reviewed revision and projection lock preserved');
+check(readiness.includes('canonical WEB DEV, native SQL EXPLAIN verified; no write') &&
+    !readiness.includes('dedicated grants verified'), 'read-only DEV preflight reports logical scope, not physical isolation');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
 

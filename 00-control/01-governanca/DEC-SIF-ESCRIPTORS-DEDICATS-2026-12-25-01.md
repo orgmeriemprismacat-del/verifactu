@@ -10,3 +10,5 @@ Estat: codi preparat; qualificació MySQL/HTTP i desplegament NV, permisos reals
 
 
 **SUPERADA PARCIALMENT TAMBÉ PER** [DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01](DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.md), només l'exclusivitat dels cinc perfils acadèmics al layout WEB DEV; es manté la qualificació original, els controls lògics i els propietaris fiscals. No equival a aïllament físic del compte reutilitzat.
+
+**SUPERADA PARCIALMENT TAMBÉ PER** [DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01](DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01.md): reutilització del compte WEB canònic només per CERTIFICATE d'INTRA DEV. Sessió privada, SQL CAS OBS CERT i EXPLAIN exactes; no aïllament físic. PRE/PROD i la resta de propietaris i gates intactes.

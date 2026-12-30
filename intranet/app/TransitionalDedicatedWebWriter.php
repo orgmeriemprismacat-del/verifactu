@@ -125,6 +125,20 @@ final class TransitionalDedicatedWebWriter
         $base['user']=$user;$base['password']=$password;
         return $base;
     }
+    /** INTRA certificate DEV only: canonical WEB bundle, with an independent
+     * session and exact SQL checked by IntranetCertificateDevWebWriter.
+     * Do not change settings()/assertGrants() for other profiles or PRE/PROD. */
+    public static function certificateDevSettings(): array
+    {
+        if (self::suffix() !== 'DEV' || getenv('SIF_AEAT_ENABLED') !== '0'
+            || getenv('SIF_FISCAL_QR_ENABLED') !== '0') self::deny();
+        if (self::requested()) self::qualify('CERTIFICATE');
+        require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+        $base=IntranetLegacyDatabaseConfig::read('WEB');
+        self::assertNoOtherCredentials($base['user'],$base['password'],'CERTIFICATE',true);
+        return $base;
+    }
+
     private static function courseChangeIntraBase():array
     {
         self::qualify('COURSE_CHANGE_INTRA');

@@ -26,14 +26,11 @@ try {
     $stage='WEB_WRITER';
     $writer=IntranetAcademicCertificateService::openJournalWriter();
     $stage='WEB_WRITER_READ';
-    $stmt=$writer->prepare('SELECT 1');
-    try { if (!$stmt->execute()) throw new RuntimeException('WRITER_READ'); }
-    finally { $writer->closeStmt(); }
-    // With the fence requested, connectarBD() has already verified the actual
-    // account and exact column grants. Without it, do not claim a grant proof.
-    echo TransitionalDedicatedWebWriter::requested()
-        ? "CERTIFICATE WEB WRITER: PASS (dedicated grants verified)\n"
-        : "CERTIFICATE WEB WRITER: CONNECTED (fence off; write grant not verified)\n";
+    if (!$writer instanceof IntranetCertificateDevWebWriter) throw new RuntimeException('DEV_OWNER');
+    $writer->probe();
+    // Only the exact native read and CAS plans were proved (EXPLAIN); no
+    // certificate or journal has been written and physical grants may be broader.
+    echo "CERTIFICATE WEB WRITER: PASS (canonical WEB DEV, native SQL EXPLAIN verified; no write)\n";
 } catch (Throwable $e) {
     // Only fixed codes; no arbitrary exception text or secret.
     if ($stage==='WEB_WRITER') {
@@ -47,7 +44,7 @@ try {
     echo "CERTIFICATE DEV READINESS: FAIL [$stage]\n";
     $failed=true;
 } finally {
-    if ($writer instanceof LegacyConnexioWeb && $writer->connexio instanceof mysqli) $writer->desconectarBD();
+    if ($writer instanceof IntranetCertificateDevWebWriter || $writer instanceof LegacyConnexioWeb) $writer->desconectarBD();
     if ($reader instanceof ConnexioWeb && $reader->connexio instanceof mysqli) $reader->desconectarBD();
 }
 if ($failed) exit(1);

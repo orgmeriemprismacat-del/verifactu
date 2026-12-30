@@ -132,11 +132,11 @@ try {
             'Fons del certificat no disponible', 'Fons del certificat invàlid' =>
                 ['CERTIFICATE_PDF_BACKGROUND', 'El fons original del certificat no està disponible al servidor DEV.'],
             'CERTIFICATE_WEB_WRITER_CONFIG' =>
-                ['CERTIFICATE_WEB_WRITER_CONFIG', 'La configuració del compte de certificats de WEB no està acreditada. Cal revisar-la al servidor abans de repetir la descàrrega.'],
+                ['CERTIFICATE_WEB_WRITER_CONFIG', 'La configuració de la connexió WEB de certificats no està acreditada. Cal revisar-la al servidor abans de repetir la descàrrega.'],
             'CERTIFICATE_WEB_WRITER_CONNECT' =>
-                ['CERTIFICATE_WEB_WRITER_CONNECT', 'No s’ha pogut obrir la connexió del compte de certificats de WEB. Cal revisar-la al servidor abans de repetir la descàrrega.'],
+                ['CERTIFICATE_WEB_WRITER_CONNECT', 'No s’ha pogut obrir la connexió WEB de certificats. Cal revisar-la al servidor abans de repetir la descàrrega.'],
             'CERTIFICATE_WEB_WRITER_VERIFY' =>
-                ['CERTIFICATE_WEB_WRITER_VERIFY', 'No s’han pogut acreditar els permisos o la sessió del compte de certificats de WEB. Cal revisar-los al servidor abans de repetir la descàrrega.'],
+                ['CERTIFICATE_WEB_WRITER_VERIFY', 'No s’han pogut acreditar els permisos o la sessió WEB de certificats. Cal revisar-los al servidor abans de repetir la descàrrega.'],
             'Dedicated WEB writer unavailable or privileges not verified' =>
                 ['CERTIFICATE_WEB_WRITER', 'El compte dedicat de certificats de WEB no està disponible o els seus permisos no estan acreditats.'],
             default => [$code, $message],

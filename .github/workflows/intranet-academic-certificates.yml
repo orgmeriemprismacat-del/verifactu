@@ -4,6 +4,10 @@ on:
     paths:
       - "intranet/app/Intranet.php"
       - "intranet/app/IntranetAcademicCertificateService.php"
+      - "intranet/app/IntranetCertificateDevWebWriter.php"
+      - "intranet/app/TransitionalDedicatedWebWriter.php"
+      - "intranet/app/IntranetLegacyDatabaseConfig.php"
+      - "intranet/app/IntranetAcademicIdentityProjection.php"
       - "intranet/app/IntranetStudentConsultationAccess.php"
       - "intranet/app/ajax/alumnes/certificat.php"
       - "intranet/app/ajax/alumnes/consulta.php"
@@ -51,6 +55,8 @@ jobs:
         run: |
           php -l intranet/app/Intranet.php
           php -l intranet/app/IntranetAcademicCertificateService.php
+          php -l intranet/app/IntranetCertificateDevWebWriter.php
+          php -l intranet/app/TransitionalDedicatedWebWriter.php
           php -l intranet/app/IntranetStudentConsultationAccess.php
           php -l intranet/app/ajax/alumnes/certificat.php
           php -l intranet/app/ajax/alumnes/consulta.php

@@ -123,9 +123,9 @@ $admin->query("UPDATE jornades SET TITOL='Canvi documental' WHERE ID=11");
 $reject(fn()=>$service::recordDownload(3,'DIGITAL',$dni,$expected),409,'changed edition prevents stale journal');
 $check($journal(3)===$before,'no stale mutation');
 
-// Re-run the exact real writer under the qualified DEV boundary in this
-// disposable MySQL service (not the deployed environment). The earlier
-// test-mode connection deliberately bypasses the dedicated profile gate.
+// Re-run the exact certificate owner using the existing canonical WEB
+// account in disposable MySQL (not the deployed DEV environment). The
+// earlier test-mode path still uses the original non-DEV connector.
 $admin->query("CREATE DATABASE web_dev");
 foreach (['inscripcions','curs','jornades','regal','aula','informacio'] as $table) {
     $admin->query("CREATE TABLE web_dev.\x60$table\x60 LIKE \x60$writeSchema\x60.\x60$table\x60");
@@ -139,6 +139,9 @@ foreach (['reader','shared','dedicated'] as $account) {
     $admin->query("GRANT SELECT ON \x60web\\_dev\x60.* TO 'cert_dev_ci_$account'@'%'");
 }
 $admin->query("GRANT UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions TO 'cert_dev_ci_dedicated'@'%'");
+// Real hosting can have broader legacy grants. They must not widen the
+// application scope of the CERTIFICATE owner.
+$admin->query("GRANT UPDATE (\x60OBS CERT\x60,PAGAMENT,NOM), INSERT, DELETE ON web_dev.inscripcions TO 'cert_dev_ci_shared'@'%'");
 foreach ([
     'SIF_ENV'=>'development',
     'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1',
@@ -152,7 +155,9 @@ foreach ([
     'SIF_TRANSITIONAL_CERTIFICATE_DEV_USER'=>'cert_dev_ci_dedicated',
     'SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD'=>'cert-dev-ci-dedicated',
 ] as $key=>$value) putenv($key.'='.$value);
-$check(TransitionalDedicatedWebWriter::requested(),'qualified dedicated writer required in isolated DEV');
+$check(TransitionalDedicatedWebWriter::requested(),'qualified fence remains requested in isolated DEV');
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_USER');
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD');
 $admin->query("UPDATE inscripcions SET \x60OBS CERT\x60='   ' WHERE ID=2");
 $expected=$service::assertEligible(2,'INSCRIT',$dni);
 $html=$service::preview($intranet,2,'INSCRIT',$dni);
@@ -161,7 +166,7 @@ $check(preg_match('/data-academic-context="([a-f0-9]{64})"/',$html,$match)===1,'
 $bytes=$service::pdf($intranet,2,'INSCRIT',$dni,$expected,0,$match[1]);
 $check(str_starts_with($bytes,'%PDF-'),'DEV actual PDF rendering');
 $service::recordDownload(2,'INSCRIT',$dni,$expected);
-$check(str_ends_with((string)$journal(2),'(I)'),'qualified dedicated writer records original journal');
+$check(str_ends_with((string)$journal(2),'(I)'),'canonical existing WEB writer records original journal without dedicated credentials');
 $before=$journal(2);
 $writerFailure = static function(string $code,string $label) use ($service,$dni,$expected,$check,$journal,$before):void {
     try {
@@ -173,15 +178,131 @@ $writerFailure = static function(string $code,string $label) use ($service,$dni,
     }
     throw new RuntimeException('Unexpected acceptance: '.$label);
 };
-putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD');
-$writerFailure('CERTIFICATE_WEB_WRITER_CONFIG','missing dedicated credentials fail closed, no shared writer fallback');
-putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD=certificate-ci-invalid-password');
-$writerFailure('CERTIFICATE_WEB_WRITER_CONNECT','wrong dedicated secret distinguished from grants');
+// A broad canonical account cannot prepare any statement outside the
+// exact two original CAS variants and the minimal read/probe.
+$writer=$service::openJournalWriter();
+try {
+    $check($writer instanceof IntranetCertificateDevWebWriter && get_object_vars($writer)===[],
+        'private DEV connection with no public raw mysqli handle');
+    $writer->probe();
+    $check(!(new ReflectionMethod($writer,'prepare'))->isPublic(),'no public arbitrary prepare or mutable statement');
+    $prepare=new ReflectionMethod($writer,'prepare');
+    foreach ([
+        'UPDATE inscripcions SET PAGAMENT=? WHERE ID=?',
+        'UPDATE inscripcions SET NOM=? WHERE ID=?',
+        'UPDATE inscripcions SET `OBS CERT`=? WHERE ID=?',
+        'INSERT INTO inscripcions (ID) VALUES (?)',
+        'DELETE FROM inscripcions WHERE ID=?',
+        'SELECT * FROM inscripcions',
+        'SELECT 1; UPDATE inscripcions SET PAGAMENT=0',
+        $service::journalUpdateSql('INSCRIT').' /* altered */',
+    ] as $forbidden) {
+        $reject(fn()=>$prepare->invoke($writer,$forbidden),503,'reject SQL outside certificate native scope');
+    }
+} finally { $writer->desconectarBD(); }
+$check($journal(2)===$before,'preflight and rejected SQL leave the original journal unchanged');
+
+putenv('INTRA_LEGACY_WEB_DB_PASSWORD');
+$writerFailure('CERTIFICATE_WEB_WRITER_CONFIG','missing canonical bundle fails closed');
+putenv('INTRA_LEGACY_WEB_DB_PASSWORD=certificate-ci-invalid-password');
+$writerFailure('CERTIFICATE_WEB_WRITER_CONNECT','wrong canonical secret distinguished from grants');
+putenv('INTRA_LEGACY_WEB_DB_PASSWORD=cert-dev-ci-shared');
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_USER=cert_dev_ci_dedicated');
 putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD=cert-dev-ci-dedicated');
-$admin->query("REVOKE UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions FROM 'cert_dev_ci_dedicated'@'%'");
-$writerFailure('CERTIFICATE_WEB_WRITER_VERIFY','missing required column grant distinguished from connection');
-$admin->query("GRANT UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions TO 'cert_dev_ci_dedicated'@'%'");
+$admin->query("REVOKE UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions FROM 'cert_dev_ci_shared'@'%'");
+$writerFailure('CERTIFICATE_WEB_WRITER_VERIFY','missing required canonical column grant; no fallback to working dedicated account');
+$admin->query("GRANT UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions TO 'cert_dev_ci_shared'@'%'");
 $service::recordDownload(2,'INSCRIT',$dni,$expected);
 $check(str_starts_with((string)$journal(2),(string)$before.' - ') && str_ends_with((string)$journal(2),'(I)'),
-    'restoring exact grant recovers the real dedicated writer');
+    'restoring canonical OBS CERT grant recovers the real writer');
+
+$before=$journal(2);
+$writer=$service::openJournalWriter();
+$writer->desconectarBD();
+$check($journal(2)===$before,'qualified open and close do not write');
+$reject(fn()=>$writer->probe(),503,'closed session cannot read');
+
+// Disposable service only: emulate a hosting default with strict mode
+// missing. The owner hardens only its private session, retaining other modes.
+$originalMode=$admin->query('SELECT @@GLOBAL.sql_mode')->fetch_row()[0];
+try {
+    $admin->query("SET GLOBAL sql_mode='NO_ENGINE_SUBSTITUTION'");
+    $writer=$service::openJournalWriter();
+    try {
+        $writer->probe();
+        $connection=(new ReflectionProperty($writer,'db'))->getValue($writer);
+        $mode=explode(',',(string)$connection->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]);
+        $check(in_array('STRICT_TRANS_TABLES',$mode,true)&&in_array('NO_ENGINE_SUBSTITUTION',$mode,true),
+            'non-strict hosting default hardened only in private session');
+        $check($admin->query('SELECT @@GLOBAL.sql_mode')->fetch_row()[0]==='NO_ENGINE_SUBSTITUTION',
+            'runtime did not alter global mode');
+    } finally { $writer->desconectarBD(); }
+} finally {
+    $admin->query("SET GLOBAL sql_mode='".$admin->real_escape_string($originalMode)."'");
+}
+$check($journal(2)===$before,'session qualification does not modify enrollment');
+
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+$writer=$service::openJournalWriter();
+try {
+    $check($writer instanceof IntranetCertificateDevWebWriter,'no new gate required, scope also enforced with fence off');
+    $reject(fn()=>(new ReflectionMethod($writer,'prepare'))->invoke($writer,'UPDATE inscripcions SET PAGAMENT=0'),503,'fence off does not open arbitrary SQL in DEV certificate owner');
+} finally { $writer->desconectarBD(); }
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0');
+$reject(fn()=>$service::openJournalWriter(),503,'incoherent requested fence cannot qualify');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_DB_USER=cert_dev_ci_shared');
+$reject(fn()=>$service::openJournalWriter(),503,'fiscal credential collision not allowed');
+putenv('SIF_DB_USER');
+
+// The same physical DEV account can also be the existing canonical reader
+// when the DSN is explicitly the same. The reader remains query-only.
+putenv('SIF_LEGACY_DB_USER=cert_dev_ci_shared');
+putenv('SIF_LEGACY_DB_PASSWORD=cert-dev-ci-shared');
+$expected=$service::assertEligible(4,'INSCRIT',$dni);
+$service::recordDownload(4,'INSCRIT',$dni,$expected);
+$check(str_ends_with((string)$journal(4),'(I)'),'canonical WEB read/write identity on distinct scoped sessions');
+
+// Projection flag remains independently honored. Use the actual columns
+// required by the existing journal query, no correction is fabricated.
+$admin->query("CREATE TABLE academic_identity_projection_history (
+ ENROLLMENT_ID INT NOT NULL, REVISION INT NOT NULL, HISTORICAL_DNI VARCHAR(32),
+ HISTORICAL_EMAIL VARCHAR(255), HISTORICAL_IDPAG INT, ANCHOR_SHA256 CHAR(64),
+ ACADEMIC_DNI VARCHAR(32), ACADEMIC_EMAIL VARCHAR(255), DOCUMENT_TYPE VARCHAR(32),
+ ISSUER_COUNTRY VARCHAR(2), PRIMARY KEY (ENROLLMENT_ID,REVISION)) ENGINE=InnoDB");
+putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=1');
+$expected=$service::assertEligible(1,'DIGITAL',$dni);
+$check(isset($expected['projection_revision'])&&$expected['projection_revision']===0,'projected context revision preserved');
+$writer=$service::openJournalWriter();
+try {
+    $reject(fn()=>(new ReflectionMethod($writer,'prepare'))->invoke($writer,$service::journalUpdateSql('DIGITAL')),503,'unprojected CAS forbidden when projection is on');
+    $writer->acquireProjectionLock();
+    $projected=$service::journalUpdateSql('DIGITAL',$writer->projectionAnchor());
+    $stmt=(new ReflectionMethod($writer,'prepare'))->invoke($writer,$projected);
+    $stmt->close();
+} finally { $writer->desconectarBD(); }
+$before=$journal(1);
+$service::recordDownload(1,'DIGITAL',$dni,$expected);
+$check(str_starts_with((string)$journal(1),(string)$before.' - '),'projected real CAS records certificate with lock');
+$check((int)$admin->query("SELECT IS_FREE_LOCK('prisma:academic-identity-projection')")->fetch_row()[0]===1,'projection lock released');
+putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=0');
+
+// DEV reuse does not change PRE/PROD credential selection or exact physical
+// grant policies. No connection to those environments is made.
+foreach (['preproduction'=>'PRE','production'=>'PROD'] as $mode=>$suffix) {
+    putenv('SIF_ENV='.$mode);
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED=1');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED=1');
+    $config=['host'=>'127.0.0.1','port'=>$port,'name'=>$suffix==='PRE'?'web_pre':'gestio','user'=>'legacy-other','password'=>'legacy-other-secret'];
+    $reject(fn()=>TransitionalDedicatedWebWriter::certificateDevSettings(),503,'DEV reuse denied outside DEV');
+    putenv('SIF_TRANSITIONAL_CERTIFICATE_'.$suffix.'_USER');
+    putenv('SIF_TRANSITIONAL_CERTIFICATE_'.$suffix.'_PASSWORD');
+    $reject(fn()=>TransitionalDedicatedWebWriter::settings('CERTIFICATE',$config),503,'dedicated credentials still required outside DEV');
+    putenv('SIF_TRANSITIONAL_CERTIFICATE_'.$suffix.'_USER=certificate-'.$suffix);
+    putenv('SIF_TRANSITIONAL_CERTIFICATE_'.$suffix.'_PASSWORD=certificate-secret-'.$suffix);
+    $settings=TransitionalDedicatedWebWriter::settings('CERTIFICATE',$config);
+    $check($settings['user']==='certificate-'.$suffix && $settings['password']==='certificate-secret-'.$suffix,
+        'dedicated PRE/PROD account selection unchanged');
+}
 echo 'ACADEMIC CERTIFICATE MYSQL: '.$n.' PASS / 0 FAIL (real isolated MySQL, legacy templates, PDF; no DEV HTTP)'.PHP_EOL;
