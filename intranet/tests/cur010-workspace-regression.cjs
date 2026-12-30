@@ -50,11 +50,21 @@ assert.doesNotMatch(src,/manual && uncertain.has\(key\) && uncertain.get\(key\)!
 const diagnostic={reference:'a'.repeat(16),stage:'OWNER_STEP',reason:'CUR010_UC006_PAYMENT_UNVERIFIED',action:'OWNER_PREPARE_CANONICAL_HANDOFF',source:'IntranetCancellationCommand.php:773',enrollment_id:101};
 const rendered=[];
 const diagnosticFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{
-    canRecover:()=>true,element:(tag,css,text)=>text});
+    canDiagnose:()=>true,element:(tag,css,text)=>text});
 diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:diagnostic});
 assert.equal(rendered.length,1);assert.match(rendered[0],/CUR010_UC006_PAYMENT_UNVERIFIED/);assert.match(rendered[0],/Matrícula: 101/);
 diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:{...diagnostic,reason:'raw SQL or private data'}});
 assert.equal(rendered.length,1);
-const ordinaryFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{canRecover:()=>false});
+const ordinaryFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{canDiagnose:()=>false});
 ordinaryFn({append:x=>rendered.push(x)},{developer_diagnostic:diagnostic});assert.equal(rendered.length,1);
 console.log('CUR010 workspace response, recovery, qualification checks PASS');
+assert.equal(validSummary({...summary,academic:{...summary.academic,web_states:{withdrawn:2,active:0,unverified:0},moodle:{revoked:1,not_enrolled:1,not_applicable:0,unverified:0}}},original),true);
+assert.equal(validSummary({...summary,academic:{...summary.academic,web_states:{withdrawn:3,active:0,unverified:0}}},original),false);
+assert.equal(validSummary({...summary,academic:{...summary.academic,moodle:{revoked:1,not_enrolled:0,not_applicable:0,unverified:0}}},original),false);
+console.log('PASS independent WEB and Moodle count validation');
+const another={...diagnostic,reference:'b'.repeat(16),enrollment_id:102};
+const multiple=[];
+diagnosticFn({append:x=>multiple.push(x)},{developer_diagnostic:diagnostic,developer_diagnostics:[diagnostic,another]});
+assert.equal(multiple.length,2,'show both child diagnostics once');
+ordinaryFn({append:x=>multiple.push(x)},{developer_diagnostic:diagnostic,developer_diagnostics:[another]});
+assert.equal(multiple.length,2,'do not leak developer diagnostics');

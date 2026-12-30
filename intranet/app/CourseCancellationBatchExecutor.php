@@ -189,7 +189,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $candidate=null;$key=null;$specialist=false;
             foreach ($candidates as $possible) {
                 $action=$possible['action']??'REVIEW';
-                if ($action==='OWNER_LOOKUP_CHILD'&&isset($facts['child_fact_diagnostics'][$possible['enrollment_id']])) continue;
+                if (in_array($action,['OWNER_LOOKUP_CHILD','OWNER_RECOVER_PAY_FENCE'],true)&&isset($facts['child_fact_diagnostics'][$possible['enrollment_id']])) continue;
                 if ($action==='SPECIALIST_REVIEW_REQUIRED') {$specialist=true;continue;}
                 if (!str_starts_with($action,'OWNER_'))
                     return self::progress($manifest,$facts,$action);
@@ -204,7 +204,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             }
             if ($candidate===null) {
                 $reply=self::progress($manifest,$facts,$specialist?'SPECIALIST_REVIEW_REQUIRED':'OWNER_ACK_PENDING',$candidates);
-                return self::withPendingReviewDiagnostic($reply,$manifest,$candidates,$reviews);
+                return self::withPendingReviewDiagnostic($reply,$manifest,$candidates,($facts['child_fact_diagnostics']??[])+$reviews);
             }
             $seen[$key]=true;
             try {
@@ -239,12 +239,14 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
     public static function withPendingReviewDiagnostic(array $reply,array $manifest,array $pending,array $reviews):array
     {
         if (($manifest['actor']??null)!=='meriem_developer') return $reply;
+        $selected=[];
         foreach ($pending as $candidate) {
             $id=$candidate['enrollment_id']??null;
-            if (is_int($id) && isset($reviews[$id])) {
-                $reply['developer_diagnostic']=$reviews[$id];
-                break;
-            }
+            if (is_int($id) && isset($reviews[$id])) $selected[$id]=$reviews[$id];
+        }
+        if ($selected!==[]) {
+            $reply['developer_diagnostic']=reset($selected);
+            if (count($selected)>1) $reply['developer_diagnostics']=array_values($selected);
         }
         return $reply;
     }
@@ -311,7 +313,10 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         $reviews=$facts['child_fact_diagnostics']??[];
         if ($reviews!==[]) {
             $reply['child_fact_review_count']=count($reviews);
-            if (($m['actor']??null)==='meriem_developer') $reply['developer_diagnostic']=reset($reviews);
+            if (($m['actor']??null)==='meriem_developer') {
+                $reply['developer_diagnostic']=reset($reviews);
+                if (count($reviews)>1) $reply['developer_diagnostics']=array_values($reviews);
+            }
         }
         $outside=$facts['roster_extra_pending']??[];
         if ($outside!==[]) {

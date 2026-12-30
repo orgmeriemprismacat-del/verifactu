@@ -21,6 +21,7 @@
     const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
     const canCancel = () => canConfirm() && saveButton()?.dataset.courseStatusCancellationReady === '1';
     const canRecover = () => canCancel() && saveButton()?.dataset.courseStatusRecoveryReady === '1';
+    const canDiagnose = () => canConfirm() && saveButton()?.dataset.courseStatusRecoveryReady === '1';
     const hasPreview = () => /^[a-f0-9]{64}$/.test(root.querySelector('#course-status-preview-csrf')?.value ?? '');
     // The key only excludes repeated browser commands; the real stored
     // spelling is resolved and verified independently by the WEB/PAY owners.
@@ -109,6 +110,10 @@
             (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
             (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || (m.linked_cases!==null && m.pending_decision_cases>m.linked_cases))) ||
             !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
+        for (const [part,keys] of [[a.web_states,['withdrawn','active','unverified']],
+            [a.moodle,['revoked','not_enrolled','not_applicable','unverified']]]) {
+            if (part!=null && (!keys.every(k=>count(part[k])) || keys.reduce((n,k)=>n+part[k],0)!==a.enrollments_total)) return false;
+        }
         if (c.groups===null) return true;
         return !!c.groups && ['students','tutors','archives','internal'].every(g=>
             c.groups[g] && ['accepted','qa','pending','review'].every(k=>count(c.groups[g][k]))) &&
@@ -153,14 +158,26 @@
             .format(new Date(Date.UTC(Number(original.edition.any),Number(original.edition.mes)-1,1)));
         body.append(element('p','course-summary-subtitle','Edició '+month+' · Referència '+original.request_id));
         const metrics=element('div','course-summary-metrics');
-        metrics.append(summaryMetric(a.enrollments_withdrawn+'/'+a.enrollments_total,'Matrícules donades de baixa'),
+        metrics.append(summaryMetric(a.enrollments_withdrawn+'/'+a.enrollments_total,'Baixes acreditades'),
             summaryMetric(m.linked_cases===null?'—':String(m.linked_cases),'Expedients vinculats'),
             summaryMetric(c.groups?(testDelivered?c.groups.students.qa:c.groups.students.accepted)+'/'+a.enrollments_total:'—',testDelivered?'Avisos d’alumnes enviats a test':'Alumnes amb avís acceptat'));
         body.append(metrics,element('h4','course-summary-heading','Gestió del curs'),
             summaryLine('Estat de l’edició'+(done?': ANUL·LAT':''),done?'Desat':a.edition_commit==='UNKNOWN'?'En revisió':'Pendent',done?'good':'warn'),
             summaryLine('Tutor desassignat · aula actualitzada',done?'Completat':'Pendent',done?'good':'neutral'),
-            summaryLine(a.enrollments_withdrawn+' de '+a.enrollments_total+' baixes acreditades',a.enrollments_withdrawn===a.enrollments_total?'Completat':'Pendent',a.enrollments_withdrawn===a.enrollments_total?'good':'warn'),
-            element('h4','course-summary-heading','Gestió dels diners'));
+            summaryLine(a.enrollments_withdrawn+' de '+a.enrollments_total+' baixes acreditades',a.enrollments_withdrawn===a.enrollments_total?'Completat':'Pendent',a.enrollments_withdrawn===a.enrollments_total?'good':'warn'));
+        if (a.web_states) {
+            const w=a.web_states;
+            body.append(summaryLine('Baixes a WEB (estat X)',w.withdrawn+'/'+a.enrollments_total,
+                w.withdrawn===a.enrollments_total?'good':'warn'));
+            if (w.unverified) body.append(summaryLine('Matrícules WEB no verificades',String(w.unverified),'warn'));
+            if (w.withdrawn>a.enrollments_withdrawn) body.append(element('p','course-summary-subtitle','L’estat X per si sol no acredita la baixa completa.'));
+        }
+        if (a.moodle) {
+            const u=a.moodle;
+            const label='Moodle · '+u.revoked+' revocats · '+u.not_enrolled+' no inscrits · '+u.not_applicable+' no aplicables';
+            body.append(summaryLine(label,u.unverified?(done?'Detall no disponible':u.unverified+' per verificar'):'Completat',u.unverified?'neutral':'good'));
+        }
+        body.append(element('h4','course-summary-heading','Gestió dels diners'));
         const amount=element('div','course-summary-money');
         const amountValue=m.initial_reserved_cents===null?'Import no acreditat':
             new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(m.initial_reserved_cents/100);
@@ -212,23 +229,27 @@
         return card;
     };
     const appendDeveloperDiagnostic = (parent, result) => {
-        const d=result?.developer_diagnostic;
-        if(!canRecover() || !d || !/^[a-f0-9]{16}$/.test(d.reference??'') ||
-            !/^[A-Z_]{1,64}$/.test(d.stage??'') || !/^[A-Z0-9_]{1,80}$/.test(d.reason??'')) return;
-        const fields=[d.stage,d.reason];
-        if(/^[A-Z_]{1,64}$/.test(d.action??'')) fields.push(d.action);
-        if(Number.isSafeInteger(d.enrollment_id) && d.enrollment_id>0) fields.push('Matrícula: '+d.enrollment_id);
-        if(/^[a-z_]{1,48}$/.test(d.pay_action??'')) fields.push('PAY: '+d.pay_action+(Number.isInteger(d.pay_http)?' (HTTP '+d.pay_http+')':''));
-        if(/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/.test(d.source??'')) fields.push(d.source);
-        fields.push('Referència del diagnòstic: '+d.reference);
-        parent.append(element('p','course-summary-warning','Developer: '+fields.join(' · ')));
+        if(!canDiagnose()) return;
+        const seen=new Set();
+        for (const d of [result?.developer_diagnostic,...(Array.isArray(result?.developer_diagnostics)?result.developer_diagnostics:[])]) {
+            if(!d || seen.has(d.reference) || !/^[a-f0-9]{16}$/.test(d.reference??'') ||
+                !/^[A-Z_]{1,64}$/.test(d.stage??'') || !/^[A-Z0-9_]{1,80}$/.test(d.reason??'')) continue;
+            seen.add(d.reference);
+            const fields=[d.stage,d.reason];
+            if(/^[A-Z_]{1,64}$/.test(d.action??'')) fields.push(d.action);
+            if(Number.isSafeInteger(d.enrollment_id) && d.enrollment_id>0) fields.push('Matrícula: '+d.enrollment_id);
+            if(/^[a-z_]{1,48}$/.test(d.pay_action??'')) fields.push('PAY: '+d.pay_action+(Number.isInteger(d.pay_http)?' (HTTP '+d.pay_http+')':''));
+            if(/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/.test(d.source??'')) fields.push(d.source);
+            fields.push('Referència del diagnòstic: '+d.reference);
+            parent.append(element('p','course-summary-warning','Developer: '+fields.join(' · ')));
+        }
     };
     const appendRosterWarning = (parent,result) => {
         const n=result?.roster_extra_count;
         if(!Number.isSafeInteger(n)||n<1) return;
         parent.append(element('p','course-summary-warning','Cens actual: '+n+
-            ' matrícules actives fora del cens original (estat 0). Cal conciliar-les abans de tancar l’edició i enviar els avisos. No s’han incorporat al lot original.'));
-        if(canRecover()&&Array.isArray(result.roster_extra_ids)&&result.roster_extra_ids.length===n&&
+            (n===1?' matrícula activa fora del cens original (estat 0). Cal conciliar-la':' matrícules actives fora del cens original (estat 0). Cal conciliar-les')+' abans de tancar l’edició i enviar els avisos. No s’han incorporat al lot original.'));
+        if(canDiagnose()&&Array.isArray(result.roster_extra_ids)&&result.roster_extra_ids.length===n&&
             result.roster_extra_ids.every(id=>Number.isSafeInteger(id)&&id>0))
             parent.append(element('p','course-summary-warning','Developer · Matrícules fora del cens: '+result.roster_extra_ids.join(', ')));
     };

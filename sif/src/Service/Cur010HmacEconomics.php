@@ -239,7 +239,7 @@ final class Cur010HmacEconomics
             }
         } finally {if ($this->sif->inTransaction()) $this->sif->rollBack();}
         if ($verified!==null) $verified['case']=array_intersect_key($verified['case'],array_flip(['REQUEST_ID','ENROLLMENT_ID','STATE','ACTOR_ID','SNAPSHOT_JSON']));
-        $pay='UNKNOWN';
+        $pay='UNKNOWN';$review='CUR010_UC006_REVIEW_PAY_IDENTITY';
         if ($verified===null&&self::ordinaryLinkCandidate($row['state'],$case,$blocks,$m['actor'])) {
             $link=(new PaymentLinkSourceBlockService())->preview($this->sif,$this->web,['source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$idpag]);
             $pending=false;$intents=new RedsysPaymentIntentRepository();
@@ -252,10 +252,13 @@ final class Cur010HmacEconomics
             if (($link['ok']??null)===true&&($link['read_only']??null)===true&&($link['anchor_enrollment_id']??null)===$id
                 &&($link['idpag']??null)===$idpag&&is_bool($link['link_blocked']??null)
                 &&$link['link_blocked']===($blocks!==[])&&!$pending&&$unsettled===false) $pay='VERIFIED';
+            elseif ($pending||$unsettled!==false) $review='CUR010_UC006_REVIEW_PAY_PENDING';
+            elseif (($link['ok']??null)!==true) $review='CUR010_UC006_REVIEW_PAY_UNAVAILABLE';
+            elseif (($link['link_blocked']??null)!==($blocks!==[])) $review='CUR010_UC006_REVIEW_LINK_BLOCKED';
         }
         if ($verified!==null) $pay='VERIFIED';
         self::need($fence());
-        return ['pay'=>$pay,'case_exists'=>$case!==null,'verified'=>$verified,'ack'=>$ack,
+        return ['pay'=>$pay,'pay_review_reason'=>$pay==='VERIFIED'?null:$review,'case_exists'=>$case!==null,'verified'=>$verified,'ack'=>$ack,
             'decision_pending'=>($ack['proof']['reservation']??null)==='RESERVED'
                 ?CourseCancellationOperationSummary::decisionPending($this->sif,$m['actor'],$id,$ack['proof']['case_id']):null];
     }
