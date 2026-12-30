@@ -328,7 +328,7 @@ final class IntranetDevAccess
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
-            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css?v=20261229"><script defer src="/js/intra-pending-notice.js?v=20261229"></script><script defer src="/js/intra-pending-notice-list.js?v=20261229"></script>' : '')
+            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css?v=20261229"><script defer src="/js/intra-pending-notice.js?v=20261229"></script><script defer src="/js/intra-pending-notice-list.js?v=20261230"></script>' : '')
             . ($duplicatesPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-duplicats.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/cursos-previ-inici-cursos-duplicats.css'), 0, 12) . '">' : '')
             . ($educationReports ? '<link rel="stylesheet" href="/css/cursos-ultimes-tasques-fer-informes-educacio.css?v='
                 . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/cursos-ultimes-tasques-fer-informes-educacio.css'), 0, 12) . '">'
@@ -915,4 +915,3 @@ final class IntranetDevAccess
     }
 
 }
-

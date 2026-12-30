@@ -57,7 +57,9 @@ try {
     $sectionPhase = 'RENDER';
     $channel = $sectionCanEdit ? PendingCourseDelivery::channel() : '';
     $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
-    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()),$channel,$_SESSION['cur013_key']);
+    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()),$channel,$_SESSION['cur013_key'],
+        !$sectionCanEdit ? 'Cal permís d’edició per enviar correus.' :
+            (!$channel && getenv('SIF_ENV')==='development' ? PendingCourseDelivery::unavailableReason() : ''));
     require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
     $sectionShell = IntranetDevSectionLayout::render($user, $route, $fragment);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
@@ -113,6 +115,6 @@ try {
         <?php endif; ?>
 		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=3.0"/>
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.0"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.1"></script>
     </body>
 </html>

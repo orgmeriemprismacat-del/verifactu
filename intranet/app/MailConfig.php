@@ -286,6 +286,12 @@ final class MailConfig {
         catch (Throwable $e) { return 'review'; }
     }
 
+    /** CUR012 never uses natural recipients or the generic production sender. */
+    public static function sendCur012Qa($mailer,string $qa): string {
+        if (preg_match('/^\[DEV QA CUR012\] [^\r\n]+$/D',$mailer->Subject)!==1) return 'blocked';
+        return self::sendRestrictedQa($mailer,$qa);
+    }
+
     private static function validRestrictedQa($mailer,string $qa): bool {
         $current=self::tpvIncidentQaRecipient();
         if ($current===null || !hash_equals($current,$qa)) return false;

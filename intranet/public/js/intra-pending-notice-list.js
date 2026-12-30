@@ -438,6 +438,63 @@
         }
     });
 
+    function offerTest(data) {
+        if (panel.dataset.qa !== '1' || !data.drafts.length || !/^[a-f0-9]{48}$/.test(data.batch)) return;
+        const dialog = document.getElementById('cur012-confirm');
+        const open = child('button','Envia a la bústia de proves','btn btn-primary');
+        const confirm = dialog.querySelector('[data-confirm]');
+        const close = dialog.querySelector('[value=close]');
+        const progress = dialog.querySelector('output');
+        const ids = data.drafts.map(item => item.id_insc);
+        draftBox.appendChild(open);
+        open.onclick = () => {
+            progress.textContent = '';
+            dialog.querySelector('p').textContent = 'Matrícules seleccionades (' + ids.length + '): ' + ids.join(', ')
+                + '. Per a cadascuna s’enviarà l’avís i el resguard només a la bústia de proves, sense enllaços de cobrament.';
+            confirm.hidden = false;
+            dialog.showModal();
+        };
+        dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+        confirm.onclick = async () => {
+            if (close.disabled || !open.isConnected) return;
+            close.disabled = true;
+            open.disabled = true;
+            confirm.hidden = true;
+            const messages = {
+                sent:'Avís i resguard acceptats per l’SMTP de proves.',
+                duplicate:'Ja enviat a proves. No s’ha repetit.',
+                stale:'Torna a previsualitzar la selecció.',
+                profile:'Revisa el perfil SMTP de Secretaria a WEB.',
+                storage:'Revisa els permisos del directori privat cur012.',
+                review:'Resultat incert. Revisa l’SMTP abans de continuar.',
+                copy_review:'Avís acceptat. Cal revisar el resguard.',
+                copy_blocked:'Avís acceptat. Resguard bloquejat.',
+                blocked:'Revisa els permisos i la configuració de correu de DEV.'
+            };
+            const lines = [];
+            for (const id of ids) {
+                progress.textContent = 'Enviant la prova de la matrícula ' + id + '…';
+                try {
+                    const response = await fetch('/ajax/alumnes/sendMsgAvisCursosPendents.php', {
+                        method:'POST', credentials:'same-origin', redirect:'error', cache:'no-store',
+                        headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                        body:JSON.stringify({action:'send_qa',id,batch:data.batch})
+                    });
+                    const result = await response.json();
+                    if (!Object.hasOwn(messages,result.status) || (!response.ok && ['sent','duplicate'].includes(result.status))) throw new Error();
+                    lines.push(id + ' · ' + messages[result.status]);
+                    if (!['sent','duplicate'].includes(result.status)) break;
+                } catch {
+                    lines.push(id + ' · Resposta incerta. Comprova l’última tramesa.');
+                    break;
+                }
+            }
+            if (lines.length < ids.length) lines.push('Lot aturat. Queden ' + (ids.length-lines.length) + ' matrícules sense processar.');
+            progress.textContent = lines.join(' ');
+            status.textContent = progress.textContent;
+            close.disabled = false;
+        };
+    }
     previews.addEventListener('click', async function () {
         if (!previewEnabled || busy || !filter || !filter.mes || selected.size === 0) {
             status.textContent = 'Selecciona una edició concreta (inclòs el mes) i almenys un alumne.';
@@ -507,7 +564,7 @@
                         'No cal afegir l’apartat de pagament segons el WEB.', 'small text-muted'));
                 }
                 article.appendChild(child('p',
-                    'Estat d’enviament: NO ENVIAT. Aquesta pantalla només previsualitza.',
+                    'La previsualització no envia cap missatge.',
                     'small text-muted'));
                 draftBox.appendChild(article);
             });
@@ -518,6 +575,7 @@
                 article.appendChild(child('p', String(held.message || 'Cal revisió manual.')));
                 draftBox.appendChild(article);
             });
+            offerTest(data);
             if (canPrepare && prepare && data.drafts.length > 0) {
                 approvedPreview = {
                     sequence: draftSequence,

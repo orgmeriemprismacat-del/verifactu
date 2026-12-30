@@ -65,7 +65,7 @@ SQL;
         return $stamp === false ? '—' : date($time ? 'd/m/Y H:i' : 'd/m/Y', $stamp);
     }
 
-    public static function render(array $groups, string $channel = '', string $secret = ''): string
+    public static function render(array $groups, string $channel = '', string $secret = '', string $reason = ''): string
     {
         if (!$groups) return '<p class="cur013">No hi ha cap curs pendent.</p>';
         $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -81,7 +81,7 @@ SQL;
           </div>
           <p>Revisa els destinataris de cada edició. <?php if ($channel === 'qa'): ?>Els correus només s’enviaran a la bústia de proves.
               <?php elseif ($channel === 'natural'): ?>Cada persona rebrà un correu individual quan confirmis l’enviament.
-              <?php else: ?>Enviament no disponible amb els permisos o la configuració actuals.<?php endif; ?></p>
+              <?php else: ?><?= $escape($reason ?: 'Enviament no disponible amb els permisos o la configuració actuals.') ?><?php endif; ?></p>
           <p role="status" data-count><?= count($groups) === 1 ? "1 edició" : count($groups)." edicions" ?></p>
           <?php foreach ($groups as $group):
               $course = $group['course']; ?>
@@ -112,6 +112,7 @@ SQL;
                           <td><?= self::date($person['DATA_INSC'] ?? null, true) ?></td>
                           <td><?php if ($sent): ?>Ja avisat/da
                               <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
+                              <?php elseif (!in_array($person['avisat'] ?? null,[null,'','0',0],true)): ?>Revisa l’estat
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu
                               <?php else: ?><label><input type="checkbox" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
                               <?php endif; ?></td>

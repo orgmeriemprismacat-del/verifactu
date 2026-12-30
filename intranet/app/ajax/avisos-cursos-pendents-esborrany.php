@@ -70,11 +70,12 @@ try {
         }
     }
     // Only the last selection in this session may be confirmed.
-    $_SESSION['cur012_preview'] = ['expires'=>time()+900, 'versions'=>$versions];
+    $batch = bin2hex(random_bytes(24));
+    $_SESSION['cur012_preview'] = ['expires'=>time()+900, 'versions'=>$versions, 'batch'=>$batch];
     http_response_code(200);
     echo json_encode([
         'ok'=>true,
-        'drafts'=>$drafts,
+        'batch'=>$batch, 'drafts'=>$drafts,
         'blocked'=>$blocked,
         'email_sent'=>false,
         'mutation_performed'=>false,
