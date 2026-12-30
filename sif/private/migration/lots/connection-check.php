@@ -4,6 +4,8 @@ declare(strict_types=1);
 if (!defined('PRISMA_BATCH_PRIVATE')) exit(1);
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\TransitionalWebGrantBoundary;
+use Prisma\Sif\Service\ManualLinkedRuntime;
 use Prisma\Sif\Service\FiscalRuntimeFlags;
 
 function lotCheckError(Throwable $error): string
@@ -83,6 +85,63 @@ function lotCheckRead(PDO $db,string $schema): void
     $db->query($sql)->closeCursor();
 }
 
+/**
+ * Explain a rejection on the already verified, isolated WEB read session.
+ * The application factory remains authoritative. Never expose grant strings,
+ * account names, server version, SQL text or raw PDO exception messages.
+ * Returning a diagnostic code does not qualify the account.
+ */
+function lotWebGrantDetail(PDO $db): string
+{
+    try{
+        $query=$db->query('SHOW GRANTS FOR CURRENT_USER()');
+        if($query===false)return 'GRANTS_NO_VERIFICATS';
+        $grants=$query->fetchAll(PDO::FETCH_COLUMN);
+        $query->closeCursor();
+    }catch(Throwable $e){return 'GRANTS_NO_VERIFICATS · '.lotCheckError($e);}
+    try{
+        $query=$db->query('SELECT @@GLOBAL.partial_revokes');
+        if($query===false)return 'PARTIAL_REVOKES_NO_VERIFICAT';
+        $mode=$query->fetchColumn();
+        $query->closeCursor();
+        // Keep the same strict interpretation as the existing PAY boundary.
+        // An unknown variable is not proof of a safe schema-wide grant.
+        if(!in_array($mode,[0,'0',1,'1'],true))return 'PARTIAL_REVOKES_NO_VERIFICAT';
+    }catch(PDOException $e){
+        if((int)($e->errorInfo[1]??0)===1193)return 'PARTIAL_REVOKES_NO_DISPONIBLE (1193)';
+        return 'PARTIAL_REVOKES_NO_VERIFICAT · '.lotCheckError($e);
+    }catch(Throwable){return 'PARTIAL_REVOKES_NO_VERIFICAT';}
+    try{
+        TransitionalWebGrantBoundary::assertGrants($grants,'web_dev','reader',in_array($mode,[1,'1'],true));
+        // Even if this independent observation passes, the live factory rejected.
+        return 'GRANTS_CONFORMES_EN_SESSIO_LECTURA · REBUIG_PAY_PENDENT';
+    }catch(DomainException $e){
+        return match($e->getMessage()){
+            'Unknown grant profile'=>'PERFIL_O_GRANTS_NO_VERIFICATS',
+            'Unexpanded or unsafe grant'=>'ROL_O_GRANT_NO_ADMES',
+            'Database wildcard or cross-database grant'=>'ESQUEMA_AMBIGU_O_MULTIBD',
+            'Cross-database grant'=>'PERMIS_FORA_WEB_DEV',
+            'Unexpected privilege','Unexpected writable table','Unexpected writable column'=>'PRIVILEGIS_NO_ADMESOS_PEL_PERFIL_SELECT',
+            'Schema reader grant missing'=>'FALTA_SELECT_GLOBAL_WEB_DEV',
+            default=>'GRANTS_NO_VERIFICATS',
+        };
+    }catch(Throwable){return 'GRANTS_NO_VERIFICATS';}
+}
+
+/** Same read-only connection, independent PAY policy verdict. */
+function lotWebPolicyStatus(PDO $read,array $cfg): string
+{
+    try{
+        $policy=ConnectionFactory::makeLegacy($cfg);
+        lotCheckRead($policy,'web_dev');
+        return ManualLinkedRuntime::fenceRequested()?'CONTROL_OK':'CONTROL_NO_APLICAT';
+    }catch(Throwable $e){
+        $code=lotCheckError($e);
+        if($code==='WEB_GRANT_BOUNDARY')return $code.' · '.lotWebGrantDetail($read);
+        return $code;
+    }finally{unset($policy);}
+}
+
 function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): array
 {
     $result=array_fill_keys(['sif_dev','web_dev','gestio_dev'],['read'=>'NO_VERIFICAT']);
@@ -135,20 +194,18 @@ function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): ar
             }
             lotCheckRead($db,$schema);
             $status['read']='LECTURA_OK';
+            // Only after verified read-only session, inspect the independent
+            // application policy. No factory rejection can downgrade read
+            // success or qualify an application writer.
+            if($schema==='web_dev'){
+                try{$status['policy']=lotWebPolicyStatus($db,$cfg);}
+                catch(Throwable $e){$status['policy']=lotCheckError($e);}
+            }
         }catch(Throwable $e){$status['read']=lotCheckError($e);}
         finally{unset($db);}
-        // This is a separate application policy observation, never waived by
-        // a successful read and never used to open a migration writer.
-        if($schema==='web_dev'&&$status['read']==='LECTURA_OK'){
-            try{
-                $policy=ConnectionFactory::makeLegacy($cfg);
-                lotCheckRead($policy,'web_dev');
-                $status['policy']='CONTROL_OK';
-            }catch(Throwable $e){$status['policy']=lotCheckError($e);}
-            finally{unset($policy);}
-        }
     }
     unset($status);
     return $result;
 }
+
 
