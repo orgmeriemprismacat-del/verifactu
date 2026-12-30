@@ -119,6 +119,7 @@ final class Uc107CourseFailureDiagnostic
             'Petició AJAX requerida' => 'WEB_AJAX_REQUIRED',
             'WEB_DATABASE_CONFIGURATION_INVALID' => 'WEB_DATABASE_CONFIGURATION_INVALID',
             'Dedicated WEB writer unavailable or privileges not verified' => 'DEDICATED_WEB_WRITER_REFUSED',
+            'WEB_DEV_ENROLLMENT_SCOPE_REFUSED' => 'WEB_DEV_ENROLLMENT_SCOPE_REFUSED',
             'Dedicated WEB configuration changed' => 'DEDICATED_WEB_CONFIGURATION_CHANGED',
             'Legacy economic or unqualified SQL blocked; use the authorized SIF operation' => 'LEGACY_WRITER_GUARD_REFUSED',
             'WEB_DB_CHARSET_UTF8MB4_FAILED' => 'WEB_DB_CHARSET_UTF8MB4_FAILED',
@@ -138,7 +139,7 @@ final class Uc107CourseFailureDiagnostic
         $file = basename($path);
         if (!in_array($file, [
             'enviarInscripcio.php','ConnexioBBDD_PreparedStatment.php',
-            'WebDatabaseConfig.php','TransitionalDedicatedWebWriter.php','TransitionalLegacyWriterGuard.php',
+            'WebDatabaseConfig.php','TransitionalDedicatedWebWriter.php','TransitionalLegacyWriterGuard.php','WebDevEnrollmentWriter.php',
             'Uc087EnrollmentSchemaGuard.php','PostalAddressValidation.php','PublicWebMutationAuthorization.php',
             'Uc087EnrollmentDocumentInput.php','Text.php','Numero.php','Template.php',
             'Uc107EnrollmentReceipt.php','Uc107EnrollmentWriteScope.php',
@@ -183,7 +184,7 @@ final class Uc107CourseFailureDiagnostic
             if ($stage === 'DOCUMENT_SCHEMA_PREFLIGHT' || in_array($reason, ['UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE','UC087_WEB_SCHEMA_MIGRATION_REQUIRED'], true)) return 'CURS_DOCUMENT_SCHEMA_REQUIRED';
             if ($stage === 'POSTAL_SCHEMA_PREFLIGHT' || in_array($reason, ['ADDRESS_SCHEMA_UNAVAILABLE','ADDRESS_SCHEMA_MIGRATION_REQUIRED'], true)) return 'CURS_ADDRESS_SCHEMA_REQUIRED';
             if (in_array($stage, ['WEB_WRITER_CONFIG','WEB_WRITER_CONNECT'], true) || in_array($reason, [
-                'WEB_DATABASE_CONFIGURATION_INVALID','DEDICATED_WEB_WRITER_REFUSED','DEDICATED_WEB_CONFIGURATION_CHANGED',
+                'WEB_DATABASE_CONFIGURATION_INVALID','DEDICATED_WEB_WRITER_REFUSED','DEDICATED_WEB_CONFIGURATION_CHANGED','WEB_DEV_ENROLLMENT_SCOPE_REFUSED',
                 'LEGACY_WRITER_GUARD_REFUSED','WEB_DB_CHARSET_UTF8MB4_FAILED',
             ], true)) return 'CURS_WEB_WRITER_UNAVAILABLE';
             if ($stage === 'COURSE_INFO_SELECT' || in_array($reason, ['COURSE_INFO_RESULT_BUFFER_FAILED','COURSE_INFO_NOT_UNIQUE_OR_INVALID'], true)) return 'CURS_COURSE_METADATA_UNAVAILABLE';

@@ -7,3 +7,6 @@ Motiu: reduir el privilegi dels escriptors WEB/PAY/Intranet sense canviar les re
 Estat: codi preparat; qualificació MySQL/HTTP i desplegament NV, permisos reals no aplicats. No-go operatiu; cap activació ni ampliació dels gates existents. No es declara eliminat tot escriptor antic.
 
 **SUPERADA PARCIALMENT PER** [DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01](DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md): només compte exclusiu i grants físics exactes del perfil COURSE_CHANGE_INTRA, en DEV. Resta vigent la resta d'escriptors, gates, IDPAG i proteccions.
+
+
+**SUPERADA PARCIALMENT TAMBÉ PER** [DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01](DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.md), només l'exclusivitat dels cinc perfils acadèmics al layout WEB DEV; es manté la qualificació original, els controls lògics i els propietaris fiscals. No equival a aïllament físic del compte reutilitzat.
