@@ -8,6 +8,7 @@ function single(PDO $db,string $sql,array $args=[]):array{
     $r=rows($db,$sql,$args);guard(count($r)===1,'EXPECTED_ONE');return $r[0];
 }
 function execRow(PDO $db,string $sql,array $args):void{
+    if(class_exists(DevMigrationWebScope::class,false))DevMigrationWebScope::beforeWrite($db,$sql,$args);
     $q=$db->prepare($sql);$q->execute($args);guard($q->rowCount()===1,'WRITE_COUNT');
     guard(!$db->query('SHOW WARNINGS')->fetch(),'SQL_WARNING');
 }

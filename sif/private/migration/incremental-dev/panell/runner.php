@@ -4,6 +4,7 @@ use Prisma\Sif\Database\{ConnectionFactory,TransactionRunner};
 use Prisma\Sif\Service\FiscalRuntimeFlags;
 if(PHP_SAPI!=='cli'&&!defined('PRISMA_BATCH_PRIVATE'))exit(1);
 umask(0077);
+require_once __DIR__.'/web-scope.php';
 require_once __DIR__.'/base.php';
 require_once __DIR__.'/rang.php';
 require_once __DIR__.'/sif.php';
@@ -140,10 +141,11 @@ function devBatch(array $c,bool $apply):array{
         guard($prior['ok']===true&&$prior['servers']===$c['servers']&&$prior['time']>=time()-3600,'STALE_PREVIEW');
     }
     $dbs=['sif_dev'=>ConnectionFactory::make($config)];
-    foreach(['web_dev','gestio_dev'] as $b){
-        $conn=$c[$b];
-        $dbs[$b]=new PDO($conn['dsn'],$conn['user'],$conn['password'],[PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false]+($conn['options']??[]));
-    }
+    // Same existing WEB DEV credential and private owner as the panel preflight.
+    // Never call the unrelated general PAY reader or accept another WEB account.
+    $dbs['web_dev']=DevMigrationWebScope::open($config,$c['web_dev']);
+    $conn=$c['gestio_dev'];
+    $dbs['gestio_dev']=new PDO($conn['dsn'],$conn['user'],$conn['password'],[PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false]+($conn['options']??[]));
     foreach($dbs as $b=>$d){
         $d->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);$d->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
         $p=single($d,'SELECT DATABASE() db,@@server_uuid srv,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes,@@character_set_connection cs');
@@ -151,6 +153,7 @@ function devBatch(array $c,bool $apply):array{
         guard((int)single($d,"SELECT GET_LOCK(?,0) AS l",['prisma.migration.v3.'.$b])['l']===1,'BUSY');
     }
     $map=json_decode(file_get_contents(__DIR__.'/mapa.json'),true,64,JSON_THROW_ON_ERROR);
+    if($apply)DevMigrationWebScope::registerWriter($dbs['web_dev'],$map);
     $report=['ok'=>false,'servers'=>$c['servers'],'time'=>time(),'results'=>[]];
     $file=$apply?__DIR__.'/apply-'.$plan.'-'.$start.'.json':$receipt;
     $baseline=safety($dbs['sif_dev']);
@@ -183,3 +186,4 @@ function devBatch(array $c,bool $apply):array{
     $report['elapsed_ms']=round((hrtime(true)-$clock)/1e6,3);$report['next']=$i+1;$report['ok']=true;$save();
     return $report;
 }
+

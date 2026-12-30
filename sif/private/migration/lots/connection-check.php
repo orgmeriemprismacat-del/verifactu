@@ -17,6 +17,11 @@ function lotCheckError(Throwable $error): string
         'DSN_INVALID'=>'DSN_INVALID',
         'WRONG_SCHEMA'=>'WRONG_SCHEMA',
         'READ_ONLY_FAILED'=>'READ_ONLY_FAILED',
+        'DEV_SCOPE'=>'DEV_SCOPE',
+        'WEB_CATALOG'=>'WEB_CATALOG',
+        'WEB_CATALOG_COLLISION'=>'WEB_CATALOG_COLLISION',
+        'WEB_IDENTITY'=>'WEB_IDENTITY',
+        'WEB_PROBE_TIMEOUT'=>'WEB_PROBE_TIMEOUT',
         default=>'NO_VERIFICAT',
     };
     if($error instanceof PDOException){
@@ -36,32 +41,11 @@ function lotCheckError(Throwable $error): string
 }
 
 /** Never reconstruct a target, accept an alternate credential, or reuse a writer session. */
+require_once dirname(__DIR__).'/incremental-dev/panell/web-scope.php';
+
 function lotCheckDsn(array $bundle,array $expected,string $schema): string
 {
-    foreach(['dsn','user','password'] as $key){
-        if(!is_string($bundle[$key]??null)||$bundle[$key]===''||
-            !is_string($expected[$key]??null)||!hash_equals($expected[$key],$bundle[$key])){
-            throw new DomainException('CONFIG_MISMATCH');
-        }
-    }
-    if(!empty($bundle['options']))throw new DomainException('CONFIG_MISMATCH');
-    $dsn=$bundle['dsn'];
-    if(!str_starts_with($dsn,'mysql:'))throw new DomainException('DSN_INVALID');
-    $parts=[];
-    foreach(explode(';',substr($dsn,6)) as $part){
-        if($part==='')continue;
-        if(!str_contains($part,'='))throw new DomainException('DSN_INVALID');
-        [$key,$value]=array_map('trim',explode('=',$part,2));
-        if(!in_array($key,['host','port','dbname','charset'],true)||isset($parts[$key])||
-            $value===''||preg_match('/[\x00-\x1f\x7f]/',$value))throw new DomainException('DSN_INVALID');
-        $parts[$key]=$value;
-    }
-    $port=$parts['port']??'3306';
-    if(($parts['dbname']??null)!==$schema||empty($parts['host'])||
-        str_starts_with(strtolower($parts['host']),'p:')||
-        ($parts['charset']??'utf8mb4')!=='utf8mb4'||
-        !ctype_digit($port)||(int)$port<1||(int)$port>65535)throw new DomainException('DSN_INVALID');
-    return $dsn;
+    return DevMigrationWebScope::dsn($bundle,$expected,$schema);
 }
 
 function lotCheckRead(PDO $db,string $schema): void
@@ -146,6 +130,7 @@ function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): ar
 {
     $result=array_fill_keys(['sif_dev','web_dev','gestio_dev'],['read'=>'NO_VERIFICAT']);
     $result['web_dev']['policy']='NO_VERIFICAT';
+    $result['web_dev']['migration']=['status'=>'NO_VERIFICAT','checked'=>0,'total'=>0,'ok'=>0,'failed'=>[]];
     if(($c['scope']??null)!=='DEV'||($c['environment']??null)!=='development'||
         !empty($c['permit'])||($server['REQUEST_METHOD']??'')!=='GET'||
         getenv('SIF_ENV')!=='development')return $result;
@@ -174,8 +159,10 @@ function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): ar
                 // Validate the same target before the existing canonical connection.
                 lotCheckDsn($cfg['db'],$cfg['db'],$schema);
                 $db=ConnectionFactory::make($cfg);
+            }elseif($schema==='web_dev'){
+                $db=DevMigrationWebScope::open($cfg,$c['config']['web_dev']??[]);
             }else{
-                $expected=$schema==='web_dev'?$cfg['legacy_db']:[
+                $expected=[
                     'dsn'=>(string)getenv('SIF_LEGACY_HISTORY_DB_DSN'),
                     'user'=>(string)getenv('SIF_LEGACY_HISTORY_DB_USER'),
                     'password'=>(string)getenv('SIF_LEGACY_HISTORY_DB_PASSWORD'),
@@ -198,6 +185,14 @@ function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): ar
             // application policy. No factory rejection can downgrade read
             // success or qualify an application writer.
             if($schema==='web_dev'){
+                try{
+                    // Separate fresh PDO used exclusively for EXPLAIN; no migration
+                    // engine, GET_LOCK, transaction, DML or private run state here.
+                    $probe=DevMigrationWebScope::open($cfg,$c['config']['web_dev']??[]);
+                    $map=json_decode(file_get_contents(dirname(__DIR__).'/incremental-dev/panell/mapa.json'),true,64,JSON_THROW_ON_ERROR);
+                    $status['migration']=DevMigrationWebScope::probe($probe,$map);
+                }catch(Throwable $e){$status['migration']['status']=lotCheckError($e);}
+                finally{unset($probe);}
                 try{$status['policy']=lotWebPolicyStatus($db,$cfg);}
                 catch(Throwable $e){$status['policy']=lotCheckError($e);}
             }
@@ -207,5 +202,6 @@ function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): ar
     unset($status);
     return $result;
 }
+
 
 
