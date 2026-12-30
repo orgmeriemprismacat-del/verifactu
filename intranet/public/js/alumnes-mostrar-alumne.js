@@ -2664,14 +2664,19 @@
                 var p=r.preview,fiscal=r.status==='FISCAL_REVIEW';
                 if((!fiscal&&r.status!=='READY_FOR_REVIEW')||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||p.origin_count!==c.origins.length)return false;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
-                var sharedOriginals=0;
+                var sharedOriginals=0,jointOriginals=0;
                 if(Object.prototype.hasOwnProperty.call(p,'shared_fiscal_original_count')){
                     sharedOriginals=p.shared_fiscal_original_count;
                     if(fiscal||!Number.isSafeInteger(sharedOriginals)||sharedOriginals<1||
                         !Number.isSafeInteger(p.lot_count)||sharedOriginals>Math.floor(p.lot_count/2)||
                         !Number.isSafeInteger(p.invoice_count)||p.invoice_count<c.origins.length)return false;
                 }
-                if(!fiscal&&confirmedSharedOriginals!==null&&sharedOriginals!==confirmedSharedOriginals){
+                if(Object.prototype.hasOwnProperty.call(p,'joint_fiscal_original_count')){
+                    jointOriginals=p.joint_fiscal_original_count;
+                    if(!Number.isSafeInteger(jointOriginals)||jointOriginals<1||jointOriginals>sharedOriginals)return false;
+                }
+                if(!fiscal&&confirmedSharedOriginals!==null&&
+                    (sharedOriginals!==confirmedSharedOriginals.shared||jointOriginals!==confirmedSharedOriginals.joint)){
                     status.text('La cobertura fiscal de la referència original ha canviat. Recupera el traspàs original.');return true;
                 }
                 status.text((fiscal?'Revisió fiscal · Sense moviment de diners · ':'')+p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
@@ -2732,7 +2737,9 @@
                 }
                 if(sharedOriginals>0)output.append($('<p class="small mb-1"></p>').text(
                     'Cobertura acreditada: '+sharedOriginals+(sharedOriginals===1?' factura d’origen compartida':' factures d’origen compartides')+
-                    ' amb rectificatives diferenciades ja emeses. Aquesta confirmació només traspassa diners.'));
+                    (jointOriginals===0?' amb rectificatives diferenciades ja emeses.':
+                        ' · '+jointOriginals+' amb una rectificativa conjunta ja emesa per factura.')+
+                    ' Aquesta confirmació només traspassa diners.'));
                 correctAmounts=fixed&&!confirmedAmounts&&!matches;
                 if(!matches){
                     if(confirmedAmounts!==null){
@@ -2748,7 +2755,7 @@
                         'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?';
                     if(!current()||busy||mutationBusy()||!window.confirm(prompt))return;
                     if(fiscalAmounts!==null&&confirmedFiscal===null)confirmedFiscal={amounts:Object.assign({},fiscalAmounts),count:p.fiscal_invoice_count};
-                    if(!fiscal&&confirmedSharedOriginals===null)confirmedSharedOriginals=sharedOriginals;
+                    if(!fiscal&&confirmedSharedOriginals===null)confirmedSharedOriginals={shared:sharedOriginals,joint:jointOriginals};
                     // Pin the exact signed allocation, including when the
                     // operator opened a previously signed request with blank
                     // amount fields. A lost response must not change it.

@@ -163,7 +163,7 @@ final class StudentWalletFiscalHandoff
     /** Native scoped difference on a shared F1. The frozen original line
      * ordinals are the authority; the physical WALLET roots must name
      * exactly the selected student's line. No redistribution among siblings. */
-    public static function assertSharedReduction(string $doc,int $member,array $family,array $lines,array $proof,array $selected,int $delta,?array $current=null):void
+    public static function assertSharedReduction(string $doc,int $member,array $family,array $lines,array $proof,array $selected,int $delta,?array $current=null,array $jointMembers=[]):array
     {
         self::need(count($lines)>=1&&count($lines)<=100&&count($selected)>0&&$delta>0
             &&($proof['schema']??null)==='SPECIALIST_LINE_CHAIN_V1'&&($proof['original']??null)===$doc
@@ -173,7 +173,9 @@ final class StudentWalletFiscalHandoff
             &&count($proof['before'])===count($lines)&&count($proof['after'])===count($lines)
             &&($current===null||(array_is_list($current)&&count($current)===count($lines)))
             &&!isset($proof['substitution_base']));
-        $reductions=[];$seen=[];$members=[];
+        $allowed=array_fill_keys($jointMembers===[]?[$member]:$jointMembers,true);
+        self::need(isset($allowed[$member])&&count($allowed)<=10);
+        $reductions=[];$seen=[];$members=[];$byMember=[];$own=[];
         foreach($lines as $i=>$line){
             $owner=$line['member'];$id=$line['line_id'];$before=DecimalAmount::cents($proof['before'][$i]);
             $after=DecimalAmount::cents($proof['after'][$i]);
@@ -181,23 +183,28 @@ final class StudentWalletFiscalHandoff
                 &&$after>=0&&$after<=$before);
             $seen[$id]=true;$members[$owner]=true;
             if($before!==$after){
-                self::need($owner===$member&&($selected[$id]??null)===$before-$after);
+                self::need(isset($allowed[$owner]));
+                $byMember[$owner]=($byMember[$owner]??0)+$before-$after;
+                if($owner===$member){self::need(($selected[$id]??null)===$before-$after);$own[$id]=true;}
+                else self::need(!isset($selected[$id]));
                 $reductions[$i+1]=DecimalAmount::format($after);
             }else self::need(!isset($selected[$id]));
         }
-        self::need(isset($members[$member])&&count($reductions)===count($selected)&&array_sum($selected)===$delta);
+        self::need(isset($members[$member])&&count($own)===count($selected)&&array_sum($selected)===$delta
+            &&($byMember[$member]??null)===$delta&&array_diff_key($allowed,$byMember)===[]&&array_diff_key($byMember,$allowed)===[]);
         $scope=[];foreach($proof['scope'] as $v){
             $i=$v['line_index']??null;
             self::need(is_int($i)&&isset($reductions[$i])&&!isset($scope[$i])&&($v['final_amount']??null)===$reductions[$i]);
             $scope[$i]=$v['final_amount'];
         }
         ksort($scope,SORT_NUMERIC);self::need($scope===$reductions);
+        ksort($byMember,SORT_NUMERIC);return $byMember;
     }
 
     /** A consolidated physical line is not a student's fiscal balance.
      * The complete native member vector must be conserved except for the
      * exact selected member and the exact monetary roots. */
-    public static function assertGroupedReduction(string $doc,int $member,array $members,array $before,array $proof,array $selected,int $delta):void
+    public static function assertGroupedReduction(string $doc,int $member,array $members,array $before,array $proof,array $selected,int $delta,array $jointMembers=[]):array
     {
         self::need($delta>0&&isset($members[$member])&&count($members)>1
             &&($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'
@@ -206,10 +213,17 @@ final class StudentWalletFiscalHandoff
             &&is_array($proof['after']??null)&&array_diff_key($members,$before)===[]&&array_diff_key($before,$members)===[]
             &&array_diff_key($members,$proof['after'])===[]&&array_diff_key($proof['after'],$members)===[]
             &&$selected===[(int)$members[$member]['ID']=>$delta]);
+        $allowed=array_fill_keys($jointMembers===[]?[$member]:$jointMembers,true);
+        self::need(isset($allowed[$member])&&count($allowed)<=10);
+        $byMember=[];
         foreach($members as $id=>$row){
             $b=DecimalAmount::cents($before[$id]);$n=DecimalAmount::cents($proof['after'][$id]);
-            self::need($b>=0&&$b<=DecimalAmount::cents($row['TOTAL'])&&$n>=0&&$b-$n===($id===$member?$delta:0));
+            self::need($b>=0&&$b<=DecimalAmount::cents($row['TOTAL'])&&$n>=0&&$n<=$b
+                &&(isset($allowed[$id])?$b>$n:$b===$n));
+            if($b>$n)$byMember[$id]=$b-$n;
         }
+        self::need(($byMember[$member]??null)===$delta&&array_diff_key($allowed,$byMember)===[]);
+        ksort($byMember,SORT_NUMERIC);return $byMember;
     }
 
     public static function assertSourceLot(string $lot,array $root,int $member,int $amount):void
@@ -246,9 +260,13 @@ final class StudentWalletFiscalHandoff
     /** The signed shared original must name the complete terminal suffix
      * of the independently validated native chain. No unclaimed intervening
      * or later correction is permitted. Return the prefix BEFORE this R. */
-    public static function correctionPrefix(array $history,string $rectification,array $batchSet=[]):array
+    public static function correctionPrefix(array $history,string $rectification,array $batchSet=[],bool $joint=false):array
     {
         $tail=$batchSet===[]?[$rectification]:array_values($batchSet);
+        if($joint){
+            self::need(count($tail)>=2&&count($tail)<=10&&count(array_unique($tail))===1);
+            $tail=[$tail[0]];
+        }
         self::need(array_is_list($tail)&&count($tail)>=1&&count($tail)<=10
             &&count(array_unique($tail))===count($tail)&&in_array($rectification,$tail,true));
         foreach($tail as $r)self::need(self::uuid($r));
@@ -263,8 +281,10 @@ final class StudentWalletFiscalHandoff
         self::need(false);return [];
     }
 
-    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null,array $batchSet=[]):void
+    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null,array $batchSet=[]):array
     {
+        $joint=count($batchSet)>1&&count(array_unique($batchSet))===1;
+        $jointMembers=$joint?array_keys($batchSet):[];
         $member=$a['origin'];$baseline=$scope['baseline'][$member];
         $selected=[];$arrival=null;$sum=0;
         foreach($a['parts'] as $lot=>$n){
@@ -284,7 +304,7 @@ final class StudentWalletFiscalHandoff
             }
         }
         self::need($sum===$delta&&$sum>0);
-        if($proof===null){self::need($batchSet===[]);self::memberDocument($db,$doc,$member,$baseline);return;}
+        if($proof===null){self::need($batchSet===[]);self::memberDocument($db,$doc,$member,$baseline);return [];}
         if(($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'){
             $members=GroupedUc004Coverage::readAll($db,$doc,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$doc,$members,true);
@@ -293,13 +313,12 @@ final class StudentWalletFiscalHandoff
                 &&($baseline['shared_family']['owner']??null)!=='USOC');
             if($rectification===null){self::need(!$state['terminal']);$before=$state['balances'];}
             else {
-                $history=self::correctionPrefix($state['history'],$rectification,$batchSet);
+                $history=self::correctionPrefix($state['history'],$rectification,$batchSet,$joint);
                 self::need(GroupedUc004Coverage::sameCorrection($state['history'][$rectification],$proof));
                 $previous=end($history);$before=$previous===false?[]:$previous['after'];
                 if($previous===false){$before=[];foreach($members as $id=>$row)$before[$id]=$row['TOTAL'];}
             }
-            self::assertGroupedReduction($doc,$member,$members,$before,$proof,$selected,$delta);
-            return;
+            return self::assertGroupedReduction($doc,$member,$members,$before,$proof,$selected,$delta,$jointMembers);
         }
         self::need(($proof['schema']??null)==='SPECIALIST_LINE_CHAIN_V1');
         $family=isset($baseline['shared_family'])?RefundRegistrationSharedFamily::normalize($baseline['shared_family'],$member):null;
@@ -331,7 +350,7 @@ final class StudentWalletFiscalHandoff
         self::need(is_array($invoice));
         $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true);
         if($rectification!==null){
-            $prefix=self::correctionPrefix($state['history'],$rectification,$batchSet);
+            $prefix=self::correctionPrefix($state['history'],$rectification,$batchSet,$joint);
             $row=self::rows($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$rectification]);
             self::need(count($row)===1&&is_string($row[0]['IDEMPOTENCY_KEY']));
             $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true,$row[0]['IDEMPOTENCY_KEY']);
@@ -339,7 +358,7 @@ final class StudentWalletFiscalHandoff
         }
         self::need(!$state['terminal']);
         $current=array_map(static fn($l)=>DecimalAmount::cents($l['total']),$state['lines']);
-        self::assertSharedReduction($doc,$member,$owners,$lines,$proof,$selected,$delta,$current);
+        return self::assertSharedReduction($doc,$member,$owners,$lines,$proof,$selected,$delta,$current,$jointMembers);
     }
 
     /** A destination member without an F1 may be billed independently only
@@ -423,6 +442,11 @@ final class StudentWalletFiscalHandoff
             $proof=$frozen['payload']['grouped_uc004_correction']??$frozen['payload']['specialist_line_correction']??null;
             self::need(is_array($proof)&&($proof['original']??null)===$doc&&($proof['mode']??null)==='DIFERENCIES');
             self::verifyClaim($db,$request,$facts,$decision,'RECTIFICATION',$r);
+            if(isset($facts['joint_corrections'][$doc])){
+                $g=self::jointClaims($facts,$request,$decisionBody['batch_request']??null)[$doc];
+                self::need(($decisionBody['batch_request']??null)===$g['parent_request']&&$g['owner_request']===$request);
+                StudentWalletMultiOriginTransfer::assertCommittedJointClaim($db,$doc,$g,$decisionBody['approval_sha256']);
+            }
             $out[$request]=$r;$rects[$r]=true;
         }
         return $out;
@@ -447,15 +471,19 @@ final class StudentWalletFiscalHandoff
         $ids=array_keys($p['original_cents']);
         foreach($p['corrections'] as $c)$ids[]=$c['rectification_invoice_uuid'];
         $ids=array_merge($ids,array_keys($p['replacement_cents']));sort($ids,SORT_STRING);
-        $docs=[];$audits=[];$links=[];$scoped=[];$shared=[];
+        $docs=[];$audits=[];$links=[];$scoped=[];$shared=[];$jointGroups=[];
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
         foreach($p['original_cents'] as $o=>$n){
             $r=$p['corrections'][$o]['rectification_invoice_uuid'];
             $rFrozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$r);
             $proof=$rFrozen['payload']['grouped_uc004_correction']??$rFrozen['payload']['specialist_line_correction']??null;
             $isScoped=$proof!==null;
+            $batchSet=StudentWalletMultiOriginTransfer::sharedCorrectionSet($parent,$a,$o,$scope);
+            self::need($batchSet===[]||$isScoped);
+            $joint=count($batchSet)>1&&count(array_unique($batchSet))===1;
+            $fiscalDelta=$joint?-DecimalAmount::cents($docs[$r]['TOTAL']):$n;
             foreach($p['pairs'][$o] as $t){
-                self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$n,$p['replacement_cents'][$t]);
+                self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$fiscalDelta,$p['replacement_cents'][$t]);
                 TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$a['request_id'],$isScoped);
             }
             $rows=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
@@ -478,9 +506,13 @@ final class StudentWalletFiscalHandoff
                 $audit=json_decode($event[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
                 self::need(GroupedUc004Coverage::sameCorrection($proof,$audit[($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'?'grouped_uc004_correction':'specialist_line_correction']??[]));
             }
-            $batchSet=StudentWalletMultiOriginTransfer::sharedCorrectionSet($parent,$a,$o,$scope);
-            self::need($batchSet===[]||$isScoped);
-            self::sourceDocument($db,$o,$a,$scope,$n,$proof,$r,$batchSet);
+            $memberCents=self::sourceDocument($db,$o,$a,$scope,$n,$proof,$r,$batchSet);
+            if($joint){
+                self::need(array_sum($memberCents)===$fiscalDelta&&array_keys($memberCents)===array_keys($batchSet));
+                $jointGroups[$o]=['parent_request'=>$parent['request_id'],'owner_request'=>StudentWalletMultiOriginTransfer::childRequest($parent['request_id'],array_key_last($batchSet)),
+                    'rectification'=>$r,'classification'=>$p['corrections'][$o]['classification_event_uuid'],
+                    'member_cents'=>$memberCents,'kind'=>$proof['schema']];
+            }
             if($isScoped)$scoped[]=$o;
             if($batchSet!==[])$shared[$o]=$batchSet;
 
@@ -499,14 +531,44 @@ final class StudentWalletFiscalHandoff
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);
             InvoicePaymentReservationGuard::assertAvailable($db,$t);
         }
-        return $p+($scoped===[]?[]:['scoped_originals'=>$scoped])+($shared===[]?[]:['batch_shared_originals'=>$shared])+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
+        return $p+($scoped===[]?[]:['scoped_originals'=>$scoped])+($shared===[]?[]:['batch_shared_originals'=>$shared])+($jointGroups===[]?[]:['joint_corrections'=>$jointGroups])+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
             (isset($scope['fiscal_owners_by_lot'])?['owner_partition_sha256'=>self::sha($scope['fiscal_owners_by_lot'])]:[]);
     }
 
-    private static function claims(array $facts):array
+    /** Every child carries the same immutable group proof. The highest
+     * member's deterministic child owns the ONLY original/R claim, written
+     * last inside the parent's savepoint. Never claim these documents twice. */
+    public static function jointClaims(array $facts,string $request,?string $batch=null):array
     {
-        $out=[];
-        foreach($facts['corrections'] as $o=>$c){$out['ORIGINAL:'.$o]=['ORIGINAL',$o];
+        $joint=$facts['joint_corrections']??[];self::need(is_array($joint));
+        foreach($joint as $o=>$g){
+            self::need(self::uuid($o)&&is_array($g)&&count($g)===6&&is_array($g['member_cents']??null)
+                &&count($g['member_cents'])>=2&&count($g['member_cents'])<=10
+                &&self::uuid($g['parent_request']??null)&&($batch===null||$g['parent_request']===$batch)
+                &&self::uuid($g['owner_request']??null)&&self::uuid($g['rectification']??null)&&self::uuid($g['classification']??null)
+                &&in_array($g['kind']??null,['SPECIALIST_LINE_CHAIN_V1','UC004_MEMBER_CORRECTION_V1'],true)
+                &&in_array($o,$facts['scoped_originals']??[],true));
+            $m=$g['member_cents'];ksort($m,SORT_NUMERIC);$local=null;$set=[];
+            foreach($m as $member=>$n){
+                self::need(is_int($member)&&$member>0&&is_int($n)&&$n>0&&$n<=999999999999);
+                $set[$member]=$g['rectification'];
+                if(StudentWalletMultiOriginTransfer::childRequest($g['parent_request'],$member)===$request)$local=$n;
+            }
+            self::need($local!==null&&($facts['original_cents'][$o]??null)===$local
+                &&$g['owner_request']===StudentWalletMultiOriginTransfer::childRequest($g['parent_request'],array_key_last($m))
+                &&self::sha($facts['batch_shared_originals'][$o]??[])===self::sha($set)
+                &&($facts['corrections'][$o]['rectification_invoice_uuid']??null)===$g['rectification']
+                &&($facts['corrections'][$o]['classification_event_uuid']??null)===$g['classification']);
+        }
+        return $joint;
+    }
+
+    private static function claims(array $facts,string $request):array
+    {
+        $out=[];$joint=self::jointClaims($facts,$request);
+        foreach($facts['corrections'] as $o=>$c){
+            if(isset($joint[$o])&&$joint[$o]['owner_request']!==$request)continue;
+            $out['ORIGINAL:'.$o]=['ORIGINAL',$o];
             $out['RECTIFICATION:'.$c['rectification_invoice_uuid']]=['RECTIFICATION',$c['rectification_invoice_uuid']];}
         foreach($facts['replacement_cents'] as $t=>$_)$out['REPLACEMENT:'.$t]=['REPLACEMENT',$t];
         ksort($out,SORT_STRING);return $out;
@@ -516,7 +578,7 @@ final class StudentWalletFiscalHandoff
     {
         self::need($db->inTransaction()&&self::uuid($decision));
         $hash=self::sha($facts);$journal=new SifAuditEventRepository();
-        foreach(self::claims($facts) as [$role,$doc]){
+        foreach(self::claims($facts,$request) as [$role,$doc]){
             self::assertUnclaimed($db,$role,$doc,$request,in_array($doc,$facts['scoped_originals']??[],true));
             $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
             $journal->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$doc,
@@ -540,6 +602,6 @@ final class StudentWalletFiscalHandoff
 
     public static function verify(PDO $db,string $request,array $facts,string $decision):void
     {
-        foreach(self::claims($facts) as [$role,$doc])self::verifyClaim($db,$request,$facts,$decision,$role,$doc);
+        foreach(self::claims($facts,$request) as [$role,$doc])self::verifyClaim($db,$request,$facts,$decision,$role,$doc);
     }
 }

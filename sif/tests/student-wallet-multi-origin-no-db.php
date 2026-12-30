@@ -127,6 +127,38 @@ reject(fn()=>Batch::aggregate($bad,$familyBase,43));
 $bad=$sharedV2;$bad[44]=fresh(44,1200,$baseline,4,5,2300,3000,null,null,8,$sharedCap)+['fiscal_facts'=>$sharedV2[44]['fiscal_facts']];
 $bad[42]=fresh(42,1000,$baseline,3,5,2300,3000,null,null,9,$sharedCap)+['fiscal_facts'=>$sharedV2[42]['fiscal_facts']];
 reject(fn()=>Batch::aggregate($bad,$baseline,43));
+// One native R with a per-member vector, claimed only by the last child.
+$jointV2=$sharedV2;
+$jointSet=[42=>u(51),44=>u(51)];
+$joint=['parent_request'=>$request,'owner_request'=>Batch::childRequest($request,44),'rectification'=>u(51),
+    'classification'=>u(142),'member_cents'=>[42=>1000,44=>1200],'kind'=>'SPECIALIST_LINE_CHAIN_V1'];
+foreach($jointV2 as $id=>&$child){
+    $child['fiscal_facts']['corrections'][u(5)]=['rectification_invoice_uuid'=>u(51),'classification_event_uuid'=>u(142)];
+    $child['fiscal_facts']['batch_shared_originals'][u(5)]=$jointSet;
+    $child['fiscal_facts']['joint_corrections']=[u(5)=>$joint];
+    $child['fiscal_facts']['original_cents']=[u(5)=>$joint['member_cents'][$id]];
+}
+unset($child);
+ck(Batch::aggregate($jointV2,$familyBase,43)['joint_fiscal_original_count']===1);
+ck(Batch::aggregate($jointV2,$familyBase,43)['cents']===2200);
+$jointFacts=array_map(static fn($v)=>$v['fiscal_facts'],$jointV2);
+ck(Batch::jointGroups($jointFacts,$request)===[u(5)=>$joint]);
+$bad=$jointFacts;unset($bad[44]['joint_corrections']);
+reject(fn()=>Batch::jointGroups($bad,$request));
+$bad=$jointFacts;$bad[44]['joint_corrections'][u(5)]['owner_request']=Batch::childRequest($request,42);
+reject(fn()=>Batch::jointGroups($bad,$request));
+$bad=$jointV2;$bad[44]['fiscal_facts']['original_cents'][u(5)]=1199;
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$jointV2;$bad[42]['fiscal_facts']['joint_corrections'][u(5)]['member_cents'][44]=1199;
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$jointV2;$bad[44]['fiscal_facts']['corrections'][u(5)]['classification_event_uuid']=u(144);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$jointV2;$bad[44]=fresh(44,1200,$familyBase,4,5,2300,3000,null,
+   ['uuid_payment'=>u(24),'uuid_factura'=>u(5),'line_id'=>42,'root_enrollment_id'=>44],8,$sharedCap)+['fiscal_facts'=>$jointV2[44]['fiscal_facts']];
+reject(fn()=>Batch::aggregate($bad,$familyBase,43)); // not a grouped physical line proof
+foreach($bad as &$child)$child['fiscal_facts']['joint_corrections'][u(5)]['kind']='UC004_MEMBER_CORRECTION_V1';
+unset($child);
+ck(Batch::aggregate($bad,$familyBase,43)['joint_fiscal_original_count']===1);
 $familyProjection=Projection::plan('TRANSFER',$familyEffects,$familyBase);
 ck(Projection::normalizeStored($familyProjection)===$familyProjection);
 ck(Projection::familyDependencies($familyProjection)===[45=>42]);
@@ -172,7 +204,9 @@ foreach([42,44] as $id)$sharedParent['children'][$id]['fiscal_documents']=[
     'corrections'=>$sharedV2[$id]['fiscal_facts']['corrections']];
 foreach([42,44] as $id)ck(Batch::sharedCorrectionSet($sharedParent,$sharedParent['children'][$id],u(5),$sharedV2[$id]['scope'])===$fiscalSet);
 ck(Batch::sharedCorrectionSet(null,$sharedParent['children'][42],u(5),$sharedV2[42]['scope'])===[]);
-$bad=$sharedParent;$bad['children'][44]['fiscal_documents']=$bad['children'][42]['fiscal_documents'];
+$single=$sharedParent;$single['children'][44]['fiscal_documents']=$single['children'][42]['fiscal_documents'];
+ck(Batch::sharedCorrectionSet($single,$single['children'][42],u(5),$sharedV2[42]['scope'])===$jointSet);
+$bad=$single;$bad['children'][44]['fiscal_documents']['corrections'][u(5)]['classification_event_uuid']=u(144);
 reject(fn()=>Batch::sharedCorrectionSet($bad,$bad['children'][42],u(5),$sharedV2[42]['scope']));
 $bad=$sharedParent;$bad['children'][44]['actor_id']='other';
 reject(fn()=>Batch::sharedCorrectionSet($bad,$bad['children'][42],u(5),$sharedV2[42]['scope']));

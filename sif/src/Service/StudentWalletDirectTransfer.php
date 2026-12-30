@@ -532,6 +532,10 @@ final class StudentWalletDirectTransfer
             self::need(is_array($fresh['fiscal_facts']??null)
                 &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'],$parent)===$fresh['fiscal_facts']);
             $body['fiscal_facts']=$fresh['fiscal_facts'];
+            if(isset($body['fiscal_facts']['joint_corrections'])){
+                self::need($batch!==null&&$parent!==null);
+                StudentWalletFiscalHandoff::jointClaims($body['fiscal_facts'],$request,$batch);
+            }
         }else self::need(!isset($fresh['fiscal_facts']));
         self::need(strlen($body['manifest_json'])<=524288);
         $event=(new SifAuditEventRepository())->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$request,
@@ -556,8 +560,13 @@ final class StudentWalletDirectTransfer
             &&($body['uuid_operation']??null)===self::operation($request)
             &&CourseReceiptOwnershipJournal::sha($body['approval_sha256']??null)
             &&is_string($body['manifest_json']??null)&&strlen($body['manifest_json'])<=524288);
-        if(isset($body['fiscal_facts']))
+        if(isset($body['fiscal_facts'])){
+            if(isset($body['fiscal_facts']['joint_corrections'])){
+                self::need(CourseReceiptOwnershipJournal::uuid($body['batch_request']??null));
+                StudentWalletFiscalHandoff::jointClaims($body['fiscal_facts'],$request,$body['batch_request']);
+            }
             StudentWalletFiscalHandoff::verify($db,$request,$body['fiscal_facts'],$row['UUID_EVENT']);
+        }
         $plan=json_decode($body['manifest_json'],true,32,JSON_THROW_ON_ERROR);
         self::need(is_array($plan)&&json_encode($plan,JSON_THROW_ON_ERROR)===$body['manifest_json']);
         $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
@@ -577,7 +586,8 @@ final class StudentWalletDirectTransfer
         if(isset($body['batch_request']))self::need(CourseReceiptOwnershipJournal::uuid($body['batch_request']));
         return ['actor'=>$body['actor_id'],'origin'=>$payload['id_insc_origin'],'destination'=>$payload['id_insc_destination'],
             'projection'=>$projection,'children'=>$children,'batch_request'=>$body['batch_request']??null,
-            'approval_sha256'=>$body['approval_sha256']];
+            'approval_sha256'=>$body['approval_sha256']]
+            +(isset($body['fiscal_facts']['joint_corrections'])?['joint_fiscal_facts'=>$body['fiscal_facts']]:[]);
     }
 
     public static function batchChild(PDO $db,string $request,string $batch,string $actor,int $origin,int $target):array
