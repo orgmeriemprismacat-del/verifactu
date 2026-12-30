@@ -445,7 +445,7 @@
           enrollmentCriterion.value='IDPAG';
           enrollmentCriterion.dispatchEvent(new Event('change'));
           enrollmentTerm.value=String(hint.idpag);
-          searchEnrollments(false);
+          searchEnrollments('ALL');
         });
         box.appendChild(linkedButton);
       }
@@ -774,7 +774,7 @@
               const next=node('button','Continuar amb la factura','manual-button');next.type='button';output.append(next);
               next.addEventListener('click',async()=>{
                 if(linkedDispatching)return;
-                await searchEnrollments(true);
+                await searchEnrollments('EXISTING');
                 const found=Array.from(enrollmentList.querySelectorAll('[data-scope-key]')).some(x=>x.dataset.scopeKey===scope.key);
                 if(found)await selectEnrollment(scope.key,true);
               });
@@ -2440,7 +2440,8 @@
   const enrollmentDetail=document.getElementById('manual-enrollment-detail');
   const enrollmentStatus=document.getElementById('manual-enrollment-status');
   const enrollmentSearchButton=document.getElementById('manual-enrollment-search-btn');
-  const enrollmentHistoricalButton=document.getElementById('manual-enrollment-historical-btn');
+  const enrollmentFilter=document.getElementById('manual-enrollment-filter');
+  const enrollmentFilterField=document.getElementById('manual-enrollment-filter-field');
   let enrollmentGeneration=0;
   let enrollmentDetailGeneration=0;
   let enrollmentInfoGeneration=0;
@@ -2456,7 +2457,7 @@
     enrollmentSearchId=null;selectedScopeKey=null;
     linked.classList.remove('manual-linked-active');enrollmentDetail.classList.remove('manual-invoice-editing');
     enrollmentList.replaceChildren();enrollmentDetail.replaceChildren();enrollmentDetail.hidden=true;
-    enrollmentStatus.textContent='';enrollmentSearchButton.disabled=false;enrollmentHistoricalButton.disabled=false;
+    enrollmentStatus.textContent='';enrollmentSearchButton.disabled=false;
     document.getElementById('manual-enrollment-results-heading').hidden=true;
     
     if(!linked.hidden){setWorkflowStage(1);document.getElementById('manual-invoice-type-panel').hidden=false;}
@@ -2517,10 +2518,13 @@
     document.getElementById('manual-enrollment-term-label').textContent=label;
     enrollmentTerm.placeholder=placeholder;enrollmentTerm.value='';
     enrollmentTerm.inputMode=enrollmentCriterion.value==='IDPAG'?'numeric':enrollmentCriterion.value==='PHONE'?'tel':enrollmentCriterion.value==='EMAIL'?'email':'text';
-    enrollmentHistoricalButton.hidden=['INVOICE','REGALA'].includes(enrollmentCriterion.value);
+    const exact=['INVOICE','REGALA'].includes(enrollmentCriterion.value);
+    enrollmentFilterField.hidden=exact;enrollmentFilter.disabled=exact;
+    if(exact)enrollmentFilter.value='ALL';
     enrollmentTerm.focus();
   });
   enrollmentTerm.addEventListener('input',clearEnrollmentSearch);
+  enrollmentFilter.addEventListener('change',clearEnrollmentSearch);
   function projectedMoney(raw){
     return typeof raw==='string'&&/^\d+\.\d{2}$/.test(raw)?Number(raw):null;
   }
@@ -4097,15 +4101,20 @@
       }
     }
   }
-  async function searchEnrollments(historicalSearch=false,handoffToken=null){
+  async function searchEnrollments(filter=enrollmentFilter.value,handoffToken=null){
     if(linked.hidden||issueRecoveryPending||(issueDispatched&&!issueParked)||linkedDispatching||(issueParked&&handoffToken))return;
     const criterion=enrollmentCriterion.value,term=enrollmentTerm.value.trim();
+    if(handoffToken||['INVOICE','REGALA'].includes(criterion))filter='ALL';
+    if(!['ALL','PENDING','EXISTING'].includes(filter))return;
+    enrollmentFilter.value=filter;
+    const historicalSearch=filter==='EXISTING',pendingSearch=filter==='PENDING';
     clearEnrollmentSearch();
     if(!term&&!handoffToken){enrollmentStatus.textContent='Introdueix el criteri de cerca.';return;}
     const generation=enrollmentGeneration;
-    enrollmentSearchButton.disabled=true;enrollmentHistoricalButton.disabled=true;enrollmentStatus.textContent=handoffToken?'Cercant la inscripció del cobrament TPV…':historicalSearch?'Cercant cobraments existents…':'Cercant inscripcions…';
+    enrollmentSearchButton.disabled=true;
+    enrollmentStatus.textContent=handoffToken?'Cercant la inscripció del cobrament TPV…':historicalSearch?'Cercant cobraments existents…':pendingSearch?'Cercant pagaments pendents…':'Cercant inscripcions…';
     try{
-      const data=handoffToken?await callApi('SEARCH_TPV_HANDOFF',{handoff:handoffToken}):await callApi(historicalSearch?'SEARCH_HISTORICAL_ENROLLMENTS':'SEARCH_ENROLLMENTS',{criterion,term});
+      const data=handoffToken?await callApi('SEARCH_TPV_HANDOFF',{handoff:handoffToken}):await callApi('SEARCH_ENROLLMENTS',{criterion,term,filter});
       if(generation!==enrollmentGeneration||linked.hidden)return;
       if(data.status!=='ENROLLMENT_CANDIDATES_READ_ONLY'||!Array.isArray(data.scopes)
           ||typeof data.search_id!=='string')throw new Error('No es pot confirmar el resultat.');
@@ -4116,6 +4125,7 @@
           throw new Error('No s’ha pogut recuperar el context TPV.');
         tpvHandoff=h;suggestedTpvOrder=h.order;
         enrollmentCriterion.value='DNI';enrollmentTerm.value=h.holder;
+        enrollmentFilterField.hidden=false;enrollmentFilter.disabled=false;enrollmentFilter.value='ALL';
         document.getElementById('manual-enrollment-term-label').textContent='DNI / NIE';
         enrollmentTerm.placeholder='Document identificatiu';enrollmentTerm.inputMode='text';
         tpvHandoffHint?.remove();tpvHandoffHint=node('div',null,'manual-tpv-handoff');
@@ -4133,9 +4143,9 @@
       }
       enrollmentSearchId=data.search_id;
       const heading=document.getElementById('manual-enrollment-results-heading');
-      heading.textContent=handoffToken?'Inscripcions candidates del cobrament TPV':criterion==='INVOICE'?'Factura localitzada i operacions vinculades':criterion==='REGALA'?'Operació REGALA':historicalSearch?'Operacions amb cobraments existents':'Inscripcions trobades';
+      heading.textContent=handoffToken?'Inscripcions candidates del cobrament TPV':criterion==='INVOICE'?'Factura localitzada i operacions vinculades':criterion==='REGALA'?'Operació REGALA':historicalSearch?'Operacions amb cobraments existents':pendingSearch?'Operacions amb pagaments pendents':'Inscripcions trobades';
       heading.hidden=false;
-      enrollmentStatus.textContent=data.scopes.length+(handoffToken?' compres candidates. Selecciona la que correspon al cobrament.':historicalSearch?' compres amb cobraments registrats.':' compres trobades.')
+      enrollmentStatus.textContent=data.scopes.length+(handoffToken?' compres candidates. Selecciona la que correspon al cobrament.':historicalSearch?' compres amb cobraments registrats.':pendingSearch?' compres amb pagaments pendents.':' compres trobades.')
         +(data.requires_review?' '+data.requires_review+' àmbits requereixen conciliació abans de mostrar-ne el detall.':'');
       if(data.specialists?.length)enrollmentStatus.textContent+=' '+data.specialists.length+' operacions de propietari especialista.';
       if(data.specialist_unavailable)enrollmentStatus.textContent+=' No s’ha pogut verificar la cerca REGAL/USOC.';
@@ -4162,11 +4172,11 @@
     }catch(error){
       if(generation===enrollmentGeneration&&!linked.hidden)enrollmentStatus.textContent=error.message;
     }finally{
-      if(generation===enrollmentGeneration){enrollmentSearchButton.disabled=false;enrollmentHistoricalButton.disabled=false;}
+      if(generation===enrollmentGeneration)enrollmentSearchButton.disabled=false;
     }
   }
   document.getElementById('manual-enrollment-search-form').addEventListener('submit',e=>{
-    e.preventDefault();searchEnrollments(e.submitter===enrollmentHistoricalButton);
+    e.preventDefault();searchEnrollments(enrollmentFilter.value);
   });
   function showManualRectificationResult(target,data,original,active){
     if(!active())return;
@@ -4486,7 +4496,7 @@
   restoreCurrentManualInvoice().then(()=>{
     if(!tpvHandoffToken)return;
     if(issueRecoveryPending||issueDispatched){alertMessage('Recupera primer l’operació anterior. Després torna a obrir l’enllaç del TPV.');return;}
-    invoiceType.value='POSITIVE';switchOrigin('LINKED');searchEnrollments(false,tpvHandoffToken);
+    invoiceType.value='POSITIVE';switchOrigin('LINKED');searchEnrollments('ALL',tpvHandoffToken);
   });
   recoverEntityFromAudit();
   if(root.dataset.environment==='development')loadLinkedHistory();

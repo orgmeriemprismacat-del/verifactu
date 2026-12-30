@@ -26,8 +26,51 @@ final class ManualInvoiceEnrollmentReadModel
      */
     public function __construct(private Closure $web,private Closure $intra,private Closure $familyEvidence,private Closure $requireEconomicRead,private ?Closure $identityAliases=null) {}
 
+    /** The new single-button search has an explicit server-side filter.
+     * Keep the two legacy payloads for coordinated FTP/rolling deployment. */
+    public static function filterForRequest(array $input):string
+    {
+        $action=$input['action']??null;
+        $keys=array_keys($input);
+        if($action==='SEARCH_ENROLLMENTS'&&$keys===['action','criterion','term','filter']){
+            $filter=$input['filter'];
+            if(!in_array($filter,['ALL','PENDING','EXISTING'],true))
+                throw new InvalidArgumentException('Filtre de cerca no vàlid',422);
+            if(in_array($input['criterion'],['INVOICE','REGALA'],true)&&$filter!=='ALL')
+                throw new InvalidArgumentException('La cerca per referència exacta no admet filtres de pagament',422);
+            return $filter;
+        }
+        if($keys===['action','criterion','term']&&in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)){
+            if(in_array($input['criterion'],['INVOICE','REGALA'],true))return 'ALL';
+            return $action==='SEARCH_HISTORICAL_ENROLLMENTS'?'EXISTING':'ALL';
+        }
+        throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
+    }
+
+    /** Single bounded discovery query for ALL, not two overlapping searches.
+     * No change to exact-number/REGALA routing or family/selection policy. */
+    public function searchFiltered(mixed $criterion,mixed $raw,string $filter,array $invoiceIds=[]):array
+    {
+        if(!in_array($filter,['ALL','PENDING','EXISTING'],true)
+            ||(in_array($criterion,['INVOICE','REGALA'],true)&&$filter!=='ALL'))
+            throw new InvalidArgumentException('Filtre de cerca no vàlid',422);
+        return $this->search($criterion,$raw,$filter==='EXISTING',$invoiceIds,
+            $filter==='ALL'&&!in_array($criterion,['INVOICE','REGALA'],true));
+    }
+
+    /** For specialist summaries the amounts come from their authoritative
+     * reader. Null/invalid is unknown, never a positive/zero balance. */
+    public static function matchesSpecialistFilter(array $item,string $filter):?bool
+    {
+        if($filter==='ALL')return true;
+        if(!in_array($filter,['PENDING','EXISTING'],true))
+            throw new InvalidArgumentException('Filtre de cerca no vàlid',422);
+        try{return self::cents($item[$filter==='PENDING'?'pending':'paid']??null)>0;}
+        catch(RuntimeException){return null;}
+    }
+
     /** Caller owns a manual-invoice authenticated read-only POST boundary. */
-    public function search(mixed $criterion,mixed $raw,bool $historical=false,array $invoiceIds=[]):array
+    public function search(mixed $criterion,mixed $raw,bool $historical=false,array $invoiceIds=[],bool $all=false):array
     {
         [$criterion,$term]=self::validateSearch($criterion,$raw);
         $where='';$params=[];$types='';
@@ -94,6 +137,10 @@ final class ManualInvoiceEnrollmentReadModel
         // their PACK/GRUP still owes money. Scope net is checked below.
         $balanceCondition=$historical?'m.PAGAMENT>0':'m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT';
         $rootCondition=$historical?'i.PAGAMENT>0':'i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT';
+        if($all){
+            $balanceCondition='((m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT) OR m.PAGAMENT>0)';
+            $rootCondition='((i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT) OR i.PAGAMENT>0)';
+        }
         $roots=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             ." WHERE ($where) AND i.TIPUS_INSC IN ('I','P','G')
                AND COALESCE(i.USOC_PAYMENT_MODEL,'')<>'ENTITY_FINANCING' AND NOT EXISTS (SELECT 1 FROM regal rg WHERE rg.USAT=i.ID)
@@ -125,7 +172,7 @@ final class ManualInvoiceEnrollmentReadModel
             if(isset($seen[$key]))continue;
             $seen[$key]=true;
             try {
-                $scope=$this->scope($root,$historical);
+                $scope=$this->scope($root,$historical,$all);
                 if($scope!==null)$scopes[]=$scope;
             } catch (RuntimeException $error) {
                 // Inconsistent or unavailable family evidence never exposes
@@ -187,7 +234,7 @@ final class ManualInvoiceEnrollmentReadModel
                 'email'=>filter_var($email,FILTER_VALIDATE_EMAIL)!==false?$email:'']];
     }
 
-    private function scope(array $root,bool $historical=false):?array
+    private function scope(array $root,bool $historical=false,bool $all=false):?array
     {
         $kind=$root['TIPUS_INSC']??null;
         $id=self::id($root['ID']??null);
@@ -264,6 +311,10 @@ final class ManualInvoiceEnrollmentReadModel
                 'original_price'=>null,'discount'=>null,
             ];
         }
+        // In ALL, a fully paid scope remains historical-only. A partially
+        // paid scope keeps the ordinary pending route; EXISTING explicitly
+        // marks even partial scopes historical-only for receipt recovery.
+        if($all)$historical=$paid>0&&$net===$paid;
         if($historical?($paid===0||$net===0):($net<=$paid))return null;
         return ['key'=>$kind==='I'?'I:'.$id:$kind.':'.$idpag,'root_id'=>$id,'idpag'=>$idpag,
             'kind'=>['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$kind],

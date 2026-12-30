@@ -154,14 +154,18 @@ try {
         <label><span id="manual-enrollment-term-label">Nom</span>
           <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
         </label>
+        <label id="manual-enrollment-filter-field">Filtrar per
+          <select id="manual-enrollment-filter">
+            <option value="ALL" selected>Totes les inscripcions</option>
+            <option value="PENDING">Amb pagaments pendents</option>
+            <option value="EXISTING">Amb cobraments existents</option>
+          </select>
+        </label>
         <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
-      </div>
-      <div class="manual-historical-search">
-        <button type="submit" class="manual-button manual-outline" id="manual-enrollment-historical-btn">Cercar només cobraments existents</button>
       </div>
     </form>
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
-    <h4 id="manual-enrollment-results-heading" hidden>Operacions pendents de pagar</h4>
+    <h4 id="manual-enrollment-results-heading" hidden>Inscripcions trobades</h4>
     <div id="manual-enrollment-results" aria-labelledby="manual-enrollment-results-heading"></div>
     <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
     <div class="manual-independent-access">
