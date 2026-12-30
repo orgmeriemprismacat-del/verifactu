@@ -2,62 +2,55 @@
 declare(strict_types=1);
 require_once __DIR__.'/InvoiceReadDatabaseConnection.php';
 
-/** Fixed configuration identifiers, never the configured values. Shared by
- * the journal's admission check and its private diagnostics. */
+/** One existing INTRA profile; no additional secrets or account are required.
+ * Configuration checks return fixed setting identifiers, never values. */
 final class IntranetStudentAuditConfiguration
 {
-    private const SHARED_PROFILE_KEYS=[
-        'SIF_LEGACY_INTRANET_DB_USER','SIF_LEGACY_INTRANET_DB_PASSWORD',
-        'SIF_LEGACY_DB_USER','SIF_LEGACY_DB_PASSWORD',
-        'SIF_DB_USER','SIF_DB_PASSWORD',
-        'INTRA_LEGACY_WEB_DB_USER','INTRA_LEGACY_WEB_DB_PASSWORD',
+    public const PROFILE='SIF_LEGACY_INTRANET_DB';
+    private const REQUIRED_KEYS=[
+        'SIF_LEGACY_INTRANET_DB_DSN','SIF_LEGACY_INTRANET_DB_USER','SIF_LEGACY_INTRANET_DB_PASSWORD',
     ];
 
-    /** Report all collisions using only literal setting names. No DB access. */
-    public static function duplicateProfiles(callable $read): array
+    public static function missingProfileKeys(callable $read): array
     {
-        $user=(string)$read('INTRA_STUDENT_AUDIT_DB_USER');
-        $password=(string)$read('INTRA_STUDENT_AUDIT_DB_PASSWORD');
-        if (trim($user)==='' || $password==='') return [];
-        $duplicates=[];
-        foreach (self::SHARED_PROFILE_KEYS as $key) {
-            $other=(string)$read($key);
-            if (str_ends_with($key,'_USER') ? strcasecmp($user,$other)===0 : hash_equals($password,$other)) {
-                $duplicates[]=$key;
-            }
+        $missing=[];
+        foreach (self::REQUIRED_KEYS as $key) {
+            $value=(string)$read($key);
+            if (trim($value)==='') $missing[]=$key;
         }
-        return $duplicates;
+        return $missing;
     }
 
-    public static function allowlistedProfiles(array $duplicates): array
+    public static function allowlistedKeys(array $keys): array
     {
-        return array_values(array_intersect(self::SHARED_PROFILE_KEYS,array_filter($duplicates,'is_string')));
+        return array_values(array_intersect(self::REQUIRED_KEYS,array_filter($keys,'is_string')));
     }
 }
 
 final class IntranetStudentAuditJournalUnavailable extends RuntimeException
 {
-    private const STAGES=['ENVIRONMENT','CONFIG_MISSING','CONFIG_NOT_INDEPENDENT','CONNECTION','SESSION','TABLE_ENGINE','SCHEMA_SELECT','SCHEMA_INSERT','SCHEMA_UPDATE'];
+    private const STAGES=['ENVIRONMENT','CONFIG_MISSING','CONNECTION','SESSION','TABLE_ENGINE','SCHEMA_SELECT','SCHEMA_INSERT','SCHEMA_UPDATE'];
     public readonly string $stage;
-    public readonly array $duplicateProfiles;
-    public function __construct(string $stage,?Throwable $previous=null,array $duplicateProfiles=[])
+    public readonly array $missingSettings;
+    public function __construct(string $stage,?Throwable $previous=null,array $missingSettings=[])
     {
         $this->stage=in_array($stage,self::STAGES,true)?$stage:'CONNECTION';
-        $this->duplicateProfiles=$this->stage==='CONFIG_NOT_INDEPENDENT'
-            ?IntranetStudentAuditConfiguration::allowlistedProfiles($duplicateProfiles):[];
+        $this->missingSettings=$this->stage==='CONFIG_MISSING'
+            ?IntranetStudentAuditConfiguration::allowlistedKeys($missingSettings):[];
         parent::__construct('Auditoria no disponible',503,$previous);
     }
 }
 
 /** One durable INTRA journal. WEB is never the audit owner.
- * The dedicated account may only read/insert/update this journal. */
+ * Reuse the existing INTRA credentials, not the WEB session: autocommit and
+ * the lock live on a new nonpersistent connection. SQL remains journal-only. */
 final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
 {
     private string $readinessStage='CONNECTION';
     private const INSERT_SQL="INSERT INTO intra_student_edit_audit (audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome) VALUES (?,?,?,?,?,?,?,?,?,'UNKNOWN')";
     private const FINISH_SQL="UPDATE intra_student_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP WHERE audit_kind=? AND request_key=? AND outcome='UNKNOWN'";
 
-    protected function configurationPrefix(): string {return 'INTRA_STUDENT_AUDIT_DB';}
+    protected function configurationPrefix(): string {return IntranetStudentAuditConfiguration::PROFILE;}
     protected function developmentDatabase(): string {return 'intra_dev';}
     protected function testDatabase(): string {return 'sif_test_uc001_identity_intra';}
 
@@ -65,15 +58,10 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
     {
         IntranetRuntimeEnvironment::load();
         if (getenv('SIF_ENV')!=='development') throw new IntranetStudentAuditJournalUnavailable('ENVIRONMENT');
-        $user=(string)getenv('INTRA_STUDENT_AUDIT_DB_USER');$pw=(string)getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD');
-        if (trim($user)===''||$pw===''||trim((string)getenv('INTRA_STUDENT_AUDIT_DB_DSN'))==='') {
-            error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_MISSING');
-            throw new IntranetStudentAuditJournalUnavailable('CONFIG_MISSING');
-        }
-        $duplicates=IntranetStudentAuditConfiguration::duplicateProfiles('getenv');
-        if ($duplicates!==[]) {
-            error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_NOT_INDEPENDENT duplicate_profiles='.implode(',',$duplicates));
-            throw new IntranetStudentAuditJournalUnavailable('CONFIG_NOT_INDEPENDENT',null,$duplicates);
+        $missing=IntranetStudentAuditConfiguration::missingProfileKeys('getenv');
+        if ($missing!==[]) {
+            error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_MISSING missing_settings='.implode(',',$missing));
+            throw new IntranetStudentAuditJournalUnavailable('CONFIG_MISSING',null,$missing);
         }
         $db=new self();
         try {$db->connectarBD();return $db;}
@@ -87,9 +75,15 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
     protected function initializeReadConnection(mysqli $conn,string $database): void
     {
         $this->readinessStage='SESSION';
-        if ($database!=='intra_dev' || !$conn->autocommit(true)) throw new RuntimeException('Auditoria no disponible',503);
-        $r=$conn->query('SELECT DATABASE()');
-        try {if (!$r || $r->fetch_row()!==['intra_dev']) throw new RuntimeException('Auditoria fora d’entorn',503);}
+        if ($database!=='intra_dev' || !$conn->autocommit(true)
+            || $conn->query('SET SESSION TRANSACTION READ WRITE')!==true)
+            throw new RuntimeException('Auditoria no disponible',503);
+        $r=$conn->query('SELECT DATABASE(),@@SESSION.autocommit');
+        try {
+            $row=$r?$r->fetch_row():null;
+            if (!is_array($row) || ($row[0]??null)!=='intra_dev' || !in_array($row[1]??null,[1,'1'],true))
+                throw new RuntimeException('Auditoria fora d’entorn',503);
+        }
         finally {if ($r) $r->free();}
         $this->readinessStage='TABLE_ENGINE';
         $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");

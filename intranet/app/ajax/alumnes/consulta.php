@@ -649,6 +649,21 @@ try {
             require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
             IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
         }
+        // Do not display a writable editor which cannot journal its save.
+        // Match the existing personal_save gates; never enable a new mode.
+        $generalAudit=$input['scope']==='general' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1';
+        $paymentAudit=$input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
+            || getenv('INTRA_COURSE_TERMS_DEV')==='1');
+        if ($generalAudit || $paymentAudit) {
+            require_once $root.'/app/IntranetConsultaInformacioEdit.php';
+            $secretKey=$generalAudit?'INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET';
+            if (strlen((string)getenv($secretKey))<32
+                || ($generalAudit && !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt'))) {
+                throw new IntranetConsultaInfoEditUnavailable('AUDIT_SECRET',new RuntimeException('Auditoria no disponible',503));
+            }
+            $journal=IntranetStudentAuditJournal::open();
+            $journal->desconectarBD();
+        }
         $renderJson($snapshot);
         return;
     }
@@ -850,13 +865,13 @@ try {
         } elseif ($journalError!==null) {
             $message='Edició temporalment no disponible. Comprovació: AUDIT_JOURNAL_'.$journalError->stage.'. Referència: '.$reference;
         }
-        if ($journalError!==null && $journalError->stage==='CONFIG_NOT_INDEPENDENT') {
-            // A partial FTP upload may still serve the older journal class.
-            $duplicates=$journalError->duplicateProfiles??[];
-            if ($duplicates!==[]) {
-                $message.=' Coincidència de configuració (només noms de variables): '.implode(', ',$duplicates).'.';
-            }
-            $message.=' Configura INTRA_STUDENT_AUDIT_DB_USER i INTRA_STUDENT_AUDIT_DB_PASSWORD amb credencials independents i la connexió a intra_dev. Revisa també les variables d’entorn del servidor.';
+        if ($journalError!==null && $journalError->stage==='CONFIG_MISSING') {
+            $missing=$journalError->missingSettings??[];
+            if ($missing!==[]) $message.=' Configuració INTRA absent (només noms de variables): '.implode(', ',$missing).'.';
+            $message.=' Revisa el perfil INTRA existent SIF_LEGACY_INTRANET_DB; no cal un nou compte d’auditoria.';
+        } elseif ($journalError!==null && $journalError->stage==='CONFIG_NOT_INDEPENDENT') {
+            // An older FTP deployment still has the superseded credential guard.
+            $message.=' Actualitza IntranetStudentAuditJournal.php; el journal ha de reutilitzar el perfil INTRA existent.';
         }
     }
     if (in_array($action??null,['enrollment_invoice_query','enrollment_invoices','legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {

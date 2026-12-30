@@ -109,47 +109,74 @@ test('native CUR010 cancellation marker is separated in the read-only informatio
  const edit=read('app/IntranetConsultaInformacioEdit.php');
  assert.ok(edit.includes("if (array_key_exists('observacions',$base)) throw"));
 });
-test('private preflight reports only the journal independence stage and conflicting profile names',()=>{
+test('private preflight identifies only missing fixed INTRA settings and outdated FTP journal',()=>{
  const preflight=read('bin/consulta-informacio-dev-preflight.php');
  assert.ok(preflight.includes("PHP_SAPI!=='cli'"));
- assert.ok(preflight.includes("$error->stage==='CONFIG_NOT_INDEPENDENT'"));
- assert.ok(preflight.includes("foreach ($error->duplicateProfiles??[] as $key)"));
- assert.ok(preflight.includes("duplicate_profile='.$key"));
+ assert.ok(preflight.includes("$error->stage==='CONFIG_MISSING'"));
+ assert.ok(preflight.includes("foreach ($error->missingSettings??[] as $key)"));
+ assert.ok(preflight.includes("missing_setting='.$key"));
+ assert.ok(preflight.includes('OLD_JOURNAL_DEPLOYMENT'));
  assert.ok(!preflight.includes("getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD')"));
  assert.ok(!preflight.includes("echo $auditPassword") && !preflight.includes("echo $auditUser"));
 });
 
-test('journal conflict diagnostics keep the exact independent profile guard and return only fixed identifiers',()=>{
+test('journal reuses the established INTRA profile but opens an independently durable journal-only connection',()=>{
  const journal=read('app/IntranetStudentAuditJournal.php');
- const list=journal.slice(journal.indexOf('private const SHARED_PROFILE_KEYS='),journal.indexOf('public static function duplicateProfiles('));
- assert.deepEqual([...list.matchAll(/'([A-Z_]+_(?:USER|PASSWORD))'/g)].map(m=>m[1]),[
-   'SIF_LEGACY_INTRANET_DB_USER','SIF_LEGACY_INTRANET_DB_PASSWORD','SIF_LEGACY_DB_USER','SIF_LEGACY_DB_PASSWORD',
-   'SIF_DB_USER','SIF_DB_PASSWORD','INTRA_LEGACY_WEB_DB_USER','INTRA_LEGACY_WEB_DB_PASSWORD']);
- const fn=journal.slice(journal.indexOf('public static function duplicateProfiles('),journal.indexOf('public static function allowlistedProfiles('));
- assert.match(fn,/strcasecmp\(\$user,\$other\)===0 : hash_equals\(\$password,\$other\)/);
- assert.match(fn,/\$duplicates\[\]=\$key;/);
- assert.doesNotMatch(fn,/\$duplicates\[\]=\$(?:user|password|other)/);
- assert.match(journal,/array_intersect\(self::SHARED_PROFILE_KEYS,array_filter\(\$duplicates,'is_string'\)\)/);
+ assert.match(journal,/public const PROFILE='SIF_LEGACY_INTRANET_DB'/);
+ assert.match(journal,/configurationPrefix\(\): string \{return IntranetStudentAuditConfiguration::PROFILE;\}/);
+ assert.doesNotMatch(journal,/INTRA_STUDENT_AUDIT_DB|duplicateProfiles|CONFIG_NOT_INDEPENDENT/);
+ assert.match(journal,/developmentDatabase\(\): string \{return 'intra_dev';\}/);
  const open=journal.slice(journal.indexOf('public static function open()'),journal.indexOf('protected function initializeReadConnection'));
- assert.match(open,/IntranetStudentAuditConfiguration::duplicateProfiles\('getenv'\)/);
- assert.match(open,/if \(\$duplicates!==\[\]\) \{[\s\S]*?throw new IntranetStudentAuditJournalUnavailable\('CONFIG_NOT_INDEPENDENT',null,\$duplicates\)/);
- assert.ok(open.indexOf('throw new IntranetStudentAuditJournalUnavailable(\'CONFIG_NOT_INDEPENDENT\'') < open.indexOf('$db=new self()'));
+ assert.match(open,/IntranetStudentAuditConfiguration::missingProfileKeys\('getenv'\)/);
  assert.match(open,/if \(getenv\('SIF_ENV'\)!=='development'\)/);
- assert.match(open,/throw new IntranetStudentAuditJournalUnavailable\('CONFIG_MISSING'\)/);
+ assert.match(open,/throw new IntranetStudentAuditJournalUnavailable\('CONFIG_MISSING',null,\$missing\)/);
+ assert.match(open,/\$db=new self\(\);[\s\S]*?\$db->connectarBD\(\)/);
+ assert.match(journal,/\$conn->autocommit\(true\)/);
+ assert.match(journal,/SET SESSION TRANSACTION READ WRITE/);
+ assert.match(journal,/SELECT DATABASE\(\),@@SESSION.autocommit/);
+ assert.match(journal,/TABLE_NAME='intra_student_edit_audit'/);
+ assert.match(journal,/\['SCHEMA_INSERT'=>self::INSERT_SQL,'SCHEMA_UPDATE'=>self::FINISH_SQL\]/);
+ assert.match(journal,/SELECT GET_LOCK\(\?,3\)/);
+ assert.match(journal,/outcome='UNKNOWN'/);
+ const runtime=read('app/IntranetRuntimeEnvironment.php');
+ assert.doesNotMatch(runtime,/INTRA_STUDENT_AUDIT_DB_/);
+ assert.ok(runtime.includes("'SIF_LEGACY_INTRANET_DB'"));
 });
 
-test('only the existing Meriem DEV technical policy can disclose the captured configuration keys',()=>{
+test('only the existing Meriem DEV technical policy can disclose the fixed setting names',()=>{
  const api=read('app/ajax/alumnes/consulta.php');
  const diagnostic=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"),api.indexOf("if (in_array($action??null,['enrollment_invoice_query'"));
  assert.match(diagnostic,/isset\(\$actor\) && IntranetStudentConsultationAccess::technicalNotices\(\$actor\)/);
  assert.match(diagnostic,/\$error->getPrevious\(\) instanceof IntranetStudentAuditJournalUnavailable/);
  assert.match(diagnostic,/\$error instanceof IntranetStudentAuditJournalUnavailable\?\$error:null/);
- assert.match(diagnostic,/\$journalError->stage==='CONFIG_NOT_INDEPENDENT'/);
- assert.match(diagnostic,/\$duplicates=\$journalError->duplicateProfiles\?\?\[\]/);
- assert.match(diagnostic,/implode\(', ',\$duplicates\)/);
- assert.doesNotMatch(diagnostic,/getenv\(|getTrace\(|getMessage\(/);
+ assert.match(diagnostic,/\$journalError->stage==='CONFIG_MISSING'/);
+ assert.match(diagnostic,/\$missing=\$journalError->missingSettings\?\?\[\]/);
+ assert.match(diagnostic,/implode\(', ',\$missing\)/);
+ assert.doesNotMatch(diagnostic,/getenv\(|getTrace\(|getMessage\(|credencials independents/);
  const access=read('app/IntranetStudentConsultationAccess.php');
- assert.match(access,/function technicalNotices\(string \$actor\): bool\s*\{\s*return getenv\('SIF_ENV'\)==='development' && hash_equals\('meriem_developer',\$actor\)/);
+ assert.match(access,/function technicalNotices\(string \$actor\).*?[\s\S]*?development' && hash_equals\('meriem_developer',\$actor\)/);
+});
+
+test('general and payment editors check the same existing audit gates before displaying writable fields',()=>{
+ const api=read('app/ajax/alumnes/consulta.php');
+ const fields=api.slice(api.indexOf("if ($action === 'personal_fields')"),api.indexOf("if ($action === 'enrollment_kind')"));
+ assert.match(fields,/\$generalAudit=\$input\['scope'\]==='general' && getenv\('INTRA_CONSULTA_INFO_EDIT_DEV'\)==='1'/);
+ assert.match(fields,/\$paymentAudit=\$input\['scope'\]==='payment' && \(getenv\('INTRA_PAYMENT_AUDIT_DEV'\)==='1'\s*\|\| getenv\('INTRA_COURSE_TERMS_DEV'\)==='1'\)/);
+ assert.ok(fields.indexOf('assertMetadataEditAccess')<fields.indexOf('IntranetStudentAuditJournal::open()'));
+ assert.ok(fields.indexOf('IntranetStudentAuditJournal::open()')<fields.indexOf('$renderJson($snapshot)'));
+ assert.match(fields,/INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET/);
+ assert.doesNotMatch(fields,/->insert\(|->finish\(|putenv\(/);
+ const cli=read('bin/consulta-informacio-dev-preflight.php');
+ assert.match(cli,/if \(\$personalAudit \|\| \$paymentAudit\) \{/);
+ assert.match(cli,/PAYMENT_AUDIT_REQUIREMENTS/);
+});
+test('private preflight verifies both active PDF/query read gates without altering their flags',()=>{
+ const source=read('bin/consulta-informacio-dev-preflight.php');
+ assert.match(source,/'SIF_INVOICE_QUERY_GATE'=>'SIF_UC007_QUERY_ENABLED','SIF_INVOICE_DOCUMENT_GATE'=>'SIF_UC080_DOCUMENT_ENABLED'/);
+ assert.match(source,/if \(getenv\(\$flag\)!=='1'\)/);
+ assert.match(source,/Uc001ReadChannelGate::assertReady\(\$flag\)/);
+ assert.match(source,/\$error instanceof Uc001ReadGateFailure/);
+ assert.doesNotMatch(source,/putenv\(/);
 });
 
 test('historical document reads follow the WEB group to the GESTIO owner and revalidate it',()=>{

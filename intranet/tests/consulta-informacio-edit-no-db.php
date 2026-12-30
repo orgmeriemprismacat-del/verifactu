@@ -122,7 +122,7 @@ $unknown=IntranetConsultaInfoEditUnavailable::wrap('untrusted raw stage',$sentin
 check($unknown instanceof IntranetConsultaInfoEditUnavailable&&$unknown->stage==='UNKNOWN','unknown stage redacted');
 echo "OK exact editor projection and stage diagnostics\n";
 
-foreach (['CONFIG_MISSING','CONFIG_NOT_INDEPENDENT','CONNECTION','SESSION','TABLE_ENGINE','SCHEMA_SELECT','SCHEMA_INSERT','SCHEMA_UPDATE'] as $stage) {
+foreach (['CONFIG_MISSING','ENVIRONMENT','CONNECTION','SESSION','TABLE_ENGINE','SCHEMA_SELECT','SCHEMA_INSERT','SCHEMA_UPDATE'] as $stage) {
     $error=new IntranetStudentAuditJournalUnavailable($stage,new RuntimeException('private example'));
     $wrapped=IntranetConsultaInfoEditUnavailable::wrap('AUDIT_JOURNAL',$error);
     check($wrapped instanceof IntranetConsultaInfoEditUnavailable && $wrapped->stage==='AUDIT_JOURNAL_'.$stage && $wrapped->getCode()===503 && !str_contains($wrapped->getMessage(),'private example'),'safe journal readiness stage');
