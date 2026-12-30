@@ -681,7 +681,6 @@ try {
             $journal=IntranetStudentAuditJournal::open();
             $journal->desconectarBD();
             $stage='INFO_EDIT_WEB_PROBE';
-            require_once $root.'/app/IntranetStudentAdminWebWriter.php';
             IntranetStudentAdminWebWriter::probe($input['scope'],$id,$dni,$snapshot['fields']);
         }
         $renderJson($snapshot);
@@ -898,6 +897,8 @@ try {
                 $message.=' Comprova la clau INTRA_PAYMENT_AUDIT_SECRET o, només si no està configurada, INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET. No són credencials MySQL.';
             } elseif ($error->stage==='WRITER_DML_UNKNOWN') {
                 $message.=' L’intent d’auditoria s’ha de conciliar abans de repetir l’edició.';
+            } elseif ($error->stage==='WRITER_DEPLOYMENT') {
+                $message.=' Comprova la versió de TransitionalDedicatedWebWriter.php a app/. No cal cap compte nou.';
             } elseif (str_starts_with($error->stage,'WRITER_')) {
                 $message.=' La connexió WEB no està qualificada per a aquest editor. No s’ha saltat la protecció fiscal.';
             }
@@ -906,6 +907,13 @@ try {
             $message='Edició temporalment no disponible. Comprovació: AUDIT_JOURNAL_'.$journalError->stage.'. Referència: '.$reference;
         } elseif ($error instanceof Error) {
             $message='Edició temporalment no disponible. Comprovació: '.$stage.' (error PHP). Referència: '.$reference;
+        }
+        // Same DEV-only technical ACL as the fixed stage, no raw Throwable
+        // text, SQL, stack traces, paths, credentials or student values.
+        if (class_exists(IntranetConsultaInfoEditUnavailable::class,false)
+            && method_exists(IntranetConsultaInfoEditUnavailable::class,'diagnostic')
+            && ($error instanceof Error || $error instanceof IntranetConsultaInfoEditUnavailable)) {
+            $message.=' Diagnòstic: '.IntranetConsultaInfoEditUnavailable::diagnostic($error).'.';
         }
         if ($journalError!==null && $journalError->stage==='CONFIG_MISSING') {
             $missing=$journalError->missingSettings??[];

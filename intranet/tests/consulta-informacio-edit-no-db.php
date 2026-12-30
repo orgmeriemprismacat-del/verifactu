@@ -166,7 +166,10 @@ try {
 } finally {foreach($oldEnv as $name=>$value)putenv($value===false?$name:$name.'='.$value);}
 echo "OK versioned payment evidence and actual readiness key selection\n";
 
+check(class_exists(IntranetStudentAdminWebWriter::class,false),'stable consultation module loads writer before compatibility include');
 require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+IntranetStudentAdminWebWriter::assertDeployment();
+check(method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'),'canonical shared WEB settings dependency');
 $admin=IntranetStudentAdminWebWriter::class;
 foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'123','value'=>'456']],
           'payment'=>['pag_observacions'=>['old'=>null,'value'=>'Note'],'reclamat'=>['old'=>'Old','value'=>'New'],'data_reclamacio'=>['old'=>null,'value'=>'2026-12-30']]] as $scope=>$changes) {

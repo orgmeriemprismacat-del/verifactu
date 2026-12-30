@@ -312,7 +312,7 @@ test('Gestió de diners keeps the corporate primary action and synchronized asse
 test('writer protection denial is operational, not a row conflict or unapplied audit intent',()=>{
  const api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
  const editor=read('app/IntranetStudentPersonalEditor.php'), general=read('app/IntranetStudentEditAudit.php'), payment=read('app/IntranetPaymentNoteAudit.php');
- const writer=read('app/IntranetStudentAdminWebWriter.php');
+ const writer=read('app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1];
  assert.match(modal,/self::legacyWriterDenied\(\$error\)\) return new self\('WRITER_SCOPE',\$error\)/);
  assert.match(api,/IntranetConsultaInfoEditUnavailable::wrap\('WRITER_CONFIG',\$error\)/);
  for (const [source,scope] of [[general,'general'],[payment,'payment']]) {
@@ -339,7 +339,7 @@ test('modal and both personal scopes bind the actual CAS before durable intent a
  assert.ok(save.indexOf('$query->execute()')>intent);
  assert.match(save,/finally \{\$query->closeCursor\(\);\}/);
  assert.match(save,/IntranetStudentAdminWebWriter::applyModal\(/);
- const writer=read('app/IntranetStudentAdminWebWriter.php');
+ const writer=read('app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1];
  const apply=writer.slice(writer.indexOf('private static function apply('));
  const sharedIntent=apply.indexOf('$journal->insert(');
  for(const term of ['self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
@@ -373,7 +373,7 @@ test('invoice consultation keeps the selected enrollment reference, not the late
 });
 
 test('all audited editor probes use verified current values and preserve nested private diagnostics',()=>{
- const writer=read('app/IntranetStudentAdminWebWriter.php'), api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
+ const writer=read('app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1], api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
  const probe=writer.slice(writer.indexOf('public static function probePlan('),writer.indexOf('public static function applyPersonal('));
  assert.match(probe,/\$values\[\]=\$field\['value'\]/);
  assert.match(probe,/array_merge\(\$values,\[\$id,\$dni\],\$values\)/);
@@ -409,10 +409,32 @@ test('modal private preflight uses the real administrative writer, not the rejec
  const cli=read('bin/consulta-informacio-dev-preflight.php');
  assert.doesNotMatch(cli,/new LegacyConnexioWeb\(/);
  assert.match(cli,/EDITOR_WEB_DEPENDENCIES/);
- assert.match(cli,/method_exists\(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::assertDeployment\(\)/);
  assert.match(cli,/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
  assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio\)/);
  assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields\)/);
  assert.match(cli,/IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
  assert.doesNotMatch(cli,/IntranetStudentAdminWebWriter::apply|putenv\(/);
+});
+
+test('editor entry points load the single administrative owner even without the old FTP shim',()=>{
+ const modal=read('app/IntranetConsultaInformacioEdit.php');
+ const writer=modal.split('final class IntranetStudentAdminWebWriter')[1];
+ assert.ok(writer && !modal.includes("require_once __DIR__.'/IntranetStudentAdminWebWriter.php'"));
+ for(const file of ['app/ajax/alumnes/consulta.php','app/IntranetStudentEditAudit.php','app/IntranetPaymentNoteAudit.php','bin/consulta-informacio-dev-preflight.php']){
+   const source=read(file);
+   assert.ok(source.includes('/IntranetConsultaInformacioEdit.php'));
+   assert.doesNotMatch(source,/require_once[^;]+IntranetStudentAdminWebWriter\.php/);
+ }
+ const shim=read('app/IntranetStudentAdminWebWriter.php');
+ assert.match(shim,/require_once __DIR__\.\'\/IntranetConsultaInformacioEdit\.php'/);
+ assert.doesNotMatch(shim,/class IntranetStudentAdminWebWriter/);
+ assert.match(writer,/method_exists\(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'\)/);
+ assert.match(writer,/self::deny\('WRITER_DEPLOYMENT',\$e\)/);
+ assert.match(writer,/self::assertGate\(\$scope\);self::assertDeployment\(\)/);
+ assert.match(writer,/\$s=TransitionalDedicatedWebWriter::studentAdminDevSettings\(\)/);
+ const api=read('app/ajax/alumnes/consulta.php');
+ const notice=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"));
+ assert.match(notice,/IntranetStudentConsultationAccess::technicalNotices\(\$actor\)/);
+ assert.match(notice,/Diagnòstic: '\.IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
 });
