@@ -113,7 +113,7 @@ final class IntranetDevAccess
         }
     }
 
-    private static function session(): void
+    private static function session(): bool
     {
         if (session_status() !== PHP_SESSION_NONE) throw new RuntimeException('DEV_ACCESS_SESSION_ALREADY_STARTED');
         self::pinSessionStorage();
@@ -121,7 +121,58 @@ final class IntranetDevAccess
         session_name('PRISMA_INTRA_DEV_SESSION');
         session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
         if (!session_start()) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
-        if (!is_string($_SESSION['dev_csrf'] ?? null)) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
+        $hadToken = self::validCsrfToken($_SESSION['dev_csrf'] ?? null);
+        if (!$hadToken) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
+        return $hadToken;
+    }
+
+    private static function validCsrfToken(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^[a-f0-9]{64}$/D', $value) === 1;
+    }
+
+    /** Fixed diagnostic codes; a newly generated session token can never authorize
+     * an already submitted form. No tokens, credentials or session IDs are logged. */
+    private static function csrfFailure(mixed $submitted, mixed $expected, bool $hadToken): ?string
+    {
+        if (!self::validCsrfToken($submitted)) return 'FORM_TOKEN_MISSING_OR_INVALID';
+        if (!$hadToken || !self::validCsrfToken($expected)) return 'SESSION_TOKEN_MISSING';
+        return hash_equals($expected, $submitted) ? null : 'TOKEN_MISMATCH';
+    }
+
+    /** Only an ordinary sign-in form may receive an HTML recovery page.
+     * API clients, setup and logout keep their existing JSON denial. */
+    private static function interactiveLoginPost(bool $setup, mixed $uri, mixed $action, mixed $accept): bool
+    {
+        if ($setup || $action !== null || !is_string($uri) || !is_string($accept)
+            || !in_array(parse_url($uri, PHP_URL_PATH), ['/', '/index.php'], true)) return false;
+        foreach (explode(',', $accept) as $type) {
+            $parts = array_map('trim', explode(';', strtolower($type)));
+            if ($parts[0] !== 'text/html') continue;
+            $quality = 1.0;
+            foreach (array_slice($parts, 1) as $parameter) {
+                if (preg_match('/^q\s*=\s*(0(?:\.\d+)?|1(?:\.0+)?)$/D', $parameter, $match) === 1)
+                    $quality = (float) $match[1];
+            }
+            if ($quality > 0) return true;
+        }
+        return false;
+    }
+
+    /** Reject the original POST and offer only a fresh GET. Do not re-submit
+     * credentials, change the principal, rotate away a valid token or call login. */
+    private static function csrfDenied(string $reason, bool $setup): never
+    {
+        @error_log('INTRA_DEV_ACCESS_CSRF_DENIED reason=' . $reason . ' route=' . ($setup ? 'setup' : 'login'));
+        if (self::interactiveLoginPost($setup, $_SERVER['REQUEST_URI'] ?? null,
+                $_POST['action'] ?? null, $_SERVER['HTTP_ACCEPT'] ?? null)) {
+            http_response_code(403);
+            self::page('<h1>INTRA DEV</h1><p class="error" role="alert">'
+                . 'La sessió del formulari ha caducat o ha canviat. No s’ha comprovat la contrasenya.</p>'
+                . '<p><a class="btn btn-primary" href="/">Torna a iniciar sessió</a></p>'
+                . '<p class="small text-muted">DEV_ACCESS_CSRF_REQUIRED</p>');
+        }
+        self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
     }
 
     /** A session principal is not inferred from an HTTP username field. */
@@ -854,22 +905,10 @@ final class IntranetDevAccess
             $stage = 'scope';
             $scope = self::scope();
             $stage = 'session';
-            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);$hadToken = self::session();
             if ($method === 'POST') {
-                $csrf = $_POST['csrf'] ?? null;
-                if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) {
-                    // A stale HTML login form often belongs to an expired PHP
-                    // session. Reject the POST exactly as before; offer only a
-                    // fresh GET, never authenticate or replay submitted fields.
-                    if (!$setup && str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html')) {
-                        http_response_code(403);
-                        self::page('<h1>INTRA DEV</h1><p class="error">El formulari d’accés ha caducat o no s’ha pogut validar.</p>'
-                            . '<p>Torna a obrir l’accés i inicia sessió de nou.</p>'
-                            . '<a class="button" href="/">Tornar a l’accés</a>'
-                            . '<p><small>DEV_ACCESS_CSRF_REQUIRED</small></p>');
-                    }
-                    self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
-                }
+                $csrfFailure = self::csrfFailure($_POST['csrf'] ?? null, $_SESSION['dev_csrf'], $hadToken);
+                if ($csrfFailure !== null) self::csrfDenied($csrfFailure, $setup);
             }
             $stage = $setup ? 'setup' : 'login';
             if ($setup) self::setup($scope);

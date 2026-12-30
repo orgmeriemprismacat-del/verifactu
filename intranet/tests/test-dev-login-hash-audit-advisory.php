@@ -11,7 +11,7 @@ $root = dirname(__DIR__);
 $runtime = @file_get_contents($root . '/app/IntranetDevAccess.php');
 $auditor = @file_get_contents($root . '/cli/preflight-dev-login-only.php');
 if (!is_string($runtime) || !is_string($auditor)
-    || preg_match('~private static function scope\\(\\): array(.*?)private static function session\\(\\): void~s', $runtime, $match) !== 1) {
+    || preg_match('~private static function scope\\(\\): array(.*?)private static function session\\(\\): bool~s', $runtime, $match) !== 1) {
     fwrite(STDERR, "NO_GO_LOGIN_SCOPE_UNAVAILABLE\n");
     exit(2);
 }

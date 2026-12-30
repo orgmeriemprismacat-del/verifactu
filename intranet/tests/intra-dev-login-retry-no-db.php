@@ -44,4 +44,34 @@ $page = file_get_contents(dirname(__DIR__) . '/app/pages/alumnes-mostrar-alumne.
 $access = file_get_contents(dirname(__DIR__) . '/app/IntranetStudentConsultationAccess.php');
 check(str_contains($page, "$"."stage = $"."intraSessionStage"), 'page reports real bootstrap stage');
 check(str_contains($access, "($"."intraSessionFailureStatus ?? 503) === 401 ? 401 : 503"), 'AJAX distinguishes 401 and 503');
+// A stale, expired or malformed browser form must fail before credential lookup,
+// preserve the throttle/principal and only link to a fresh GET.
+$csrfFailure = new ReflectionMethod(IntranetDevAccess::class, 'csrfFailure');
+$interactive = new ReflectionMethod(IntranetDevAccess::class, 'interactiveLoginPost');
+$valid = str_repeat('a',64);
+$other = str_repeat('b',64);
+check($csrfFailure->invoke(null,$valid,$valid,true)===null,'existing session and exact token');
+foreach ([null,[],1,'','abc',str_repeat('A',64)] as $invalid) {
+    check($csrfFailure->invoke(null,$invalid,$valid,true)==='FORM_TOKEN_MISSING_OR_INVALID','invalid submitted token');
+}
+check($csrfFailure->invoke(null,$valid,$valid,false)==='SESSION_TOKEN_MISSING','new session cannot authorize submitted form');
+check($csrfFailure->invoke(null,$valid,'invalid',true)==='SESSION_TOKEN_MISSING','invalid current session token');
+check($csrfFailure->invoke(null,$other,$valid,true)==='TOKEN_MISMATCH','mismatched token');
+check($interactive->invoke(null,false,'/',null,'text/html,application/xhtml+xml,*/*;q=0.8'),'ordinary browser login');
+check($interactive->invoke(null,false,'/index.php?from=login',null,'text/html;q=0.8'),'index browser login');
+foreach ([
+    [true,'/',null,'text/html'],[false,'/','logout','text/html'],
+    [false,'/home',null,'text/html'],[false,'/',null,'application/json'],
+    [false,'/',null,'*/*'],[false,'/',null,'text/html;q=0'],
+] as $request) check(!$interactive->invoke(null,...$request),'non-login HTML recovery excluded');
+$denied = substr($src,strpos($src,'private static function csrfDenied'),strpos($src,'private static function sessionActorName')-strpos($src,'private static function csrfDenied'));
+check(str_contains($denied,"http_response_code(403)") && str_contains($denied,'href="/"'),'403 with fresh login link');
+check(str_contains($denied,"self::fail('DEV_ACCESS_CSRF_REQUIRED', 403)"),'existing JSON denial for API');
+check(!str_contains($denied,'self::login(') && !str_contains($denied,'self::intra(')
+    && !str_contains($denied,'session_regenerate_id') && !str_contains($denied,'$_SESSION')
+    && !str_contains($denied,'recordLoginDenial'),'rejection cannot authenticate or change principal/throttle');
+$serve = substr($src,strpos($src,'public static function serve(bool'),strpos($src,'public static function serveAvatar')-strpos($src,'public static function serve(bool'));
+check(strpos($serve,'DEV_ACCESS_ORIGIN_REJECTED')<strpos($serve,'self::csrfFailure('),'origin check precedes CSRF');
+check(strpos($serve,'self::csrfDenied(')<strpos($serve,'self::setup($scope)')
+    && strpos($serve,'self::csrfDenied(')<strpos($serve,'self::login($scope)'),'reject before setup or login');
 echo "PASS $checks checks\n";
