@@ -14,9 +14,9 @@ use DomainException;
  */
 final class EnrollmentCancellationApprovalProducer
 {
-    private static function guard(bool $valid):void
+    private static function guard(bool $valid,string $reason='REVIEW: invalid cancellation accreditation input'):void
     {
-        if (!$valid) throw new DomainException('REVIEW: invalid cancellation accreditation input');
+        if (!$valid) throw new DomainException($reason);
     }
 
     private static function keys(array $value,array $keys):bool
@@ -205,8 +205,8 @@ final class EnrollmentCancellationApprovalProducer
         $hash=hash('sha256',json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR));
         self::guard(is_array($case)&&$case['ACTOR_ID']===$actor&&(int)$case['ENROLLMENT_ID']===$id
             &&in_array($case['STATE'],['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
-            &&hash_equals($case['SNAPSHOT_HASH'],$hash)
             &&is_int($price)&&is_int($paid)&&$paid>=0&&$paid<=$price);
+        self::guard(hash_equals($case['SNAPSHOT_HASH'],$hash),'FAC044_OPERATOR_SNAPSHOT_CHANGED');
         if ($paid===0&&$courseCancellation) {
             $scope=Fac044MassCancellationRectification::unpaidFiscalRoot($sif,$web,$draft,$snapshot,$id);
             $original=$scope['uuid_original'];$rectifying=$scope['uuid_rectifying_invoice'];
@@ -227,21 +227,22 @@ final class EnrollmentCancellationApprovalProducer
         }
         self::guard($paid>0&&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
             &&($snapshot['fund_attribution_review_required']??null)===false
-            &&($snapshot['invoice_count']??null)===1);
+            &&($snapshot['invoice_count']??null)===1,'FAC044_OPERATOR_FUNDS_REVIEW');
         $funds=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
             'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
         $scope=Fac044OriginalTpvReturn::candidateForSnapshot($sif,$id,$funds);
         if($courseCancellation&&!Fac044NativeDisposition::receiptScope($scope,$id))$scope=null;
-        self::guard(($funds['ledger_cents']??null)===$paid&&array_sum($funds['eligible_lots']??[])===$paid);
+        self::guard(($funds['ledger_cents']??null)===$paid&&array_sum($funds['eligible_lots']??[])===$paid,
+            'FAC044_OPERATOR_FUNDS_REVIEW');
         $root=$snapshot['fiscal_roots'][0]??[];
         $original=$root['uuid_factura']??null;
         self::guard(CourseReceiptOwnershipJournal::uuid($original)
-            &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT');
+            &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT','FAC044_OPERATOR_RECEIPT_SCOPE');
         $historical=null;
         if($scope===null){
-            self::guard($courseCancellation&&$draft['intent']['choice']==='REVIEW');
+            self::guard($courseCancellation&&$draft['intent']['choice']==='REVIEW','FAC044_OPERATOR_RECEIPT_SCOPE');
             $historical=Cur010HistoricalReceiptEvidence::plan($sif,$web,$source,$funds,$original);
-        }else self::guard($scope['uuid_factura']===$original);
+        }else self::guard($scope['uuid_factura']===$original,'FAC044_OPERATOR_RECEIPT_SCOPE');
         $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
         $rel=$root['rectifications']??[];
         $intent=$draft['intent'];$keep=$intent['keep'];$want=$intent['refund']+$intent['hold'];
@@ -249,19 +250,21 @@ final class EnrollmentCancellationApprovalProducer
         $originalTotal=self::cents($root['total']);
         $rectifying=null;$reduction=0;$protected=$price;
         if($rel===[]){
-            self::guard($intent['choice']==='KEEP'&&$want===0);
+            self::guard($intent['choice']==='KEEP'&&$want===0,'FAC044_OPERATOR_RECTIFICATION_REQUIRED');
             $action='NO_FISCAL_EFFECT';
         }else{
-            self::guard(count($rel)===1&&($rel[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES');
+            self::guard(count($rel)===1&&($rel[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES',
+                'FAC044_OPERATOR_FISCAL_SCOPE');
             $rectifying=$rel[0]['UUID_FACTURA_RECTIFICATIVA'];
             $doc=$invoices->findByUuid($sif,$rectifying);
-            self::guard(is_array($doc));
+            self::guard(is_array($doc),'FAC044_OPERATOR_FISCAL_SCOPE');
             $reduction=-self::cents((string)$doc['TOTAL']);
-            self::guard($reduction>0&&$reduction<=$originalTotal&&in_array($originalTotal,[$paid,$price],true));
+            self::guard($reduction>0&&$reduction<=$originalTotal&&in_array($originalTotal,[$paid,$price],true),
+                'FAC044_OPERATOR_FISCAL_SCOPE');
             // The actually issued fiscal difference determines the remaining
             // obligation; the operator can retain more, never return beyond it.
             $protected=$originalTotal-$reduction;
-            self::guard($keep>=min($paid,$protected));
+            self::guard($keep>=min($paid,$protected),'FAC044_OPERATOR_FISCAL_AMOUNT');
             $action='RECTIFICATION_COMPLETED';
         }
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
@@ -276,7 +279,7 @@ final class EnrollmentCancellationApprovalProducer
         foreach($candidates as $lot=>$candidate){
             $take=min($left,$candidate['remaining_cents']);if($take>0){$parts[$lot]=$take;$left-=$take;}
         }
-        self::guard($left===0);
+        self::guard($left===0,'FAC044_OPERATOR_FUNDS_REVIEW');
         $packet=EnrollmentCancellationApprovalContext::packet($request,$actor,$id,$draft,$snapshot,$hash,$candidates,[],$scope);
         $context=$packet['context'];
         $release=['basis'=>$protected===0?'APPROVED_CANCELLATION_RELEASE':'APPROVED_CANCELLATION_RETENTION',
@@ -323,7 +326,7 @@ final class EnrollmentCancellationApprovalProducer
                 $events[]=$event;
             }catch(\Prisma\Sif\Exception\SifException){}
         }
-        self::guard(count($events)===1);
+        self::guard(count($events)===1,'FAC044_OPERATOR_CLASSIFICATION_REQUIRED');
         return $events[0];
     }
 
