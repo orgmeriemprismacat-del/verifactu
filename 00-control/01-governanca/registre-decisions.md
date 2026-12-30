@@ -6461,6 +6461,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 [Resum fiscal i revisió comuna](DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01.md): aprovació explícita de Meriem; component únic FAC-010/011/036, mateix estil i confirmació del pas 4 abans del correu, columnes només si acreditades, PDF i imports originals. Revisió obsoleta o correu no acreditat no permeten emetre. 8 suites Node PASS (Chromium SKIP), sintaxi JS PASS; PHP linter absent, només HTML modificat. Candidat main, FTP/DEV/MySQL/HTTP i paritat visual real NV. Cap flag, ACL, DDL, API ni escriptor modificat.
 
+**Retest físic DEV 30/12:** [evidència](DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01.md), #2817 main i pujada confirmada per Meriem. Dues previsualitzacions reals SIF (CURS pendent i independent QA, 70 − 14 = 56 €, IVA 0 €), paritat desktop exacta dels estils mesurats, descàrregues PDF, mostres CONTACT/GESTIO i reinici de casella en reeditar PASS. Avís de fitxa independent sense província, sense desar-la. Cobrament ja facturat identificat, cap duplicació. Emissió, cobrament nou, SMTP, mòbil, PRE/PROD, hashes FTP i MySQL NV; cap flag.
+
 ### 30/12/2026 · DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01
 
 **Acord exprés de Meriem:** cerca única FAC-036 amb Totes (per defecte), Pendents i Existents; filtre validat servidor i consulta unificada, mateix àmbit comercial, selecció històrica i ACL/gates. SUPERADA PARCIALMENT la presentació de cerca històrica separada de DEC-INTRA-MANUAL-PARITAT-2026-12-28-01. [Decisió, contracte, proves i FTP](DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01.md). 8 Node i 3 PHP WASM sense BD PASS, 4 lints PHP i JS syntax PASS, MySQL/HTTP/visual/FTP NV; cap flag ni canvi fiscal.
