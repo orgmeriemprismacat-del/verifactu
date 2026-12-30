@@ -555,7 +555,7 @@
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
-      "sha256": "43109e076926bc062e3b12e3c2a3daeaab7d305cef078060746e79040f0ea71e"
+      "sha256": "3ca03cdffb8cc572737e4e1914b692285fd3e32ba5882b05cc53db9ceb77d07d"
     },
     {
       "path": "ajax/enviaDades_DescompteGrup.php",
@@ -571,7 +571,7 @@
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "dbb6f09bfeb805e8ed17a7cd4cbef9e35f1901001f91184fb576d0119c977e9e"
+      "sha256": "ad67cba74ff74743384c6f844b36b6ca77e76f6aef10df8eb3112edf26c5bdf4"
     },
     {
       "path": "pagina_descompte_grup.php",
