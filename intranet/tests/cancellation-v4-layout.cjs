@@ -27,12 +27,20 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             body.innerHTML=html;
             body.querySelector('.pr-baixa').insertAdjacentHTML('afterend',
                 '<details class="pr-baixa-cases"><summary>Gestió de devolucions</summary></details>');
+            let resumes=0;
             window.PrismaBaixa.init(body,action=>{
                 if (action!=='resume') throw Error('Layout test must not submit');
                 return {
-                    done(cb){cb({ok:true,phase:'COMPLETE',expects_case:true,withdrawal_reference:'CANCEL-'+'a'.repeat(32),
-                        recorded_decision:{paid:9000,refund:3000,keep:6000,hold:0,choice:'REFUND_PARTIAL',
-                            reason:'Sol·licitud de l’alumne',notes:'Acord <intern>',skip:true}});return this;},
+                    done(cb){
+                        if(++resumes===1)cb({ok:true,phase:'REVIEW',approval_enabled:true,review_stored:true,
+                            withdrawal_reference:'CANCEL-'+'a'.repeat(32),ticket:'b'.repeat(64),
+                            draft:{paid:9000,refund:3000,keep:6000,hold:0,choice:'REFUND_PARTIAL',
+                                reason:'Sol·licitud de l’alumne',notes:'Acord <intern>',skip:true},
+                            review:{issues:['CLASSIFY','APPROVAL'],documents:[{role:'ROOT',number:'A2026/2956',total:'90.00'}],
+                                pay_clear:true,refund:3000,keep:6000,hold:0,native_fiscal_check:'REQUIRED',fiscal_auto_document:'MANUAL_REVIEW'}});
+                        else cb({ok:true,phase:'COMPLETE',expects_case:true,withdrawal_reference:'CANCEL-'+'a'.repeat(32),
+                            recorded_decision:{paid:9000,refund:3000,keep:6000,hold:0,choice:'REFUND_PARTIAL',
+                                reason:'Sol·licitud de l’alumne',notes:'Acord <intern>',skip:true}});return this;},
                     fail(){return this;},always(cb){cb();}
                 };
             });
@@ -83,6 +91,19 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             assert.equal(sizes.choice,'rgb(72, 106, 169)');
             assert.equal(sizes.primary,'rgb(72, 106, 169)');
             assert.equal(sizes.secondary,'rgb(240, 248, 255)');
+        }
+        await page.locator('[data-resume]').click();
+        const invoice=page.locator('[data-baixa-review="invoice"]');
+        const rectification=page.locator('[data-result] a[href*="#rectify="]');
+        assert(await invoice.isVisible() && await rectification.isVisible());
+        for (const width of [1280,740,390,320]) {
+            await page.setViewportSize({width,height:960});
+            assert.equal(await invoice.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(240, 248, 255)');
+            assert.equal(await invoice.evaluate(el=>getComputedStyle(el).color),'rgb(72, 106, 169)');
+            assert.equal(await rectification.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(72, 106, 169)');
+            assert.equal(await page.locator('[data-result]').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+            assert.equal(await page.locator('.modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+            console.log('REVIEW',width,'PASS secondary/primary and no overflow');
         }
         await page.locator('[data-resume]').click();
         const recorded=page.locator('.pr-recorded');
