@@ -137,7 +137,7 @@ FAKEPHP
     checkCur013(count(PHPMailer::$attempts)===4,'two notices and two copies');
     foreach (PHPMailer::$attempts as $mail) {
         checkCur013($mail['to']===[['qa-fixture@prisma.cat','QA DEV']] && $mail['reply']===[['qa-fixture@prisma.cat','QA DEV']],'single QA envelope');
-        checkCur013(str_starts_with($mail['subject'],'[DEV QA CUR013] ') && str_contains($mail['body'],'avis-legal') && str_contains($mail['body'],'15 de febrer del 2099</strong> a les 10:00'),'subject and deadline');
+        checkCur013(str_starts_with($mail['subject'],'[DEV QA CUR013] ') && str_contains($mail['body'],'avis-legal') && str_contains($mail['body'],'15 de febrer del 2099</strong> a les 10h'),'subject and deadline');
         checkCur013($mail['from']==='secretaria@prisma.cat' && !$mail['auth'],'Workspace sender');
     }
     checkCur013(str_contains(PHPMailer::$attempts[0]['subject'],'Alumne') && str_contains(PHPMailer::$attempts[0]['body'],'Recuperar el que has pagat.') && str_contains(PHPMailer::$attempts[0]['subject'],'Resguard') && PHPMailer::$attempts[0]['body']===PHPMailer::$attempts[1]['body'],'student template');
