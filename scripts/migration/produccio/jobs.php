@@ -1,0 +1,98 @@
+<?php
+declare(strict_types=1);
+
+function prodInvoice(array $s,array $a,array $members):array {
+    $id=(int)$s['id'];$family=(int)$s['factura_relacionada'];
+    guard($id>0&&$s['generada']&&$s['entitat']===$a['entity']
+        &&!($s['any']==='2015'&&strtoupper($s['entitat'])==='SL')
+        &&(int)$s['ordre']>0&&$s['num']===$s['tipus'].$s['any'].'/'.(int)$s['ordre']
+        &&substr($s['data'],0,4)===$s['any']&&in_array($s['E_FACT'],['0','1'],true)
+        &&in_array($a['before'],[0,1],true)&&(!$a['before']||$members),'LEGACY_INVOICE');
+    guard(($s['tipus']==='A'&&$a['type']==='F1'&&empty($a['rectifies']))
+        ||($s['tipus']==='R'&&preg_match('/^R[1-5]$/D',$a['type'])&&!empty($a['rectifies'])),'TYPE');
+    $rel=[['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id,'relation_type'=>'HISTORIC_LINK',
+        'factura_relacionada'=>$family?:null,'visible_alumne'=>0]];
+    foreach($members as $m){
+        guard($family>0&&(int)$m['FACTURA_RELACIONADA']===$family,'FAMILY');
+        $rel[]=['source_type'=>'INSCRIPCIO','source_id'=>(int)$m['ID'],'relation_type'=>'ORIGIN',
+            'idpag'=>(int)$m['IDPAG']?:null,'factura_relacionada'=>$family,'visible_alumne'=>0];
+    }
+    $lines=[];$sum=0;
+    foreach($a['lines'] as $line){
+        $sum+=cents($line['total']);
+        $lines[]=['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id]+$line;
+    }
+    guard($lines&&$sum===cents($s['import'])&&$sum===cents($a['totals']['total']),'SUM');
+    $p=['legacy_id'=>$id,'num_visible'=>$s['num'],'type'=>$a['type'],'issue_date'=>$s['data'],
+        'legacy_e_fact'=>(int)$s['E_FACT'],'emesa_abans_cobrament'=>$a['before'],'issuer'=>$a['issuer'],
+        'billing'=>['nif'=>$s['cif'],'name'=>$s['rao'],'address'=>$s['adreca'],'city'=>$s['poblacio'],'cp'=>$s['cp'],'country'=>$a['country']],
+        'totals'=>$a['totals'],'lines'=>$lines,'relations'=>$rel,'payment_status'=>'UNKNOWN','idempotency_key'=>'HISTORIC_WEB_FACTURES:'.$id];
+    if(isset($a['document']))$p['document']=$a['document'];
+    return $p;
+}
+function prodEvent(array $a):void {
+    $k=$a['kind'];
+    guard(in_array($k,['CHARGE','REFUND','TRANSFER','EXIT','CREDIT','CHANGE'],true)
+        &&preg_match('~^[a-zA-Z0-9._/-]{1,64}$~D',$a['ref']),'EVENT');
+    if($k!=='CHARGE')guard((int)$a['origin']>0,'ORIGIN');
+    if(in_array($k,['CHANGE','TRANSFER'],true))guard((int)$a['target']>0&&(int)$a['origin']!==(int)$a['target'],'TARGET');
+    if($k==='CHANGE')return;
+    $n=cents($a['amount']);guard($n>0,'AMOUNT');
+    if(in_array($k,['CHARGE','REFUND'],true)){
+        guard($a['settled']===true&&in_array($a['method'],['TRANSFERENCIA','REDSYS'],true)
+            &&(int)$a['idpag']>0&&!in_array((int)$a['idpag'],[19680,23968,101224,183833],true)
+            &&DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$a['date'])?->format('Y-m-d H:i:s')===$a['date'],'SETTLEMENT');
+        $sum=0;
+        foreach($a['parts'] as $p){
+            guard($p['line']>0&&cents($p['amount'])>0,'PART');
+            $sum+=cents($p['amount']);
+        }
+        guard($n===$sum,'PART_SUM');
+        if($k==='CHARGE')return;
+        guard(count($a['parts'])===1&&$a['beneficiary']&&$a['parts'][0]['student']===$a['origin'],'REFUND');
+    }
+    if(in_array($k,['CREDIT','REFUND'],true))guard($a['original']>0&&$a['rectifier']>0,'RECTIFICATION');
+    foreach($a['funds'] as $key=>$v)guard(preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',$key)&&is_int($v)&&$v>0,'FUND');
+    guard(array_sum($a['funds'])===$n,'FUNDS');
+}
+function prodJob(array $db,array $entry):array {
+    $kind=$entry['kind'];$a=$entry['decision'];
+    guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
+    $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
+    $src=static function($id)use($db){
+        guard(is_int($id)&&$id>0,'DOCUMENT_ID');
+        return single($db['gestio'],'SELECT * FROM factures WHERE id=?',[$id]);
+    };
+    switch($kind){
+        case 'PRICE':
+            $ids=array_column($a['members'],'student');$j['pricing']=$a;break;
+        case 'EVENT':
+            prodEvent($a);$j['event']=$a;
+            $ids=array_column($a['parts']??[],'student');$docs=array_column($a['parts']??[],'invoice');
+            foreach(['target','origin'] as $k)if(isset($a[$k]))$ids[]=$a[$k];
+            foreach(['original','rectifier'] as $k)if(isset($a[$k]))$docs[]=$a[$k];
+            $j['sources']=array_map($src,array_values(array_unique($docs)));break;
+        case 'INVOICE':
+            $j['source']=$src($entry['invoice']);$ids=$a['students'];
+            guard(count($ids)===count(array_unique($ids)),'DUPLICATE_MEMBER');break;
+        case 'BRIDGE':
+            $j['source']=$src($entry['invoice']);
+            $f=doc($db['factures'],$entry['invoice']);
+            guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===$j['source']['num'],'BRIDGE_FAMILY');
+            $j+=['uuid'=>$f['UUID_FACTURA'],'document'=>$a['document'],'method'=>$a['method']];break;
+        default:throw new DomainException('PROD_JOB');
+    }
+    $j['students']=[];
+    foreach(array_unique($ids) as $id){
+        guard(is_int($id)&&$id>0,'STUDENT_ID');
+        $student=single($db['gestio'],'SELECT * FROM inscripcions WHERE ID=?',[$id]);
+        pinned($db['web'],'inscripcions','ID',$student);
+        $j['students'][]=$student;
+    }
+    if($kind==='INVOICE'){
+        $j['payload']=prodInvoice($j['source'],$a,$j['students']);
+        $j['rectifies']=$a['rectifies']??[];
+    }
+    $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
+    return $j;
+}

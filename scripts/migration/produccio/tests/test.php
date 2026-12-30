@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../core.php';
+require __DIR__.'/../jobs.php';
+function blocked(callable $f):void {
+    try{$f();}catch(DomainException){return;}
+    throw new Exception('Expected rejection');
+}
+$map=prodMap();
+guard(count($map)===62&&isset($map['inscripcions'])&&!array_intersect(['params','factures','intranet','fact_rels','facts_rels'],array_keys($map)),'MAP');
+$p=['server'=>'11111111-2222-3333-4444-555555555555','account'=>'user@host'];
+$actual=$p+['cs'=>'utf8mb4','fk'=>1,'uq'=>1,'modes'=>'STRICT_ALL_TABLES'];
+foreach(['gestio','web','factures','intranet_prisma'] as $name)prodPin($name,$actual+['db'=>$name],$p);
+foreach(['gestio_dev','web_dev','sif_dev','intra_dev','web_pre','test'] as $bad){
+    blocked(fn()=>prodPin($bad,$actual+['db'=>$bad],$p));
+    blocked(fn()=>prodPin('web',$actual+['db'=>$bad],$p));
+}
+blocked(fn()=>prodPin('web',$actual+['db'=>'web'],['account'=>'other']+$p));
+blocked(fn()=>prodPin('web',$actual+['db'=>'web'],['server'=>'other']+$p));
+guard(disposition('x',null,null)==='INSERT'&&disposition('x','a','a')==='UPDATE'&&disposition('x','x','x')==='SAME','IDEMPOTENCY');
+blocked(fn()=>disposition('x','x',null));
+blocked(fn()=>disposition('x',null,'x'));
+blocked(fn()=>disposition('x','z','y'));
+guard(prodRowHash(['cols'=>['x']],['x'=>''])!==prodRowHash(['cols'=>['x']],['x'=>null]),'NULL');
+$r=['plan'=>'p','mode'=>'preview','results'=>[1],'time'=>time()];
+prodApproval($r,'p');
+blocked(fn()=>prodApproval($r,'z'));
+blocked(fn()=>prodApproval(['time'=>time()-1801]+$r,'p'));
+blocked(fn()=>prodApproval(['mode'=>'apply']+$r,'p'));
+$c=['pins'=>[$p],'release'=>'r','snapshot'=>'t'];
+$b=$c+['environment'=>'production','phase'=>'OFFLINE_BEFORE_OPEN','restore_tested'=>true,'frozen'=>true,'writers_stopped'=>true,'expires'=>time()+600,
+    'copies'=>array_fill_keys(['gestio','web','factures','intranet_prisma','files','config'],str_repeat('a',64))];
+prodFreeze($b,$c);
+foreach(['environment'=>'development','phase'=>'OPEN','restore_tested'=>false,'frozen'=>false,'writers_stopped'=>false,'expires'=>time()-1] as $k=>$v)
+    blocked(fn()=>prodFreeze([$k=>$v]+$b,$c));
+$s=['id'=>'1','factura_relacionada'=>'2','generada'=>'1','entitat'=>'X','any'=>'2026','ordre'=>'4','num'=>'A2026/4','tipus'=>'A','data'=>'2026-10-10','E_FACT'=>'1','import'=>'25','cif'=>'TEST','rao'=>'T','adreca'=>'','poblacio'=>'','cp'=>''];
+$a=['entity'=>'X','type'=>'F1','before'=>0,'issuer'=>[],'country'=>'ES','totals'=>['total'=>'25.00'],'lines'=>[['total'=>'25']]];
+$i=prodInvoice($s,$a,[]);
+guard($i['legacy_e_fact']===1&&$i['emesa_abans_cobrament']===0&&$i['payment_status']==='UNKNOWN','HISTORY');
+blocked(fn()=>prodInvoice($s,['before'=>1]+$a,[]));
+blocked(fn()=>prodInvoice($s,$a,[['FACTURA_RELACIONADA'=>3]]));
+blocked(fn()=>prodInvoice(['import'=>'26']+$s,$a,[]));
+$e=['kind'=>'CHARGE','method'=>'REDSYS','idpag'=>5,'settled'=>true,'date'=>'2026-10-12 00:00:00','ref'=>'R1','amount'=>'10','parts'=>[['amount'=>'10','line'=>1]]];
+prodEvent($e);
+foreach(['settled'=>false,'idpag'=>19680,'kind'=>'ISSUE','amount'=>'11'] as $k=>$v)blocked(fn()=>prodEvent([$k=>$v]+$e));
+echo "PROD controls OK\n";

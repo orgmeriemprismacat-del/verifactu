@@ -1,0 +1,8 @@
+local.php
+*.json
+*.jsonl
+*.csv
+*.log
+*.db
+*.zip
+privat/

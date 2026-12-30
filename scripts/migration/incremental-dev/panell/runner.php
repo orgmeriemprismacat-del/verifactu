@@ -61,6 +61,9 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
 }
 function runOne(array $dbs,array $map,array $j,bool $write,string $vault,string $plan):string{
     $b=actionDb($j);$d=$dbs[$b];$sif=$dbs['sif_dev'];$web=$dbs['web_dev'];$gest=$dbs['gestio_dev'];
+    return migrationUnit($d,$gest,$web,$sif,$j,$map,$write,$vault,$plan);
+}
+function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bool $write,string $vault,string $plan):string{
     $event=$j['event']??null;
     $key=$event?hash('sha256',$event['kind'].'|'.$event['ref']):$j['id'];
     $body=hash('sha256',serialize($j));
@@ -70,7 +73,7 @@ function runOne(array $dbs,array $map,array $j,bool $write,string $vault,string 
     if(isset($j['source']))pinned($gest,'factures','id',$j['source']);
     foreach($j['sources']??[] as $src)pinned($gest,'factures','id',$src);
     foreach($j['students']??[] as $student)pinned($web,'inscripcions','ID',$student);
-    if($b==='sif_dev'){
+    if($d===$sif){
         $tables=['factura','factura_linia','fact_rels','historical_invoice_legacy_coverage','sif_audit_event','operational_event'];
         $tables=array_merge($tables,$event?['payment_transaction','payment_allocation','enrollment_fund_movement','enrollment_fund_movement_provenance','credit_balance','payment_external_receipt_claim']:['factura_documents','factura_rectificacio','invoice_before_payment_coverage']);
         foreach($tables as $t)schema($d,$t);
@@ -85,7 +88,7 @@ function runOne(array $dbs,array $map,array $j,bool $write,string $vault,string 
         }
     }
     if($event)evidence($d,$event);
-    $before=$write&&$b==='sif_dev'?safety($sif):null;
+    $before=$write&&$d===$sif?safety($sif):null;
     switch($j['kind']){
         case 'ROWS':processRows($d,$j,$map,$write);break;
         case 'INVOICE':invoiceJob($d,$j,$write,$vault);break;

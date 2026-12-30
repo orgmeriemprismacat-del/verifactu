@@ -66,7 +66,7 @@ function audit(PDO $d,array $e,string $corr,string $resource,?string $payment):v
         'occurred_at'=>(new DateTimeImmutable())->format('Y-m-d H:i:s.u')]);
     (new SifAuditEventRepository(new UuidGenerator()))->append($d,$event+[
         'request_id'=>$corr,'action'=>'HISTORICAL_'.$e['kind'],'result'=>'COMPLETED','resource_type'=>$payment?'PAYMENT_TRANSACTION':'FUND_MOVEMENT',
-        'resource_id'=>$resource,'source_environment'=>'development','changeset'=>$snap]);
+        'resource_id'=>$resource,'source_environment'=>match(getenv('SIF_ENV')){'production'=>'production','development'=>'development',default=>throw new DomainException('ENVIRONMENT')},'changeset'=>$snap]);
 }
 function economic(PDO $d,array $job,bool $write):void{
     $e=$job['event'];$k=$e['kind'];$ref=$e['ref'];$key='MIG3|'.$k.'|'.$ref;
