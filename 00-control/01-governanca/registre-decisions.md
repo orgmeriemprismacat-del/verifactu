@@ -6726,3 +6726,6 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR012-CUR013-PARITAT-2026-12-30-02
 
 **ACORDADA per Meriem:** corregir cinc diferències: última observació CUR012/primera CUR013, resguard primer, ordre, edicions buides, obertura passada. [Decisió](DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md) i [dossier](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md). SUPERADA PARCIALMENT la lectura de primera coincidència de DEC-CUR012-RESPOSTES-2026-12-30-01. Mode transitori, no canvis de flags/ACL/canals. 15 suites PHP WASM i Chromium dels dos espais i resposta PASS; FTP, MySQL i recepció real de la versió nova NV.
+
+
+**30/12 · CUR-010, evidència DEV CEMI (sense nova decisió fiscal):** [Comprovació de l'arrel original](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-cur010-cemi-dev-conciliacio-historica.md). 2/3 baixes acreditades; 124722 amb grup fiscal i cobrament WEB confirmats però atribució PAY/GESTIO pendent; cap nou intent ni canvi de PHP/flags. NO GO per tancament, Moodle i avisos/resguards.
