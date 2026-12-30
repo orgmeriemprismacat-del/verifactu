@@ -9,6 +9,8 @@ require_once __DIR__.'/IntranetCourseChangeNotice.php';
  * ConnexioIntranet; never borrow the generic reader object for mutation. */
 final class IntranetCourseChangeNoticeOwner
 {
+    public const QUALIFICATION_REVISION='9.32-uc071';
+
     private static function fail(string $stage,?Throwable $error=null,string $probe=''):never
     {
         throw new IntranetCourseChangeWebQualificationFailure($stage,$probe,
@@ -40,6 +42,10 @@ final class IntranetCourseChangeNoticeOwner
     public static function open():PDO
     {
         IntranetRuntimeEnvironment::load();
+        // A mixed PHP deployment must not silently use older qualification SQL.
+        if(!defined(IntranetCourseChangeWebScope::class.'::NOTICE_QUALIFICATION_REVISION')
+            ||constant(IntranetCourseChangeWebScope::class.'::NOTICE_QUALIFICATION_REVISION')!==self::QUALIFICATION_REVISION)
+            self::fail('NOTICE_OWNER_RELEASE_MISMATCH',null,'NOTICE_RELEASE');
         if(getenv('SIF_ENV')!=='development'||getenv('INTRA_COURSE_CHANGE_2007_DEV')!=='1')
             self::fail('WRITER_NOTICE_PROFILE');
         $user=getenv('SIF_LEGACY_INTRANET_DB_USER');$password=getenv('SIF_LEGACY_INTRANET_DB_PASSWORD');
@@ -73,6 +79,8 @@ final class IntranetCourseChangeNoticeOwner
         $issues=[];
         try{self::assertWebCutover($web);}
         catch(IntranetCourseChangeWebQualificationFailure $e){$issues[]=$e;}
+        catch(Throwable $e){$issues[]=new IntranetCourseChangeWebQualificationFailure(
+            'NOTICE_WEB_CHECK','NOTICE_WEB_SOURCE',IntranetCourseChangeWebScope::mysqlErrno($e));}
         try{$notice=self::open();$notice=null;}
         catch(IntranetCourseChangeWebQualificationFailure $e){$issues[]=$e;}
         catch(Throwable $e){$issues[]=new IntranetCourseChangeWebQualificationFailure(
@@ -86,7 +94,7 @@ final class IntranetCourseChangeNoticeOwner
         $sql="SELECT DATABASE(),(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='web_dev'
             AND table_name='intra_course_change_notice_2007')";
         try{
-            if($web instanceof mysqli){$r=$web->query($sql);try{$row=$r->fetch_row()??[];}finally{$r->free();}}
+            if($web instanceof mysqli){$r=$web->query($sql);try{$row=$r->fetch_row()?:[];}finally{$r->free();}}
             else{$q=$web->query($sql);try{$row=$q->fetch(PDO::FETCH_NUM)?:[];}finally{$q->closeCursor();}}
         }catch(Throwable $e){self::fail('NOTICE_WEB_CHECK',$e,'NOTICE_WEB_SOURCE');}
         self::checkWebCutoverResult($row);
@@ -95,7 +103,8 @@ final class IntranetCourseChangeNoticeOwner
     /** Finite metadata results; malformed/unknown is never treated as absence. */
     public static function checkWebCutoverResult(array $row):void
     {
-        if(($row[0]??null)!=='web_dev'||!isset($row[1])||!preg_match('/^[0-9]+$/D',(string)$row[1]))
+        if(($row[0]??null)!=='web_dev'||!isset($row[1])
+            ||!(is_int($row[1])||is_string($row[1]))||!preg_match('/^[0-9]+$/D',(string)$row[1]))
             self::fail('NOTICE_WEB_CHECK',null,'NOTICE_WEB_SOURCE');
         if(!in_array($row[1],[0,'0'],true))self::fail('NOTICE_WEB_SOURCE_ACTIVE',null,'NOTICE_WEB_SOURCE');
     }
@@ -132,41 +141,34 @@ final class IntranetCourseChangeNoticeOwner
         FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE';
     private const LOCK_SENTINEL='00000000-0000-0000-0000-000000000000';
 
-    /** Some supported SQL dialects cannot EXPLAIN a prepared locking SELECT.
-     * Only on known explain/dialect errors or an empty successful plan, verify that exact locking read in
-     * a short transaction with unconditional rollback; never test a DML. */
-    public static function canUseLockReadFallback(int $errno):bool
-    { return in_array($errno,[1064,1235,1295],true); }
-
+    /** Test the actual locking read, not the optimizer's EXPLAIN description.
+     * The owner has already qualified both native DML statements; this is a
+     * separate, bounded read of a fixed sentinel key with mandatory rollback.
+     * It neither creates a receipt nor changes any row. */
     private static function assertLockCapability(PDO $db):void
     {
         try{
-            $q=$db->prepare('EXPLAIN '.self::LOCK_SQL);
-            try{
-                if(!$q->execute([self::LOCK_SENTINEL]))self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
-                $plan=$q->fetch(PDO::FETCH_NUM);
-            }finally{$q->closeCursor();}
-            if($plan!==false)return;
-            // A successful EXPLAIN with no plan is not evidence; try the real read.
-        }catch(IntranetCourseChangeWebQualificationFailure $e){throw $e;}
-        catch(Throwable $e){
-            if(!self::canUseLockReadFallback(IntranetCourseChangeWebScope::mysqlErrno($e)))
-                self::fail('NOTICE_LOCK_CHECK',$e,'NOTICE_LOCK');
-        }
-        try{
-            if($db->inTransaction()||!$db->beginTransaction())self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
-            try{
-                $q=$db->prepare(self::LOCK_SQL);
-                try{
-                    if(!$q->execute([self::LOCK_SENTINEL]))self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
-                    // Do not return or log any contents. Only verify the read.
-                    $q->fetch(PDO::FETCH_NUM);
-                }finally{$q->closeCursor();}
-            }finally{
-                if(!$db->inTransaction()||!$db->rollBack())self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
-            }
+            self::lockRead(
+                static fn():bool=>$db->inTransaction(),static fn():bool=>$db->beginTransaction(),
+                static function()use($db):void{
+                    $q=$db->prepare(self::LOCK_SQL);
+                    try{
+                        if(!$q->execute([self::LOCK_SENTINEL]))self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
+                        // Do not return or log any contents. Only verify the read.
+                        $q->fetch(PDO::FETCH_NUM);
+                    }finally{$q->closeCursor();}
+                },static fn():bool=>$db->rollBack());
         }catch(IntranetCourseChangeWebQualificationFailure $e){throw $e;}
         catch(Throwable $e){self::fail('NOTICE_LOCK_CHECK',$e,'NOTICE_LOCK');}
+    }
+
+    private static function lockRead(callable $active,callable $begin,callable $read,callable $rollback):void
+    {
+        if($active()||!$begin())self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
+        try{$read();}
+        finally{
+            if(!$active()||!$rollback())self::fail('NOTICE_LOCK_CHECK',null,'NOTICE_LOCK');
+        }
     }
 
     /** Read the committed immutable receipt through its actual owner. */

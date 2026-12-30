@@ -1178,7 +1178,10 @@
                         CHANGE_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de canvis.',
                         REQUEST_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del registre de sol·licituds.',
                         CANCELLATION_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de baixes.',
-                        NOTICE_JOURNAL:'Cal verificar la disponibilitat i els permisos del diari d’avisos a la intranet.',
+                        NOTICE_JOURNAL:confirmation?.notice_qualification_revision!=='9.32-uc071'
+                            ? 'La connexió de Canvi de curs encara respon amb una versió PHP anterior a la de la pantalla. Cal carregar conjuntament el propietari d’avisos i el seu circuit de confirmació.'
+                            : 'Cal verificar la disponibilitat i els permisos del diari d’avisos a la intranet.',
+                        NOTICE_OWNER_RELEASE_MISMATCH:'La pantalla i els components PHP del diari d’avisos no corresponen a la mateixa versió. Cal completar l’actualització del circuit.',
                         NOTICE_WEB_CHECK:'No s’ha pogut verificar l’absència del diari antic d’avisos a WEB DEV amb el seu compte existent.',
                         NOTICE_WEB_SOURCE_ACTIVE:'Encara existeix la taula activa d’avisos a WEB DEV. Cal contrastar-la amb el diari d’INTRANET DEV i arxivar l’origen després de reconciliar-lo, per evitar correus duplicats.',
                         NOTICE_INTRA_CHECK:'No s’ha pogut qualificar l’esquema del diari d’avisos amb el compte INTRANET existent.',
@@ -1198,7 +1201,7 @@
                             (confirmation?.enabled===true&&confirmation?.can_confirm===false?'Cal verificar les evidències econòmiques i de devolució abans de confirmar.':'La confirmació del canvi encara no està disponible.');
                         const probe=issue?.availability_probe;
                         const errno=issue?.availability_mysql_errno;
-                        const ref=typeof probe==='string'&&/^(SESSION|UNPAID_[1-5]|PAID_[1-6]|REQUEST_INSERT|COMPLETE_1|NOTICE_(?:[12]|WEB_SOURCE|STORAGE|READ|LOCK))$/.test(probe)
+                        const ref=typeof probe==='string'&&/^(SESSION|UNPAID_[1-5]|PAID_[1-6]|REQUEST_INSERT|COMPLETE_1|NOTICE_(?:[12]|WEB_SOURCE|STORAGE|READ|LOCK|RELEASE))$/.test(probe)
                             ? ' Referència: UC071 · '+probe+(Number.isInteger(errno)&&errno>0&&errno<100000?' · '+errno:'')+'.':'';
                         if(!shown.has(why+ref)){review.append(E('p','alert alert-warning',why+ref));shown.add(why+ref);}
                     }

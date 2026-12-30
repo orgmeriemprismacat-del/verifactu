@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Qualify on the corresponding owner only; never accept SQL from a request. */
 final class IntranetCourseChangeWebScope
 {
+    public const NOTICE_QUALIFICATION_REVISION='9.32-uc071';
     private const SQL = [
         'UNPAID_1'=> <<<'SQL'
 UPDATE intra_course_change_2007 SET phase='UNPAID_MOODLE_ACKNOWLEDGED',unpaid_moodle=?
@@ -204,6 +205,27 @@ SQL,
     public static function assertNoticePdo(PDO $db,string $user):void
     { self::qualifyPdo($db,$user,true); }
 
+    /** Some SQL servers accept EXPLAIN DML with fixed literals but not
+     * via the native prepared-statement protocol. The alternative is still
+     * the exact same EXPLAIN, never an executed/rolled-back mutation.
+     * Only the two catalogued INTRA statements can take this path. */
+    private static function explainNotice(string $probe,callable $prepared,callable $direct):void
+    {
+        $sql=self::ownerStatements(true)[$probe]??null;
+        if($sql===null)self::fail('WRITER_NOTICE_PREFLIGHT');
+        try {
+            if($prepared($sql))return;
+            // Successful execution with an empty plan is not evidence.
+        } catch(Throwable $error) {
+            if(!in_array(self::mysqlErrno($error),[1064,1235,1295],true))throw $error;
+        }
+        // All question marks belong to the immutable allowlisted statement.
+        // Literal '0' is equivalent to the original bound sentinel string.
+        // No value from a caller, database row or HTTP body is interpolated.
+        if(!$direct('EXPLAIN '.str_replace('?',"'0'",$sql)))
+            throw new RuntimeException('Plan unavailable');
+    }
+
     private static function qualifyPdo(PDO $db,string $user,bool $intra):void
     {
         if($db->inTransaction()||$db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -219,11 +241,18 @@ SQL,
         },$user,$intra?'intra_dev':'web_dev');
         foreach(self::ownerStatements($intra) as $probe=>$sql){
             try {
-                $q=$db->prepare('EXPLAIN '.$sql);
-                try {
-                    if(!$q->execute(self::args($sql))||$q->fetch(PDO::FETCH_NUM)===false)
-                        throw new RuntimeException('Plan unavailable');
-                } finally {$q->closeCursor();}
+                $prepared=static function(string $sql)use($db):bool{
+                    $q=$db->prepare('EXPLAIN '.$sql);
+                    try {
+                        if(!$q->execute(self::args($sql)))throw new RuntimeException('Plan unavailable');
+                        return $q->fetch(PDO::FETCH_NUM)!==false;
+                    }finally{$q->closeCursor();}
+                };
+                if($intra)self::explainNotice($probe,$prepared,static function(string $explain)use($db):bool{
+                    $q=$db->query($explain);
+                    try{return $q->fetch(PDO::FETCH_NUM)!==false;}finally{$q->closeCursor();}
+                });
+                elseif(!$prepared($sql))throw new RuntimeException('Plan unavailable');
             } catch(Throwable $error){$errno=self::mysqlErrno($error);self::fail(self::probeStage($probe,$errno),$probe,$errno);}
         }
     }

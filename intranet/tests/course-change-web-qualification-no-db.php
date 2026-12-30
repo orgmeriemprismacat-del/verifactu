@@ -56,10 +56,60 @@ try {
     IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev','0']);
     IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev',0]);
     ccReject(static fn()=>IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev',1]),'NOTICE_WEB_SOURCE_ACTIVE');
-    foreach([['web_dev',null],['intra_dev',0],['web_dev','unknown'],[]] as $wrong)
+    foreach([['web_dev',null],['intra_dev',0],['web_dev','unknown'],['web_dev',false],['web_dev',[]],[]] as $wrong)
         ccReject(static fn()=>IntranetCourseChangeNoticeOwner::checkWebCutoverResult($wrong),'NOTICE_WEB_CHECK');
-    foreach([1064,1235,1295] as $code)ccCheck(IntranetCourseChangeNoticeOwner::canUseLockReadFallback($code),'dialect fallback');
-    foreach([0,1044,1142,1143,1146,1205,1213] as $code)ccCheck(!IntranetCourseChangeNoticeOwner::canUseLockReadFallback($code),'no fallback on denied/unknown');
+    // Both protocols are read-only EXPLAIN of the exact INTRA DML. No test
+    // performs a DB write or tries an alternative account on denied access.
+    $probe=new ReflectionMethod(IntranetCourseChangeWebScope::class,'explainNotice');
+    foreach($intra as $name=>$nativeSql){
+        $directSql='EXPLAIN '.str_replace('?',"'0'",$nativeSql);
+        $calls=0;
+        $direct=static function(string $sql)use($directSql,&$calls):bool{
+            ccCheck($sql===$directSql&&!str_contains($sql,'?'),'exact literal EXPLAIN');
+            $calls++;return true;
+        };
+        $probe->invoke(null,$name,static fn(string $sql):bool=>$sql===$nativeSql,$direct);
+        ccCheck($calls===0,'native EXPLAIN succeeded');
+        $probe->invoke(null,$name,static fn(string $sql):bool=>false,$direct);
+        ccCheck($calls===1,'empty plan checked using literal EXPLAIN');
+        foreach([1064,1235,1295] as $errno){
+            $fail=static function(string $sql)use($errno):bool{$e=new PDOException('fixture');$e->errorInfo=['HY000',$errno,''];throw $e;};
+            $probe->invoke(null,$name,$fail,$direct);
+        }
+        ccCheck($calls===4,'only known PDO protocol errors tried direct EXPLAIN');
+        foreach([0,1044,1045,1142,1143,1146,1205,1213] as $errno){
+            $fail=static function(string $sql)use($errno):bool{$e=new PDOException('fixture');$e->errorInfo=['HY000',$errno,''];throw $e;};
+            try{$probe->invoke(null,$name,$fail,$direct);throw new LogicException('unexpected qualification');}
+            catch(PDOException $e){ccCheck((int)$e->errorInfo[1]===$errno,'original error preserved');}
+        }
+        ccCheck($calls===4,'permission, missing schema and unknown errors never fall back');
+        try{$probe->invoke(null,$name,static fn(string $sql):bool=>false,static fn(string $sql):bool=>false);
+            throw new LogicException('empty direct plan not qualified');}
+        catch(RuntimeException $e){ccCheck($e->getMessage()==='Plan unavailable','both plans empty fail closed');}
+    }
+    ccReject(static fn()=>$probe->invoke(null,'UNPAID_3',static fn($sql)=>true,static fn($sql)=>true),'WRITER_NOTICE_PREFLIGHT');
+    $lock=new ReflectionMethod(IntranetCourseChangeNoticeOwner::class,'lockRead');
+    $active=false;$calls=[];
+    $isActive=static function()use(&$active):bool{return $active;};
+    $begin=static function()use(&$active,&$calls):bool{$calls[]='begin';$active=true;return true;};
+    $read=static function()use(&$calls):void{$calls[]='select-for-update';};
+    $rollback=static function()use(&$active,&$calls):bool{$calls[]='rollback';$active=false;return true;};
+    $lock->invoke(null,$isActive,$begin,$read,$rollback);
+    ccCheck($calls===['begin','select-for-update','rollback']&&!$active,'real lock read transaction follows rollback');
+    $calls=[];
+    try{$lock->invoke(null,$isActive,$begin,static function()use(&$calls):void{$calls[]='failed-read';throw new DomainException('fixture');},$rollback);
+        throw new LogicException('failed locking read unexpectedly qualified');}
+    catch(DomainException $e){ccCheck($e->getMessage()==='fixture','locking read failure preserved');}
+    ccCheck($calls===['begin','failed-read','rollback']&&!$active,'failed read still rolls back');
+    $calls=[];$active=true;
+    ccReject(static fn()=>$lock->invoke(null,$isActive,$begin,$read,$rollback),'NOTICE_LOCK_CHECK');
+    ccCheck($calls===[]&&$active,'existing transaction not touched');
+    $active=false;$calls=[];
+    ccReject(static fn()=>$lock->invoke(null,$isActive,static fn()=>false,$read,$rollback),'NOTICE_LOCK_CHECK');
+    ccCheck($calls===[]&&!$active,'failed begin no read');
+    ccReject(static fn()=>$lock->invoke(null,$isActive,$begin,$read,static fn()=>false),'NOTICE_LOCK_CHECK');
+    ccCheck($calls===['begin','select-for-update']&&$active,'failed rollback never qualifies');
+    $active=false;
     $issues=(new IntranetCourseChangeNoticePreflightFailure([
         new IntranetCourseChangeWebQualificationFailure('NOTICE_WEB_SOURCE_ACTIVE','NOTICE_WEB_SOURCE',0),
         new IntranetCourseChangeWebQualificationFailure('NOTICE_INTRA_READ','NOTICE_READ',1142)
