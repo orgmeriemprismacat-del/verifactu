@@ -40,6 +40,8 @@ with sync_playwright() as pw:
     assert p.locator('#returnRef').is_disabled()
     assert p.locator('#bar [data-command=incident]').is_disabled()
     assert p.locator('#bar [data-command=cancel_return]').is_disabled()
+    for command in ['incident','cancel_return']:
+        assert p.locator('#bar [data-command='+command+']').evaluate('(e)=>e.getBoundingClientRect().height')>=40
     assert p.locator('#title').inner_text()=='Acompanyament educatiu'
     assert 'només de consulta' in p.locator('#inside').inner_text()
     p.locator('#tabs button').nth(1).click()
@@ -49,6 +51,8 @@ with sync_playwright() as pw:
     open_case('QA TEST WRITE')
     assert p.locator('#redsys').is_enabled()
     p.locator('#returnRef').fill('REFERENCIA-DEV')
+    p.locator('#redsys').click()
+    assert p.locator('#returnRef').input_value()=='REFERENCIA-DEV'
     p.locator('#proof').set_input_files({'name':'test-not-a-receipt.pdf','mimeType':'application/pdf','buffer':b'UI test only'})
     assert p.locator('#reviewReturn').is_disabled()
     p.locator('#returnDay').fill('2026-12-01')
@@ -58,6 +62,8 @@ with sync_playwright() as pw:
     p.locator('#value').fill('180')
     assert p.locator('#reviewReturn').is_disabled()
     p.locator('#value').fill('72,50')
+    p.locator('#partial').click()
+    assert p.locator('#value').input_value()=='72,50'
     assert p.locator('#reviewReturn').is_enabled()
     p.locator('#bank').click()
     assert p.locator('#reviewReturn').is_disabled()
