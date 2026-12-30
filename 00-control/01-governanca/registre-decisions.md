@@ -5197,6 +5197,14 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
 
+## 2026-12-30 · DEC-MIG-PROD-RETORN-2026-12-30-01
+
+**APROVADA per Meriem el 30/12/2026** la preparació i integració del migrador de producció i el pla de retorn en mode transitori, amb continuïtat d'intranet-dev i sense traslladar proves. No s'autoritza cap execució, desplegament, canvi de flag o tall.
+
+**Motiu i abast.** Evitar contaminar la producció i conservar la feina de desenvolupament. Origen productiu gestio, WEB candidata web, SIF factures, INTRA intranet_prisma sense escriptura del migrador, subjectes a comprovació física. Es descarten la clonació de DEV i el retorn destructiu després de moviments reals. Els noms nous proposats no s'aproven com a canvi de topologia.
+
+**Traçabilitat.** [Eina](../../scripts/migration/produccio/README.md) i [retorn](../../documentacio/07-operacio-i-desplegaments/PRODUCCIO-RETORN-2026-12-30.md). IMPLEMENTAT amb proves sintètiques. Pendent validació integral MySQL, restauració i durada. Sense desplegament.
+
 ## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
 
 **ACORDADA** per Meriem («fes» a la proposta de consolidar les cinc PR i completar previsualització, correus, manifests i proves en branca). [Contracte, límits i alternatives](DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01.md). Complement acotat de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01: lliurament de factures noves emeses amb pausa acreditada, mai reclassificar ACCEPTED ni relaxar custòdia/destinatari. No autoritza reactivació #2119, merge, desplegament ni efectes reals. PENDENT VALIDACIÓ FISCAL.
