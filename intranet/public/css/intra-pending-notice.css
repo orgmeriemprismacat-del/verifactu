@@ -118,3 +118,10 @@
     #intra-pending-notice table td:nth-child(4) { min-width: 10rem; }
     #intra-pending-notice table td:nth-child(7) { min-width: 10rem; }
 }
+
+#intra-pending-notice .notice-response-cell { white-space: pre-wrap; min-width: 10rem; }
+#intra-pending-notice #cur012-response { width: min(42rem, 92vw); max-width: 92vw; max-height: 90vh; overflow-y: auto; }
+#intra-pending-notice #cur012-response textarea { max-width: none; margin-block: .4rem 1rem; }
+@media (max-width: 48rem) {
+    #intra-pending-notice .notice-response-cell { min-width: 0; }
+}

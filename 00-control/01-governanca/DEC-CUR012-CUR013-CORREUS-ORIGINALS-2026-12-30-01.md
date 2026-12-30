@@ -13,3 +13,5 @@ Font: original/intranet/Intranet.php, `sendMsgAvisCursosPendents`, `sendMsgAvisC
 **Proves:** PHP 8.3 WASM, sintaxi, 12 suites de PHP sense BD; test de dispatch amb SMTP fictici, resguards, variants, canvis de resposta, acceptació parcial, QA i reserves antigues; Chromium 375/1280 CUR-013 i CUR-012. No s'ha contactat SMTP real, ni comprovat BD/FTP/DEV físic amb aquesta versió. Cap flag, migració o desplegament.
 
 **FTP:** vegeu intranet/docs/cur012-avisos-pendents.md i intranet/docs/cur013-auditoria-2026-12-30.md. Conservar private/cur012, private/cur013 i els arxius d'observacions existents.
+
+**SUPERADA PARCIALMENT PER [DEC-CUR012-RESPOSTES-2026-12-30-01](DEC-CUR012-RESPOSTES-2026-12-30-01.md)**: l'alta/edició de la resposta original es recupera per a CUR-012, en journal privat independent sense reescriure l'històric; CUR-013 consumeix també el nou indicador. Es mantenen totes les altres clàusules, gates i reserves.

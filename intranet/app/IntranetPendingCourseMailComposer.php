@@ -118,6 +118,51 @@ final class IntranetPendingCourseMailComposer
         ];
     }
 
+    /** Original saveObservacionsInscripcio acknowledgement, independent
+     * of the reminder flag. A past opening cannot be promised again. */
+    public static function composeResponse(array $row, ?DateTimeImmutable $now=null): array
+    {
+        $id=(int)($row['ID']??0);
+        $title=trim((string)($row['NOM_CURS']??''));
+        $name=trim((string)($row['NOM']??''));
+        $email=trim((string)($row['CORREU']??''));
+        $code=(string)($row['CURS']??'');
+        $year=(string)($row['ANY']??''); $month=(string)($row['MES']??'');
+        if ($id<1 || ($row['ESTAT']??null)!=='P' || (string)($row['INSC CURS']??'')!=='0'
+            || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/D',$code) || str_contains($code,'0')
+            || !preg_match('/^20[0-9]{2}$/D',$year) || !preg_match('/^(0?[1-9]|1[0-2])$/D',$month)
+            || $name==='' || $title==='' || strlen($title)>350 || preg_match('/[\x00-\x1f\x7f]/',$title)
+            || strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('RESPONSE_MAIL_SCOPE',409);
+        }
+        foreach (['A_PAGAR','PAGAMENT'] as $field) {
+            $value=$row[$field]??null;
+            if ($value!==null && $value!=='' && (!is_numeric($value) || !is_finite((float)$value) || (float)$value<0)) {
+                throw new RuntimeException('RESPONSE_MAIL_PAYMENT_REVIEW',422);
+            }
+        }
+        $zone=new DateTimeZone('Europe/Madrid');
+        if (!preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[ T][0-9]{2}:[0-9]{2}:[0-9]{2})?$/D',(string)($row['DATAI']??''),$matches)
+            || !($start=DateTimeImmutable::createFromFormat('!Y-m-d',$matches[1],$zone)) || $start->format('Y-m-d')!==$matches[1]) {
+            throw new RuntimeException('RESPONSE_MAIL_DATE',422);
+        }
+        $open=$start->modify(in_array((int)$start->format('N'),[1,2],true)?'-4 days':'-2 days');
+        $today=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone)->format('Y-m-d');
+        $when=$open->format('Y-m-d')>$today ? 'Entre avui i '.self::DAYS[(int)$open->format('N')]
+            : ($open->format('Y-m-d')===$today?'Avui':'Tan aviat com tinguem una decisió,');
+        $pending=(float)$row['A_PAGAR']>(float)$row['PAGAMENT'];
+        $subject='Resposta enregistrada | Curs pendent de començar ('.$title.')';
+        $body='<p>Benvolgut/da '.self::escape($name).',</p>'
+            ."<p>T’informem que hem rebut la teva resposta conforme estàs interessat/da en fer el curs "
+            .'<strong style="color:#496baa">'.self::escape($title).'</strong>.</p>'
+            .'<p>'.$when.' ens posarem en contacte amb tu a través del correu electrònic '
+            .self::mailLink($email).' per confirmar-te si el curs tira endavant o no.</p>'
+            .($pending?"<p>Pots esperar a la confirmació per fer l'ingrés.</p>":'')
+            .'<p>Salutacions ben cordials,</p>';
+        return ['id_insc'=>$id,'course'=>$code,'edition_year'=>$year,'edition_month'=>$month,'recipient'=>$email,
+            'subject'=>$subject,'body_html'=>$body,'pending_payment'=>$pending];
+    }
+
     /** One authoritative classification for the review UI and actual template. */
     public static function generalVariant(string $type, array $person): string
     {

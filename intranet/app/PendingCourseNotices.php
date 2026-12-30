@@ -147,13 +147,15 @@ SQL;
                   $history = $group['history'];
                   $historyMessage = match ($history['status']) {
                       'valid' => 'Fitxer validat · '.$history['records'].' matrícules registrades · '.$history['replies'].' amb resposta.',
+                      'journal_valid' => 'Històric i registre de respostes validats · '.$history['records'].' matrícules registrades · '.$history['replies'].' amb resposta.',
+                      'journal_directory_missing', 'journal_file_missing' => 'Registre de respostes validat · '.$history['records'].' matrícules registrades · '.$history['replies'].' amb resposta. Cal contrastar l’arxiu històric no localitzat.',
                       'directory_missing' => 'Directori històric no localitzat. Cal contrastar els fitxers desplegats per FTP.',
                       'file_missing' => 'Fitxer no localitzat per a aquesta edició. Cal contrastar-ho amb l’arxiu original.',
                       'invalid' => 'Format d’observacions invàlid. Cal revisar el fitxer original.',
                       'invalid_edition' => 'Identificador d’edició invàlid.',
                       default => 'Font històrica inaccessible. Cal revisar els permisos i la ubicació.',
                   }; ?>
-                <p<?= $history['status'] === 'valid' ? '' : ' class="notice-warning"' ?> data-history-status="<?= $escape($history['status']) ?>"><strong>Històric d’observacions:</strong> <?= $escape($historyMessage) ?></p>
+                <p<?= in_array($history['status'],['valid','journal_valid'],true) ? '' : ' class="notice-warning"' ?> data-history-status="<?= $escape($history['status']) ?>"><strong>Històric d’observacions:</strong> <?= $escape($historyMessage) ?></p>
               <?php endif; ?>
               <?php if (!empty($group['review'])): ?><p class="notice-warning" role="alert">Cal revisar les dades d’aquesta edició abans d’enviar avisos. S’han detectat registres repetits o discrepants.</p><?php endif; ?>
               <?php if (!$group['students']): ?>

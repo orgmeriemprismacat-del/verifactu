@@ -36,3 +36,7 @@ DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01: assumpte i HTML original, des
 ## Contrast de paritat visual i funcional
 
 [Auditoria 30/12](cur012-cur013-auditoria-paritat-2026-12-30.md): GET, llistat i previsualització amb signatura verificats a DEV. Import WEB i estat persistent de prova restaurats a codi, sense fer marques reals de correu. El registre de resposta específica i el correu «Resposta enregistrada» original no es recuperen amb l'escriptor d'OBSERVACIONS actual; PENDENT DE DECISIÓ. Nova versió pendent de FTP i SMTP real.
+
+## Recuperació de l'enregistrament de resposta (30/12/2026)
+
+[Decisió i dossier d'implementació/FTP](cur012-respostes-2026-12-30.md): aprovada l'alta/edició de la resposta independent de WEB OBSERVACIONS i l'acusament més resguard QA. CUR013 consumeix l'indicador resultant sense mostrar text; diagnòstic d'històric preservat. Proves locals PASS; DEV verificat amb asset 20261230d (versió anterior), nova FTP/SMTP encara NV. Cap flag ni SMTP real executat en aquesta revisió.
