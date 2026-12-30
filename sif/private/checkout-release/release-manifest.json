@@ -47,7 +47,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "68b8fdfad535bfed3e48313060f2d982c89c465da1eea317ec6968ad188f2156"
+      "sha256": "4f9f4803c2c915ca48b72871a401bf253b88fc29c9cba1513b27e69c8363513b"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "070d19222b99ed485e3bafefc21fdec7c8bba8f7d40d36f034f0612bde5b940d"
+      "sha256": "828a746e7ac3def5433f52458d3a749917a31fa928edd0142454d156e3bdf3c1"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcioPack.min.js",
-      "sha256": "28aebf4629a6500188b384bd694a0fad652b153cf3f7b338fac47e49e3f68ff8"
+      "sha256": "d9669af04e86a1bd5c7e6ba121f998edaf4aab530ca1747e3326685863b0d71f"
     },
     {
       "path": "js1619773569/mostrarInscripcioTaller.min.js",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcio_pack.php",
-      "sha256": "51a8b9263f6f649fed0a6a13aa9a6deabff9939b81de8025a8e24cc9464b6866"
+      "sha256": "e32d364a4e6e31ce6f690bbc4a27b1f0237f6d8532d0f6926b648e8374382d3d"
     },
     {
       "path": "pagina_inscripcio_taller.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "03028b4d7e287ff119c6f625a7597e72fe498f3878974cd722807b5b066942e1"
+      "sha256": "7ebaef3041c6e93d5920673f1ad2610a8d77cbe49825a2f619580b6e44d4c2fc"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",

@@ -18,6 +18,13 @@ require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc087LegacyStudentAccount.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 header('Cache-Control: no-store, private');
+// Non-secret build identity on both GET 405 and POST. FTP/OPcache verification
+// must not require another enrollment or access to the private configuration.
+$uc107HandlerBuild = 'UC107-CURS-PREFLIGHT-20261230-02';
+$uc107DiagnosticBuild = defined('Uc107CourseFailureDiagnostic::BUILD')
+    ? Uc107CourseFailureDiagnostic::BUILD : 'LEGACY';
+header('X-Prisma-Course-Build: ' . $uc107HandlerBuild);
+header('X-Prisma-Course-Diagnostic-Build: ' . $uc107DiagnosticBuild);
 $uc107Scope = null;
 $uc107Attempted = false;
 $enrollmentTransactionCommitted = false;
@@ -39,7 +46,7 @@ include PrismaWebLayout::path('MailSMTPFile.php');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 	header('Allow: POST');
 	http_response_code(405);
-	echo 'Error: mètode no permès.';
+	echo 'Error: mètode no permès. Build: ' . $uc107HandlerBuild . ' / ' . $uc107DiagnosticBuild . '.';
 	return;
 }
 

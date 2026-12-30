@@ -1,3 +1,7 @@
+## Seguiment 30/12/2026 · CURS release efectiva / PACK referència
+
+[DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01](../../../00-control/01-governanca/DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01.md): log real CURS encara antic; marcador segur GET 405 per verificar versions. PACK error genèric real i fallback HTTP 200 corregit amb referència, sense duplicar petició. Proves locals PASS; DEV post-FTP, pagament i conciliació pendents.
+
 ## Seguiment DEV 30/12/2026 · Resum GRUP i desplegament CURS
 
 [DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md): tres participants de prova, HTTP 503 abans de POST; compatibilitat read-only i recuperació del resum sense perdre grup. CURS logs encara antics, cal verificar FTP/OPcache; no es confirma matrícula o pagament. Cap flag.

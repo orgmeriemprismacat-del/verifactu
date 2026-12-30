@@ -1,0 +1,14 @@
+# DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01 · Validació de release CURS i correlació PACK
+
+**Origen:** encàrrec de Meriem 30/12/2026 de provar realment les inscripcions WEB DEV i corregir errors pendents, transitori sense activar flags. Seguiment d'implementació, no modifica regles fiscals, d'autorització o tarifes.
+
+## Evidència
+- CURS normal 9594d84de3d05064, fraccionat 0d2383536088b44e: POST real HTTP 503. Meriem ha aportat ambdós logs 11:26/11:38 CET: `stage=BEFORE_UC107 exception=RuntimeException committed=0 mysql_errno=0 sqlstate=NONE`, sense reason/source/caller. Main des de PR #2836 conté les etapes i campos nous. Evidència de discrepància de versió efectiva (còpia FTP o OPcache; causa final del RuntimeException no acreditada). No canviar el fence ni assumir que el problema és una credencial.
+- PACK: POST real amb QA sintètic, 105 EUR; modal genèric de resultat no confirmable. El catch final encara cridava renderitzador legacy amb HTTP 200 i efectes de suport. No es pot acreditar l'origen exacte d'aquesta petició ni si hi ha files persistents; no repetir-la automàticament.
+
+## Correccions
+- CURS: marcar la identitat de codi PHP i del classificador a la resposta. GET existent segueix 405, no executa cap matrícula, SMTP o consulta de negoci. La resposta ha d'incloure `UC107-CURS-PREFLIGHT-20261230-02 / UC107-DIAG-20261230-02`; si indica LEGACY o manca build, no és la release desplegada correctament. El log de fallada inclou build i camps ja aprovats. No exposar camins físics o secrets.
+- PACK: etapa de preparació detallada, ref de correlació opaca, reason i source amb llista tancada, mysql errno/state, attempted/committed. Fallback deixa de servir HTML 200 o enviar correu de suport pel renderitzador legacy: HTTP 503 (404 si explícit), resposta neutra. La UI presenta només la referència de format segur i manté el mateix RID/estat de recuperació; no reobre reintents d'efecte incert. No tocar els controls d'escriptura, idempotència, confirmació o pagament. Miralls i manifest actualitzats.
+
+## Proves i desplegament
+PHP 8.3 WASM: proves de funció de diagnòstic ambdues còpies, comprovació redacció, markers i 405, parsers PHP; Node JS VM i lints PASS. No acredita MySQL, SMTP, E2E, ni conferma que les altes s'han creat. Desplegar FTP a `htdocs/public/ajax/enviarInscripcio.php`, `htdocs/app/inc/Uc107CourseFailureDiagnostic.php`, `htdocs/app/inc/Uc087EnrollmentSchemaGuard.php` (ja main #2836); PACK `htdocs/public/ajax/enviarInscripcioPack.php`, `htdocs/public/js1619773569/mostrarInscripcioPack.min.js`, `htdocs/public/pagina_inscripcio_pack.php`. Verificar GET 405 a WEB DEV abans de provar nou cas, invalidar OPcache via hosting si cal (no crear un endpoint de reset públic). No compartir tokens, credencials o dades personals. No repetir intents incerts ni activar flags. Les correccions es poden integrar, però no hi ha GO funcional fins a la verificació real.
