@@ -4,9 +4,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
-use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /** Read-only status projection for an already authorized UC004 invoice.
  * No fiscal issuance, mail reservation, token publication or retries. */
@@ -90,12 +88,17 @@ final class Uc004IssuedResultStatus
         try {
             $row = InvoicePaymentLinkService::one($db,
                 'SELECT STATE, EXPIRES_AT FROM invoice_payment_link WHERE UUID_FACTURA=?', [$uuid]);
-            $state = $row['STATE'] ?? 'NOT_CREATED';
+            // A deleted physical link with surviving custody events is
+            // never a new publication; the write owner already rejects it.
+            $state = $row === null
+                ? (InvoicePaymentLinkService::rows($db, 'SELECT ID FROM invoice_payment_link_event WHERE UUID_FACTURA=? LIMIT 1', [$uuid]) === []
+                    ? 'NOT_CREATED' : 'REVIEW_REQUIRED')
+                : ($row['STATE'] ?? 'REVIEW_REQUIRED');
             if ($state === 'ACTIVE') {
-                $expiry = strtotime((string) ($row['EXPIRES_AT'] ?? '').' UTC');
-                $state = $expiry === false ? 'REVIEW_REQUIRED' : ($expiry <= time() ? 'EXPIRED' : 'ACTIVE');
+                $expiry = self::databaseTime($row['EXPIRES_AT'] ?? null, 'UTC');
+                $state = $expiry === null ? 'REVIEW_REQUIRED' : ($expiry->getTimestamp() <= time() ? 'EXPIRED' : 'ACTIVE');
             }
-            $result['invoice_payment_link'] = ['state'=>in_array($state, ['ACTIVE','EXPIRED','PENDING','SETTLED','REVOKED','NOT_CREATED'], true)
+            $result['invoice_payment_link'] = ['state'=>in_array($state, ['ACTIVE','EXPIRED','PENDING','SETTLED','REVOKED','NOT_CREATED','REVIEW_REQUIRED'], true)
                 ? $state : 'REVIEW_REQUIRED'];
             // NOT_CREATED can be transient after issuance; expose the existing
             // publication gate for bounded read-only polling, not a bearer.
@@ -152,17 +155,46 @@ final class Uc004IssuedResultStatus
             return ($decision['primary'] ?? null) === null && ($decision['copy'] ?? null) === null
                 ? ['status'=>'NOT_REQUESTED','destination'=>'NONE'] : ['status'=>'REVIEW_REQUIRED'];
         }
-        $repo = new NotificationOutboxRepository(new UuidGenerator());
         $states = [];
         foreach (['primary'=>ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,'copy'=>ManualWorkspaceInvoiceMail::DIRECT_COPY] as $key=>$template) {
-            $row = $repo->findByIdempotencyKey($db, 'MANUAL_LINKED_MAIL|'.$uuid.'|'.strtoupper($key));
+            $idempotency = 'MANUAL_LINKED_MAIL|'.$uuid.'|'.strtoupper($key);
+            // One authoritative read of both the state and the schedule.
+            // Do not fetch the recipient hash, frozen message or bearer.
+            $rows = InvoicePaymentLinkService::rows($db, 'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, UUID_FACTURA, TEMPLATE_CODE, STATUS, NEXT_ATTEMPT_AT
+                FROM notification_outbox WHERE IDEMPOTENCY_KEY=? LIMIT 2', [$idempotency]);
+            $row = count($rows) === 1 ? $rows[0] : null;
             $state = $row['STATUS'] ?? null;
             $states[$key.'_status'] = $row !== null
+                && ($row['IDEMPOTENCY_KEY'] ?? null) === $idempotency
                 && is_string($decision[$key] ?? null) && $row['UUID_NOTIFICATION'] === $decision[$key]
                 && $row['UUID_FACTURA'] === $uuid && $row['TEMPLATE_CODE'] === $template
                 && in_array($state, ['PENDING','SENDING','SENT','FAILED','CANCELLED'], true)
                 ? $state : 'REVIEW_REQUIRED';
+            if ($states[$key.'_status'] === 'PENDING') {
+                $raw = $row['NEXT_ATTEMPT_AT'] ?? null;
+                // The worker deliberately uses Europe/Madrid DATETIME(6).
+                // Missing column or malformed data is not a due schedule.
+                $next = self::databaseTime($raw, 'Europe/Madrid');
+                if (!array_key_exists('NEXT_ATTEMPT_AT', $row) || ($raw !== null && $next === null)) {
+                    $states[$key.'_queue_state'] = 'UNKNOWN';
+                } elseif ($next !== null && $next->format('Y-m-d H:i:s.u') >
+                    (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u')) {
+                    $states[$key.'_queue_state'] = 'DEFERRED';
+                    $states[$key.'_next_attempt_at'] = $next->format(DATE_ATOM);
+                } else {
+                    $states[$key.'_queue_state'] = 'DUE';
+                }
+            }
         }
         return ['status'=>'QUEUED','destination'=>$destination]+$states;
+    }
+
+    /** Parse only an exact MySQL DATETIME, with optional microseconds. */
+    private static function databaseTime(mixed $value, string $timezone): ?\DateTimeImmutable
+    {
+        if (!is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{6})?$/D', $value) !== 1) return null;
+        $format = str_contains($value, '.') ? 'Y-m-d H:i:s.u' : 'Y-m-d H:i:s';
+        $date = \DateTimeImmutable::createFromFormat('!'.$format, $value, new \DateTimeZone($timezone));
+        return $date !== false && $date->format($format) === $value ? $date : null;
     }
 }

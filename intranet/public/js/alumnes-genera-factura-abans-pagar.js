@@ -1381,6 +1381,8 @@ function uc004StatusBadge(id, kind, value) {
 function uc004ResultStatusIncomplete(response) {
     const mail=response?.mail_delivery;
     return typeof mail?.status !== 'string' || typeof response?.invoice_payment_link?.state !== 'string' ||
+        (response.invoice_payment_link?.state==='NOT_CREATED' && ['PENDING','PARTIAL'].includes(response.payment_status) &&
+            typeof response.invoice_payment_link_publication_enabled!=='boolean') ||
         (mail.status==='QUEUED' && (typeof mail.primary_status!=='string' || typeof mail.copy_status!=='string'));
 }
 function uc004ResultWaiting(response) {
@@ -1390,6 +1392,30 @@ function uc004ResultWaiting(response) {
         waiting(uc004ResultMailState(response.mail_delivery,'primary')) ||
         waiting(uc004ResultMailState(response.mail_delivery,'copy')) ||
         waiting(response.invoice_payment_link?.state);
+}
+// The schedule is evidence from the original pending reservation, not
+// evidence of delivery or the reason for a publication conflict.
+function uc004ResultWaitNote(response) {
+    const mail=response?.mail_delivery;
+    const notes=[];
+    if(uc004ResultMailState(mail,'copy')==='SENT' &&
+        ['PENDING','QUEUED','SENDING'].includes(uc004ResultMailState(mail,'primary')))
+        notes.push('La còpia d’arxiu consta acceptada; el correu al destinatari encara està pendent.');
+    for(const [which,label] of [['primary','Correu al destinatari'],['copy','Còpia d’arxiu']]) {
+        if(uc004ResultMailState(mail,which)!=='PENDING') continue;
+        const state=mail[which+'_queue_state'];
+        const value=mail[which+'_next_attempt_at'];
+        if(state==='DEFERRED' && typeof value==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(value)) {
+            const next=new Date(value);
+            if(!Number.isNaN(next.getTime())) {
+                const time=new Intl.DateTimeFormat('ca-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(next);
+                notes.push(label+' · següent intent programat: '+time+'.');
+            }
+        } else if(state==='UNKNOWN') notes.push(label+' · programació no acreditada.');
+    }
+    if(response?.invoice_payment_link?.state==='REVIEW_REQUIRED')
+        notes.push('Cal revisar l’enllaç de pagament; no tornis a emetre la factura.');
+    return notes.join(' ');
 }
 function uc004RenderResultStatuses(response, initial=false) {
     if(initial || typeof response.payment_status==='string') uc004StatusBadge('uc004-result-payment','payment',response.payment_status);
@@ -1619,8 +1645,8 @@ function refreshUc004DocumentStatus() {
         if(ready) $('#uc004-download-document, #uc004-view-document').attr('data-document-id',documentId);
         const incomplete=uc004ResultStatusIncomplete(response);
         const waiting=incomplete || uc004ResultWaiting(response);
-        const archiveOnly=uc004ResultMailState(response.mail_delivery,'copy')==='SENT' && ['PENDING','QUEUED','SENDING'].includes(uc004ResultMailState(response.mail_delivery,'primary'));
-        const lastCheck=(archiveOnly?'La còpia d’arxiu consta acceptada; el correu al destinatari encara està pendent. ':'')+'Darrera consulta: '+new Date().toLocaleTimeString('ca-ES');
+        const waitNote=uc004ResultWaitNote(response);
+        const lastCheck=(waitNote?waitNote+' ':'')+'Darrera consulta: '+new Date().toLocaleTimeString('ca-ES');
         $('#uc004-result-refresh-note').text(incomplete
             ? 'No s’han pogut acreditar tots els estats de correu o enllaç. '+lastCheck+' · Es tornarà a consultar.'
             : waiting ? lastCheck+' · Els estats pendents s’actualitzen automàticament cada 10 segons.' : lastCheck);

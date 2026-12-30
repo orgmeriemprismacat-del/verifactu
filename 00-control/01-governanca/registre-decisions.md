@@ -6608,3 +6608,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 - **Regla:** actualitzar el preu immediatament si la resposta és vigent i vàlida, mantenint el comportament existent de l'avís i la confirmació. Es descarta ajornar artificialment el resultat o suprimir les verificacions comercials/fiscals. Es conserva la comprovació de versió, el tractament d'errors i la revalidació del servidor.
 - **Abast:** `web/public/js1619773569/mostrarInscripcions.min.js`, el seu mirall `sif/private/checkout-release/js1619773569/mostrarInscripcions.min.js` (preservant les diferències prèvies), SHA-256 al manifest PAY i prova `web/tests/uc020-price-no-artificial-delay.test.cjs`. UC-020 / UI de matrícula CURS. Sense canvis a INTRANET, BD, flags o regles dels descomptes. Dedupe AJAX i optimització SQL són propostes pendents de decisió, no implementades.
 - **Proves:** Node natiu: sintaxi dels dos JS i regressió aïllada de render directe, avisos, import igual, obsolescència, resposta invàlida i HTTP 503; SHA-256 del mirall PASS. No acredita navegador real ni latència de DEV. Desplegament FTP i verificació DEV/PRE pendents.
+
+
+### 30/12/2026 · DEC-UC004-RESULTAT-CUSTODIA-2026-12-30-01
+
+[Custòdia i horari del resultat UC004](DEC-UC004-RESULTAT-CUSTODIA-2026-12-30-01.md). Verificació visual DEV del shell i passos 1/5; factura original emesa, PDF i ACK correctes, primari/enllaç pendents. Correctiva de fetch PDO silenciós, historial orfe, expiració i reintent original acreditat, sense cap canvi de política de publicació ni flag. 15 Node, 19 asserts PHP WASM i quatre regressions PASS; FTP, ACTIVE/SENT i causa residual pendents. No reemissió.

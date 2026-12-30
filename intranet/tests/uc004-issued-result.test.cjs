@@ -139,3 +139,20 @@ test('search clears previous candidates before requesting authoritative results'
     const proxy=fs.readFileSync(path.join(__dirname,'../app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php'),'utf8');
     assert.match(proxy,/devUser\(true\)[\s\S]*uc004SearchCoverage\([\s\S]*array_column\(\$rows, 'id'\)[\s\S]*array_filter[\s\S]*SifUc004InscriptionSearchHtml::render/);
 });
+
+test('deferred original mail schedule is shown without claiming send or cause',()=>{
+    const mail={status:'QUEUED',primary_status:'PENDING',copy_status:'SENT',primary_queue_state:'DEFERRED',primary_next_attempt_at:'2026-12-30T18:31:02+01:00'};
+    const note=ctx.uc004ResultWaitNote({mail_delivery:mail,invoice_payment_link:{state:'NOT_CREATED'}});
+    assert.match(note,/còpia d’arxiu consta acceptada/);
+    assert.match(note,/següent intent programat:.*18:31/);
+    assert.doesNotMatch(note,/correu enviat|publicat correctament/);
+    assert.doesNotMatch(ctx.uc004ResultWaitNote({mail_delivery:{...mail,primary_status:'SENT'}}),/següent intent/);
+    assert.doesNotMatch(ctx.uc004ResultWaitNote({mail_delivery:{...mail,primary_next_attempt_at:'<script>'}}),/següent intent|script/);
+    assert.match(ctx.uc004ResultWaitNote({mail_delivery:{...mail,primary_queue_state:'UNKNOWN'}}),/programació no acreditada/);
+    assert.match(ctx.uc004ResultWaitNote({mail_delivery:mail,invoice_payment_link:{state:'REVIEW_REQUIRED'}}),/no tornis a emetre/);
+});
+test('mixed deploy with no publication gate cannot attest complete status',()=>{
+    const response={document_status:'READY',payment_status:'PENDING',mail_delivery:{status:'QUEUED',primary_status:'SENT',copy_status:'SENT'},invoice_payment_link:{state:'NOT_CREATED'}};
+    assert.equal(ctx.uc004ResultStatusIncomplete(response),true);
+    assert.equal(ctx.uc004ResultStatusIncomplete({...response,invoice_payment_link_publication_enabled:false}),false);
+});
