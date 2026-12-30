@@ -619,6 +619,12 @@ final class IntranetRuntimeEnvironment
                 // address; the SMTP enable flag and nonempty process overrides
                 // retain their precedence. No default recipient is installed.
                 $existing = getenv($name);
+                // Inspect only the two non-secret UC001 release-pin keys. A
+                // differing process value still wins: no implicit approval.
+                if (getenv('SIF_ENV')==='development' && $existing!==false && $existing!==$value
+                    && in_array($name,['SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB','SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'],true)) {
+                    @error_log('INTRA_RUNTIME_READ_PIN_SHADOWED key='.$name);
+                }
                 if ($existing !== false && !($name==='SIF_DEV_SMTP_TEST_RECIPIENT' && trim($existing)==='')) continue;
                 if (!putenv($name . '=' . $value)) throw new RuntimeException('INTRA_RUNTIME_EXPORT_FAILED', 503);
                 $installed[] = $name;
