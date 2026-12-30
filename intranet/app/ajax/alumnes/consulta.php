@@ -838,19 +838,39 @@ try {
     // SQL errors may contain private values. Only the authenticated operator
     // sees the fixed editing stage, never arbitrary messages, SQL or values.
     $message=$status>=500?'Consulta d’alumne temporalment no disponible. Referència: '.$reference:$error->getMessage();
-    if ($status===503 && ($action??null)==='personal_fields'
-        && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)
-        && $error instanceof IntranetConsultaInfoEditUnavailable) {
-        $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
+    if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)
+        && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)) {
+        // The journal may be wrapped by the modal snapshot or be the direct
+        // failure of an audited save. Only Meriem's existing DEV technical
+        // display policy can receive the allowlisted setting identifiers.
+        $journalError=$error instanceof IntranetStudentAuditJournalUnavailable?$error:null;
+        if ($error instanceof IntranetConsultaInfoEditUnavailable) {
+            $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
+            if ($error->getPrevious() instanceof IntranetStudentAuditJournalUnavailable) $journalError=$error->getPrevious();
+        } elseif ($journalError!==null) {
+            $message='Edició temporalment no disponible. Comprovació: AUDIT_JOURNAL_'.$journalError->stage.'. Referència: '.$reference;
+        }
+        if ($journalError!==null && $journalError->stage==='CONFIG_NOT_INDEPENDENT') {
+            // A partial FTP upload may still serve the older journal class.
+            $duplicates=$journalError->duplicateProfiles??[];
+            if ($duplicates!==[]) {
+                $message.=' Coincidència de configuració (només noms de variables): '.implode(', ',$duplicates).'.';
+            }
+            $message.=' Configura INTRA_STUDENT_AUDIT_DB_USER i INTRA_STUDENT_AUDIT_DB_PASSWORD amb credencials independents i la connexió a intra_dev. Revisa també les variables d’entorn del servidor.';
+        }
     }
     if (in_array($action??null,['enrollment_invoice_query','enrollment_invoices','legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
         header('X-Intra-Invoice-Reference: '.$reference);
     }
     if (in_array($action??null,['legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf'],true)) {
-        if ($status===503 && $error instanceof mysqli_sql_exception
-            && class_exists(IntranetLegacyEnrollmentInvoices::class,false)
-            && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)) {
-            $message=IntranetLegacyEnrollmentInvoices::sqlDiagnostic((int)$error->getCode()).' Referència: '.$reference;
+        if ($status===503 && class_exists(IntranetLegacyEnrollmentInvoices::class,false)) {
+            if ($error instanceof IntranetLegacyInvoiceGroupUnavailable) {
+                error_log('INTRA_LEGACY_INVOICE_GROUP_FAIL reference='.$reference.' owner='.$error->owner.' mysql_errno='.$error->mysqlErrno);
+                if (isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor))
+                    $message=IntranetLegacyEnrollmentInvoices::sqlDiagnostic($error->mysqlErrno,$error->owner).' Referència: '.$reference;
+            } elseif ($error instanceof mysqli_sql_exception && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)) {
+                $message=IntranetLegacyEnrollmentInvoices::sqlDiagnostic((int)$error->getCode()).' Referència: '.$reference;
+            }
         }
     }
     $fail($status,$message);

@@ -113,9 +113,61 @@ test('private preflight reports only the journal independence stage and conflict
  const preflight=read('bin/consulta-informacio-dev-preflight.php');
  assert.ok(preflight.includes("PHP_SAPI!=='cli'"));
  assert.ok(preflight.includes("$error->stage==='CONFIG_NOT_INDEPENDENT'"));
- assert.ok(preflight.includes("duplicate_profile='.$prefix.'_USER'"));
- assert.ok(preflight.includes("duplicate_profile='.$prefix.'_PASSWORD'"));
+ assert.ok(preflight.includes("foreach ($error->duplicateProfiles??[] as $key)"));
+ assert.ok(preflight.includes("duplicate_profile='.$key"));
+ assert.ok(!preflight.includes("getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD')"));
  assert.ok(!preflight.includes("echo $auditPassword") && !preflight.includes("echo $auditUser"));
+});
+
+test('journal conflict diagnostics keep the exact independent profile guard and return only fixed identifiers',()=>{
+ const journal=read('app/IntranetStudentAuditJournal.php');
+ const list=journal.slice(journal.indexOf('private const SHARED_PROFILE_KEYS='),journal.indexOf('public static function duplicateProfiles('));
+ assert.deepEqual([...list.matchAll(/'([A-Z_]+_(?:USER|PASSWORD))'/g)].map(m=>m[1]),[
+   'SIF_LEGACY_INTRANET_DB_USER','SIF_LEGACY_INTRANET_DB_PASSWORD','SIF_LEGACY_DB_USER','SIF_LEGACY_DB_PASSWORD',
+   'SIF_DB_USER','SIF_DB_PASSWORD','INTRA_LEGACY_WEB_DB_USER','INTRA_LEGACY_WEB_DB_PASSWORD']);
+ const fn=journal.slice(journal.indexOf('public static function duplicateProfiles('),journal.indexOf('public static function allowlistedProfiles('));
+ assert.match(fn,/strcasecmp\(\$user,\$other\)===0 : hash_equals\(\$password,\$other\)/);
+ assert.match(fn,/\$duplicates\[\]=\$key;/);
+ assert.doesNotMatch(fn,/\$duplicates\[\]=\$(?:user|password|other)/);
+ assert.match(journal,/array_intersect\(self::SHARED_PROFILE_KEYS,array_filter\(\$duplicates,'is_string'\)\)/);
+ const open=journal.slice(journal.indexOf('public static function open()'),journal.indexOf('protected function initializeReadConnection'));
+ assert.match(open,/IntranetStudentAuditConfiguration::duplicateProfiles\('getenv'\)/);
+ assert.match(open,/if \(\$duplicates!==\[\]\) \{[\s\S]*?throw new IntranetStudentAuditJournalUnavailable\('CONFIG_NOT_INDEPENDENT',null,\$duplicates\)/);
+ assert.ok(open.indexOf('throw new IntranetStudentAuditJournalUnavailable(\'CONFIG_NOT_INDEPENDENT\'') < open.indexOf('$db=new self()'));
+ assert.match(open,/if \(getenv\('SIF_ENV'\)!=='development'\)/);
+ assert.match(open,/throw new IntranetStudentAuditJournalUnavailable\('CONFIG_MISSING'\)/);
+});
+
+test('only the existing Meriem DEV technical policy can disclose the captured configuration keys',()=>{
+ const api=read('app/ajax/alumnes/consulta.php');
+ const diagnostic=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"),api.indexOf("if (in_array($action??null,['enrollment_invoice_query'"));
+ assert.match(diagnostic,/isset\(\$actor\) && IntranetStudentConsultationAccess::technicalNotices\(\$actor\)/);
+ assert.match(diagnostic,/\$error->getPrevious\(\) instanceof IntranetStudentAuditJournalUnavailable/);
+ assert.match(diagnostic,/\$error instanceof IntranetStudentAuditJournalUnavailable\?\$error:null/);
+ assert.match(diagnostic,/\$journalError->stage==='CONFIG_NOT_INDEPENDENT'/);
+ assert.match(diagnostic,/\$duplicates=\$journalError->duplicateProfiles\?\?\[\]/);
+ assert.match(diagnostic,/implode\(', ',\$duplicates\)/);
+ assert.doesNotMatch(diagnostic,/getenv\(|getTrace\(|getMessage\(/);
+ const access=read('app/IntranetStudentConsultationAccess.php');
+ assert.match(access,/function technicalNotices\(string \$actor\): bool\s*\{\s*return getenv\('SIF_ENV'\)==='development' && hash_equals\('meriem_developer',\$actor\)/);
+});
+
+test('historical document reads follow the WEB group to the GESTIO owner and revalidate it',()=>{
+ const history=read('app/IntranetLegacyEnrollmentInvoices.php');
+ const economic=read('app/IntranetEnrollmentEconomicHistory.php');
+ const preflight=read('bin/consulta-informacio-dev-preflight.php');
+ assert.match(history,/FROM inscripcions i WHERE i\.ID=\? AND BINARY i\.DNI=BINARY \? LIMIT 2/);
+ assert.match(history,/\$gestio=new ConnexioGestio\(\);\$gestio->connectarBD\(\)/);
+ assert.match(history,/FROM factures f WHERE f\.factura_relacionada=\?/);
+ assert.match(history,/\$gestio->connexio,\$sql\.' AND f\.id=\? LIMIT 2','ii',\[\$group,\$documentId\]/);
+ assert.match(history,/if \(\$readWeb\(\)!==\$group\) throw new RuntimeException/);
+ assert.match(history,/return \['LEGACY_GROUP'=>\(string\)\$group\]\+\$rows\[0\]/);
+ assert.match(history,/LegacyInvoiceReadAuthorization::assertCanView/);
+ assert.doesNotMatch(history,/LEFT JOIN factures/);
+ assert.doesNotMatch(economic,/LEFT JOIN factures/);
+ assert.match(economic,/IntranetLegacyEnrollmentInvoices::readGroupRows\(\$id,\$dni\)/);
+ assert.match(preflight,/WEB_LEGACY_INVOICE_GROUP/);
+ assert.match(preflight,/GESTIO_LEGACY_INVOICE_SCHEMA/);
 });
 
 test('modal enrollment and payment snapshot reads have a 25 second limit',()=>{
@@ -219,5 +271,5 @@ test('Gestió de diners keeps the corporate primary action and synchronized asse
  const wallet=css.slice(css.indexOf('/* Gestió de diners is the primary action'),css.indexOf('/* Only the Consulta informació modal:'));
  assert.match(wallet,/\.modal-content:has\(\.info-enrollment-tabs:not\(\.v3-off\)\) \.info-payment > \.v3-wallet \{\s*background:#486aa9!important;color:white!important/);
  const page=read('app/pages/alumnes-mostrar-alumne.php');
- assert.equal((page.match(/-info-payment-recovery-20261230-modal-save-review-20261230"/g)||[]).length,2);
+ assert.equal((page.match(/-info-payment-recovery-20261230-modal-save-review-20261230(?=[-" ])/g)||[]).length,2);
 });

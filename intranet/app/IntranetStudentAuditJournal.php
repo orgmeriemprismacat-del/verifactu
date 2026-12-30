@@ -2,13 +2,49 @@
 declare(strict_types=1);
 require_once __DIR__.'/InvoiceReadDatabaseConnection.php';
 
+/** Fixed configuration identifiers, never the configured values. Shared by
+ * the journal's admission check and its private diagnostics. */
+final class IntranetStudentAuditConfiguration
+{
+    private const SHARED_PROFILE_KEYS=[
+        'SIF_LEGACY_INTRANET_DB_USER','SIF_LEGACY_INTRANET_DB_PASSWORD',
+        'SIF_LEGACY_DB_USER','SIF_LEGACY_DB_PASSWORD',
+        'SIF_DB_USER','SIF_DB_PASSWORD',
+        'INTRA_LEGACY_WEB_DB_USER','INTRA_LEGACY_WEB_DB_PASSWORD',
+    ];
+
+    /** Report all collisions using only literal setting names. No DB access. */
+    public static function duplicateProfiles(callable $read): array
+    {
+        $user=(string)$read('INTRA_STUDENT_AUDIT_DB_USER');
+        $password=(string)$read('INTRA_STUDENT_AUDIT_DB_PASSWORD');
+        if (trim($user)==='' || $password==='') return [];
+        $duplicates=[];
+        foreach (self::SHARED_PROFILE_KEYS as $key) {
+            $other=(string)$read($key);
+            if (str_ends_with($key,'_USER') ? strcasecmp($user,$other)===0 : hash_equals($password,$other)) {
+                $duplicates[]=$key;
+            }
+        }
+        return $duplicates;
+    }
+
+    public static function allowlistedProfiles(array $duplicates): array
+    {
+        return array_values(array_intersect(self::SHARED_PROFILE_KEYS,array_filter($duplicates,'is_string')));
+    }
+}
+
 final class IntranetStudentAuditJournalUnavailable extends RuntimeException
 {
     private const STAGES=['ENVIRONMENT','CONFIG_MISSING','CONFIG_NOT_INDEPENDENT','CONNECTION','SESSION','TABLE_ENGINE','SCHEMA_SELECT','SCHEMA_INSERT','SCHEMA_UPDATE'];
     public readonly string $stage;
-    public function __construct(string $stage,?Throwable $previous=null)
+    public readonly array $duplicateProfiles;
+    public function __construct(string $stage,?Throwable $previous=null,array $duplicateProfiles=[])
     {
         $this->stage=in_array($stage,self::STAGES,true)?$stage:'CONNECTION';
+        $this->duplicateProfiles=$this->stage==='CONFIG_NOT_INDEPENDENT'
+            ?IntranetStudentAuditConfiguration::allowlistedProfiles($duplicateProfiles):[];
         parent::__construct('Auditoria no disponible',503,$previous);
     }
 }
@@ -34,12 +70,10 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
             error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_MISSING');
             throw new IntranetStudentAuditJournalUnavailable('CONFIG_MISSING');
         }
-        foreach (['SIF_LEGACY_INTRANET_DB','SIF_LEGACY_DB','SIF_DB','INTRA_LEGACY_WEB_DB'] as $prefix) {
-            if (strcasecmp($user,(string)getenv($prefix.'_USER'))===0
-                || hash_equals($pw,(string)getenv($prefix.'_PASSWORD'))) {
-                error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_NOT_INDEPENDENT');
-                throw new IntranetStudentAuditJournalUnavailable('CONFIG_NOT_INDEPENDENT');
-            }
+        $duplicates=IntranetStudentAuditConfiguration::duplicateProfiles('getenv');
+        if ($duplicates!==[]) {
+            error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_NOT_INDEPENDENT duplicate_profiles='.implode(',',$duplicates));
+            throw new IntranetStudentAuditJournalUnavailable('CONFIG_NOT_INDEPENDENT',null,$duplicates);
         }
         $db=new self();
         try {$db->connectarBD();return $db;}
