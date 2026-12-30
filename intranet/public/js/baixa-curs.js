@@ -75,6 +75,10 @@
         const reference=typeof d.reference==='string' && /^[a-f0-9]{16}$/.test(d.reference) ? ' · Referència: '+d.reference : '';
         return labels[d.reason]+' ('+d.reason+')'+reference;
     }
+    function payLinkClear(review) {
+        return review?.pay_clear===true && Array.isArray(review.issues)
+            && !review.issues.some(issue=>['PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue));
+    }
     function showReview(result, review, approvalEnabled, draft=null) {
         const native=nativeFiscalReview(review,draft);
         const labels = {
@@ -110,8 +114,8 @@
             item.textContent = text;
             list.append(item);
         };
-        if (review.pay_clear===true && review.issues?.length===0) {
-            add('PAY confirma que l’enllaç està lliure. Torna a comprovar la baixa per actualitzar les dades econòmiques abans de confirmar.');
+        if (payLinkClear(review)) {
+            add('No consta bloqueig CURS al SIF en aquesta consulta. Això no acredita que es pugui cobrar ni que s’hagin resolt les comprovacions econòmiques.');
         }
         const split = [['refund','a retornar'],['keep','a conservar'],['hold','pendents de decisió']]
             .filter(([key]) => Number.isSafeInteger(review[key]) && review[key]>0)
@@ -553,7 +557,7 @@
                 const linkState=reply.phase==='REVIEW' ? reply.review : reply.pay_check;
                 const history=body?.querySelector('[data-baixa-pay-state]');
                 if (history && typeof linkState?.pay_clear==='boolean') {
-                    history.textContent=linkState.pay_clear && !payPending
+                    history.textContent=payLinkClear(linkState) && !payPending
                         ? 'No consta bloqueig CURS al SIF. Això no acredita que es pugui cobrar.'
                         : Array.isArray(linkState.issues) && linkState.issues.includes('PAY_BLOCKED') ? 'Bloqueig CURS registrat al SIF.'
                         : payLinkDiagnostic(linkState) || 'No s’ha pogut verificar el bloqueig de PAY.';
@@ -630,9 +634,11 @@
                         const apply=document.createElement('button');
                         apply.type='button';
                         apply.className='btn btn-primary';
+                        apply.dataset.baixaApply='';
                         apply.textContent='Verifica i aplica la decisió econòmica';
                         apply.addEventListener('click',()=>{
-                            if (!busy && result.contains(apply) && root.isConnected) submit('apply_signed',application);
+                            if (!busy && !apply.disabled && root.dataset.reservationBlocked !== '1'
+                                && result.contains(apply) && root.isConnected) submit('apply_signed',application);
                         });
                         details.append(title,hint,apply);
                         result.append(details);
@@ -740,6 +746,21 @@
                 && !find('[data-registered-draft]') && refunds?.dataset.reserved === '1';
             root.dataset.reservationBlocked = reserved ? '1' : '0';
             if (prepareButton && !locked) prepareButton.hidden = reserved;
+            // A reservation can arrive after the initial review. Invalidate the
+            // previously offered economic action; only a new check may offer it again.
+            if (reserved) {
+                for (const apply of root.querySelectorAll('[data-baixa-apply]')) {
+                    apply.disabled=true;
+                    if (!apply.nextElementSibling?.matches('[data-baixa-reservation-warning]')) {
+                        const warning=document.createElement('p');
+                        warning.dataset.baixaReservationWarning='';
+                        warning.className='pr-debt mt-2 mb-0';
+                        warning.setAttribute('role','status');
+                        warning.textContent='S’ha detectat una reserva. Revisa-la i recupera la preparació abans de tornar a tramitar la decisió.';
+                        apply.after(warning);
+                    }
+                }
+            }
             const options = find('.pr-options')?.closest('fieldset');
             if (options) options.hidden = reserved;
             if (student) student.hidden = reserved;
