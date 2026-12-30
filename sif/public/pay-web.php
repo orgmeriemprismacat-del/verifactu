@@ -42,7 +42,7 @@ if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entra
         $handoffStage = 'SIF_CONNECTION';
         $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
         $handoffStage = 'WEB_CONNECTION';
-        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
         $handoffStage = 'REDEEM';
         $fresh = new \Prisma\Sif\Service\FreshConfirmationSession($sifDb, $webDb);
         $location = $fresh->redeem($ticket, $receipt);
@@ -61,7 +61,7 @@ if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entra
         error_log('FRESH_CONFIRMATION_HANDOFF_DENIED ref=' . $trace
             . ' stage=' . $handoffStage . ' reason=' . $reason
             . ' class=' . get_class($error) . ' ordinary_fallback=' . (int)$fallback
-            . ' build=FRESH-CONFIRMATION-20261230-01');
+            . ' build=FRESH-CONFIRMATION-20261230-02');
         if ($fallback) {
             header('Location: ' . $ordinaryLocation, true, 303);
         } else {
@@ -121,7 +121,7 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $otpStage = 'SIF_CONNECTION';
         $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
         $otpStage = 'WEB_CONNECTION';
-        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
         $otpStage = 'OTP_SERVICE';
         $groupedOtp = preg_match('/^([pg][12])\\./D', $token) === 1;
         if ($groupedOtp && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
@@ -152,6 +152,12 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
             ? $service->diagnosticStage() : $otpStage;
         if ($status === 503) {
             $known = [
+                'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+                'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+                'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+                'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
+                'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
+                'Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
                 'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
                 'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' => 'QA_RECIPIENT_MISSING',
                 'Legacy course SMTP source requires independent DEV read' => 'SMTP_SOURCE_INVALID',
@@ -266,7 +272,7 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
             $config = require dirname(__DIR__) . '/config/sif.php';
             $service = new \Prisma\Sif\Service\GroupedPaymentAccessOtpService(
                 \Prisma\Sif\Database\ConnectionFactory::make($config),
-                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
+                \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config),
                 $config
             );
             if (array_key_exists('fresh_authorization', $_POST)) {
@@ -278,7 +284,7 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
                 $freshSource = str_starts_with($token, 'p1.') ? 'PACK' : 'GRUP';
                 $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
                     \Prisma\Sif\Database\ConnectionFactory::make($config),
-                    \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+                    \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config)
                 );
                 $verified = $fresh->authorizeCheckout(
                     $token, is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
@@ -338,7 +344,7 @@ if (getenv('SIF_ENV') === 'development'
         }
         $config = require dirname(__DIR__) . '/config/sif.php';
         $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
-        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
         if (array_key_exists('fresh_authorization', $_POST)) {
             $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
                 $sifDb, $webDb
@@ -389,7 +395,7 @@ if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
         }
         $config = require dirname(__DIR__) . '/config/sif.php';
         $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
-        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
         if (array_key_exists('fresh_authorization', $_POST)) {
             $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
                 $sifDb, $webDb
@@ -486,12 +492,12 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
         $config = require dirname(__DIR__) . '/config/sif.php';
         $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
             \Prisma\Sif\Database\ConnectionFactory::make($config),
-            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config), $config
+            \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config), $config
         );
         if (array_key_exists('fresh_authorization', $_POST)) {
             $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
                 \Prisma\Sif\Database\ConnectionFactory::make($config),
-                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+                \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config)
             );
             $GLOBALS['prisma_payment_verified_payer'] = $fresh->authorizeCheckout(
                 $token, is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
@@ -625,7 +631,7 @@ if (in_array($route['file'],['ajax/mostrar_pagina_pagament_grup_automatic.php','
                 $config=$GLOBALS['prisma_grouped_invitation_config'];
                 $service=new \Prisma\Sif\Service\GroupedPaymentAccessOtpService(
                     \Prisma\Sif\Database\ConnectionFactory::make($config),
-                    \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),$config);
+                    \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config),$config);
                 $GLOBALS['prisma_payment_verified_payer']=$service->verifiedPayer($short);
             } catch (Throwable $e) {
                 http_response_code(403);

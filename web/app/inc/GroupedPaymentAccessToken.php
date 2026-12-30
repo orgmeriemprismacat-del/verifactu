@@ -25,11 +25,24 @@ final class GroupedPaymentAccessToken
             || !in_array($source, ['PACK','GRUP'], true) || trim($master) === '' || strlen($master) > 4096) {
             throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_SCOPE_OR_KEY_INVALID'));
         }
-        foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','SIF_PAYMENT_ACCESS_OTP_ENABLED',
-                  'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_PAYMENT_LINK_REVOCATION_ENABLED',
+        foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED',
+                  'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED',
                   'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED'] as $name) {
             if (!in_array(getenv($name), [false,'','0'], true)) {
                 throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_GATE_' . $name));
+            }
+        }
+        // CURS may already use its native OTP + revocation while PACK/GRUP
+        // still run in transitional receipt mode. Partial/unknown global
+        // access configuration remains a denial, never a downgrade.
+        $otp = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED');
+        $revocation = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
+        if (!self::mixedCourseOtpMode()) {
+            foreach (['SIF_PAYMENT_ACCESS_OTP_ENABLED'=>$otp,
+                      'SIF_PAYMENT_LINK_REVOCATION_ENABLED'=>$revocation] as $name=>$value) {
+                if (!in_array($value,[false,'','0'],true)) {
+                    throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',0,new RuntimeException('GROUPED_LINK_GATE_'.$name));
+                }
             }
         }
         // The DEV projection fence protects economic writes. It is not the
@@ -44,6 +57,23 @@ final class GroupedPaymentAccessToken
             throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_COURSE_FENCE_UNQUALIFIED'));
         }
         return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:grouped-invitation:'.$source);
+    }
+
+    /** The global pair belongs to the qualified CURS release; other products
+     * have independent gates. Only a read-only grouped receipt is permitted
+     * in this mixed mode, not a bypass of grouped OTP or native cutover. */
+    public static function mixedCourseOtpMode(): bool
+    {
+        return getenv('SIF_ENV')==='development'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')==='1'
+            && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1'
+            && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
+            && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
+            && in_array(getenv('SIF_AEAT_ENABLED'),[false,'','0'],true)
+            && in_array(getenv('SIF_FISCAL_QR_ENABLED'),[false,'','0'],true)
+            && in_array(getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED'),[false,'','0'],true)
+            && in_array(getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED'),[false,'','0'],true)
+            && in_array(getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED'),[false,'','0'],true);
     }
 
     /** Safe diagnostic only: never emit keys, tokens, SQL, flag values or raw exceptions. */
