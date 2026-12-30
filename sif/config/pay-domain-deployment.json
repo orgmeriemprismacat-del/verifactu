@@ -2154,6 +2154,8 @@
     "js1619773569/mostrarRespostaPagamentRegal.min.js",
     "js1619773569/pay-billing-confirmation-shell.js",
     "js1619773569/prisma-fiscal-province.js",
+    "js1619773569/prisma-autocomplete-off.js",
+    "js1619773569/prisma-email-reentry.js",
     "js1619773569/pay-recipient-fiscal-choice.js",
     "js1619773569/pay-browser-privacy.js",
     "js1619773569/pay-gift-return.js",
