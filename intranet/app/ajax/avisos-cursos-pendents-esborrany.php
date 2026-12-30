@@ -7,7 +7,7 @@ header('Referrer-Policy: no-referrer');
 $root = dirname(__DIR__, 2);
 try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
-    IntranetPendingNoticeAccess::open();
+    $user = IntranetPendingNoticeAccess::open();
     IntranetPendingNoticeAccess::assertPost('avisos-cursos-pendents-esborrany.php');
     if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0]))
         !== 'application/json') {
@@ -61,6 +61,8 @@ try {
             // The browser gets a plain text preview, not an HTML document or
             // a token that could be forwarded accidentally.
             $versions[$id] = hash('sha256', serialize($draft));
+            $signature = IntranetPendingCourseMailComposer::signedHtml('',IntranetPendingCourseMailComposer::signatureFor($user));
+            $draft['body_text'] .= "\n\n".trim(html_entity_decode(strip_tags(preg_replace('~<br\s*/?>|</p>|</div>~i',"\n",$signature)),ENT_QUOTES|ENT_HTML5,'UTF-8'));
             unset($draft['body_html']);
             $drafts[] = $draft;
         } catch (Throwable $error) {

@@ -39,7 +39,7 @@ final class PendingNoticeQa
             && hash_equals($preview['versions'][$id]??'',hash('sha256',serialize($draft)));
     }
 
-    private static function send(array $draft): string
+    private static function send(array $draft, array $signature): string
     {
         $qa=MailConfig::tpvIncidentQaRecipient();
         // A DEV enrolment may itself use the test inbox. Only the server
@@ -59,18 +59,19 @@ final class PendingNoticeQa
             return 'mailer';
         }
         return self::deliverPair($draft, $dir, $qa, $from, $password, $name,
-            static fn() => IntranetPrivateDependencies::newMailer());
+            static fn() => IntranetPrivateDependencies::newMailer(),$signature);
     }
 
     private static function deliverPair(array $draft, string $dir, string $qa, string $from,
-        string $password, string $name, callable $newMailer): string
+        string $password, string $name, callable $newMailer, array $signature = ['Secretaria de PrisMa','Secretaria']): string
     {
-        $body=$draft['body_text'];
+        $body=$draft['body_html'];
         if ($draft['payment']['requires_staff_review']) {
-            $body.="\n\n[DEV · Pagament en revisió. Sense instruccions de cobrament.]";
+            $body.="<p>[DEV · Pagament en revisió. Sense instruccions de cobrament.]</p>";
         } elseif ($draft['payment']['append_payment_instructions']) {
-            $body.="\n\n[DEV · Import pendent ".$draft['payment']['amount_due']." €. Sense enllaç de pagament validat.]";
+            $body.="<p>[DEV · Import pendent ".htmlspecialchars((string)$draft['payment']['amount_due'],ENT_QUOTES,'UTF-8')." €. Sense enllaç de pagament validat.]</p>";
         }
+        $body=IntranetPendingCourseMailComposer::signedHtml($body,$signature);
         $key=hash('sha256',serialize(['development',$draft['course'],$draft['edition_year'],
             $draft['edition_month'],$draft['id_insc']]));
         $sent=false;
@@ -79,9 +80,8 @@ final class PendingNoticeQa
                 $mail=$newMailer();
                 $mail->CharSet='UTF-8';
                 $mail->Timeout=15;
-                $mail->isHTML(false);
                 $mail->Subject='[DEV QA CUR012] '.$label.' · '.$draft['subject'];
-                $mail->Body="PROVA DEV · $label\n\n".$body;
+                $mail->msgHTML("<p>PROVA DEV · $label</p>".$body);
                 if (!MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
                     || !$mail->setFrom($from,$name,false) || !$mail->addReplyTo($qa,'QA DEV')
                     || !$mail->addAddress($qa,'QA DEV')) return $part==='copy'?'copy_blocked':'blocked';
@@ -116,8 +116,9 @@ final class PendingNoticeQa
             require_once __DIR__.'/IntranetPendingCourseNoticeDraftReader.php';
             $draft=IntranetPendingCourseNoticeDraftReader::draft($id);
             if (!self::matches($preview,$input['batch'],$id,$draft)) throw new RuntimeException('STALE',409);
+            $signature=IntranetPendingCourseMailComposer::signatureFor($user);
             if (!session_write_close()) throw new RuntimeException('SESSION',503);
-            echo json_encode(['status'=>self::send($draft)],JSON_THROW_ON_ERROR);
+            echo json_encode(['status'=>self::send($draft,$signature)],JSON_THROW_ON_ERROR);
         } catch (Throwable $e) {
             $code=(int)$e->getCode();
             http_response_code(in_array($code,[401,403,404,405,409,422],true)?$code:503);

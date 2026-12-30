@@ -36,7 +36,7 @@ try {
             || empty($_SESSION['cur013_key'])) throw new RuntimeException('CUR013_ORIGIN',403);
         $sectionPhase = 'DELIVERY';
         try {
-            $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key']);
+            $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key'],IntranetPendingCourseMailComposer::signatureFor($user));
         } catch (InvalidArgumentException $invalid) {
             $result = $invalid->getCode() === 422 ? 'deadline' : 'blocked';
         }
@@ -139,6 +139,6 @@ try {
         <?php endif; ?>
 		
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=4.1"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=4.2"></script>
     </body>
 </html>

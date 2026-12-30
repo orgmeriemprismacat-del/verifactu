@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/PendingCourseNoticeHistory.php';
+
 /** CUR-013. Read and render eligible recipients. */
 final class PendingCourseNotices
 {
@@ -84,6 +86,20 @@ SQL;
                 }
                 $groups[$key]['tutors'][$row['DNI']] = $row;
             }
+            foreach ($groups as &$group) {
+                $responses = null;
+                $loaded = false;
+                foreach ($group['students'] as &$person) {
+                    if ((float)$person['PAGAMENT']!=0 || trim((string)$person['ENTITAT'])!=='') continue;
+                    if (!$loaded) {
+                        $responses = PendingCourseNoticeHistory::responses($group['course']);
+                        $loaded = true;
+                    }
+                    $person['legacy_response'] = $responses===null ? null : ($responses[$person['ID']]??false);
+                }
+                unset($person);
+            }
+            unset($group);
             return $groups;
         } finally {
             $db->desconectarBD();
@@ -111,8 +127,8 @@ SQL;
               <?php for ($h=8; $h<=18; ++$h): ?><option><?= sprintf('%02d:00', $h) ?></option><?php endfor; ?>
             </select></label>
           </div>
-          <p>Revisa els destinataris de cada edició. <?php if ($channel === 'qa'): ?>Els correus només s’enviaran a la bústia de proves.
-              <?php elseif ($channel === 'natural'): ?>Cada persona rebrà un correu individual quan confirmis l’enviament.
+          <p>Revisa els destinataris de cada edició. <?php if ($channel === 'qa'): ?>L’avís i el resguard només s’enviaran a la bústia de proves.
+              <?php elseif ($channel === 'natural'): ?>Cada persona rebrà un correu individual i Secretaria, el resguard corresponent.
               <?php else: ?><?= $escape($reason ?: 'Enviament no disponible amb els permisos o la configuració actuals.') ?><?php endif; ?></p>
           <p role="status" data-count><?= count($groups) === 1 ? "1 edició" : count($groups)." edicions" ?></p>
           <?php foreach ($groups as $group):
@@ -151,6 +167,7 @@ SQL;
                               <?php elseif (!empty($group['review'])): ?>Pendent de revisió
                               <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
                               <?php elseif (!in_array($person['avisat'] ?? null,[null,'','0',0],true)): ?>Revisa l’estat
+                              <?php elseif ($type==='students' && array_key_exists('legacy_response',$person) && $person['legacy_response']===null): ?>Revisa les observacions històriques
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu
                               <?php else: ?><label><input type="checkbox" data-kind="<?= $type ?>" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
                               <?php endif; ?></td>

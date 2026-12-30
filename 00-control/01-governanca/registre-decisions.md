@@ -6487,3 +6487,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01
 
 **ACORDADA per Meriem:** factura exclusiva de 180 €, devolució parcial de 60 € → rectificativa −60 € i 120 € protegits a l'original. [Decisió](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md). Supera parcialment -28-03 en l'emissió ordinària individual confirmada, F1 exempta i cobrament íntegre directe; UC074/UC005, tramitació original immutable, reserva FAC044 posterior i cap retorn/traspàs real. CUR010 intacte. Imports fraccionats amb deute, factura prèvia impagada i especialistes mantenen revisió. Criteri PENDENT VALIDACIÓ FISCAL, DEV NV, cap flag.
+
+
+### 30/12/2026 · DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01
+
+**Acord exprés de Meriem:** recuperar assumptes, HTML i variants originals d'alumnes i tutors, resguards i signatura corporativa. [Decisió](DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01.md). SUPERADA PARCIALMENT DEC-CUR013-AVISOS-2026-12-30-01 en la còpia independent i lectura de resposta històrica. DEV només QA, reserves anteriors intactes, cap enviament retrospectiu, pas parcial en revisió, no activar flags. PHP WASM i Chromium sintètics PASS; SMTP, MySQL, FTP i DEV amb aquesta versió NV.

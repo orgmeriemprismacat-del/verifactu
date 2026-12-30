@@ -1,0 +1,15 @@
+# DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01
+
+**Acordada 30/12/2026 per Meriem.** Recuperar els correus originals dels dos apartats, totes les variants d'alumnes i tutors, resguards i signatura corporativa; integrar a main en mode transitori, sense activar cap flag.
+
+Font: original/intranet/Intranet.php, `sendMsgAvisCursosPendents`, `sendMsgAvisCursosPendentsTots` i `sendMsgTutorAvisCursosPendentsTots`; signatura existent `MailSMTPComvive::signatura`. No es modifica original/.
+
+- CUR-012: assumpte original; HTML, destacats, data d'obertura i text originals amb ajust de dates relatives. Previsualització textual amb la signatura; prova SMTP restringida DEV amb avís i resguard, signatures del compte autenticat. Cua, marques, ACL i gates de PREVIEW/WRITE/SEND intactes. L'original individual només incloïa alumnes.
+- CUR-013: recuperació del correu d'alumne amb tres opcions (pagament personal), dues (entitat o resposta prèvia sense pagament) i recordatori de confirmació (sense pagament ni resposta); plantilla original del tutor. Mateix assumpte, blau corporatiu, opcions ordenades i signatura existent. El termini explícit de l'operadora s'aplica també al recordatori; no es generen enllaços de cobrament. HTML escapat.
+- Es supera parcialment DEC-CUR013-AVISOS-2026-12-30-01 en les clàusules d'un sol correu i no recuperar observacions: una parella de correus per persona (resguard primer, avís després). En natural: resguard.secretaria@formacio.prisma.cat amb Reply-To del destinatari; avís amb Reply-To de Secretaria. En DEV tots dos To i Reply-To exclusivament a QA. El subjecte QA identifica perfil i resguard. Mateixos gates.
+- Resguard amb reserva privada pròpia; la reserva canònica de la persona engloba el parell. Si hi ha acceptació parcial o incertesa, conciliació manual; no reintent automàtic. Reserves velles `sent` no es reobren ni es generen resguards retrospectius. Marca WEB natural només després de l'acceptació de tots dos i relectura; QA sense marca WEB.
+- Observacions originals CUR-013: lectura privada de `private/fitxers/observacions-cursos-pendents-ANY-MES-CURS.txt` (format ID_###_observació_||_), només indicador de resposta. Primera coincidència; no es copia, escriu ni mostra el text. Sense fitxer, variant sense resposta com abans; fitxer invàlid/inaccessible, bloqueig de la variant afectada. La dada es vincula al token i es revalida abans SMTP. Cal comprovar que els fitxers històrics que existeixin siguin al directori privat abans de validar les variants amb dades reals; aquest canvi no migra dades.
+
+**Proves:** PHP 8.3 WASM, sintaxi, 12 suites de PHP sense BD; test de dispatch amb SMTP fictici, resguards, variants, canvis de resposta, acceptació parcial, QA i reserves antigues; Chromium 375/1280 CUR-013 i CUR-012. No s'ha contactat SMTP real, ni comprovat BD/FTP/DEV físic amb aquesta versió. Cap flag, migració o desplegament.
+
+**FTP:** vegeu intranet/docs/cur012-avisos-pendents.md i intranet/docs/cur013-auditoria-2026-12-30.md. Conservar private/cur012, private/cur013 i els arxius d'observacions existents.

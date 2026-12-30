@@ -281,7 +281,7 @@ final class MailConfig {
             || ($mailer->Host === self::WORKSPACE_HOST && (!self::WORKSPACE_ENABLED || !self::WORKSPACE_RELAY_ENABLED))
             || count($mailer->getToAddresses()) !== 1 || $mailer->getCcAddresses() || $mailer->getBccAddresses()
             || $mailer->getAttachments() || $mailer->SMTPSecure !== 'tls' || (int)$mailer->Port !== self::PORT
-            || !str_starts_with($mailer->Subject, 'Curs pendent de començar · ')) return 'blocked';
+            || !preg_match('/^Curs [^\r\n]+ pendent de començar \((?:0?[1-9]|1[0-2])\/20[0-9]{2}\)$/D', $mailer->Subject)) return 'blocked';
         try { return $mailer->send() === true ? 'sent' : 'review'; }
         catch (Throwable $e) { return 'review'; }
     }
