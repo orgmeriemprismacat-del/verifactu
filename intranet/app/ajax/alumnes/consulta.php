@@ -892,7 +892,7 @@ try {
         if ($error instanceof IntranetConsultaInfoEditUnavailable) {
             $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
             if ($error->stage==='PAYMENT_AUDIT_SECRET') {
-                $message.=' Comprova INTRA_PAYMENT_AUDIT_SECRET (clau d’evidència, no és una credencial MySQL).';
+                $message.=' Comprova la clau INTRA_PAYMENT_AUDIT_SECRET o, només si no està configurada, INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET. No són credencials MySQL.';
             } elseif ($error->stage==='WRITER_DML_UNKNOWN') {
                 $message.=' L’intent d’auditoria s’ha de conciliar abans de repetir l’edició.';
             } elseif (str_starts_with($error->stage,'WRITER_')) {

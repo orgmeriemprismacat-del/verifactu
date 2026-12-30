@@ -390,3 +390,29 @@ test('all audited editor probes use verified current values and preserve nested 
  assert.doesNotMatch(modal.slice(modal.indexOf('public static function diagnostic('),modal.indexOf('public static function legacyWriterDenied(')),/getTrace\(|getTraceAsString\(|\$parts\[\]=\$message/);
  assert.match(read('app/IntranetStudentPersonalEditor.php'),/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
 });
+
+
+test('payment evidence prefers the original key, derives only from the DEV audit root and keeps the existing journal kind',()=>{
+ const payment=read('app/IntranetPaymentNoteAudit.php');
+ assert.match(payment,/strlen\(\$secret\)>=32\) return \[1,\$secret\]/);
+ assert.match(payment,/\(\$secret===false\|\|\$secret===''\) && \$read\('SIF_ENV'\)==='development'/);
+ assert.match(payment,/\$read\('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'\)/);
+ assert.match(payment,/hash_hmac\('sha256','intranet-payment-note-audit\/v2',\$root,true\)/);
+ assert.match(payment,/digest_version'=>2/);
+ assert.match(payment,/\$version===1\?\[\$request,\$actor,\$id,\$plan\]:\['PAYMENT_NOTE_V2'/);
+ assert.match(payment,/IntranetStudentAdminWebWriter::applyPersonal\('payment'/);
+ assert.match(payment,/\$journal->finish\('PAYMENT_NOTE_V1'/);
+ assert.doesNotMatch(payment,/SIF_LEGACY_.*PASSWORD|WEB_DB_PASSWORD|putenv\(/);
+});
+
+test('modal private preflight uses the real administrative writer, not the rejected legacy connector',()=>{
+ const cli=read('bin/consulta-informacio-dev-preflight.php');
+ assert.doesNotMatch(cli,/new LegacyConnexioWeb\(/);
+ assert.match(cli,/EDITOR_WEB_DEPENDENCIES/);
+ assert.match(cli,/method_exists\(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'\)/);
+ assert.match(cli,/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields\)/);
+ assert.match(cli,/IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
+ assert.doesNotMatch(cli,/IntranetStudentAdminWebWriter::apply|putenv\(/);
+});

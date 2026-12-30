@@ -138,18 +138,33 @@ $realConflict=new RuntimeException('La matrícula ha canviat',409);
 check(IntranetConsultaInfoEditUnavailable::wrap('WRITER_CONNECTION',$realConflict)===$realConflict,'unrelated conflict unchanged');
 check(IntranetConsultaInfoEditUnavailable::wrap('EXACT_ROW',$guardDenial)===$guardDenial,'no blanket legacy guard change');
 require_once __DIR__.'/../app/IntranetPaymentNoteAudit.php';
-$original=getenv('INTRA_PAYMENT_AUDIT_SECRET');
+$read=static fn(array $env):callable=>static fn(string $k)=>$env[$k]??false;
+$paymentChanges=['pag_observacions'=>['old'=>null,'value'=>'Note']];
+$paymentPlan=IntranetStudentPersonalEditor::plan('payment',42,'TEST',$paymentChanges);
+$req=str_repeat('b',32);$actor='test_actor';$root=str_repeat('r',32);$legacy=str_repeat('p',32);
+$env=['SIF_ENV'=>'development','INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'=>$root];
+$v1=IntranetPaymentNoteAudit::evidence($req,$actor,42,$paymentChanges,$paymentPlan,$read(['INTRA_PAYMENT_AUDIT_SECRET'=>$legacy]+$env));
+check($v1===[json_encode(array_keys($paymentChanges),JSON_THROW_ON_ERROR),hash_hmac('sha256',json_encode([$req,$actor,42,$paymentPlan],JSON_THROW_ON_ERROR),$legacy)],'V1 byte-for-byte unchanged and explicit key preferred');
+$v2=IntranetPaymentNoteAudit::evidence($req,$actor,42,$paymentChanges,$paymentPlan,$read($env));
+check(json_decode($v2[0],true)===['digest_version'=>2,'fields'=>array_keys($paymentChanges)],'V2 carries version inside existing journal JSON without DDL');
+check($v2[1]===hash_hmac('sha256',json_encode(['PAYMENT_NOTE_V2',$req,$actor,42,array_keys($paymentChanges),$paymentPlan],JSON_THROW_ON_ERROR),hash_hmac('sha256','intranet-payment-note-audit/v2',$root,true)),'domain-separated V2 MAC');
+check($v2[1]!==$v1[1],'derived key is separate from original payment secret and V1 payload');
+check(IntranetPaymentNoteAudit::evidence($req,$actor,42,$paymentChanges,$paymentPlan,$read(['INTRA_PAYMENT_AUDIT_SECRET'=>'']+$env))===$v2,'blank setting is absent, same deterministic V2 evidence');
+check(IntranetPaymentNoteAudit::evidence($req,$actor,43,$paymentChanges,$paymentPlan,$read($env))[1]!==$v2[1],'V2 binds enrollment');
+check(IntranetPaymentNoteAudit::evidence($req,'another_actor',42,$paymentChanges,$paymentPlan,$read($env))[1]!==$v2[1],'V2 binds actor');
+foreach ([['INTRA_PAYMENT_AUDIT_SECRET'=>'short']+$env,['SIF_ENV'=>'production','INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'=>$root],['SIF_ENV'=>'development','SIF_LEGACY_INTRANET_DB_PASSWORD'=>$root],['SIF_ENV'=>'development','INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'=>'short'],[]] as $invalid) {
+    try {IntranetPaymentNoteAudit::evidence($req,$actor,42,$paymentChanges,$paymentPlan,$read($invalid));throw new LogicException('invalid key accepted');}
+    catch(IntranetConsultaInfoEditUnavailable $failure){check($failure->stage==='PAYMENT_AUDIT_SECRET'&&$failure->getCode()===503,'invalid explicit key, environment or root fail closed');}
+}
+$oldEnv=[];foreach(['SIF_ENV','INTRA_PAYMENT_AUDIT_SECRET','INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'] as $name)$oldEnv[$name]=getenv($name);
 try {
-    foreach (['','short'] as $secret) {
-        putenv('INTRA_PAYMENT_AUDIT_SECRET='.$secret);
-        try { IntranetPaymentNoteAudit::assertConfigured(); throw new LogicException('short key accepted'); }
-        catch(IntranetConsultaInfoEditUnavailable $failure) { check($failure->stage==='PAYMENT_AUDIT_SECRET' && $failure->getCode()===503,'payment key diagnostic'); }
-    }
-    putenv('INTRA_PAYMENT_AUDIT_SECRET='.str_repeat('x',32));
+    putenv('SIF_ENV=development');putenv('INTRA_PAYMENT_AUDIT_SECRET');putenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET='.$root);
     IntranetPaymentNoteAudit::assertConfigured();
-} finally { putenv($original===false?'INTRA_PAYMENT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET='.$original); }
-echo "OK editor writer and payment key diagnostics
-";
+    putenv('INTRA_PAYMENT_AUDIT_SECRET=short');
+    rejects(fn()=>IntranetPaymentNoteAudit::assertConfigured(),503);
+    putenv('INTRA_PAYMENT_AUDIT_SECRET='.$legacy);IntranetPaymentNoteAudit::assertConfigured();
+} finally {foreach($oldEnv as $name=>$value)putenv($value===false?$name:$name.'='.$value);}
+echo "OK versioned payment evidence and actual readiness key selection\n";
 
 require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
 $admin=IntranetStudentAdminWebWriter::class;
