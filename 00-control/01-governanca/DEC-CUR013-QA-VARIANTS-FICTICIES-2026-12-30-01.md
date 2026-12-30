@@ -8,3 +8,5 @@
 - Solució escollida en lloc de crear inscripcions o editar/importar observacions de prova. No es publica un endpoint nou ni es permet correu arbitrari. Després de l'acceptació es pot retirar la interfície de QA conservant els fitxers de reserva.
 
 **Evidència:** [revalidació i FTP](../../intranet/docs/cur013-auditoria-2026-12-30.md). Tres suites PHP 8.4 WASM PASS, dispatch integrat amb transport simulat, exactament dos missatges per cas, contingut/QA, idempotència, fallada parcial i entorn/host bloquejat. Lint PHP i Node PASS. Hosting i SMTP físic dels nous casos NV fins a FTP; recepció física a bústia NV. Cap flag activat.
+
+**Seguiment DEV 30/12/2026:** execució real única per cas, 2/2 + 2/2 acceptats per SMTP QA (dos avisos i dos resguards), 7 estats previs intactes i dos botons deshabilitats. L'error JS que impedia el POST ja no es reprodueix; HTML continua referenciant a, main b. Recepció física a bústia NV, no es confirma a Gmail connectat. [Evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). Cap bandera, canvi runtime ni repetició.

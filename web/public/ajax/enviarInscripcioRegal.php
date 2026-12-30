@@ -139,16 +139,40 @@ catch(Throwable $e) {
         'GIFT_LINK_SECRET_NOT_CONFIGURED','GIFT_RESERVATION_INSERT_FAILED',
         'GIFT_RESERVATION_NOTIFICATIONS_REQUIRE_RECONCILIATION',
         'GIFT_RESERVATION_NOTIFICATION_CLIENT_NOT_READY','GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING',
-        'INVALID_OR_EXPIRED_GIFT_PREVIEW' => $e->getMessage(),
+        'INVALID_OR_EXPIRED_GIFT_PREVIEW','UC017_GIFT_LINK_SECRET_INVALID',
+        'UC017_GIFT_LINK_CIPHER_UNAVAILABLE','UC017_GIFT_LINK_ENCRYPTION_FAILED',
+        'UC017_GIFT_LINK_VALUE_INVALID','UC017_GIFT_LINK_PURPOSE_INVALID',
+        'GIFT_SMTP_CREDENTIALS_UNAVAILABLE','GIFT_SMTP_DEV_CONFIG_UNAVAILABLE',
+        'SIF_GIFT_LEGACY_DRAIN_INCOMPLETE','INVALID_AUTHORITATIVE_GIFT_PRICING',
+        'GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION',
+        'GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH',
+        'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE',
+        'GIFT_TRANSFER_CONCEPT_TEMPLATE_INVALID' => $e->getMessage(),
         default => 'UNCLASSIFIED',
     };
     $errno = 0;
+    $sqlstate = 'NONE';
+    $source = 'UNKNOWN';
+    $safeFiles = ['enviarInscripcioRegal.php','RegalCurs.php','GiftLegacyLinkToken.php',
+        'GiftCourseCatalog.php','GiftBillingScopeReader.php','GiftCardPdfGenerator.php',
+        'MailConfig.php','MailSMTPComvive.php','ConnexioBBDD_PreparedStatment.php',
+        'WebDatabaseConfig.php','WebDevEnrollmentWriter.php','TransitionalDedicatedWebWriter.php',
+        'Cur010ScopedLegacyStatement.php','SifGiftReservationNotificationClient.php',
+        'WebGiftCardReservationCustody.php','PostalAddressValidation.php','Uc087StudentDocument.php'];
     for ($cause = $e, $i = 0; $cause !== null && $i < 6; $cause = $cause->getPrevious(), $i++) {
-        if ($cause instanceof mysqli_sql_exception) { $errno = (int) $cause->getCode(); break; }
+        $file = basename(str_replace('\\', '/', $cause->getFile()));
+        if (in_array($file, $safeFiles, true)) $source = $file . ':' . (int) $cause->getLine();
+        if ($cause instanceof mysqli_sql_exception) {
+            $errno = (int) $cause->getCode();
+            $candidate = method_exists($cause, 'getSqlState') ? $cause->getSqlState() : '';
+            $sqlstate = preg_match('/^[A-Z0-9]{5}$/D', $candidate) === 1 ? $candidate : 'UNKNOWN';
+            break;
+        }
     }
     header('X-Prisma-Gift-Reservation-Incident: ' . $incident);
     error_log('UC017_GIFT_RESERVATION_FAILURE ref='.$incident.' stage='.$giftStage
-        .' reason='.$reason.' exception='.get_class($e).' mysql_errno='.$errno.' build=UC017-RESERVATION-20261230-02');
+        .' reason='.$reason.' exception='.get_class($e).' mysql_errno='.$errno
+        .' sqlstate='.$sqlstate.' source='.$source.' build=UC017-RESERVATION-20261230-03');
     if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
         http_response_code(503);
         header('X-Prisma-Gift-Reservation-Error: CARD_PREPARATION');

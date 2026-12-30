@@ -94,3 +94,8 @@ php -n sif/tests/run-course-billing-confirmation-pure.php
 Resultats d'aquesta tasca: **76/76** casos del client i **9/9** comprovacions del runner existent. També s'han invocat les **5/5** proves unitàries existents de `CourseBillingConfirmationPolicyTest` amb un harness local sense bootstrap de BD. Són bateries amb cobertura parcialment coincident, no una prova E2E de 90 escenaris diferents. El test nou contra el client original produeix **47 PASS / 29 FAIL**; contra la correcció, **76 PASS / 0 FAIL**. No s'han publicat runners duplicats.
 
 La suite `sif/tests/run-uc014-tests.php` crida `TestDatabase::fresh()` i continua **NO EXECUTADA** aquí. Requereix executor i BD de proves aïllats amb autorització. No s'han fet merge, FTP, desplegament, migracions, canvis de flags, peticions a Redsys/AEAT ni enviaments SMTP.
+
+
+## Seguiment 30/12/2026 · fraccionament històric
+
+[Conciliació històrica DEV: cobertura exacta, enllaços i diagnòstic per IDPAG](2026-12-30-conciliacio-historica-fraccions-dev.md). Correcció en mode transitori sense activar flags ni migrar. La matrícula 125449 necessita encara contrastar els 10 EUR de WEB amb l'evidència original; les regressions locals no equivalen a acceptació del TPV.
