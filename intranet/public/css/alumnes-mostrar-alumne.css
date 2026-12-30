@@ -2108,3 +2108,23 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v3-money) > .modal-header > .btn-close {
     grid-area:1 / 3;justify-self:end;color:#486aa9!important;
 }
+
+/* Consulta Alumne: visual parity with approved payment panels; scopes and amounts remain server-owned. */
+#prisma-modal-academic-enrollment .v3-summary > .v3-overpaid.v3-pending {
+    background:#e5f6ef;color:#11684e;
+}
+#prisma-modal-academic-enrollment .info-payment .v3-summary > .v3-current-debt.v3-pending,
+#prisma-modal-academic-enrollment .v3-money .v3-summary > .v3-current-debt.v3-pending {
+    background:#fce8e7;color:#9c2626;
+}
+#prisma-modal-academic-enrollment .v3-proposal {
+    background:#fff;border-color:#cddde9!important;border-radius:10px!important;
+}
+#prisma-modal-academic-enrollment .v3-proposal summary {color:#145680;font-weight:700;cursor:pointer}
+#prisma-modal-academic-enrollment .v3-price-reference {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+#prisma-modal-academic-enrollment .v3-price-reference > div {background:#edf4fa;border-radius:8px;padding:12px;color:#314761}
+#prisma-modal-academic-enrollment .v3-price-reference strong {display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+#prisma-modal-academic-enrollment .v3-price-warning:not([hidden]) {display:block;background:#fff3dd;color:#975300;padding:10px;border-radius:8px}
+#prisma-modal-academic-enrollment .v3-price-warning[hidden] {display:none!important}
+#prisma-modal-academic-enrollment .v12-money-choice-grid .v12-wallet-consult-only {border-style:dashed;font-weight:500}
+#prisma-modal-academic-enrollment .v12-money-choice-grid button:disabled {opacity:.55;cursor:not-allowed}
