@@ -187,6 +187,8 @@ final class RedsysPackPaymentIntentService
                 (array) $staged['line_uuids_by_ordinal']
             );
 
+            $this->intents->assertRetiredSharedOrdersStillUnpaid($db, 'PACK', $idpag);
+
             if ($staged['uuid_intent'] !== null) {
                 $existing = $this->intentRecords->findByUuid(
                     $db,
@@ -332,6 +334,7 @@ final class RedsysPackPaymentIntentService
                 ->assertPriorCoverageForCheckout($db, $operation, $fiscal);
 
             // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
+            $this->intents->assertRetiredSharedOrdersStillUnpaid($db, 'PACK', $idpag);
             if ($this->intentRecords->hasUnsettledValidatedByIdpag($db, 'PACK', $idpag)) {
                 throw SifException::conflict('Earlier PACK callback must settle before a second receipt');
             }
@@ -741,4 +744,5 @@ final class RedsysPackPaymentIntentService
         return $a !== null && $a === $normalize($right);
     }
 }
+
 

@@ -65,6 +65,48 @@ final class RedsysPaymentIntentService
         $this->assertNoBankEvidenceForReuse($db,$locked);
     }
 
+    /**
+     * A retirement is an audit record, not a permanent guarantee of no charge.
+     * Recheck every cancelled shared attempt across the IDPAG before offering
+     * another order, including attempts at an earlier paid-before balance.
+     * No retirement table is needed for receipts with no cancelled attempts.
+     */
+    public function assertRetiredSharedOrdersStillUnpaid(
+        \PDO $db, string $kind, int $idpag
+    ): void {
+        if (!$db->inTransaction() || $idpag <= 0 || !in_array($kind, ['PACK', 'GRUP'], true)) {
+            throw SifException::conflict('Shared retirement check requires a locked payment obligation');
+        }
+        $cancelled = $this->readVerifiedRetirementRows(
+            $db,
+            "SELECT i.* FROM redsys_payment_intent i
+             WHERE i.SOURCE_TYPE = ? AND i.IDPAG = ? AND i.STATUS = 'CANCELLED'
+             ORDER BY i.UUID_INTENT FOR UPDATE",
+            [$kind, (string) $idpag], true, true
+        );
+        foreach ($cancelled as $intent) {
+            $uuid = $intent['UUID_INTENT'] ?? null;
+            if (!is_string($uuid) || $uuid === '') {
+                throw SifException::conflict('Shared cancelled intent has no immutable identity');
+            }
+            $rows = $this->readVerifiedRetirementRows(
+                $db,
+                'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ? FOR UPDATE',
+                [$uuid], true, true
+            );
+            $proof = $rows[0] ?? [];
+            $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            $operation = $snapshot['operation']['uuid'] ?? null;
+            if (count($rows) !== 1 || !is_string($operation) || $operation === ''
+                || ($proof['UUID_OPERATION'] ?? null) !== $operation) {
+                throw SifException::conflict('Cancelled shared order requires verified retirement reconciliation');
+            }
+            $this->assertVerifiedSharedHistoricalRetirement(
+                $db, $intent, $proof, ['kind' => $kind, 'idpag' => $idpag]
+            );
+        }
+    }
+
     private function assertSpecializedBankEvidenceForStatus(
         \PDO $db,
         array $existing,
@@ -160,7 +202,7 @@ final class RedsysPaymentIntentService
      * @param array<int, string> $parameters
      * @return array<int, array<string, mixed>>
      */
-    private function readVerifiedRetirementRows(\PDO $db, string $sql, array $parameters, bool $lock = true): array
+    private function readVerifiedRetirementRows(\PDO $db, string $sql, array $parameters, bool $lock = true, bool $verifyFetchState = false): array
     {
         if ($lock&&!$db->inTransaction()) {
             throw SifException::conflict('Verified bank retirement read requires enrollment transaction');
@@ -171,7 +213,7 @@ final class RedsysPaymentIntentService
                 throw SifException::unavailable('Verified bank retirement ledger unavailable');
             }
             $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-            if (!is_array($rows)) {
+            if (!is_array($rows) || ($verifyFetchState && !in_array($statement->errorCode(), ['00000', '02000'], true))) {
                 throw SifException::unavailable('Verified bank retirement ledger unavailable');
             }
             return $rows;
@@ -1102,6 +1144,7 @@ final class RedsysPaymentIntentService
         return $terminal;
     }
 }
+
 
 
 
