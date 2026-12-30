@@ -159,7 +159,9 @@ final class RedsysPackPaymentIntentService
         }
         $ownsTransaction = !$db->inTransaction();
         if ($ownsTransaction) {
-            $db->beginTransaction();
+            if (!$db->beginTransaction()) {
+                throw SifException::unavailable('PACK SIF transaction could not start');
+            }
         }
 
         try {
@@ -203,8 +205,8 @@ final class RedsysPackPaymentIntentService
                     $staged
                 );
 
-                if ($ownsTransaction) {
-                    $db->commit();
+                if ($ownsTransaction && !$db->commit()) {
+                    throw SifException::unavailable('PACK SIF COMMIT was not confirmed; reconcile before retry');
                 }
 
                 return $result;
@@ -227,8 +229,8 @@ final class RedsysPackPaymentIntentService
                 (string) $intent['uuid_intent']
             );
 
-            if ($ownsTransaction) {
-                $db->commit();
+            if ($ownsTransaction && !$db->commit()) {
+                throw SifException::unavailable('PACK SIF COMMIT was not confirmed; reconcile before retry');
             }
 
             return $intent + [
@@ -238,8 +240,8 @@ final class RedsysPackPaymentIntentService
                 ),
             ];
         } catch (\Throwable $exception) {
-            if ($ownsTransaction && $db->inTransaction()) {
-                $db->rollBack();
+            if ($ownsTransaction && $db->inTransaction() && !$db->rollBack()) {
+                throw SifException::unavailable('PACK SIF rollback was not confirmed');
             }
             throw $exception;
         }
@@ -279,7 +281,9 @@ final class RedsysPackPaymentIntentService
 
         $owns = !$db->inTransaction();
         if ($owns) {
-            $db->beginTransaction();
+            if (!$db->beginTransaction()) {
+                throw SifException::unavailable('PACK SIF transaction could not start');
+            }
         }
         try {
             SensitiveDiscountPaymentFence::beforeIntent($db,['source_type'=>'PACK','idpag'=>$idpag,'snapshot'=>$snapshot]);
@@ -324,10 +328,15 @@ final class RedsysPackPaymentIntentService
                 $fiscal['issued_coverage'], $idpag,
                 'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
             );
+            (new \Prisma\Sif\Repository\SharedReceiptFundCoverageRepository())
+                ->assertPriorCoverageForCheckout($db, $operation, $fiscal);
 
             // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
-            $pending = $this->intentRecords->findUnnotifiedBySource(
-                $db, 'PACK', (string) $packId, true, $idpag, true
+            if ($this->intentRecords->hasUnsettledValidatedByIdpag($db, 'PACK', $idpag)) {
+                throw SifException::conflict('Earlier PACK callback must settle before a second receipt');
+            }
+            $pending = $this->intentRecords->findUnnotifiedByIdpag(
+                $db, 'PACK', $idpag, true, true
             );
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
@@ -337,24 +346,12 @@ final class RedsysPackPaymentIntentService
                     $db, $pending[0], $input, $idpag, $packId,
                     $requestedAmount, $terminal, $snapshot, $staged
                 );
-                if ($owns) {
-                    $db->commit();
+                if ($owns && !$db->commit()) {
+                    throw SifException::unavailable('PACK SIF COMMIT was not confirmed; reconcile before retry');
                 }
                 return $result;
             }
 
-            $unsettledStmt = $db->prepare(
-                "SELECT i.DS_ORDER FROM redsys_payment_intent i
-                 JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                 LEFT JOIN payment_transaction pt ON pt.DS_ORDER = i.DS_ORDER
-                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
-                   AND n.STATUS = 'VALIDATED' AND pt.UUID_PAYMENT IS NULL
-                 LIMIT 1 FOR UPDATE"
-            );
-            $unsettledStmt->execute([$idpag, (string) $packId]);
-            if ($unsettledStmt->fetchColumn() !== false) {
-                throw SifException::conflict('Earlier PACK callback must settle before a second receipt');
-            }
             $command = $input;
             $command['idpag'] = $idpag;
             $command['source_type'] = 'PACK';
@@ -370,8 +367,8 @@ final class RedsysPackPaymentIntentService
                     $db, $operation, (string) $intent['uuid_intent']
                 );
             }
-            if ($owns) {
-                $db->commit();
+            if ($owns && !$db->commit()) {
+                throw SifException::unavailable('PACK SIF COMMIT was not confirmed; reconcile before retry');
             }
             return $intent + [
                 'uuid_operation' => $operation,
@@ -380,8 +377,8 @@ final class RedsysPackPaymentIntentService
                 ),
             ];
         } catch (\Throwable $error) {
-            if ($owns && $db->inTransaction()) {
-                $db->rollBack();
+            if ($owns && $db->inTransaction() && !$db->rollBack()) {
+                throw SifException::unavailable('PACK SIF rollback was not confirmed');
             }
             throw $error;
         }
@@ -744,3 +741,4 @@ final class RedsysPackPaymentIntentService
         return $a !== null && $a === $normalize($right);
     }
 }
+
