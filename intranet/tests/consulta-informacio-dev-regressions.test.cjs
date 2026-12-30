@@ -256,21 +256,26 @@ test('Moodle retries retain disabled slots, never an old link, and distinguish a
    requests.push(request);return request;
  }
  const vm=require('node:vm');
- vm.runInNewContext(fragment,{campus,$,current:()=>current,read:readRequest,id:'17',dni:'TEST',campusRequest:null,
+ const {slot,fixture,documentFor}=require('./fixtures/consulta-informacio-campus.cjs');
+ const valid=fixture([0,1,2,3].map(i=>slot(i)),{retry:true});
+ const incomplete=fixture([slot(0,true)]);
+ vm.runInNewContext(fragment,{document:documentFor(valid,incomplete),campus,$,current:()=>current,read:readRequest,id:'17',dni:'TEST',campusRequest:null,
    offerReload(region,tab,label){assert.equal(region,campus);assert.equal(label,'Actualitza la matrícula');reloads++;}});
  assert.equal(busy,true);assert.equal(nodes[0].kind,'disabled');
- const valid='<div data-info-campus-links="1"><a>Inscrits</a></div><p data-campus-retry="1">No disponible</p><!--info-campus-end-->';
- requests[0].resolve(valid);
+ requests[0].resolve(valid.html);
  assert.equal(busy,false);assert.equal(nodes[0].kind,'html');
  nodes.find(n=>n.kind==='retry').click();
  assert.equal(nodes[0].kind,'disabled');assert.ok(!nodes.some(n=>n.kind==='html'));
  requests[1].reject(503);
  assert.equal(nodes[0].kind,'disabled');assert.equal(busy,false);
  nodes.find(n=>n.kind==='retry').click();
- requests[2].resolve('<html>Login</html>');
+ requests[2].resolve(incomplete.html);
+ assert.equal(nodes[0].kind,'disabled');assert.ok(!nodes.some(n=>n.kind==='html'));
+ nodes.find(n=>n.kind==='retry').click();
+ requests[3].resolve('<html>Login</html>');
  assert.equal(nodes[0].kind,'disabled');
  nodes.find(n=>n.kind==='retry').click();
- requests[3].reject(409);
+ requests[4].reject(409);
  assert.equal(nodes[0].kind,'disabled');assert.equal(reloads,1);
  assert.ok(!nodes.some(n=>n.kind==='html'||n.kind==='retry'));
  current=false;

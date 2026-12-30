@@ -1,0 +1,26 @@
+# AL-002 · Contracte estructural de reconsulta Moodle (30/12/2026)
+
+Abast: exclusivament els quatre accessos Moodle del modal Consulta informació, no els controls generals, Baixa, Gestió de diners, WEB, PAY/SIF o el lector Moodle. Continuació de DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01 i DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01; no es canvia cap decisió funcional, gate, ACL, font ni flag.
+
+## Defecte reproduït i correcció
+
+El validador del fragment `enrollment_campus` comprovava només les marques d'inici i final. Acceptava una resposta amb zero o un sol control, fins i tot si no hi havia els quatre accessos requerits per la maqueta. Això podia eliminar els quatre accessos deshabilitats inicials i no oferir reconsulta. La regressió s'ha reproduït executant el callback i la funció reals sobre el JS anterior. No s'ha reproduït físicament generant una resposta corrupta a DEV.
+
+- El fragment és inspeccionat en una plantilla DOM desconnectada abans d'incorporar-lo. Ha de contenir un únic contenidor de quatre slots, amb les quatre etiquetes accessibles i l'ordre que ja emet `IntranetEnrollmentCourseNavigation`: Inscrits, Qualificacions, Participacions, Curs Moodle. El missatge complementari opcional és un paràgraf sense altres controls. Cada slot és un botó deshabilitat o un enllaç a la seva ruta existent del campus HTTPS, amb obertura protegida, no una URL nova inferida al client.
+- Es conserven les tres projeccions del servidor: quatre slots deshabilitats (absent/ambigu/no disponible), els dos accessos de curs actius sense la relació personal acreditada, o els quatre actius. No es pot acreditar un accés personal sense el parell de curs; el client no construeix identificadors ni enllaços.
+- En resposta buida, incompleta, duplicada, desordenada, amb control extra, destí inadequat o parell incomplet, romanen els quatre slots deshabilitats i el reintent de lectura del mateix àmbit. Es conserven la gestió de 409 (reconsultar matrícula amb fingerprint nou), els límits de temps, el rebuig de callbacks obsolets i el cinquè accés Dades del curs. No es modifica el lector, els mètodes HTTP, el disseny CSS ni la connexió real al campus.
+- La maqueta de referència local `Info-alumne-dev-v3.html` SHA-256 `c26ea10d2db52f7b230697e2f5b23ce21f271e7bfbdcf7539b0210d9cadaa8ce` confirma la distribució de quatre accessos Moodle i el cinquè del curs. Es preserva la paleta verificada #486aa9/#f0f8ff i el shell. Cap dada de mostra copiada al runtime.
+
+## Proves i reconciliació
+
+- Basat en `a96c15ddf02564baa8008ceb509ba8c6d78a8ca2` i reconciliat amb `8a1d36e3812fe53982b56a3b95f7c766e31ae501` (#2878); es preserva la prova nova de diagnòstic d'edició i totes les modificacions alienes. Revalidat també amb main `efcd2ec80da6c9761008651b620caaa0ae557029` i la pàgina compartida concurrent.
+- Dues regressions (acceptació d'un grup buit i substitució dels botons deshabilitats per un fragment amb un sol enllaç) reproduïdes abans del canvi: 37/39 PASS, 2 FAIL de les dues suites afectades. Després: 77/77 Node PASS (incloses les suites contextuals i de propietat journal) i `node --check` PASS. Les proves de l'estructura utilitzen dobles DOM declaratius i URLs sintètiques de contracte; no simulen cap connexió real ni acrediten disponibilitat de Moodle. No s'ha pogut executar un navegador local (executable Chromium absent); no hi ha nova comprovació visual/HTTP, PHP-FPM, MySQL ni desament real en aquesta execució.
+- JS compartit amb Consulta alumne: només la funció interna `validCampusResponse` del modal és modificada. Les proves se circumscriuen a Consulta informació; no es modifica el controlador ni cap codi de pagament, certificat, baixa o identitat.
+
+## Estat DEV i dependències
+
+Es manté com a evidència física anterior la [paleta V3 i CUR-002 verificats](2026-12-30-consulta-informacio-reprova-paleta-i-main.md). La [reprova posterior #2878](2026-12-30-consulta-informacio-reprova-editors-dev.md), integrada durant aquesta tasca, acredita sessió recuperada, les quatre pestanyes i que l'antic bloqueig del journal INTRA ja no és el diagnòstic observat. En el modal específic, el guard del writer WEB va denegar editor personal/inscripció (409 anterior, ara diagnòstic WRITER_SCOPE/503) i Pagament va retornar AUDIT_SECRET (ara diagnòstic PAYMENT_AUDIT_SECRET). El PDF UC080 continua amb desajust de bootstrap. No és una justificació per saltar el guard o ampliar un perfil: les decisions i la verificació físiques del propietari WEB, el secret existent de Pagament, el pin del PDF, els grants i TPV són pendents. No es declara editor ni persistència operatius. Moodle encara sense cas positiu acreditat.
+
+Publicar el JS corregit i garantir la invalidació de la memòria cau del recurs compartit abans de repetir les proves. El responsable de Consulta alumne coordina el versionat/desplegament; no es toca la seva pàgina compartida sense autorització específica. Reprovar cas de curs localitzat, usuari vinculat, absent/ambigu i error amb les connexions reals; continuar l'evidència #2878 sense crear comptes, modificar secrets, grants ni flags.
+
+**GO:** codi transitori i regressió local. **NO GO acceptació completa:** desplegament i paritat visual de la candidata, lectures Moodle positives i persistència auditable en DEV encara NV. Cap modificació real de dades.

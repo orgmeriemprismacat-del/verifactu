@@ -50,18 +50,31 @@ test('Duplicate Moodle courses and users are distinct from absent records',()=>{
     assert.ok(php.includes('Hi ha més d’un curs') && php.includes('Hi ha més d’un usuari'));
 });
 
-test('Only complete Moodle fragments replace the course links',()=>{
+test('Only a complete, ordered set of four Moodle slots replaces the course links',()=>{
+    const {element,slot,fixture,documentFor}=require('./fixtures/consulta-informacio-campus.cjs');
+    const disabled=[0,1,2,3].map(i=>slot(i));
+    const ready=[0,1,2,3].map(i=>slot(i,true));
+    const course=[slot(0,true),slot(1),slot(2),slot(3,true)];
+    const good=[fixture(disabled),fixture(disabled,{retry:true}),fixture(ready),fixture(course)];
+    const bad=[fixture([]),fixture([ready[0]]),fixture([ready[0],ready[0],ready[2],ready[3]]),
+        fixture([ready[1],ready[0],ready[2],ready[3]]),fixture([...ready,slot(3)]),
+        fixture([ready[0],slot(1),slot(2),slot(3)]),fixture([slot(0),ready[1],ready[2],slot(3)]),
+        fixture([slot(0,true,{href:'https://example.invalid/user/index.php?id=17'}),...ready.slice(1)]),
+        fixture([slot(0,true,{href:'https://campus.prisma.cat/course/view.php?id=17'}),...ready.slice(1)]),
+        fixture([element('BUTTON',{'aria-label':'Usuaris inscrits al Moodle',type:'button'}),...disabled.slice(1)]),
+        fixture([element('A',{'aria-label':'Usuaris inscrits al Moodle'}),...ready.slice(1)]),
+        fixture(ready,{extra:[element('P',{},[slot(3,true)])]}),fixture(ready,{extra:[element('DIV')]})];
     const start=js.indexOf('function validCampusResponse(');
-    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('req.done(',start)).trim()+')');
+    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('req.done(',start)).trim()+')',
+        {document:documentFor(...good,...bad)});
     const opening='<div data-info-campus-links="1"';
     const end='<!--info-campus-end-->';
     assert.ok(php.includes(opening) && php.includes(end));
-    for (const value of [null,undefined,'','<html>Login</html>',opening+'>',end])
-        assert.equal(valid(value),false);
-    assert.equal(valid(' '+opening+'></div>'+end+' '),true);
+    for (const value of [null,undefined,'','<html>Login</html>',opening+'>',end, ...bad.map(f=>f.html)])
+        assert.equal(valid(value),false, String(value));
+    for(const f of good) assert.equal(valid(' '+f.html+' '),true);
     assert.match(js,/if \(!validCampusResponse\(links\)\) \{\s*campusFailure\(\);\s*return;\s*\}\s*campus\.html\(links\)/);
 });
-
 test('Identity correction is inside the authorized personal editor, not on the read-only profile',()=>{
     const editor=js.slice(js.indexOf('function startPersonalEdit('),js.indexOf('function savePersonalEdit('));
     assert.ok(editor.includes("identityEnabled && (scope==='general' || (scope==='enrollment' && context.infoTab==='1'))"));
