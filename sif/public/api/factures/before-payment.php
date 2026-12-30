@@ -138,6 +138,11 @@ try {
         // before any preview/recovery/issue can consume fiscal evidence.
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sifDb,'sif');
         $stage='INPUT';
+        if (($payload['action']??null)==='search_coverage') {
+            $stage='SEARCH_COVERAGE';
+            JsonResponse::send(\Prisma\Sif\Service\Uc004SearchCoverage::read($sifDb,$rawBody,$payload));
+            return;
+        }
         InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
         $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
         $contractVersion = $validated['contract_version'];

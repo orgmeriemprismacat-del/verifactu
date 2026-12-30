@@ -131,7 +131,7 @@ $(function() {
         }
         uc004SearchPending = true;
         $('#cercar-alumne').prop('disabled', true);
-        $('#resultats-cerca').attr('aria-busy', 'true').prop('inert', true);
+        $('#resultats-cerca').off().empty().attr('aria-busy', 'true').prop('inert', true);
         $('#uc004-search-status').text('Processant la consulta…');
         $.ajax({
             url: path + "alumnes/mostrarInformacioInscripcio_generaFactura.php",
@@ -829,12 +829,21 @@ function setUc004AuthoritativeFields() {
     $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
 }
 
+function uc004EntityOptions(entities) {
+    const options = entities.map(entity => ({id:Number(entity.id),label:String(entity.label || entity.name || ('Entitat ' + entity.id))}))
+        .filter(entity => Number.isSafeInteger(entity.id) && entity.id > 0);
+    const counts = new Map();
+    for (const entity of options) {
+        const key=entity.label.trim().toLocaleLowerCase('ca-ES');
+        counts.set(key,(counts.get(key)||0)+1);
+    }
+    return options.map(entity=>({id:entity.id,label:counts.get(entity.label.trim().toLocaleLowerCase('ca-ES'))>1
+        ?entity.label+' · Ref. '+entity.id:entity.label}));
+}
 function populateUc004Entities(entities) {
     const select = $('#entitat-dispo').empty().append($('<option>').val('').text('Selecciona una entitat'));
-    entities.forEach(function(entity) {
-        const id = Number(entity.id);
-        if (!Number.isInteger(id) || id <= 0) return;
-        select.append($('<option>').val(String(id)).text(entity.label || entity.name || ('Entitat ' + id)));
+    uc004EntityOptions(entities).forEach(function(entity) {
+        select.append($('<option>').val(String(entity.id)).text(entity.label));
     });
     select.val('');
     uc004EntityId = 0;
@@ -1335,7 +1344,7 @@ function uc004ResultState(kind, value) {
         invoice:{ISSUED:['Emesa','success'],RECTIFIED:['Rectificada','neutral'],CANCELLED:['Anul·lada','neutral']},
         pdf:{READY:['Preparat','success'],PENDING:['Pendent de generar','pending'],QUEUED:['A la cua','pending'],PROCESSING:['En preparació','pending'],RUNNING:['En preparació','pending'],RETRY:['Pendent de reintent','pending'],CREATED:['Pendent de preparar','pending'],FAILED:['Incidència de generació','error'],ERROR:['Incidència de generació','error'],CANCELLED:['Generació cancel·lada','error'],NOT_ENQUEUED:['No consta cap document','error'],REVIEW_REQUIRED:['Cal revisar l’accés al PDF','error'],COMPLETED:['PDF no acreditat','error']},
         mail:{PENDING:['A la cua del SIF','pending'],SENDING:['Enviament en curs o pendent de conciliació','pending'],SENT:['Acceptat pel servidor de correu','success'],FAILED:['Incidència · cal revisar','error'],CANCELLED:['Enviament cancel·lat','neutral'],NOT_REQUESTED:['No sol·licitat','neutral'],REVIEW_REQUIRED:['Cal revisar el correu','error'],QUEUED:['Reservat · enviament no acreditat','pending']},
-        link:{ACTIVE:['Enllaç publicat','success'],PENDING:['Pendent de conciliació','pending'],SETTLED:['Liquidat','success'],REVOKED:['Revocat','neutral'],EXPIRED:['Caducat','neutral'],NOT_CREATED:['No consta publicat','neutral'],REVIEW_REQUIRED:['Cal revisar la publicació','error']},
+        link:{ACTIVE:['Enllaç publicat','success'],PENDING:['Pendent de conciliació','pending'],SETTLED:['Liquidat','success'],REVOKED:['Revocat','neutral'],EXPIRED:['Caducat','neutral'],NOT_CREATED:['No consta publicat','neutral'],AWAITING_PUBLICATION:['Pendent de publicar','pending'],PUBLICATION_DISABLED:['Publicació desactivada','neutral'],REVIEW_REQUIRED:['Cal revisar la publicació','error']},
         projection:{ACKNOWLEDGED:['Actualització inicial confirmada','success'],REVIEW:['Pendent de conciliació','error']},
         aeat:{PAUSED:['Tramesa desactivada','neutral']}
     };
@@ -1345,6 +1354,14 @@ function uc004ResultMailState(mail, which) {
     if(mail?.status==='NOT_REQUESTED' && mail.destination==='NONE') return 'NOT_REQUESTED';
     if(mail?.status==='QUEUED') return mail[which+'_status'] || 'QUEUED';
     return mail?.status==='REVIEW_REQUIRED' ? 'REVIEW_REQUIRED' : '';
+}
+function uc004ResultLinkState(response) {
+    const state=response.invoice_payment_link?.state;
+    if(state==='NOT_CREATED' && ['PENDING','PARTIAL'].includes(response.payment_status)) {
+        if(response.invoice_payment_link_publication_enabled===true)return 'AWAITING_PUBLICATION';
+        if(response.invoice_payment_link_publication_enabled===false)return 'PUBLICATION_DISABLED';
+    }
+    return state;
 }
 function uc004StatusBadge(id, kind, value) {
     const [label,tone]=uc004ResultState(kind,value);
@@ -1378,7 +1395,7 @@ function uc004RenderResultStatuses(response, initial=false) {
     // A fresh response without mail evidence must not display the initial queued snapshot.
     uc004StatusBadge('uc004-result-mail','mail',uc004ResultMailState(response.mail_delivery,'primary'));
     uc004StatusBadge('uc004-result-archive','mail',uc004ResultMailState(response.mail_delivery,'copy'));
-    uc004StatusBadge('uc004-result-link','link',response.invoice_payment_link?.state);
+    uc004StatusBadge('uc004-result-link','link',uc004ResultLinkState(response));
     if(initial || typeof response.projection_status==='string') uc004StatusBadge('uc004-result-web','projection',response.projection_status);
     if(initial || response.aeat_transmission_enabled===false) uc004StatusBadge('uc004-result-aeat','aeat',response.aeat_transmission_enabled===false?'PAUSED':'');
     const total=response.total || (initial && !response.recovered_result ? uc004Preview?.totals?.total : null);
