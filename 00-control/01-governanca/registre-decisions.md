@@ -6729,3 +6729,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 
 **30/12 · CUR-010, evidència DEV CEMI (sense nova decisió fiscal):** [Comprovació de l'arrel original](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-cur010-cemi-dev-conciliacio-historica.md). 2/3 baixes acreditades; 124722 amb grup fiscal i cobrament WEB confirmats però atribució PAY/GESTIO pendent; cap nou intent ni canvi de PHP/flags. NO GO per tancament, Moodle i avisos/resguards.
+
+### DEC-MIG-FONT-DIRECTA-COMPTE-EXISTENT-PAY-DEV-2026-12-30-03 · Tot l'inventari a PAY-DEV
+
+**ACORDADA expressament per Meriem, 30/12/2026:** adaptar-ho tot a PAY-DEV amb el compte existent de gestio en fitxer privat, només consultes de lectura, sense flags ni migració. [Decisió i límits](DEC-MIG-FONT-DIRECTA-COMPTE-EXISTENT-PAY-DEV-2026-12-30-03.md). Superació parcial de DEC-MIG-ANALISI-DIRECTA-PAY-DEV-2026-12-30-01 i DEC-MIG-FONT-EXISTENT-FTP-2026-12-30-02 exclusivament a l'inventari CLI; `direct-existing-account` amb fitxer 0600, DSN exacte, sessió i transacció READ ONLY verificades, catàleg SELECT tancat, risc residual del compte escriptor documentat. NO GO operatiu. Proves locals de contracte PASS, MySQL/CLI real pendent.
