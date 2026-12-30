@@ -124,8 +124,8 @@ final class InvoicePaymentLinkService
                 // exact WEB ACK. The original issue owner wrote that ACK in
                 // its postcommit projection. Do not execute another WEB
                 // UPDATE/ACK just to publish a link that can be proven under
-                // the existing custody locks. Shared and specialist owners,
-                // rotations and changed economic histories keep their sync.
+                // the existing custody locks. Specialist owners without the
+                // exact original proof, rotations and changed histories keep sync.
                 if($action==='PUBLISH'&&$expectedVersion===0
                     &&self::ordinaryOriginalTargets($native)
                     &&SharedInvoicePaymentLinkScope::discover($db,$invoice)===null
@@ -133,6 +133,26 @@ final class InvoicePaymentLinkService
                     return self::publishCurrentOrRecover($invoice,$native,
                         fn(callable $callback):array=>$this->underScope($db,$web,$invoice,$callback),
                         fn():array=>(new Uc004MultilineWebProjection())->sync($db,$web,$invoice),$run);
+                }
+                // A homogeneous original PACK/GRUP has one shared IDPAG.
+                // Its initial postcommit ACK can be reused too, but only
+                // after the full specialist scope and journal are re-proven.
+                // A nonlocking ACK hint merely chooses the route; it grants
+                // no authority. Missing initial projection keeps old sync.
+                if($action==='PUBLISH'&&$expectedVersion===0
+                    &&($shared=SharedInvoicePaymentLinkScope::discover($db,$invoice))!==null
+                    &&self::sharedOriginalTargets($native,$shared)
+                    &&self::sharedOriginalAckHint($db,$invoice,$native)){
+                    return self::publishCurrentOrRecover($invoice,$native,
+                        fn(callable $callback):array=>$this->underScope($db,$web,$invoice,$callback),
+                        fn():array=>(new Uc004MultilineWebProjection())->sync($db,$web,$invoice),$run,
+                        function(array $scope)use($db,$invoice,$native,$shared):bool{
+                            if(!self::hasCurrentSharedOriginalProjection($invoice,$native,$shared,$scope))return false;
+                            $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$invoice);
+                            if($account['targets']!==$native||$account['events']!==[])return false;
+                            Uc004MultilineWebProjection::assertSharedAcknowledged($db,$account);
+                            return true;
+                        });
                 }
                 (new Uc004MultilineWebProjection())->sync($db,$web,$invoice);
             }
@@ -149,12 +169,12 @@ final class InvoicePaymentLinkService
     /** One actual custody transaction on the common path. An original ACK
      * recovery precedes a second full scope validation. No retry after
      * entering the publication callback, even when its outcome is uncertain. */
-    private static function publishCurrentOrRecover(string $invoice,array $targets,callable $locked,callable $sync,callable $publish):array
+    private static function publishCurrentOrRecover(string $invoice,array $targets,callable $locked,callable $sync,callable $publish,?callable $proof=null):array
     {
         $enteredPublication=false;
         try{
-            $result=$locked(function(array $scope,callable $checkpoint)use($invoice,$targets,$publish,&$enteredPublication):array{
-                if(!self::hasCurrentOriginalProjection($invoice,$targets,$scope))return [];
+            $result=$locked(function(array $scope,callable $checkpoint)use($invoice,$targets,$publish,$proof,&$enteredPublication):array{
+                if(!($proof!==null?$proof($scope):self::hasCurrentOriginalProjection($invoice,$targets,$scope)))return [];
                 $enteredPublication=true;
                 return $publish($scope,$checkpoint);
             });
@@ -163,7 +183,7 @@ final class InvoicePaymentLinkService
             // Only the canonical missing/stale ACK condition can request
             // projection recovery. Never retry a failed or uncertain
             // publication, unrelated 409 or bank fence.
-            if($enteredPublication||!self::ackRecoveryRequired($e))throw $e;
+            if($enteredPublication||!self::ackRecoveryRequired($e,$proof!==null))throw $e;
         }
         $sync();
         return $locked($publish);
@@ -209,8 +229,66 @@ final class InvoicePaymentLinkService
             &&($scope['target_allocations']??null)===$allocations;
     }
 
-    public static function ackRecoveryRequired(SifException $e):bool
-    {return $e->getCode()===409&&$e->getMessage()==='UC004 WEB projection needs recovery';}
+    public static function sharedOriginalTargets(array $targets,array $identity):bool
+    {
+        if(!SharedInvoicePaymentLinkScope::isShared($identity)||!is_int($identity['shared_idpag']??null)
+            ||$identity['shared_idpag']<1||!is_array($identity['ids']??null)||count($targets)<2||count($targets)>100)return false;
+        $ids=[];
+        foreach($targets as $key=>$target){
+            if(!is_array($target)||($target['kind']??null)!=='MEMBER'||!is_int($target['id_insc']??null)
+                ||$target['id_insc']<1||$key!=='M:'.$target['id_insc']||($target['idpag']??null)!==$identity['shared_idpag']
+                ||!is_int($target['total']??null)||$target['total']<=0)return false;
+            $ids[]=$target['id_insc'];
+        }
+        sort($ids,SORT_NUMERIC);
+        return $ids===$identity['ids'];
+    }
+
+    private static function sharedOriginalAckHint(PDO $db,string $invoice,array $targets):bool
+    {
+        $head=self::one($db,'SELECT IDEMPOTENCY_PAYLOAD_HASH,ESTAT_FACTURA,ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA=?',[$invoice]);
+        $ack=self::one($db,'SELECT SNAPSHOT_HASH,MEMBER_JSON FROM uc004_multiline_web_ack WHERE UUID_FACTURA=?',[$invoice]);
+        if(!$head||!$ack||$head['ESTAT_FACTURA']!=='ISSUED'||$head['ESTAT_COBRAMENT']!=='PENDING'
+            ||!is_string($head['IDEMPOTENCY_PAYLOAD_HASH'])||!is_string($ack['SNAPSHOT_HASH'])
+            ||!hash_equals($head['IDEMPOTENCY_PAYLOAD_HASH'],$ack['SNAPSHOT_HASH']))return false;
+        $desired=[];
+        foreach($targets as $t)$desired[$t['id_insc']]=['idpag'=>$t['idpag'],'due'=>$t['total'],'paid'=>0];
+        ksort($desired,SORT_NUMERIC);
+        try{return Uc004MultilineWebProjection::normalizeAck(json_decode($ack['MEMBER_JSON'],true,32,JSON_THROW_ON_ERROR),$desired)===$desired;}
+        catch(SifException|\JsonException $e){return false;}
+    }
+
+    public static function hasCurrentSharedOriginalProjection(string $invoice,array $targets,array $identity,array $scope):bool
+    {
+        if(!self::sharedOriginalTargets($targets,$identity)||($scope['kind']??null)!==$identity['kind']
+            ||($scope['uuid_factura']??null)!==$invoice||($scope['fiscal_document']??$invoice)!==$invoice
+            ||($scope['shared_idpag']??null)!==$identity['shared_idpag']||($scope['uuid_operation']??null)!==($identity['uuid_operation']??null)
+            ||($scope['shared_native']??null)!==true||($scope['replacement_preflight_ready']??null)!==true
+            ||($scope['bank_review_required']??null)!==false||!empty($scope['partial_coverage'])||!empty($scope['installment_excluded'])
+            ||!empty($scope['shared_prior_receipts'])||!empty($scope['historical_lots'])
+            ||!is_array($scope['members']??null)||count($scope['members'])!==count($targets)
+            ||!is_array($scope['shared_invoices']??null)||count($scope['shared_invoices'])!==1)return false;
+        $entry=$scope['shared_invoices'][0]??null;
+        $total=array_sum(array_column($targets,'total'));
+        if(!is_array($entry)||($entry['uuid_factura']??null)!==$invoice||($entry['allocated_before']??null)!=='0.00'
+            ||($entry['covered_amount']??null)!==self::money($total)||($scope['pending_cents']??null)!==$total)return false;
+        $seen=[];
+        foreach($scope['members'] as $member){
+            $id=$member['id_insc']??null;$t=$targets['M:'.$id]??null;
+            if(!$t||isset($seen[$id])||($member['idpag']??null)!==$t['idpag']
+                ||($member['pending_cents']??null)!==$t['total']||($member['bank_review_required']??null)!==false
+                ||($member['shared_paid_before_cents']??0)!==0)return false;
+            $seen[$id]=true;
+        }
+        // Same immutable per-line conservation as checkout/settlement.
+        SharedInvoicePaymentLinkScope::multiPlan($scope);
+        return true;
+    }
+
+    public static function ackRecoveryRequired(SifException $e,bool $shared=false):bool
+    {return $e->getCode()===409&&($e->getMessage()==='UC004 WEB projection needs recovery'
+        ||($shared&&$e->getMessage()==='UC004 specialist WEB projection needs recovery'));}
+
 
     private static function assertRotatable(PDO $db,array $row,array $scope):void
     {

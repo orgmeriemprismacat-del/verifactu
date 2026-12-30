@@ -1,3 +1,7 @@
+## [DEC-UC004-RETEST-DEV-2026-12-30-01](DEC-UC004-RETEST-DEV-2026-12-30-01.md)
+
+Encàrrec explícit de Meriem. Retest autenticat DEV: factura original emesa, PDF i arxiu acreditats; primari pendent i enllaç absent. Cerca fiscal fail-closed, entitats homònimes i estat publicació; continuïtat ACK inicial compartida PACK/GRUP estricta (superació parcial del criteri de 29/12). 13 Node, 6 suites PHP WASM i 7 lints PASS; sense reemissió, flags ni canvi de dades operatives. Causa exacta 409 i retest després de FTP pendents.
+
 ## 2026-12-30 · DEC-FAC044-RETEST-DEV-2026-12-30-01
 
 [Retest DEV i correcció de FAC044/AL012](DEC-FAC044-RETEST-DEV-2026-12-30-01.md). Autorització Meriem per corregir i integrar respectant V5.3 i el circuit natiu. Observació física: quatre expedients QA només consulta, factura A2026/2947 contextual llegible, PDF bloquejat per pin de sessió, baixa 125458 recuperada encara en revisió amb 180 EUR pendents i només arrel a la instantània. Millora del peu, formulari, consulta després de resposta incerta i missatge fiscal de baixa individual; no s'emeten documents ni es relaxen controls. 9 suites Node PASS; visual nou i E2E postdesplegament NV, cap flag, cron o DDL. Els 15 expedients no acreditats.

@@ -340,7 +340,7 @@ class SifInternalApiClient
             'UC004'=>'/api/factures/before-payment.php',
         };
         if ($path!==$expected||$url!=='https://pay-dev.prisma.cat'.$expected
-            || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
+            || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm','search_coverage'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
                     ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','uc071_consultation_payment_methods','enrollment_family_history','student_consultation_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
@@ -1468,6 +1468,28 @@ class SifInternalApiClient
         return $response['state'];
     }
 
+    /** Only authenticated UC004 candidate IDs; no fiscal or WEB mutation. */
+    public function uc004SearchCoverage(string $actorId,array $roles,array $ids):array
+    {
+        if ($this->devScope!=='UC004' || !array_is_list($ids) || count($ids)<1 || count($ids)>500
+            || count(array_unique($ids,SORT_REGULAR))!==count($ids))
+            throw new RuntimeException('UC004 coverage request unavailable',503);
+        foreach ($ids as $id) if (!is_int($id) || $id<1 || $id>2147483647)
+            throw new RuntimeException('UC004 coverage request unavailable',503);
+        $reply=$this->request($actorId,$roles,['action'=>'search_coverage','inscription_ids'=>$ids]);
+        $covered=$reply['covered_ids']??null;
+        if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
+            || ($reply['inscription_ids']??null)!==$ids || !is_array($covered) || !array_is_list($covered))
+            throw new RuntimeException('UC004 coverage response unavailable',503);
+        $seen=[];
+        foreach ($covered as $id) {
+            if (!is_int($id) || !in_array($id,$ids,true) || isset($seen[$id]))
+                throw new RuntimeException('UC004 coverage response unavailable',503);
+            $seen[$id]=true;
+        }
+        return $covered;
+    }
+
     public function previewInvoiceBeforePayment(
         string $actorId,
         array $roles,
@@ -2525,7 +2547,7 @@ class SifInternalApiClient
     {
         [$headers,$body]=self::signedEnvelope($signedPath,$actorId,$roles,$payload,$keyId,$secret);
         $uc004 = $signedPath === '/api/factures/before-payment.php'
-            && in_array($payload['action']??null,['preview','confirm'],true);
+            && in_array($payload['action']??null,['preview','confirm','search_coverage'],true);
         $ref = '';
         $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
             && $signedPath === '/api/students/economics.php'
