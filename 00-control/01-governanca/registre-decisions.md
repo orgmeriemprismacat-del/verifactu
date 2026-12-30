@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-MIG-INCREMENTAL-DEV-2026-12-30-01
+
+**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
+
 ## [DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md)
 
 Encàrrec de Meriem de corregir inscripcions i integrar a main sense activar flags. Prevalidació CURS/USOC/PACK/GRUP, correu, enllaços transitoris i pagaments pendents, còpies PAY i proves locals. Sense execució MySQL, SMTP, TPV o FTP. [Decisió i límits](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md).

@@ -1,0 +1,9 @@
+**/__pycache__/
+*.db
+*.sqlite*
+*.csv
+*.jsonl
+*.zip
+panell/local.php
+panell/*.json
+!panell/mapa.json
