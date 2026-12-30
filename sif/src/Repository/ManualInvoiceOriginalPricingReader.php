@@ -47,18 +47,30 @@ final class ManualInvoiceOriginalPricingReader
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$sif,$anchor);
             self::assertFamily($family,$members,$map);
         }
-        // The group quote reader requires an authenticated WEB RR
-        // transaction and server-side transaction evidence. Never bypass it.
-        if(!$web->beginTransaction())throw new DomainException('WEB pricing transaction unavailable');
-        try {
-            if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
-            $rows=match($kind){
-                'P'=>$this->pack($web,$idpag,$map),
-                'G'=>$this->group($web,$idpag,$map),
-                default=>throw new DomainException('Unsupported original pricing scope')
-            };
-        }finally{
-            if($web->inTransaction())$web->rollBack();
+        if($kind==='G'&&getenv('SIF_ENV')==='development'){
+            // Same server-enforced RR READ ONLY snapshot as the direct UC004
+            // commercial observer. A dedicated WEB reader cannot require
+            // performance_schema instrumentation or locking SELECT privileges.
+            // The outer shared fiscal owner still revalidates the family and
+            // price and takes its canonical FLOW locks before any emission.
+            $rows=Uc091FrozenGroupQuoteReader::withUc004Snapshot($web,
+                function(Uc091FrozenGroupQuoteReader $owner)use($web,$idpag,$members,$map):array{
+                    if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
+                    return $this->group($web,$idpag,$map,$owner);
+                });
+        }else{
+            // Retain the existing non-DEV and PACK boundaries.
+            if(!$web->beginTransaction())throw new DomainException('WEB pricing transaction unavailable');
+            try {
+                if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
+                $rows=match($kind){
+                    'P'=>$this->pack($web,$idpag,$map),
+                    'G'=>$this->group($web,$idpag,$map),
+                    default=>throw new DomainException('Unsupported original pricing scope')
+                };
+            }finally{
+                if($web->inTransaction())$web->rollBack();
+            }
         }
         if(self::members($web,$idpag)!==$members)throw new DomainException('WEB scope changed');
         if($kind!=='I'){
@@ -122,9 +134,10 @@ final class ManualInvoiceOriginalPricingReader
         return array_values($rows);
     }
 
-    private function group(PDO $web,int $idpag,array $map):array
+    private function group(PDO $web,int $idpag,array $map,?Uc091FrozenGroupQuoteReader $owner=null):array
     {
-        $quote=(new Uc091FrozenGroupQuoteReader())->readCommercial($web,$idpag);
+        $quote=$owner===null?(new Uc091FrozenGroupQuoteReader())->readCommercial($web,$idpag)
+            :$owner->readUc004Snapshot($web,$idpag);
         $rows=[];
         foreach($quote['items'] as $item){
             $i=$item['inscription'];$id=self::id($i['ID']??null);

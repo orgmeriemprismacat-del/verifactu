@@ -25,3 +25,7 @@ Proves locals: Node del catàleg complet (52 prefixos i miralls), CP incorrecte,
 ## Regresió de canvi de destinatari i validació (30/12/2026)
 
 [Revisió de main i proves](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-provincia-fiscal-regressio-pagador.md): mateix contracte aplicat al gestor del pagador contextual (AL-021/025); canvi-only manual i requeriment natiu ES als checkout, invalidació de previews d'adreça anterior a FAC-036, recursos versionats i paritat WEB/PAY mantenida. Manté la decisió original, sense gates, ACL, DDL, dades persistides ni emissió. Proves de codi PASS; prova DOM ampliada però navegador local no disponible; deploy/HTTP DEV d'aquesta iteració pendents i bloquejos previs no requalificats.
+
+## Reprova DEV de facturació i GRUP (30/12/2026)
+
+[Reprova i correcció del lector GRUP](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-facturacio-dev-grup-snapshot.md): filtres i PACK amb previsualització SIF PASS, GRUP província/total PASS però HTTP 503, WEB CURS/PACK formularis i preus PASS, PAY navegació directa al recurs bloquejada pel navegador. Correcció tècnica: reutilitzar snapshot WEB RR READ ONLY d'UC004 al lector original GRUP DEV, sense noves autoritzacions; regressió PDO 53/53 PASS, hosting postcanvi NV. Cap flag, DDL, canvi de dades o emissió.

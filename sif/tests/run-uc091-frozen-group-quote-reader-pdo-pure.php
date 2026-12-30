@@ -6,8 +6,11 @@ require_once __DIR__ . '/../../web/app/inc/Uc091GroupQuoteAcceptance.php';
 require_once __DIR__ . '/../src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once __DIR__ . '/../src/Repository/Uc091FrozenGroupQuoteReader.php';
 require_once __DIR__ . '/../src/Exception/SifException.php';
+require_once __DIR__ . '/../src/Repository/ManualInvoiceOriginalPricingReader.php';
+require_once __DIR__ . '/../src/Repository/EnrollmentFamilyHistoryEvidenceReader.php';
 
 use Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader;
+use Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader;
 final class QuoteFakeStmt extends PDOStatement {
     private int $pos=0;
     private string $sqlState='00000';
@@ -21,6 +24,10 @@ final class QuoteFakeStmt extends PDOStatement {
         return $this->rows[$this->pos++] ?? false;
     }
     public function errorCode(): ?string {return $this->sqlState;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {
+        $rows=[];while(($row=$this->fetch($mode))!==false)$rows[]=$row;
+        return $rows;
+    }
     public function closeCursor(): bool {return true;}
 }
 final class QuoteFakeDb extends PDO {
@@ -37,6 +44,9 @@ final class QuoteFakeDb extends PDO {
     public array $sql=[];
     public array $quoteRows=[];
     public array $members=[];
+    public array $manualRows=[];
+    public bool $manualSif=false;
+    public bool $denyInstrumentation=false;
     public bool $failPrepare=false;
     public ?int $evidenceReadFailsAfter=null;
     public ?int $quoteReadFailsAfter=null;
@@ -69,6 +79,18 @@ final class QuoteFakeDb extends PDO {
     public function prepare(string $query, array $options=[]): PDOStatement|false {
         $this->sql[]=$query;
         if ($this->failPrepare) return false;
+        if ($this->manualSif && (str_contains($query,'FROM commercial_operation WHERE')
+            ||str_contains($query,'FROM redsys_payment_intent'))) return new QuoteFakeStmt([]);
+        if($this->manualRows!==[] && str_contains($query,'AS MARKERS')) {
+            if(str_contains($query,'WHERE ID=? LIMIT 2')) return new QuoteFakeStmt([$this->manualRows[0]]);
+            if(str_contains($query,'WHERE IDPAG=? ORDER BY ID LIMIT 501')) return new QuoteFakeStmt($this->manualRows);
+            if(str_contains($query,'JOIN inscripcions m ON m.IDPAG=i.IDPAG')) return new QuoteFakeStmt(
+                array_map(static function($row){unset($row['NET']);return $row;},$this->manualRows));
+            throw new RuntimeException('Unexpected manual pricing SQL');
+        }
+        if ($this->denyInstrumentation && str_contains($query,'events_transactions_current')) {
+            $e=new PDOException('private performance_schema denial');$e->errorInfo=['42000',1142,'private'];throw $e;
+        }
         if (str_contains($query,'events_transactions_current')) return new QuoteFakeStmt(
             $this->instrumented ? [['STATE'=>$this->active?'ACTIVE':'COMMITTED',
                 'ISOLATION_LEVEL'=>$this->isolation]] : [], $this->evidenceReadFailsAfter);
@@ -193,5 +215,53 @@ foreach(['denySnapshot'=>'WEB_SNAPSHOT','denyQuote'=>'WEB_GROUP_QUOTE'] as $prop
         throw new RuntimeException('Missing diagnostic or rollback');
     });
 }
+// Exercise the real FAC-036 original-price entry points, not just the UC004
+// snapshot helper. Model a dedicated WEB SELECT account with MySQL 1142 on
+// performance_schema, plus an unregistered/untouched SIF family.
+$manualFixture=static function(bool $locked=false):array{
+    $web=makeFixture();$web->active=false;$web->denyInstrumentation=true;
+    $web->manualRows=array_map(static fn($r)=>[
+        'ID'=>$r['ID'],'IDPAG'=>$r['IDPAG'],'DNI'=>'QA-'.$r['ID'],'TIPUS_INSC'=>'G',
+        'ANY'=>$r['ANY'],'MES'=>$r['MES'],'CURS'=>$r['CURS'],'Grup'=>'1',
+        'ESTAT'=>'0','MARKERS'=>'','NET'=>$r['A_PAGAR']],$web->members);
+    $sif=new QuoteFakeDb();$sif->active=$locked;$sif->manualSif=true;
+    return [$web,$sif];
+};
+foreach([false,true] as $locked){
+    $test('FAC036 '.($locked?'locked shared read':'preview read').' uses UC004 snapshot',static function()use($manualFixture,$locked):void{
+        [$web,$sif]=$manualFixture($locked);
+        $reader=new ManualInvoiceOriginalPricingReader();
+        $reply=$locked?$reader->readLockedShared($web,$sif,101):$reader->read($web,$sif,101);
+        if($reply['kind']!=='GRUP'||$reply['state']!=='VERIFIED_ORIGINAL_PRICE'
+            ||array_column($reply['members'],'original_price')!==['120.00','120.00','120.00']
+            ||array_column($reply['members'],'discount')!==['20.00','20.00','20.00']
+            ||array_column($reply['members'],'net')!==['100.00','100.00','100.00']
+            ||$reply['can_issue_invoice']!==false||$reply['can_register_payment']!==false
+            ||$web->active||$web->rollbacks!==1||$sif->active!==$locked||$sif->rollbacks!==0
+            ||str_contains(implode(' ',$web->sql),'performance_schema')||str_contains(implode(' ',$web->sql),'FOR SHARE'))
+            throw new RuntimeException('Manual group original prices or transaction boundary differ');
+    });
+}
+foreach(['quoteRows'=>[],'engine'=>'MyISAM','database'=>'web_pre','persistent'=>true] as $property=>$value){
+    $test('FAC036 rejects '.$property,static function()use($manualFixture,$reject,$property,$value):void{
+        [$web,$sif]=$manualFixture();$web->$property=$value;
+        $reject(fn()=>(new ManualInvoiceOriginalPricingReader())->read($web,$sif,101));
+        if($web->active||$sif->active)throw new RuntimeException('Leaked transaction');
+    });
+}
+$test('FAC036 rejects drift in accepted quote and rolls back',static function()use($manualFixture,$reject):void{
+    [$web,$sif]=$manualFixture();$web->members[0]['A_PAGAR']='99.99';
+    $reject(fn()=>(new ManualInvoiceOriginalPricingReader())->read($web,$sif,101));
+    if($web->active||$web->rollbacks!==1)throw new RuntimeException('Snapshot not rolled back');
+});
+$test('FAC036 non-DEV retains existing transaction proof',static function()use($manualFixture):void{
+    [$web,$sif]=$manualFixture();
+    putenv('SIF_ENV=preproduction');
+    try {
+        try{(new ManualInvoiceOriginalPricingReader())->read($web,$sif,101);}
+        catch(PDOException $e){if(($e->errorInfo[1]??null)===1142&&!$web->active)return;throw $e;}
+        throw new RuntimeException('Non-DEV boundary changed');
+    } finally {putenv('SIF_ENV=development');}
+});
 echo json_encode(['scope'=>'UC091_AUTH_WEB_QUOTE_READER_PDO_OFFLINE','passed'=>$passed,'failed'=>count($errors),'errors'=>$errors,'mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
 exit($errors===[]?0:1);

@@ -19,11 +19,13 @@ final class Uc091FrozenGroupQuoteReader
     private ?string $uc004Session = null;
 
     /**
-     * Direct UC004 DEV only. Own the server-enforced RR READ ONLY transaction
+     * Direct UC004 and manual original-price observation in DEV only.
+     * Own the server-enforced RR READ ONLY transaction
      * on the authenticated WEB connection. No privileged performance_schema
      * or locking reads are needed for this consistent commercial observation.
-     * The UC004 owner separately re-reads under its canonical family lease
+     * The fiscal owner separately re-reads under its canonical family lease
      * and FLOW locks before ALTA. This is not a UC091 bank authorization.
+     * The historical method name is retained for existing UC004 callers.
      */
     public static function withUc004Snapshot(PDO $web, callable $read): mixed
     {
