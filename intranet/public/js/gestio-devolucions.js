@@ -364,7 +364,7 @@ function bindReceipt(c) {
         try{
             const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body});
-            if(!res.ok) throw new Error();
+            if(!res.ok) throw refundResponseError(res);
             const review=await res.json();
             if(initial && review.link_required===true){
                 $('receiptMode').value='link';
@@ -411,11 +411,12 @@ function bindReceipt(c) {
                 ' · '+eur(cents)+joint+specialistCases+' · '+date+' · '+reference+' · Justificant: '+file.name+
                 '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
             submit.textContent=initial?'Confirmar el registre i vincular el retorn':'Confirmar la vinculació amb l’expedient';
-        } catch {
+        } catch (error) {
             approval='';
             retry=!applying;
             msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'Revisa les dades i el justificant: no s’ha pogut identificar un retorn únic ja efectuat. Si ja consta al SIF, selecciona «Vincular».'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
+            msg.textContent+=error?.refundHint??'';
         } finally {
             busy=false;
             endCaseRequest(request,retry);
@@ -856,17 +857,30 @@ function bindWorkflow(c) {
                         location.reload();return;
                     }
                     if(response.status===409){
-                        feedback.textContent='L’expedient ha canviat o l’acció no està permesa. Actualitza la pàgina.';return;
+                        feedback.textContent='L’expedient ha canviat o l’acció no està permesa. Actualitza la pàgina.'+refundFailureHint(response);return;
                     }
-                    throw new Error();
-                } catch {
-                    feedback.textContent='No s’ha pogut verificar el resultat. Actualitza la pàgina i consulta l’historial abans de repetir l’acció.';
+                    throw refundResponseError(response);
+                } catch (error) {
+                    feedback.textContent='No s’ha pogut verificar el resultat. Actualitza la pàgina i consulta l’historial abans de repetir l’acció.'+(error?.refundHint??'');
                 } finally {
                     endCaseRequest(request,false);
                 }
             };
         };
     }
+}
+// Only the bounded, non-sensitive diagnostic already emitted by FAC044.
+function refundFailureHint(response) {
+    if(!response) return '';
+    const diagnostic=response.headers?.get?.('X-Prisma-FAC044-Diagnostic')??'';
+    const match=/^(FAC044_[A-Z0-9_]{1,80}); ref=([a-f0-9]{16})$/.exec(diagnostic);
+    return (response.status===401?' La sessió ha caducat o no es pot validar. Torna a iniciar sessió.':'')+
+        (match?' Diagnòstic: '+match[1]+' · '+match[2]+'.':'');
+}
+function refundResponseError(response, code='') {
+    const error=new Error(code);
+    error.refundHint=refundFailureHint(response);
+    return error;
 }
 function invoiceScope(c) {
     const ids=c.enrollment_ids;
@@ -900,7 +914,7 @@ function invoiceAccessMessage(c) {
 async function invoiceQuery(payload) {
     const response=await fetch('/ajax/alumnes/sifFactures.php',{method:'POST',credentials:'same-origin',redirect:'error',
         headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
-    if(!response.ok) throw Error();
+    if(!response.ok) throw refundResponseError(response);
     const result=await response.json();
     if(result?.ok!==true) throw Error();
     return result;
@@ -917,7 +931,7 @@ async function findCaseInvoice(c, f) {
         const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
             headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':$('inbox').dataset.invoiceCsrf},
             body:JSON.stringify({action:'case_invoice_read',case_id:c.case_id,version:c.version,invoice_index:index})});
-        if(!response.ok) throw Error(response.status===403?'CASE_INVOICE_ACCESS':response.status===409?'CASE_INVOICE_SCOPE':'CASE_INVOICE_UNAVAILABLE');
+        if(!response.ok) throw refundResponseError(response,response.status===403?'CASE_INVOICE_ACCESS':response.status===409?'CASE_INVOICE_SCOPE':'CASE_INVOICE_UNAVAILABLE');
         const view=await response.json(), inv=view.invoice;
         if(view.ok!==true||view.contextual!==true||!invoiceUuid(inv?.uuid_factura)||
             typeof inv.num_visible!=='string'||inv.num_visible.trim().toUpperCase()!==expected||
@@ -989,7 +1003,7 @@ function bindInvoiceDocuments(c) {
                 try {
                     const response=await fetch('/ajax/alumnes/sifDocument.php',{method:'POST',credentials:'same-origin',redirect:'error',
                         headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({document_id:pdfs[0]})});
-                    if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw Error();
+                    if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw refundResponseError(response);
                     const blob=await response.blob();
                     if(!current(n)||!blob.size||blob.size>20971520) throw Error();
                     releaseCaseInvoicePdf();
@@ -1007,14 +1021,14 @@ function bindInvoiceDocuments(c) {
                     preview.replaceChildren(link,open,frame);
                     preview.hidden=false;
                     status.textContent='PDF autoritzat disponible.';
-                } catch { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'; }
+                } catch (error) { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'+(error?.refundHint??''); }
                 finally { if(current(n)) finishCaseConsultation(pdfButton); }
             };
-        } catch (error) { if(current(n)) target.textContent=({
+        } catch (error) { if(current(n)) target.textContent=(({
             CASE_INVOICE_ACCESS:'No tens accés de consulta a l’expedient, a l’alumne o a la factura.',
             CASE_INVOICE_SCOPE:'La factura no coincideix amb una relació única de la matrícula o l’expedient ha canviat. Actualitza la pàgina.',
             CASE_INVOICE_UNAVAILABLE:'La consulta documental de PAY no està disponible. Revisa els diagnòstics del canal contextual.'
-        })[error?.message]||'No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.'; }
+        })[error?.message]||'No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.')+(error?.refundHint??''); }
         finally { finishCaseConsultation(button); }
     });
 }
@@ -1248,8 +1262,8 @@ if(editable && $('refund-operator')){
             if(confirm)body.review_token=review.token;
             const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(body)});
-            const r=await response.json();
             if(!response.ok){
+                const r=response.status===409?await response.json().catch(()=>null):null;
                 const messages={
                     FAC044_OPERATOR_RECEIPT_NOT_FOUND:'No s’ha trobat un únic cobrament confirmat amb aquesta referència.',
                     FAC044_OPERATOR_RECEIPT_SCOPE:'El cobrament no té una atribució directa i completa a aquesta matrícula i factura.',
@@ -1259,9 +1273,10 @@ if(editable && $('refund-operator')){
                     FAC044_OPERATOR_FENCE_UNAVAILABLE:'La protecció transversal de WEB i PAY no està disponible.',
                     FAC044_OPERATOR_REVIEW:'Aquest cobrament o motiu requereix revisió abans d’obrir l’expedient.'
                 };
-                if(response.status===409&&Object.hasOwn(messages,r.error_code)){review=null;create.hidden=true;status.textContent=messages[r.error_code];return;}
-                throw Error();
+                if(response.status===409&&r&&Object.hasOwn(messages,r.error_code)){review=null;create.hidden=true;status.textContent=messages[r.error_code]+refundFailureHint(response);return;}
+                throw refundResponseError(response);
             }
+            const r=await response.json();
             if(['INCORPORATED','REVIEW_EXISTING'].includes(r.status)&&/^[a-f0-9-]{36}$/.test(r.case_id)){
                 window.location.hash='cas/'+r.case_id;location.reload();return;
             }
@@ -1270,9 +1285,9 @@ if(editable && $('refund-operator')){
             const invoices=(d.invoices||[]).map(i=>i.number).join(', ');
             status.textContent=[d.student,d.course,d.session_label,invoices,(r.cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'}),'Pendent de decidir'].filter(Boolean).join(' · ');
             review={command:JSON.stringify(cmd),token:r.review_token};create.hidden=false;
-        }catch{
+        }catch(error){
             review=null;create.hidden=true;
-            status.textContent=confirm?'Incorporació no confirmada. Comprova de nou el mateix cobrament abans de continuar.':'No es pot reservar aquest import. Revisa la matrícula, el cobrament, el saldo disponible o l’expedient existent.';
+            status.textContent=(confirm?'Incorporació no confirmada. Comprova de nou el mateix cobrament abans de continuar.':'No es pot reservar aquest import. Revisa la matrícula, el cobrament, el saldo disponible o l’expedient existent.')+(error?.refundHint??'');
         }finally{busy=false;inputs.forEach(input=>input.disabled=false);preview.disabled=create.disabled=false;}
     }
     preview.onclick=()=>send(false);create.onclick=()=>send(true);
