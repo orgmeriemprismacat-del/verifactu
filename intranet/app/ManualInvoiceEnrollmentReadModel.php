@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetEnrollmentKindReader.php';
+require_once __DIR__.'/FiscalProvinceProposal.php';
 
 /**
  * DEC-INTRA-FACTURA-MANUAL-2026-12-21-02.
@@ -212,8 +213,8 @@ final class ManualInvoiceEnrollmentReadModel
         $id=$group?$scope['idpag']:$scope['root_id'];
         $columns='NOM,COGNOMS,DNI,CORREU,ADRECA,Poblacio AS Poblacio,Codi_Postal AS Codi_Postal';
         try {
-            // Some original schemas omit Provincia; missing data must be entered,
-            // not inferred from a postal code or hard-coded to Girona.
+            // Some original schemas omit Provincia. Retain the original value;
+            // a separate editable proposal uses the existing ES fiscal circuit.
             $rows=($this->web)('SELECT '.$columns.',Provincia AS Provincia FROM '.$table.' WHERE '.$field.'=? LIMIT 2','i',[$id]);
         } catch (Throwable) {
             $rows=($this->web)('SELECT '.$columns.' FROM '.$table.' WHERE '.$field.'=? LIMIT 2','i',[$id]);
@@ -227,9 +228,12 @@ final class ManualInvoiceEnrollmentReadModel
         if($name!==$scope['subject']||(!$group&&($rootMember===null||$dni!==trim((string)$rootMember['dni']))))
             throw new RuntimeException('Les dades del destinatari han canviat',409);
         $email=trim((string)($row['CORREU']??''));
-        return ['billing'=>['name'=>$name,'nif'=>$dni,'address'=>trim((string)($row['ADRECA']??'')),
+        // The original UC023 recipient contract is ES-only. This is a draft,
+        // never a persisted province, nor proof of an address.
+        $billing=['name'=>$name,'nif'=>$dni,'address'=>trim((string)($row['ADRECA']??'')),
             'city'=>trim((string)($row['Poblacio']??'')),'cp'=>trim((string)($row['Codi_Postal']??'')),
-            'province'=>trim((string)($row['Provincia']??''))],
+            'province'=>trim((string)($row['Provincia']??'')),'country'=>'ES'];
+        return ['billing'=>$billing,'province_suggestion'=>FiscalProvinceProposal::missing($billing),
             'contact'=>['name'=>(string)($row['NOM']??''),'surname'=>(string)($row['COGNOMS']??''),
                 'email'=>filter_var($email,FILTER_VALIDATE_EMAIL)!==false?$email:'']];
     }

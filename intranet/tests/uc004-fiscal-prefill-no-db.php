@@ -17,6 +17,6 @@ $check($p['country']==='' && $p['province']==='' && $p['source']==='UNAVAILABLE'
 $p=Uc004EntityFiscalPrefill::prepare(array_replace($legacy,['cp'=>'99999']),null,true);
 $check($p['country']==='' && $p['province']==='','invalid postal prefix');
 $p=Uc004EntityFiscalPrefill::prepare(array_replace($legacy,['cp'=>'01001']),null,true);
-$check($p['province']==='Álava','leading zero prefix');
+$check($p['province']==='Àlaba','leading zero prefix');
 $p=Uc004EntityFiscalPrefill::prepare(array_replace($legacy,['nif'=>'FOREIGN']),null,true);
 $check($p['country']==='' && $p['province']==='','foreign document does not imply Spain');

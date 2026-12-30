@@ -1,3 +1,7 @@
+## [DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01](DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01.md)
+
+30/12/2026 · FAC-036, FAC-037, UC014/015/016/017/069/074/088/128 i USOC: proposta comuna i editable de província pel CP fiscal ES; sempre preval la província desada o manual; no modifica factures/confirmacions prèvies, ni flags ni DDL. Proves locals focalitzades PASS; DEV/FTP pendent; desajust preexistent en un asset de PACK/GRUP documentat. [Decisió i límits](DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01.md).
+
 ## [DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01](DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01.md)
 
 Logs reals CURS de Meriem confirmen discrepància release (stage antic, sense reason/source/caller); marcador segur al GET 405. PACK fallback 200/SMTP legacy eliminat, refs i etapes amb redacció, RID preservat. Miralls/manifest, PHP WASM i JS VM PASS, FTP i causa exacta de CURS/PACK pendents. Cap flag.

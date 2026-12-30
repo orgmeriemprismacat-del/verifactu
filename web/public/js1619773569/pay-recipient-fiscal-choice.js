@@ -18,6 +18,7 @@
     function control(field) {
         return form.elements.namedItem('billing_' + field);
     }
+    var provinceController=null;
     function snapshot() {
         var values = {};
         fieldNames.forEach(function (field) {
@@ -26,7 +27,7 @@
         });
         return values;
     }
-    function fill(values) {
+    function fill(values, automatic) {
         fieldNames.forEach(function (field) {
             var input = control(field);
             if (!input || typeof input.value !== 'string') return;
@@ -34,16 +35,27 @@
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        // A newly selected fiscal recipient owns its own province. Do not
+        // carry the auto-generated value of the previous choice into it.
+        var region=control('province');
+        if(region&&provinceController){
+            region.value=typeof values.province==='string'?values.province:'';
+            provinceController.reset(automatic||'');
+        }
     }
     var custom = null;
+    var customAutomatic = '';
     var previous = choices.find(function (choice) { return choice.checked; });
     choices.forEach(function (choice) {
         choice.addEventListener('change', function () {
             if (!choice.checked) return;
-            if (previous && previous.value === 'other') custom = snapshot();
+            if (previous && previous.value === 'other') {
+                custom = snapshot();
+                customAutomatic = provinceController ? provinceController.automatic() : '';
+            }
             if (choice.value === 'other') {
                 // A fresh alternative starts blank; going back restores edits.
-                fill(custom || { country: 'ES', id_type: 'NIF' });
+                fill(custom || { country: 'ES', id_type: 'NIF' }, customAutomatic);
             } else {
                 var proposal = {};
                 try {
@@ -72,57 +84,15 @@
         var editMessage = doc.getElementById('recipient-billing-edit-message');
         var amount = form.elements.namedItem('recipient_amount');
         var heroAmount = doc.getElementById('recipient-header-amount');
-        var lastSuggestedProvince = '';
-        // Same editable postal-code hint as the CURS fiscal form: it is a
-        // suggestion, not a verified fiscal identity.
-        var provinceByPrefix = {
-            '01':'Àlaba','02':'Albacete','03':'Alacant','04':'Almeria',
-            '05':'Àvila','06':'Badajoz','07':'Illes Balears','08':'Barcelona',
-            '09':'Burgos','10':'Càceres','11':'Cadis','12':'Castelló',
-            '13':'Ciudad Real','14':'Còrdova','15':'La Corunya','16':'Conca',
-            '17':'Girona','18':'Granada','19':'Guadalajara','20':'Guipúscoa',
-            '21':'Huelva','22':'Osca','23':'Jaén','24':'Lleó',
-            '25':'Lleida','26':'La Rioja','27':'Lugo','28':'Madrid',
-            '29':'Màlaga','30':'Múrcia','31':'Navarra','32':'Ourense',
-            '33':'Astúries','34':'Palència','35':'Las Palmas',
-            '36':'Pontevedra','37':'Salamanca','38':'Santa Cruz de Tenerife',
-            '39':'Cantàbria','40':'Segòvia','41':'Sevilla','42':'Sòria',
-            '43':'Tarragona','44':'Terol','45':'Toledo','46':'València',
-            '47':'Valladolid','48':'Biscaia','49':'Zamora','50':'Saragossa',
-            '51':'Ceuta','52':'Melilla'
-        };
         function reflectProvince() {
             if (provincePreview && province) {
                 provincePreview.textContent = province.value.trim() || 'Pendent de completar';
             }
         }
-        function suggestProvince() {
-            if (!province || !postal || !country) return;
-            var zip = postal.value.trim();
-            var suggestion = country.value.trim().toUpperCase() === 'ES'
-                && /^\d{5}$/.test(zip) ? (provinceByPrefix[zip.slice(0, 2)] || '') : '';
-            var current = province.value.trim();
-            if (current === '' || (lastSuggestedProvince !== '' && current === lastSuggestedProvince)) {
-                province.value = suggestion;
-                lastSuggestedProvince = suggestion;
-            }
-            reflectProvince();
-        }
-        if (postal) {
-            postal.addEventListener('input', suggestProvince);
-            postal.addEventListener('change', suggestProvince);
-        }
-        if (country) {
-            country.addEventListener('input', suggestProvince);
-            country.addEventListener('change', suggestProvince);
-        }
-        if (province) {
-            province.addEventListener('input', function () {
-                lastSuggestedProvince = '';
-                reflectProvince();
-            });
-        }
-        suggestProvince();
+        if(root.PrismaFiscalProvince&&postal&&country&&province){
+            provinceController=root.PrismaFiscalProvince.bind(postal,country,province,reflectProvince,
+                form.getAttribute('data-province-suggested')||'');
+        }else reflectProvince();
 
         function updateHero() {
             if (heroAmount && amount) heroAmount.textContent = amount.value.trim();
@@ -266,35 +236,6 @@
             var enclosingDetails = event.target.closest('details');
             if (enclosingDetails) enclosingDetails.open = true;
         }, true);
-        var p = control('province'), cp = control('cp'), countryField = control('country');
-        var provinceMap = {
-            '08':'Barcelona','17':'Girona','25':'Lleida','43':'Tarragona',
-            '01':'Àlaba','02':'Albacete','03':'Alacant','04':'Almeria',
-            '05':'Àvila','06':'Badajoz','07':'Illes Balears','09':'Burgos',
-            '10':'Càceres','11':'Cadis','12':'Castelló','13':'Ciudad Real',
-            '14':'Còrdova','15':'La Corunya','16':'Conca','18':'Granada',
-            '19':'Guadalajara','20':'Guipúscoa','21':'Huelva','22':'Osca',
-            '23':'Jaén','24':'Lleó','26':'La Rioja','27':'Lugo','28':'Madrid',
-            '29':'Màlaga','30':'Múrcia','31':'Navarra','32':'Ourense',
-            '33':'Astúries','34':'Palència','35':'Las Palmas',
-            '36':'Pontevedra','37':'Salamanca','38':'Santa Cruz de Tenerife',
-            '39':'Cantàbria','40':'Segòvia','41':'Sevilla','42':'Sòria',
-            '44':'Terol','45':'Toledo','46':'València','47':'Valladolid',
-            '48':'Biscaia','49':'Zamora','50':'Saragossa','51':'Ceuta','52':'Melilla'
-        };
-        function suggestPostalProvince() {
-            if (!p || !cp || !countryField || p.value.trim() !== '') return;
-            var prefix = cp.value.trim().slice(0, 2);
-            if (countryField.value.trim().toUpperCase() === 'ES'
-                && /^\d{5}$/.test(cp.value.trim()) && provinceMap[prefix]) {
-                p.value = provinceMap[prefix];
-            }
-        }
-        if (cp) {
-            cp.addEventListener('input', suggestPostalProvince);
-            cp.addEventListener('change', suggestPostalProvince);
-        }
-        if (countryField) countryField.addEventListener('change', suggestPostalProvince);
-        suggestPostalProvince();
+        if(root.PrismaFiscalProvince)provinceController=root.PrismaFiscalProvince.bindDraftForm(form);
     }
 })(window);

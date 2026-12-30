@@ -280,6 +280,8 @@ $privatePayFlowFiles = [
         'js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js',
         'js1619773569/mostrarEfectuarPagamentAutomatic.js',
         'js1619773569/pay-billing-confirmation-shell.js',
+        'js1619773569/prisma-fiscal-province.js',
+        'inc/FiscalProvinceProposal.php',
         'js1619773569/pay-course-return.js',
         'js1619773569/prisma-pay.js',
         'js1619773569/pay-browser-privacy.js',
@@ -294,6 +296,9 @@ $privatePayFlowFiles = [
         'js1619773569/mostrarPagamentGrupAutomatic.min.js',
         'js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js',
         'js1619773569/pay-recipient-return.js',
+        'js1619773569/prisma-fiscal-province.js',
+        'js1619773569/pay-recipient-fiscal-choice.js',
+        'inc/FiscalProvinceProposal.php',
     ],
 ];
 $privatePayManifestStatus = 'MISSING';

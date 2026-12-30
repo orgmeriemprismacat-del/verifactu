@@ -13,6 +13,8 @@ let uc004PreviewGeneration = 0;
 let uc004PreviewObservations = '';
 let uc004PreviewAdditionalDetail = '';
 let uc004PreviewProvince = '';
+let uc004ProvinceBinding = null;
+const uc004ProvincePostal = {value:''};
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
 let uc004GroupPricingCache = null;
@@ -547,6 +549,13 @@ function loadUc004FiscalProfile() {
         renderUc004EntitySummary(b);
         $('#uc069-billing-province').val(b.province || '');
         $('#uc069-billing-country').val(b.country || '');
+        uc004ProvincePostal.value=String(b.cp||'');
+        const auto=b.source==='POSTCODE_PROPOSAL'?String(b.province||''):'';
+        if(uc004ProvinceBinding)uc004ProvinceBinding.reset(auto);
+        else if(typeof window!=='undefined'&&window.PrismaFiscalProvince){
+            const country=document.getElementById('uc069-billing-country'),province=document.getElementById('uc069-billing-province');
+            if(country&&province)uc004ProvinceBinding=window.PrismaFiscalProvince.bind(uc004ProvincePostal,country,province,()=>{},auto);
+        }
         $('#uc069-billing-id-type').val(b.id_type || '');
         $('#uc069-billing-id-country').val(b.id_country || '');
         $('#uc004-fiscal-source').text(b.country && b.id_type && (b.country !== 'ES' || b.province)

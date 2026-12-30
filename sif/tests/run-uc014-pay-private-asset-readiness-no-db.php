@@ -31,6 +31,7 @@ $scripts = [
     'mostrarConfirmacioInscripcioAutomatic.min.js' => 'CURS',
     'mostrarEfectuarPagamentAutomatic.js' => 'CURS',
     'pay-billing-confirmation-shell.js' => 'CURS',
+    'prisma-fiscal-province.js' => 'ALL_FISCAL_DRAFTS',
     'pay-course-return.js' => 'CURS',
     'mostrarPagamentGrupAutomatic.min.js' => 'PACK_GRUP',
     'mostrarConfirmacioPagamentGrupAutomatic.min.js' => 'PACK_GRUP',
@@ -49,6 +50,13 @@ foreach ($scripts as $script => $flow) {
         throw new RuntimeException('Broken ' . $flow . ' release asset: ' . $relative);
     }
     ++$count;
+}
+$helper = 'inc/FiscalProvinceProposal.php';
+$helperPay = $root . '/sif/private/checkout-release/' . $helper;
+if (!isset($hashes[$helper])
+    || !hash_equals($hashes[$helper], hash_file('sha256', $helperPay))
+    || !hash_equals(hash_file('sha256', $root . '/web/app/' . $helper), hash_file('sha256', $helperPay))) {
+    throw new RuntimeException('Broken province helper mirror');
 }
 $preflight = file_get_contents($root . '/sif/scripts/preflight-uc014-dev.php');
 if (!is_string($preflight)) {

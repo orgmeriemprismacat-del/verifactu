@@ -11,6 +11,7 @@ if (RecipientScopedCheckout::enabled()) {
 }
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/FiscalProvinceProposal.php');
 require_once PrismaWebLayout::path('GroupCheckoutToken.php');
 require_once PrismaWebLayout::path('inc/GroupBillingScopeReader.php');
 require_once PrismaWebLayout::path('inc/GroupBillingHandoffPolicy.php');
@@ -22,7 +23,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
-header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
 header('Content-Type: text/html; charset=utf-8');
 
 if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
@@ -138,6 +139,12 @@ try {
         exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o escriu a suport.informatic@prisma.cat.');
     }
 }
+// Only the editable, unsigned draft is prefilled; never change a review or replay.
+$billingProvinceSuggested = '';
+if (!$confirmed) {
+    $billingProvinceSuggested = FiscalProvinceProposal::missing($billing);
+    $billing = FiscalProvinceProposal::editableDraft($billing);
+}
 ?>
 <!doctype html>
 <html lang="ca"><head>
@@ -152,7 +159,7 @@ label{display:block;margin:12px 0 4px;font-weight:bold}
 button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:white;font:inherit;cursor:pointer}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:600px){.row{display:block}main{padding:18px}}
-</style><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+</style><script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
 </head><body><main>
 <h1>Confirma la facturació del grup</h1>
 <p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= groupBillingEscape($amount) ?> €</strong>.</p>
@@ -183,7 +190,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <button type="submit">Continuar a efectuar el pagament</button>
 </form>
 <?php else: ?>
-<form autocomplete="off" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
+<form autocomplete="off" data-fiscal-province-auto data-province-suggested="<?= groupBillingEscape($billingProvinceSuggested) ?>" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
 <input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
 <?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>

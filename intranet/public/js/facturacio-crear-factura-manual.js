@@ -5,6 +5,15 @@
   const startupStatus=document.getElementById('manual-startup-status');
   try {
   const manualDev = root.dataset.environment === 'development';
+  const provinceApi=typeof window!=='undefined'?window.PrismaFiscalProvince:null;
+  function bindFiscalProvince(fields,reflect=()=>{},automatic=''){
+    return fields.cp&&fields.country&&fields.province?provinceApi?.bind(fields.cp,fields.country,fields.province,reflect,automatic):null;
+  }
+  function originalProvince(scope){
+    const data=scope?.original_billing;
+    if(!data?.billing)return '';
+    return data.billing.province||data.province_suggestion||provinceApi?.suggest(data.billing.country||'ES',data.billing.cp)||'';
+  }
   const viewerBase='/facturacio/factures/crear-factura-manual/';
   const invoiceUuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
   function invoiceViewUrl(uuid) {
@@ -716,9 +725,10 @@
         const first=destination.value==='FIRST';reportMode=first?'REPORT_FIRST':'REPORT_INVOICE';
         if(first){
           family=scope.kind==='USOC'?options.family:scope.kind;
-          if(shared)billing.province=add(firstFields,'Província fiscal original');
+          if(shared)billing.province=add(firstFields,'Província fiscal original','text',originalProvince(scope));
           else for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (ISO)',email:'Correu fiscal'}))
             billing[key]=add(firstFields,label,key==='email'?'email':'text',key==='country'?'ES':'');
+          if(!shared)bindFiscalProvince(billing);
           const l=node('label','Enviar factura a'),f=node('select');
           for(const [v,t] of [['CONTACT','Destinatari habitual'],['GESTIO','Gestió']]){const opt=node('option',t);opt.value=v;f.append(opt);}l.append(f);firstFields.append(l);delivery=f;
         }
@@ -838,12 +848,14 @@
             recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris de la mateixa compra'],['CROSS_FAMILY','Un cobrament de diversos expedients i quotes']]);
             operationUuid=control(fields,'UUID de l’operació SIF (opcional, si hi ha diversos destinataris)');
             billingFields.province=control(fields,'Província fiscal original');
+            billingFields.province.value=originalProvince(selection);
             otherFamilies=control(fields,'Altres expedients (PACK, GRUP, CURS, USOC_STUDENT o USOC_ENTITY : IDPAG; REGAL : ID regal)');
             const toggle=()=>{otherFamilies.parentElement.hidden=recipientMode.value!=='CROSS_FAMILY';operationUuid.parentElement.hidden=recipientMode.value!=='MULTIFISCAL';billingFields.province.parentElement.hidden=recipientMode.value!=='ORIGINAL';};recipientMode.addEventListener('change',toggle);toggle();
             splitInput=control(fields,'Repartiment acreditat: ID inscripció:euros, G:ID regal:euros, U:IDPAG entitat USOC:euros','text','');
           }else{
             for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (ISO)',email:'Correu fiscal'}))
               billingFields[key]=control(fields,label,key==='email'?'email':'text',key==='country'?'ES':'');
+            bindFiscalProvince(billingFields);
           }
           delivery=select(fields,'Enviar la factura a',[['CONTACT','Destinatari habitual'],['GESTIO','Gestió']]);
         }
@@ -913,15 +925,12 @@
     const el = field(name);
     if (el) el.value = supplied === null || supplied === undefined ? '' : String(supplied);
   }
-  const provinceCodes=['','Àlaba','Albacete','Alacant','Almeria','Àvila','Badajoz','Illes Balears','Barcelona','Burgos','Càceres','Cadis','Castelló','Ciudad Real','Còrdova','A Coruña','Conca','Girona','Granada','Guadalajara','Guipúscoa','Huelva','Osca','Jaén','Lleó','Lleida','La Rioja','Lugo','Madrid','Màlaga','Múrcia','Navarra','Ourense','Astúries','Palència','Las Palmas','Pontevedra','Salamanca','Santa Cruz de Tenerife','Cantàbria','Segòvia','Sevilla','Sòria','Tarragona','Terol','Toledo','València','Valladolid','Biscaia','Zamora','Saragossa','Ceuta','Melilla'];
-  let inferredProvince='';
+  let independentProvince=null;
   function syncFiscalDefaults(infer=true){
     const country=value('country').toUpperCase(),idType=value('id_type'),issuer=field('id_country');
     if(idType==='NIF'){issuer.value='ES';issuer.readOnly=true;}else{if(infer&&issuer.readOnly)issuer.value='';issuer.readOnly=false;}
-    if(!infer){inferredProvince='';return;}
-    const cp=value('cp'),province=field('province');
-    const suggested=country==='ES'&&/^\d{5}$/.test(cp)?provinceCodes[Number(cp.slice(0,2))]||'':'';
-    if(!province.value||province.value===inferredProvince){province.value=suggested;inferredProvince=suggested;}
+    if(!independentProvince)independentProvince=bindFiscalProvince({cp:field('cp'),country:field('country'),province:field('province')});
+    else if(infer)independentProvince.update();
   }
   function newEntity() {
     if (entityPendingRequest || entityRecoveryPending) {
@@ -935,7 +944,7 @@
     for (const key of ['name','nif','address','cp','city','province','contact_name',
                        'contact_surname','contact_email','id_country']) setForm(key, '');
     setForm('country','ES');
-    setForm('id_type','NIF');syncFiscalDefaults();
+    setForm('id_type','NIF');independentProvince?.reset();syncFiscalDefaults();
     document.getElementById('manual-entity-state').textContent =
       'Entitat nova en preparació. Les dades encara no es desaran a la fitxa.';
     resultBox.replaceChildren();
@@ -952,6 +961,8 @@
       setForm(key, p.billing[key]);
     }
     const legacyProvince=!value('province')&&value('country').toUpperCase()==='ES'&&value('id_type')==='NIF';
+    if(legacyProvince&&p.province_suggestion)setForm('province',p.province_suggestion);
+    independentProvince?.reset(legacyProvince?String(p.province_suggestion||''):'');
     syncFiscalDefaults(legacyProvince);
     // Always show the canonical NIF and contact as read from Intranet,
     // not the unnormalized values that were submitted before the COMMIT.
@@ -3093,6 +3104,7 @@
     }
     const province=customFields.province;
     const country=node('input');country.value='ES';country.readOnly=true;fields.append(labelled('País',country));
+    const linkedProvince=bindFiscalProvince({cp:customFields.cp,country,province});
     fiscal.append(fields);
     const person=node('section',null,'manual-subsection');person.append(node('h4','Responsable d’aquesta factura'));
     const personFields=node('div',null,'manual-grid'),personInputs={};
@@ -3150,6 +3162,10 @@
     function invalidate(){revision++;output.replaceChildren();previous.hidden=false;renderLinkedLines(provisionalLines);preview.disabled=mode.value==='SAVED_ENTITY'&&(!selectedEntity||loadingEntity);setWorkflowStage(3);}
     function fill(data){
       for(const [key,input] of Object.entries(customFields))input.value=String(data?.billing?.[key]??'');
+      country.value=String(data?.billing?.country||'ES');
+      const suggestion=String(data?.province_suggestion||'');
+      if(!province.value&&suggestion)province.value=suggestion;
+      linkedProvince?.reset(!data?.billing?.province?suggestion:'');
       for(const [key,input] of Object.entries(personInputs))input.value=String(data?.contact?.[key]??'');
     }
     function sync(){
@@ -3930,6 +3946,7 @@
       fields.append(node('h5',item.state==='STUDENT_INSTALLMENT'?'Dades fiscals de l’alumne (no de l’entitat USOC)':item.kind==='USOC'?'Dades fiscals de l’entitat USOC (no de l’alumne)':'Destinatari fiscal confirmat del regal'));
       for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (codi ISO)',email:'Correu fiscal'}))
         billing[key]=input(fields,label,key==='email'?'email':'text',key==='country'?'ES':'');
+      bindFiscalProvince(billing);
     }
     const transfer=operation==='COLLECT'||item.kind==='REGAL'||item.state==='STUDENT_INSTALLMENT';
     let amount,date,bank,reference;
@@ -4400,6 +4417,7 @@
         const input=node('input');input.type=key==='email'?'email':'text';input.maxLength=max;input.required=key!=='email';
         if(key==='country')input.value='ES';const box=node('label',label);box.append(input);f.append(box);fields[key]=input;
       }
+      bindFiscalProvince(fields);
       const facts=node('textarea');facts.required=true;facts.minLength=12;facts.maxLength=4000;
       const why=node('label','Motiu de la correcció de dades');why.append(facts);f.append(why);
       const b=node('button','Previsualitzar rectificativa','manual-button');b.type='submit';f.append(b);content.append(f);
@@ -4522,7 +4540,6 @@
     });
   }
   for(const name of ['cp','country','id_type'])field(name).addEventListener('input',()=>syncFiscalDefaults());
-  field('province').addEventListener('input',()=>{inferredProvince='';});
   syncFiscalDefaults();
   document.getElementById('manual-add-line').addEventListener('click',()=>addLine());
   document.getElementById('manual-add-discount').addEventListener('click',()=>addLine('DISCOUNT'));

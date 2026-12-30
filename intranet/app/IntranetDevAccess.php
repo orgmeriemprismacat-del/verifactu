@@ -340,6 +340,7 @@ final class IntranetDevAccess
                 . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/cursos-ultimes-tasques-fer-informes-educacio.js'), 0, 12) . '"></script>' : '')
             . ($manualInvoicePage ? '<link rel="stylesheet" href="/css/facturacio-crear-factura-manual.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/facturacio-crear-factura-manual.css'), 0, 12) . '">' : '')
             . ($uc004Page ? '<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/alumnes-genera-factura-abans-pagar.css'), 0, 12) . '">' : '')
+            . (($manualInvoicePage || $uc004Page) ? '<script defer src="/js/prisma-fiscal-province.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/prisma-fiscal-province.js'), 0, 12) . '"></script>' : '')
             . ($manualInvoicePage ? '<script defer src="/js/facturacio-crear-factura-manual.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/facturacio-crear-factura-manual.js'), 0, 12) . '"></script>' : '')
             . ($uc004Page ? '<script defer src="/assets/vendor/jquery-3.6.1.min.js"></script>' : '')
             . ($uc004Page ? '<script defer src="/js/alumnes-genera-factura-abans-pagar.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/alumnes-genera-factura-abans-pagar.js'), 0, 12) . '"></script>' : '')

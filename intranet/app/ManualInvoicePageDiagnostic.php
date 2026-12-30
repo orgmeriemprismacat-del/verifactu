@@ -14,6 +14,7 @@ final class ManualInvoicePageDiagnostic
         'ACCESS_DEPENDENCY' => 'app/ManualInvoiceWorkspaceAccess.php',
         'CSRF_DEPENDENCY' => 'app/IntranetMutationCsrf.php',
         'ENTITY_READ_DEPENDENCY' => 'app/ManualInvoiceEntityReadModel.php',
+        'PROVINCE_DEPENDENCY' => 'app/FiscalProvinceProposal.php',
         'DRAFT_DEPENDENCY' => 'app/ManualInvoiceDraftPreview.php',
         'SPECIALIST_READ_DEPENDENCY' => 'app/ManualInvoiceSpecialistSearch.php',
         'SPECIALIST_SESSION_DEPENDENCY' => 'app/ManualWorkspaceSpecialistSession.php',
@@ -23,6 +24,7 @@ final class ManualInvoicePageDiagnostic
     public const FORM_FILES = [
         'FORM_CSS' => 'public/css/facturacio-crear-factura-manual.css',
         'FORM_JS' => 'public/js/facturacio-crear-factura-manual.js',
+        'PROVINCE_JS' => 'public/js/prisma-fiscal-province.js',
         'AJAX_GATEWAY' => 'public/ajax/facturacio/facturaManual.php',
         'AJAX_CONTROLLER' => 'app/ajax/facturacio/facturaManual.php',
         'SHELL_CSS' => 'public/css/intra-dev-access.css',

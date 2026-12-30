@@ -125,6 +125,9 @@
             [['name', 'Nom fiscal', 120], ['nif', 'NIF', 9], ['address', 'Adreça', 180], ['cp', 'Codi postal', 10],
                 ['city', 'Població', 120], ['province', 'Província', 120], ['country', 'País (codi de dues lletres)', 2], ['email', 'Correu del receptor', 180]]
                 .forEach(function (spec) { fields[spec[0]] = field(parent, 'uc074-billing-' + spec[0], spec[1], 'text', spec[2]); });
+            if (typeof window !== 'undefined' && window.PrismaFiscalProvince) {
+                window.PrismaFiscalProvince.bind(fields.cp, fields.country, fields.province);
+            }
             return fields;
         }
         function rebuildDetails() {

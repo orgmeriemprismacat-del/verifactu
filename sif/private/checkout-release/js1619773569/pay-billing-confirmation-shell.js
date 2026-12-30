@@ -45,30 +45,12 @@
             return field ? field.value.trim() : '';
         }
 
-        // Postal prefix is an editable ES province proposal, not a verification
-        // of the fiscal address or municipality. The existing server review wins.
-        var spanishProvincePrefix = {
-            '01':'Àlaba','02':'Albacete','03':'Alacant','04':'Almeria',
-            '05':'Àvila','06':'Badajoz','07':'Illes Balears','08':'Barcelona',
-            '09':'Burgos','10':'Càceres','11':'Cadis','12':'Castelló',
-            '13':'Ciudad Real','14':'Còrdova','15':'La Corunya','16':'Conca',
-            '17':'Girona','18':'Granada','19':'Guadalajara','20':'Guipúscoa',
-            '21':'Huelva','22':'Osca','23':'Jaén','24':'Lleó',
-            '25':'Lleida','26':'La Rioja','27':'Lugo','28':'Madrid',
-            '29':'Màlaga','30':'Múrcia','31':'Navarra','32':'Ourense',
-            '33':'Astúries','34':'Palència','35':'Las Palmas',
-            '36':'Pontevedra','37':'Salamanca','38':'Santa Cruz de Tenerife',
-            '39':'Cantàbria','40':'Segòvia','41':'Sevilla','42':'Sòria',
-            '43':'Tarragona','44':'Terol','45':'Toledo','46':'València',
-            '47':'Valladolid','48':'Biscaia','49':'Zamora','50':'Saragossa',
-            '51':'Ceuta','52':'Melilla'
-        };
+        // Shared draft-only proposal, never a proof of fiscal address.
         var postalInput = get('bill-cp');
         var countryInput = get('bill-country');
         var provinceInput = get('bill-province');
         var provinceSummary = editForm.querySelector('#billing-summary-province');
         var provinceWarning = editForm.querySelector('[data-billing-province-warning]');
-        var lastAutomaticProvince = '';
 
         function reflectProvince() {
             var current = provinceInput ? provinceInput.value.trim() : '';
@@ -85,38 +67,10 @@
             }
         }
 
-        function suggestProvinceFromPostalCode() {
-            if (!provinceInput) return;
-            var postal = value('bill-cp');
-            var suggestion = value('bill-country').toUpperCase() === 'ES' && /^\d{5}$/.test(postal)
-                ? (spanishProvincePrefix[postal.slice(0, 2)] || '') : '';
-            var current = provinceInput.value.trim();
-            // An existing or manually corrected province must not be overwritten.
-            if (current === '' || (lastAutomaticProvince !== '' && current === lastAutomaticProvince)) {
-                provinceInput.value = suggestion;
-                lastAutomaticProvince = suggestion;
-                if (suggestion) provinceInput.removeAttribute('aria-invalid');
-            } else {
-                lastAutomaticProvince = '';
-            }
-            reflectProvince();
-        }
-
-        if (postalInput) {
-            postalInput.addEventListener('input', suggestProvinceFromPostalCode);
-            postalInput.addEventListener('change', suggestProvinceFromPostalCode);
-        }
-        if (countryInput) {
-            countryInput.addEventListener('input', suggestProvinceFromPostalCode);
-            countryInput.addEventListener('change', suggestProvinceFromPostalCode);
-        }
-        if (provinceInput) {
-            provinceInput.addEventListener('input', function () {
-                lastAutomaticProvince = '';
-                reflectProvince();
-            });
-        }
-        suggestProvinceFromPostalCode();
+        if (window.PrismaFiscalProvince && postalInput && countryInput && provinceInput) {
+            window.PrismaFiscalProvince.bind(postalInput,countryInput,provinceInput,reflectProvince,
+                editForm.getAttribute('data-province-suggested')||'');
+        } else reflectProvince();
 
         function firstProblem() {
             var ids = Object.keys(namedFields);

@@ -1,0 +1,19 @@
+# DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01 · Autocompletat comú de la província fiscal
+
+**Data:** 30/12/2026. **Autorització funcional:** petició explícita de Meriem per a tots els circuits de facturació, en mode transitori, integració a main, sense activar cap flag.
+
+## Decisió
+
+- Una província desada o declarada expressament preval; només es proposa un valor a partir del codi postal fiscal de cinc xifres amb prefix 01–52 i país ES (o el contracte de destinatari original UC023, que ja és exclusivament ES). No s'assumeix Espanya per a destinataris estrangers ni es barreja el domicili de l'alumne amb el del responsable fiscal.
+- El catàleg és el que ja utilitzava el checkout PAY (etiquetes en català), compartit en `FiscalProvinceProposal.php` i `prisma-fiscal-province.js`, amb miralls exactes per al desplegament separat INTRANET, WEB i PAY. Proposta editable, no prova d'adreça.
+- En canviar el CP o país només es modifica una província suggerida automàticament. En canviar de destinatari es reinicia la proposta. No es modifica el titular de factures existents, cap snapshot confirmat, cap consentiment, cap hash, cap cua fiscal ni dades desades. L'operador/comprador revisa les dades en el mateix circuit d'aprovació existent; no es relaxa cap validació ni s'emet automàticament.
+- FAC-036: factures independents, inscripcions, històric, PACK/GRUP, TPV i rectificació que introdueix un nou receptor. FAC-037/UC004: proposta de receptor d'entitat i formulari de factura abans de pagar. WEB/PAY: confirmació CURS, REGAL, PACK, GRUP i receptor específic (UC088). UC013/USOC: formularis de finançament i canvi de curs; UC074: formulari d'un receptor corregit en el circuit autoritzat. Els circuits antics o preparatoris hard-503 i els modes no alliberats no s'alliberen.
+- No DDL, canvi de configuració d'entorn ni activació de flags. L'allowlist del JS i el manifest del checkout privat PAY només incorporen els nous recursos.
+
+## Compatibilitat i verificació
+
+Extensió de DEC-UC014-POSTAL-PROVINCE-AUTOFILL-2026-11-09-01 a més circuits. Es preserven UC069 (província validada), UC128 (confirmació expressa, no domicili acreditat) i el SIF com a única autoritat d'emissió.
+
+Proves locals: Node del catàleg complet (52 prefixos i miralls), CP incorrecte, domicili estranger, modificació manual, canvi de destinatari; UC014 autocompletat al shell; UC088 shell i plantilla 34/34. PHP WASM: proposta i UC004 fiscal prefill (7 casos); sintaxi PHP/JS dels fitxers afectats. La prova general existent de release privada no passa per una divergència **prèvia** en `mostrarPagamentGrupAutomatic.min.js` (WEB incorpora un panell d'accés històric que no té el mirall PAY). No es modifica aquest recurs aliè. Els fitxers modificats es comproven per SHA256 i paritat WEB/PAY.
+
+**Desplegament:** pendent de pujada FTP dels fitxers a DEV i verificació autenticada dels passos reals de previsualització/emissió. No es declara E2E, GO de producció ni desbloqueig de gates.
