@@ -26,7 +26,7 @@ assert(js.includes("!note.text().trim() && !note.children().length"),'Do not ren
 
 assert(css.includes('.v12-filter-row.v12-advanced-profile') && js.includes("addClass('v12-advanced-profile')") && js.includes("removeClass('v12-advanced-profile')"));
 
-assert(css.includes('font-size:23px!important')&&css.includes('font-size:15px!important'));
+assert(css.includes('#dades-personals .v12-profile-name {color:#20597e;font-size:18px}')&&css.includes('font-size:15px!important'));
 for(const k of ['lightBlue','lightPurple','lightOrange','lightGreen','v3-amber']) assert(css.includes(k));
 assert(js.includes("!grouped.find('.alert-warning').length"));
 // Real browser-independent contract for exact current list membership:
@@ -42,7 +42,7 @@ assert.equal(ctx.verifiedListIds(['A','B'],[],'0'),true);
 for(const [actual,reported] of [[['A','A'],'2'],[['a'],'1'],[['C'],'1'],[['A'],'2'],[['A'],undefined]])
     assert.equal(ctx.verifiedListIds(['A','B'],actual,reported),false);
 assert(js.includes("viewReadFailed('student', errorMessage")&&js.includes("viewReadFailed('list', errorMessage"));
-assert(js.includes("notice(successMessage || '', false)"));
+assert(js.includes("notice(successMessage || '', !!(resume && resume.review))"));
 assert(js.includes('response.unselectable_identity_count')&&js.includes('v12-retry-results'));
 assert(css.includes('.v12-view-recovery')&&css.includes('.v12-recovery-enrollment-table'));
 console.log('V12 main screen: normal/advanced filter behavior and source contracts PASS');

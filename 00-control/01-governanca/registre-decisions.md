@@ -6754,3 +6754,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 
 **30/12 · Seguiment tècnic DEC-MIG-PRIORITAT-LOTS-HISTORICS-2026-12-30-01:** Meriem informa que no es genera cap lot i que no pot veure el retorn del cron. Correcció d'arrencada: el cron d'anàlisi completada en mode directe cedeix al preparador observacional en el següent tick; manté el cron separat com a alternativa. Heartbeat i diagnòstic privat abans de validar configuració o connexions; fallback a analysis-live si no es pot crear preparation-live, panell mostra etapa/error encara que no hi hagi informe. No es confirma la causa física sense diagnòstic. Mateixos pins, locks, READ ONLY, classificació i NO_GO; cap flag ni migració. PHP 8.3 WASM contractes, lint i arrencada aïllada PASS; MySQL/CLI/FTP reals pendents.[Detall](DEC-MIG-PRIORITAT-LOTS-HISTORICS-2026-12-30-01.md#seguiment--arrencada-i-diagnòstic-sense-sortida-del-cron)
+
+### 30/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
+
+[Correcció de discrepàncies de Consulta alumne](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02.md): recuperació dels quatre editors, resum acreditat, preu i previsualització PAY, distinció de disponibilitat i consulta/recuperació d'expedients. Mode transitori, cap flag, cap simulació. Node --check PASS; DEV 401, FTP i verificació funcional pendents.

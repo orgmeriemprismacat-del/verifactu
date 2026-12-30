@@ -71,15 +71,17 @@ test('known validation rejection stays editable; stale callbacks and successful 
     f.save();assert.equal(f.calls.length,2);f.resolve({ok:true});assert.deepEqual(f.events[1],['open','17',false,'payment']);
     f=fixture('enrollment');f.save();f.stale();f.reject({status:503});assert.equal(f.editor.saveNeedsReview,undefined);
     assert.equal(f.events.length,0);
-    f=fixture('general');f.save();f.reject({status:503});assert.equal(f.editor.saveNeedsReview,undefined);
-    assert.equal(f.props['#prisma-personal-save:disabled'],false);f.cancel();assert.deepEqual(f.events,['clear']);
+    f=fixture('general');f.save();f.reject({status:503});assert.equal(f.editor.saveReviewUncertain,true);
+    assert.equal(f.props['#prisma-personal-save:disabled'],true);f.save();assert.equal(f.calls.length,1);
+    f.cancel();assert.equal(f.events[0],'clear');assert.equal(f.events[1][0],'student');
+    assert.equal(f.events[1][1],'TEST');assert.equal(f.events[1][4].review,true);
 });
-test('timeout is bounded only for modal administrative saves and other operations are unchanged',()=>{
+test('timeout is bounded for all personal administrative saves and other operations are unchanged',()=>{
     const write=vm.runInNewContext('('+fragment('function write(','function val(')+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
     for(const scope of ['payment','enrollment','general']){
         const data={scope,id:'17',changes:{}};
         const opt=write('personal_save',data);
-        assert.equal(opt.timeout,scope==='general'?0:45000);assert.equal(opt.method,'POST');assert.deepEqual(JSON.parse(opt.data),data);
+        assert.equal(opt.timeout,45000);assert.equal(opt.method,'POST');assert.deepEqual(JSON.parse(opt.data),data);
     }
     assert.equal(write('terms_confirm',{scope:'payment'}).timeout,0);
     assert.equal(write('identity_save',{scope:'enrollment'}).timeout,0);

@@ -137,7 +137,7 @@ test('Modificar preu reuses only the existing PAY terms editor and keeps the wal
     const layout=js.slice(js.indexOf('function arrangeInfoPayment('),js.indexOf('function academicTabs('));
     assert.match(layout,/termsAvailable = canEdit && edit.length === 1/);
     assert.ok(layout.includes('[data-terms="1"]') && layout.includes("startPersonalEdit('payment', true)"));
-    assert.ok(js.includes("if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus')"));
+    assert.ok(js.includes("if (focusTerms) context.section.find('.v3-price-edit input').first().trigger('focus')"));
     assert.match(js,/payment.children\('\.titol-apartat'\)\.after\(opener\)/);
     assert.doesNotMatch(layout,/\.clone\(|\bread\(|\bwrite\(/);
 });

@@ -8,7 +8,7 @@ const root={};
 const client=read('intranet/public/js/gestio-pagador-v2.js');
 new Function('window',client)(root);
 const {validInvitation,mount}=root.PrismaPayerV2;
-const context={ok:true,course:'Curs sintètic',payer:'Pagador',email:'qa@example.test',paid:1000,pending:3900,
+const context={ok:true,course:'Curs sintètic',payer:'Pagador',email:'qa@example.test',enrollment_id:42,price:4900,paid:1000,pending:3900,debt_status:'UNASSIGNED',
     version:'a'.repeat(64),idpag:123,link_available:true};
 const reply={ok:true,idpag:123,version:context.version,url:'https://pay-dev.prisma.cat/pagament/#cp2.123.'+'b'.repeat(64)};
 assert.equal(validInvitation(reply,context),true);
