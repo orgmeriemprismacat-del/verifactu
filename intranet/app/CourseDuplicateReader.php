@@ -32,7 +32,7 @@ FROM (
     SELECT i.ID AS id,i.`ANY` AS any_curs,i.MES AS mes,i.CURS AS curs,
            i.DNI AS dni,i.CORREU AS correu,i.DATA_INSC AS data_insc,
            i.`INSC CURS` AS estat,i.A_PAGAR AS a_pagar,i.PAGAMENT AS pagament,
-           CASE WHEN i.A_PAGAR > i.PAGAMENT THEN 1 ELSE 0 END AS pendent,
+           CASE WHEN i.A_PAGAR > COALESCE(i.PAGAMENT, 0) THEN 1 ELSE 0 END AS pendent,
            CASE
              WHEN COALESCE(i.usuari,'') <> '' AND EXISTS (
                  SELECT 1 FROM inscripcions p

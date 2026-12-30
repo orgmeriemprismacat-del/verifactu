@@ -18,7 +18,7 @@ $db->exec('CREATE TABLE informacio (CODI_CURS TEXT, DERIVA TEXT, ESTAT INTEGER)'
 $db->exec("INSERT INTO informacio VALUES ('DERIVED','BASE',1),('INACTIVE','BASE',0)");
 $insert = $db->prepare('INSERT INTO inscripcions VALUES (?,2026,12,?,?,\'fixture@example.invalid\',?,?,60,?, ?,?,?)');
 function addDuplicate(SQLite3Stmt $stmt, int $id, string $course, string $dni, string $date,
-    string $state='1', int $generated=0, ?string $marker='', ?string $user=null, int $paid=60): void {
+    string $state='1', int $generated=0, ?string $marker='', ?string $user=null, ?int $paid=60): void {
     $values = [$id,$course,$dni,$date,$state,$paid,$generated,$marker,$user ?? $dni];
     foreach ($values as $i=>$value) $stmt->bindValue($i+1, $value);
     $stmt->execute()->finalize();
@@ -40,7 +40,7 @@ addDuplicate($insert,11,'C5','',$recent);
 addDuplicate($insert,12,'C5','',$old);
 addDuplicate($insert,13,'C6','G%',$recent);
 addDuplicate($insert,14,'C6','GXYZ',$recent);
-addDuplicate($insert,15,'C7','H1',$recent);
+addDuplicate($insert,15,'C7','H1',$recent,paid:null);
 addDuplicate($insert,16,'C7','H1',$old);
 addDuplicate($insert,17,'INACTIVE','D1',$recent);
 addDuplicate($insert,18,'C8','I1',$recent,'X');
@@ -74,6 +74,45 @@ checkDuplicates($reasons === [1=>'DUPLICAT',2=>'DUPLICAT',3=>'REALITZAT',5=>'DER
     20=>'DUPLICAT',24=>'REALITZAT',28=>'DUPLICAT'],
     'legacy reasons, precedence, old peer, boundary, marker NULL, states, inactive and wildcard exclusions');
 checkDuplicates((int)$rows[0]['pendent']===0 && (int)$rows[1]['pendent']===1, 'stable same-date ID ordering and unpaid row');
+$row15 = array_column($rows,null,'id')[15];
+checkDuplicates($row15['pagament']===null && (int)$row15['pendent']===1 &&
+    ($row15['a_pagar'] - $row15['pagament']) > 0, 'legacy NULL payment arithmetic; raw WEB value preserved');
+// Independently replay the original per-candidate lookup sequence from
+// original/intranet/Intranet.php. Only date syntax is adapted.
+// Omit the explicitly hardened empty/wildcard identity cases.
+function legacyExists(SQLite3 $db, string $sql, array $params): bool {
+    $stmt = $db->prepare($sql);
+    foreach ($params as $i=>$value) $stmt->bindValue($i+1, $value);
+    $res = $stmt->execute();
+    $exists = $res->fetchArray(SQLITE3_ASSOC) !== false;
+    $res->finalize(); $stmt->close();
+    return $exists;
+}
+$candidates = $db->query("SELECT ID, CURS, DNI, usuari FROM inscripcions
+    WHERE DATA_INSC >= '2026-11-30' AND (`INSC CURS`='0' OR `INSC CURS`='1')
+    AND COMENTARIS NOT LIKE '%REVISAT DUPLICAT%' ORDER BY DNI,CURS,DATA_INSC DESC");
+$legacy = [];
+while ($i = $candidates->fetchArray(SQLITE3_ASSOC)) {
+    if (in_array((int)$i['ID'],[11,12,13,14,26,27],true)) continue;
+    $completed = 'SELECT `ANY`, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ? AND GENERAT=1 AND ID != ?';
+    $prefix = $i['usuari'].'%';
+    if (legacyExists($db,$completed,[$i['CURS'],$prefix,$i['ID']])) {
+        $legacy[$i['ID']]='REALITZAT'; continue;
+    }
+    $stmt = $db->prepare('SELECT DERIVA FROM informacio WHERE CODI_CURS=? AND ESTAT=1');
+    $stmt->bindValue(1,$i['CURS']);
+    $res=$stmt->execute(); $derived=$res->fetchArray(SQLITE3_ASSOC);
+    $res->finalize(); $stmt->close();
+    if ($derived!==false && $derived['DERIVA']!==null && $derived['DERIVA']!=='' &&
+        legacyExists($db,$completed,[$derived['DERIVA'],$prefix,$i['ID']])) {
+        $legacy[$i['ID']]='DERIVAT'; continue;
+    }
+    if (legacyExists($db,"SELECT `ANY`, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ?
+        AND (`INSC CURS`='0' OR `INSC CURS`='1') AND COMENTARIS NOT LIKE '%REVISAT DUPLICAT%' AND ID != ?",
+        [$i['CURS'],$i['DNI'].'%',$i['ID']])) $legacy[$i['ID']]='DUPLICAT';
+}
+$candidates->finalize(); ksort($legacy);
+checkDuplicates($legacy === $reasons, 'independent original lookup parity for valid identities');
 for ($id=100;$id<153;$id++) addDuplicate($insert,$id,'CPAGE','ZZ-PAGE',$recent);
 $first=duplicateRows($db,$sql);
 $second=duplicateRows($db,$sql,50);

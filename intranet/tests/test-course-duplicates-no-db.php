@@ -27,6 +27,13 @@ duplicateCheck(str_contains($html,'Inscripció duplicada') && str_contains($html
 duplicateCheck(str_contains($html,'aria-label="Consultar l’alumne de la matrícula 1 (finestra nova)"') && str_contains($html,'rel="noopener noreferrer"'), 'accessible safe student link');
 duplicateCheck(str_contains($html,'scope="col"') && str_contains($html,'tabindex="0"'), 'accessible scrollable table');
 duplicateCheck(!str_contains($html,'>Duplicats</h2>') && str_contains($html,'Inscripcions per revisar'), 'single shell title');
+$midnight = CourseDuplicateView::render(['rows'=>[array_replace($row,[
+    'date'=>'2026-11-30 00:00:00','paid'=>null,'pending'=>1
+])],'has_more'=>false],1,true);
+duplicateCheck(str_contains($midnight,'<td>30/11/2026</td>') &&
+    !str_contains($midnight,'30/11/2026 00:00:00'), 'original date format omits exactly midnight');
+duplicateCheck(str_contains($midnight,'<td class="duplicate-amount">—<span class="duplicate-payment-label">Pendent</span></td>'),
+    'NULL payment displayed as missing, not invented as a paid amount');
 $other = array_replace($row, ['state'=>'1','pending'=>0,'reason'=>'REALITZAT','dni'=>'X / 2','paid'=>'60.00']);
 $paid = CourseDuplicateView::render(['rows'=>[$other],'has_more'=>false],1,true);
 duplicateCheck(str_contains($paid,'duplicate-state-active">INSCRIT') && !str_contains($paid,'duplicate-pending'), 'original enrolled badge, paid row');

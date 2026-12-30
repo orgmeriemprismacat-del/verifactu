@@ -36,7 +36,7 @@ inscripcions(ID,`ANY`,MES,CURS,DNI,CORREU,DATA_INSC,`INSC CURS`,A_PAGAR,PAGAMENT
     UNION ALL
     SELECT 14, 2026, 12, 'C6', 'GXYZ', 'fixture@example.invalid', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY),'10:00:00'), '1', 60, 60, 0, '', 'GXYZ'
     UNION ALL
-    SELECT 15, 2026, 12, 'C7', 'H1', 'fixture@example.invalid', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY),'10:00:00'), '1', 60, 60, 0, '', 'H1'
+    SELECT 15, 2026, 12, 'C7', 'H1', 'fixture@example.invalid', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY),'10:00:00'), '1', 60, NULL, 0, '', 'H1'
     UNION ALL
     SELECT 16, 2026, 12, 'C7', 'H1', 'fixture@example.invalid', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 120 DAY),'10:00:00'), '1', 60, 60, 0, '', 'H1'
     UNION ALL
@@ -79,7 +79,7 @@ FROM (
     SELECT i.ID AS id,i.`ANY` AS any_curs,i.MES AS mes,i.CURS AS curs,
            i.DNI AS dni,i.CORREU AS correu,i.DATA_INSC AS data_insc,
            i.`INSC CURS` AS estat,i.A_PAGAR AS a_pagar,i.PAGAMENT AS pagament,
-           CASE WHEN i.A_PAGAR > i.PAGAMENT THEN 1 ELSE 0 END AS pendent,
+           CASE WHEN i.A_PAGAR > COALESCE(i.PAGAMENT, 0) THEN 1 ELSE 0 END AS pendent,
            CASE
              WHEN COALESCE(i.usuari,'') <> '' AND EXISTS (
                  SELECT 1 FROM inscripcions p
@@ -121,7 +121,7 @@ FROM (
     SELECT i.ID AS id,i.`ANY` AS any_curs,i.MES AS mes,i.CURS AS curs,
            i.DNI AS dni,i.CORREU AS correu,i.DATA_INSC AS data_insc,
            i.`INSC CURS` AS estat,i.A_PAGAR AS a_pagar,i.PAGAMENT AS pagament,
-           CASE WHEN i.A_PAGAR > i.PAGAMENT THEN 1 ELSE 0 END AS pendent,
+           CASE WHEN i.A_PAGAR > COALESCE(i.PAGAMENT, 0) THEN 1 ELSE 0 END AS pendent,
            CASE
              WHEN COALESCE(i.usuari,'') <> '' AND EXISTS (
                  SELECT 1 FROM inscripcions p
@@ -196,6 +196,8 @@ checks AS (
     SELECT '19_TOTAL_SENSE_DUPLICAR' AS prova, CAST((SELECT COUNT(*) FROM detected) AS CHAR) AS resultat, '61' AS esperat
     UNION ALL
     SELECT '20_EXACTITUD_VARIANTS' AS prova, COALESCE((SELECT GROUP_CONCAT(CONCAT(id,':',motiu) ORDER BY id SEPARATOR ',') FROM detected WHERE id < 100),'') AS resultat, '1:DUPLICAT,2:DUPLICAT,3:REALITZAT,5:DERIVAT,15:DUPLICAT,20:DUPLICAT,24:REALITZAT,28:DUPLICAT' AS esperat
+    UNION ALL
+    SELECT '21_NULL_PAGAMENT' AS prova, COALESCE((SELECT CONCAT('paid=',COALESCE(CAST(pagament AS CHAR),'NULL'),':pending=',pendent) FROM detected WHERE id=15),'') AS resultat, 'paid=NULL:pending=1' AS esperat
 )
 SELECT DATABASE() AS esquema, VERSION() AS motor, prova,
        CASE WHEN DATABASE() IS NULL OR DATABASE() <> 'web_dev' THEN 'WRONG_DATABASE'
