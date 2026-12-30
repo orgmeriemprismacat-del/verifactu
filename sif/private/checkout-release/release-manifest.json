@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "632f5a110f8d40f7a1bee22c5fdf9124804d51eca2e89d81146fe4d2a8796bc1"
+      "sha256": "3f7fed932fba282c55460b461c0dba11750d60b8f330450b79e40c5e62bfb0c4"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcioPack.min.js",
-      "sha256": "d9669af04e86a1bd5c7e6ba121f998edaf4aab530ca1747e3326685863b0d71f"
+      "sha256": "f68d426c688518822aeb418add8a153ff36ed55cde212487ed17a3f0c1b07b0b"
     },
     {
       "path": "js1619773569/mostrarInscripcioTaller.min.js",

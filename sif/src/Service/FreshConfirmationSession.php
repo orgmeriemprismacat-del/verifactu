@@ -97,6 +97,64 @@ final class FreshConfirmationSession
         ];
     }
 
+    /**
+     * The ordinary confirmation reader is already the WEB fallback when no
+     * fresh ticket is issued. This method authenticates the exact receipt
+     * binding before returning that same reader URL; it never creates a grant.
+     */
+    public static function ordinaryConfirmationLocation(string $ticket, string $receipt): string
+    {
+        $claims = self::claims($ticket, $receipt);
+        return self::confirmationLocation($claims['source'], $receipt);
+    }
+
+    private static function confirmationLocation(string $source, string $receipt): string
+    {
+        return match ($source) {
+            'CURS' => '/confirmacio/' . rawurlencode($receipt),
+            'PACK' => '/packs/confirmacio/' . rawurlencode($receipt),
+            'GRUP' => '/descompte-curs-grup/confirmacio/' . rawurlencode($receipt),
+            'TALLER' => '/tallers/confirmacio/#' . rawurlencode($receipt),
+            'REGAL' => '/regal/confirmacio/' . rawurlencode($receipt),
+        };
+    }
+
+    /** Fixed diagnostic codes; never return SQL, credential values or raw exceptions. */
+    public static function handoffFailureReason(\Throwable $error): string
+    {
+        $known = [
+            'FRESH_CONFIRMATION_INPUT_INVALID', 'FRESH_CONFIRMATION_DISABLED',
+            'FRESH_CONFIRMATION_TICKET_INVALID', 'FRESH_CONFIRMATION_TICKET_EXPIRED',
+            'FRESH_CONFIRMATION_SIGNATURE_INVALID', 'FRESH_CONFIRMATION_SESSION_UNAVAILABLE',
+            'FRESH_CONFIRMATION_ENROLLMENT_NOT_PAYABLE', 'FRESH_GROUP_JOURNAL_MISMATCH',
+            'FRESH_CONFIRMATION_PAYER_CHANGED', 'FRESH_CONFIRMATION_PAYER_NOT_FOUND',
+            'FRESH_CONFIRMATION_CONTEXT_CHANGED', 'FRESH_CONFIRMATION_SCOPE_AMBIGUOUS',
+            'FRESH_CONFIRMATION_LINK_REVOKED', 'FRESH_GIFT_SCOPE_INVALID',
+            'FRESH_GIFT_NOT_PAYABLE', 'FRESH_GIFT_PAYER_NOT_FOUND',
+        ];
+        if (in_array($error->getMessage(), $known, true)) return $error->getMessage();
+        if ($error instanceof \PDOException) {
+            $state = $error->errorInfo[0] ?? $error->getCode();
+            $errno = $error->errorInfo[1] ?? 0;
+            return 'DATABASE_FAILURE'
+                . (is_string($state) && preg_match('/^[A-Z0-9]{5}$/D', $state) ? '_'.$state : '')
+                . (is_int($errno) && $errno > 0 && $errno <= 99999 ? '_'.$errno : '');
+        }
+        return 'UNCLASSIFIED';
+    }
+
+    /** Only operational errors after successful ticket authentication may fall back. */
+    public static function allowsOrdinaryFallback(?string $ordinaryLocation, string $stage, \Throwable $error): bool
+    {
+        if ($ordinaryLocation === null
+            || ($error instanceof RuntimeException && (int)$error->getCode() === 403)) {
+            return false;
+        }
+        return $error instanceof \PDOException
+            || in_array($stage, ['CONFIG', 'SIF_CONNECTION', 'WEB_CONNECTION'], true)
+            || self::handoffFailureReason($error) === 'FRESH_CONFIRMATION_SESSION_UNAVAILABLE';
+    }
+
     /** Fresh enrollment only. Once the ticket is redeemed, its digest is unique in SIF. */
     public function redeem(string $ticket, string $receipt): string
     {
@@ -146,13 +204,7 @@ final class FreshConfirmationSession
             }
             throw $e;
         }
-        return match ($claims['source']) {
-            'CURS' => '/confirmacio/' . rawurlencode($receipt),
-            'PACK' => '/packs/confirmacio/' . rawurlencode($receipt),
-            'GRUP' => '/descompte-curs-grup/confirmacio/' . rawurlencode($receipt),
-            'TALLER' => '/tallers/confirmacio/#' . rawurlencode($receipt),
-            'REGAL' => '/regal/confirmacio/' . rawurlencode($receipt),
-        };
+        return self::confirmationLocation($claims['source'], $receipt);
     }
 
     private static function sessionTtl(string $source): int

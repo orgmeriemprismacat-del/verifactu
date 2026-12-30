@@ -24,6 +24,8 @@ if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entra
             ['same-site', 'same-origin'], true)) {
         http_response_code(403); exit('No es pot autoritzar aquesta confirmació.');
     }
+    $ordinaryLocation = null;
+    $handoffStage = 'INPUT';
     try {
         $ticket = $_POST['fresh_ticket'] ?? null;
         $receipt = $_POST['confirmation_token'] ?? null;
@@ -31,18 +33,41 @@ if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entra
             || strlen($ticket) > 512) {
             throw new RuntimeException('FRESH_CONFIRMATION_INPUT_INVALID', 403);
         }
+        $handoffStage = 'TICKET';
+        // Validate HMAC, source, receipt hash and expiry before even preparing
+        // a fallback. The ordinary reader performs its own access checks.
+        $ordinaryLocation = \Prisma\Sif\Service\FreshConfirmationSession::ordinaryConfirmationLocation($ticket, $receipt);
+        $handoffStage = 'CONFIG';
         $config = require dirname(__DIR__) . '/config/sif.php';
-        $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
-            \Prisma\Sif\Database\ConnectionFactory::make($config),
-            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
-        );
+        $handoffStage = 'SIF_CONNECTION';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $handoffStage = 'WEB_CONNECTION';
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $handoffStage = 'REDEEM';
+        $fresh = new \Prisma\Sif\Service\FreshConfirmationSession($sifDb, $webDb);
         $location = $fresh->redeem($ticket, $receipt);
         header('Location: ' . $location, true, 303);
     } catch (Throwable $error) {
-        // No ticket, token, email, enrolment identity or SQL in HTTP/logs.
-        error_log('FRESH_CONFIRMATION_HANDOFF_DENIED class=' . get_class($error));
-        http_response_code(403);
-        echo "No podem reprendre automàticament aquesta confirmació. Utilitza l'enllaç del correu amb el codi d'accés.";
+        // No ticket, receipt, email, enrolment identity or SQL in HTTP/logs.
+        // On an operational failure the optional fresh session must not
+        // strand a committed enrolment. Explicit scope/access denials still
+        // fail closed; an authenticated ordinary URL grants no fresh session.
+        $reason = \Prisma\Sif\Service\FreshConfirmationSession::handoffFailureReason($error);
+        $trace = bin2hex(random_bytes(8));
+        header('X-Prisma-Fresh-Confirmation-Trace: ' . $trace);
+        $fallback = \Prisma\Sif\Service\FreshConfirmationSession::allowsOrdinaryFallback(
+            $ordinaryLocation, $handoffStage, $error
+        );
+        error_log('FRESH_CONFIRMATION_HANDOFF_DENIED ref=' . $trace
+            . ' stage=' . $handoffStage . ' reason=' . $reason
+            . ' class=' . get_class($error) . ' ordinary_fallback=' . (int)$fallback
+            . ' build=FRESH-CONFIRMATION-20261230-01');
+        if ($fallback) {
+            header('Location: ' . $ordinaryLocation, true, 303);
+        } else {
+            http_response_code(403);
+            echo "No podem reprendre automàticament aquesta confirmació. Utilitza l'enllaç del correu amb el codi d'accés.";
+        }
     }
     exit;
 }

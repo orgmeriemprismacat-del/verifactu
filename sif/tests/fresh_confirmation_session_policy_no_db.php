@@ -55,11 +55,67 @@ try {
         'altered HMAC signature');
     rejects(static fn () => FreshConfirmationTicket::issue('INVALID', 1, 2, $receipt),
         'invalid source');
+    $sessionClass = Prisma\Sif\Service\FreshConfirmationSession::class;
+    // The fallback is a fixed ordinary reader path, not a fresh grant.
+    $routes = [
+        'CURS'=>['uc107v2.','/confirmacio/'],
+        'PACK'=>['v2.','/packs/confirmacio/'],
+        'GRUP'=>['gc2.','/descompte-curs-grup/confirmacio/'],
+        'TALLER'=>['uc107v2.','/tallers/confirmacio/#'],
+        'REGAL'=>['v2.','/regal/confirmacio/'],
+    ];
+    foreach ($routes as $source => [$prefix, $route]) {
+        $r = $prefix . str_repeat('x', 40);
+        $t = FreshConfirmationTicket::issue($source, 3000123, 789, $r);
+        check($sessionClass::ordinaryConfirmationLocation($t, $r) === $route . rawurlencode($r),
+            $source . ' ordinary route');
+        rejects(static fn () => $sessionClass::ordinaryConfirmationLocation($t, $r.'x'),
+            $source . ' wrong receipt cannot redirect');
+        rejects(static fn () => $sessionClass::ordinaryConfirmationLocation(
+            substr_replace($t, $t[strlen($t)-7] === 'A' ? 'B' : 'A', -7, 1), $r),
+            $source . ' invalid signature cannot redirect');
+        $parts = explode('.', $t);
+        $parts[4] = (string)(time()-121);
+        $payload = implode('.', array_slice($parts, 0, 7));
+        $expired = $payload.'.'.rtrim(strtr(base64_encode(hash_hmac(
+            'sha256', "PRISMA|FRESH_CONFIRMATION|".$payload, str_repeat('A', 40), true
+        )), '+/', '-_'), '=');
+        rejects(static fn () => $sessionClass::ordinaryConfirmationLocation($expired, $r),
+            $source . ' expired ticket cannot redirect');
+    }
+    check(session_status() === PHP_SESSION_NONE, 'ordinary reader URL does not create session');
+    check($sessionClass::handoffFailureReason(new RuntimeException('FRESH_CONFIRMATION_LINK_REVOKED',403))
+        === 'FRESH_CONFIRMATION_LINK_REVOKED', 'explicit denial diagnosis');
+    check($sessionClass::handoffFailureReason(new RuntimeException('private data must not leak'))
+        === 'UNCLASSIFIED', 'sanitize arbitrary errors');
+    $pdoError = new PDOException('private SQL must not leak');
+    $pdoError->errorInfo = ['42S02', 1146, 'private SQL must not leak'];
+    check($sessionClass::handoffFailureReason($pdoError) === 'DATABASE_FAILURE_42S02_1146',
+        'only SQLSTATE/errno');
+    $url = $sessionClass::ordinaryConfirmationLocation($ticket, $receipt);
+    check($sessionClass::allowsOrdinaryFallback($url,'REDEEM',$pdoError),
+        'database failure can open ordinary reader');
+    check($sessionClass::allowsOrdinaryFallback($url,'WEB_CONNECTION',new RuntimeException('config')),
+        'WEB connection failure can open ordinary reader');
+    check($sessionClass::allowsOrdinaryFallback($url,'REDEEM',
+        new RuntimeException('FRESH_CONFIRMATION_SESSION_UNAVAILABLE',503)),
+        'session storage failure can open ordinary reader');
+    foreach (['FRESH_CONFIRMATION_PAYER_CHANGED','FRESH_CONFIRMATION_LINK_REVOKED',
+        'FRESH_CONFIRMATION_ENROLLMENT_NOT_PAYABLE','FRESH_CONFIRMATION_CONTEXT_CHANGED'] as $deny) {
+        check(!$sessionClass::allowsOrdinaryFallback($url,'REDEEM',new RuntimeException($deny,403)),
+            'explicit authorization denial remains denied');
+    }
+    check(!$sessionClass::allowsOrdinaryFallback(null,'TICKET',$pdoError),
+        'no authenticated receipt, no redirect');
+    check(!$sessionClass::allowsOrdinaryFallback($url,'REDEEM',new RuntimeException('unknown')),
+        'unknown application failures remain denied');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0');
     check(FreshConfirmationTicket::issue('CURS', 123, 789, $receipt) === null,
         'default-off issuer');
     rejects(static fn () => $claimsMethod->invoke(null, $ticket, $receipt),
         'default-off verifier');
+    rejects(static fn () => $sessionClass::ordinaryConfirmationLocation($ticket, $receipt),
+        'default-off ordinary handoff');
     echo "Fresh confirmation policy: PASS (offline only)\n";
 } finally {
     foreach ($prior as $key => $value) {

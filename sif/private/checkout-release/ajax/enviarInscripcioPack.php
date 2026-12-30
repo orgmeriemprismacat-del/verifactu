@@ -107,6 +107,18 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
     if ($reason === 'PACK_PAYMENT_LINK_UNAVAILABLE' && $error->getPrevious() !== null) {
         $linkReason = method_exists(GroupedPaymentAccessToken::class, 'preflightFailureReason')
             ? GroupedPaymentAccessToken::preflightFailureReason($error->getPrevious()) : 'GROUPED_LINK_RELEASE_OUTDATED';
+        if ($linkReason === 'GROUPED_LINK_RELEASE_OUTDATED' || $error->getPrevious()->getMessage() === 'GROUPED_LINK_RELEASE_OUTDATED') {
+            $linkReason = 'GROUPED_LINK_RELEASE_OUTDATED';
+            $expectedFile = PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
+            $real = realpath($expectedFile);
+            $loaded = class_exists(GroupedPaymentAccessToken::class, false)
+                ? (new ReflectionClass(GroupedPaymentAccessToken::class))->getFileName() : false;
+            $digest = is_readable($expectedFile) ? hash_file('sha256', $expectedFile) : false;
+            error_log('UC015_PACK_LINK_RELEASE_MISMATCH disk_sha256='
+                . (is_string($digest) ? $digest : 'UNAVAILABLE')
+                . ' same_file=' . (int)($real !== false && $loaded !== false && realpath($loaded) === $real)
+                . ' cached=' . (int)(function_exists('opcache_is_script_cached') && opcache_is_script_cached($expectedFile)));
+        }
     }
     $source = basename($error->getFile());
     $sql = null;
@@ -126,7 +138,7 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
 }
 
 header('Cache-Control: no-store, max-age=0');
-header('X-Prisma-Pack-Build: UC107-PACK-20261230-01');
+header('X-Prisma-Pack-Build: UC107-PACK-20261230-03');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
@@ -728,6 +740,10 @@ try {
 	$uc107PackStage = 'PAYMENT_LINK_PREFLIGHT';
 	try {
 		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+			if (!is_callable([GroupedPaymentAccessToken::class, 'enrollmentSigner'])
+				|| !is_callable([GroupedPaymentAccessToken::class, 'preflightFailureReason'])) {
+				throw new RuntimeException('GROUPED_LINK_RELEASE_OUTDATED');
+			}
 			$packDb = $connexio->connexio->query('SELECT DATABASE()');
 			if (!$packDb || !($packSchema=$packDb->fetch_row())) throw new RuntimeException('GROUPED_LINK_DATABASE_UNAVAILABLE');
 			$packDb->free();
@@ -1193,7 +1209,7 @@ catch(Throwable $e) {
 	$packDiagnostic = uc015PackDiagnostic($e, $uc107PackStage, $uc107Attempted, $packEnrollmentCommitted);
 	$packLog = 'UC015_PACK_FAILURE';
 	foreach ($packDiagnostic as $name => $value) $packLog .= ' ' . $name . '=' . $value;
-	error_log($packLog . ' build=UC107-PACK-20261230-02');
+	error_log($packLog . ' build=UC107-PACK-20261230-03');
 	header('X-Prisma-Enrollment-Incident: ' . $packDiagnostic['ref']);
 	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
 	// Do not log raw Throwable messages (mysqli may include SQL/PII).
@@ -1249,6 +1265,12 @@ catch(Throwable $e) {
 		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
 	}
 	else if ($uc107FailureTag === 'PACK_PAYMENT_LINK_UNAVAILABLE') {
+        // Explicit post-replay, pre-UC107 failure only. Retain the same RID.
+        if ($uc107PackStage === 'PAYMENT_LINK_PREFLIGHT' && !$uc107Attempted
+            && $uc107Batch === null && !$idPagReserved && !$packTransactionStarted
+            && !$packCommitAttempted && !$packEnrollmentCommitted && !$uc107CleanupFailed) {
+            header('X-Prisma-Enrollment-Result: PREFLIGHT_LINK_NOT_CREATED');
+        }
 		if ($packRequestLockReserved) {
 			try { $connexio->releaseNamedLock($packRequestLockName); } catch (Throwable $unlockFailure) {}
 			$packRequestLockReserved = false;
