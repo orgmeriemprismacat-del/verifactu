@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "af690ef98597b5d384839f4bbab45b6471d92dec0ece33e713ca02272ef1d1b4"
+      "sha256": "a8b39b342d537ce6f59798369284603cc206f873da21f016346a56186af28b79"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -47,7 +47,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "302abcca86bcac4b7ea85bb3ad39b37dcbd5d9be8c77b444d74d92d37a6cfd03"
+      "sha256": "a3fb918457f78b473a703039500cfa9aca9e4f275edc3f18bc9d505362bbf007"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "dbab06c187ebb425d55094be9dc5af821e55987f59b83e30ac1360bede89519b"
+      "sha256": "632f5a110f8d40f7a1bee22c5fdf9124804d51eca2e89d81146fe4d2a8796bc1"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "7633eb3763f38ae61c7f6d0d11c3270c4fe29bed1286eb765682391b9e047541"
+      "sha256": "c2e4fc074e45d3c2e8e6a38ae8981e3152476f6ec20b1ec95674cfa734ecc6d9"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",

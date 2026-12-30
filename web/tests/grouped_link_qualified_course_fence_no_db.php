@@ -49,4 +49,26 @@ foreach(['PACK','GRUP'] as $source) {
     putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=invalid');refuseCase($sign);
     foreach(array_slice($flags,7) as $flag)putenv($flag.'=0');
 }
+// A refused preflight never reveals secrets or falls back to another policy.
+foreach (['PACK','GRUP'] as $source) {
+    putenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS=300');
+    putenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED=1');
+    try {
+        GroupedPaymentAccessToken::enrollmentSigner($source,'web_dev',$master);
+        throw new LogicException('Expected grouped gate refusal');
+    } catch (RuntimeException $error) {
+        verifyCase(GroupedPaymentAccessToken::preflightFailureReason($error)
+            === 'GROUPED_LINK_GATE_SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED');
+    }
+    putenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED=0');
+    putenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS=invalid');
+    try {
+        GroupedPaymentAccessToken::enrollmentSigner($source,'web_dev',$master);
+        throw new LogicException('Expected TTL refusal');
+    } catch (RuntimeException $error) {
+        verifyCase(GroupedPaymentAccessToken::preflightFailureReason($error) === 'GROUPED_LINK_TTL_INVALID');
+    }
+}
+verifyCase(GroupedPaymentAccessToken::preflightFailureReason(new RuntimeException('DO NOT LOG raw detail'))
+    === 'GROUPED_LINK_UNCLASSIFIED');
 echo "PASS $checks grouped locator cases with qualified CURS projection fence, product MAC, expiry and native gates\n";

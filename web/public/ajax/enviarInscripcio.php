@@ -794,6 +794,29 @@ try {
 	[$usernameInsc, $passwordInsc, $nameUserInsc] = $readEnrollmentMail('autentificacioInscripcioCopiaInscripcionsFormacio');
 	[$username, $password, $nameUser] = $readEnrollmentMail('autentificacioInscripcio');
 	unset($readEnrollmentMail);
+	// FEUSOC's recipient is a different params row, not an SMTP identity.
+	// Resolve it before receipts, IDPAG and any mail; never reuse a closed cursor.
+	$dadesMailFEUSOC = null;
+	if ($tipusDescompte == 4) {
+		$feusocParam = 'dadesMailFEUSOC';
+		$feusocStmt = $connexio->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+			AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
+		if (!$feusocStmt) throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+		try {
+			if (!$feusocStmt->bind_param('s', $feusocParam) || !$feusocStmt->execute()
+				|| !$feusocStmt->store_result() || $feusocStmt->num_rows !== 1
+				|| !$feusocStmt->bind_result($feusocValue) || $feusocStmt->fetch() !== true) {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			$dadesMailFEUSOC = explode('|', (string)$feusocValue);
+			if (count($dadesMailFEUSOC) !== 3
+				|| filter_var($dadesMailFEUSOC[0], FILTER_VALIDATE_EMAIL) === false
+				|| trim($dadesMailFEUSOC[1]) === '' || trim($dadesMailFEUSOC[2]) === '') {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+		} finally { $connexio->closeStmt(); }
+	}
+
 	
 	$uc107Signer = null;
 	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
@@ -1340,8 +1363,9 @@ try {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
 		$stmt=$connexio->prepare($cnsMailing);
 		$stmt->bind_param("s", $emailBD);
-		$stmt->execute();
-		$stmt->store_result();
+		if (!$stmt->execute() || !$stmt->store_result()) {
+			throw new RuntimeException('COURSE_POSTCOMMIT_MAILING_SELECT_FAILED');
+		}
 		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
@@ -1349,8 +1373,7 @@ try {
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
-			$stmt->execute();
-			$stmt->fetch();
+			if (!$stmt->execute()) throw new RuntimeException('COURSE_POSTCOMMIT_MAILING_INSERT_FAILED');
 		}
 		$connexio->closeStmt();
 	}
@@ -1362,8 +1385,9 @@ try {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
 	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-	$stmt->execute();
-	$stmt->store_result();
+	if (!$stmt->execute() || !$stmt->store_result()) {
+		throw new RuntimeException('COURSE_POSTCOMMIT_LOCATION_SELECT_FAILED');
+	}
 	if ( $stmt->num_rows <= 0 ) {
 		$connexio->closeStmt();
 
@@ -1371,34 +1395,20 @@ try {
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
 		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-		$stmt->execute();
-		$stmt->fetch();
+		if (!$stmt->execute()) throw new RuntimeException('COURSE_POSTCOMMIT_LOCATION_INSERT_FAILED');
 	}
 	$connexio->closeStmt();
 	}
 
 
 	// The one-use promotion is claimed with the INSERT, never updated later.
-	$uc107SqlStage = 'POSTCOMMIT_AUTH_SELECT';
 
-	/* ######################################################################### */
-
-	// Reuse the preflight-validated Secretaria profile for the final FEUSOC/student copy.
+	// Reuse the preflight-validated Secretaria profile and FEUSOC recipient.
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
 	$nomReplyHead = $nomCognoms;
 	$correuReplyHead = $email;
-	//
 	if ( $tipusDescompte == 4 ) {
-		$stmt->free_result();
-		$tipusParam = 'dadesMailFEUSOC';
-		$uc107SqlStage = 'POSTCOMMIT_AUTH_FEUSOC';
-		$stmt->execute();
-		$stmt->store_result();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$dadesMailFEUSOC = explode('|',$valor);
-
 		$mailFeusoc = $dadesMailFEUSOC[0];
 		$nomSrFeusoc = $dadesMailFEUSOC[1];
 		$nomCompletSrFeusoc = $dadesMailFEUSOC[2];
@@ -1431,7 +1441,6 @@ try {
 	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailFeu);
 	}
 
-	$connexio->closeStmt();
 
 
 	$subject = "Inscripció al curs ".$titolCurs;

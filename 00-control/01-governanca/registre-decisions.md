@@ -6630,3 +6630,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR013-QA-VARIANTS-FICTICIES-2026-12-30-01
 
 **ACORDADA per Meriem:** comprovar les dues vies de dues alternatives amb dades fictícies, només SMTP QA real. [Decisió](DEC-CUR013-QA-VARIANTS-FICTICIES-2026-12-30-01.md). Acció acotada al POST CUR013 autenticada, casos constants, constructor compartit i reserva de QA independent, cap matrícula/observació real ni bandera. PHP WASM i lint PASS; FTP i quatre acceptacions SMTP físiques pendents.
+
+
+### 30/12/2026 · Reprova i correctiva CURS/agrupades DEV
+
+[DEC-WEB-PAY-MAILCONFIG-2026-12-30-01](DEC-WEB-PAY-MAILCONFIG-2026-12-30-01.md): evidència HTTP real CURS commit=1, MySQL 2014 en INSERT auxiliar; PACK preflight d'enllaç sense COMMIT; GRUP 503, recuperació no concloent. Correcció de cicle de cursors CURS i lectura FEUSOC abans d'efectes, diagnòstic tancat PACK/GRUP sense alterar gates ni criptografia. Proves locals PASS; FTP, lliurament a QA i confirmació de pagaments reals pendents. No esborrar matrícula ni repetir intents incerts.

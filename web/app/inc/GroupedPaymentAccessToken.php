@@ -3,6 +3,7 @@
 final class GroupedPaymentAccessToken
 {
     const PREFIX = 'gp2.';
+    const ENROLLMENT_PREFLIGHT_BUILD = 'GROUPED-LINK-20261230-03';
     const CIPHER = 'AES-256-CBC';
     const MAC_BYTES = 32;
     const DOMAIN = "GROUPED_PAYMENT_ACCESS_V2\0";
@@ -22,13 +23,13 @@ final class GroupedPaymentAccessToken
     {
         if (getenv('SIF_ENV') !== 'development' || $database !== 'web_dev'
             || !in_array($source, ['PACK','GRUP'], true) || trim($master) === '' || strlen($master) > 4096) {
-            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_SCOPE_OR_KEY_INVALID'));
         }
         foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','SIF_PAYMENT_ACCESS_OTP_ENABLED',
                   'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_PAYMENT_LINK_REVOCATION_ENABLED',
                   'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED'] as $name) {
             if (!in_array(getenv($name), [false,'','0'], true)) {
-                throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+                throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_GATE_' . $name));
             }
         }
         // The DEV projection fence protects economic writes. It is not the
@@ -40,9 +41,34 @@ final class GroupedPaymentAccessToken
         if (!in_array($fence, [false,'','0','1'], true)
             || ($fence === '1' && (getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') !== '1'
                 || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1'))) {
-            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 0, new RuntimeException('GROUPED_LINK_COURSE_FENCE_UNQUALIFIED'));
         }
         return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:grouped-invitation:'.$source);
+    }
+
+    /** Safe diagnostic only: never emit keys, tokens, SQL, flag values or raw exceptions. */
+    public static function preflightFailureReason(Throwable $error): string
+    {
+        $allowed = [
+            'GROUPED_LINK_SCOPE_OR_KEY_INVALID', 'GROUPED_LINK_COURSE_FENCE_UNQUALIFIED',
+            'GROUPED_LINK_DATABASE_UNAVAILABLE', 'GROUPED_INVITATION_UNAVAILABLE',
+            'GROUPED_NATIVE_INVITATION_UNAVAILABLE', 'PAY_URL_ENVIRONMENT_NOT_CONFIGURED',
+            'GROUPED_LINK_GATE_SIF_AEAT_ENABLED', 'GROUPED_LINK_GATE_SIF_FISCAL_QR_ENABLED',
+            'GROUPED_LINK_GATE_SIF_PAYMENT_ACCESS_OTP_ENABLED',
+            'GROUPED_LINK_GATE_SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED',
+            'GROUPED_LINK_GATE_SIF_PAYMENT_LINK_REVOCATION_ENABLED',
+            'GROUPED_LINK_GATE_SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED',
+            'GROUPED_LINK_GATE_SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED',
+        ];
+        $reason = 'GROUPED_LINK_UNCLASSIFIED';
+        for ($e = $error, $i = 0; $e !== null && $i < 6; $e = $e->getPrevious(), $i++) {
+            $message = $e->getMessage();
+            if (in_array($message, $allowed, true)) $reason = $message;
+            elseif (in_array($message, ['Grouped payment token lifetime not configured',
+                'Grouped payment token lifetime out of allowed range'], true)) $reason = 'GROUPED_LINK_TTL_INVALID';
+            elseif ($e instanceof mysqli_sql_exception) $reason = 'GROUPED_LINK_DATABASE_QUERY_FAILED';
+        }
+        return $reason;
     }
 
     /** Resolve flags, secret, lifetime and crypto before reserving UC107/IDPAG. */

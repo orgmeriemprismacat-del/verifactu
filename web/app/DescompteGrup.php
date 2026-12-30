@@ -2085,7 +2085,7 @@ class DescompteGrup {
 		try {
 			if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
 				$groupDb = $connexio->connexio->query('SELECT DATABASE()');
-				if (!$groupDb || !($groupSchema=$groupDb->fetch_row())) throw new RuntimeException();
+				if (!$groupDb || !($groupSchema=$groupDb->fetch_row())) throw new RuntimeException('GROUPED_LINK_DATABASE_UNAVAILABLE');
 				$groupDb->free();
 				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
 				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
@@ -2097,6 +2097,9 @@ class DescompteGrup {
 				$groupPayBase = PrismaPayUrls::url('/pagaments/');
 			}
 		} catch (Throwable $linkFailure) {
+			$linkReason = method_exists(GroupedPaymentAccessToken::class, 'preflightFailureReason')
+				? GroupedPaymentAccessToken::preflightFailureReason($linkFailure) : 'GROUPED_LINK_RELEASE_OUTDATED';
+			error_log('UC118_GROUP_PAYMENT_LINK_PREFLIGHT reason=' . $linkReason . ' build=GROUPED-LINK-20261230-03');
 			throw new RuntimeException('UC118_GROUP_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
