@@ -8,7 +8,7 @@ use Prisma\Sif\Service\OriginalPaymentMailTemplate;
 
 final class PostpaymentFixture
 {
-    public const RUN = 'QA-POSTPAYMENT-20261230-R2';
+    public const RUN = 'QA-POSTPAYMENT-20261230-R3';
     public const BUYER = 'DESTINATARI FICTICI - PROVA QA';
     public const EMAIL = 'prisma-qa@example.invalid';
 
