@@ -5,8 +5,11 @@ require_once __DIR__.'/analysis-core.php';
 // All business queries in this module are fixed SELECTs; no apply engine.
 final class MigrationAnalysisDb
 {
+    private static ?WeakMap $sourceTransactions=null;
     public static function query(PDO $d,string $sql,array $args=[]):array{
-        MigrationLiveAnalysis::check(str_starts_with($sql,'SELECT ')&&!str_contains($sql,';'),'READ_QUERY');
+        MigrationLiveAnalysis::readSql($sql);
+        if(self::$sourceTransactions!==null&&isset(self::$sourceTransactions[$d]))
+            MigrationLiveAnalysis::check($d->inTransaction(),'READ_ONLY_FAILED');
         $q=$d->prepare($sql);$q->execute($args);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();return $rows;
     }
     public static function bundle(string $prefix):array{return ['dsn'=>(string)getenv($prefix.'DSN'),'user'=>(string)getenv($prefix.'USER'),'password'=>(string)getenv($prefix.'PASSWORD')];}
@@ -19,6 +22,12 @@ final class MigrationAnalysisDb
         if($schema==='gestio'){
             preg_match('/(?:^|;)\s*host\s*=\s*([^;]+)/i',substr($dsn,6),$m);$host=trim($m[1]??'');
             if(!in_array(strtolower($host),['localhost','127.0.0.1','::1'],true)){
+                // A remote source always uses certificate verification. Use an
+                // explicit CA or the PHP/OpenSSL trust file if available.
+                if($ca===''&&function_exists('openssl_get_cert_locations')){
+                    $locations=openssl_get_cert_locations();
+                    foreach(['ini_cafile','default_cert_file'] as $k){$candidate=$locations[$k]??'';if(is_string($candidate)&&$candidate!==''&&is_file($candidate)&&is_readable($candidate)){$ca=$candidate;break;}}
+                }
                 MigrationLiveAnalysis::check($ca!==''&&is_file($ca)&&is_readable($ca),'SOURCE_TLS_CA');
                 $o[PDO::MYSQL_ATTR_SSL_CA]=$ca;$o[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=true;
             }
@@ -42,34 +51,49 @@ final class MigrationAnalysisDb
             &&!Prisma\Sif\Service\FiscalRuntimeFlags::qrEnabled()&&getenv('SIF_AEAT_PRODUCTION_ENABLED')!=='1','DEV_ONLY');
         SifDatabaseCredentialBoundary::assertSafe($cfg);
         $history=self::bundle('SIF_LEGACY_HISTORY_DB_');$web=$cfg['legacy_db']??[];$sif=$cfg['db']??[];
-        $db=[];
-        if(MigrationLiveAnalysis::sourceMode($c)==='direct'){
-            $source=$c['source']??[];
-            MigrationLiveAnalysis::check(is_array($source)&&!empty($source['dsn'])&&!empty($source['user'])&&!empty($source['password']),'SOURCE_CONFIG');
-            // Direct DEV remains restricted to an independent SELECT-only account.
-            foreach([$history,$web,$sif] as $dev)MigrationLiveAnalysis::check(($source['user']??null)!==($dev['user']??null),'SOURCE_IDENTITY');
-            $db['gestio']=self::connect($source,'gestio',(string)($c['source_ca']??''));
-            MigrationLiveAnalysis::sourceGrants($db['gestio']->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN));
-        }
+        $db=[];$mode=MigrationLiveAnalysis::sourceMode($c);
         $db['web_dev']=DevMigrationWebScope::open($cfg,$web);
         $db['gestio_dev']=self::connect($history,'gestio_dev');
         DevMigrationWebScope::dsn($sif,$sif,'sif_dev');
         $db['sif_dev']=Prisma\Sif\Database\ConnectionFactory::make($cfg);
         $pins=[];
         foreach($db as $schema=>$d)$pins[$schema]=self::prepareRead($d,$schema);
+        if($mode!=='import'){
+            $source=$c['source']??[];
+            MigrationLiveAnalysis::check(is_array($source),'SOURCE_CONFIG');
+            MigrationLiveAnalysis::sourceDsn($source);
+            // Old strict mode retains the grant/account checks unchanged.
+            // Explicit existing-account mode uses only a separate CLI connection;
+            // never inject this credential into the application environment or factories.
+            if($mode==='direct')foreach([$history,$web,$sif] as $dev)
+                MigrationLiveAnalysis::check(($source['user']??null)!==($dev['user']??null),'SOURCE_IDENTITY');
+            $db['gestio']=self::connect($source,'gestio',(string)($c['source_ca']??''));
+            $pins['gestio']=self::prepareSource($db['gestio'],$mode);
+        }
         return [$db,$pins];
+    }
+    public static function prepareSource(PDO $d,string $mode):string{
+        MigrationLiveAnalysis::check(in_array($mode,['direct','direct-existing-account'],true)&&!$d->inTransaction(),'SOURCE_CONFIG');
+        // Apply and verify session read-only, exact schema and timeout before any
+        // data query. Existing-account mode deliberately does NOT alter GRANTs.
+        $pin=self::prepareRead($d,'gestio');
+        if($mode==='direct')MigrationLiveAnalysis::sourceGrants($d->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN));
+        MigrationLiveAnalysis::check($d->exec('START TRANSACTION READ ONLY')!==false&&$d->inTransaction(),'READ_ONLY_FAILED');
+        self::$sourceTransactions??=new WeakMap();self::$sourceTransactions[$d]=true;
+        // No commit or write path; the connection is disposed at the end of the cron.
+        return $pin;
     }
     public static function prepareRead(PDO $d,string $schema):string{
         MigrationLiveAnalysis::check(in_array($schema,MigrationLiveAnalysis::SCHEMAS,true),'DSN_INVALID');
-        $d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
+        MigrationLiveAnalysis::check($d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true),'READ_ONLY_FAILED');
         // Explicit read-only and bounded server execution, MySQL or MariaDB.
-        $d->exec('SET SESSION TRANSACTION READ ONLY');
+        MigrationLiveAnalysis::check($d->exec('SET SESSION TRANSACTION READ ONLY')!==false,'READ_ONLY_FAILED');
         try{$ro=$d->query('SELECT @@session.transaction_read_only')->fetchColumn();}
         catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$ro=$d->query('SELECT @@session.tx_read_only')->fetchColumn();}
         MigrationLiveAnalysis::check(in_array($ro,[1,'1'],true)&&$d->query('SELECT DATABASE()')->fetchColumn()===$schema,'READ_ONLY_FAILED');
-        $d->exec('SET NAMES utf8mb4');
-        try{$d->exec('SET SESSION MAX_EXECUTION_TIME=2500');}
-        catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$d->exec('SET SESSION max_statement_time=2.5');}
+        MigrationLiveAnalysis::check($d->exec('SET NAMES utf8mb4')!==false,'READ_ONLY_FAILED');
+        try{MigrationLiveAnalysis::check($d->exec('SET SESSION MAX_EXECUTION_TIME=2500')!==false,'READ_ONLY_FAILED');}
+        catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;MigrationLiveAnalysis::check($d->exec('SET SESSION max_statement_time=2.5')!==false,'READ_ONLY_FAILED');}
         $identity=self::query($d,'SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account');
         return hash('sha256',json_encode($identity,JSON_THROW_ON_ERROR));
     }
@@ -146,7 +170,7 @@ final class MigrationAnalysisDb
         }
     }
     public static function error(Throwable $e):string{
-        $allowed=['COLUMNS','PRIMARY_KEY','NULL_KEY','DUPLICATE_KEY','DIGEST','SOURCE_GRANTS','SOURCE_CONFIG','SOURCE_IDENTITY','SOURCE_TLS','SOURCE_TLS_CA','CONFIG_MISMATCH','DSN_INVALID','DEV_ONLY','DEV_SCOPE','READ_ONLY_FAILED','PIN_CHANGED','CONFIG','PATH','STATE_WRITE','STATE_INVALID','SOURCE_CREDENTIALS_ON_DEV','SOURCE_MANIFEST','SOURCE_HASH','SOURCE_ROW','SOURCE_COUNT','SOURCE_DRIFT','SOURCE_INCOMPLETE','SOURCE_ROLE'];
+        $allowed=['COLUMNS','PRIMARY_KEY','NULL_KEY','DUPLICATE_KEY','DIGEST','SOURCE_GRANTS','SOURCE_CONFIG','SOURCE_IDENTITY','SOURCE_TLS','SOURCE_TLS_CA','CONFIG_MISMATCH','DSN_INVALID','DEV_ONLY','DEV_SCOPE','READ_ONLY_FAILED','PIN_CHANGED','CONFIG','PATH','STATE_WRITE','STATE_INVALID','SOURCE_CREDENTIALS_ON_DEV','SOURCE_CONFIG_PERMISSIONS','READ_QUERY','SOURCE_MANIFEST','SOURCE_HASH','SOURCE_ROW','SOURCE_COUNT','SOURCE_DRIFT','SOURCE_INCOMPLETE','SOURCE_ROLE'];
         if($e instanceof DomainException&&in_array($e->getMessage(),$allowed,true))return $e->getMessage();
         if($e instanceof PDOException){$n=(int)($e->errorInfo[1]??0);return match($n){1044,1045,1142,1143,1227=>'ACCESS_DENIED',1146=>'TABLE_NOT_FOUND',1054=>'COLUMNS',1205,1317,1969,3024=>'TIMEOUT',default=>'DB_ERROR'};}
         return 'ANALYSIS_ERROR';
@@ -186,7 +210,7 @@ final class MigrationAnalysisDb
             if(count($page)===$limit){$last=end($page);$state['cursor']=json_decode(MigrationLiveAnalysis::key($last,$m['pk']),true,16,JSON_THROW_ON_ERROR);return;}
             $state['cursor']=null;if(!$rev){$state['reverse']=true;return;}
             $row['status']='COMPLET';
-        }catch(Throwable $e){$row['status']=self::error($e);$row['seconds']+=microtime(true)-$start;}
+        }catch(Throwable $e){$code=self::error($e);if(in_array($code,['READ_ONLY_FAILED','READ_QUERY'],true))throw $e;$row['status']=$code;$row['seconds']+=microtime(true)-$start;}
         $state['index']++;$state['reverse']=false;$state['cursor']=null;
         if($state['index']>=count($map))$state['phase']='finished';
     }

@@ -5,14 +5,20 @@ if(PHP_SAPI!=='cli'||!defined('PRISMA_MIGRATION_ANALYSIS'))exit(1);
 return [
     // Identificador de la fotografia observacional. Canviar-lo per repetir-la.
     'run'=>'inventari-20261230-01',
-    // Mode recomanat sense cap credencial de producció a DEV.
-    'source_mode'=>'import',
-    'source_run'=>'gestio-20261230-01',
-    // La font és private/migration-data/source-import/<source_run>/manifest.json.
-    // NO emplenar cap usuari o contrasenya de gestio en aquest mode.
-    // El mode 'direct' anterior només admet un compte independent SELECT-only.
-    'source'=>['dsn'=>'','user'=>'','password'=>''],
+    // Mode explícit aprovat: el compte existent només és accessible al cron CLI.
+    // No publicar aquest fitxer. Assignar permisos 0600 per FTP.
+    // Les credencials poden tenir permisos d'escriptura: la sessió del cron és
+    // verificada READ ONLY i no pot emprar motors d'aplicació.
+    'source_mode'=>'direct-existing-account',
+    'source'=>[
+        'dsn'=>'mysql:host=localhost;dbname=gestio;charset=utf8mb4',
+        'user'=>'',
+        'password'=>'',
+    ],
+    // Font remota: CA privada si la confiança del sistema no és suficient; TLS sempre verificat.
     'source_ca'=>'',
+    // Alternatives conservades: 'direct' (lector SELECT dedicat), 'import' (manifest FTP).
+    'source_run'=>'gestio-20261230-01',
     'batch_rows'=>500,
     'budget_seconds'=>15,
     'reserve_minutes'=>239,

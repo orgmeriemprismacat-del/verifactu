@@ -5,7 +5,7 @@ if(!defined('PRISMA_MIGRATION_ANALYSIS')&&!defined('PRISMA_BATCH_PRIVATE'))exit(
 
 final class MigrationLiveAnalysis
 {
-    const VERSION='20261230-02';
+    const VERSION='20261230-03';
     const SOURCE_FORMAT='gestio-digest-v1';
     const SCHEMAS=['gestio','web_dev','gestio_dev','sif_dev'];
     const CLASSES=['rows','invoices','bridges','projections'];
@@ -28,7 +28,16 @@ final class MigrationLiveAnalysis
     }
     public static function validRun(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
     public static function sourceMode(array $c):string{
-        $mode=$c['source_mode']??'direct';self::check(in_array($mode,['direct','import'],true),'CONFIG');return $mode;
+        $mode=$c['source_mode']??'direct';self::check(in_array($mode,['direct','direct-existing-account','import'],true),'CONFIG');return $mode;
+    }
+    public static function sourceConfigPrivate(string $path):void{
+        clearstatcache(true,$path);$perms=is_file($path)?fileperms($path):false;
+        self::check(!is_link($path)&&is_int($perms)&&($perms&0077)===0&&($perms&0400)!==0,'SOURCE_CONFIG_PERMISSIONS');
+    }
+    public static function readSql(string $sql):void{
+        // No externally supplied SQL, multiple statements, file output, locking
+        // reads or session/user-variable mutations. All callers build closed SELECTs.
+        self::check(str_starts_with($sql,'SELECT ')&&!preg_match('/;|--|\/\*|#|:=|\bINTO\b|\bFOR\s+(?:UPDATE|SHARE)\b|\bLOCK\s+IN\s+SHARE\s+MODE\b|\b(?:GET_LOCK|RELEASE_LOCK|RELEASE_ALL_LOCKS|SLEEP|BENCHMARK|LOAD_FILE)\s*\(/i',$sql),'READ_QUERY');
     }
     public static function sourceDsn(array $b):string{
         foreach(['dsn','user','password'] as $k)self::check(is_string($b[$k]??null)&&$b[$k]!=='','SOURCE_CONFIG');
@@ -41,6 +50,7 @@ final class MigrationLiveAnalysis
     }
     public static function validate(array $c):void{
         self::check(self::validRun($c['run']??null),'CONFIG');
+        if(self::sourceMode($c)==='direct-existing-account'){self::check(is_array($c['source']??null),'SOURCE_CONFIG');self::sourceDsn($c['source']);}
         if(self::sourceMode($c)==='import'){self::check(self::validRun($c['source_run']??null),'CONFIG');
             self::check(empty($c['source']['dsn'])&&empty($c['source']['user'])&&empty($c['source']['password']),'SOURCE_CREDENTIALS_ON_DEV');}
         foreach(['batch_rows'=>[1,500],'budget_seconds'=>[1,20],'reserve_minutes'=>[1,1439],'margin_percent'=>[0,200]] as $k=>[$min,$max])
@@ -49,8 +59,8 @@ final class MigrationLiveAnalysis
         self::check(is_array($c['measured_rates']??null)&&!array_diff(array_keys($c['measured_rates']),self::CLASSES),'CONFIG');
         foreach($c['measured_rates'] as $rate)self::check((is_int($rate)||is_float($rate))&&is_finite((float)$rate)&&$rate>0,'CONFIG');
     }
-    // Source must be an independently provisioned reader, not merely a writer
-    // in a READ ONLY transaction. Reject roles, grant option and wildcard scopes.
+    // Strict 'direct' mode still requires an independently provisioned reader,
+    // not merely a writer in a READ ONLY transaction. Reject roles, grant option and wildcard scopes.
     public static function sourceGrants(array $grants):void{
         $select=false;
         foreach($grants as $grant){

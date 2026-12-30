@@ -5,13 +5,9 @@ if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);
 define('PRISMA_BATCH_PRIVATE',true);
 ini_set('display_errors','0');umask(0077);
-require __DIR__.'/source-digest.php';
+require __DIR__.'/analysis-db.php';
 $lock=null;$directory=MigrationLiveAnalysis::path();
 try{
-    $cfgFile=__DIR__.'/analysis.local.php';
-    MigrationLiveAnalysis::check(is_file($cfgFile)&&!is_link($cfgFile),'SOURCE_CONFIG');
-    $c=require $cfgFile;MigrationLiveAnalysis::validate($c);
-    $map=MigrationLiveAnalysis::map();$mode=MigrationLiveAnalysis::sourceMode($c);$manifest=null;$importDir=null;
     $parent=dirname($directory);
     foreach([$parent,$directory] as $d){
         MigrationLiveAnalysis::check(!is_link($d),'PATH');
@@ -22,11 +18,17 @@ try{
     MigrationLiveAnalysis::check(is_resource($lock),'PATH');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "ANALYSIS_BUSY\n";exit;}
     $started=microtime(true);
+    $cfgFile=__DIR__.'/analysis.local.php';
+    MigrationLiveAnalysis::check(is_file($cfgFile)&&!is_link($cfgFile),'SOURCE_CONFIG');
+    $c=require $cfgFile;MigrationLiveAnalysis::validate($c);
+    $map=MigrationLiveAnalysis::map();$mode=MigrationLiveAnalysis::sourceMode($c);$manifest=null;$importDir=null;
+    if($mode==='direct-existing-account')MigrationLiveAnalysis::sourceConfigPrivate($cfgFile);
     $statePath=$directory.'/state.json';
     MigrationLiveAnalysis::check(!is_link($statePath),'PATH');
     $old=is_file($statePath)?json_decode(file_get_contents($statePath),true,64,JSON_THROW_ON_ERROR):null;
     $sameRun=is_array($old)&&($old['run']??null)===$c['run']&&($old['version']??null)===MigrationLiveAnalysis::VERSION;
     if($mode==='import'){
+        require_once __DIR__.'/source-digest.php';
         $importDir=MigrationSourceDigest::directory('source-import',$c['source_run']);
         $manifest=MigrationSourceDigest::load($importDir,$c['source_run'],$map);
     }
