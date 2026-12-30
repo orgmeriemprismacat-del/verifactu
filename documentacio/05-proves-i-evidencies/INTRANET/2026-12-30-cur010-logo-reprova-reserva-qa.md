@@ -1,0 +1,14 @@
+# CUR-010 · Reprova física DEV de LOGO 01/2027 (30/12/2026)
+
+**Abast:** mode transitori; recuperació original, sense crear una altra arrel, sense flags, sense escriptura SQL en aquesta prova. La responsable informa que ha publicat els fitxers i executat el SQL de #2846. No s'ha rebut el resultat SQL ni s'han comprovat els SHA dels binaris desplegats.
+
+## Evidència HTTP/UI autenticada
+- CUR-002, consulta exacta 2027LOGO01: les dades de `curs` i `cursos (A)` coincideixen; blocs aula/honoraris i cursos mostren aula A, tutor pendent d'assignar, sense incidència de lectura. Estat ACTIU; cens inicial 7 estat 0 i 1 C, D excloses. Accés Moodle no verificat.
+- FAC-044: `DEV-QA-LINKED-125439` encara apareix obert, pendent de retornar 180 €, reservat 180 €, retornat 0 €, només consulta. Historial únic visible d'autorització fictícia; no apareix `qa_fixture_retired`. Cap retorn real executat.
+- AL-012: preflight individual 125439: pagat 180 €, pendent 0 €, observació SIF_PAYMENT A2026/2947 PAID, sense referència de factura a WEB. El modal bloqueja la preparació perquè hi ha una reserva activa. No s'ha tramitat una baixa individual ni s'ha modificat un document.
+- CUR-010: confirmació explícita de recuperar exclusivament `b9d3ae7f38c3b72f84b67bac139e87a6` (ACTIU, LOGO, 01/2027); la confirmació indica correus només a destinatari test. Retorn resum parcial: **1/6 baixes acreditades**, 5 matrícules amb evidència econòmica pendent; expedients i avisos sense rebut acreditat, edició ACTIU, tutor/aula pendent, Moodle NV. El cens de després de recuperar mostra 6 pendents i 1 matrícula activa fora del cens original (125439). L'UI conserva l'arrel i no incorpora l'excedent. No es va crear una altra anul·lació.
+
+## Bloqueig i següent pas
+El SQL puntual `sif/database/dev-fixtures/fac044/19-sif-retirar-reserva-qa-125439.sql` estableix `@apply=0` per defecte (dry-run). Cal confirmar el resultat `eligible`, `requested_apply`, `mutex_acquired`, `result`, files afectades i estat final. Si dry-run elegible, l'operadora ha de repetir el bloc complet amb `@apply=1`, només a sif_dev, i comprovar COMMITTED, CANCELLED v2, saldo reservat/autoritzat zero i cobrament/factura preservats. Si NO_CHANGE o error, diagnosticar prerequisit concret; no saltar guardes ni reintentar a cegues. Si COMMITTED però l'UI veu reserva, contrastar BD/connexió i projecció. Després, reprendre la conciliació UC006 de 125439, i recuperar la mateixa arrel; no declarar completat fins a expedients, acadèmic, Moodle i avisos test amb evidència pròpia.
+
+**DEV: PARCIAL / NO GO de finalització.** PRE/PROD NV. No s'ha modificat codi ni activat cap flag. Decisions vigents DEC-CUR010-QA-RESERVA-125439-2026-12-30-01, DEC-INTRA-INVENTARI-2026-11-27-01.
