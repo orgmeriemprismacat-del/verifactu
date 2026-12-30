@@ -87,6 +87,11 @@ final class CourseInstallmentBillingContinuityGuard
 
         foreach ($previous as $invoice) {
             $root=(string)($invoice['UUID_FACTURA']??'');
+            if (($invoice['ESTAT_FACTURA'] ?? null) === 'HISTORICAL' && HistoricalClosedCourseCoverage::enabled()) {
+                $old = HistoricalClosedCourseCoverage::read($db, $root, $enrollmentId, $idpag);
+                self::assertSameBilling($old['billing'], $billing, $current);
+                continue;
+            }
             $grouped=GroupedUc004Coverage::isShared($db,$root,$db->inTransaction());
             if($grouped){
                 $members=GroupedUc004Coverage::readAll($db,$root,$db->inTransaction());
