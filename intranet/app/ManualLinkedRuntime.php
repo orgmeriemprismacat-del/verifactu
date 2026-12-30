@@ -43,6 +43,21 @@ final class ManualLinkedRuntime
         return $flag!==null && getenv($flag)==='1'
             && ($scope!=='UC004'||getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')==='1');
     }
+    /** Closed-set, read-only explanation of the same transport prerequisites.
+     * Call only for the already authenticated workspace. */
+    public static function uc023DevBlockers():array
+    {
+        if(getenv('SIF_ENV')!=='development')return ['INTRA_UC023_EXECUTION_UNAVAILABLE'];
+        $out=[];
+        foreach([
+            'SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+            'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1',
+            'SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1',
+            'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED'=>'1',
+        ] as $flag=>$expected)if(getenv($flag)!==$expected)$out[]='INTRA_'.$flag;
+        return $out;
+    }
+
     public static function assertWrite(string $scope):void
     {
         if (!(getenv('SIF_ENV')==='development'?self::devWriteEnabled($scope):self::writeEnabled($scope)))
