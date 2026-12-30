@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/PendingCourseNoticeHistory.php';
+require_once __DIR__.'/IntranetPendingCourseMailComposer.php';
 
 /** CUR-013. Read and render eligible recipients. */
 final class PendingCourseNotices
@@ -158,7 +159,11 @@ SQL;
                         foreach ($group[$type] as $person):
                             $name = trim($person['NOM'].' '.$person['COGNOMS']);
                             $email = trim((string)$person['CORREU']);
-                            $sent = (int)($person['avisat'] ?? 0) === 1; ?>
+                            $sent = (int)($person['avisat'] ?? 0) === 1;
+                            $variant = '';
+                            $variantError = '';
+                            try { $variant = IntranetPendingCourseMailComposer::generalVariant($type,$person); }
+                            catch (InvalidArgumentException $invalid) { $variantError = $invalid->getMessage(); } ?>
                         <tr>
                           <td><?= $escape($name) ?></td><td><?= $label ?></td>
                           <td><?= $escape($email ?: '—') ?></td>
@@ -167,9 +172,10 @@ SQL;
                               <?php elseif (!empty($group['review'])): ?>Pendent de revisió
                               <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
                               <?php elseif (!in_array($person['avisat'] ?? null,[null,'','0',0],true)): ?>Revisa l’estat
-                              <?php elseif ($type==='students' && array_key_exists('legacy_response',$person) && $person['legacy_response']===null): ?>Revisa les observacions històriques
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu
-                              <?php else: ?><label><input type="checkbox" data-kind="<?= $type ?>" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
+                              <?php elseif ($variantError === 'CUR013_OBSERVATIONS_REVIEW'): ?>Revisa les observacions històriques
+                              <?php elseif ($variantError): ?>Revisa el pagament
+                              <?php else: ?><label><input type="checkbox" data-kind="<?= $type ?>" data-mail-variant="<?= $escape($variant) ?>" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
                               <?php endif; ?></td>
                         </tr>
                     <?php endforeach; endforeach; ?>
