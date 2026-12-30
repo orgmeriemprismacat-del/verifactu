@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\HistoricalClosedCourseCoverage as H;
+use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy as R;
+use Prisma\Sif\Service\CourseInstallmentBillingContinuityGuard as G;
+
+final class HistoricalFixtureStatement extends PDOStatement {
+    public function __construct(private array $rows) {}
+    public function execute(?array $params=null):bool { return true; }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array { return $this->rows; }
+    public function fetchColumn(int $column=0):mixed { return isset($this->rows[0]) ? array_values($this->rows[0])[$column] : false; }
+    public function closeCursor():bool { return true; }
+}
+final class HistoricalFixtureDb extends PDO {
+    public string $database='sif_dev';
+    public array $fixture;
+    public function __construct(public string $uuid, public string $payment){
+        $this->fixture=[
+            'invoice'=>[['ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO',
+                'TIPUS_SERIE'=>'A','TIPUS_FACTURA'=>'F1','ESTAT_COBRAMENT'=>'PAID','EMESA_ABANS_COBRAMENT'=>0,
+                'IDEMPOTENCY_PAYLOAD_HASH'=>str_repeat('a',64),'TOTAL'=>'30.00',
+                'BILLING_NOM_RAO'=>'Persona de prova','BILLING_NIF_CIF'=>'12345678Z','BILLING_ADRECA'=>'Carrer de prova 1',
+                'BILLING_CP'=>'08911','BILLING_POBLACIO'=>'Badalona','BILLING_PROVINCIA'=>'Barcelona','BILLING_PAIS'=>'ES']],
+            'regs'=>[],'rectifications'=>[],
+            'relations'=>[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101','RELATION_TYPE'=>'ORIGIN','IDPAG'=>'501'],
+                ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','RELATION_TYPE'=>'HISTORIC_LINK','IDPAG'=>null]],
+            'legacy_claim'=>[['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','UUID_FACTURA'=>$uuid]],
+            'lines'=>[['ID'=>42,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','TOTAL'=>'30.00']],
+            'payments'=>[['UUID_PAYMENT'=>$payment,'IMPORT'=>'30.00','IMPORT_ASSIGNAT'=>'30.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT',
+                'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','SOURCE_CHANNEL'=>'MIGRATION','IDPAG'=>'501','METODE'=>'REDSYS','DS_ORDER'=>'000000000123','REFERENCIA_BANCARIA'=>null]],
+            'allocation'=>[['UUID_FACTURA'=>$uuid]],
+            'lots'=>[['UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
+            'receipt_claim'=>[['UUID_PAYMENT'=>$payment]],'intent'=>[],
+        ];
+    }
+    public function inTransaction():bool { return true; }
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        if ($query==='SELECT DATABASE()') return new HistoricalFixtureStatement([[$this->database]]);
+        throw new LogicException('Unexpected fixture query: '.$query);
+    }
+    public function prepare(string $query,array $options=[]):PDOStatement|false {
+        $key=match(true){
+            str_contains($query,'FROM factura WHERE')=>'invoice',
+            str_contains($query,'FROM factura_registres')=>'regs',
+            str_contains($query,'FROM factura_rectificacio')=>'rectifications',
+            str_contains($query,'FROM fact_rels')=>'relations',
+            str_contains($query,'FROM historical_invoice_legacy_coverage')=>'legacy_claim',
+            str_contains($query,'FROM factura_linia')=>'lines',
+            str_contains($query,'FROM payment_allocation pa JOIN')=>'payments',
+            str_contains($query,'FROM payment_allocation WHERE')=>'allocation',
+            str_contains($query,'FROM enrollment_fund_movement')=>'lots',
+            str_contains($query,'FROM payment_external_receipt_claim')=>'receipt_claim',
+            str_contains($query,'FROM redsys_payment_intent')=>'intent',
+            default=>throw new LogicException('Unexpected fixture SQL: '.$query),
+        };
+        return new HistoricalFixtureStatement($this->fixture[$key]);
+    }
+}
+foreach (['SIF_ENV=development','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1',
+    'SIF_REDSYS_COURSE_CUTOVER_ENABLED=1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1',
+    'SIF_AEAT_ENABLED=0','SIF_FISCAL_QR_ENABLED=0'] as $setting) putenv($setting);
+$uuid='10000000-0000-4000-8000-000000000001';$payment='10000000-0000-4000-8000-000000000002';
+$new='10000000-0000-4000-8000-000000000003';
+$make=static fn()=>new HistoricalFixtureDb($uuid,$payment);
+$checks=0;
+$check=static function(bool $ok,string $name)use(&$checks){if(!$ok)throw new RuntimeException($name);++$checks;};
+$deny=static function(callable $run,string $label)use($check){try{$run();}catch(SifException){$check(true,$label);return;}throw new RuntimeException('Unexpected admission: '.$label);};
+$db=$make();$history=H::read($db,$uuid,101,501);
+$check($history['total']===3000&&$history['receipts']===[$payment=>3000],'closed historic receipt conserved');
+$current=$history['billing'];$current['email']='changed@example.invalid';
+G::assertSameBilling($history['billing'],$current);
+$check(true,'email not fiscal identity');
+$current['nif']='00000000T';
+$deny(fn()=>G::assertSameBilling($history['billing'],$current),'changed recipient');
+H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
+$check(true,'migrated Redsys exact bank claim without intent');
+$plan=(new R())->plan('90.00','30.00','25.00',[],501,'new-order','ON_RECEIPT',3000);
+$check($plan['new_invoice_amount']==='25.00'&&$plan['invoice_allocations']===[]&&$plan['pending_payment_after']==='35.00','second installment');
+$plan=(new R())->plan('90.00','55.00','35.00',[['uuid_factura'=>$new,'issue_order'=>1,'covered_amount'=>'25.00','allocated_before'=>'25.00']],501,'last-order','ON_RECEIPT',3000);
+$check($plan['new_invoice_amount']==='35.00'&&$plan['pending_payment_after']==='0.00','third installment');
+$deny(fn()=>(new R())->plan('90.00','30.00','25.00',[],501,'unreconciled'),'unmigrated money never accepted');
+$deny(fn()=>(new R())->plan('90.00','30.00','25.00',[],501,'overstated','ON_RECEIPT',3100),'historic cap');
+$deny(fn()=>(new R())->plan('90.00','30.00','61.00',[],501,'overcharge','ON_RECEIPT',3000),'overcharge');
+foreach ([
+ ['invoice','ESTAT_FACTURA','ISSUED'],['invoice','EMESA_ABANS_COBRAMENT',1],['invoice','ESTAT_COBRAMENT','PARTIALLY_PAID'],
+ ['invoice','ESTAT_AEAT','PENDING'],['invoice','BILLING_PAIS','FR'],['relations','IDPAG','999'],
+ ['payments','SOURCE_CHANNEL','REDSYS'],['payments','ESTAT','ERROR'],['payments','IMPORT_ASSIGNAT','29.99'],
+ ['lots','IMPORT','29.99'],['lots','ID_INSC_DESTI',999],['lots','ID_FACTURA_LINIA',99],['receipt_claim','UUID_PAYMENT',$new]
+] as [$key,$field,$value]){
+ $db=$make();$db->fixture[$key][0][$field]=$value;
+ $deny(fn()=>H::read($db,$uuid,101,501),$key.'.'.$field);
+}
+foreach (['legacy_claim','lines','payments','lots','receipt_claim'] as $key){
+ $db=$make();$db->fixture[$key]=[];
+ $deny(fn()=>H::read($db,$uuid,101,501),'missing '.$key);
+}
+foreach (['regs','rectifications','intent'] as $key){
+ $db=$make();$db->fixture[$key]=[['ID'=>1]];
+ $deny(fn()=>H::read($db,$uuid,101,501),'unexpected '.$key);
+}
+$db=$make();$db->database='factures';
+$deny(fn()=>H::read($db,$uuid,101,501),'wrong schema');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+$deny(fn()=>H::read($make(),$uuid,101,501),'unqualified mode');
+putenv('SIF_ENV=production');
+$deny(fn()=>H::read($make(),$uuid,101,501),'production excluded');
+echo "PASS $checks historical CURS assertions (fixture only, no MySQL or Redsys)\n";
