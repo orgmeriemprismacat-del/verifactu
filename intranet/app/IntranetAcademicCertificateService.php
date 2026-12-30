@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/IntranetAcademicIdentityProjection.php';
 require_once __DIR__.'/ConnexioWeb.php';
 require_once __DIR__.'/LegacyConnexioWeb.php';
+require_once __DIR__.'/IntranetCertificateDevWebWriter.php';
 
 /**
  * Academic certificates from the original Intranet.php template.
@@ -68,7 +69,7 @@ final class IntranetAcademicCertificateService
     }
 
     /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
-    private static function enrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
+    private static function enrollment(ConnexioWeb|LegacyConnexioWeb|IntranetCertificateDevWebWriter $db, int $id, string $dni): array
     {
         $row=self::legacyEnrollment($db,$id,$dni);
         if (IntranetAcademicIdentityProjection::readable()) {
@@ -80,40 +81,53 @@ final class IntranetAcademicCertificateService
         return $row;
     }
 
-    private static function legacyEnrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
+    /** Exact native query also used by the DEV writer's read permission probe. */
+    public static function journalEnrollmentSql(): string
     {
-        $sql = 'SELECT ' . self::STATUS_FIELDS . ',i.GENERAT,i.`OBS CERT`,'
+        return 'SELECT ' . self::STATUS_FIELDS . ',i.GENERAT,i.`OBS CERT`,'
             . self::EDITION_KIND . ',' . self::CONTEXT_SQL . ' AS identity_snapshot '
             . 'FROM inscripcions i' . self::EDITION_JOIN
             . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? ' . self::EDITION_GUARD . self::GIFT_GUARD . ' LIMIT 2';
-        $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
-        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
-        try {
-            if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
-                throw new RuntimeException('Lectura acadèmica no disponible',503);
-            }
-            if ($stmt->num_rows!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',$stmt->num_rows===0?404:409);
-            $stmt->bind_result($storedDni, $inscrit, $certificat, $apagar, $pagament,
-                $estat, $futur, $actiu, $acabat, $generat, $obsCert, $edition, $snapshot);
-            if ($stmt->fetch() !== true || $storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1) throw new RuntimeException('Lectura acadèmica incompleta', 503);
-            return [
-                'dni' => (string) $storedDni,
-                'identity_snapshot' => (string) $snapshot,
-                'edition' => (string) $edition,
-                'inscrit' => (string) $inscrit,
-                'certificat' => trim((string) $certificat),
-                'generat' => (int) $generat,
-                'apagar' => $apagar === null ? null : (float) $apagar,
-                'pagament' => $pagament === null ? null : (float) $pagament,
-                'observacio_certificat' => $obsCert === null ? null : (string) $obsCert,
-                'estat' => (string) $estat,
-                'futur' => (int) $futur === 1,
-                'actiu' => (int) $actiu === 1,
-                'acabat' => (int) $acabat === 1,
-            ];
-        } finally {
-            $stmt->close();
+    }
+
+    private static function legacyEnrollment(ConnexioWeb|LegacyConnexioWeb|IntranetCertificateDevWebWriter $db, int $id, string $dni): array
+    {
+        if ($db instanceof IntranetCertificateDevWebWriter) {
+            $rows=$db->readEnrollment($id,$dni);
+            if (count($rows)!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',count($rows)===0?404:409);
+            [$storedDni,$inscrit,$certificat,$apagar,$pagament,$estat,$futur,$actiu,$acabat,$generat,$obsCert,$edition,$snapshot]=$rows[0];
+        } else {
+            $sql = self::journalEnrollmentSql();
+            $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
+            try {
+                if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
+                    throw new RuntimeException('Lectura acadèmica no disponible',503);
+                }
+                if ($stmt->num_rows!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',$stmt->num_rows===0?404:409);
+                $stmt->bind_result($storedDni, $inscrit, $certificat, $apagar, $pagament,
+                    $estat, $futur, $actiu, $acabat, $generat, $obsCert, $edition, $snapshot);
+                if ($stmt->fetch() !== true) throw new RuntimeException('Lectura acadèmica incompleta',503);
+            } finally { $stmt->close(); }
         }
+        if ($storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1)
+            throw new RuntimeException('Lectura acadèmica incompleta',503);
+        return [
+            'dni' => (string) $storedDni,
+            'identity_snapshot' => (string) $snapshot,
+            'edition' => (string) $edition,
+            'inscrit' => (string) $inscrit,
+            'certificat' => trim((string) $certificat),
+            'generat' => (int) $generat,
+            'apagar' => $apagar === null ? null : (float) $apagar,
+            'pagament' => $pagament === null ? null : (float) $pagament,
+            'observacio_certificat' => $obsCert === null ? null : (string) $obsCert,
+            'estat' => (string) $estat,
+            'futur' => (int) $futur === 1,
+            'actiu' => (int) $actiu === 1,
+            'acabat' => (int) $acabat === 1,
+        ];
+
     }
 
     /**
@@ -554,10 +568,13 @@ final class IntranetAcademicCertificateService
      * Open the original certificate journal owner without an enrollment read
      * or write. Used both by the download and the private DEV preflight.
      */
-    public static function openJournalWriter(): LegacyConnexioWeb
+    public static function openJournalWriter(): LegacyConnexioWeb|IntranetCertificateDevWebWriter
     {
         try {
-            $db = new LegacyConnexioWeb('CERTIFICATE');
+            IntranetRuntimeEnvironment::load();
+            $db = getenv('SIF_ENV') === 'development'
+                ? new IntranetCertificateDevWebWriter()
+                : new LegacyConnexioWeb('CERTIFICATE');
         } catch (Throwable $error) {
             throw new RuntimeException('CERTIFICATE_WEB_WRITER_CONFIG', 503, $error);
         }
@@ -571,13 +588,53 @@ final class IntranetAcademicCertificateService
                     'CERTIFICATE_WEB_WRITER_CONNECT',
                 default => 'CERTIFICATE_WEB_WRITER_VERIFY',
             };
-            // The legacy connector closes a rejected grant session.
-            if ($db->connexio instanceof mysqli) {
-                try { $db->desconectarBD(); } catch (Throwable $ignored) {}
-            }
+            // Both connectors close rejected sessions, including a failed
+            // EXPLAIN against the existing canonical DEV account.
+            try { $db->desconectarBD(); } catch (Throwable $ignored) {}
             throw new RuntimeException($code, 503, $error);
         }
         return $db;
+    }
+
+    /** One canonical CAS builder for production execution and DEV EXPLAIN.
+     * Only the original two business predicates share the OBS CERT update. */
+    public static function journalUpdateSql(string $type, ?string $anchor = null): string
+    {
+        if (!isset(self::TYPES[$type]) || $type === 'SOBRE') {
+            throw new RuntimeException('Tipus de certificat invàlid',422);
+        }
+        // The predicates below mirror eligible() and the original course
+        // statuses. Both are rechecked atomically in the UPDATE statement.
+        if ($type === 'INSCRIT') {
+            $eligibilitySql = "i.`INSC CURS` IN ('0','1') "
+                . "AND (" . self::START_DATE . " > CURRENT_DATE "
+                . "OR (" . self::START_DATE . " <= CURRENT_DATE AND " . self::END_DATE . " >= CURRENT_DATE)) "
+                . "AND (i.A_PAGAR <= i.PAGAMENT OR i.PAGAMENT > 0)";
+        } else {
+            $eligibilitySql = "i.`INSC CURS` = '1' "
+                . "AND " . self::END_DATE . " <= CURRENT_DATE "
+                . "AND TRIM(COALESCE(i.CERTIFICAT,'')) <> '' "
+                . "AND LOWER(TRIM(i.CERTIFICAT)) <> 'no aprovat' "
+                . "AND COALESCE(" . self::ACADEMIC_STATE . ",'') <> 'P' "
+                . "AND i.A_PAGAR <= i.PAGAMENT";
+        }
+        $updateSql = 'UPDATE inscripcions AS i' . self::EDITION_JOIN
+            . 'SET i.`OBS CERT` = ? '
+            . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
+            . self::CONTEXT_SQL . '=? AND '
+            . 'i.PAGAMENT IS NOT NULL AND i.A_PAGAR IS NOT NULL AND ' . $eligibilitySql . self::EDITION_GUARD . self::GIFT_GUARD;
+        if ($anchor !== null) {
+            // Only the four fixed source-column combinations permitted by
+            // the academic projection can be used in the SQL.
+            $allowed = [];
+            foreach ([[],['TIPUS_DOCUMENT'],['PAIS_EMISSOR_DOCUMENT'],['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT']] as $columns) {
+                $allowed[] = IntranetAcademicIdentityProjection::sourceColumns($columns)['anchor'];
+            }
+            if (!in_array($anchor,$allowed,true)) throw new RuntimeException('Invalid certificate projection anchor',503);
+            $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?'
+                . ' AND '.$anchor.'=?';
+        }
+        return $updateSql;
     }
 
     /**
@@ -599,39 +656,25 @@ final class IntranetAcademicCertificateService
             throw new RuntimeException('Tipus de certificat invàlid', 422);
         }
 
-        // The predicates below mirror eligible() and the original course
-        // statuses. Both are rechecked atomically in the UPDATE statement.
-        if ($type === 'INSCRIT') {
-            $eligibilitySql = "i.`INSC CURS` IN ('0','1') "
-                . "AND (" . self::START_DATE . " > CURRENT_DATE "
-                . "OR (" . self::START_DATE . " <= CURRENT_DATE AND " . self::END_DATE . " >= CURRENT_DATE)) "
-                . "AND (i.A_PAGAR <= i.PAGAMENT OR i.PAGAMENT > 0)";
-        } else {
-            $eligibilitySql = "i.`INSC CURS` = '1' "
-                . "AND " . self::END_DATE . " <= CURRENT_DATE "
-                . "AND TRIM(COALESCE(i.CERTIFICAT,'')) <> '' "
-                . "AND LOWER(TRIM(i.CERTIFICAT)) <> 'no aprovat' "
-                . "AND COALESCE(" . self::ACADEMIC_STATE . ",'') <> 'P' "
-                . "AND i.A_PAGAR <= i.PAGAMENT";
-        }
-        $updateSql = 'UPDATE inscripcions AS i' . self::EDITION_JOIN
-            . 'SET i.`OBS CERT` = ? '
-            . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
-            . self::CONTEXT_SQL . '=? AND '
-            . 'i.PAGAMENT IS NOT NULL AND i.A_PAGAR IS NOT NULL AND ' . $eligibilitySql . self::EDITION_GUARD . self::GIFT_GUARD;
-        if (isset($expected['projection_revision'])) {
-            $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
-        }
         $db = self::openJournalWriter();
         try {
-            if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);
-            if (isset($expected['projection_revision'])) {
-                $lock=$db->connexio->query("SELECT GET_LOCK('prisma:academic-identity-projection',3) AS acquired");
-                if (!$lock instanceof mysqli_result) throw new RuntimeException('Registre acadèmic no disponible',503);
-                try { $acquired=$lock->fetch_assoc(); } finally { $lock->free(); }
-                if ((int)($acquired['acquired']??0)!==1) throw new RuntimeException('Hi ha una correcció acadèmica en curs',409);
-                $updateSql .= ' AND '.IntranetAcademicIdentityProjection::sourceAnchorSql($db->connexio).'=?';
+            $anchorSql = null;
+            if ($db instanceof IntranetCertificateDevWebWriter) {
+                if (isset($expected['projection_revision'])) {
+                    $db->acquireProjectionLock();
+                    $anchorSql = $db->projectionAnchor();
+                }
+            } else {
+                if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);
+                if (isset($expected['projection_revision'])) {
+                    $lock=$db->connexio->query("SELECT GET_LOCK('prisma:academic-identity-projection',3) AS acquired");
+                    if (!$lock instanceof mysqli_result) throw new RuntimeException('Registre acadèmic no disponible',503);
+                    try { $acquired=$lock->fetch_assoc(); } finally { $lock->free(); }
+                    if ((int)($acquired['acquired']??0)!==1) throw new RuntimeException('Hi ha una correcció acadèmica en curs',409);
+                    $anchorSql = IntranetAcademicIdentityProjection::sourceAnchorSql($db->connexio);
+                }
             }
+            $updateSql = self::journalUpdateSql($type,$anchorSql);
             // Three attempts permit an independent concurrent certificate
             // download to append its journal entry without losing history.
             for ($attempt = 1; $attempt <= 3; ++$attempt) {
@@ -644,6 +687,11 @@ final class IntranetAcademicCertificateService
                 $original = $row['observacio_certificat'];
                 $date = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
                 $after = self::appendJournal($original, $type, $date);
+                if ($db instanceof IntranetCertificateDevWebWriter) {
+                    if ($db->appendJournal($type,$after,$id,$dni,$original,$identitySnapshot,
+                        $expected['projection_revision']??null,$expected['projection_anchor']??null)===1) return;
+                    continue;
+                }
                 $stmt = $db->prepare($updateSql);
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot registrar el certificat', 503);
@@ -667,7 +715,9 @@ final class IntranetAcademicCertificateService
             }
             throw new RuntimeException('El registre del certificat ha canviat; torna a provar', 409);
         } finally {
-            if ($db->connexio instanceof mysqli) {
+            if ($db instanceof IntranetCertificateDevWebWriter) {
+                $db->desconectarBD(); // releases its private projection lock, if any
+            } elseif ($db->connexio instanceof mysqli) {
                 if (isset($expected['projection_revision'])) { try { $db->connexio->query("SELECT RELEASE_LOCK('prisma:academic-identity-projection')"); } catch (Throwable $ignored) {} }
                 $db->desconectarBD();
             }

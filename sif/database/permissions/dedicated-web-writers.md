@@ -58,3 +58,7 @@ El propietari `COURSE_TERMS` PAY DEV reutilitza el compte `SIF_LEGACY_DB_*` i ve
 ### 30/12/2026 · excepció WEB DEV confirmada
 
 [DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01](../../../00-control/01-governanca/DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.md) permet reutilitzar el bundle WEB canònic només als cinc perfils lògics ENROLLMENT, ENROLLMENT_JOURNAL, WEB_ALLOCATOR, GIFT_RESERVATION i GIFT_REDEMPTION al layout WEB DEV. No equival a aïllament físic; SQL acotat i qualificació de sessió/EXPLAIN, compte dedicat diferent conserva frontera original, absència en altres entorns continua bloquejada. Sense canvis de grants ni flags. PAY i INTRA no adopten aquesta excepció.
+
+## 30/12/2026 · CERTIFICATE INTRA DEV
+
+[DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01](../../../00-control/01-governanca/DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01.md): només CERTIFICATE d'INTRA DEV adopta el bundle `INTRA_LEGACY_WEB_DB_*` existent. No requereix `SIF_TRANSITIONAL_CERTIFICATE_DEV_USER/PASSWORD`; no crea comptes ni grants, no permet fallback. Compte físic pot tenir permisos més amplis: la sessió privada restringeix la mutació a les dues variants CAS originals de `inscripcions.OBS CERT`, verifica schema, principal, estat de sessió i EXPLAIN natiu sense escriptura. PRE/PROD i altres propietaris continuen amb el contracte vigent. Preflight privat i acceptació real pendents.

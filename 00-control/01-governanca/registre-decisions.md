@@ -6567,3 +6567,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · Seguiment tècnic DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01 (V9.29)
 
 [Reprova DEV i correcció de qualificació](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-preflight-v929.md). V9.28 observada: selecció i revisió en casos impagat i pagat, bloqueig WRITER_SESSION_UNAVAILABLE reproduït; no es confirma ni es tramita cap operació. V9.29: mode estricte només de sessió si manca, àlies de lectura només davant errno 1193, contrast real EXPLAIN intacte i diagnòstic acotat; release privada SIF reconciliada (18 fitxers, nou guard i hashes de Notice/MailSMTPComvive). Node PASS; PHP/MySQL/FTP candidat NV. No canvi de propietat, grants, flags ni decisió fiscal.
+
+
+### 30/12/2026 · CERTIFICATE INTRA DEV: reutilització del compte WEB existent
+
+[DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01](DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01.md) · Autorització Meriem («adapta»). Adaptació del propietari lògic exclusiu de certificats a la connexió WEB canònica de DEV amb sessió privada, EXPLAIN natiu i CAS OBS CERT. Sense aïllament físic de privilegis ni nous grants, secrets, flags o desplegaments; PRE/PROD i altres propietaris intactes. 108 contractes Node + async-race PASS; CI i acceptació hosting pendents. NO GO operatiu fins PDF i journal DEV verificats.
