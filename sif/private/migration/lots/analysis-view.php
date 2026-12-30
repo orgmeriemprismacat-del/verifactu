@@ -62,14 +62,31 @@ function lotPreparationSummary(string $analysisRun):void{
     if(is_file($path)&&!is_link($base)&&!is_link($path)&&filesize($path)<1048576){
         try{$r=json_decode(file_get_contents($path),true,64,JSON_THROW_ON_ERROR);}catch(Throwable){}
     }
+    $status=null;
+    // The fallback records a startup error even if preparation-live could not
+    // be created/secured at all. Never read or serve candidate files.
+    foreach([$base.'/status.json',MigrationLiveAnalysis::path().'/preparation-status.json'] as $statusPath){
+        if(!is_file($statusPath)||is_link(dirname($statusPath))||is_link($statusPath)||filesize($statusPath)>=8192)continue;
+        try{
+            $candidate=json_decode(file_get_contents($statusPath),true,16,JSON_THROW_ON_ERROR);
+            if(is_array($candidate)&&($candidate['format']??null)==='MIGRATION_PREPARATION_STATUS_V1'
+                &&($status===null||strcmp((string)($candidate['updated']??''),(string)($status['updated']??''))>=0))$status=$candidate;
+        }catch(Throwable){}
+    }
     ?>
 <h4>Preparació de lots i prioritats històriques</h4>
+<?php if(is_array($status)&&($status['format']??null)==='MIGRATION_PREPARATION_STATUS_V1'):?>
+<p<?=($status['status']??null)==='ERROR'?' role="alert"':''?>><?php if(!empty($status['run'])&&$status['run']!==$analysisRun):?>Fotografia anterior · <?php endif;?><strong><?=lotDevFormEscape((string)($status['status']??''))?></strong> · <?=lotDevFormEscape((string)($status['stage']??''))?><?=!empty($status['code'])?' · '.lotDevFormEscape((string)$status['code']):''?> · <?=lotDevFormEscape((string)($status['updated']??''))?> UTC</p>
+<?php if(($status['status']??null)==='ERROR'):?><p>El cron s'ha aturat. Compartiu el codi i l'etapa anteriors; no cal enviar secrets ni fitxers amb claus de negoci. Un informe anterior pot estar desactualitzat.</p><?php endif;?>
+<?php elseif(is_file($base.'/error.json')&&!is_link($base.'/error.json')&&!is_link($base)&&filesize($base.'/error.json')<4096):
+    $error=null;try{$error=json_decode(file_get_contents($base.'/error.json'),true,8,JSON_THROW_ON_ERROR);}catch(Throwable){}?>
+<p role="alert">Darrera preparació aturada: <?=lotDevFormEscape((string)($error['code']??'PREPARATION_ERROR'))?>.</p>
+<?php else:?><p>Encara no s'ha registrat cap inici de la preparació. Comproveu el cron privat.</p><?php endif;?>
 <?php if(!is_array($r)||($r['format']??null)!=='OBSERVATIONAL_CANDIDATES_NOT_EXECUTABLE'||($r['run']??null)!==$analysisRun):?>
-<p>Pendent. Després de completar l'inventari, executeu <code>preparation-cron.php</code> (cron privat PAY-DEV, sense arguments). No s'aplica cap lot.</p>
+<p>Quan l'inventari estigui complet, torneu a executar el mateix <code>analysis-cron.php</code> (PAY-DEV, sense arguments); també es pot executar directament <code>preparation-cron.php</code>. No s'aplica cap lot.</p>
 <?php return;endif;
     $finished=($r['phase']??null)==='finished';
-    $error=$base.'/error.json';
-    if(is_file($error)&&!is_link($error)&&filesize($error)<4096):?><p role="alert">Darrera preparació aturada. Reviseu l'error privat per FTP; l'informe anterior pot estar desactualitzat.</p><?php endif;?>
+?>
 <p><strong><?=$finished?'PREPARACIÓ OBSERVACIONAL COMPLETA':'PREPARACIÓ EN CURS'?></strong> · <?= (int)$r['done_tables']?> taules · <?= (int)$r['page_lots']?> pàgines font · <?= (int)$r['group_lots']?> lots de famílies.</p>
 <p>DEV: <?= (int)$r['dev_candidate_rows']?> registres candidats a conciliació. WEB PROD: <?= (int)$r['prod_web_source_rows']?> registres de GESTIO, mai de DEV. SIF PROD encara no inspeccionat.</p>
 <?php if($finished):$p=$r['price'];?>
