@@ -103,6 +103,11 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
         'Uc107EnrollmentBatchScope.php','Uc107MysqliEnrollmentMutexStore.php',
         'PackEnrollmentRequestFingerprint.php','PackEnrollmentMoneyAllocator.php',
         'PackEnrollmentConegut.php','EdicioPack.php','Curs.php','Text.php','Numero.php','Template.php'];
+    $linkReason = 'NONE';
+    if ($reason === 'PACK_PAYMENT_LINK_UNAVAILABLE' && $error->getPrevious() !== null) {
+        $linkReason = method_exists(GroupedPaymentAccessToken::class, 'preflightFailureReason')
+            ? GroupedPaymentAccessToken::preflightFailureReason($error->getPrevious()) : 'GROUPED_LINK_RELEASE_OUTDATED';
+    }
     $source = basename($error->getFile());
     $sql = null;
     for ($e = $error, $i = 0; $e !== null && $i < 6; $e = $e->getPrevious(), $i++) {
@@ -113,7 +118,7 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
     return [
         'ref'=>bin2hex(random_bytes(8)),
         'stage'=>in_array($stage,$stages,true)?$stage:'UNKNOWN',
-        'reason'=>$reason, 'exception'=>get_class($error),
+        'reason'=>$reason, 'link_reason'=>$linkReason, 'exception'=>get_class($error),
         'source'=>in_array($source,$files,true)?$source.':'.max(0,$error->getLine()):'UNKNOWN',
         'attempted'=>$attempted?'1':'0', 'committed'=>$committed?'1':'0',
         'mysql_errno'=>$sql!==null?(int)$sql->getCode():0, 'sqlstate'=>$state,
@@ -709,7 +714,6 @@ try {
 	/* ######################################################################### */
 	// Preserve REQUEST_ID replay above; new requests share every component lock
 	// with ordinary/USOC enrollment writers, in deterministic order.
-	$uc107Attempted = true;
 	$uc107PackStage = 'ACADEMIC_LOCKS';
 	$uc107Identities = [];
 	foreach ($edicions as $uc107Edition) {
@@ -725,7 +729,7 @@ try {
 	try {
 		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
 			$packDb = $connexio->connexio->query('SELECT DATABASE()');
-			if (!$packDb || !($packSchema=$packDb->fetch_row())) throw new RuntimeException();
+			if (!$packDb || !($packSchema=$packDb->fetch_row())) throw new RuntimeException('GROUPED_LINK_DATABASE_UNAVAILABLE');
 			$packDb->free();
 			$packLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('PACK',(string)$packSchema[0],(string)$keyEncr);
 			$packPayBase = PrismaPayUrls::url('/pagaments/#');
@@ -739,6 +743,7 @@ try {
 	} catch (Throwable $linkFailure) {
 		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 	}
+	$uc107Attempted = true;
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
 		new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities
 	);
@@ -1188,7 +1193,7 @@ catch(Throwable $e) {
 	$packDiagnostic = uc015PackDiagnostic($e, $uc107PackStage, $uc107Attempted, $packEnrollmentCommitted);
 	$packLog = 'UC015_PACK_FAILURE';
 	foreach ($packDiagnostic as $name => $value) $packLog .= ' ' . $name . '=' . $value;
-	error_log($packLog . ' build=UC107-PACK-20261230-01');
+	error_log($packLog . ' build=UC107-PACK-20261230-02');
 	header('X-Prisma-Enrollment-Incident: ' . $packDiagnostic['ref']);
 	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
 	// Do not log raw Throwable messages (mysqli may include SQL/PII).
@@ -1380,4 +1385,5 @@ finally {
 }
 
 ?>
+
 

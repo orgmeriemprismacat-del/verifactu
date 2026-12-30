@@ -4,54 +4,43 @@ const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../public/ajax/enviarInscripcio.php'), 'utf8');
 
-// Review the exact current CURS writer, not the archived original or PACK.
-const preBegin = source.indexOf("$tipusParam = 'autentificacioInscripcioCopiaInscripcions';");
-const preEnd = source.indexOf('$connexio->closeStmt();', preBegin);
-const postBegin = source.indexOf("$uc107SqlStage = 'POSTCOMMIT_AUTH_SELECT';");
-const postEnd = source.indexOf('$connexio->closeStmt();', postBegin);
-assert.ok(preBegin > 0 && preEnd > preBegin && postBegin > preEnd && postEnd > postBegin);
-const pre = source.slice(preBegin, preEnd);
-const post = source.slice(postBegin, postEnd);
-
-function ordered(text, fragments, label) {
-    let index = 0;
-    for (const fragment of fragments) {
-        const next = text.indexOf(fragment, index);
-        assert.ok(next >= index, label + ': missing/out of order ' + fragment);
-        index = next + fragment.length;
+// Read the current centralized MailConfig path, not the superseded raw
+// params re-execution. Check both WEB and PAY's separately deployed mirror.
+const sources = [source, fs.readFileSync(path.join(__dirname,
+    '../../sif/private/checkout-release/ajax/enviarInscripcio.php'), 'utf8')];
+for (const writer of sources) {
+    const preBegin = writer.indexOf('$readEnrollmentMail = static function');
+    const preEnd = writer.indexOf("$uc107SqlStage = 'UC107_START_RECEIPT';", preBegin);
+    const pre = writer.slice(preBegin, preEnd);
+    assert.ok(preBegin > 0 && preEnd > preBegin);
+    assert.match(pre, /MailConfig::requireParameterProfile/);
+    assert.match(pre, /\$stmt->store_result\(\)/);
+    assert.match(pre, /finally \{ \$connexio->closeStmt\(\); \}/);
+    assert.ok(pre.includes("$readEnrollmentMail('autentificacioInscripcioCopiaInscripcionsFormacio')"));
+    assert.ok(pre.includes("$readEnrollmentMail('autentificacioInscripcio')"));
+    const feusoc = pre.slice(pre.indexOf("$feusocParam = 'dadesMailFEUSOC'"));
+    assert.match(feusoc, /\$feusocStmt->store_result\(\)/);
+    assert.match(feusoc, /\$feusocStmt->num_rows !== 1/);
+    assert.match(feusoc, /\$feusocStmt->fetch\(\) !== true/);
+    assert.match(feusoc, /finally \{ \$connexio->closeStmt\(\); \}/);
+    const commit = writer.indexOf('$connexio->commitTransaction();');
+    const postEnd = writer.indexOf("$uc107SqlStage = 'POSTCOMMIT_SMTP_STUDENT';", commit);
+    assert.ok(commit > preEnd && postEnd > commit);
+    const post = writer.slice(commit, postEnd);
+    assert.ok(post.includes('$mailFeusoc = $dadesMailFEUSOC[0]'));
+    assert.doesNotMatch(post, /\$stmt->(?:fetch|free_result)\(/);
+    assert.doesNotMatch(post, /dadesMailFEUSOC'/);
+    for (const table of ['mailing', 'poblacions_validar']) {
+        const insert = post.indexOf('INSERT INTO ' + table);
+        assert.ok(insert >= 0);
+        const tail = post.slice(insert, post.indexOf('$connexio->closeStmt();', insert));
+        assert.match(tail, /if \(!\$stmt->execute\(\)\)/);
+        assert.doesNotMatch(tail, /->fetch\(/);
     }
+    const lastAuxClose = post.lastIndexOf('$connexio->closeStmt();');
+    assert.ok(lastAuxClose < post.indexOf('$mailFeusoc ='));
 }
-ordered(pre, [
-    "$tipusParam = 'autentificacioInscripcioCopiaInscripcions';",
-    '$stmt->execute();',
-    '$stmt->store_result();',
-    '$stmt->bind_result($valor);',
-    '$stmt->fetch();',
-    '$stmt->free_result();',
-    "$tipusParam = 'autentificacioInscripcio';",
-    '$stmt->execute();',
-    '$stmt->store_result();',
-    '$stmt->bind_result($valor);',
-    '$stmt->fetch();'
-], 'pre-commit SMTP');
-ordered(post, [
-    "$tipusParam = 'autentificacioInscripcio';",
-    '$stmt->execute();',
-    '$stmt->store_result();',
-    '$stmt->bind_result($valor);',
-    '$stmt->fetch();',
-    "if ( $tipusDescompte == 4 ) {",
-    '$stmt->free_result();',
-    "$tipusParam = 'dadesMailFEUSOC';",
-    '$stmt->execute();',
-    '$stmt->store_result();',
-    '$stmt->bind_result($valor);',
-    '$stmt->fetch();'
-], 'post-commit optional FEUSOC');
-assert.ok(pre.includes('$usernameInsc = $autentificacioInscripcio[0]'));
-assert.ok(pre.includes('$username = $autentificacioInscripcio[0]'));
-assert.ok(post.includes('$mailFeusoc = $dadesMailFEUSOC[0]'));
-assert.ok(source.includes('$uc107SqlStage = \'UC107_RECEIPT_COMPLETION\';'));
+assert.ok(source.includes("$uc107SqlStage = 'UC107_RECEIPT_COMPLETION';"));
 // A silent legacy include must not force 200 before the catch sets 409.
 assert.match(source, /^<\?php\n\/\/ Keep HTTP status mutable[\s\S]*?ob_start\(static function \(string \$body\): string \{ return trim\(\$body\); \}\);\nrequire_once /);
 assert.ok(source.indexOf('ob_start(static function') < source.indexOf("header('Cache-Control: no-store, private')"));
