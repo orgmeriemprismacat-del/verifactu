@@ -1,3 +1,7 @@
+## 2026-12-30 · UC107 · CURS_PREPARATION_FAILURE abans de la matrícula
+
+[DEC-UC107-CURS-PREFLIGHT-DIAGNOSTIC-2026-12-30-05.md](DEC-UC107-CURS-PREFLIGHT-DIAGNOSTIC-2026-12-30-05.md): incidència DEV c8da010dc7612c5b sense efectes UC107. Separació de preflight, logs de llista tancada, compatibilitat de noms de columna i comprovació del resultat del curs. 106 comprovacions PHP WASM PASS; causa precisa i E2E al hosting pendents. Cap flag ni DDL.
+
 ## [DEC-CUR010-ESPECIALISTES-AULES-2026-12-30-01](DEC-CUR010-ESPECIALISTES-AULES-2026-12-30-01.md)
 
 Encàrrec de Meriem: recuperar circuit especialitzat, conciliar 125439 i corregir aules/honoraris, transitori sense activar flags. Correcció lectura JSON amb SHA original, errors semàntics locals diferenciats d’identitat/lease/DB, join rel_cuho ACTIU i perfil tutor; proves locals PHP/SQLite PASS. Conciliació material 125439, DEV/FTP/Moodle/SMTP NV (sessió caducada); conserva manifest original, admissió i tancament bloquejat si hi ha actius extres. Cap flag, SQL d’escriptura ni expedient creat.

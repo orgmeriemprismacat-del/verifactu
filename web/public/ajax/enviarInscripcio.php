@@ -44,7 +44,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 try {
+	$uc107SqlStage = 'REQUEST_AUTHORIZATION';
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+	$uc107SqlStage = 'DOCUMENT_INPUT';
     // UC-087: only document format and issuing country, never authenticity.
     try {
         $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
@@ -53,6 +55,7 @@ try {
         echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
         return;
     }
+	$uc107SqlStage = 'DISCOUNT_ADMISSION';
 	// UC-020a: reject malformed type before DB, mutex, IDPAG, SMTP or INSERT.
 	require_once PrismaWebLayout::path('inc/CourseRegistrationDevActivation.php');
 	$submittedDiscountType = CourseRegistrationDevActivation::parseSubmittedDiscountType(
@@ -86,6 +89,7 @@ try {
 		return;
 	}
 
+	$uc107SqlStage = 'POSTAL_INPUT';
 	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
     // A payload from before the address migration can only recover its
     // original UC107 receipt, never create a new enrollment.
@@ -101,6 +105,7 @@ try {
             return;
         }
     }
+	$uc107SqlStage = 'FORM_PREPARATION';
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -181,7 +186,9 @@ try {
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
+	$uc107SqlStage = 'WEB_WRITER_CONFIG';
 	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
+	$uc107SqlStage = 'WEB_WRITER_CONNECT';
 	$connexio->connectarBD();
 	// DEV-only: promotions use non-unique coupon indexes with FOR UPDATE.
 	// READ COMMITTED disables the InnoDB gap locks required for a safe claim.
@@ -209,8 +216,11 @@ try {
 	}
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
+	$uc107SqlStage = 'DOCUMENT_SCHEMA_PREFLIGHT';
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	$uc107SqlStage = 'POSTAL_SCHEMA_PREFLIGHT';
 	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
+	$uc107SqlStage = 'FORM_PREPARATION';
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
@@ -235,21 +245,28 @@ try {
 	$templates = new Template();
 
 	/* ######################################################################### */
-	$cnsINFO = "SELECT TITOL, TIPUS_CURS FROM informacio WHERE CODI_CURS=? AND ESTAT=1";
+	$uc107SqlStage = 'COURSE_INFO_SELECT';
+	$cnsINFO = "SELECT DISTINCT TITOL, TIPUS_CURS FROM informacio WHERE CODI_CURS=? AND ESTAT=1 LIMIT 2";
 	$stmt=$connexio->prepare($cnsINFO);
 	$stmt->bind_param("s", $codiCurs);
 	$codiCurs = $textCodiCurs->obtenirText();
-	$stmt->execute();
-	if (!$stmt->store_result()) throw new RuntimeException('COURSE_INFO_RESULT_BUFFER_FAILED');
-	$stmt->bind_result($titol, $tipusCursServidor);
-	$stmt->fetch();
-	$tipusCurs = (string) $tipusCursServidor;
-	$connexio->closeStmt();
+	try {
+        if (!$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('COURSE_INFO_RESULT_BUFFER_FAILED');
+        }
+        if ((int)$stmt->num_rows !== 1 || !$stmt->bind_result($titol, $tipusCursServidor)
+            || $stmt->fetch() !== true || !is_string($titol) || trim($titol) === ''
+            || $tipusCursServidor === null) {
+            throw new RuntimeException('COURSE_INFO_NOT_UNIQUE_OR_INVALID');
+        }
+        $tipusCurs = (string) $tipusCursServidor;
+    } finally { $connexio->closeStmt(); }
 
 	$textTitolCurs = new Text($titol);
 	$textTitolCurs->arreglarParaulaBD('text_no_mod');
 
 	/* ######################################################################### */
+	$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
 	//consulta per buscar la key de prisma $key
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
@@ -257,7 +274,6 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
 	// Validate the academic/replay key before acquiring UC107 or reading prior receipts.
-	$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
 	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
 		|| !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
 		|| !is_string($keyEncr) || trim($keyEncr) === '') {
@@ -1581,6 +1597,11 @@ catch(Throwable $e) {
 		return;
 	}
 
+    // The preflight can fail after connecting but before the UC107 lock.
+    if (isset($connexio) && isset($connexio->connexio)) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC107_PREFLIGHT_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure)); }
+    }
 	Uc107CourseFailureDiagnostic::respond($uc107Diagnostic);
 }
 

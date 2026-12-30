@@ -47,7 +47,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "46316df00194748f2edb418cf47c2644df25ebf854a371c1b844608eed8c440e"
+      "sha256": "68b8fdfad535bfed3e48313060f2d982c89c465da1eea317ec6968ad188f2156"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -1655,7 +1655,7 @@
     },
     {
       "path": "inc/Uc087EnrollmentSchemaGuard.php",
-      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15"
+      "sha256": "c79b571cea8f7c650fdce415274a0ac511a5a206c765b5c41ea2ccd394ffeb99"
     },
     {
       "path": "inc/Uc087GroupStudentDocument.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "5224da0ecc8ea7f5fab09c786ad1f68866674379f96ebd1c204cc79236bd07dc"
+      "sha256": "03028b4d7e287ff119c6f625a7597e72fe498f3878974cd722807b5b066942e1"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
