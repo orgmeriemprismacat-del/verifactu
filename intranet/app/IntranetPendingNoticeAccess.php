@@ -66,6 +66,11 @@ final class IntranetPendingNoticeAccess
             || getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1') {
             throw new RuntimeException('NOTICE_PREPARE_NOT_ENABLED', 503);
         }
+        self::assertSendRole($user);
+    }
+
+    public static function assertSendRole(Usuari $user): void
+    {
         $roles = $user->getRols();
         if (!is_array($roles) || $roles === []) {
             throw new RuntimeException('NOTICE_PREPARE_ROLES_MISSING', 403);
@@ -162,7 +167,7 @@ final class IntranetPendingNoticeAccess
 
     public static function assertPost(string $endpoint = 'avisos-cursos-pendents.php'): void
     {
-        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php', 'avisos-cursos-pendents-preparar.php', 'avisos-cursos-pendents-observacions.php'], true)) {
+        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php', 'avisos-cursos-pendents-preparar.php', 'avisos-cursos-pendents-observacions.php', 'alumnes/sendMsgAvisCursosPendents.php'], true)) {
             throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

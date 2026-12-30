@@ -83,6 +83,8 @@
                                 sent: channel === 'qa' ? 'Enviat a proves' : 'Enviat',
                                 duplicate:'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
                                 review:'Cal revisar l’enviament. No el repeteixis.',
+                                profile:'Revisa el perfil SMTP de Secretaria a WEB.',
+                                storage:'No es pot reservar l’enviament al directori privat cur013.',
                                 blocked:'Enviament bloquejat. Revisa la configuració i els permisos.',
                                 deadline:'Tria una data i hora futures.'
                             };
@@ -94,7 +96,7 @@
                                 box.checked = false;
                                 box.parentElement.replaceChildren(messages[status]);
                             }
-                            if (['blocked','deadline','review'].includes(status)) {
+                            if (['profile','storage','blocked','deadline','review'].includes(status)) {
                                 note = messages[status] + ' S’ha aturat el lot.';
                                 break;
                             }

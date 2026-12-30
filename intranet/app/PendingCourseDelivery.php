@@ -21,6 +21,13 @@ SQL;
         return MailConfig::SEND_ENABLED ? 'natural' : '';
     }
 
+    public static function unavailableReason(): string
+    {
+        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return 'L’SMTP de notificacions està desactivat a DEV.';
+        if (!MailConfig::tpvIncidentQaRecipient()) return 'Falta una bústia de proves vàlida a DEV.';
+        return 'El canal de correu no està disponible en aquest entorn.';
+    }
+
     public static function deadline(string $date, string $hour): string
     {
         $zone = new DateTimeZone('Europe/Madrid');
@@ -121,7 +128,7 @@ SQL;
             foreach ($group[$type] as $person) {
                 if (!hash_equals(self::token($course,$type,$person,$secret),$input['token'])) continue;
                 $email = trim((string)$person['CORREU']);
-                if ((int)($person['avisat'] ?? 0) === 1 || !filter_var($email,FILTER_VALIDATE_EMAIL)) return 'stale';
+                if (!in_array($person['avisat'] ?? null,[null,'','0',0],true) || !filter_var($email,FILTER_VALIDATE_EMAIL)) return 'stale';
                 return self::deliver($course,$type,$person,$deadline,$email,$channel);
             }
         }
@@ -134,7 +141,7 @@ SQL;
         $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
         if ($channel === 'qa' && (!$qa || strcasecmp($email,$qa) === 0)) return 'blocked';
         $profile = MailConfig::readSmtpProfile('autentificacioSecretaria');
-        if (!$profile) return 'blocked';
+        if (!$profile) return 'profile';
         [$from,$password,$name] = $profile;
         require_once __DIR__.'/IntranetPrivateDependencies.php';
         $mail = IntranetPrivateDependencies::newMailer();
@@ -146,7 +153,8 @@ SQL;
         [$subject,$body] = self::message($course,$type,$person,$deadline);
         $mail->Subject = ($qa ? '[DEV QA CUR013] '.($type === 'students' ? 'Alumne · ' : 'Tutor/a · ') : '').$subject;
         $mail->msgHTML($body);
-        $file = self::claimPath($course,$type,$person);
+        try { $file = self::claimPath($course,$type,$person); }
+        catch (RuntimeException) { return 'storage'; }
         $writer = null;
         $mark = null;
         try {

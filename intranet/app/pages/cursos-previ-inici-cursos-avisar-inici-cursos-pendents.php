@@ -13,6 +13,8 @@ try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
     $user = IntranetPendingNoticeAccess::openList();
     $preview = getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1';
+    require_once $root . '/app/PendingNoticeQa.php';
+    $qaStatus = $preview ? PendingNoticeQa::availability($user) : '';
     $csrf = IntranetPendingNoticeAccess::token();
     $canEditObservations = false;
     try {
@@ -37,12 +39,21 @@ try {
     $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     // Rendering never mutates data. Observation edits use a separate guarded POST.
     $content = <<<'HTML'
-<section class="card card-blau mt-4" id="intra-pending-notice" data-preview="__PREVIEW__" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__">
+<section class="card card-blau mt-4" id="intra-pending-notice" data-qa="__QA__" data-preview="__PREVIEW__" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__">
   <div class="card-body px-3 px-md-4">
     <section aria-labelledby="notice-course-list-title">
       <h3 id="notice-course-list-title" class="h6 mb-3">Cursos pendents de confirmar</h3>
-      <p class="notice-read">Consulta les matrícules i els avisos anteriors. La previsualització de correus està desactivada.</p>
-      <p class="notice-preview">Selecciona fins a 30 alumnes de la mateixa edició per revisar els avisos. No s’enviarà cap correu.</p>
+      <p class="notice-read">Consulta les matrícules i els avisos anteriors. La previsualització i les proves de correu requereixen INTRA_PENDING_NOTICE_PREVIEW_ENABLED a DEV.</p>
+      <p class="notice-preview">Selecciona fins a 30 alumnes de la mateixa edició per revisar els avisos. Els enviaments de prova només arriben a la bústia de DEV.</p>
+      <p class="notice-preview" data-qa-reason>__QA_REASON__</p>
+      <dialog id="cur012-confirm" aria-labelledby="cur012-title">
+        <h3 id="cur012-title" class="h5">Enviar a la bústia de proves?</h3>
+        <p></p><output role="status"></output>
+        <form method="dialog" class="intra-notice-actions mt-3">
+          <button value="close" class="btn btn-outline-secondary" autofocus>Tanca</button>
+          <button type="button" class="btn btn-primary" data-confirm>Confirma i envia a proves</button>
+        </form>
+      </dialog>
       <div class="intra-notice-editions mb-3">
         <label for="pending-notice-edition">Edició
           <select id="pending-notice-edition" class="form-control"><option value="">Carregant cursos pendents…</option></select>
@@ -108,8 +119,8 @@ try {
 </section>
 HTML;
     $content = str_replace(
-        ['__PREVIEW__', '__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__'],
-        [$preview ? '1' : '0', $safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0'],
+        ['__QA__','__QA_REASON__','__PREVIEW__', '__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__'],
+        [$preview && $qaStatus === '' ? '1' : '0', htmlspecialchars($qaStatus, ENT_QUOTES, 'UTF-8'), $preview ? '1' : '0', $safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0'],
         $content
     );
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
