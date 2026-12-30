@@ -12,12 +12,31 @@ final class CourseCancellationOperationSummary
         $scope=($facts['operation_id']??null)===$manifest['operation_id']
             && ($facts['event_uuid']??null)===$manifest['event_uuid']
             && ($facts['manifest_digest']??null)===$manifest['digest'];
-        $total=count($manifest['children']);$academic=0;$review=0;$reserved=0;$cases=[];$amount=0;$amountKnown=true;$casesKnown=true;$pending=0;$pendingKnown=true;
+        $total=count($manifest['children']);$academic=0;
+        // The WEB state snapshot is independent of the original journal.
+        // Do not infer completion or Moodle from state X.
+        $web=null;
+        if ($scope && is_array($facts['original_web_states']??null)) {
+            $states=$facts['original_web_states'];$known=array_fill_keys(array_column($manifest['children'],'enrollment_id'),true);
+            if (array_diff_key($states,$known)===[] && count(array_filter($states,static fn($state):bool=>in_array($state,['0','X'],true)))===count($states)) {
+                $web=['withdrawn'=>0,'active'=>0,'unverified'=>$total-count($states)];
+                foreach ($states as $state) $web[$state==='X'?'withdrawn':'active']++;
+            }
+        }
+        $moodle=['revoked'=>0,'not_enrolled'=>0,'not_applicable'=>0,'unverified'=>$total];$review=0;$reserved=0;$cases=[];$amount=0;$amountKnown=true;$casesKnown=true;$pending=0;$pendingKnown=true;
         foreach ($manifest['children'] as $c) {
             $id=$c['enrollment_id'];$row=$scope?($facts['children'][$id]??null):null;
             if (!is_array($row) || ($row['enrollment_id']??null)!==$id
                 || ($row['child_key']??null)!==$c['child_key'] || ($row['academic']??null)!=='COMMITTED') {$review++;continue;}
             $academic++;
+            $n=$row['notice_evidence']??null;
+            if (is_array($n) && ($n['operation_id']??null)===$manifest['operation_id']
+                && ($n['event_uuid']??null)===$manifest['event_uuid'] && ($n['enrollment_id']??null)===$id
+                && ($n['child_key']??null)===$c['child_key']) {
+                $status=match($n['academic']['moodle_status']??null) {
+                    'REVOKED'=>'revoked','NOT_ENROLLED'=>'not_enrolled','NOT_APPLICABLE'=>'not_applicable',default=>null};
+                if ($status!==null) {$moodle[$status]++;$moodle['unverified']--;}
+            }
             $kind=$row['reservation']??null;
             if (isset($row['reservation_cases'])) {
                 try {
@@ -74,7 +93,7 @@ final class CourseCancellationOperationSummary
         }
         return ['version'=>1,'request_id'=>$manifest['operation_id'],'edition_id'=>$manifest['edition_id'],
             'academic'=>['edition_commit'=>$scope?($facts['edition_commit']??'UNKNOWN'):'UNKNOWN',
-                'enrollments_total'=>$total,'enrollments_withdrawn'=>$academic],
+                'enrollments_total'=>$total,'enrollments_withdrawn'=>$academic,'web_states'=>$web,'moodle'=>$moodle],
             'money'=>$money,'communications'=>['state'=>$communications,'groups'=>$safeGroups]];
     }
 
@@ -94,6 +113,25 @@ final class CourseCancellationOperationSummary
             $r=$rows[0];$display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
             if (($display['enrollment_ids']??null)!==[$enrollment]) return null;
             return self::pendingFromCase($r);
+        } catch (\Throwable) {return null;}
+    }
+
+    /** Re-read the exact specialist partition under the original actor ACL. */
+    public static function specialistDecisionPending(\PDO $db,string $actor,array $binding,string $role,array $part):?bool
+    {
+        if (!is_string($part['case_id']??null)||$actor==='') return null;
+        try {
+            $q=$db->prepare('SELECT c.state,c.requested_cents,c.authorized_cents,c.confirmed_cents,c.reserved_cents,c.display_json,c.origin_key
+                FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
+                WHERE c.case_id=? AND a.actor_id=?');
+            $q->execute([$part['case_id'],$actor]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows)!==1) return null;
+            $r=$rows[0];$display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            if (($display['enrollment_ids']??null)!==[$binding['enrollment_id']]
+                || ($display['cancelled_edition']??null)!==$binding['edition_id']
+                || $r['origin_key']!==hash('sha256',CourseCancellationSpecialistFac044::originKey($binding,$role),true)) return null;
+            return in_array($part['kind'],['ENTITLEMENT_REVIEW','FISCAL_REVIEW'],true)
+                ?$r['state']===$part['kind']:self::pendingFromCase($r);
         } catch (\Throwable) {return null;}
     }
 

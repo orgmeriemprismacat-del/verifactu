@@ -518,13 +518,20 @@ final class EditionCancellationManifestRepository
             foreach ($m['children'] as $c) {
                 $id=$c['enrollment_id'];$row=$facts['children'][$id];
                 $saved=$this->childAck($db,['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>$root['baixa_requests'][$id]]);
-                if ($saved!==null && $saved['uuid']===$row['fac044_evidence_ref']
-                    && ($saved['proof']['reservation']??null)===$row['reservation']) {
-                    $facts['children'][$id]['reservation_case_id']=$saved['proof']['case_id']??null;
-                    $facts['children'][$id]['initial_reserved_cents']=$saved['proof']['released_cents']??null;
-                    if ($row['reservation']==='RESERVED')
+                $projection=self::terminalCaseProjection($c,$row,$saved);
+                if ($projection!==null) {
+                    $facts['children'][$id]+=$projection;
+                    if (isset($projection['reservation_cases'])) {
+                        $decisions=[];
+                        foreach ($projection['reservation_cases'] as $role=>$part) {
+                            if ($part['case_id']===null) continue;
+                            $decisions[$role]=\Prisma\Sif\Service\CourseCancellationOperationSummary::specialistDecisionPending(
+                                $db,$m['actor'],['edition_id'=>$m['edition_id'],'enrollment_id'=>$id,'owner'=>$projection['specialist_owner']],$role,$part);
+                        }
+                        $facts['children'][$id]['case_decisions']=$decisions;
+                    } elseif ($row['reservation']==='RESERVED')
                         $facts['children'][$id]['decision_pending']=\Prisma\Sif\Service\CourseCancellationOperationSummary::decisionPending(
-                            $db,$m['actor'],$id,$saved['proof']['case_id']??null);
+                            $db,$m['actor'],$id,$projection['reservation_case_id']);
                 }
             }
             if (array_key_exists('notice_tutors',$m)) {
@@ -538,6 +545,29 @@ final class EditionCancellationManifestRepository
             'economic'=>'SEPARATE_DECISIONS','request_id'=>$m['operation_id'],
             'terminal_ack_uuid'=>$ack['uuid'],'http_status'=>200,
             'summary'=>\Prisma\Sif\Service\CourseCancellationOperationSummary::fromFacts($m,$facts)];
+    }
+
+    /** Recover the exact reservation partition from the immutable child ACK,
+     * not the first case only. Optional projection never changes terminal state. */
+    public static function terminalCaseProjection(array $child,array $row,?array $saved):?array
+    {
+        $p=$saved['proof']??null;
+        if ($saved===null||!is_array($p)||($saved['uuid']??null)!==($row['fac044_evidence_ref']??null)
+            ||($p['reservation']??null)!==($row['reservation']??null)
+            ||($p['enrollment_id']??null)!==($child['enrollment_id']??null)
+            ||($p['child_key']??null)!==($child['child_key']??null)
+            ||($p['uuid_academic_event']??null)!==($row['uuid_academic_event']??null)
+            ||($p['baixa_decision_hash']??null)!==($row['baixa_decision_hash']??null)) return null;
+        $result=['reservation_case_id'=>$p['case_id']??null,'initial_reserved_cents'=>$p['released_cents']??null];
+        if (isset($p['specialist_cases'])) {
+            $owner=$p['specialist_owner']??null;
+            if (!is_string($owner)||($child['commercial_owner']??null)!==$owner) return null;
+            $set=self::specialistCases($owner,$p['specialist_cases']);
+            if ($set['case_id']!==$result['reservation_case_id']||$set['released_cents']!==$result['initial_reserved_cents']
+                ||$set['reservation']!==$row['reservation']) return null;
+            $result+=['specialist_owner'=>$owner,'reservation_cases'=>$set['cases']];
+        } elseif ($row['reservation']==='ENTITLEMENT_ONLY') return null;
+        return $result;
     }
 
     /** Read actual root and child identity inside the existing SIF transaction. */

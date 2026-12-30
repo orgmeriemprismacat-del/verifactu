@@ -136,7 +136,7 @@ final class CourseCancellationBatchPlan
         // original child receipts. Never start or resume edition/notice effects
         // while extra active enrollments exist.
         if (($drift&&($laterPhase||$edition!=='NOT_STARTED'||$notice!=='NOT_STARTED'||($facts['original_roster_verified']??null)!==true||($facts['roster_verified']??null)!==false))
-            || (!$drift&&($facts['roster_verified']??null)!==true)
+            || (!$drift&&(($facts['roster_verified']??null)!==true||($facts['original_roster_verified']??true)!==true))
             || !is_array($facts['children']??null)
             || !is_array($manifest['children']??null)) return self::action('REVIEW_ROSTER');
         $known=[];

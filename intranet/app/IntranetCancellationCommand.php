@@ -844,6 +844,7 @@ final class IntranetCancellationCommand
             $guard();
             $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods,$batchCommandContext);
         }
+        $applyReview=null;
         if($action==='resume' && ($result['phase']??null)==='REVIEW'
             && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
             && ($result['review']['pay_clear']??false)===true
@@ -866,15 +867,16 @@ final class IntranetCancellationCommand
                     $status=$reply['_http_status']??0;
                     if ($status!==409) throw new DomainException('CUR010_UC006_ECONOMIC_API_UNAVAILABLE',409);
                     error_log('CUR010_UC006_REVIEW request='.$binding['operation_id'].' child='.$id.' http=409');
-                    $reason=($reply['error']??null)==='CUR010_HISTORICAL_RECEIPT_REVIEW'
-                        ?'CUR010_HISTORICAL_RECEIPT_REVIEW':'CUR010_UC006_ECONOMIC_REVIEW';
+                    $applyReview=($reply['error']??null)==='CUR010_HISTORICAL_RECEIPT_REVIEW'
+                        ?'CUR010_HISTORICAL_RECEIPT_REVIEW':null;
+                    $reason=$applyReview??'CUR010_UC006_ECONOMIC_REVIEW';
                     Cur010CommandDiagnostics::log(new DomainException($reason,409),
                         $binding['operation_id'],'UC006_FISCAL_REVIEW',409);
                 }
             }
         }
         if ($action==='resume' && ($result['phase']??null)==='REVIEW') {
-            $result['course_review_reason']=self::courseReviewReason($result);
+            $result['course_review_reason']=$applyReview??self::courseReviewReason($result);
         }
         $guard();
         return $result+['baixa_request'=>$binding['baixa_request'],'child_key'=>$binding['child_key']];

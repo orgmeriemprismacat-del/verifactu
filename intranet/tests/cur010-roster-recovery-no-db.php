@@ -65,3 +65,10 @@ foreach (['CUR010_NATIVE_SOURCE_REVIEW','CUR010_NATIVE_APPROVAL_REVIEW','CUR010_
 }
 foreach (['CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_BINDING_UNVERIFIED','CUR010_NATIVE_JOURNAL_UNAVAILABLE','CUR010_NATIVE_STEP_REVIEW'] as $reason)
     rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,'specialist_batch',409)),'retain systemic or mutation refusal '.$reason);
+rosterCheck(Cur010IntranetBatchOwner::originalWebStates($two,[['ID'=>'1','state'=>'X'],['ID'=>3,'state'=>'0']])===[1=>'X'],'original WEB census independent of journal and extras');
+rosterCheck(CourseCancellationBatchPlan::next($m,array_replace($y,['original_roster_verified'=>false]))['action']==='REVIEW_ROSTER','missing original cannot close even with no extra');
+$diag2=array_replace($diag,['reference'=>str_repeat('c',16),'enrollment_id'=>1]);
+$r=CourseCancellationBatchExecutor::withPendingReviewDiagnostic([], $two,[['enrollment_id'=>1],['enrollment_id'=>2]],[1=>$diag2,2=>$diag]);
+rosterCheck($r['developer_diagnostics']===[$diag2,$diag],'all pending diagnostics preserved');
+$r=CourseCancellationBatchExecutor::withPendingReviewDiagnostic([],array_replace($two,['actor'=>'other']),[['enrollment_id'=>1],['enrollment_id'=>2]],[1=>$diag2,2=>$diag]);
+rosterCheck($r===[],'multiple child diagnostics restricted');

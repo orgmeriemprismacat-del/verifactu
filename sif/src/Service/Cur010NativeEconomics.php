@@ -244,17 +244,17 @@ final class Cur010NativeEconomics
     public static function validateNative(array $binding,array $native):array
     {
         if (($native['binding']??null)!==$binding || !in_array($native['phase']??null,
-            [...['ECONOMIC_READY','ACADEMIC_READY','FAC044_READY'],'REVIEW','ACKNOWLEDGED'],true)) throw new DomainException('CUR010 specialist response identity differs');
+            [...['ECONOMIC_READY','ACADEMIC_READY','FAC044_READY'],'REVIEW','ACKNOWLEDGED'],true)) throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
         $phase=$native['phase'];
         if ($phase==='REVIEW') return ['phase'=>'REVIEW'];
         if (($native['pay_verified']??null)!==true || !self::ref($native['approval_ref']??null)
             || !self::hash($native['decision_hash']??null) || !self::hash($native['proof_hash']??null))
-            throw new DomainException('CUR010 specialist owner approval or PAY evidence missing');
+            throw new DomainException('CUR010_NATIVE_APPROVAL_REVIEW',409);
         if ($phase!=='ECONOMIC_READY' && !self::ref($native['economic_ref']??null))
-            throw new DomainException('CUR010 specialist economic receipt missing');
+            throw new DomainException('CUR010_NATIVE_APPROVAL_REVIEW',409);
         if (in_array($phase,['FAC044_READY','ACKNOWLEDGED'],true)
             && (!self::ref($native['uuid_academic_event']??null) || ($native['individual_notice_excluded']??null)!==true))
-            throw new DomainException('CUR010 specialist academic receipt missing');
+            throw new DomainException('CUR010_NATIVE_ACADEMIC_REVIEW',409);
         return $native;
     }
 
@@ -376,7 +376,7 @@ final class Cur010NativeEconomics
             $n['case_id']=$p['case_id'];$n['released_cents']=$p['released_cents'];
         }
         if ($n['phase']==='ACKNOWLEDGED') {
-            if ($ack===null) return $review;
+            if ($ack===null) throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
             $facts=self::completed($b,$child,$n,$ack,$row);
             if ($b['owner']==='REGAL' && isset($ack['proof']['specialist_cases'])) {
                 $q=self::q($web,'SELECT g.ID,g.USAT,LOWER(SHA2(TRIM(g.CODI),256)) AS code_hash FROM regal g
@@ -418,8 +418,11 @@ final class Cur010NativeEconomics
         }
         // Once ACK exists, anything other than verified readback is review.
         // Never start academic/economic effects during finalizer reads.
-        if ($ack!==null || $web->inTransaction() || $n['phase']==='REVIEW') return $review;
-        if (($n['phase']==='FAC044_READY' || ($n['phase']==='ACADEMIC_READY' && ($n['academic_web_committed']??false)===true))!==($row['state']==='X')) return $review;
+        if ($web->inTransaction()) throw new RuntimeException('CUR010_NATIVE_JOURNAL_UNAVAILABLE',503);
+        if ($ack!==null) throw new DomainException('CUR010_NATIVE_ACK_REVIEW',409);
+        if ($n['phase']==='REVIEW') throw new DomainException('CUR010_NATIVE_APPROVAL_REVIEW',409);
+        if (($n['phase']==='FAC044_READY' || ($n['phase']==='ACADEMIC_READY' && ($n['academic_web_committed']??false)===true))!==($row['state']==='X'))
+            throw new DomainException('CUR010_NATIVE_ACADEMIC_REVIEW',409);
         if ($read($web,$b)!==$row) throw new DomainException('CUR010_NATIVE_SOURCE_REVIEW',409);
         $check();
         return $review+['specialist_phase'=>$n['phase'],'specialist_proof_hash'=>$n['proof_hash']];

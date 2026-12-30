@@ -225,6 +225,22 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         return $extra;
     }
 
+    /** Only exact original rows are reported. This WEB observation is
+     * independent of UC006/PAY receipts and is never authority to progress. */
+    public static function originalWebStates(array $m,array $rows):array
+    {
+        $known=array_fill_keys(array_column($m['children'],'enrollment_id'),true);$states=[];$seen=[];
+        foreach ($rows as $row) {
+            $id=$row['ID']??null;$state=$row['state']??null;
+            if ((!is_int($id)&&!is_string($id))||!preg_match('/^[1-9][0-9]*$/D',(string)$id)
+                || (string)(int)$id!==(string)$id||isset($seen[(int)$id])||!in_array($state,['0','X'],true))
+                throw new DomainException('CUR010_ROSTER_CHANGED',409);
+            $id=(int)$id;$seen[$id]=true;
+            if (isset($known[$id])) $states[$id]=$state;
+        }
+        ksort($states,SORT_NUMERIC);return $states;
+    }
+
     /** Only child-local semantic refusals may leave a hole in the facts.
      * Transport, SQL, ACL, lease and root-identity failures stop the request. */
     public static function isolatableChildRead(Throwable $e):bool
@@ -264,7 +280,8 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         $extra=self::pendingOutsideManifest($m,array_column(array_filter($rows,static fn(array $r):bool=>$r['state']==='0'),'ID'));
         // Prove membership separately from the child journal and PAY facts.
-        $originalVerified=array_diff(array_column($m['children'],'enrollment_id'),array_column($rows,'ID'))===[];
+        $webStates=self::originalWebStates($m,$rows);
+        $originalVerified=count($webStates)===count($m['children']);
         try {
             $progress=[];$special=false;
             foreach ($m['children'] as $c) {
@@ -298,6 +315,15 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                     elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $p=$this->pay->call('specialist_facts',['id'=>$id]);
                     else $p=$c+['specialist'=>$owner,'pay'=>'UNKNOWN','handoff'=>'UNKNOWN','academic'=>'UNKNOWN','reservation'=>'UNKNOWN'];
                     $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$p,$progress[$id]):$p;
+                    if ($owner==='ORDINARY'&&($children[$id]['pay']??null)!=='VERIFIED') {
+                        $reason=$p['pay_review_reason']??(($p['pay']??null)==='VERIFIED'?'CUR010_UC006_REVIEW_PAY_IDENTITY':'CUR010_UC006_REVIEW_PAY_UNAVAILABLE');
+                        if (!in_array($reason,['CUR010_UC006_REVIEW_LINK_BLOCKED','CUR010_UC006_REVIEW_PAY_UNAVAILABLE',
+                            'CUR010_UC006_REVIEW_PAY_IDENTITY','CUR010_UC006_REVIEW_PAY_PENDING'],true))
+                            $reason='CUR010_UC006_REVIEW_PAY_UNAVAILABLE';
+                        $e=new DomainException($reason,409);
+                        $reviews[$id]=['reference'=>Cur010CommandDiagnostics::log($e,$m['operation_id'],'OWNER_CHILD_FACTS',409,$id,'OWNER_RECOVER_PAY_FENCE'),
+                            'stage'=>'OWNER_CHILD_FACTS','reason'=>$reason,'enrollment_id'=>$id,'action'=>'OWNER_RECOVER_PAY_FENCE'];
+                    }
                 } catch (Throwable $e) {$reviews[$id]=$this->childReadDiagnostic($m,$id,$e);}
             }
             $edition=$this->pay->call('edition_facts');$mail=['notifications'=>'NOT_STARTED'];
@@ -314,7 +340,8 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 }
             }
             $facts=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
-                'owner_protocol_verified'=>true,'roster_verified'=>$extra===[],'original_roster_verified'=>$originalVerified,
+                'owner_protocol_verified'=>true,'roster_verified'=>$extra===[]&&$originalVerified,'original_roster_verified'=>$originalVerified,
+                'original_web_states'=>$webStates,
                 'roster_extra_pending'=>$extra,'edition_fence'=>'VERIFIED','children'=>$children]+$edition+$mail;
             $facts['summary']=$this->pay->call('summary',['facts'=>$facts]);
             $facts['child_fact_diagnostics']=$reviews;
