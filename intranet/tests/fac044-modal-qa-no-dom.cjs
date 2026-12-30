@@ -12,7 +12,7 @@ const row={case_id:'fixture',state:'AUTHORIZED',g:0,due:18000,reserved_cents:180
     invoices:[{number:'A2026/2947',type:'F1',cents:18000}]};
 const nodes={inbox:{dataset:{reconcile:'1',register:'1',invoiceQuery:'1',invoices:'0',invoiceDocument:'1'}}};
 for(const id of ['total','partial','redsys','bank','value','balance','method']) nodes[id]={
-    disabled:false,value:'',setAttribute(k,v){this[k]=v;}
+    disabled:false,value:'',setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k]??null;}
 };
 const requests=[];
 let responses=[];
@@ -40,8 +40,19 @@ const a=context.api;
     assert.equal(nodes.redsys['aria-pressed'],'true');
     assert.match(nodes.method.innerHTML,/ORDER-1/);
     assert.doesNotMatch(nodes.method.innerHTML,/id="returnRef" disabled/);
+    nodes.partial.onclick();
+    nodes.value.value='72,50';
+    nodes.partial.onclick();
+    assert.equal(nodes.value.value,'72,50');
+    // Re-selecting the same method must not replace the input node/value.
+    const oldMethod=nodes.method.innerHTML;
+    nodes.method.innerHTML='existing reference field';
+    nodes.redsys.onclick();
+    assert.equal(nodes.method.innerHTML,'existing reference field');
+    nodes.method.innerHTML=oldMethod;
     nodes.bank.onclick();
     assert.match(nodes.method.innerHTML,/Referència de la transferència/);
+    for(const version of [undefined,0,-1,'1',4294967296])assert.equal(a.canLink({...row,version}),false);
     const readOnly={...row,manage:false,decide:false};
     assert.equal(a.canLink(readOnly),false);
     assert.doesNotMatch(a.payment(readOnly),/id="proof"/);

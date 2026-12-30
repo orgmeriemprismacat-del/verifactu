@@ -347,6 +347,12 @@
 #refund-workspace #modal #bar{padding:12px 24px;border-top:1px solid #dce4ec;box-shadow:0 -4px 14px #253d5310}
 #refund-workspace #modal #barActions{flex:1 1 auto}
 #refund-workspace #modal #barActions .row{gap:7px;align-items:center}
+/* Keep the action geometry independent of shared INTRA footer styles,
+   including disabled actions. */
+#refund-workspace #modal #bar button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid #b9ccd9;border-radius:6px;line-height:1.35;font-size:13px;font-weight:600;white-space:normal;text-align:center}
+#refund-workspace #modal #bar #barActions .row{display:flex;flex-wrap:wrap}
+#refund-workspace #modal #bar button:disabled{background:#edf1f5;color:#687789;border-color:#d6dfe7;opacity:1}
+#refund-workspace #modal #bar #barNotice{font:400 12px/1.35 Arial;letter-spacing:0;text-transform:none;color:#516875}
 #refund-workspace #modal #barActions button[data-command=cancel_return]:not(:disabled){background:#fff5f5;border-color:#e6b9bc}
 #refund-workspace #modal #barActions button[data-command=incident]:not(:disabled){border-color:#e5c4c7}
 #refund-workspace #modal #bar #reviewReturn{min-height:40px}

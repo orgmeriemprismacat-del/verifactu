@@ -17,6 +17,15 @@
             && typeof reply.number==='string' && !!reply.number.trim()
             && (reply.total==null || fiscalCents(reply.total)!==null);
     }
+    // Mirror only the presentation of the existing individual native path.
+    // PAY still decides scope, fiscal classification, receipt and reservation.
+    function nativeFiscalReview(review, draft) {
+        if (!decisionMessage(draft) || draft.paid<=0 || !Array.isArray(review?.documents)) return null;
+        const roots=review.documents.filter(doc=>doc?.role==='ROOT');
+        if (roots.length!==1 || ['member','unattributed'].includes(roots[0].scope)) return null;
+        const rectifications=review.documents.filter(doc=>doc?.role==='RECTIFICATIVE');
+        return {rectificationRequired:draft.refund+draft.hold>0 && rectifications.length===0};
+    }
     function signedApplication(reply) {
         if (reply?.ok!==true || reply.phase!=='REVIEW' || reply.approval_enabled!==true
             || typeof reply.ticket!=='string' || !/^[a-f0-9]{64}$/.test(reply.ticket)
@@ -24,7 +33,8 @@
             || !Array.isArray(reply.review?.issues) || !decisionMessage(reply.draft)) return null;
         const {issues,documents}=reply.review;
         if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
-            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))) return null;
+            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))
+            || nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired===true) return null;
         return {ticket:reply.ticket};
     }
     function reviewLinks(issues) {
@@ -65,7 +75,8 @@
         const reference=typeof d.reference==='string' && /^[a-f0-9]{16}$/.test(d.reference) ? ' · Referència: '+d.reference : '';
         return labels[d.reason]+' ('+d.reason+')'+reference;
     }
-    function showReview(result, review, approvalEnabled) {
+    function showReview(result, review, approvalEnabled, draft=null) {
+        const native=nativeFiscalReview(review,draft);
         const labels = {
             OWNER:'Cal comprovar la procedència del cobrament. Un rebut directe confirmat no requereix un certificat personal.',
             BALANCE:'Els fons atribuïts pel SIF no coincideixen amb el pagament de WEB o no s’han pogut verificar.',
@@ -74,7 +85,9 @@
             INCOMPLETE:'Cal contrastar les referències de WEB amb la documentació del SIF.',
             SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
             MULTIPLE:'Cal revisar cada factura original per separat.',
-            CLASSIFY:'Cal validar si correspon emetre una rectificativa.',
+            CLASSIFY:native?.rectificationRequired
+                ? 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
+                : 'Cal validar si correspon emetre una rectificativa.',
             RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
             PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de tramitar la decisió. La baixa no emet cap document automàticament.',
@@ -85,7 +98,11 @@
             PAY_LINK:'No s’ha pogut comprovar l’enllaç original de PAY. Recupera la preparació per tornar-ho a provar.',
             APPROVAL:approvalEnabled === false
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
-                : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
+                : native
+                    ? (native.rectificationRequired
+                        ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
+                        : 'Gestió o Secretaria pot aplicar la decisió des d’aquesta pantalla. PAY verificarà la factura, el cobrament, el saldo i els permisos vigents. No cal una autorització externa per al recorregut ordinari.')
+                    : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
         };
         const list = document.createElement('ul');
         const add = text => {
@@ -594,7 +611,7 @@
                 if (payPending && reply.pay_check?.pay_clear===false) showReview(result,reply.pay_check,false);
                 if (reply.phase==='REVIEW' && reply.review) {
                     if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada.');
-                    showReview(result,reply.review,reply.approval_enabled);
+                    showReview(result,reply.review,reply.approval_enabled,reply.draft);
                     for (const [view,label] of reviewLinks(issues)) {
                         const action = document.createElement('button');
                         action.type = 'button';
