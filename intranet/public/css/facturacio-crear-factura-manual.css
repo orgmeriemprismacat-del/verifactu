@@ -94,8 +94,6 @@
 .manual-pdf-totals dt:last-of-type, .manual-pdf-totals dd:last-of-type { border-top: 1px solid #cad6e8; padding-top: 12px; color: #36548e; font-size: 17px; font-weight: 800; }
 .manual-pdf-legal { clear: both; margin-top: 22px !important; color: #60759a; font-size: 11px; line-height: 1.4; }
 .manual-pdf-footer { border-top: 1px solid #e5ebf3; margin-top: 85px !important; padding-top: 12px; color: #9ba5b6; font-size: 10px; text-align: center; }
-#manual-preview-warnings-outside { max-width: 790px; margin: 18px auto; }
-#manual-preview-warnings-outside ul { margin: 0; padding-left: 19px; }
 .manual-email-preview { margin: 14px 0; padding: 16px 18px; border-radius: 8px; border: 1px solid #dce5f3; background: #f8faff; }
 .manual-email-preview strong { color: #36548e; }
 .manual-email-preview p { font-size: 13px; margin: 8px 0; font-weight: normal; }
@@ -191,8 +189,6 @@
 .manual-invoice .manual-payment-choice { flex:1 1 190px; flex-direction:row; align-items:center; gap:8px; padding:10px; border:1px solid #d6e0e9; background:#fff; border-radius:7px; cursor:pointer; }
 .manual-invoice .manual-payment-choice:has(input:checked) { border-color:#186293; background:#edf4fa; }
 .manual-invoice .manual-payment-choice input[type=radio] { appearance:auto; width:auto; min-height:0; margin:0; accent-color:#186293; }
-.manual-invoice .manual-linked-paper { min-height:0; margin:14px auto; }
-.manual-invoice .manual-linked-paper h5 { margin:14px 0 4px; font-size:13px; }
 .manual-invoice .manual-email-preview { overflow-wrap:anywhere; }
 .manual-invoice .manual-email-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:700px){
@@ -251,8 +247,6 @@
 .manual-invoice .manual-pdf-footer { margin-top:24px!important; }
 .manual-invoice .manual-preview-table td:last-child,.manual-invoice .manual-preview-table th:last-child { text-align:right; white-space:nowrap; }
 .manual-invoice .manual-preview-table td:first-child { overflow-wrap:anywhere; }
-.manual-invoice .manual-linked-paper h4 { font-size:18px; }
-.manual-invoice .manual-linked-paper .manual-totals { background:#e8f1f8; border-radius:5px; padding:12px; }
 @media(max-width:700px){
  .manual-invoice .manual-editor-grid { grid-template-columns:1fr; }
  .manual-invoice .manual-editor-card { padding:14px; }
@@ -723,7 +717,13 @@
 .manual-invoice .manual-draft-pdf{padding:18px;text-align:center;border:1px solid #d5dfe9;border-radius:8px;background:#f6f8fb;max-width:960px;margin:16px auto 0}
 .manual-invoice .manual-draft-pdf-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin:14px auto 4px}
 .manual-invoice .manual-draft-pdf-actions a{min-width:160px;text-align:center;text-decoration:none}
-.manual-invoice [data-step="4"]>:is(#manual-preview-status,#manual-preview-warnings-outside,.manual-note,.manual-check){max-width:960px;margin:14px auto}
+.manual-invoice .manual-subsection:has(> .manual-fiscal-review-content,> .manual-fiscal-review-stage>.manual-fiscal-review-content){padding:0;margin:0;border:0}
+.manual-invoice .manual-fiscal-review-content>h3{margin:-18px -18px 18px;padding:17px 18px;background:linear-gradient(100deg,#496baa,#294881);color:#fff;text-align:center;border-radius:9px 9px 0 0;font-size:16px;font-weight:750}
+.manual-invoice .manual-fiscal-review-content>:is(.manual-fiscal-review-status,.manual-fiscal-review-warnings,.manual-fiscal-review-extras,.manual-note,.manual-check){max-width:960px;margin:14px auto}
+.manual-invoice .manual-fiscal-review-warnings ul{margin:0;padding-left:19px}
+.manual-invoice .manual-fiscal-review-extras:empty{display:none}
+.manual-invoice .manual-fiscal-review-actions{max-width:960px;margin:15px auto 0}
+.manual-invoice .manual-fiscal-review-actions>button:last-child:not(:first-child){margin-left:auto}
 .manual-invoice .manual-fiscal-review-stage>.manual-button:last-child{display:block;margin:14px 0 0 auto}
 .manual-invoice .manual-mail-columns.manual-review-mail-panel{display:block;max-width:960px;margin:20px auto}
 .manual-invoice .manual-review-mail-panel>.manual-mail-destinations{max-width:none;margin-bottom:16px}

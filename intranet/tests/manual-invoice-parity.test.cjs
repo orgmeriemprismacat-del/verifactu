@@ -162,5 +162,21 @@ function verified(num='A2026/125',uuid=id,amount='60.00',available=true){
  assert(mail.hidden&&!review.hidden&&review.children[0]===pdf);
  review.children[1].events.click();assert(review.hidden&&!mail.hidden);assert.equal(stages.at(-1),4);
  mail.children[0].events.click();assert(!review.hidden&&mail.hidden);assert.equal(stages.at(-1),3);
+ // Ordinary linked review requires explicit approval; stale revisions and
+ // synthetic clicks must not advance, even if a disabled button is invoked.
+ const linkedTarget=new El(),linkedMail=new El(),approval=new El('input'),edit=new El('button'),linkedStages=[];
+ let current=true;
+ linkedTarget.append(new El('article'));
+ separate(linkedTarget,linkedMail,()=>current,n=>linkedStages.push(n),approval,edit);
+ const linkedReview=linkedTarget.children[0],actions=linkedReview.children.at(-1),forward=actions.children.at(-1);
+ assert.equal(actions.children[0],edit);assert(forward.disabled);
+ forward.events.click();assert(linkedMail.hidden);assert.equal(linkedStages.length,0);
+ approval.checked=true;approval.events.change();assert(!forward.disabled);
+ forward.events.click();assert(!linkedMail.hidden);assert.equal(linkedStages.at(-1),4);
+ linkedMail.children[0].events.click();assert(linkedMail.hidden);assert.equal(linkedStages.at(-1),3);
+ approval.checked=false;approval.events.change();assert(forward.disabled);
+ forward.events.click();assert(linkedMail.hidden);
+ approval.checked=true;current=false;approval.events.change();assert(forward.disabled);
+ forward.events.click();assert(linkedMail.hidden);
  console.log('PASS independent TPV and transfer lookup, amount, preview, review and recovery controls, verified balances and separate fiscal review/mail');
 })().catch(error=>{console.error(error);process.exitCode=1;});
