@@ -177,8 +177,8 @@ function draw() {
     list.sort((a,b)=>[b.age_days-a.age_days,a.age_days-b.age_days,amountFor(b,page)-amountFor(a,page)][ $('sort').selectedIndex ]);
     $('count').textContent=list.length+' de '+all.length+' expedients';
     $('amount').textContent=page===4?'Retornat':page===5?'Import del cas':'Pendent';
-    const filter=JSON.stringify([page,q,origin,$('sort').selectedIndex]);
-    if(filter!==lastFilter){offset=0;lastFilter=filter;}
+    const filter=JSON.stringify([page,q,terms,origin,$('sort').selectedIndex]);
+    if(filter!==lastFilter||offset>=list.length){offset=0;lastFilter=filter;}
     const size=25;
     $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
         <small>${esc(courseDisplayName(c)==='Nom del curs no disponible'?c.course_code:courseDisplayName(c)+(c.course_code?' · '+c.course_code:''))}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
@@ -216,6 +216,13 @@ function beginCaseRequest(c) {
     activeRequest={controls,caseId:c.case_id};
     return activeRequest;
 }
+function finishCaseConsultation(control) {
+    if(!control.isConnected) return;
+    if(activeRequest===null) control.disabled=false;
+    // This read started while the control was authorized. If a case request
+    // started before the response, let its finalizer restore this control.
+    else if(!activeRequest.controls.includes(control)) activeRequest.controls.push(control);
+}
 function endCaseRequest(request,retry) {
     if(activeRequest!==request) return;
     activeRequest=null;
@@ -224,18 +231,25 @@ function endCaseRequest(request,retry) {
         // The outcome may be uncertain. Keep mutation controls locked until
         // reload, even after reopening; allow consultation of the history.
         staleCases.add(request.caseId);
+        // An uncertain write must not shut off authorized document consultation.
+        // Restore only the read controls that were enabled before the request.
+        // Never restore another economic action or an unavailable document.
+        request.controls.filter(el=>el.isConnected&&el.matches('[data-invoice-row], [data-proof], #caseInvoicePdf'))
+            .forEach(el=>el.disabled=false);
         $('close').disabled=false;
         if($('barBack')) $('barBack').disabled=false;
         $('tabs').querySelectorAll('button').forEach(button=>button.disabled=false);
     }
 }
-const canLink=c=>editable && !staleCases.has(c.case_id) && $('inbox').dataset.reconcile==='1' && c.manage===true && returnStage(c) && canSettle(c) && c.charges.length>0;
+const canLink=c=>editable && !staleCases.has(c.case_id) && Number.isSafeInteger(c.version)
+    && c.version>0 && c.version<=4294967295 && $('inbox').dataset.reconcile==='1' && c.manage===true && returnStage(c) && canSettle(c) && c.charges.length>0;
 // SIF stores REDSYS, while some older display snapshots used Redsys.
 const isRedsysCharge = p => typeof p.method==='string' && p.method.trim().toUpperCase()==='REDSYS';
 function receiptBlockReason(c) {
     if(!editable) return 'La sessió només té accés de consulta.';
     if(c.manage!==true) return 'Aquest expedient és només de consulta. No permet registrar un retorn.';
-    if(staleCases.has(c.case_id)) return 'Actualitza l’expedient abans de tornar a tramitar el retorn.';
+    if(staleCases.has(c.case_id)||!Number.isSafeInteger(c.version)||c.version<1||c.version>4294967295)
+        return 'Actualitza l’expedient abans de tornar a tramitar el retorn.';
     if(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED') return 'Cal confirmar la projecció WEB del retorn anterior des de l’historial.';
     if($('inbox').dataset.reconcile!=='1') return 'La verificació privada de justificants no està habilitada.';
     return 'Cal un cobrament original i un retorn pendent acreditables.';
@@ -316,8 +330,14 @@ function bindReceipt(c) {
     drop.ondrop=e=>{e.preventDefault();if(!busy)choose(e.dataTransfer.files[0]);};
     region.addEventListener('input',e=>{if(e.target!==field)reset();});
     region.addEventListener('change',e=>{if(e.target!==field&&e.target.id!=='receiptMode')reset();});
+    // A repeat click on an already selected option changes nothing. A genuine
+    // change of amount mode or payment method invalidates the reviewed proof.
+    const choiceState=()=>[!!$('value').readOnly,$('bank').getAttribute('aria-pressed')].join(':');
+    let previousChoice=choiceState();
     region.addEventListener('click',e=>{
-        if(e.target.closest('.choose button')) reset();
+        if(!e.target.closest('.choose button')) return;
+        const next=choiceState();
+        if(next!==previousChoice){previousChoice=next;reset();}
     });
     submit.onclick=async()=>{
         if(!file||busy||previewOnly) return;
@@ -411,6 +431,7 @@ function bindPayment(c) {
     }
     function select(ids,i) { ids.forEach((id,j)=>$(id).setAttribute('aria-pressed',String(j===i))); }
     function amount(i) {
+        if($(i===0?'total':'partial').getAttribute('aria-pressed')==='true') return;
         select(['total','partial'],i);
         value.readOnly=i===0;
         value.value=i?'':(c.due/100).toFixed(2);
@@ -418,6 +439,7 @@ function bindPayment(c) {
     }
     function method(i) {
         if(i===0&&c.direct_receipt_return===true&&c.original_tpv_available!==true) return;
+        if($(i===0?'redsys':'bank').getAttribute('aria-pressed')==='true') return;
         select(['redsys','bank'],i);
         $('method').innerHTML=(i?'<small>Transferència ja efectuada: adjunta el justificant i indica la referència. No cal un certificat addicional de titularitat en un cobrament directe. No introdueixis l’IBAN complet.</small>':
             '<small>TPV: retorn ja efectuat a la comanda original de Redsys. No equival a identificar el titular dels diners.</small><div class="original-reference">'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', ')+'</div>')+
@@ -922,7 +944,7 @@ function bindInvoiceDocuments(c) {
     const target=$('invoiceResult');
     if(!target) return;
     let generation=0;
-    const current=n=>$('invoiceResult')===target&&generation===n;
+    const current=n=>$('modal').open&&$('invoiceResult')===target&&generation===n;
     $('inside').querySelectorAll('[data-invoice-row]').forEach(button=>button.onclick=async()=>{
         if(activeRequest!==null||button.disabled) return;
         const index=Number(button.dataset.invoiceRow), f=c.invoices[index];
@@ -974,14 +996,14 @@ function bindInvoiceDocuments(c) {
                     preview.hidden=false;
                     status.textContent='PDF autoritzat disponible.';
                 } catch { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'; }
-                finally { if(current(n)&&activeRequest===null) pdfButton.disabled=false; }
+                finally { if(current(n)) finishCaseConsultation(pdfButton); }
             };
         } catch (error) { if(current(n)) target.textContent=({
             CASE_INVOICE_ACCESS:'No tens accés de consulta a l’expedient, a l’alumne o a la factura.',
             CASE_INVOICE_SCOPE:'La factura no coincideix amb una relació única de la matrícula o l’expedient ha canviat. Actualitza la pàgina.',
             CASE_INVOICE_UNAVAILABLE:'La consulta documental de PAY no està disponible. Revisa els diagnòstics del canal contextual.'
         })[error?.message]||'No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.'; }
-        finally { if(button.isConnected&&activeRequest===null) button.disabled=false; }
+        finally { finishCaseConsultation(button); }
     });
 }
 function openCase(c) {
@@ -1030,6 +1052,7 @@ function openCase(c) {
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar"><div id="barActions"></div><button id="barBack" hidden>Tornar a l’expedient</button>${returnStage(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Registra o vincula un retorn ja efectuat. Aquesta pantalla no ordena devolucions al banc.':returnStage(c)?'El registre del retorn no està disponible per a aquest expedient.':c.state==='DECISION_REQUIRED'?'La decisió no executa cap devolució bancària.':''}</small></footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
+        if(activeRequest!==null||button.disabled) return;
         button.disabled=true;
         const version=Number(button.dataset.proof);
         try {
@@ -1048,7 +1071,7 @@ function openCase(c) {
             button.textContent='Descarregar justificant';
         } catch {
             button.textContent='Justificant no disponible · Torna-ho a provar';
-        } finally { if(button.isConnected&&activeRequest===null) button.disabled=false; }
+        } finally { finishCaseConsultation(button); }
     });
     if($('recoverGap')) $('recoverGap').onclick=async()=>{
         const request=beginCaseRequest(c);
