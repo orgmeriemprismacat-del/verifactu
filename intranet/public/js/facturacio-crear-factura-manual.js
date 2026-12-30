@@ -138,6 +138,17 @@
   },true);
   const form = document.getElementById('manual-invoice-form');
   // Referència orientativa de l’analitzador: mai acredita un cobrament.
+  // Contextual reference from the individual cancellation review. A fragment
+  // is a search suggestion, never an identity, fiscal proof or command.
+  function rectificationSearchSuggestion(hash) {
+    const match=/^#rectify=([^#]{1,160})$/.exec(hash);
+    if(!match)return null;
+    try {
+      const number=decodeURIComponent(match[1]);
+      return /^[A-Za-z0-9][A-Za-z0-9./_-]{0,39}$/.test(number)?number:null;
+    } catch {return null;}
+  }
+  const suggestedOriginal=manualDev?rectificationSearchSuggestion(location.hash):null;
   const tpvMatch = /^#tpv=([A-Za-z0-9]{1,32})$/.exec(window.location.hash);
   const tpvHandoffMatch=/^#tpv-handoff=([a-f0-9]{32})$/.exec(window.location.hash);
   const tpvHandoffToken=tpvHandoffMatch?.[1]||null;
@@ -4304,14 +4315,15 @@
           const data=await callApi('RECTIFICATION_WORKSPACE_GROUP_MEMBERS',{uuid_factura:inv.uuid_factura});
           if(!active())return;content.replaceChildren();
           if(!data.members?.length||!data.modes?.length){content.append(node('p','No hi ha una rectificació d’imports disponible per a aquesta factura.','manual-note'));return;}
-          const form=node('form',null,'manual-grid'),items=[],fiscalLines=data.scope_kind==='FISCAL_LINES';
-          form.append(node('h5',fiscalLines?'Selecciona les línies i indica l’import fiscal final':'Selecciona les matrícules i indica l’import fiscal final'));
-          if(fiscalLines)form.append(node('p','Aquesta correcció és fiscal. No modifica cobraments, devolucions ni drets del regal.','manual-note'));
+          const form=node('form',null,'manual-grid'),items=[],fiscalLines=data.scope_kind==='FISCAL_LINES',invoiceTotal=data.scope_kind==='INVOICE_TOTAL';
+          if(invoiceTotal&&(data.members.length!==1||data.modes.length!==1||data.modes[0]!=='DIFERENCIES'))throw new Error('Àmbit fiscal de la factura no verificable.');
+          form.append(node('h5',invoiceTotal?'Import fiscal final de la factura':fiscalLines?'Selecciona les línies i indica l’import fiscal final':'Selecciona les matrícules i indica l’import fiscal final'));
+          if(fiscalLines||invoiceTotal)form.append(node('p','Aquesta correcció és fiscal. No modifica cobraments, devolucions ni drets sobre els diners.','manual-note'));
           for(const member of data.members){
             if(member.current_amount==='0.00')continue;
             const row=node('div',null,'manual-subsection');
             const check=node('input');check.type='checkbox';
-            const label=node('label',fiscalLines?('Línia '+member.line_index+' · '+member.concept+(member.detail?' · '+member.detail:'')+' · Vigent: '+member.current_amount+' €'):('Matrícula '+member.id_insc+' · IDPAG '+member.idpag+' · Vigent: '+member.current_amount+' € · Cobrat: '+member.paid+' €'));
+            const label=node('label',invoiceTotal?('Factura '+inv.number+' · Vigent: '+member.current_amount+' €'):fiscalLines?('Línia '+member.line_index+' · '+member.concept+(member.detail?' · '+member.detail:'')+' · Vigent: '+member.current_amount+' €'):('Matrícula '+member.id_insc+' · IDPAG '+member.idpag+' · Vigent: '+member.current_amount+' € · Cobrat: '+member.paid+' €'));
             label.prepend(check);const amount=node('input');amount.type='text';amount.inputMode='decimal';amount.value=member.current_amount;amount.disabled=true;
             const amountLabel=node('label','Import final (€)');amountLabel.append(amount);row.append(label,amountLabel);form.append(row);
             check.addEventListener('change',()=>{amount.disabled=!check.checked;if(check.checked){amount.value='0.00';amount.focus();}else amount.value=member.current_amount;});
@@ -4327,8 +4339,8 @@
             try{
               const members=items.filter(x=>x.check.checked).map(x=>{const amount=x.amount.value.trim().replace(',','.');
                 if(!/^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$/.test(amount))throw new Error('Indica un import final vàlid.');
-                const parts=amount.split('.');return {...(fiscalLines?{line_index:x.member.line_index}:{id_insc:x.member.id_insc}),final_amount:parts[0]+'.'+(parts[1]||'').padEnd(2,'0')};});
-              if(!members.length)throw new Error(fiscalLines?'Selecciona com a mínim una línia.':'Selecciona com a mínim una matrícula.');
+                const parts=amount.split('.');return {...(invoiceTotal?{invoice_total:true}:fiscalLines?{line_index:x.member.line_index}:{id_insc:x.member.id_insc}),final_amount:parts[0]+'.'+(parts[1]||'').padEnd(2,'0')};});
+              if(!members.length)throw new Error(invoiceTotal?'Selecciona la factura i indica l’import final.':fiscalLines?'Selecciona com a mínim una línia.':'Selecciona com a mínim una matrícula.');
               const response=await callApi('RECTIFICATION_WORKSPACE_GROUPED',{uuid_factura:inv.uuid_factura,members,mode:mode.value,type:type.value,facts:facts.value.trim()});
               if(form.isConnected)showManualRectificationResult(result,response,inv.uuid_factura,active);
             }catch(error){if(form.isConnected)result.replaceChildren(node('p',error.message,'manual-alert'));}finally{submit.disabled=false;}
@@ -4365,7 +4377,10 @@
   const rectRecoverButton=node('button','Recuperar rectificativa enviada','manual-button manual-outline');rectRecoverButton.type='button';
   const rectRecoverResult=node('div');rectRecovery.append(rectRecoverButton,rectRecoverResult);originalEntry.append(rectRecovery);
   rectRecovery.hidden=true;
-  callApi('RECTIFICATION_WORKSPACE_RECOVER',{}).then(data=>{rectRecovery.hidden=data.status==='NONE';if(!rectRecovery.hidden)showManualRectificationResult(rectRecoverResult,data,null,()=>!originalEntry.hidden);}).catch(()=>{rectRecovery.hidden=false;rectRecoverButton.textContent='Comprovar operació rectificativa pendent';});
+  const rectRecoveryReady=callApi('RECTIFICATION_WORKSPACE_RECOVER',{}).then(data=>{
+    rectRecovery.hidden=data.status==='NONE';if(!rectRecovery.hidden)showManualRectificationResult(rectRecoverResult,data,null,()=>!originalEntry.hidden);
+    return rectRecovery.hidden;
+  }).catch(()=>{rectRecovery.hidden=false;rectRecoverButton.textContent='Comprovar operació rectificativa pendent';return false;});
   rectRecoverButton.addEventListener('click',async()=>{
     rectRecoverButton.disabled=true;
     try{showManualRectificationResult(rectRecoverResult,await callApi('RECTIFICATION_WORKSPACE_RECOVER',{}),null,()=>!originalEntry.hidden);}
@@ -4423,7 +4438,7 @@
       if(current.status==='NONE') {
         issueRecoveryPending=false;recoverCurrent.hidden=true;
         invoiceType.disabled=issueDispatched;syncOrigin();
-        return;
+        return true;
       }
       if(current.status!=='CURRENT_ISSUE')throw new Error('Estat de recuperació desconegut.');
       if(typeof current.command_id!=='string'
@@ -4493,7 +4508,25 @@
   showStep(1);
   syncOrigin();
   if(startupStatus)startupStatus.hidden=true;
-  restoreCurrentManualInvoice().then(()=>{
+  restoreCurrentManualInvoice().then(async emptyWorkspace=>{
+    if(suggestedOriginal) {
+      const noRectificationPending=await rectRecoveryReady;
+      const hint=document.createElement('p');hint.className='manual-note';
+      if(emptyWorkspace!==true||issueRecoveryPending||issueDispatched||busy||linkedDispatching) {
+        hint.textContent='Recupera primer l’operació anterior. Després torna a obrir l’enllaç de la baixa per cercar '+suggestedOriginal+'.';
+      } else if(!noRectificationPending) {
+        invoiceType.value='RECTIFICATION';syncOrigin();
+        hint.textContent='Recupera primer la rectificativa pendent. Després torna a obrir l’enllaç de la baixa per cercar '+suggestedOriginal+'.';
+      } else {
+        invoiceType.value='RECTIFICATION';syncOrigin();
+        originalCriterion.value='factNum';originalCriterion.dispatchEvent(new Event('change'));
+        originalTerm.value=suggestedOriginal;
+        history.replaceState(history.state,'',location.pathname+location.search);
+        hint.textContent='Factura original de la baixa: '+suggestedOriginal+'. Prem Cerca i selecciona el document abans de preparar la rectificativa.';
+      }
+      root.querySelector('.manual-invoice-heading').append(hint);
+      return;
+    }
     if(!tpvHandoffToken)return;
     if(issueRecoveryPending||issueDispatched){alertMessage('Recupera primer l’operació anterior. Després torna a obrir l’enllaç del TPV.');return;}
     invoiceType.value='POSITIVE';switchOrigin('LINKED');searchEnrollments('ALL',tpvHandoffToken);
