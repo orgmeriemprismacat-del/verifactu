@@ -51,6 +51,65 @@ final class HistoricalClosedCourseCoverage
     /** @return array{total:int,billing:array,receipts:array<string,int>} */
     public static function read(PDO $db, string $uuid, int $idInsc, int $idpag): array
     {
+        return self::readInternal($db,$uuid,$idInsc,$idpag,null);
+    }
+
+    /**
+     * Private maintenance preview. The ordinary checkout reader never uses
+     * this path and still rejects a missing receipt claim. Only a single,
+     * already fully attributed Redsys receipt with the exact original
+     * GESTIO document can become a candidate for an index-only repair.
+     * This method performs SELECTs only, even when called under locks.
+     */
+    public static function previewMissingRedsysClaim(
+        PDO $db, PDO $history, string $uuid, int $idInsc, int $idpag
+    ): ?array {
+        if ($history->query('SELECT DATABASE()')->fetchColumn() !== 'gestio_dev') self::reject();
+        $candidate = null;
+        $proof = self::readInternal($db,$uuid,$idInsc,$idpag,
+            static function(array $f,array $p,array $lots,array $relations,array $legacyClaim,int $legacy,bool $detached,string $suffix) use (
+                $db,$history,$uuid,$idInsc,$idpag,&$candidate
+            ): void {
+                if ($candidate !== null || $detached || count($lots)!==1 || count($relations)!==2
+                    || ($p['METODE']??null)!=='REDSYS'
+                    || ($p['SOURCE_TYPE']??null)!==null || ($p['SOURCE_ID']??null)!==null
+                    || ($f['IDEMPOTENCY_KEY']??null)!=='HISTORIC|LEGACY:ASSO:'.$legacy
+                    || ($legacyClaim['IDEMPOTENCY_KEY']??null)!==($f['IDEMPOTENCY_KEY']??null)) self::reject();
+                self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix);
+                $links=self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?".$suffix,[(string)$legacy],2);
+                if (count($links)!==1 || ($links[0]['UUID_FACTURA']??null)!==$uuid) self::reject();
+                $payment=(string)$p['UUID_PAYMENT']; $order=(string)$p['DS_ORDER'];
+                $normalized=ltrim($order,'0');
+                $source=HistoricalTpvRecoveryPlan::sourceRows($history,[$legacy]);
+                if (count($source)!==1 || (string)$source[0]['legacy_id']!==(string)$legacy
+                    || (string)$source[0]['ds_order']!==$normalized
+                    || self::cents($source[0]['amount'])!==self::cents($p['IMPORT'])
+                    || self::dateOnly($source[0]['movement_date'])===null
+                    || self::dateOnly($source[0]['movement_date'])!==self::dateOnly($p['DATA_MOVIMENT']??null)) self::reject();
+                // Numeric aliases must also be unique: a leading-zero variant
+                // cannot be used to claim a conflicting or denied order.
+                $numeric = " REGEXP '^[0-9]+$' AND CAST(TRIM(LEADING '0' FROM ";
+                $orderMatch = "DS_ORDER".$numeric."DS_ORDER) AS BINARY)=CAST(? AS BINARY)";
+                $orders=self::rows($db,"SELECT UUID_PAYMENT FROM payment_transaction WHERE ".$orderMatch.$suffix,[$normalized],2);
+                if (count($orders)!==1 || ($orders[0]['UUID_PAYMENT']??null)!==$payment) self::reject();
+                $claims=self::rows($db,"SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE UUID_PAYMENT=? OR (RECEIPT_TYPE='DS_ORDER' AND RECEIPT_VALUE".$numeric."RECEIPT_VALUE) AS BINARY)=CAST(? AS BINARY))".$suffix,[$payment,$normalized],2);
+                if ($claims!==[]) self::reject();
+                foreach (['redsys_payment_intent','redsys_notifications','redsys_signed_callback_evidence'] as $table) {
+                    if (self::rows($db,"SELECT DS_ORDER FROM ".$table." WHERE ".$orderMatch." LIMIT 1".$suffix,[$normalized],1)!==[]) self::reject();
+                }
+                $candidate=['legacy_id'=>$legacy,'uuid_factura'=>$uuid,'id_insc'=>$idInsc,'idpag'=>$idpag,
+                    'uuid_payment'=>$payment,'payment_key'=>$p['IDEMPOTENCY_KEY'],'payment_hash'=>$p['PAYLOAD_HASH'],
+                    'ds_order'=>$order,'amount_cents'=>self::cents($p['IMPORT']),'source'=>$source[0]];
+            });
+        if ($candidate===null) return null;
+        if ($proof['receipts']!==[$candidate['uuid_payment']=>$candidate['amount_cents']]
+            || $proof['total']!==$candidate['amount_cents']) self::reject();
+        $candidate['sha256']=hash('sha256',json_encode($candidate,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
+        return $candidate;
+    }
+
+    private static function readInternal(PDO $db, string $uuid, int $idInsc, int $idpag, ?callable $onMissingClaim): array
+    {
         if (!self::enabled() || $idInsc < 1 || $idpag < 1
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid)) self::reject();
         if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') self::reject();
@@ -86,6 +145,7 @@ final class HistoricalClosedCourseCoverage
         $claims = self::rows($db, "SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA,IDEMPOTENCY_KEY FROM historical_invoice_legacy_coverage WHERE UUID_FACTURA=? OR (SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?)" . $suffix, [$uuid,$legacy], 1);
         if (count($claims) !== 1 || $claims[0]['SOURCE_TYPE'] !== 'HISTORIC_WEB_FACTURES'
             || (string)$claims[0]['SOURCE_ID'] !== (string)$legacy || $claims[0]['UUID_FACTURA'] !== $uuid) self::reject();
+        $legacyClaim=$claims[0];
 
         // Only the two concretely observed detached import formats are
         // eligible. The invoice and its unique original-document claim must
@@ -161,7 +221,11 @@ final class HistoricalClosedCourseCoverage
             $ref = (string)($p['METODE'] === 'REDSYS' ? $p['DS_ORDER'] : $p['REFERENCIA_BANCARIA']);
             $keys = $p['METODE'] === 'REDSYS' ? ['DS_ORDER|'.$ref,'DS_ORDER|'.$ref] : ['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref];
             $claims = self::rows($db, 'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?)' . $suffix, $keys, 2);
-            if ($ref === '' || $claims === []) self::reject();
+            if ($ref === '') self::reject();
+            if ($claims === []) {
+                if ($onMissingClaim === null || count($payments)!==1 || count($lines)!==1 || count($alloc)!==1) self::reject();
+                $onMissingClaim($f,$p,$lots,$relations,$legacyClaim,$legacy,$detached,$suffix);
+            }
             foreach ($claims as $claim) if ($claim['UUID_PAYMENT'] !== $payment) self::reject();
             if ($p['METODE'] === 'REDSYS' && self::rows($db, 'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER=? LIMIT 1' . $suffix, [$ref], 1) !== []) self::reject();
             if ($detached) self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix);
@@ -301,3 +365,4 @@ final class HistoricalClosedCourseCoverage
         throw SifException::conflict('Historical course receipts require verified single-enrollment fiscal reconciliation');
     }
 }
+
