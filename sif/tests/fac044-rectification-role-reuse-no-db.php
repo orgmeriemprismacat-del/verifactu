@@ -86,4 +86,21 @@ $rect=file_get_contents($root.'/public/api/factures/rectify.php');
 check(str_contains($rect,'$fiscalActor = $workspace'.PHP_EOL.'                ? InternalFiscalCorrectionScopeResolver::resolveForRectification'));
 $general=file_get_contents($root.'/public/api/factures/classify-correction.php');
 check(!str_contains($general,'resolveForRectification') && str_contains($general,'new InternalFiscalCorrectionScopeResolver'));
+// The closed diagnostic vocabulary must distinguish the two role policies,
+// preserve generic codes from older PAY deployments, and stay bounded to the
+// authenticated manual workspace. No operator data are exposed.
+$intra=file_get_contents(dirname($root).'/intranet/app/ajax/facturacio/facturaManual.php');
+foreach([
+    'Fiscal correction classification write roles are not configured'=>'FISCAL_UC074_ROLES_CONFIG',
+    'Rectification internal write roles are not configured'=>'FISCAL_UC005_ROLES_CONFIG',
+    'Fiscal correction classification role is not authorized'=>'FISCAL_UC074_PERMISSION',
+    'Rectification write role is not authorized'=>'FISCAL_UC005_PERMISSION',
+] as $message=>$code){
+    check(str_contains($rect,"'$message'=>'$code'"));
+    check(str_contains($intra,"'$code'"));
+}
+check(str_contains($intra,"'FISCAL_ROLES_CONFIG'=>['FISCAL_ROLES_CONFIG'"));
+check(str_contains($intra,"'FISCAL_PERMISSION'=>['FISCAL_PERMISSION'"));
+check(str_contains($rect,"if((\$workspace??false)===true&&isset(\$actor,\$action))"));
+check(str_contains($rect,"JsonResponse::send(['ok'=>false,'error'=>\$reason,'reference'=>\$ref],\$status)"));
 echo "PASS $n rectification authorization checks\n";
