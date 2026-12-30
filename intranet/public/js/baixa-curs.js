@@ -24,7 +24,21 @@
         const roots=review.documents.filter(doc=>doc?.role==='ROOT');
         if (roots.length!==1 || ['member','unattributed'].includes(roots[0].scope)) return null;
         const rectifications=review.documents.filter(doc=>doc?.role==='RECTIFICATIVE');
-        return {rectificationRequired:draft.refund+draft.hold>0 && rectifications.length===0};
+        const rectificationRequired=draft.refund+draft.hold>0 && rectifications.length===0;
+        // Mirror only determinate failures of the native owner's amount check.
+        // An existing rectification must never be treated as proof of coverage.
+        let fiscalConflict=null;
+        if (rectifications.length) {
+            const original=fiscalCents(roots[0].total);
+            const delta=fiscalCents(rectifications[0].total);
+            if (rectifications.length!==1 || ['member','unattributed'].includes(rectifications[0].scope)
+                || original===null || original<=0 || delta===null || delta>=0 || -delta>original) {
+                fiscalConflict='SCOPE';
+            } else if (draft.keep<Math.min(draft.paid,original+delta)) {
+                fiscalConflict='AMOUNT';
+            }
+        }
+        return {rectificationRequired,fiscalConflict};
     }
     function signedApplication(reply) {
         if (reply?.ok!==true || reply.phase!=='REVIEW' || reply.approval_enabled!==true
@@ -34,7 +48,8 @@
         const {issues,documents}=reply.review;
         if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
             || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))
-            || nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired===true) return null;
+            || nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired===true
+            || nativeFiscalReview(reply.review,reply.draft)?.fiscalConflict) return null;
         return {ticket:reply.ticket};
     }
     // The operator must recover the same request after ANY unconfirmed apply.
@@ -101,7 +116,11 @@
             CLASSIFY:native?.rectificationRequired
                 ? 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
                 : 'Cal validar si correspon emetre una rectificativa.',
-            RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
+            RECTIFIED:native?.fiscalConflict==='AMOUNT'
+                ? 'La rectificativa existent no allibera l’import a retornar o reservar de la proposta. Revisa la cobertura fiscal i recupera la mateixa preparació. No emetis una segona rectificativa sense revisar l’original.'
+                : native?.fiscalConflict==='SCOPE'
+                    ? 'La rectificativa existent no es pot verificar com a diferència individual vàlida. Revisa els documents abans de continuar.'
+                    : 'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
             PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de tramitar la decisió. La baixa no emet cap document automàticament.',
             PAY_BLOCKED:'L’enllaç original de PAY ja està bloquejat. Revisa el motiu del bloqueig abans de continuar. La baixa no el desbloquejarà.',
@@ -114,7 +133,9 @@
                 : native
                     ? (native.rectificationRequired
                         ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
-                        : 'Gestió o Secretaria pot aplicar la decisió des d’aquesta pantalla. PAY verificarà la factura, el cobrament, el saldo i els permisos vigents. No cal una autorització externa per al recorregut ordinari.')
+                        : native.fiscalConflict
+                            ? 'La decisió econòmica directa encara no es pot aplicar: revisa la rectificativa existent.'
+                            : 'Gestió o Secretaria pot aplicar la decisió des d’aquesta pantalla. PAY verificarà la factura, el cobrament, el saldo i els permisos vigents. No cal una autorització externa per al recorregut ordinari.')
                     : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
         };
         const list = document.createElement('ul');

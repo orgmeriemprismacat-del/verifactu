@@ -188,6 +188,22 @@ final class EnrollmentCancellationApprovalProducer
             'evidence_ref'=>'INTRA-BAIXA:'.$request];
     }
 
+    /** The native path may reserve only the amount released by an issued
+     * rectification of the exclusive original. Classification and linkage
+     * are checked separately against the real UC074/UC005 records. */
+    public static function operatorRectificationBalance(array $root,array $doc,int $paid,int $price,int $keep):array
+    {
+        self::guard(in_array($root['estat_factura']??null,['ISSUED','RECTIFIED'],true)
+            && ($doc['ESTAT_FACTURA']??null)==='ISSUED','FAC044_OPERATOR_FISCAL_SCOPE');
+        $originalTotal=self::cents($root['total']);
+        $reduction=-self::cents((string)$doc['TOTAL']);
+        self::guard($reduction>0&&$reduction<=$originalTotal&&in_array($originalTotal,[$paid,$price],true),
+            'FAC044_OPERATOR_FISCAL_SCOPE');
+        $protected=$originalTotal-$reduction;
+        self::guard($keep>=min($paid,$protected),'FAC044_OPERATOR_FISCAL_AMOUNT');
+        return ['reduction'=>$reduction,'protected'=>$protected];
+    }
+
     public static function operatorPlan(PDO $sif,PDO $web,string $request,int $id,string $actor,string $ticket,
         EnrollmentCancellationRouteAuthority $authority,\Prisma\Sif\Repository\EnrollmentCancellationCaseRepository $cases,
         EnrollmentCancellationSnapshotService $snapshots,bool $courseCancellation=false):array
@@ -251,6 +267,7 @@ final class EnrollmentCancellationApprovalProducer
         $rectifying=null;$reduction=0;$protected=$price;
         if($rel===[]){
             self::guard($intent['choice']==='KEEP'&&$want===0,'FAC044_OPERATOR_RECTIFICATION_REQUIRED');
+            self::guard(($root['estat_factura']??null)==='ISSUED','FAC044_OPERATOR_FISCAL_SCOPE');
             $action='NO_FISCAL_EFFECT';
         }else{
             self::guard(count($rel)===1&&($rel[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES',
@@ -258,13 +275,9 @@ final class EnrollmentCancellationApprovalProducer
             $rectifying=$rel[0]['UUID_FACTURA_RECTIFICATIVA'];
             $doc=$invoices->findByUuid($sif,$rectifying);
             self::guard(is_array($doc),'FAC044_OPERATOR_FISCAL_SCOPE');
-            $reduction=-self::cents((string)$doc['TOTAL']);
-            self::guard($reduction>0&&$reduction<=$originalTotal&&in_array($originalTotal,[$paid,$price],true),
-                'FAC044_OPERATOR_FISCAL_SCOPE');
             // The actually issued fiscal difference determines the remaining
             // obligation; the operator can retain more, never return beyond it.
-            $protected=$originalTotal-$reduction;
-            self::guard($keep>=min($paid,$protected),'FAC044_OPERATOR_FISCAL_AMOUNT');
+            ['reduction'=>$reduction,'protected'=>$protected]=self::operatorRectificationBalance($root,$doc,$paid,$price,$keep);
             $action='RECTIFICATION_COMPLETED';
         }
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
