@@ -162,9 +162,7 @@ final class CourseCancellationNoticeHandoff
         $q=$web->prepare('SELECT ESTAT,NOM_CURS,DATAI,HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=?');
         $q->execute($edition);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)!==1 || (string)$rows[0]['ESTAT']!=='0') throw new DomainException('CUR010_NOTICE_EDITION_REVIEW');
-        $e=$rows[0];$day=(string)$e['DATAI'];
-        $date=DateTimeImmutable::createFromFormat('!Y-m-d',$day);
-        if (!$date || $date->format('Y-m-d')!==$day) throw new DomainException('CUR010_NOTICE_DATE_REVIEW');
+        $e=$rows[0];$day=CourseCancellationNextEditions::calendarDay($e['DATAI']??null,'CUR010_NOTICE_DATE_REVIEW');
         $d=new Date($day);$month=new Date($manifest['year'].'-'.$manifest['month'].'-01');
         $labels=CourseCancellationNextEditions::labels(CourseCancellationNextEditions::read($web,$edition[0],$edition[1],$edition[2],(string)$e['HORES']));
         $facts['future_editions_status']='SELECTED';$facts['next_dates']=$labels;

@@ -70,7 +70,8 @@ final class CourseCancellationEditionCommit
             self::snapshot($m,$a['proof']['web_snapshot']);
             return ['edition_commit'=>'COMMITTED','edition_commit_ref'=>$a['uuid'],'web_snapshot'=>$a['proof']['web_snapshot']];
         }
-        return ['edition_commit'=>$p===null?'NOT_STARTED':'UNKNOWN','edition_commit_ref'=>null];
+        return ['edition_commit'=>$p===null?'NOT_STARTED':'UNKNOWN','edition_commit_ref'=>null]
+            +($p===null?[]:['edition_prepare_ref'=>$p['uuid']]);
     }
 
     private static function ownsRootLocks(PDO $db,array $m):bool
@@ -124,8 +125,9 @@ final class CourseCancellationEditionCommit
             ['event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest']],$fence,$fence);
     }
 
-    /** Caller observed COMMIT on its original request; independently re-read
-     * the committed WEB snapshot on PAY's separate connection. */
+    /** Record the exact committed WEB outcome; independently re-read it
+     * on PAY's separate connection with the original root and PREPARE.
+     * A recovered acknowledgement does not replay the WEB transaction. */
     public function acknowledgeExternal(PDO $sif,array $m,string $prepare,array $snapshot,Closure $fence,Closure $read):array
     {
         if ($fence()!==true || self::snapshot($m,$read())!==self::snapshot($m,$snapshot))

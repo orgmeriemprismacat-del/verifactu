@@ -6427,3 +6427,8 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
 
 La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, hosting pendent.
+
+
+### 30/12/2026 · DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01
+
+[Relectura independent i reconciliació del rebut acadèmic](./DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01.md): fallada semàntica de fill no oculta rebuts germans; només ACK original amb readback WEB complet i independent PAY; dates històriques a mitjanit; cap replay, flags, SQL ni mutació DEV. Proves locals, DEV/FTP/Moodle/SMTP NV.

@@ -32,3 +32,27 @@ rosterCheck(count($m['children'])===1&&$m['children'][0]['enrollment_id']===1,'o
 $uncertain=new ReflectionMethod(CourseCancellationBatchExecutor::class,'uncertain');
 $result=$uncertain->invoke(null,$m,[],new CourseCancellationFactsReadFailure([2,4],new DomainException('CUR010_INTRA_SCOPE',409)),'OWNER_FACTS');
 rosterCheck($result['children_verified']===null&&$result['roster_extra_ids']===[2,4]&&$result['developer_diagnostic']['reason']==='CUR010_INTRA_SCOPE','independent census retained if later facts fail');
+
+$source['enrollments'][]=array_replace($source['enrollments'][0],['id'=>2]);
+$two=CourseCancellationBatchPlan::freeze(str_repeat('b',32),'11111111-2222-3333-4444-555555555555','meriem_developer',$source);
+$partial=array_replace($y,['manifest_digest'=>$two['digest'],'children'=>[1=>$x['children'][1]]]);
+$diag=['reference'=>str_repeat('a',16),'stage'=>'OWNER_CHILD_FACTS','reason'=>'CUR010_UC006_VALIDATION_FAILED','enrollment_id'=>2,'action'=>'OWNER_LOOKUP_CHILD'];
+$partial['child_fact_diagnostics']=[2=>$diag];
+$next=CourseCancellationBatchPlan::next($two,$partial);
+rosterCheck($next['action']==='CHILDREN_PENDING'&&$next['verified_enrollments']===[1]&&$next['pending'][0]['enrollment_id']===2,'known receipt kept; missing child prevents closing');
+$r=$progress->invoke(null,$two,$partial,'OWNER_ACK_PENDING');
+rosterCheck($r['children_verified']===1&&$r['child_fact_review_count']===1&&$r['developer_diagnostic']===$diag,'partial counts and child diagnostic preserved');
+$r=$progress->invoke(null,array_replace($two,['actor'=>'other']),$partial,'OWNER_ACK_PENDING');
+rosterCheck(!isset($r['developer_diagnostic'])&&$r['child_fact_review_count']===1,'partial diagnostic restricted to Developer');
+foreach (['COMMITTED','UNKNOWN'] as $phase)
+    rosterCheck(CourseCancellationBatchPlan::next($two,array_replace($partial,['edition_commit'=>$phase]))['action']==='REVIEW_PHASE_HISTORY','no child effects after durable edition prepare: '.$phase);
+$partial['children'][2]=$two['children'][1]+['pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'NOT_STARTED','reservation'=>'UNKNOWN'];
+rosterCheck(CourseCancellationBatchPlan::next($two,array_replace($partial,['edition_commit'=>'UNKNOWN']))['action']==='REVIEW_PHASE_HISTORY','no reconcile of noncomplete child after prepare');
+rosterCheck(Cur010IntranetBatchOwner::isolatableChildRead(new IntranetCancellationValidation('private message')),'local semantic refusal can preserve siblings');
+rosterCheck(Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure('CUR010_ECONOMIC_SCOPE','ordinary_batch',409)),'batch semantic refusal allows scoped fallback');
+foreach ([new PDOException('SQL error'),new RuntimeException('network',503),
+    new Cur010RootPayFailure('CUR010_LEASE_LOST','ordinary_batch',409),
+    new Cur010RootPayFailure('CUR010_ECONOMIC_SCOPE','edition_facts',409),
+    new Cur010RootPayFailure('CUR010_ROOT_IDENTITY_UNVERIFIED','ordinary',409),
+    new Cur010RootPayFailure('CUR010_ECONOMIC_API_UNAVAILABLE','ordinary',409)] as $failure)
+    rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead($failure),'systemic failure cannot be hidden');
