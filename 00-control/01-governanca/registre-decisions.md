@@ -6574,6 +6574,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 **30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.
 
 
+### 30/12/2026 · Revalidació posterior UC071 V9.31 DEV
+
+[Revalidació V9.31 real i triatge PHP](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-v930-diagnosi-v931.md). Etiqueta pública V9.31 ja observada; previsualització impagat 72→72 operativa, confirmació igualment desactivada amb NOTICE_JOURNAL genèric sense referència. PHP efectiu i causa no acreditats; contrast log privat de l'etapa, fitxers efectius i metadades de només lectura abans de qualsevol canvi. Sense nova decisió, codi, flags ni efectes. NO GO.
+
 ### 30/12/2026 · Seguiment UC071 V9.30 DEV i candidata V9.31
 
 [Reprova DEV i diagnosi independent](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-v930-diagnosi-v931.md). V9.30 servida, selecció i revisió real en impagat (72→72) i parcial WEB (56→72; 10 projectats i 62 pendents), disseny i imports verificats fins revisió. Ambdós bloquejats amb NOTICE_JOURNAL, cap confirmació/efecte. V9.31 separa tall WEB de comprovacions INTRA, refereix errors finits i admet fallback de lectura amb lock només davant dialecte EXPLAIN o pla buit, rollback sense DML. No canvia DEC-INTRA-UC071-NOTICE-OWNER, via SIF, guardes, flags o fiscalitat. Node PASS, PHP/MySQL/DEV candidat NV. NO GO terminal.
