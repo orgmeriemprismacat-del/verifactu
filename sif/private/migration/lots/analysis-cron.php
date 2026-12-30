@@ -36,8 +36,21 @@ try{
     // Keep an already completed report; no database connections on subsequent cron runs.
     if($sameRun)MigrationLiveAnalysis::check(($old['map_hash']??null)===hash('sha256',json_encode($map,JSON_THROW_ON_ERROR)),'PIN_CHANGED');
     if($sameRun&&($old['phase']??null)==='finished'){
-        MigrationLiveAnalysis::atomic($directory.'/report.json',MigrationLiveAnalysis::report($old,$c));
-        if(is_file($directory.'/error.json'))unlink($directory.'/error.json');echo "ANALYSIS_FINISHED\n";exit;
+        $finishedReport=MigrationLiveAnalysis::report($old,$c);
+        MigrationLiveAnalysis::atomic($directory.'/report.json',$finishedReport);
+        if(is_file($directory.'/error.json'))unlink($directory.'/error.json');
+        // One existing cron is sufficient. Never double the reading budget of
+        // the initial scan: preparation starts on the NEXT completed-run tick.
+        // No executor, no grants or flags; the preparation cron reacquires the
+        // analysis lock and independently checks run, pins and READ ONLY.
+        $next=__DIR__.'/preparation-cron.php';
+        if($finishedReport['complete']&&in_array($mode,['direct','direct-existing-account'],true)
+            &&is_file($next)&&!is_link($next)){
+            flock($lock,LOCK_UN);fclose($lock);$lock=null;
+            (static function(int $argc,string $next):void{require $next;})($argc,$next);
+            exit;
+        }
+        echo "ANALYSIS_FINISHED\n";exit;
     }
     [$db,$pins]=MigrationAnalysisDb::open($c);
     if($mode==='import')$pins['source_manifest']=$manifest['manifest_hash'];
