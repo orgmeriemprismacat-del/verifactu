@@ -164,11 +164,14 @@ test('general and payment editors check the same existing audit gates before dis
  assert.match(fields,/\$paymentAudit=\$input\['scope'\]==='payment' && \(getenv\('INTRA_PAYMENT_AUDIT_DEV'\)==='1'\s*\|\| getenv\('INTRA_COURSE_TERMS_DEV'\)==='1'\)/);
  assert.ok(fields.indexOf('assertMetadataEditAccess')<fields.indexOf('IntranetStudentAuditJournal::open()'));
  assert.ok(fields.indexOf('IntranetStudentAuditJournal::open()')<fields.indexOf('$renderJson($snapshot)'));
- assert.match(fields,/INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET/);
+ assert.match(fields,/INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET/);
+ assert.match(fields,/IntranetPaymentNoteAudit::assertConfigured\(\)/);
+ assert.match(api,/PAYMENT_AUDIT_SECRET/);
  assert.doesNotMatch(fields,/->insert\(|->finish\(|putenv\(/);
  const cli=read('bin/consulta-informacio-dev-preflight.php');
  assert.match(cli,/if \(\$personalAudit \|\| \$paymentAudit\) \{/);
  assert.match(cli,/PAYMENT_AUDIT_REQUIREMENTS/);
+ assert.match(cli,/IntranetPaymentNoteAudit::assertConfigured\(\)/);
 });
 test('private preflight verifies both active PDF/query read gates without altering their flags',()=>{
  const source=read('bin/consulta-informacio-dev-preflight.php');
@@ -299,4 +302,22 @@ test('Gestió de diners keeps the corporate primary action and synchronized asse
  assert.match(wallet,/\.modal-content:has\(\.info-enrollment-tabs:not\(\.v3-off\)\) \.info-payment > \.v3-wallet \{\s*background:#486aa9!important;color:white!important/);
  const page=read('app/pages/alumnes-mostrar-alumne.php');
  assert.equal((page.match(/-info-payment-recovery-20261230-modal-save-review-20261230(?=[-" ])/g)||[]).length,2);
+});
+
+test('writer protection denial is operational, not a row conflict or unapplied audit intent',()=>{
+ const api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
+ const editor=read('app/IntranetStudentPersonalEditor.php'), general=read('app/IntranetStudentEditAudit.php'), payment=read('app/IntranetPaymentNoteAudit.php');
+ assert.match(modal,/self::legacyWriterDenied\(\$error\)\) return new self\('WRITER_SCOPE',\$error\)/);
+ assert.match(api,/IntranetConsultaInfoEditUnavailable::wrap\('WRITER_CONFIG',\$error\)/);
+ assert.match(payment,/IntranetStudentPersonalEditor::saveAuditedPayment\(/);
+ assert.match(payment,/if \(!\$intentWritten \|\| \$error->getCode\(\)!==409\) throw \$error/);
+ const prepared=editor.slice(editor.indexOf('private static function savePrepared('));
+ assert.ok(prepared.indexOf('->prepare(')<prepared.indexOf('$beforeWrite();'));
+ assert.ok(prepared.indexOf('->bind_param(')<prepared.indexOf('$beforeWrite();'));
+ assert.ok(prepared.indexOf('$beforeWrite();')<prepared.indexOf('->execute()'));
+ const audit=general.slice(general.indexOf('public static function save('));
+ assert.ok(audit.indexOf('->prepare(')<audit.indexOf("->insert('GENERAL_V1'"));
+ assert.ok(audit.indexOf('->bind_param(')<audit.indexOf("->insert('GENERAL_V1'"));
+ assert.ok(audit.indexOf("->insert('GENERAL_V1'")<audit.indexOf('->execute()'));
+ assert.doesNotMatch(prepared,/putenv\(|TransitionalLegacyWriterGuard::requested\(/);
 });

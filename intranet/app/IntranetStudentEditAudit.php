@@ -77,16 +77,16 @@ final class IntranetStudentEditAudit
                 || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
                 throw new RuntimeException('Auditoria no disponible',503);
             }
-            $journal->insert('GENERAL_V1',$request,$actor,$id,$scope,$record['fields'],$record['nonce'],$record['ciphertext'],null);
-            // If interrupted from now until finalization, leave UNKNOWN; do
-            // not automatically reapply. CAS checks exact old values.
+            // Qualify and bind the actual statement before creating UNKNOWN.
+            // No mutation is possible until the journal intent is durable.
             $stmt=$db->prepare($plan['sql']);
             if (!$stmt) throw new RuntimeException('Edició no disponible',503);
             try {
                 $params=$plan['params'];
-                if (!$stmt->bind_param($plan['types'],...$params) || !$stmt->execute()) {
-                    throw new RuntimeException('Edició no disponible',503);
-                }
+                if (!$stmt->bind_param($plan['types'],...$params)) throw new RuntimeException('Edició no disponible',503);
+                $journal->insert('GENERAL_V1',$request,$actor,$id,$scope,$record['fields'],$record['nonce'],$record['ciphertext'],null);
+                // Interrupted from now until finalization: UNKNOWN; no retry.
+                if (!$stmt->execute()) throw new RuntimeException('Edició no disponible',503);
                 $affected=$stmt->affected_rows;
                 if ($affected>1 || $affected<0) throw new RuntimeException('Resultat d’edició no verificat',503);
                 $outcome=$affected===1?'APPLIED':'CONFLICT';

@@ -128,3 +128,25 @@ foreach (['CONFIG_MISSING','ENVIRONMENT','CONNECTION','SESSION','TABLE_ENGINE','
     check($wrapped instanceof IntranetConsultaInfoEditUnavailable && $wrapped->stage==='AUDIT_JOURNAL_'.$stage && $wrapped->getCode()===503 && !str_contains($wrapped->getMessage(),'private example'),'safe journal readiness stage');
 }
 echo "OK journal readiness stages\n";
+
+$guardDenial=new RuntimeException('Legacy economic or unqualified SQL blocked; use the authorized SIF operation',409);
+foreach (['WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION'] as $stage) {
+    $failure=IntranetConsultaInfoEditUnavailable::wrap($stage,$guardDenial);
+    check($failure instanceof IntranetConsultaInfoEditUnavailable && $failure->stage==='WRITER_SCOPE' && $failure->getCode()===503,'writer denial is technical, never retry as a stale row');
+}
+$realConflict=new RuntimeException('La matrícula ha canviat',409);
+check(IntranetConsultaInfoEditUnavailable::wrap('WRITER_CONNECTION',$realConflict)===$realConflict,'unrelated conflict unchanged');
+check(IntranetConsultaInfoEditUnavailable::wrap('EXACT_ROW',$guardDenial)===$guardDenial,'no blanket legacy guard change');
+require_once __DIR__.'/../app/IntranetPaymentNoteAudit.php';
+$original=getenv('INTRA_PAYMENT_AUDIT_SECRET');
+try {
+    foreach (['','short'] as $secret) {
+        putenv('INTRA_PAYMENT_AUDIT_SECRET='.$secret);
+        try { IntranetPaymentNoteAudit::assertConfigured(); throw new LogicException('short key accepted'); }
+        catch(IntranetConsultaInfoEditUnavailable $failure) { check($failure->stage==='PAYMENT_AUDIT_SECRET' && $failure->getCode()===503,'payment key diagnostic'); }
+    }
+    putenv('INTRA_PAYMENT_AUDIT_SECRET='.str_repeat('x',32));
+    IntranetPaymentNoteAudit::assertConfigured();
+} finally { putenv($original===false?'INTRA_PAYMENT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET='.$original); }
+echo "OK editor writer and payment key diagnostics
+";
