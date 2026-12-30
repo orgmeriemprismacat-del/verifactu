@@ -106,10 +106,10 @@ final class PendingRefundInbox
         return $out;
     }
 
-    public static function receipt(string $actor,array $roles,string $id,int $version): array
+    public static function receipt(string $actor,array $roles,string $id,int $version,bool $specialist=false): array
     {
         return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
-            ['action'=>'receipt_part','case_id'=>$id,'version'=>$version,'offset'=>$offset])['part']);
+            ['action'=>$specialist?'specialist_receipt_part':'receipt_part','case_id'=>$id,'version'=>$version,'offset'=>$offset])['part']);
     }
 
     /** Validate the entire file before sending any bytes to the browser. */

@@ -3837,13 +3837,14 @@ final class PendingRefundCases
      * workflow, never from an operator entering an amount or a receipt filename.
      * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
      */
-    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): ?string
+    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[],string $observation=''): ?string
     {
         $this->transactionRequired();
+        $observation=self::returnObservation($observation);
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
         // Discover the complete immutable case union before FLOW locks.
         $journal=(new RefundRegistrationJournal())->load($this->db,$registration,false);
-        if(!isset($journal['reservation_proof']['cases']))return $this->reconcileOne($id,$registration,$actor,$name,$config,$apply,$identity,false);
+        if(!isset($journal['reservation_proof']['cases']))return $this->reconcileOne($id,$registration,$actor,$name,$config,$apply,$identity,false,$observation);
         $proofs=RefundRegistrationReservationScope::proofs($journal);
         self::requireValid(isset($proofs[$id]));
         if(count($proofs)>1)RefundRegistrationReservationScope::assertSchema($this->db);
@@ -3870,15 +3871,15 @@ final class PendingRefundCases
         }
         // Validate ALL reservations, consume ALL children, and publish one
         // PREPARE in this same caller-owned transaction.
-        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,false,$identity,true);
+        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,false,$identity,true,$peer===$id?$observation:'');
         if(!$apply)return null;
-        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,true,$identity,true);
+        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,true,$identity,true,$peer===$id?$observation:'');
         $manifest=$workflow->prepareSettledTransitionalProjection($registration,self::settlementAudit($identity,$config,$actor,$payment));
         $this->transactionRequired();
         return self::preparedRefundOperation($manifest,$registration);
     }
 
-    private function reconcileOne(string $id,string $registration,string $actor,string $name,array $config,bool $apply,array $identity,bool $joint):?string
+    private function reconcileOne(string $id,string $registration,string $actor,string $name,array $config,bool $apply,array $identity,bool $joint,string $observation=''):?string
     {
         $this->transactionRequired();
         $this->lockEnrollments($id);
@@ -3937,6 +3938,14 @@ final class PendingRefundCases
         $journal=(new RefundRegistrationJournal())->load($this->db,$registration);
         self::requireValid(($journal['state']??null)==='COMPLETED');
         RefundRegistrationReservationScope::proof($journal,$id);
+        // Recover the original observation even if UC028 committed before FAC044.
+        $prefix=self::verifiedReturnReason('').' · Observacions: ';
+        $storedReason=$journal['input']['reason']??'';
+        if(($journal['input']['decision_ref']??null)==='FAC044:'.$id&&is_string($storedReason)&&str_starts_with($storedReason,$prefix)){
+            $storedObservation=self::returnObservation(substr($storedReason,strlen($prefix)));
+            self::requireValid($observation===''||$observation===$storedObservation);
+            $observation=$storedObservation;
+        }
         $verified=(new RefundRegistrationEvidenceSource($config))->load($journal['input']['evidence_id']);
         self::requireValid(hash_equals($journal['evidence_hash'],(new RefundRegistrationJournal())->hash($verified)));
         $locked=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
@@ -3977,7 +3986,7 @@ final class PendingRefundCases
             [$state,$confirmed,$remaining,$version,$id,$r['version'],$r['reserved_cents'],$r['confirmed_cents']]);
         self::requireValid($changed->rowCount()===1);
         $this->event($id,$version,$actor,$name,$state==='COMPLETED'?'COMPLETED':'PARTIAL',RefundRegistrationSourceResolver::amount($n).' EUR · '
-            .$verified['method'].' · '.substr($verified['settled_at'],0,10).' · Justificant verificat');
+            .$verified['method'].' · '.substr($verified['settled_at'],0,10).' · Justificant verificat'.self::observationSuffix($observation));
         $this->query('INSERT INTO pending_refund_settlement(registration_id,uuid_payment,case_id,version,cents)
             VALUES(?,?,?,?,?)',[$registration,$plan['uuid_payment'],$id,$version,$n]);
         // Read back all own reservation rows; foreign reservations are never updated.
@@ -4282,6 +4291,22 @@ final class PendingRefundCases
      * Match only a completed UC028 journal entry. The browser never supplies a
      * registration ID, operator identity, payment, allocation or remaining balance.
      */
+    /** Optional internal observation; never a source of funds, fiscal reason or bank instruction. */
+    public static function returnObservation(mixed $value):string
+    {
+        if($value===null||$value==='')return '';
+        self::requireValid(is_string($value)&&preg_match('//u',$value)===1);
+        $value=trim(preg_replace('/[\r\n\t]+/u',' ',$value));
+        self::requireValid(mb_strlen($value)<=300&&preg_match('/[\x00-\x1f\x7f]/',$value)===0);
+        return $value;
+    }
+
+    public static function observationSuffix(string $value):string
+    {return $value===''?'':' · Observacions: '.$value;}
+
+    public static function verifiedReturnReason(string $value):string
+    {return 'Retorn efectiu acreditat · Gestió de devolucions'.self::observationSuffix($value);}
+
     public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply, array $identity=[],
         ?\Closure $beforeUnlinkedSettlement=null): array
     {
@@ -4313,6 +4338,11 @@ final class PendingRefundCases
         self::requireValid($lockedCase===$case);
         $child=isset($case['reservation_proof']['cases'])?RefundRegistrationReservationScope::proof($case,$id):['version'=>$case['reservation_proof']['version']??null];
         self::requireValid(isset($case['reservation_proof']['cases'])||($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        $observation=self::returnObservation($cmd['observation']??null);
+        $prefix=self::verifiedReturnReason('').' · Observacions: ';
+        $stored=$case['input']['reason']??'';
+        if(($case['input']['decision_ref']??null)==='FAC044:'.$id&&is_string($stored)&&str_starts_with($stored,$prefix))
+            self::requireValid($observation===''||$observation===substr($stored,strlen($prefix)));
         $evidence=$case['evidence'];
         self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence)));
         self::verifyReceiptFields($evidence,$cmd);
@@ -4337,7 +4367,7 @@ final class PendingRefundCases
                 && $beforeUnlinkedSettlement($this->unlinkedSettlementBaseline($id,$registration,$config))===true);
             $this->transactionRequired();
         }
-        $operation=$this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
+        $operation=$this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity,self::returnObservation($cmd['observation']??null));
         self::requireValid($apply===($operation!==null));
         $result=['remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],
             'beneficiary'=>$evidence['beneficiary']['name']];

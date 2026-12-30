@@ -84,7 +84,7 @@ try {
     }
     $invoiceRead=$post&&($cmd['action']??null)==='case_invoice_read';
     if ($invoiceRead) {
-        if (!$invoiceContext) throw new RuntimeException('Document context unavailable',503);
+        if (!$invoiceContext && !$invoiceQuery) throw new RuntimeException('Document context unavailable',503);
         IntranetPaymentLinkAuthorization::assertSameOrigin();
         IntranetMutationCsrf::assertValid('pending_refund_invoice_read',$_SERVER);
     } elseif ($post) {
@@ -100,7 +100,7 @@ try {
     } elseif ($write) {
         $csrf=IntranetMutationCsrf::token('pending_refund_cases');
     }
-    if (!$post && $invoiceContext) $invoiceCsrf=IntranetMutationCsrf::token('pending_refund_invoice_read');
+    if (!$post && ($invoiceContext||$invoiceQuery)) $invoiceCsrf=IntranetMutationCsrf::token('pending_refund_invoice_read');
     $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     if (!$post && $logoutCsrf === '') throw new RuntimeException('Session incomplete', 401);
     $stage = 'SESSION_CLOSE';
@@ -130,12 +130,19 @@ try {
             throw new RuntimeException('Invalid proof',409);
         }
         $action=$_POST['action']??'';
+        $observation='';
+        if(isset($_POST['observation'])){
+            if(!is_string($_POST['observation'])||!preg_match('//u',$_POST['observation']))throw new RuntimeException('Invalid observation',409);
+            $observation=trim(preg_replace('/[\r\n\t]+/u',' ',$_POST['observation']));
+            if(mb_strlen($observation)>300||preg_match('/[\x00-\x1f\x7f]/',$observation))throw new RuntimeException('Invalid observation',409);
+        }
         if (in_array($action,['entity_preview_receipt','entity_confirm_receipt','multiline_entity_preview_receipt','multiline_entity_confirm_receipt'],true)) {
             if (!$register) throw new RuntimeException('Unavailable',403);
             $cmd=['action'=>$action,'name'=>$name,'case_id'=>$_POST['case_id']??null,
                 'version'=>filter_var($_POST['version']??null,FILTER_VALIDATE_INT),
                 'digest'=>hash_file('sha256',$file['tmp_name'])];
             if(in_array($action,['entity_confirm_receipt','multiline_entity_confirm_receipt'],true))$cmd['preview_hash']=$_POST['preview_hash']??null;
+            if($observation!=='')$cmd['observation']=$observation;
             $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode($result,JSON_THROW_ON_ERROR);
@@ -149,6 +156,7 @@ try {
             'action'=>$action,'cents'=>filter_var($_POST['cents']??null,FILTER_VALIDATE_INT),
             'date'=>$_POST['date']??null,'reference'=>$_POST['reference']??null,'method'=>$_POST['method']??null,
             'digest'=>hash_file('sha256',$file['tmp_name'])];
+        if($observation!=='')$command['observation']=$observation;
         if (isset($_POST['evidence_id']) || isset($_POST['reason'])) throw new RuntimeException('Unexpected fields',409);
         $binding=$command;
         unset($binding['action']);
@@ -194,7 +202,7 @@ try {
         require_once dirname(__DIR__).'/PendingRefundCaseInvoice.php';
         $visible=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
         $scope=PendingRefundCaseInvoice::scope($visible,$cmd);
-        $result=IntranetEnrollmentEconomicHistory::readCaseInvoice($user,$scope['id'],$scope['dni'],$scope['number'],$scope['type']);
+        $result=PendingRefundCaseInvoice::read($user,$actor,$scope,$cmd);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($result,JSON_THROW_ON_ERROR);
         exit;
@@ -249,11 +257,11 @@ try {
             http_response_code(204);
             exit;
         }
-        if (($cmd['action']??null)==='download_receipt') {
+        if (in_array($cmd['action']??null,['download_receipt','download_specialist_receipt'],true)) {
             if (!$reconcile || !is_string($cmd['case_id']??null) || !is_int($cmd['version']??null)) {
                 throw new RuntimeException('Unavailable',403);
             }
-            [$bytes,$mime,$extension]=PendingRefundInbox::receipt($actor,$roles,$cmd['case_id'],$cmd['version']);
+            [$bytes,$mime,$extension]=PendingRefundInbox::receipt($actor,$roles,$cmd['case_id'],$cmd['version'],$cmd['action']==='download_specialist_receipt');
             header('Content-Type: '.$mime);
             header('X-Content-Type-Options: nosniff');
             header('Content-Disposition: attachment; filename="justificant-'.$cmd['version'].'.'.$extension.'"');
@@ -296,7 +304,7 @@ try {
         exit;
     }
     $stage = 'QUEUE';
-    $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
+    $cases=PendingRefundInbox::dispatch($actor,$write?array_merge($roles,['FAC044_READ','FAC044_WRITE']):['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
     $stage = 'QUEUE_PAYLOAD';
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     if (!$retention) {

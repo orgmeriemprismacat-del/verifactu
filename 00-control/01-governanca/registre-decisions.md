@@ -6741,3 +6741,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### DEC-MIG-FONT-DIRECTA-COMPTE-EXISTENT-PAY-DEV-2026-12-30-03 · Tot l'inventari a PAY-DEV
 
 **ACORDADA expressament per Meriem, 30/12/2026:** adaptar-ho tot a PAY-DEV amb el compte existent de gestio en fitxer privat, només consultes de lectura, sense flags ni migració. [Decisió i límits](DEC-MIG-FONT-DIRECTA-COMPTE-EXISTENT-PAY-DEV-2026-12-30-03.md). Superació parcial de DEC-MIG-ANALISI-DIRECTA-PAY-DEV-2026-12-30-01 i DEC-MIG-FONT-EXISTENT-FTP-2026-12-30-02 exclusivament a l'inventari CLI; `direct-existing-account` amb fitxer 0600, DSN exacte, sessió i transacció READ ONLY verificades, catàleg SELECT tancat, risc residual del compte escriptor documentat. NO GO operatiu. Proves locals de contracte PASS, MySQL/CLI real pendent.
+
+
+### 30/12/2026 · FAC-044 · Paritat final de modal i documents amb HTML V5.3
+
+**ACORDADA per Meriem:** corregir les diferències de revisió, observacions, permisos, historial i documents dels comptes independents. [Evidència i abast](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-fac044-paritat-html-v53-revisio-retorn.md). Sense nova decisió fiscal, flags o simulacions operatives; QA física pendent.

@@ -130,12 +130,16 @@ try {
     }
     $actor=$identity['actor_id'];
     $service=new PendingRefundCases($db);
-    $write=($cmd['action']??null)!=='list';
+    $write=!in_array($cmd['action']??null,['list','specialist_invoice_scope'],true);
     if (!in_array($write?'FAC044_WRITE':'FAC044_READ',$identity['roles'],true)
         || ($write && (!in_array('FAC044_READ',$identity['roles'],true)
             || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'))) {
         http_response_code(403);
         exit;
+    }
+    if (($cmd['action']??null)==='specialist_invoice_scope') {
+        JsonResponse::send(['ok'=>true,'scope'=>\Prisma\Sif\Service\Fac044SpecialistDocuments::invoice($db,$actor,$cmd)],200);
+        return;
     }
     if (\Prisma\Sif\Service\Uc004MultilinePendingRefund::handles($cmd['action']??null)) {
         JsonResponse::send(\Prisma\Sif\Service\Uc004MultilinePendingRefund::handle($db,$base,$identity,$cmd),200);
@@ -163,7 +167,7 @@ try {
     if (!$registration && !$recover && !$direct && !$operator && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
-    $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
+    $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part','specialist_receipt_part'],true);
     if ($walletTransfer || $walletMulti || $usocInvoice || $giftRight || $giftStage) {
         $query=$base['student_economics']??[];
         (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
@@ -231,7 +235,7 @@ try {
         if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             || ($policy['enabled']??false)!==true || ($policy['transitional_only']??false)!==true
             || !method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalProjectionPlan')
-            || ($cmd['action']!=='receipt_part' && (!method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalSettlementHandoff')
+            || (!in_array($cmd['action'],['receipt_part','specialist_receipt_part'],true) && (!method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalSettlementHandoff')
                 || !method_exists(RefundRegistrationWorkflow::class,'prepareSettledTransitionalProjection')
                 || !method_exists(RefundRegistrationWorkflow::class,'usesTransitionalProjectionConnection')
                 || !class_exists(\Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::class)))
@@ -267,6 +271,9 @@ try {
                 $bridge=new \Prisma\Sif\Service\PendingRefundRegistration($db,$config);
                 $result=['ok'=>true,'review'=>$bridge->handle($identity,$cmd)];
             }
+        } elseif ($cmd['action']==='specialist_receipt_part') {
+            if(count($cmd)!==4||!is_string($cmd['case_id']??null)||!is_int($cmd['version']??null)||!is_int($cmd['offset']??null))throw new DomainException();
+            $result=['ok'=>true,'part'=>\Prisma\Sif\Service\Fac044SpecialistDocuments::receiptPart($db,$identity,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } elseif ($cmd['action']==='receipt_part') {
             $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } else {
@@ -283,14 +290,23 @@ try {
     } else {
         $summary=($cmd['view']??'')==='summary';
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',$summary);
-        if (!$summary && \Prisma\Sif\Service\UsocEntityPendingRefund::available($base)) {
-            foreach ($result['cases'] as &$case) {
-                if (($case['usoc_entity_account']??false)===true) $case['entity_terminal_available']=true;
+        if (!$summary && in_array('FAC044_WRITE',$identity['roles'],true) && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1') {
+            $usoc=\Prisma\Sif\Service\UsocEntityPendingRefund::available($base)?new \Prisma\Sif\Service\UsocEntityPendingRefund($db,$base):null;
+            $multi=\Prisma\Sif\Service\Uc004MultilinePendingRefund::available($base);
+            if($multi){
+                try {
+                    $policy=RefundRegistrationConfiguration::fromEnvironment($base)['refund_registration']??[];
+                    $multi=($policy['enabled']??false)===true&&($policy['transitional_only']??false)===true
+                        &&array_intersect(array_diff($identity['roles'],['FAC044_READ','FAC044_WRITE']),array_map('strtoupper',$policy['write_roles']??[]))!==[];
+                }catch(Throwable){$multi=false;}
             }
-            unset($case);
-        }
-        if (!$summary && \Prisma\Sif\Service\Uc004MultilinePendingRefund::available($base)) {
-            foreach($result['cases'] as &$case)if(($case['uc004_entity_account']??false)===true)$case['entity_terminal_available']=true;
+            foreach ($result['cases'] as &$case) {
+                if (($case['usoc_entity_account']??false)===true && $usoc!==null) {
+                    $refund=in_array($case['state'],['AUTHORIZED','PARTIAL'],true);
+                    $case['entity_terminal_available']=$usoc->canOperate($identity,$refund);
+                }
+                if (($case['uc004_entity_account']??false)===true) $case['entity_terminal_available']=$multi;
+            }
             unset($case);
         }
         if (!$summary) {

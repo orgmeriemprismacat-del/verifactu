@@ -260,7 +260,7 @@ final class IndependentInvoicePendingRefund
         ksort($items,SORT_STRING);return $items;
     }
 
-    public static function completeBatch(PDO $db,array $items,array $records,string $actor,string $name):array
+    public static function completeBatch(PDO $db,array $items,array $records,string $actor,string $name,array $observations=[]):array
     {
         $after=[];$proofs=[];
         foreach($items as $id=>$item){
@@ -271,7 +271,7 @@ final class IndependentInvoicePendingRefund
             self::need(count($returns)===count($item['slices'])&&array_sum(array_column($returns,'cents'))===$item['cents']);
             $state=$item['remaining']===0?'COMPLETED':'PARTIAL';
             $event=['schema'=>self::SCHEMA,'returns'=>$returns];
-            self::move($db,$c,$actor,$name,self::RETURNED,'Retorn extern acreditat conjunt',$event,
+            self::move($db,$c,$actor,$name,self::RETURNED,'Retorn extern acreditat conjunt'.PendingRefundCases::observationSuffix($observations[$id]??''),$event,
                 $state,(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents']);
             $proofs[$id]=['version'=>(int)$c['version']+1,'action'=>self::RETURNED,'event'=>$event];
         }

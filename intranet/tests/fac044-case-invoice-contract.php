@@ -16,6 +16,13 @@ denied(fn()=>PendingRefundCaseInvoice::scope([$c,$c],$cmd),403);
 denied(fn()=>PendingRefundCaseInvoice::scope([$c],array_replace($cmd,['version'=>2])),409);
 denied(fn()=>PendingRefundCaseInvoice::scope([$c],$cmd+['id'=>42]),409);
 denied(fn()=>PendingRefundCaseInvoice::scope([array_replace($c,['enrollment_ids'=>[42,43]])],$cmd),409);
+foreach(['uc004_entity_account','usoc_entity_account'] as $key){
+    $native=array_replace($c,['enrollment_ids'=>[],$key=>true]);
+    check(PendingRefundCaseInvoice::scope([$native],$cmd)===['specialist'=>true,'number'=>'A/1','type'=>'F1']);
+    denied(fn()=>PendingRefundCaseInvoice::scope([$native],array_replace($cmd,['version'=>2])),409);
+    denied(fn()=>PendingRefundCaseInvoice::scope([$native],array_replace($cmd,['invoice_index'=>1])),409);
+}
+denied(fn()=>PendingRefundCaseInvoice::scope([array_replace($c,['enrollment_ids'=>[]])],$cmd),409);
 $line=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>42,'CONCEPTE'=>'Curs','TOTAL'=>'10.00'];
 $other=array_replace($line,['SOURCE_ID'=>43,'CONCEPTE'=>'not selected']);
 $view=['ok'=>true,'invoice'=>['uuid_factura'=>$uuid,'num_visible'=>'A/1','tipus_factura'=>'F1','totals'=>['total'=>'10.00']],

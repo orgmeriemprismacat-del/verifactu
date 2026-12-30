@@ -45,6 +45,12 @@ final class UsocEntityPendingRefund
             ['student'=>['economic_action'=>'NO_REFUND'],'entity'=>$decision]);
     }
 
+    /** Display availability only; handle() revalidates the requested action. */
+    public function canOperate(array $identity,bool $refund):bool
+    {
+        try {$this->role($identity,$refund);return true;}catch(\Throwable){return false;}
+    }
+
     public function handle(array $identity,array $cmd):array
     {
         self::need(self::available($this->config)&&self::handles($cmd['action']??null)
@@ -57,8 +63,8 @@ final class UsocEntityPendingRefund
         $allowed=array_merge($allowed,match($action){
             'entity_decide'=>['amount_cents','reason','fiscal_action','fiscal_reason','type','mode','fiscal_amount','legal_basis'],
             'entity_confirm_fiscal'=>['fingerprint'],
-            'entity_preview_receipt'=>['digest'],
-            'entity_confirm_receipt'=>['digest','preview_hash'],
+            'entity_preview_receipt'=>['digest','observation'],
+            'entity_confirm_receipt'=>['digest','preview_hash','observation'],
         });
         self::need(array_diff(array_keys($cmd),$allowed)===[]);
         $identity=PendingRefundRuntimeOwner::economicIdentity($identity);
@@ -303,7 +309,8 @@ final class UsocEntityPendingRefund
         }
         $due=(int)$case['authorized_cents']-(int)$case['confirmed_cents'];
         self::need($cents>0&&$cents<=$due&&$cents<=$ctx['account']['paid_cents']);
-        $hash=hash('sha256',json_encode([$cmd['case_id'],$cmd['version'],$actor,$evidence['evidence_id'],$cents,$due],JSON_THROW_ON_ERROR));
+        $observation=PendingRefundCases::returnObservation($cmd['observation']??null);
+        $hash=hash('sha256',json_encode([$cmd['case_id'],$cmd['version'],$actor,$evidence['evidence_id'],$cents,$due,...($observation===''?[]:[$observation])],JSON_THROW_ON_ERROR));
         if($cmd['action']==='entity_preview_receipt')return ['ok'=>true,'status'=>'PREVIEW','preview_hash'=>$hash,
             'cents'=>$cents,'remaining'=>$due-$cents,'beneficiary'=>$evidence['beneficiary']['name'],
             'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
@@ -313,7 +320,7 @@ final class UsocEntityPendingRefund
             $ctx['proof']['invoice_uuid'],$evidence,$cmd['case_id']);
         $paid=(int)$case['confirmed_cents']+$cents;$remaining=$due-$cents;
         $display=$ctx['display'];$display['entity_stage']=$remaining===0?'SETTLED':'RESOLVED';
-        $this->append($ctx,$actor,$cmd['name'],'usoc_entity_return','Retorn extern acreditat',
+        $this->append($ctx,$actor,$cmd['name'],'usoc_entity_return','Retorn extern acreditat'.PendingRefundCases::observationSuffix($observation),
             ['uuid_payment'=>$result['uuid_payment'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256'],'cents'=>$cents,'application'=>$scope['application']['payment']??null],
             $display,$remaining===0?'COMPLETED':'PARTIAL',(int)$case['authorized_cents'],$paid,$remaining);
         return ['ok'=>true,'status'=>$remaining===0?'COMPLETED':'PARTIAL'];
@@ -415,7 +422,7 @@ final class UsocEntityPendingRefund
         ksort($items,SORT_STRING);return $items;
     }
 
-    public function completeBatch(array $items,array $records,string $actor,string $name):array
+    public function completeBatch(array $items,array $records,string $actor,string $name,array $observations=[]):array
     {
         $proof=[];
         foreach($items as $id=>$item){
@@ -429,7 +436,7 @@ final class UsocEntityPendingRefund
             $e=['uuid_payment'=>$returns[0]['payment'],'evidence_id'=>$returns[0]['evidence_id'],'digest'=>$returns[0]['digest'],
                 'cents'=>$item['cents'],'returns'=>$returns];
             $display=$ctx['display'];$remaining=$item['remaining'];$display['entity_stage']=$remaining===0?'SETTLED':'RESOLVED';
-            $this->append($ctx,$actor,$name,'usoc_entity_return','Retorn extern acreditat conjunt',$e,$display,
+            $this->append($ctx,$actor,$name,'usoc_entity_return','Retorn extern acreditat conjunt'.PendingRefundCases::observationSuffix($observations[$id]??''),$e,$display,
                 $remaining===0?'COMPLETED':'PARTIAL',(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents'],$remaining);
             $proof[$id]=['version'=>(int)$c['version']+1,'action'=>'usoc_entity_return','event'=>['schema'=>'FAC044_USOC_ENTITY_TERMINAL_V1']+$e];
         }

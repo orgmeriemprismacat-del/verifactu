@@ -81,7 +81,7 @@ const a=context.api;
     assert.match(css,/#refund-workspace #modal header #title\{color:#fff/);
     assert.match(source,/Aquesta pantalla no ordena devolucions al banc/);
     assert.match(source,/data-invoice-row/);
-    assert.match(source,/returnStage\(c\)\?'<button id="reviewReturn"/);
+    assert.match(source,/returnStage\(c\)&&!specialistCase\(c\)\?'<button id="reviewReturn"/);
     const uuid='11111111-1111-4111-8111-111111111111';
     const match={uuid_factura:uuid,num_visible:row.invoices[0].number,tipus_factura:'F1'};
     const success={ok:true,has_more:false,count:1,results:[match]};

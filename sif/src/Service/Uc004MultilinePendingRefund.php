@@ -201,7 +201,7 @@ final class Uc004MultilinePendingRefund
 
     /** Called after both fiscal target journals have been persisted in the same
      * still-open SIF transaction. There is only one real REFUND UUID. */
-    public static function completeMixed(PDO $db,array $scope,array $evidence,string $actor,string $payment):array
+    public static function completeMixed(PDO $db,array $scope,array $evidence,string $actor,string $payment,array $observations=[]):array
     {
         $proof=[];
         foreach($scope['cases']??[] as $id=>$item){
@@ -211,7 +211,7 @@ final class Uc004MultilinePendingRefund
             $refunds=array_values(array_filter($scope['parts'][$item['root']],static fn($r)=>$r['target']===$item['target']));
             $event=['schema'=>self::SCHEMA,'uuid_payment'=>$payment,'target'=>$item['target'],'refunds'=>$refunds,
                 'cents'=>$item['cents'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256']];
-            self::transition($db,$c,$actor,$actor,'uc004_entity_return','Retorn extern acreditat conjunt',
+            self::transition($db,$c,$actor,$actor,'uc004_entity_return','Retorn extern acreditat conjunt'.PendingRefundCases::observationSuffix($observations[$id]??''),
                 $event,$remain===0?'COMPLETED':'PARTIAL',(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents'],$remain);
             $proof[$id]=['root'=>$item['root'],'version'=>(int)$c['version']+1,'event'=>$event];
         }
@@ -293,7 +293,8 @@ final class Uc004MultilinePendingRefund
                     $summary[]=['case_id'=>$id,'version'=>(int)$item['case']['version'],'root'=>$item['root'],
                         'target'=>$item['target'],'reference'=>$display['reference'],'cents'=>$item['cents'],'remaining'=>$item['remaining']];
                 }
-                $hash=hash('sha256',json_encode([$actor,$evidence['evidence_id'],$evidence['source_evidence_sha256'],$summary,$parts],JSON_THROW_ON_ERROR));
+                $observation=PendingRefundCases::returnObservation($cmd['observation']??null);
+                $hash=hash('sha256',json_encode([$actor,$evidence['evidence_id'],$evidence['source_evidence_sha256'],$summary,$parts,...($observation===''?[]:[$case,$observation])],JSON_THROW_ON_ERROR));
                 if($action==='multiline_entity_preview_receipt')return ['ok'=>true,'status'=>'PREVIEW','preview_hash'=>$hash,
                     'cents'=>array_sum(array_column($summary,'cents')),'remaining'=>array_sum(array_column($summary,'remaining')),
                     'cases'=>$summary,'beneficiary'=>$evidence['beneficiary']['name'],'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
@@ -303,7 +304,7 @@ final class Uc004MultilinePendingRefund
                 foreach($cases as $id=>$item){
                     $c=$item['case'];$remain=$item['remaining'];$state=$remain===0?'COMPLETED':'PARTIAL';
                     $refunds=array_values(array_filter($parts[$item['root']],static fn($r)=>$r['target']===$item['target']));
-                    self::transition($tx,$c,$actor,$cmd['name'],'uc004_entity_return','Retorn extern acreditat',
+                    self::transition($tx,$c,$actor,$cmd['name'],'uc004_entity_return','Retorn extern acreditat'.PendingRefundCases::observationSuffix($id===$case?$observation:''),
                         ['schema'=>self::SCHEMA,'uuid_payment'=>$payment['uuid_payment'],'target'=>$item['target'],
                         'refunds'=>$refunds,'cents'=>$item['cents'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256']],
                         $state,(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents'],$remain);
