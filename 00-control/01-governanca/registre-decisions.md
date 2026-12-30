@@ -1,3 +1,7 @@
+## 2026-12-30 · FAC-010/FAC-036 · Retest del 409 de previsualització
+
+[Seguiment de la decisió](DEC-INTRA-FAC036-BANK-PREVIEW-409-2026-12-29-01.md): després de la pujada FTP, JS v=25b5f97931ee concordant amb main (CRLF), consulta de referència no utilitzada i pas 2, PDF de mostra i correu real PREVIEW CONTACT/GESTIO correctes; cap emissió, CHARGE, SMTP ni flag. Referència conflictiva original i versions PHP físiques NV; sense GO operatiu PRE/PROD.
+
 ## [DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md)
 
 Revisió UC004 a DEV: factura original emesa, primari pendent i enllaç absent. Correcció del lector de famílies UC088 scoped GRUP amb prova nativa exacta; continuïtat i diagnòstic segur complet de WAIT_SETTLEMENT. Disseny aprovat intacte, 7 suites PHP WASM i 9 lints PASS. Sense flags ni reemissió; FTP i verificació ACTIVE/SENT pendents. [Decisió i límits](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md).
