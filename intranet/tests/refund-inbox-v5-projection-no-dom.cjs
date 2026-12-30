@@ -55,6 +55,15 @@ assert.ok(cases[0].search.includes('tpv91'));
 assert.equal(cases[0].edition,'12/2026');
 draw();
 assert.ok(dom.cards.innerHTML.includes('refund-summary-card'));
+assert.doesNotMatch(dom.count.textContent,/només consulta/);
+// The open list distinguishes read-only cases without excluding them or
+// changing their amounts. A settled case needs no read-only badge.
+cases[0].decide=false;cases[0].manage=false;
+draw();
+assert.match(dom.count.textContent,/10 de 10 expedients · 1 només consulta/);
+assert.ok(dom.rows.innerHTML.includes('<small>Només consulta</small>'));
+assert.equal(sum(group(6),6),42000);
+cases[0].decide=true;draw();
 assert.ok(!dom.cards.innerHTML.includes(' card'));
 assert.ok(dom.rows.innerHTML.includes('<small>Edició: 12/2026</small>'));
 const originalCourse=cases[0].course;

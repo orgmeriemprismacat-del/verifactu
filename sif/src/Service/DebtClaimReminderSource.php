@@ -110,9 +110,10 @@ final class DebtClaimReminderSource
         $order=(int)$r['IDPAG'];
         $entity=trim((string)$r['ENTITAT']);
         $shared=DebtClaimDefaulterSharedScope::source((string)$r['TIPUS_INSC']);
+        $legacyDefaulter=$defaulter&&DebtClaimTransitionalInvitation::legacyMode($shared??'CURS');
         if ($this->lockedPaymentScope!==[$shared,$order] || $order<=0 || (string)$r['INSC CURS']!==($defaulter?'M':'1')
             || ($shared!==null ? (!$defaulter) :
-                ($r['TIPUS_INSC']!=='I' || (int)self::query($this->web,'SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?',[$order])->fetchColumn()!==1))) {
+                ((!$legacyDefaulter ? $r['TIPUS_INSC']!=='I' : !DebtClaimDefaulterSource::legacyCourseType($r['TIPUS_INSC'])) || (int)self::query($this->web,'SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?',[$order])->fetchColumn()!==1))) {
             throw new \DomainException('UC012 enrollment not a sole active course');
         }
         $courses=self::query($this->web,'SELECT NOM_CURS,DATAI,DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
@@ -162,7 +163,7 @@ final class DebtClaimReminderSource
             throw new \DomainException('UC012 reminder no longer eligible');
         }
 
-        if ($defaulter && DebtClaimTransitionalInvitation::legacyMode($shared??'CURS')) {
+        if ($legacyDefaulter) {
             if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($this->intra,$this->openIntra);
             $contact=DebtClaimTransitionalInvitation::evidence($this->db,$this->web,$r,$this->intra);
             if (($snapshot['source_evidence_sha256']??null)!==$contact['scope_hash'])

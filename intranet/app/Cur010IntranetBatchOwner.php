@@ -225,30 +225,75 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         return $extra;
     }
 
+    /** Only child-local semantic refusals may leave a hole in the facts.
+     * Transport, SQL, ACL, lease and root-identity failures stop the request. */
+    public static function isolatableChildRead(Throwable $e):bool
+    {
+        if ($e instanceof Cur010RootPayFailure)
+            return $e->payHttp===409 && in_array($e->payAction,['ordinary','ordinary_batch','specialist_facts','specialist_batch'],true)
+                && in_array($e->getMessage(),['CUR010_ECONOMIC_SCOPE','CUR010_FAC044_EVIDENCE_REVIEW','CUR010_CHILD_OWNER_UNAVAILABLE'],true);
+        return $e instanceof IntranetCancellationValidation
+            || ($e instanceof DomainException && in_array($e->getMessage(),[
+                'CUR010 original committed child differs','CUR010 FAC044 receipt differs from original UC006',
+                'CUR010_INTRA_SCOPE'],true));
+    }
+
+    private function childReadDiagnostic(array $m,int $id,Throwable $e):array
+    {
+        if (!self::isolatableChildRead($e)) throw $e;
+        // A scope error is only isolatable after re-verifying the original lease.
+        $this->identity($m);
+        $d=['reference'=>Cur010CommandDiagnostics::log($e,$m['operation_id'],'OWNER_CHILD_FACTS',409,$id,'OWNER_LOOKUP_CHILD'),
+            'stage'=>'OWNER_CHILD_FACTS','reason'=>Cur010CommandDiagnostics::classify($e),'enrollment_id'=>$id,'action'=>'OWNER_LOOKUP_CHILD'];
+        $source=Cur010CommandDiagnostics::source($e);
+        if ($source!==null) $d['source']=$source;
+        if ($e instanceof Cur010RootPayFailure) {$d['pay_action']=$e->payAction;$d['pay_http']=$e->payHttp;}
+        return $d;
+    }
+
     public function facts(array $m):array
     {
-        $this->identity($m);$children=[];
-        $q=$this->web->prepare("SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0' ORDER BY ID");
-        $q->execute([$m['year'],$m['month'],$m['course_code']]);
-        $extra=self::pendingOutsideManifest($m,$q->fetchAll(PDO::FETCH_COLUMN));
-        // Read original receipts even if an extra enrollment exists. Do not
-        // change the root or authorize any new child. The planner will stop
-        // finalization and notices while the outside active census exists.
+        $this->identity($m);$children=[];$reviews=[];
+        $q=$this->web->prepare("SELECT ID, `INSC CURS` AS state FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS` IN ('0','X') ORDER BY ID");
+        $this->need($q!==false&&$q->execute([$m['year'],$m['month'],$m['course_code']]));
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $extra=self::pendingOutsideManifest($m,array_column(array_filter($rows,static fn(array $r):bool=>$r['state']==='0'),'ID'));
+        // Prove membership separately from the child journal and PAY facts.
+        $originalVerified=array_diff(array_column($m['children'],'enrollment_id'),array_column($rows,'ID'))===[];
         try {
             $progress=[];$special=false;
             foreach ($m['children'] as $c) {
                 $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
                 if ($owner==='ORDINARY') {
+                    // Binding validation is global, outside the recovery catch.
                     $binding=self::ordinaryChildHandoff($this->root,$id,$m['actor']);
-                    $progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);
+                    try {$progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);}
+                    catch (Throwable $e) {$reviews[$id]=$this->childReadDiagnostic($m,$id,$e);}
                 } elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $special=true;
             }
-            $economics=$this->pay->call($special?'specialist_batch':'ordinary_batch')['children'];
-            $this->need(is_array($economics)&&count($economics)===count($m['children']));
+            $economics=null;
+            if ($reviews===[]) {
+                try {
+                    $economics=$this->pay->call($special?'specialist_batch':'ordinary_batch')['children']??null;
+                    $this->need(is_array($economics)&&count($economics)===count($m['children']));
+                } catch (Cur010RootPayFailure $e) {
+                    if (!self::isolatableChildRead($e)) throw $e;
+                    $this->identity($m);$economics=null;
+                }
+            }
             foreach ($m['children'] as $c) {
                 $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
-                $this->need(is_array($economics[$id]??null));
-                $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$economics[$id],$progress[$id]):$economics[$id];
+                if (isset($reviews[$id])) continue;
+                try {
+                    if ($economics!==null) {
+                        $p=$economics[$id]??null;
+                        // A malformed batch envelope is not a child review.
+                        if (!is_array($p)) throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+                    } elseif ($owner==='ORDINARY') $p=$this->pay->call('ordinary',['id'=>$id]);
+                    elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $p=$this->pay->call('specialist_facts',['id'=>$id]);
+                    else $p=$c+['specialist'=>$owner,'pay'=>'UNKNOWN','handoff'=>'UNKNOWN','academic'=>'UNKNOWN','reservation'=>'UNKNOWN'];
+                    $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$p,$progress[$id]):$p;
+                } catch (Throwable $e) {$reviews[$id]=$this->childReadDiagnostic($m,$id,$e);}
             }
             $edition=$this->pay->call('edition_facts');$mail=['notifications'=>'NOT_STARTED'];
             if ($edition['edition_commit']==='COMMITTED') {
@@ -264,9 +309,10 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 }
             }
             $facts=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
-                'owner_protocol_verified'=>true,'roster_verified'=>$extra===[],'original_roster_verified'=>true,
+                'owner_protocol_verified'=>true,'roster_verified'=>$extra===[],'original_roster_verified'=>$originalVerified,
                 'roster_extra_pending'=>$extra,'edition_fence'=>'VERIFIED','children'=>$children]+$edition+$mail;
             $facts['summary']=$this->pay->call('summary',['facts'=>$facts]);
+            $facts['child_fact_diagnostics']=$reviews;
             $this->identity($m);return $facts;
         } catch (Throwable $e) {throw new CourseCancellationFactsReadFailure($extra,$e);}
     }
@@ -362,10 +408,20 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 }
             }
             break;
+        case 'OWNER_RECOVER_EDITION_COMMIT':
+            // A durable PREPARE is never permission to replay WEB. Reconcile
+            // only the exact full post-state, independently read again by PAY.
+            $prepare=$facts['edition_prepare_ref']??null;
+            if (($facts['edition_commit']??null)!=='UNKNOWN'||!is_string($prepare)
+                || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$prepare)
+                ||$this->web->inTransaction()) throw new DomainException('CUR010_EDITION_PREPARE_REVIEW',409);
+            $snapshot=CourseCancellationAcademicEffects::committedSnapshot($this->web,$m);
+            $this->identity($m);
+            $this->pay->call('edition_ack',['prepare'=>$prepare,'snapshot'=>$snapshot]);
+            break;
         case 'OWNER_LOOKUP_CHILD':
         case 'OWNER_PREPARE_PAY_FENCE':
         case 'OWNER_RECOVER_PAY_FENCE':
-        case 'OWNER_RECOVER_EDITION_COMMIT':
             // Only independent readback; never repeat an unknown effect.
             break;
         default: throw new DomainException('CUR010_UNQUALIFIED_STEP',409);

@@ -35,6 +35,13 @@ final class DebtClaimDefaulterSource
             ? 'DEFAULTER_STUDENT_NO_CERT' : 'DEFAULTER_STUDENT_CERT';
     }
 
+    /** The existing signed legacy CURS reader accepts NULL/empty/I/R.
+     * Only the no-canonical-history path may use these historical aliases. */
+    public static function legacyCourseType(mixed $type): bool
+    {
+        return in_array($type,[null,'','I','R'],true);
+    }
+
     private static function decimal(int $cents): string
     {
         return intdiv($cents, 100) . '.' . str_pad((string)($cents % 100), 2, '0', STR_PAD_LEFT);
@@ -84,9 +91,10 @@ final class DebtClaimDefaulterSource
     }
 
     /** Only the exact source id, fixed category and a preview fingerprint are client-selected. */
-    public function execute(array $actor, int $id, string $expectedReason, ?string $fingerprint, bool $extensionsKnown): array
+    public function execute(array $actor, int $id, string $expectedReason, ?string $fingerprint, bool $extensionsKnown, ?\Closure $stage=null): array
     {
         // viewOpen enforces the lifecycle manage ACL before WEB reads, even for preview.
+        $stage?->__invoke('DEFAULTER_CASE_ACCESS');
         $this->lifecycle->viewOpen($actor, ['source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id]);
         if ($id <= 0 || $this->db === $this->web || $this->db->inTransaction() || $this->web->inTransaction()
             || getenv('SIF_ENV') !== 'development'
@@ -94,6 +102,7 @@ final class DebtClaimDefaulterSource
             || self::query($this->web,'SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
             throw SifException::conflict('UC012 DEV scope unavailable');
         }
+        $stage?->__invoke('DEFAULTER_LOCKS');
         $locks=[];$intra=null;
         try {
             // Same order as payer/current invitation and PR #2219. WEB is locked until
@@ -105,14 +114,17 @@ final class DebtClaimDefaulterSource
                 $locks[]=$lock;
             }
             if (!$this->web->beginTransaction()) throw SifException::conflict('WEB snapshot unavailable');
+            $stage?->__invoke('DEFAULTER_WEB_SOURCE');
             $rows=self::query($this->web,'SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,CERTIFICAT,`INSC CURS`,
                 A_PAGAR,PAGAMENT,`ANY`,MES,CURS,DATA_INSC,data_reclamacio,reclamat,pag_observacions,NOM,COGNOMS,CORREU
                 FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1) throw SifException::conflict('Enrollment unavailable');
             $r=$rows[0]; $reason=self::reason($r);
             if ($reason!==$expectedReason) throw SifException::conflict('Defaulter category changed');
+            $stage?->__invoke('DEFAULTER_BALANCE');
             [$due,$paid,$pending]=self::money($r);
             $last=self::noticeDate($r['data_reclamacio']);
+            $stage?->__invoke('DEFAULTER_CASE');
             $case=$this->cases->findOpenBySource($this->db,'LEGACY_INSCRIPTION',(string)$id);
             $caseLast=self::noticeDate($case['LAST_NOTICE_AT']??null);
             $effective=$caseLast!==null && ($last===null || $caseLast>$last) ? $caseLast : $last;
@@ -123,14 +135,17 @@ final class DebtClaimDefaulterSource
 
             $order=(int)$r['IDPAG'];
             if ($order!==$lockedOrder || DebtClaimDefaulterSharedScope::source((string)$r['TIPUS_INSC'])!==$shared) throw SifException::conflict('Payment scope changed');
-            $single=$order>0 && $r['TIPUS_INSC']==='I' &&
+            $legacyMode=DebtClaimTransitionalInvitation::legacyMode($shared??'CURS');
+            $single=$order>0 && ($r['TIPUS_INSC']==='I' || ($legacyMode && self::legacyCourseType($r['TIPUS_INSC']))) &&
                 (int)self::query($this->web,'SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?',[$order])->fetchColumn()===1;
+            $stage?->__invoke('DEFAULTER_COURSE');
             $course=self::query($this->web,'SELECT DATAI,DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
                 [$r['ANY'],$r['MES'],$r['CURS']])->fetchAll(PDO::FETCH_ASSOC);
             if (count($course)!==1) throw SifException::conflict('Course unavailable');
 
             // A claim may exist without an invoice. Registration from this screen is
             // narrower: only a unique origin, same IDPAG and exact WEB/SIF balance.
+            $stage?->__invoke('DEFAULTER_FISCAL_READ');
             $invoice=null; $fiscal=null;
             if ($single) {
                 try {
@@ -148,6 +163,7 @@ final class DebtClaimDefaulterSource
                     [$id,$order])->fetchAll(PDO::FETCH_COLUMN);
                 if (count($seeds)===1) $sharedInvoice=(string)$seeds[0];
             }
+            $stage?->__invoke('DEFAULTER_POLICY');
             $context=[
                 'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,'stage'=>'DEFAULTER',
                 'reason_code'=>$reason,'enrollment_state'=>'M','certificate_present'=>$r['CERTIFICAT']!==null && $r['CERTIFICAT']!=='',
@@ -164,7 +180,7 @@ final class DebtClaimDefaulterSource
             $identityMatches=($reason==='DEFAULTER_ENTITY')===($payerType==='ENTITY')
                 && ($case===null || ($case['PAYER_TYPE']===$payerType && hash_equals((string)$case['PAYER_KEY_HASH'],$payerHash)));
             $contactVerified=false; $evidence=null;
-            $legacyMode=DebtClaimTransitionalInvitation::legacyMode($shared??'CURS');
+            $stage?->__invoke('DEFAULTER_PAYER_EVIDENCE');
             if ($legacyMode && $extensionsKnown && ($single||$shared!==null)) {
                 try {
                     if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($intra,$this->openIntra);
@@ -200,6 +216,7 @@ final class DebtClaimDefaulterSource
             }
             $context['source_evidence_sha256']=$evidence;
             $context['source_idpag']=$order;
+            $stage?->__invoke('DEFAULTER_OUTBOX_READ');
             $pendingNotice=$case ? $this->cases->findRequestedNoticeForCase($this->db,(string)$case['UUID_CASE']) : null;
             $notification=null;
             if (($pendingNotice['STAGE']??null)==='DEFAULTER') {
@@ -209,7 +226,7 @@ final class DebtClaimDefaulterSource
                 if (count($n)===1) $notification=['uuid'=>$n[0]['UUID_NOTIFICATION'],'status'=>$n[0]['STATUS']];
             }
             $canPrepare=$pendingNotice===null && ($case===null||$case['STATE']==='OPEN') && ($single||$shared!==null) && $contactVerified && $identityMatches && ($decision['allowed']??false)===true;
-            $canRegister=$identityMatches && $single && $fiscal!==null && StrictMoneyCents::parse($fiscal)===StrictMoneyCents::parse($pending)
+            $canRegister=$identityMatches && $single && $r['TIPUS_INSC']==='I' && $fiscal!==null && StrictMoneyCents::parse($fiscal)===StrictMoneyCents::parse($pending)
                 && ($case===null || $case['UUID_FACTURA']===null || $case['UUID_FACTURA']===$invoice);
             $sourceFingerprint=hash('sha256',json_encode([$context,$order,$r['TIPUS_INSC'],$case['UUID_CASE']??null,
                 $case['LOCK_VERSION']??null,$invoice,$fiscal,$contactVerified], JSON_THROW_ON_ERROR));
@@ -227,6 +244,7 @@ final class DebtClaimDefaulterSource
             // One logical notice per source/last confirmed notice. Different
             // browser UUIDs cannot enqueue parallel notices for the same cycle.
             $context['idempotency_key']='UC012|DEFAULTER|'.$id.'|'.hash('sha256',$effective?->format('Y-m-d H:i:s.u')??'NONE');
+            $stage?->__invoke('DEFAULTER_PREPARE');
             $prepared=$this->lifecycle->prepareNotice($actor,$context);
             return ['ok'=>true,'status'=>($prepared['should_execute']??false)===true?'QUEUED':'NOT_QUEUED',
                 'reason'=>$prepared['reason']??'REVIEW_REQUIRED','case'=>$prepared['case']??null,

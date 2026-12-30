@@ -175,7 +175,9 @@ function draw() {
     const list=all.filter(c=>(!origin||origin===c.origin)&&(c.search.some(v=>v.includes(q))
         || (terms.length>0&&terms.every(term=>c.search.some(v=>v.includes(term))))));
     list.sort((a,b)=>[b.age_days-a.age_days,a.age_days-b.age_days,amountFor(b,page)-amountFor(a,page)][ $('sort').selectedIndex ]);
-    $('count').textContent=list.length+' de '+all.length+' expedients';
+    const consultationOnly=c=>c.g<4&&c.manage!==true&&c.decide!==true;
+    const readOnly=list.filter(consultationOnly).length;
+    $('count').textContent=list.length+' de '+all.length+' expedients'+(readOnly?' · '+readOnly+' només consulta':'');
     $('amount').textContent=page===4?'Retornat':page===5?'Import del cas':'Pendent';
     const filter=JSON.stringify([page,q,terms,origin,$('sort').selectedIndex]);
     if(filter!==lastFilter||offset>=list.length){offset=0;lastFilter=filter;}
@@ -186,6 +188,7 @@ function draw() {
         ${c.g<4&&c.g!==2&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
         ${c.unallocated_receipt===true?(c.allocation_status==='CUSTODY_OPEN'?'<small>Saldo custodiat: '+eur(c.custody_balance_cents)+' · no disponible</small>':c.allocation_status==='QUARANTINE_REVIEW'?(Number.isSafeInteger(c.reported_excess_cents)&&c.reported_excess_cents>0?'<small>Sobreimport bancari: '+eur(c.reported_excess_cents)+' · pendent de validar</small>':'<small>Custòdia · import no disponible</small>'):['HANDED_OFF','CUSTODY_RESOLVED','CUSTODY_RETURNED','CUSTODY_BALANCE_SETTLED'].includes(c.allocation_status)?'':'<small>Cobrat: '+eur(c.requested_cents)+' · no reservat</small>'):''}
         ${c.fiscal_status==='PENDING_REVIEW'?'<small>Revisió fiscal pendent</small>':''}
+        ${consultationOnly(c)?'<small>Només consulta</small>':''}
         ${projectionLabels[c.projection_status]&&c.projection_status!=='ACKNOWLEDGED'?'<small>'+projectionLabels[c.projection_status]+'</small>':''}</td>
         <td>${c.age_days} ${c.age_days===1?'dia':'dies'}</td><td><b>${eur(amountFor(c,page))}</b>　›</td></tr>`).join('');
     $('foot').textContent=!list.length?'Cap coincidència.':page===6?'Les decisions pendents encara no autoritzen cap retorn.':'Total de la selecció · '+eur(sum(list,page));

@@ -2035,8 +2035,10 @@ class DescompteGrup {
 		// confirmation secret is absent, ambiguous or partially read.
 		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationKeyReader.php');
 		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
-		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
-		// Its bytes are consumed only once by the eventual V1 journal token.
+		// Use the same academic confirmation as WEB; preflight both independent capabilities.
+		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationTokenV2.php');
+		$uc118ConfirmationNonce = Uc118GroupConfirmationTokenV2::prepareNonce();
+		// Retain the historical V1 PAY fallback only.
 		require_once PrismaWebLayout::path('inc/Uc118GroupLegacyConfirmationEncoder.php');
 		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
@@ -2075,25 +2077,23 @@ class DescompteGrup {
 		// the UC107 receipt claim and IDPAG reservation. Never use a new or
 		// fallback key here: historic confirmation and journal must agree.
 
-		// This legacy token remains the *enrollment confirmation* identity.
-		// It is returned to the existing /descompte-curs-grup/confirmacio/
-		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
-		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
-			$idPag, $keyEncr, $uc118ConfirmationIv
+		// New academic journal receipts use gc2, as in WEB; historical replays are unchanged.
+		$hashIdPag = Uc118GroupConfirmationTokenV2::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationNonce
+		);
+		unset($uc118ConfirmationNonce);
+
+		// Do not send the academic token to PAY; preserve the independent fallback.
+		$legacyPaymentToken = Uc118GroupLegacyConfirmationEncoder::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationIv
 		);
 		unset($uc118ConfirmationIv);
-
-		// Only the PAY *payment invitation link* is eligible for gp2.
-		// This keeps the confirmation and idempotent enrollment journal stable.
-		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
-		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
-		$paymentToken = $hashIdPag;
+		$paymentToken = $legacyPaymentToken;
 		if ($groupLinkSigner !== null) {
 				$paymentToken = $groupLinkSigner((int)$idPag);
 			}
 		// Only new payment invitations move to a fragment, including V1.
-		// The separate V1 enrollment-confirmation token/journal is unchanged.
+		// The separate academic confirmation token/journal is never used for PAY.
 		$urlIdPag = ($groupPayBase ?? PrismaPayUrls::url('/pagaments/#')) . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.

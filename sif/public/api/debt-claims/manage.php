@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimFac028Authorization;
 use Prisma\Sif\Service\FinalDebtClaimExecution;
 use Prisma\Sif\Service\FinalDebtClaimDelivery;
 use Prisma\Sif\Service\DebtClaimQaTransportFactory;
@@ -86,8 +87,14 @@ try {
     );
 
     $claimConfig = $config['debt_claims'] ?? [];
-    // The global cutover flag remains OFF; the signed FAC028 DEV path is
-    // the only scoped admission. The existing per-command roles still apply.
+    // The only admitted actions are FAC028. Re-read the same route/account
+    // ACL as INTRA rather than imposing a second, unrelated env role list
+    // on legacy role IDs. All generic UC012 and fiscal routes stay fenced.
+    $phase='FAC028_ACL_CONNECTION';
+    $aclReader=ConnectionFactory::makeFac028AuthorizationReader($config,$actor);
+    $phase='FAC028_ACL';
+    $fac028Roles=DebtClaimFac028Authorization::authorize($aclReader,$actor);
+    unset($aclReader);
     $phase='CLAIM_COMPOSITION';
     $cases = new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator());
     $policy = new DebtClaimPolicy(
@@ -99,7 +106,7 @@ try {
         );
     $service = new DebtClaimLifecycleService(
         $db, $cases, $policy,
-        (array) ($claimConfig['manage_roles'] ?? []),
+        $fac028Roles,
         new DebtClaimNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
         ),
@@ -196,11 +203,14 @@ try {
             || ($prepare && (!is_string($payload['fingerprint']??null) || !preg_match('/^[a-f0-9]{64}$/D',$payload['fingerprint'])))) {
             throw SifException::validation('Invalid defaulter command');
         }
+        $phase='WEB_CONNECTION';
+        $web=ConnectionFactory::makeLegacy($config);
         $phase='DEFAULTER_SOURCE';
-        $source = new DebtClaimDefaulterSource($db, ConnectionFactory::makeLegacy($config), $cases, $policy, $service,static fn()=>ConnectionFactory::makeLegacyIntranet($config));
+        $source = new DebtClaimDefaulterSource($db, $web, $cases, $policy, $service,static fn()=>ConnectionFactory::makeLegacyIntranet($config));
         JsonResponse::send($source->execute($actor,$payload['id'],$payload['reason'],
             $prepare?$payload['fingerprint']:null,
-            ($claimConfig['extension_guard_mode']??'BLOCK')==='LEGACY_NONE'));
+            ($claimConfig['extension_guard_mode']??'BLOCK')==='LEGACY_NONE',
+            static function(string $stage)use(&$phase):void{$phase=$stage;}));
         return;
     }
 
@@ -344,10 +354,18 @@ try {
 } catch (\Throwable $exception) {
     // Do not reflect SQL, paths, mail addresses or payment tokens in HTTP.
     $reference=substr(hash('sha256',(string)($_SERVER['HTTP_X_SIF_REQUEST_ID']??'').$phase),0,16);
-    $code=(int)$exception->getCode();
+    $rawCode=$exception->getCode();
+    $code=(int)$rawCode;
     $status=in_array($code,[400,401,403,404,409,422,503],true)?$code:
         ($exception instanceof \DomainException?409:503);
-    error_log('FAC028 ref='.$reference.' stage='.$phase.' class='.get_class($exception).' code='.$code);
+    $sqlstate=$exception instanceof \PDOException && preg_match('/^[A-Z0-9]{5}$/D',(string)$rawCode)?(string)$rawCode:'-';
+    if ($exception instanceof \PDOException && is_array($exception->errorInfo??null))
+        $sqlstate=preg_match('/^[A-Z0-9]{5}$/D',(string)($exception->errorInfo[0]??''))?(string)$exception->errorInfo[0]:'-';
+    $errno=$exception instanceof \PDOException?(int)($exception->errorInfo[1]??0):0;
+    $reason=$exception instanceof SifException && preg_match('/^FAC028_AUTHORIZATION_[A-Z_]+$/D',$exception->getMessage())
+        ?$exception->getMessage():'-';
+    error_log('FAC028 ref='.$reference.' stage='.$phase.' class='.get_class($exception).' code='.$code
+        .' http='.$status.' reason='.$reason.' sqlstate='.$sqlstate.' mysql_errno='.$errno);
     JsonResponse::send(['ok'=>false,'status'=>$status===503?'SERVICE_UNAVAILABLE':'REVIEW_REQUIRED',
         'stage'=>$phase,'reference'=>$reference],$status);
 }

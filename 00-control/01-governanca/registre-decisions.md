@@ -1,6 +1,6 @@
-## 2026-12-30 · DEC-MIG-INCREMENTAL-DEV-2026-12-30-01
+## [DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03](DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md)
 
-**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
+Seguiment tècnic de l'encàrrec Meriem: CURS/USOC clau única abans del replay, PACK token abans del COMMIT i neteja sense ocultar l'ACK, GRUP paritat del token acadèmic gc2 a PAY; manifest actualitzat. Dues suites PHP WASM PASS, lints locals PASS; DEV real, SMTP, TPV, MySQL i conciliació dels intents anteriors pendents; cap flag activat.
 
 ## [DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md)
 
@@ -5189,6 +5189,10 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 03). El preflight CLI/API/Comvive/Intranet ha de distingir preparació tècnica d'enviament fiscal activat; es descarta tant mostrar fals GO amb flag 0 com ometre els diagnòstics tècnics durant la pausa. Contracte candidat [flags fiscals](../../sif/docs/fiscal-runtime-flags.md). Es mantenen la resta de gates, el QR independent i la decisió pendent sobre el backlog; els codis de sortida i aliases conservadors són una elecció tècnica de la implementació, pendent de revisió. No autoritza enviar, activar flags ni desplegar. Implementació candidata sobre #2000; proves i hosting pendents.
 
+## 2026-12-30 · DEC-MIG-INCREMENTAL-DEV-2026-12-30-01
+
+**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
+
 ## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
 
 **ACORDADA** per Meriem («fes» a la proposta de consolidar les cinc PR i completar previsualització, correus, manifests i proves en branca). [Contracte, límits i alternatives](DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01.md). Complement acotat de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01: lliurament de factures noves emeses amb pausa acreditada, mai reclassificar ACCEPTED ni relaxar custòdia/destinatari. No autoritza reactivació #2119, merge, desplegament ni efectes reals. PENDENT VALIDACIÓ FISCAL.
@@ -6431,3 +6435,12 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
 
 La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, hosting pendent.
+
+
+### 30/12/2026 · DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01
+
+[Relectura independent i reconciliació del rebut acadèmic](./DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01.md): fallada semàntica de fill no oculta rebuts germans; només ACK original amb readback WEB complet i independent PAY; dates històriques a mitjanit; cap replay, flags, SQL ni mutació DEV. Proves locals, DEV/FTP/Moodle/SMTP NV.
+
+### 30/12/2026 · DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01
+
+[Resum fiscal i revisió comuna](DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01.md): aprovació explícita de Meriem; component únic FAC-010/011/036, mateix estil i confirmació del pas 4 abans del correu, columnes només si acreditades, PDF i imports originals. Revisió obsoleta o correu no acreditat no permeten emetre. 8 suites Node PASS (Chromium SKIP), sintaxi JS PASS; PHP linter absent, només HTML modificat. Candidat main, FTP/DEV/MySQL/HTTP i paritat visual real NV. Cap flag, ACL, DDL, API ni escriptor modificat.

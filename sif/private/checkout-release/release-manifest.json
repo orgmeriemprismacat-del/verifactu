@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "df883525746de260213ece62489d7aceffed395c35fb3b8f7d2f61eac273c3ee"
+      "sha256": "e3f06da4a1ebbb30dfa6a4b72a0e6aca733a5a272adde51f880dd3fd91df2605"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -47,15 +47,15 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "221776d02655ddaf523e966adcd197a5ef57dd754746b4a12fa30973c8532bd2"
+      "sha256": "8e88f77eba410e4ed126bae03ae566bd9a88fc21600316e4add79345e254fbed"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "bbf66723a3c6eaf2a1cb2c5b2b343edfa5edda47d7fa9562f71a7e471bc6f89a"
+      "sha256": "1668889a340c197e597f740e75e0e56644012c471b23fb8f8ac2335bff824ed5"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "999e8d42798cae0404aac1bfd2247d7307369017ff0b8ee0b6656eea7bbb1be9"
+      "sha256": "070d19222b99ed485e3bafefc21fdec7c8bba8f7d40d36f034f0612bde5b940d"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",

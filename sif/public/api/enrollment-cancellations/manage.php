@@ -571,6 +571,17 @@ try {
         error_log('SIF_INDIVIDUAL_SPECIALIST_PREVIEW_FAIL reason='.$reason.' http='.$status
             .' class='.get_class($exception).' mysql_errno='.$errno.' ref='.$reference);
         JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$reference],$status);
+    } elseif (($action??null)==='apply_operator' && !($hasCur010Context??false)
+        && $exception instanceof \DomainException && in_array($exception->getMessage(),[
+            'FAC044_OPERATOR_SNAPSHOT_CHANGED','FAC044_OPERATOR_FUNDS_REVIEW','FAC044_OPERATOR_RECEIPT_SCOPE',
+            'FAC044_OPERATOR_RECTIFICATION_REQUIRED','FAC044_OPERATOR_FISCAL_SCOPE','FAC044_OPERATOR_FISCAL_AMOUNT',
+            'FAC044_OPERATOR_CLASSIFICATION_REQUIRED'],true)) {
+        // These are fixed precondition failures inside the original transaction,
+        // not an authorization, a successful decision or permission to replay.
+        $reason=$exception->getMessage();
+        $reference=bin2hex(random_bytes(8));
+        error_log('FAC044_OPERATOR_REVIEW reason='.$reason.' ref='.$reference);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$reference],409);
     } elseif(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
         &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
         &&in_array($exception->getCode(),[0,409],true)){
