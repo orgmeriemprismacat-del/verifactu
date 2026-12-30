@@ -11,6 +11,7 @@ class Text {
     public function __construct(private string $value) {}
     public function obtenirText(): string { return $this->value; }
 }
+#[AllowDynamicProperties]
 class PHPMailer {
     public array $recipients = [];
     public array $replyTo = [];
@@ -19,6 +20,7 @@ class PHPMailer {
     public bool $sent = false;
     public string $Host = '';
     public string $ErrorInfo = '';
+    public string $AltBody = '';
     public function isSMTP(): void {}
     public function setFrom(string $address, string $name): void {}
     public function addReplyTo(string $address, string $name): void { $this->replyTo[] = $address; }

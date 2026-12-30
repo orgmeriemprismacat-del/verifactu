@@ -10,6 +10,7 @@ class MailSMTPComvive {
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
     private $enviat = false; /**< bool resultat retornat per PHPMailer::send() */
+    private $motiuError = 'SMTP_UNCONFIRMED'; /**< categoria segura, mai el text SMTP */
     private $devMocked = false; /**< DEV: cap SMTP real ni destinatari */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -28,7 +29,7 @@ class MailSMTPComvive {
       // Mock mode intentionally does not deliver; sink mode uses loopback only.
       $devMode = '';
       $devRecipient = '';
-      if (getenv('SIF_ENV') === 'development') {
+      if (strtolower(trim((string) getenv('SIF_ENV'))) === 'development') {
          $devMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
          if ($devMode === 'mock') {
             $this->devMocked = true;
@@ -47,7 +48,7 @@ class MailSMTPComvive {
 
 
       require_once PrismaWebLayout::path('PHPMailerAutoload.php');
-      $this->mailer = new PHPMailer;
+      $this->mailer = new PHPMailer(true); // retain the actual auth/TLS failure before PHPMailer closes the SMTP session
       $this->mailer->CharSet = 'UTF-8';
       $this->mailer->isSMTP();
       $this->mailer->SMTPDebug = 0;
@@ -92,26 +93,48 @@ class MailSMTPComvive {
 
       $this->firma = new Text($firma);
 
-      $this->mailer->Username = $username;
+      $this->mailer->Username = trim((string) $username);
    	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      if ($devMode === 'redirect') {
-         // The original recipient never becomes an SMTP RCPT TO in DEV.
-         // Reply-To must not target the original learner either.
-         $this->mailer->addReplyTo($devRecipient, 'Proves PrisMa');
-         $this->mailer->addAddress($devRecipient, 'Proves PrisMa');
-         $this->mailer->Subject = '[DEV · ' . $subject . ']';
-         $destinacioOriginal = htmlspecialchars((string) $correuTo, ENT_QUOTES, 'UTF-8');
-         $missatges = '<p><strong>Prova DEV · destinatari original previst:</strong> '
-            . $destinacioOriginal . '</p>' . $missatge . $this->firma->obtenirText();
-      } else {
-         $this->mailer->addReplyTo($correuReply, $nomReply);
-         $this->mailer->addAddress($correuTo, $nomTo);
-         $this->mailer->Subject = $subject;
-         $missatges = $missatge.$this->firma->obtenirText();
+      try {
+         $this->mailer->setFrom($correuFrom, $nomFrom);
+         // DEV redirect preserves the visible From and the configured credentials.
+         // PHPMailer defaults MAIL FROM to the visible alias; use the authenticated
+         // mailbox as the envelope reverse-path where it is an actual email address.
+         // No alternative account, transport or unapproved header alias is tried.
+         if ($devMode === 'redirect'
+             && filter_var($this->mailer->Username, FILTER_VALIDATE_EMAIL) !== false) {
+            $this->mailer->Sender = $this->mailer->Username;
+         }
+         if ($devMode === 'redirect') {
+            // The original recipient never becomes an SMTP RCPT TO in DEV.
+            // Reply-To must not target the original learner either.
+            $this->mailer->addReplyTo($devRecipient, 'Proves PrisMa');
+            $this->mailer->addAddress($devRecipient, 'Proves PrisMa');
+            $this->mailer->Subject = '[DEV · ' . $subject . ']';
+            $destinacioOriginal = htmlspecialchars((string) $correuTo, ENT_QUOTES, 'UTF-8');
+            $missatges = '<p><strong>Prova DEV · destinatari original previst:</strong> '
+               . $destinacioOriginal . '</p>' . $missatge . $this->firma->obtenirText();
+         } else {
+            $this->mailer->addReplyTo($correuReply, $nomReply);
+            $this->mailer->addAddress($correuTo, $nomTo);
+            $this->mailer->Subject = $subject;
+            $missatges = $missatge.$this->firma->obtenirText();
+         }
+         $this->mailer->msgHTML($missatges);
+         $this->enviat = $this->mailer->send() === true;
+         if (!$this->enviat) {
+            $this->motiuError = self::classifySmtpFailure((string) $this->mailer->ErrorInfo);
+         }
+      } catch (phpmailerException $error) {
+         // Keep the historical false return contract, not the raw SMTP exception.
+         // PHPMailer error text can contain addresses, server replies and message data.
+         $this->enviat = false;
+         $this->motiuError = self::classifySmtpFailure($error->getMessage());
       }
-      $this->mailer->msgHTML($missatges);
-      $this->enviat = $this->mailer->send();
+      if (!$this->enviat) {
+         error_log('WEB_ENROLLMENT_SMTP_FAILED reason=' . $this->motiuError
+            . ' build=WEB-SMTP-20261230-01');
+      }
    }
 
    /**
@@ -123,8 +146,84 @@ class MailSMTPComvive {
    }
 
    /**
-   * @brief Retorna l'últim ErrorInfo de PHPMailer, si n'hi ha.
+   * Fixed classification for failure diagnostics. Never emit raw SMTP replies.
    */
+   public static function classifySmtpFailure(string $error): string {
+      $prefixes = [
+         'SMTP Error: Could not authenticate.' => 'SMTP_AUTH_REFUSED',
+         'The following From address failed:' => 'SMTP_ENVELOPE_SENDER_REFUSED',
+         'SMTP Error: The following recipients failed:' => 'SMTP_RECIPIENT_REFUSED',
+         'SMTP Error: data not accepted.' => 'SMTP_DATA_UNCONFIRMED',
+         'SMTP Error: Could not connect to SMTP host.' => 'SMTP_CONNECT_OR_TLS_FAILED',
+         'SMTP connect() failed.' => 'SMTP_CONNECT_OR_TLS_FAILED',
+         'Invalid address:' => 'SMTP_ADDRESS_INVALID',
+         'You must provide at least one recipient email address.' => 'SMTP_ADDRESS_INVALID',
+         'Invalid header name or value' => 'SMTP_MESSAGE_INVALID',
+         'Message body empty' => 'SMTP_MESSAGE_INVALID',
+      ];
+      foreach ($prefixes as $prefix => $reason) {
+         if (str_starts_with($error, $prefix)) return $reason;
+      }
+      return 'SMTP_UNCONFIRMED';
+   }
+
+   /**
+   * Authenticated operator-only DEV probe: same transport/profile as the writer.
+   * Does not call send(), DATA, or use a real learner/secretary recipient.
+   * The original and corrected envelope can be compared without delivering mail.
+   */
+   public static function probeDevTransport(string $username, string $password, string $visibleFrom): array {
+      $qa = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+      if (strtolower(trim((string) getenv('SIF_ENV'))) !== 'development'
+          || strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) !== 'redirect'
+          || filter_var($qa, FILTER_VALIDATE_EMAIL) === false
+          || strpbrk($qa, "\r\n") !== false) {
+         throw new RuntimeException('WEB_DEV_SMTP_PROBE_REFUSED');
+      }
+      require_once PrismaWebLayout::path('PHPMailerAutoload.php');
+      $mailer = new PHPMailer(true);
+      $mailer->isSMTP();
+      $mailer->Host = 'prisma.cat';
+      $mailer->Port = '587';
+      $mailer->SMTPSecure = 'tls';
+      $mailer->SMTPAuth = true;
+      $mailer->SMTPDebug = 0;
+      $mailer->Timeout = 12;
+      $mailer->Username = trim($username);
+      $mailer->Password = $password;
+      $result = ['auth' => 'NOT_CHECKED', 'legacy_envelope' => 'NOT_CHECKED',
+         'authenticated_envelope' => 'NOT_CHECKED', 'qa_recipient' => 'NOT_CHECKED'];
+      try {
+         if (!$mailer->smtpConnect()) {
+            $result['auth'] = 'SMTP_CONNECT_OR_TLS_FAILED';
+            return $result;
+         }
+         $result['auth'] = 'ACCEPTED';
+         $smtp = $mailer->getSMTPInstance();
+         $result['legacy_envelope'] = $smtp->mail($visibleFrom) ? 'ACCEPTED' : 'REFUSED';
+         if (!$smtp->reset()) return $result;
+         $envelope = filter_var($mailer->Username, FILTER_VALIDATE_EMAIL) !== false
+            ? $mailer->Username : $visibleFrom;
+         $result['authenticated_envelope'] = $smtp->mail($envelope) ? 'ACCEPTED' : 'REFUSED';
+         if ($result['authenticated_envelope'] === 'ACCEPTED') {
+            $result['qa_recipient'] = $smtp->recipient($qa) ? 'ACCEPTED' : 'REFUSED';
+         }
+         $smtp->reset();
+      } catch (phpmailerException $error) {
+         if ($result['auth'] === 'NOT_CHECKED') {
+            $result['auth'] = self::classifySmtpFailure($error->getMessage());
+         }
+      } finally {
+         $mailer->smtpClose();
+      }
+      return $result;
+   }
+
+   public function obtenirMotiuError(): string {
+      return $this->motiuError;
+   }
+
+   /** Retorna l'ErrorInfo de PHPMailer per als consumidors històrics. */
    public function obtenirError() {
       return $this->devMocked ? 'DEV_SMTP_MOCK_NOT_SENT' : $this->mailer->ErrorInfo;
    }

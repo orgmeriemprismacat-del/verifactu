@@ -747,7 +747,7 @@
     },
     {
       "path": "MailSMTPComvive.php",
-      "sha256": "3e84c4d3f2bcb80165d37f50d981cdd918b9689ddd14882f4ae4b364d748c07d"
+      "sha256": "da3c24acb51ae32499793432af8dcc07baca1e9b7f5ae4ea44e28d8df0ffc2d1"
     },
     {
       "path": "MailSMTPFile.php",
@@ -1671,7 +1671,7 @@
     },
     {
       "path": "inc/Uc106EnrollmentAttemptJournal.php",
-      "sha256": "c15fd14c08b30500088194f1988b13eb99b28536b55f002f7443eaf348b98c93"
+      "sha256": "3502e9f4836bc723a49ec2c3775ac926fb88c732d7fd7bac67fcba1dbbcfb45e"
     },
     {
       "path": "inc/Uc106VerifiedCampusAccess.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "970dabff564fa22a2e1c73be6c0f112e5e86bef23208615c0621474c1bd06351"
+      "sha256": "18172f9645b3b95939db562d62ed8a993e6a04d906108187ca0768517b542d36"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
