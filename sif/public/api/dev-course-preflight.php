@@ -29,7 +29,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>PrisMa · preflight DEV</title></head>'
         . '<body style="font:16px system-ui;max-width:46rem;margin:3rem auto;padding:1rem">'
-        . '<h1>Comprovació DEV — PAY/SIF</h1>'
+        . '<h1>Comprovació DEV — PAY/SIF</h1><p>Versió diagnòstic: HIST-FRAC-DEV-20261230-R2</p>'
         . '<p>Només lectura. No envia correus, no crea cobraments ni factures i no modifica cap taula.</p>'
         . '<form method="post" autocomplete="off">'
         . '<label>Token temporal de preflight (configuració privada): '
@@ -70,4 +70,10 @@ if ($script === null) {
     echo '{"ok":false,"error":"UNKNOWN_CHECK"}';
     exit;
 }
-require dirname(__DIR__, 2) . '/scripts/'.$script;
+$scriptPath = dirname(__DIR__, 2) . '/scripts/'.$script;
+if (!is_file($scriptPath) || !is_readable($scriptPath)) {
+    http_response_code(503);
+    echo '{"ok":false,"error":"PREFLIGHT_SCRIPT_NOT_DEPLOYED"}';
+    exit;
+}
+require $scriptPath;
