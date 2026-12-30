@@ -20,8 +20,11 @@
 .cur013 dialog { margin:auto; max-width:min(38rem,92vw); max-height:80vh; color:inherit; padding:1.5rem; overflow-wrap:anywhere; }
 .cur013 dialog::backdrop { background:#132f4c80; }
 .cur013 dialog h2 { font-size:1.3rem; }
-.cur013 dialog button[data-send] { margin: .8rem 0; }
-.cur013 dialog form button { background: white; color:#195694; }
+.cur013 .notice-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.65rem; margin-top:1rem; }
+.cur013 .notice-dialog-actions form { margin:0; }
+.cur013 dialog button[data-send] { background:#195694; color:white; border-color:#195694; }
+.cur013 dialog button[data-send]:enabled:hover { background:#143e69; }
+.cur013 dialog form button { background:white; color:#195694; }
 .cur013 [data-progress] { font-weight:600; }
 .cur013 [hidden] { display: none !important; }
 .cur013 td { overflow-wrap: anywhere; }

@@ -72,15 +72,19 @@ SQL;
     {
         $handle = @fopen($file, 'xb');
         if (!$handle) {
-            if (!is_file($file) || is_link($file)) return 'blocked';
-            return @file_get_contents($file) === 'sent' ? 'duplicate' : 'review';
+            clearstatcache(true,$file);
+            if (is_link($file)) return 'review';
+            if (!file_exists($file)) return 'storage';
+            return is_file($file) && @file_get_contents($file) === 'sent' ? 'duplicate' : 'review';
         }
         try {
             $result = $send();
-            if ($result === 'blocked') {
-                return @unlink($file) ? 'blocked' : 'review';
+            // These outcomes certify that SMTP was not attempted.
+            if (in_array($result,['blocked','stale','storage'],true)) {
+                return @unlink($file) ? $result : 'review';
             }
-            if ($result === 'sent' && fwrite($handle, 'sent') === 4 && fflush($handle)) return 'sent';
+            if (in_array($result,['sent','duplicate'],true)
+                && fwrite($handle,'sent') === 4 && fflush($handle)) return $result;
             return 'review';
         } catch (Throwable $e) {
             return 'review';
@@ -112,22 +116,52 @@ SQL;
         catch (RuntimeException) { return false; }
     }
 
-    private static function claimPath(array $course, string $type, array $person, bool $create = true): string
+    /** One stable reservation per edition and recipient, irrespective of how
+     * mysqli represents integer columns. Recognize historical typed filenames
+     * from the original reader, without collapsing zero-padded string codes. */
+    private static function claimPaths(array $course, string $type, array $person, bool $create = false): array
     {
         $dir = self::storageDirectory(rtrim(dirname(__DIR__),'/').'/private',$create);
-        // Keep the existing key format to preserve prior reservations.
-        $key = [getenv('SIF_ENV'),$course['ANY'],$course['MES'],$course['CURS'],$type,
+        $raw = [getenv('SIF_ENV'),$course['ANY'],$course['MES'],$course['CURS'],$type,
             $type === 'students' ? $person['ID'] : $person['DNI']];
-        return $dir.'/'.hash('sha256',serialize($key)).'.state';
+        $canonical = array_map('strval',$raw);
+        $variants = [$canonical];
+        foreach ([1,2,3,5] as $idx) {
+            $value = $canonical[$idx];
+            if (!preg_match('/^(0|[1-9][0-9]*)$/D',$value) || (string)(int)$value !== $value) continue;
+            foreach ($variants as $variant) {
+                $variant[$idx] = (int)$value;
+                $variants[] = $variant;
+            }
+        }
+        $path = static fn(array $key) => $dir.'/'.hash('sha256',serialize($key)).'.state';
+        $first = $path($canonical);
+        $old = $path($raw);
+        return ['canonical'=>$first,'raw'=>$old,'legacy'=>array_values(array_diff(
+            array_unique([...array_map($path,$variants),$old]),[$first]))];
+    }
+
+    private static function claimStatus(array $paths): string
+    {
+        $sent = false;
+        foreach ($paths as $path) {
+            clearstatcache(true,$path);
+            if (is_link($path)) return 'review';
+            if (!file_exists($path)) continue;
+            if (!is_file($path) || @file_get_contents($path)!=='sent') return 'review';
+            $sent = true;
+        }
+        return $sent ? 'duplicate' : '';
     }
 
     public static function previous(array $course, string $type, array $person): string
     {
-        try { $path = self::claimPath($course,$type,$person,false); }
-        catch (RuntimeException) { return 'Emmagatzematge d’avisos no disponible'; }
-        if (is_link($path)) return 'Cal revisar l’enviament';
-        if (!file_exists($path)) return '';
-        if (!is_file($path) || @file_get_contents($path) !== 'sent') return 'Cal revisar l’enviament';
+        try {
+            $paths = self::claimPaths($course,$type,$person);
+            $status = self::claimStatus([$paths['canonical'],...$paths['legacy']]);
+        } catch (RuntimeException) { return 'Emmagatzematge d’avisos no disponible'; }
+        if ($status === 'review') return 'Cal revisar l’enviament';
+        if ($status === '') return '';
         return getenv('SIF_ENV') === 'development' ? 'Enviat a proves' : 'Ja avisat/da';
     }
 
@@ -163,6 +197,13 @@ SQL;
     {
         $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
         if ($channel === 'qa' && !$qa) return 'blocked';
+        try {
+            // Previous confirmed or uncertain delivery takes precedence over a
+            // subsequent outage of the profile or mailer.
+            $paths = self::claimPaths($course,$type,$person);
+            $status = self::claimStatus([$paths['canonical'],...$paths['legacy']]);
+            if ($status !== '') return $status;
+        } catch (RuntimeException) { return 'storage'; }
         $profile = MailConfig::readSmtpProfile('autentificacioSecretaria');
         if (!$profile) return 'profile';
         [$from,$password,$name] = $profile;
@@ -177,7 +218,7 @@ SQL;
         [$subject,$body] = self::message($course,$type,$person,$deadline);
         $mail->Subject = ($qa ? '[DEV QA CUR013] '.($type === 'students' ? 'Alumne · ' : 'Tutor/a · ') : '').$subject;
         $mail->msgHTML($body);
-        try { $file = self::claimPath($course,$type,$person); }
+        try { $paths = self::claimPaths($course,$type,$person,true); }
         catch (RuntimeException) { return 'storage'; }
         $writer = null;
         $mark = null;
@@ -191,14 +232,14 @@ SQL;
                 $id = (int)$person['ID'];
                 if (!$mark || !$mark->bind_param('issssi',$flag,$course['ANY'],$course['MES'],$course['CURS'],$person['CORREU'],$id)) return 'blocked';
             }
-            return self::once($file, static function() use ($mail,$qa,$mark,$course,$person,$type,$channel) {
+            $send = static function() use ($mail,$qa,$mark,$course,$person,$type,$channel) {
                 if (self::channel() !== $channel) return 'blocked';
                 // Recheck the approved edition and recipient after reserving, before SMTP.
                 $fresh = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
                 $group = reset($fresh);
                 $id = $type === 'students' ? $person['ID'] : $person['DNI'];
                 if (count($fresh)!==1 || !empty($group['review']) || $group['course']!==$course
-                    || ($group[$type][$id]??null)!==$person) return 'blocked';
+                    || ($group[$type][$id]??null)!==$person) return 'stale';
                 $result = MailConfig::sendCur013($mail,$qa);
                 if ($result !== 'sent' || !$mark) return $result;
                 // Do not mark an enrolment that changed edition or recipient during SMTP.
@@ -206,6 +247,15 @@ SQL;
                 $group = reset($groups);
                 if (count($groups)!==1 || !empty($group['review']) || ($group[$type][$person['ID']] ?? null) !== $person) return 'review';
                 return $mark->execute() && $mark->affected_rows === 1 ? 'sent' : 'review';
+            };
+            return self::once($paths['canonical'],static function() use ($paths,$send) {
+                $previous = self::claimStatus($paths['legacy']);
+                if ($previous !== '') return $previous;
+                // Mirror the current legacy key when different, so a rollback
+                // to the previous reader still sees its reservation.
+                return $paths['raw'] === $paths['canonical']
+                    ? $send()
+                    : self::once($paths['raw'],$send);
             });
         } finally {
             if ($writer) $writer->desconectarBD();

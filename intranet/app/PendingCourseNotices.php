@@ -106,7 +106,7 @@ SQL;
         <section class="cur013" data-channel="<?= $escape($channel) ?>">
           <div class="notice-tools">
             <label>Cerca una edició<input type="search" placeholder="Codi, curs, any o mes"></label>
-            <label>Data límit per decidir l’inici<input type="date" required></label>
+            <label>Data límit per decidir l’inici<input type="date" min="<?= (new DateTimeImmutable('today',new DateTimeZone('Europe/Madrid')))->format('Y-m-d') ?>" required></label>
             <label>Hora límit<select required><option value="">Tria l’hora</option>
               <?php for ($h=8; $h<=18; ++$h): ?><option><?= sprintf('%02d:00', $h) ?></option><?php endfor; ?>
             </select></label>
@@ -169,8 +169,10 @@ SQL;
             <h2 id="notice-title">Destinataris de l’avís</h2>
             <p></p><ul></ul>
             <div role="status" data-progress></div>
+            <div class="notice-dialog-actions">
             <?php if ($channel): ?><button type="button" data-send><?= $channel === 'qa' ? 'Envia a la bústia de proves' : 'Confirma i envia els correus' ?></button><?php endif; ?>
             <form method="dialog"><button>Tanca</button></form>
+            </div>
           </dialog>
         </section>
         <?php
