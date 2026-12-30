@@ -3035,6 +3035,36 @@
     content.append(heading,status,paper,warnings,extras,note,label);target.replaceChildren(content);
     return {paper,status,approval,extras};
   }
+  function uc023NotDispatched(result,id){
+    return result?.status==='UC023_NOT_DISPATCHED'&&result.command_id===id
+      &&result.dispatch_started===false&&result.creates_invoice===false&&result.creates_payment===false;
+  }
+  function appendUc023AdmissionNotice(target,codes){
+    const panel=node('div',null,'manual-alert');
+    panel.setAttribute('role','status');
+    panel.append(node('strong','Emissió i cobrament no disponibles'),
+      node('p','La proposta és correcta, però falta acreditar l’admissió del circuit. Aquesta proposta no ha iniciat cap emissió ni cobrament.'));
+    const labels={
+      PAY_CONFIG_ENV:'Entorn fiscal PAY no concordant',
+      PAY_CONFIG_FISCAL_PAUSE:'Pausa fiscal de PAY no acreditada',
+      PAY_UC023_EXECUTION_UNAVAILABLE:'Admissió fiscal PAY no acreditada',
+      PAY_BANK_ACCOUNT_NOT_READY:'Compte del banc seleccionat no qualificat a PAY',
+      INTRA_UC023_EXECUTION_UNAVAILABLE:'Admissió del transport INTRANET no acreditada',
+      INTRA_PREVIOUS_FISCAL_COMMAND:'Recupera primer l’operació fiscal anterior',
+      INTRA_PREVIOUS_COLLECTION_COMMAND:'Recupera primer el cobrament anterior'
+    };
+    const list=node('ul');
+    for(const code of Array.isArray(codes)?codes:[]){
+      if(typeof code!=='string')continue;
+      const label=Object.hasOwn(labels,code)?labels[code]
+        :/^(PAY|INTRA)_(SIF|INTRA)_([A-Z0-9_]{1,93})$/.test(code)
+          ?(code.startsWith('PAY_')?'PAY: ':'INTRANET: ')+code.slice(code.indexOf('_')+1):null;
+      if(label)list.append(node('li',label));
+    }
+    if(!list.children.length)list.append(node('li','No s’ha pogut determinar el requisit que bloqueja l’operació.'));
+    panel.append(list,node('p','Cal revisar aquests requisits i tornar a previsualitzar la factura. No s’ha modificat cap configuració.','manual-note'));
+    target.append(panel);
+  }
   function appendUc023Fiscal(target,scope,collection,current,payerDocument=null,proposedAmount=null){
     const historicalFiscal=collection.mode==='EXISTING';
     const noPayment=collection.mode==='NONE',later=!noPayment&&scope.paid!=='0.00';
@@ -3263,12 +3293,23 @@
             if(!delivery||!consent?.checked||!review.approval.checked||!valid()||linkedDispatching||!confirm.isConnected||!mailStage||mailStage.hidden)return;
             dispatched=true;previous.hidden=true;linkedDispatching=true;confirm.disabled=true;
             markLinkedStage(output,5);const item=node('div');output.replaceChildren(node('p','Enviant la comanda original…'),item);
-            for(const input of form.querySelectorAll('input,select,button'))input.disabled=true;
-            try{showResult(item,await callApi(historicalFiscal?'EXECUTE_HISTORICAL_FISCAL':shared?'EXECUTE_SHARED_WORKSPACE_FISCAL':noPayment?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE',{command_id:id,delivery}));}
-            catch(error){showResult(item,{command_id:id,status:uncertain});}
+            const controls=Array.from(form.querySelectorAll('input,select,button'),input=>[input,input.disabled]);
+            for(const [input] of controls)input.disabled=true;
+            try{
+              const result=await callApi(historicalFiscal?'EXECUTE_HISTORICAL_FISCAL':shared?'EXECUTE_SHARED_WORKSPACE_FISCAL':noPayment?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE',{command_id:id,delivery});
+              if(!historicalFiscal&&!shared&&!noPayment&&uc023NotDispatched(result,id)){
+                // Explicit server proof: exact command remained PREPARED.
+                // All other failures must preserve the uncertain outcome.
+                dispatched=false;
+                for(const [input,disabled] of controls)input.disabled=disabled;
+                form.hidden=false;invalidate();
+                appendUc023AdmissionNotice(output,result.execution_blockers);
+              }else showResult(item,result);
+            }catch(error){showResult(item,{command_id:id,status:uncertain});}
             finally{linkedDispatching=false;loadLinkedHistory();}
           });
-        }else output.append(node('p',historicalFiscal?'Mode transitori: emissió del cobrament existent desactivada. No es generarà cap moviment nou.':noPayment?'Mode transitori: factura pendent de cobrament; no es registra cap moviment. Emissió desactivada.':'Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
+        }else if(!historicalFiscal&&!shared&&!noPayment)appendUc023AdmissionNotice(mailStage||output,data.execution_blockers);
+        else output.append(node('p',historicalFiscal?'Mode transitori: emissió del cobrament existent desactivada. No es generarà cap moviment nou.':noPayment?'Mode transitori: factura pendent de cobrament; no es registra cap moviment. Emissió desactivada.':'Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
       }catch(error){if(valid()){form.hidden=false;previous.hidden=false;setWorkflowStage(3);output.replaceChildren(node('p',error.message,'manual-alert'));}}
       finally{if(valid()&&!dispatched)preview.disabled=false;}
     });
