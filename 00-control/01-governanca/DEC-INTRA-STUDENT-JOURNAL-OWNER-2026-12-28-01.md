@@ -4,6 +4,8 @@
 
 > **Actualització posterior:** la [revisió de propietat de taules](DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01.md) completa el tall de condicions (arxiu verificat de la font WEB, compte PAY dedicat i grants exactes) i trasllada el diari d'avisos UC071. Els passos operatius de condicions d'aquesta primera decisió s'han de llegir conjuntament amb la nova.
 
+> **SUPERADA PARCIALMENT PER** [DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01](DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01.md) (30/12, acord exprés Meriem): el compte MySQL separat i les tres variables addicionals del punt 3. Es reutilitza el perfil INTRA existent; la sessió nova autocommit, propietat, evidència i controls romanen intactes.
+
 ## Diagnòstic i propietat
 
 * 503 `personal_fields` amb `AUDIT_SECRET` i `AUDIT_CONNECTION` (referències 1ceb6f640560c80f i aef7b0fedd8e406b): l'editor no ha de dependre de taules d’auditoria a WEB. Un únic registre INTRA conserva els tres tipus d’evidència, les claus de petició, actor, matrícula, resultat i formats criptogràfics existents. Una intenció UNKNOWN durable precedeix l'escriptura WEB; si el resultat és desconegut, cal revisar-la abans de repetir. No s'inventen evidències ni s'eliminen taules històriques.

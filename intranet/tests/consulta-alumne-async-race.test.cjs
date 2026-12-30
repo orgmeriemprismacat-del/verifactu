@@ -130,6 +130,7 @@ function $(key) {
         append() { return element; },
         after() { return element; },
         insertAfter() { return element; },
+        insertBefore() { return element; },
         not() { return element; },
         css() { return element; },
         stop() { return element; },
@@ -152,11 +153,13 @@ function $(key) {
             if (attribute === 'data-academic-revision' || attribute === 'data-academic-context') return values.get(name+':'+attribute);
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
+            if (name.startsWith('meta[') && attribute==='content') return values.get(name+':content');
             return element;
         },
         trigger() { return element; },
         first() { return element; }
     };
+    if (name.startsWith('<section class="v3-economic-history')) element[0]={isConnected:true};
     return element;
 }
 $.Event = () => ({isDefaultPrevented: () => false});
@@ -540,19 +543,33 @@ for (const field of ['dni', 'email', 'nom', 'cog', 'obs']) {
 }
 values.set('#amaga-cerca-avancada:visible', false);
 
-// UC007 uses a fragment, not a GET query containing enrollment information.
+// The clicked row opens the contextual modal. Only its explicit full-page
+// button navigates to UC007; exact selected enrollment and no GET data.
 const invoiceSelector = '#resultats-cerca .cns-factura';
+const queryMeta='meta[name="prisma-uc007-query"]:content';
+const fullMeta='meta[name="prisma-uc007-invoice-entry"]:length';
+values.set(queryMeta,'1');
+const beforeInvoice=pending.length;
 click(invoiceSelector, {mockid: 'factura-3000037', invoiceLinked: '1'});
-assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
+assert.equal(pending.length,beforeInvoice+1);
+const invoiceRequest=pending.at(-1);
+assert.deepEqual(JSON.parse(invoiceRequest.options.data),{id:'3000037',dni:'DNI-Z',offset:0});
+assert.deepEqual(navigations,[]);
+const fullButton='<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Cerca i detall complet de factures</button>';
+const navigateFull=handlers.get(fullButton+':click:');
+assert.equal(typeof navigateFull,'function');
+navigateFull();
+assert.deepEqual(navigations,['/alumnes/factura/#/enrollment/3000037']);
 click(invoiceSelector, {mockid:'factura-2147483648', invoiceLinked:'1'});
 click(invoiceSelector, {mockid:'factura-1/2', invoiceLinked:'1'});
 click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', classes: ['no-disponible']});
 click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'0'});
 click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', disabled:true});
-values.set('meta[name="prisma-uc007-invoice-entry"]:length', 0);
+values.set(fullMeta,0);values.delete(queryMeta);
 click(invoiceSelector, {mockid:'factura-3000042',invoiceLinked:'1'});
-assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
-values.delete('meta[name="prisma-uc007-invoice-entry"]:length');
+assert.equal(pending.length,beforeInvoice+1,'invalid IDs, disabled controls and no authorized read gate never query');
+assert.equal(navigations.length,1,'row never navigates directly');
+values.delete(fullMeta);
 
 // The certificate modal must also use private read-only POST and ignore
 // previews from an earlier format selection.
@@ -692,4 +709,5 @@ assert.equal(beforeInscrit + 2, pending.length);
     console.error(error);
     process.exitCode = 1;
 });
+
 

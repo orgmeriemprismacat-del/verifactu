@@ -21,13 +21,14 @@ function consultaInfoProbe(string $name,callable $test): void
         ++$failures;
         // Private CLI diagnostics only: show the fixed stage, never credentials.
         $auditStage=$error instanceof IntranetStudentAuditJournalUnavailable?' stage='.$error->stage:'';
+        if ($error instanceof Uc001ReadGateFailure) $auditStage=' stage='.$error->reason;
         echo $name.' FAIL class='.get_class($error).$auditStage
             .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
-        if ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_NOT_INDEPENDENT') {
-            // Same captured evidence as the failed admission, never re-read
-            // or print a credential, hash, length, DSN or connection detail.
-            foreach ($error->duplicateProfiles??[] as $key)
-                echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$key.PHP_EOL;
+        if ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_MISSING') {
+            foreach ($error->missingSettings??[] as $key)
+                echo 'EDITOR_INTRA_AUDIT_CONFIG missing_setting='.$key.PHP_EOL;
+        } elseif ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_NOT_INDEPENDENT') {
+            echo "EDITOR_INTRA_AUDIT_CONFIG OLD_JOURNAL_DEPLOYMENT (update IntranetStudentAuditJournal.php)\n";
         }
     }
 }
@@ -81,11 +82,20 @@ consultaInfoProbe('INTRA_TERMS_HISTORY',static function():void {
     finally {$db->desconectarBD();}
 });
 consultaInfoProbe('EDITOR_ICONV',static function():void {if(!function_exists('iconv')) throw new RuntimeException('iconv');});
-if (IntranetConsultaInformacioEdit::enabled()) {
+$personalAudit=IntranetConsultaInformacioEdit::enabled();
+$paymentAudit=getenv('INTRA_PAYMENT_AUDIT_DEV')==='1' || getenv('INTRA_COURSE_TERMS_DEV')==='1';
+if ($personalAudit) {
     consultaInfoProbe('EDITOR_AUDIT_REQUIREMENTS',static function():void{
         if (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
             || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) throw new RuntimeException('audit');
     });
+}
+if ($paymentAudit) {
+    consultaInfoProbe('PAYMENT_AUDIT_REQUIREMENTS',static function():void {
+        if (strlen((string)getenv('INTRA_PAYMENT_AUDIT_SECRET'))<32) throw new RuntimeException('audit');
+    });
+}
+if ($personalAudit || $paymentAudit) {
     consultaInfoProbe('EDITOR_INTRA_AUDIT_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetStudentAuditJournal.php';
         $db=IntranetStudentAuditJournal::open();
@@ -102,6 +112,8 @@ if (IntranetConsultaInformacioEdit::enabled()) {
             }
         } finally {$db->desconectarBD();}
     });
+}
+if ($personalAudit) {
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/LegacyConnexioWeb.php';
         $db=new LegacyConnexioWeb();
@@ -122,6 +134,7 @@ if (IntranetConsultaInformacioEdit::enabled()) {
         } finally {if ($db->connexio instanceof mysqli) $db->desconectarBD();}
     });
 } else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
+if (!$paymentAudit) echo "PAYMENT_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
     require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);
@@ -147,5 +160,12 @@ consultaInfoProbe('PAY_TRANSPORT_CONFIGURATION',static function():void{
     require_once __DIR__.'/../app/SifInternalApiClient.php';
     SifInternalApiClient::forStudentConsultation()->assertDevStudentEconomicsTransport();
 });
+// Diagnose both existing fiscal read channels locally without a PAY request,
+// impersonation, or alteration of any release pin or flag.
+require_once __DIR__.'/../app/Uc001ReadChannelGate.php';
+foreach (['SIF_INVOICE_QUERY_GATE'=>'SIF_UC007_QUERY_ENABLED','SIF_INVOICE_DOCUMENT_GATE'=>'SIF_UC080_DOCUMENT_ENABLED'] as $name=>$flag) {
+    if (getenv($flag)!=='1') {echo $name." OFF (unchanged)\n";continue;}
+    consultaInfoProbe($name,static function()use($flag):void {Uc001ReadChannelGate::assertReady($flag);});
+}
 echo "HTTP, ACL, actual rows, write persistence and PAY responses: NV\n";
 exit($failures===0?0:1);

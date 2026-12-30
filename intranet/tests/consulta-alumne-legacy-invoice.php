@@ -42,10 +42,14 @@ foreach ([[],[['LEGACY_GROUP'=>'123'],['LEGACY_GROUP'=>'456']],[['LEGACY_GROUP'=
 }
 $reads=0;$history=0;
 $result=IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):?int{++$reads;return null;},static function()use(&$history):array{++$history;return [];});
-check($result===['group'=>null,'rows'=>[]] && $reads===1 && $history===0,'no GESTIO lookup without WEB group');
+check($result===['group'=>null,'rows'=>[]] && $reads===2 && $history===0,'no GESTIO lookup without WEB group; confirm negative snapshot');
 $reads=0;$history=0;
 $result=IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):int{++$reads;return 123;},static function(int $group)use(&$history,$row):array{++$history;check($group===123,'only group derived from WEB reaches GESTIO');return [$row];});
 check($result===['group'=>123,'rows'=>[$row]] && $reads===2 && $history===1,'revalidate exact group before returning rows');
 $reads=0;
 try { IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):int{return ++$reads===1?123:456;},static fn(int $group):array=>[$row]); throw new LogicException('stale group accepted'); }
 catch (RuntimeException $error) { check($error->getCode()===409,'changed group never exposes stale documents'); }
+
+$reads=0;
+try { IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):?int{return ++$reads===1?null:123;},static function():array{throw new LogicException('no history lookup for absent group');}); throw new LogicException('stale absence accepted'); }
+catch (RuntimeException $error) { check($error->getCode()===409,'group linked during negative read requires refresh'); }

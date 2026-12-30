@@ -16,7 +16,10 @@ test('each intent uses one INTRA journal and its original evidence kind',()=>{
  assert.match(j,/SELECT GET_LOCK/);
  assert.match(j,/enrollment_id=\? AND outcome='UNKNOWN'/);
  assert.match(j,/WHERE audit_kind=\? AND request_key=\? AND outcome='UNKNOWN'/);
- assert.match(j,/INTRA_STUDENT_AUDIT_DB/);
+ assert.match(j,/SIF_LEGACY_INTRANET_DB/);
+ assert.doesNotMatch(j,/INTRA_STUDENT_AUDIT_DB|CONFIG_NOT_INDEPENDENT/);
+ assert.match(j,/SET SESSION TRANSACTION READ WRITE/);
+ assert.match(j,/developmentDatabase\(\): string \{return 'intra_dev';\}/);
  assert.match(j,/SELECT DATABASE\(\)/);
  assert.match(j,/autocommit\(true\)/);
 });

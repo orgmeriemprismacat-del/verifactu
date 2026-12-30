@@ -1,5 +1,7 @@
 # AL-002 · Verificació del desplegament i diagnòstic d'auditoria / font històrica (30/12/2026)
 
+> **Actualització posterior:** la prescripció de credencials exclusives d'aquesta evidència queda superada per [DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01](../../../00-control/01-governanca/DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01.md), amb acord de Meriem. Vegeu [la nova implementació](2026-12-30-consulta-informacio-reutilitzacio-intra.md). Les observacions físiques anteriors continuen sent històriques.
+
 **Abast:** petició de Meriem després de penjar els fitxers de #2823. Continuació de DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01, DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01, DEC-INTRA-CONSULTA-FACTURES-COPIA-WEB-2026-12-28-01 i la separació WEB/GESTIÓ/SIF aprovada. No es canvien regles de negoci, flags, ACL, custodis, pins aprovats, propietaris fiscals ni l'original. Les factures de l'històric original conserven el grup WEB, però físicament són a GESTIÓ, segons la [separació](../../05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md) i el mapa estable `scripts/migration/incremental-dev/motor/mapa.json` (`factures.dest=gestio_dev`). No s'efectua cap migració en aquesta PR.
 
 ## DEV autenticada després del desplegament de #2823

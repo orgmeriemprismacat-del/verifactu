@@ -59,8 +59,9 @@ final class IntranetLegacyEnrollmentInvoices
     public static function readVerifiedGroup(callable $readWeb,callable $readHistorical): array
     {
         $group=$readWeb();
-        if ($group===null) return ['group'=>null,'rows'=>[]];
-        $rows=$readHistorical($group);
+        // A missing reference is also a snapshot; do not claim no document
+        // if another operation links a group between the reads.
+        $rows=$group===null?[]:$readHistorical($group);
         if ($readWeb()!==$group) throw new RuntimeException('Ha canviat el grup de factura de la matrícula.',409);
         return ['group'=>$group,'rows'=>$rows];
     }
