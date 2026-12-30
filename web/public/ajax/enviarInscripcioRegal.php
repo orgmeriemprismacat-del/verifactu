@@ -98,10 +98,15 @@ try {
 
     $giftStage = 'PAYMENT_ROUTE_PREFLIGHT';
     require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
-    if (!TransitionalCourseLegacyGuard::permitsCheckout(
-        filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
-        filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-    )) throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
+    $giftCutover = filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+    $giftDrained = filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+    if (!TransitionalCourseLegacyGuard::permitsCheckout($giftCutover, $giftDrained)) {
+        // Report only effective booleans, never environment values or buyer data.
+        // They are configuration evidence, not proof that legacy payments are drained.
+        $giftPaymentRouteState = ' fence=' . (int) TransitionalCourseLegacyGuard::required()
+            . ' cutover=' . (int) $giftCutover . ' drain_confirmed=' . (int) $giftDrained;
+        throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
+    }
     $giftStage = 'RESERVATION';
     $regal = new RegalCurs('ordinador');
 
@@ -178,7 +183,8 @@ catch(Throwable $e) {
     header('X-Prisma-Gift-Reservation-Incident: ' . $incident);
     error_log('UC017_GIFT_RESERVATION_FAILURE ref='.$incident.' stage='.$giftStage
         .' reason='.$reason.' exception='.get_class($e).' mysql_errno='.$errno
-        .' sqlstate='.$sqlstate.' source='.$source.' build=UC017-RESERVATION-20261230-04');
+        .' sqlstate='.$sqlstate.' source='.$source.' build=UC017-RESERVATION-20261230-05'
+        .($giftPaymentRouteState ?? ''));
     if ($giftStage === 'PAYMENT_ROUTE_PREFLIGHT' && $reason === 'SIF_GIFT_LEGACY_DRAIN_INCOMPLETE') {
         http_response_code(503);
         header('X-Prisma-Gift-Reservation-Error: PAYMENT_ROUTE_NOT_READY');

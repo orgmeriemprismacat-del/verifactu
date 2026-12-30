@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-UC015-UC017-ACO-RECUPERACIO-2026-12-30-01
+
+[Recuperació de prova ACO i diagnòstic PACK/REGAL](DEC-UC015-UC017-ACO-RECUPERACIO-2026-12-30-01.md). Meriem autoritza recuperar ACO i demana desbloqueig PACK/REGAL sense activar flags ni repetir/eliminar intents. ACO actiu amb arrel PREPARED i marca d'admissió; no es pressuposa absència d'efectes. PACK classifica l'exclusió acadèmica pre-receipt i conserva RID; REGAL diagnòstic de bits sense modificar gate. Node focal i regressions PASS. Recuperació efectiva ACO, conciliació REGAL, PHP/MySQL, FTP i HTTP DEV pendents; cap dada ni flag modificats. NO GO.
+
 ## 2026-12-30 · DEC-UC004-CURS-DENEGACIO-2026-12-30-01
 
 [Custòdia CURS UC004](DEC-UC004-CURS-DENEGACIO-2026-12-30-01.md). Meriem demana prova CURS i correctiva enllaç/correu. A2026/2972 DEV: emesa, PDF i WEB ACK, arxiu acceptat; primari/enllaç pendents; 409 lector d'intents. Es revalida només la denegació terminal signada i la retirada UC112 nativa exacta, en DEV i sota controls originals, sense modificar intents, flags o factures. 45 comprovacions PHP WASM, 4 lints i 4 regressions PASS. Prova bancària exacta/FTP/ACTIVE/SENT/MySQL/TPV físics pendents; GRUP parcial i CUR010 independents. NO GO.
