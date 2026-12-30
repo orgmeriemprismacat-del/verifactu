@@ -102,7 +102,7 @@ const commandOwner=read('app/IntranetCourseChangeCommand.php');
 for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
     'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_USER_MISSING','WRITER_PROFILE_PASSWORD_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','WRITER_CONNECT_UNAVAILABLE','WRITER_SESSION_IDENTITY','WRITER_SESSION_STATE','WRITER_SESSION_PROBE',
     'WRITER_WEB_PERMISSION','WRITER_NOTICE_PROFILE','WRITER_NOTICE_CONNECT','WRITER_NOTICE_SESSION','WRITER_NOTICE_PERMISSION','WRITER_WEB_SCHEMA','WRITER_NOTICE_SCHEMA','WRITER_PROBE_UNSUPPORTED','WRITER_WEB_PREFLIGHT','WRITER_NOTICE_PREFLIGHT','JOURNAL_READ_UNAVAILABLE',
-    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','WRITER_SQL_MODE']){
+    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','NOTICE_WEB_CHECK','NOTICE_WEB_SOURCE_ACTIVE','NOTICE_INTRA_CHECK','NOTICE_INTRA_TABLE','NOTICE_INTRA_ENGINE','NOTICE_INTRA_READ','NOTICE_LOCK_CHECK','WRITER_SQL_MODE']){
     assert(commandOwner.includes("'"+code+"'") || read('app/IntranetCourseChangeWebScope.php').includes("'"+code+"'") || read('app/IntranetCourseChangeNoticeOwner.php').includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
@@ -286,6 +286,19 @@ assert(read('app/IntranetRuntimeEnvironment.php').includes(
     "$bundles[] = ['SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER',\n            'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD'];"));
 assert(commandOwner.includes("default=>self::writerProfileStage()"));
 console.log('PASS UC071 writer profile diagnostic and read-only review without commands (DOM/source fixtures)');
+confirmationOverride={enabled:false,status:'UNAVAILABLE',can_resume:false,availability_code:'NOTICE_WEB_SOURCE_ACTIVE',availability_issues:[
+    {availability_code:'NOTICE_WEB_SOURCE_ACTIVE',availability_probe:'NOTICE_WEB_SOURCE',availability_mysql_errno:0},
+    {availability_code:'NOTICE_INTRA_READ',availability_probe:'NOTICE_READ',availability_mysql_errno:1142}
+]};
+go.onclick();pending.shift()();
+assert(editor.hidden&&!reviewPanel.hidden);
+assert.match(reviewPanel.text,/Encara existeix la taula activa d’avisos a WEB DEV.*UC071 · NOTICE_WEB_SOURCE/);
+assert.match(reviewPanel.text,/El compte INTRANET existent no ha pogut llegir els camps.*UC071 · NOTICE_READ · 1142/);
+assert(reviewPanel.all().find(el=>el.label==='Confirma el canvi · Pendent de validació').disabled);
+reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
+confirmationOverride={enabled:true,status:'NONE',can_confirm:true};
+console.log('PASS UC071 both owner diagnostics, safe references and blocked confirmation');
+
 
 // Identical tariffs/version cannot compensate for a different source or
 // destination identity, nor a course/jornada that changed since selection.
@@ -724,7 +737,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.30-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.31-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

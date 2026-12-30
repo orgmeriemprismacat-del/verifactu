@@ -1179,17 +1179,29 @@
                         REQUEST_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del registre de sol·licituds.',
                         CANCELLATION_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de baixes.',
                         NOTICE_JOURNAL:'Cal verificar la disponibilitat i els permisos del diari d’avisos a la intranet.',
+                        NOTICE_WEB_CHECK:'No s’ha pogut verificar l’absència del diari antic d’avisos a WEB DEV amb el seu compte existent.',
+                        NOTICE_WEB_SOURCE_ACTIVE:'Encara existeix la taula activa d’avisos a WEB DEV. Cal contrastar-la amb el diari d’INTRANET DEV i arxivar l’origen després de reconciliar-lo, per evitar correus duplicats.',
+                        NOTICE_INTRA_CHECK:'No s’ha pogut qualificar l’esquema del diari d’avisos amb el compte INTRANET existent.',
+                        NOTICE_INTRA_TABLE:'No s’ha localitzat la taula única del diari d’avisos a INTRANET DEV.',
+                        NOTICE_INTRA_ENGINE:'El diari d’avisos d’INTRANET DEV ha de ser InnoDB per garantir el resguard del canvi.',
+                        NOTICE_INTRA_READ:'El compte INTRANET existent no ha pogut llegir els camps del seu diari d’avisos.',
+                        NOTICE_LOCK_CHECK:'El compte INTRANET existent no ha pogut verificar la lectura amb bloqueig del resguard d’avisos.',
                         WRITER_SQL_MODE:'No s’ha pogut verificar el mode SQL estricte de la connexió de WEB.',
                         WRITER_OR_JOURNAL_UNAVAILABLE:'No es pot verificar la connexió autoritzada o el diari del canvi. Consulta el suport abans de repetir-ho.',
                         REQUEST_STATE_UNAVAILABLE:'No es pot verificar l’estat de la sol·licitud original. Reobre el modal abans de continuar.'
                     };
-                    const why=reasons[confirmation?.availability_code]||
-                        (confirmation?.enabled===true&&confirmation?.can_confirm===false?'Cal verificar les evidències econòmiques i de devolució abans de confirmar.':'La confirmació del canvi encara no està disponible.');
-                    const probe=confirmation?.availability_probe;
-                    const errno=confirmation?.availability_mysql_errno;
-                    const ref=typeof probe==='string'&&/^(SESSION|UNPAID_[1-5]|PAID_[1-6]|REQUEST_INSERT|COMPLETE_1|NOTICE_[12])$/.test(probe)
-                        ? ' Referència: UC071 · '+probe+(Number.isInteger(errno)&&errno>0&&errno<100000?' · '+errno:'')+'.':'';
-                    review.append(E('p','alert alert-warning',why+ref));
+                    const issues=Array.isArray(confirmation?.availability_issues)&&confirmation.availability_issues.length
+                        ? confirmation.availability_issues.slice(0,2) : [confirmation];
+                    const shown=new Set();
+                    for(const issue of issues){
+                        const why=reasons[issue?.availability_code]||
+                            (confirmation?.enabled===true&&confirmation?.can_confirm===false?'Cal verificar les evidències econòmiques i de devolució abans de confirmar.':'La confirmació del canvi encara no està disponible.');
+                        const probe=issue?.availability_probe;
+                        const errno=issue?.availability_mysql_errno;
+                        const ref=typeof probe==='string'&&/^(SESSION|UNPAID_[1-5]|PAID_[1-6]|REQUEST_INSERT|COMPLETE_1|NOTICE_(?:[12]|WEB_SOURCE|STORAGE|READ|LOCK))$/.test(probe)
+                            ? ' Referència: UC071 · '+probe+(Number.isInteger(errno)&&errno>0&&errno<100000?' · '+errno:'')+'.':'';
+                        if(!shown.has(why+ref)){review.append(E('p','alert alert-warning',why+ref));shown.add(why+ref);}
+                    }
                     button(reviewActions,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
                 }
                 review.append(reviewActions);
