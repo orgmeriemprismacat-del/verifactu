@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Mail\MailConfig;
+require_once __DIR__ . '/MailConfig.php';
+
 /**
  * Private-only SMTP adapter. No PHP mail() fallback and no web endpoint.
  * PHPMailer is loaded from PAY/SIF's vendored copy already present on main.
@@ -13,6 +16,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
 {
     public function __construct(private array $config)
     {
+        $config = MailConfig::corporateSettings($config);
+        $this->config = $config;
         if (!self::smtpConfigurationValid($config)) {
             throw new \RuntimeException('SIF SMTP settings incomplete or invalid');
         }
@@ -79,11 +84,12 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
 
     public static function runtimeSmtpConfigurationValid(): bool
     {
-        return self::smtpConfigurationValid([
+        try { $config = MailConfig::corporateSettings([
             'host'=>getenv('SIF_SMTP_HOST')?:'', 'from_email'=>getenv('SIF_SMTP_FROM_EMAIL')?:'',
             'port'=>getenv('SIF_SMTP_PORT')?:587, 'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls',
             'username'=>getenv('SIF_SMTP_USERNAME')?:'', 'password'=>getenv('SIF_SMTP_PASSWORD')?:'',
-        ]);
+        ]); } catch (\RuntimeException $invalid) { return false; }
+        return self::smtpConfigurationValid($config);
     }
 
     /**
@@ -191,24 +197,7 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
 
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-        $mail->isSMTP();
-        $mail->Host = (string) $this->config['host'];
-        $mail->Port = (int) ($this->config['port'] ?? 587);
-        if ($mail->Port < 1 || $mail->Port > 65535) {
-            throw new \RuntimeException('Invalid notification SMTP port');
-        }
-        $mail->SMTPAuth = ($this->config['smtp_auth'] ?? true) !== false;
-        $mail->SMTPDebug=0;
-        $mail->SMTPOptions=['ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]];
-        if (!$mail->SMTPAuth) {
-            $mail->Helo='prisma.cat';
-            $mail->Sender=(string)$this->config['from_email'];
-        }
-        $mail->Username = (string) $this->config['username'];
-        $mail->Password = (string) $this->config['password'];
-        $mail->SMTPSecure = strtolower((string) ($this->config['security'] ?? 'tls')) === 'ssl'
-            ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
-            : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        MailConfig::applyTransport($mail, $this->config);
         $mail->SMTPAutoTLS = true;
         $mail->Timeout = min(60, max(5, (int) ($this->config['timeout_seconds'] ?? 20)));
         $mail->CharSet = 'UTF-8';

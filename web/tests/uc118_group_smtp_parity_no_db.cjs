@@ -31,8 +31,8 @@ check(credentials.includes('SELECT TIPUS, VALOR FROM params WHERE TIPUS IN (?, ?
 check(!w.includes('WEB_SMTP_USERNAME') && !w.includes('WEB_SMTP_PASSWORD') &&
       !w.includes('SIF_SMTP_USERNAME') && !w.includes('SIF_SMTP_PASSWORD'),
   'no replacement of original DB credentials by environment variables');
-check(smtp.includes('$this->mailer->Username = $username;') &&
-      smtp.includes('$this->mailer->Password = $password;') &&
+check(smtp.includes('MailConfig::configure(') &&
+      read('MailConfig.php').includes('smtp-relay.gmail.com') &&
       smtp.includes("if ($devMode === 'redirect')"),
   'Comvive transport still uses DB credentials and safe DEV redirection');
 check(w.indexOf('$completedGroupToken = $this->groupEnrollmentCommittedToken(') < idpag,

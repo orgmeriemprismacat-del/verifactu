@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Mail\MailConfig;
+require_once __DIR__ . '/MailConfig.php';
 
 /**
  * Original discount-validation Secretaria SMTP credentials, from WEB.params.
@@ -68,30 +70,13 @@ final class DiscountSecretaryLegacySmtpProfile
         if (count($parts) !== 3) {
             throw SifException::conflict('Legacy Secretaria SMTP profile malformed');
         }
-        $username = strtolower(trim($parts[0]));
-        $password = $parts[1];
-        $senderName = trim($parts[2]);
-        $domain = substr(strrchr($username, '@') ?: '', 1);
-        $workspace = $domain === 'prisma.cat';
-        if (filter_var($username, FILTER_VALIDATE_EMAIL) === false
-            || strlen($username) > 190
-            || !in_array($domain, ['prisma.cat','formacio.prisma.cat'],true)
-            || (!$workspace && (trim($password)==='' || strlen($password)>512))
-            || $senderName === '' || strlen($senderName) > 255
-            || strpbrk($raw, "\r\n\0") !== false) {
+        $profile = MailConfig::normalizeSmtpProfile($raw);
+        if ($profile === null) {
             throw SifException::conflict('Legacy Secretaria SMTP profile credentials invalid');
         }
-
-        // Match INTRANET MailConfig. PAY has its own private PHPMailer;
-        // never reuse a stale Workspace password or fall back to Comvive.
-        return [
-            'host' => $workspace ? 'smtp-relay.gmail.com' : 'formacio.prisma.cat',
-            'port' => 587,
-            'security' => 'tls',
-            'smtp_auth' => !$workspace,
-            'username' => $workspace ? '' : $username,
-            'password' => $workspace ? '' : $password,
-            'from_email' => $username,
+        [$username, $password, $senderName] = $profile;
+        $username = strtolower($username);
+        return MailConfig::settings($username, $password, $username) + [
             'from_name' => $senderName,
             'reply_to' => $username,
         ];

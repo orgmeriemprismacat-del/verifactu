@@ -31,7 +31,7 @@ class PHPMailer {
 
 require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
 $mail = new MailSMTPComvive(
-    'smtp-user', 'fake', 'Secretaria', 'secretaria@example.test',
+    'secretaria@prisma.cat', '', 'Secretaria', 'secretaria@prisma.cat',
     'Alumne', 'original-reply@example.test',
     'Alumne', 'real-student@example.test',
     'Inscripció 15 octubre', '<p>Contingut que veuria alumne</p>'
@@ -51,7 +51,7 @@ if (!$mail->enviat()
 }
 putenv('WEB_DEV_SMTP_TEST_RECIPIENT');
 try {
-    new MailSMTPComvive('smtp-user', 'fake', 'From', 'from@example.test',
+    new MailSMTPComvive('secretaria@prisma.cat', '', 'From', 'secretaria@prisma.cat',
         'Reply', 'reply@example.test', 'Student', 'student@example.test', 'Subject', '<p>Body</p>');
     throw new LogicException('Allowed redirect without a verified QA inbox');
 } catch (RuntimeException $e) {

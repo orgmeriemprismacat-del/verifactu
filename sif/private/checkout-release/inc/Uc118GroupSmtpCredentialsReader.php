@@ -1,15 +1,16 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../MailConfig.php';
 
 /**
  * UC-118: fail-closed read of the two EXISTING WEB group-mail accounts.
  * One pre-IDPAG read replaces a reused, unchecked legacy prepared statement.
- * Never changes recipients, template, SMTP transport or delivery policy.
+ * Never changes recipients, template or delivery policy.
  */
 final class Uc118GroupSmtpCredentialsReader
 {
     private const TYPES = [
-        'autentificacioInscripcioCopiaInscripcions',
+        'autentificacioInscripcioCopiaInscripcionsFormacio',
         'autentificacioInscripcio',
     ];
 
@@ -38,11 +39,8 @@ final class Uc118GroupSmtpCredentialsReader
                     || isset($accounts[$type]) || !is_string($raw)) {
                     throw new RuntimeException('UC118_GROUP_SMTP_CONFIG_UNAVAILABLE');
                 }
-                // Preserve the original legacy three-field mapping. Values
-                // after the third separator were ignored by the old reader.
-                $parts = explode('|', $raw);
-                if (count($parts) < 3 || $parts[0] === ''
-                    || $parts[1] === '' || $parts[2] === '') {
+                $parts = \Prisma\Mail\MailConfig::parameterProfile($raw, $type);
+                if ($parts === null) {
                     throw new RuntimeException('UC118_GROUP_SMTP_CONFIG_UNAVAILABLE');
                 }
                 $accounts[$type] = [$parts[0], $parts[1], $parts[2]];

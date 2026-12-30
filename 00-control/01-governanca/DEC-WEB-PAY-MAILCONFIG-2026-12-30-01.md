@@ -1,0 +1,25 @@
+# DEC-WEB-PAY-MAILCONFIG-2026-12-30-01 — Transport corporatiu de confirmacions WEB/PAY
+
+**ACORDADA expressament per Meriem, 30/12/2026:** corregir autenticació SMTP de totes les inscripcions i confirmacions de pagament, fer servir MailConfig, integrar a main en mode transitori sense activar flags.
+
+## Diagnòstic i decisió
+
+El log DEV de 30/12, 18:22, ref `5f7668ea03b20587`, indica PRECOMMIT_SMTP_SECRETARIA / SMTP_AUTH_REFUSED / committed=0. Connexions WEB, diari i allocator disponibles; no acredita l'acceptació de la notificació de Secretaria. La còpia inicial i els intents amb resultat incert no s'han de retransmetre automàticament.
+
+Segons [DEC-INTRA-CORREU-WORKSPACE-AUDITORIA-2026-12-28-01](DEC-INTRA-CORREU-WORKSPACE-AUDITORIA-2026-12-28-01.md), comptes `@prisma.cat`: Google Workspace, smtp-relay.gmail.com:587 STARTTLS, relay per IP, sense AUTH ni contrasenya; comptes `@formacio.prisma.cat`: formacio.prisma.cat:587 STARTTLS, SMTP autenticat, contrasenya vàlida obligatòria. No SMTP personal, no app passwords, no fallback Comvive per Workspace, no relaxació TLS. La IP efectiva de sortida i l'autorització del relay Google són requisits d'infraestructura, no demostrats pel codi.
+
+**SUPERADA PARCIALMENT PER aquesta decisió** [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md) quant a transport Comvive fix. Es mantenen les claus de WEB.params originals vigents, separació dels perfils, remitents, còpies Formació, plantilles, signatures, links, diari, IDPAG, COMMIT, controls fiscals i ambientals. La contrasenya històrica Workspace no s'envia; la de Formació continua necessària. Les configuracions explícites PAY es resolen pel mateix criteri corporatiu sense canviar la font, ni activar cap autorització de worker. SMTP extern no corporatiu explícit no es reconfigura.
+
+## Implementació i desplegament
+
+- `web/app/MailConfig.php`, `sif/private/checkout-release/MailConfig.php`, `sif/src/Service/MailConfig.php`: mateixa implementació local de la política corporativa (host independent), manté el contracte del MailConfig INTRANET. No canvis a les constants, gates ni codi d'INTRANET.
+- `MailSMTPComvive` manté la interfície històrica, aplica MailConfig abans del send, conserva From i redirecció de tots els destinataris i Reply-To DEV; mock no envia, sink només loopback. Diagnòstic categòric no sensible.
+- CURS, PACK, GRUP, USOC/Afiliat, TALLER, REGAL, BESCANVIA, descomptes documental i amic històric: resolució del perfil amb MailConfig; el mirall de GRUP, TALLER i amic històric s'alinea amb les còpies Formació ja aprovades. No es reactiva TASTET ni cap ruta desactivada.
+- PAY: perfils privats `autentificacioPagament` i `autentificacioSecretaria`, transport de notificacions i outbox de CURS, callbacks històrics habilitats només per les seves gates originals. Cobreix els workers que reutilitzen aquests serveis (rebuts, denegats, manual, REGAL, PACK/GRUP, descomptes/USOC). No reexecuta workers, altera estats, factures o cobrament.
+- Mirall privat i manifest SHA-256 actualitzats; pujar primer MailConfig a cada arrel indicada i després els fitxers runtime modificats. No pujar tests, registre ni secrets al web. 
+- Probe privat existent DEV autoritzat: COPY, SECRETARIA i PAYMENT, resultat de connexió/TLS, AUTH quan aplica i MAIL FROM/RCPT a QA, sense DATA ni enviament. No obre BD en escriptura ni crea intents.
+- Recuperació de l'intent anterior: conservar la conciliació privada de l'intent, verificar matrícula i journal/SMTP; no eliminació massiva ni reemissió automàtica d'una còpia incerta.
+
+## Evidència i estat
+
+IMPLEMENTAT: PHP WASM 8.3 parse de 59 fitxers, proves de MailConfig, transport simulat i diagnòstics UC107, proves estàtiques GRUP/PACK i auxiliars, perfils PAY PDO sintètic (19 + 21 asserts, adaptació local només del guard CLI per WASM). Test fake mysqli no executable al runtime WASM amb extensió MySQLi; es manté per PHP CLI sense extensions. No s'ha contactat amb servidor SMTP real, ni creat matrícules ni pagaments ni modificat credencials o flags. VERIFICACIÓ HOSTING/FTP/SMTP i recepció real a QA pendents; no GO E2E fins a pujada, probe i alta real conciliada. Cap canvi fiscal.

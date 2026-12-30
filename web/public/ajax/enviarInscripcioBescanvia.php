@@ -944,13 +944,9 @@ try {
 				|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
 				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
 			}
-			$parts = explode('|', (string) $valor);
-			if (count($parts) < 3 || $parts[0] === '' || $parts[1] === ''
-				|| trim($parts[2]) === '') {
-				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-			}
+			$parts = \Prisma\Mail\MailConfig::requireParameterProfile((string)$valor, $type);
 			$stmt->free_result();
-			return [$parts[0], $parts[1], $parts[2]];
+			return $parts;
 		} finally {
 			if (isset($stmt) && $stmt) {
 				$connexio->closeStmt();

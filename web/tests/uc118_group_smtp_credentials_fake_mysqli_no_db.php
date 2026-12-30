@@ -56,14 +56,14 @@ require_once dirname(__DIR__).'/app/inc/Uc118GroupSmtpCredentialsReader.php';
 $pass=0;$fail=[];
 $primary='autentificacioInscripcioCopiaInscripcionsFormacio';
 $general='autentificacioInscripcio';
-$valid=[[$primary,'copy@example.test|password-a|Sender A'],[$general,'general@example.test|password-b|Sender B']];
+$valid=[[$primary,'copy@formacio.prisma.cat|password-a|Sender A'],[$general,'general@prisma.cat|password-b|Sender B']];
 $check=static function(string $name,array $rows,array $faults,bool $accept)use(&$pass,&$fail,$valid,$primary,$general):void {
     $db=new mysqli($rows,$faults);$accepted=false;
     try {
         $actual=Uc118GroupSmtpCredentialsReader::read($db);
         $accepted=count($actual)===2
-            && ($actual['autentificacioInscripcioCopiaInscripcionsFormacio']??null)===['copy@example.test','password-a','Sender A']
-            && ($actual['autentificacioInscripcio']??null)===['general@example.test','password-b','Sender B'];
+            && ($actual['autentificacioInscripcioCopiaInscripcionsFormacio']??null)===['copy@formacio.prisma.cat','password-a','Sender A']
+            && ($actual['autentificacioInscripcio']??null)===['general@prisma.cat','','Sender B'];
     } catch(RuntimeException $e) {/* fail closed */}
     if ($accepted!==$accept||count($db->queries)!==1
         ||!str_contains($db->queries[0],'LIMIT 3')
@@ -77,6 +77,8 @@ $check=static function(string $name,array $rows,array $faults,bool $accept)use(&
 };
 $check('two-active-accounts',$valid,[],true);
 $check('reverse-order',array_reverse($valid),[],true);
+$check('workspace-empty-password',[$valid[0],[$general,'general@prisma.cat||Sender B']],[],true);
+$check('comvive-empty-password',[[$primary,'copy@formacio.prisma.cat||Sender A'],$valid[1]],[],false);
 $check('legacy-only-not-authorized', [['autentificacioInscripcioCopiaInscripcions','legacy@example.test|old-pass|Legacy'], $valid[1]], [], false);
 $check('missing-all',[],[],false);
 $check('missing-one',[$valid[0]],[],false);

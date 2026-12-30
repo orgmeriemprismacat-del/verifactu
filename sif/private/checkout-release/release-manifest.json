@@ -3,11 +3,11 @@
   "files": [
     {
       "path": "DescompteAmic.php",
-      "sha256": "06565fb4ba4e4ce11061b9853219361d1eb4ecabad1b28c8ecee6339c8c562a4"
+      "sha256": "7dab3a3208d1c7c895d8cb7acdcdec63b0399e5bb522020de119241b6256dfed"
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "e3f06da4a1ebbb30dfa6a4b72a0e6aca733a5a272adde51f880dd3fd91df2605"
+      "sha256": "af690ef98597b5d384839f4bbab45b6471d92dec0ece33e713ca02272ef1d1b4"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "97905f095f3a443f622c3ec269b3342c1adc4a929918c2dbce1c9a7c941f98b1"
+      "sha256": "524bca625d714f815e45bd7c0a44d0d1b2f93b05042a1767e71b95b1b78b385a"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -47,19 +47,19 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "60472978504a5afebb23ff87a14177a2a755344cc163e6a492cd66f8d8b97693"
+      "sha256": "302abcca86bcac4b7ea85bb3ad39b37dcbd5d9be8c77b444d74d92d37a6cfd03"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "bc47a1ef8a397324f53fa856a2262b899357c7cc00c39e63f9c02c0551eac461"
+      "sha256": "fd3af4235635d960a184e6bffb3b1ffbb1b143cf95e1d722ff43dc71d468c058"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "828a746e7ac3def5433f52458d3a749917a31fa928edd0142454d156e3bdf3c1"
+      "sha256": "dbab06c187ebb425d55094be9dc5af821e55987f59b83e30ac1360bede89519b"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
-      "sha256": "19b91b7603ca6ef4fb05dcf6ff1ca1095e642a961006dd6307899ce2311289a5"
+      "sha256": "57cf15b591c4bf3574474d033ac8958e57c21430f09fa23c7c7a6b36aca002fc"
     },
     {
       "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",
@@ -495,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentAutomatic.php",
-      "sha256": "cd79222b2024ebb785589a6aafe3e6d2f2c46e09bc96abb0dd3ad3bebb3bcb8d"
+      "sha256": "2d02eef426a55586c13416c74127c8c26a5c6ebf2cc6df7135ed0b1e407279d4"
     },
     {
       "path": "realitzaPagamentGrupAutomatic.php",
@@ -503,7 +503,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "2391fcfe241974247e5cb36469abd2b40002524497689f12c5436feecaebd0b1"
+      "sha256": "f81e0e8f29c5f0d81de18a28a79c6a6d1e8b891a5ad5da29f003d5e02acbc5e8"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
@@ -747,7 +747,7 @@
     },
     {
       "path": "MailSMTPComvive.php",
-      "sha256": "da3c24acb51ae32499793432af8dcc07baca1e9b7f5ae4ea44e28d8df0ffc2d1"
+      "sha256": "1546b370b3c40b38470c756ab95927838335c080617e5198dadd29ed99c8794f"
     },
     {
       "path": "MailSMTPFile.php",
@@ -919,7 +919,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "3e5087a4c28af7f17eb2265b6cf10e63c1b821c317e1e97aefa1173f7eee5e66"
+      "sha256": "bb6bb8f94375ce28840e9fa0dbd29cbecd7a727b5424afdbe213d9aeff5080ab"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -3723,7 +3723,7 @@
     },
     {
       "path": "inc/Uc118GroupSmtpCredentialsReader.php",
-      "sha256": "dd9f70bfab36cf7c0f73b03909b8b91129cce6f3589e1cadcda229b73177c379"
+      "sha256": "19af9d4a316ff5b297ac4b1d3cba82450aa9679cff7d4fe6906814cc9f64e462"
     },
     {
       "path": "inc/Uc118GroupStorageEngineGuard.php",
@@ -3976,6 +3976,10 @@
     {
       "path": "js1619773569/prisma-fiscal-province.js",
       "sha256": "41b241f682cf63c57f787b0e28342b0122ca3e71fc2b03f5291ac97d6f8fd67f"
+    },
+    {
+      "path": "MailConfig.php",
+      "sha256": "c2bb11f2b6681843b766012ecc80d03c2ee2a959fdfe9241eec73d6952fa2581"
     }
   ]
 }

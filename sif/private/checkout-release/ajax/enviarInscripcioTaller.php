@@ -399,23 +399,35 @@ try {
 	//buscar el username i el password d'autentificació de prisma
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	// CURS parity: original WEB.params credentials, safely buffered between queries.
 	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$usernameInsc = $autentificacioInscripcio[0];
 	$passwordInsc = $autentificacioInscripcio[1];
 	$nameUserInsc = $autentificacioInscripcio[2];
 
+	$stmt->free_result();
+	$valor = null;
 	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$username = $autentificacioInscripcio[0];
 	$password = $autentificacioInscripcio[1];
 	$nameUser = $autentificacioInscripcio[2];
@@ -608,28 +620,7 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	if ( $stmt=$connexio->prepare($cnsParam) ) {
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-		$connexio->closeStmt();
-	}
-	else {
-		throw new Exception('',2919);
-	}
-
-	$subject = "Inscripció al taller ".$titolTaller;
-	$subject2 = "Inscripció al taller ".$titolTaller." ".$dataInsc;
-
+	// Reuse the already validated Secretaria profile for the final copy.
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
 	$nomReplyHead = $nomCognoms;

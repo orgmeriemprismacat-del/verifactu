@@ -692,10 +692,8 @@ try {
 		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
 		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
 	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
 		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
 	}
 	$usernameInsc = $autentificacioInscripcio[0];
@@ -711,10 +709,8 @@ try {
 		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
 		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
 	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
+	$autentificacioInscripcio = \Prisma\Mail\MailConfig::parameterProfile((string)$valor, $tipusParam);
+	if ($autentificacioInscripcio === null) {
 		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
 	}
 	$username = $autentificacioInscripcio[0];
