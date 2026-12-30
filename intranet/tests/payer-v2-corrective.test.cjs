@@ -310,14 +310,18 @@ console.log('PASS reopening payer directory: exact contact choices, malformed re
 // An echoed version is not sufficient to authorize a different context.
 const {validWithdrawalPreview,debtImpact}=root.PrismaPayerV2;
 const ctx={...v,qa:true,contact_active:true,course_code:'TEST',fiscal_coverage:'NO_LINK_FOUND',
-    withdrawal_available:true,events:{debt:{company:'Centre deutor'},debt_pending_cents:500,link:'ROTATE'}};
+    withdrawal_available:true,events:{debt:{company:'Centre deutor',nif:'TEST-A',entity:'3'},debt_pending_cents:500,link:'ROTATE',link_authorization_uuid:'version-1'}};
 const w={...ctx,ticket:'b'.repeat(32),reason:'Motiu'};
 assert(validWithdrawalPreview(w,ctx,'Motiu'));
 const fullDraft={...ctx,draft:profile,reason:'Motiu',blocked:false,missing:[],ticket:'c'.repeat(32)};
 assert(valid(fullDraft,ctx,'CONFIRM',profile));
 for(const change of [{enrollment_id:9},{idpag:124},{paid:900,price:1400},{payer:'Altre autoritzat'},{email:'alt@example.org'},
     {course:'Altre curs'},{course_code:'ALT'},{qa:false},{contact_active:false},{fiscal_coverage:'PRIOR'},
-    {events:{...ctx.events,debt:{company:'Altre deutor'}}},{events:{...ctx.events,debt_pending_cents:600}},
+    {events:{...ctx.events,debt:{...ctx.events.debt,company:'Altre deutor'}}},
+    {events:{...ctx.events,debt:{...ctx.events.debt,nif:'TEST-B'}}},
+    {events:{...ctx.events,debt:{...ctx.events.debt,entity:'4'}}},
+    {events:{...ctx.events,debt_pending_cents:600}},
+    {events:{...ctx.events,link_authorization_uuid:'version-2'}},
     {events:{...ctx.events,link:'REVOKE'}}]) {
     assert(!validWithdrawalPreview({...w,...change},ctx,'Motiu'));
     assert(!valid({...fullDraft,...change},ctx,'CONFIRM',profile));
@@ -326,12 +330,12 @@ assert(!validWithdrawalPreview({...w,withdrawal_available:false},ctx,'Motiu'));
 assert(!validWithdrawalPreview({...w,reason:'Altre motiu'},ctx,'Motiu'));
 assert(!validWithdrawalPreview(w,ctx,''));
 const money=n=>String(n)+' cents';
-assert.equal(debtImpact({debt:false,release:false},ctx,money),'Es manté Centre deutor · 500 cents pendents');
-assert.equal(debtImpact({debt:true,company:'Nova entitat'},ctx,money),'Proposta: Nova entitat · 500 cents pendents');
-assert.equal(debtImpact({release:true},ctx,money),'Retirar l’assumpció de Centre deutor · 500 cents pendents');
+assert.equal(debtImpact({debt:false,release:false},ctx,money),'Es manté Centre deutor · NIF TEST-A · 500 cents pendents');
+assert.equal(debtImpact({debt:true,company:'Nova entitat',nif:'TEST-B'},ctx,money),'Proposta: Nova entitat · NIF TEST-B · 500 cents pendents');
+assert.equal(debtImpact({release:true},ctx,money),'Retirar l’assumpció de Centre deutor · NIF TEST-A · 500 cents pendents');
 assert.equal(debtImpact({}, {...ctx,debt_status:'UNASSIGNED',events:{}},money),'Sense assumpció registrada · 500 cents pendents');
-assert.equal(debtImpact({debt:true,company:'Nova entitat'},{...ctx,debt_status:'REVIEW'},money),'Assumpció anterior · Centre deutor · 500 cents · Cal revisar el pendent');
-assert.equal(debtImpact({}, {...ctx,debt_status:'SETTLED',pending:0},money),'Sense pendent · Assumpció anterior: Centre deutor');
+assert.equal(debtImpact({debt:true,company:'Nova entitat'},{...ctx,debt_status:'REVIEW'},money),'Assumpció anterior · Centre deutor · NIF TEST-A · 500 cents · Cal revisar el pendent');
+assert.equal(debtImpact({}, {...ctx,debt_status:'SETTLED',pending:0},money),'Sense pendent · Assumpció anterior: Centre deutor · NIF TEST-A');
 assert.equal(debtImpact({}, {...ctx,events:{}},money),'Responsable no acreditat · 500 cents pendents');
 assert(js.includes("validWithdrawalPreview(reply,data,reason.val().trim())"));
 assert(js.includes("line(target,'Responsable del pendent',debtImpact(p,scope,eur))"));

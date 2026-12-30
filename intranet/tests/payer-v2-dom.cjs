@@ -4,7 +4,7 @@ console.log(`<!doctype html><meta charset="utf-8"><div class="modal-content"><h2
 <script>${read(process.argv[2])}</script><script>${read(__dirname+'/../public/js/gestio-pagador-v2.js')}</script>
 <script>
 try {
-let confirmed=0,stale=true;
+let confirmed=0,stale=true,changedDebtor=false;
 const check=(v,m)=>{if(!v)throw Error(m)};
 const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
 const ticket='a'.repeat(32), version='b'.repeat(64);
@@ -14,26 +14,28 @@ const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',nam
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,price:1000,fiscal_coverage:'NO_LINK_FOUND',enrollment_id:8,idpag:123,fiscal_documents:{state:'VISIBLE_RELATIONS',invoice_entry:true,items:[{reference:'R-TEST',rectificative:true,rectified_original:false,state:'ISSUED'}]},debt_status:'ASSIGNED'};
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial',nif:'TEST-A',entity:'11'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial',nif:'TEST-A',entity:'11'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,price:1000,fiscal_coverage:'NO_LINK_FOUND',enrollment_id:8,idpag:123,fiscal_documents:{state:'VISIBLE_RELATIONS',invoice_entry:true,items:[{reference:'R-TEST',rectificative:true,rectified_original:false,state:'ISSUED'}]},debt_status:'ASSIGNED'};
  if(x.op==='search') r.entities=[item];
  if(x.op==='entity_detail') Object.assign(r,{profile:item,contacts:[],fiscal_fields_available:true,additional_contacts_available:true});
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
  check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
  if(stale) r.pending=800;
+ if(changedDebtor) r.events.debt.nif='TEST-B';
  Object.assign(r,canonicalPreview(x));
  if(x.preview_mode==='CONFIRM') Object.assign(r.draft,{company:'Escola normalitzada pel servidor',province:'Barcelona',country:'ES'});
  }
  if(x.op==='confirm'){check(x.ticket===ticket,'ticket'); Object.assign(r,{saved:true,queued:true,receipt:ticket});}
  return $.Deferred().resolve(r).promise();
  }});
+check($('.payer-v2-summary').text().includes('Responsable registrat del pendent: Centre inicial · NIF TEST-A')&&$('.payer-v2-summary details').text().includes('Centre inicial · NIF TEST-A'),'debt identity in summary and history');
 check($('.payer-v2-summary').text().includes('Rectificativa')&&$('.payer-v2-summary').text().includes('R-TEST'),'canonical linked document visible');
 check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu de prova · cal revisar'),'delivery');
 press('Open');
 check($('details').text().includes('Assumpció')&&!$('img').length,'history');
 const release=$('label:contains("Retirar") input'),debt=$('label:contains("Assignar") input');
 check(!debt.prop('checked'),'no implicit reassignment');
-check($('.payer-v2-impact').text().includes('Es manté Centre inicial'),'current debt owner remains visible independently of OTP contact');
+check($('.payer-v2-impact').text().includes('Es manté Centre inicial · NIF TEST-A'),'current debt owner remains visible independently of OTP contact');
 check(!$('label:contains("Facturar") input').prop('checked'),'no implicit fiscal proposal');
 release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
 debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
@@ -44,7 +46,9 @@ $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').c
 debt.click();
 $('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
-stale=false;
+stale=false;changedDebtor=true;
+press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'same company with changed NIF is not same scope');
+changedDebtor=false;
 press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves')&&$('#prisma-academic-title').text()==='Previsualització del correu','DEV routing and mail title');check(!$('img').length&&$('main').text().includes('<img src=x>')&&!$('.payer-confirm').length,'escape and no confirm for mail');
 check($('.payer-v2-letter').length===1&&$('.payer-v2-letter').text().includes('Prova')&&$('.payer-v2-footer').text().includes('Veure PAY'),'mail letter and PAY navigation');
 press('Accedeix al pagament →');check($('.payer-v2-pay').text().includes('TEST')&&!$('.payer-v2-pay').text().includes('intern')&&!$('.payer-confirm').length,'PAY read-only');
@@ -84,6 +88,10 @@ restricted.find('.payer-v2-open').click();
 allowed=false;
 requests.shift().d.resolve(projection);
 check(!restricted.find('.payer-v2').length&&!refreshes,'permission lost during open');
+// A refused open must leave the existing summary and document actions intact.
+const beforeGuard=restricted.find('.payer-v2-summary').text();
+restricted.find('.payer-v2-open').click();
+check(restricted.find('.payer-v2-summary').text().includes(beforeGuard)&&restricted.find('.payer-v2-busy-note').text().includes('Guarda o cancel·la'),'busy open preserves read-only summary');
 restricted.remove();
 // Confirmation concurrency and uncertain transport recovery.
 const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
@@ -279,6 +287,41 @@ reopenedPeople.val('1').change();
 check(reopened.find('input[type=email]').val()==='n@example.org','select additional owner');
 check(reopened.find('label:contains("Actualitzar també") input').prop('disabled'),'secondary contact never implies directory write');
 reopened.remove();
+// The selected-enrollment fiscal list remains visible during a refused open,
+ // read errors and mismatched pages. No document controls are mutations.
+const fiscalPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let fiscalRequests=[], fiscalCurrent=true, fiscalCanOpen=true;
+const doc=(reference,rectificative=false)=>({reference,rectificative,rectified_original:false,historical:false});
+const page0={state:'VISIBLE_RELATIONS',source:'UC007',offset:0,has_more:true,next_offset:20,invoice_entry:true,items:Array.from({length:20},(_,i)=>doc('F-'+i))};
+const page20={state:'VISIBLE_RELATIONS',source:'UC007',offset:20,has_more:false,next_offset:21,items:[doc('R-20',true)]};
+PrismaPayerV2.mount($,fiscalPanel,fiscalPanel.find('article'),{
+ current:()=>fiscalCurrent,canOpen:()=>fiscalCanOpen,refresh:()=>{throw Error('fiscal read refresh')},
+ post:x=>{
+  if(x.op==='open')return $.Deferred().resolve({...base,fiscal_documents:page0}).promise();
+  check(x.op==='fiscal_page'&&x.version===version,'fiscal read-only exact version');
+  const d=$.Deferred();fiscalRequests.push({x,d});return d.promise();
+ }
+});
+const fiscalPress=t=>fiscalPanel.find('button').filter(function(){return $(this).text()===t}).click();
+const fiscalText=()=>fiscalPanel.find('.payer-v2-fiscal').text();
+const fiscalLink=()=>fiscalPanel.find('.payer-v2-fiscal a').attr('href');
+const fiscalReply=p=>({ok:true,enrollment_id:8,version,fiscal_documents:p});
+fiscalCanOpen=false;
+fiscalPress('Open');
+check(fiscalText().includes('F-19')&&fiscalLink()==='/alumnes/factura/#/enrollment/8','document history and route retained while busy');
+fiscalCanOpen=true;
+fiscalPress('Més factures');fiscalPress('Més factures');
+check(fiscalRequests.length===1&&fiscalRequests[0].x.offset===20,'duplicate fiscal page suppressed');
+fiscalRequests[0].d.resolve({...fiscalReply(page20),enrollment_id:9});
+check(fiscalText().includes('F-19')&&!fiscalText().includes('R-20')&&fiscalText().includes('acreditar la pàgina'),'mismatched fiscal page retains verified view');
+fiscalPress('Més factures');fiscalRequests[1].d.reject({status:503});
+check(fiscalText().includes('F-19')&&fiscalText().includes('no disponible'),'fiscal failure retains page');
+fiscalPress('Més factures');fiscalRequests[2].d.resolve(fiscalReply(page20));
+check(fiscalText().includes('Rectificativa')&&fiscalText().includes('R-20')&&!fiscalText().includes('F-19')&&fiscalLink()==='/alumnes/factura/#/enrollment/8','next page and canonical invoice route');
+fiscalPress('Anteriors');check(fiscalRequests[3].x.offset===0,'previous fiscal offset');
+fiscalCurrent=false;fiscalRequests[3].d.resolve(fiscalReply(page0));
+check(fiscalText().includes('R-20')&&!fiscalText().includes('F-19'),'late fiscal response ignored');
+fiscalPanel.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);

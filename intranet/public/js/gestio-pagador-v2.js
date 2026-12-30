@@ -65,8 +65,8 @@
         return validContext(reply) && validContext(context) &&
             ['version','enrollment_id','idpag','price','paid','pending','debt_status','fiscal_coverage',
                 'course','course_code','course_month','course_year','payer','email','contact_active','qa','link_current']
-                .every(k=>reply[k]===context[k]) && debtCompany(reply)===debtCompany(context) &&
-            ['debt_pending_cents','link'].every(k=>(reply.events||{})[k]===(context.events||{})[k]);
+                .every(k=>reply[k]===context[k]) && sameDebtIdentity(reply,context) &&
+            ['debt_pending_cents','link','link_authorization_uuid'].every(k=>(reply.events||{})[k]===(context.events||{})[k]);
     }
     function validWithdrawalPreview(reply,context,reason) {
         return sameContext(reply,context) && context.withdrawal_available===true && reply.withdrawal_available===true &&
@@ -75,16 +75,23 @@
     }
     // Distinguish the responsibility of the debt from the OTP contact. Never
     // report the contact or the student as the debtor without evidence.
-    function debtCompany(scope) {
-        return scope.events && scope.events.debt && typeof scope.events.debt.company==='string'
-            ? scope.events.debt.company.trim() : '';
+    function sameDebtIdentity(reply,context) {
+        const a=reply.events && reply.events.debt || null;
+        const b=context.events && context.events.debt || null;
+        if(!a||!b) return a===b;
+        return ['entity','company','nif'].every(k=>a[k]===b[k]);
+    }
+    function debtEntityLabel(entity) {
+        if(!entity||typeof entity.company!=='string'||!entity.company.trim()) return '';
+        const nif=typeof entity.nif==='string'?entity.nif.trim():'';
+        return entity.company.trim()+(nif?' · NIF '+nif:'');
     }
     function debtImpact(profile,scope,format) {
-        const company=debtCompany(scope);
+        const company=debtEntityLabel(scope.events && scope.events.debt);
         const amount=format(scope.pending);
         if (scope.debt_status==='REVIEW') return 'Assumpció anterior'+(company?' · '+company:'')+' · '+amount+' · Cal revisar el pendent';
         if (profile.release) return 'Retirar l’assumpció'+(company?' de '+company:'')+' · '+amount+' pendents';
-        if (profile.debt) return 'Proposta: '+(profile.company||'Per completar')+' · '+amount+' pendents';
+        if (profile.debt) return 'Proposta: '+(debtEntityLabel(profile)||'Per completar')+' · '+amount+' pendents';
         if (scope.debt_status==='ASSIGNED') return company?'Es manté '+company+' · '+amount+' pendents':'Responsable no acreditat · '+amount+' pendents';
         if (scope.debt_status==='SETTLED') return 'Sense pendent'+(company?' · Assumpció anterior: '+company:'');
         return 'Sense assumpció registrada · '+amount+' pendents';
@@ -146,7 +153,8 @@
                 const raw=e.pending_cents;
                 const amount=(typeof raw==='number' || typeof raw==='string' && /^[0-9]+$/.test(raw))
                     && Number.isSafeInteger(Number(raw)) && Number(raw)>=0 ? eur(Number(raw)) : 'Import no disponible';
-                const company=e.entity && typeof e.entity.company==='string' ? ' · '+e.entity.company : '';
+                const identity=debtEntityLabel(e.entity);
+                const company=identity?' · '+identity:'';
                 const receipt=typeof e.request_key==='string' && /^[a-f0-9]{32}$/.test(e.request_key) ? ' · Resguard '+e.request_key : '';
                 line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+company+' · '+amount+' · '+e.reason+receipt);
             });
@@ -347,7 +355,7 @@
                 // owns its own attributed read and must never be overwritten here.
                 line(summary,'Pendent de la matrícula segons WEB',eur(data.pending)+' · es concilia en confirmar');
                 if (data.events && data.events.debt) {
-                    const company=data.events.debt.company;
+                    const company=debtEntityLabel(data.events.debt)||'Responsable no acreditat';
                     const label=data.debt_status==='SETTLED'?'Sense pendent · assumpció anterior: '+company:
                         data.debt_status==='ASSIGNED'?'Responsable registrat del pendent: '+company:
                         'Assumpció anterior: '+company+' · cal revisar el pendent';
@@ -404,8 +412,15 @@
               .always(() => { loading=false; if (live()) open.prop('disabled',false); });
         }
         open.on('click', () => {
-            if (withdrawalBusy()) return;
-            if (!api.canOpen()) return summary.text('Guarda o cancel·la l’edició abans de continuar.');
+            if (!live() || withdrawalBusy()) return;
+            if (!api.canOpen()) {
+                // Refusing a competing editor must not destroy the currently
+                // authorized read-only history or document controls.
+                let note=summary.find('.payer-v2-busy-note');
+                if(!note.length) note=$('<span class="d-block small payer-v2-busy-note" role="status"></span>').appendTo(summary);
+                note.text('Guarda o cancel·la l’edició abans de continuar.');
+                return;
+            }
             load(true);
         });
         load(false);
@@ -584,7 +599,7 @@
             option('debt','Assignar a l’entitat els '+eur(context.pending)+' pendents',false);
             const events=context.events||{};
             if (events.debt) {
-                line(card,'Responsable registrat del pendent',events.debt.company);
+                line(card,'Responsable registrat del pendent',debtEntityLabel(events.debt)||'Responsable no acreditat');
                 if (context.debt_status==='REVIEW') card.append('<p class="small">El pendent ha variat respecte de l’assumpció registrada. Cal revisar-lo.</p>');
                 option('release','Retirar l’assumpció del pendent sense canviar els cobraments',false);
                 flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
