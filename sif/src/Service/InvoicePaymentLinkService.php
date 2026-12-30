@@ -533,7 +533,21 @@ final class InvoicePaymentLinkService
 
     public static function event(PDO $db,string $invoice,int $version,string $action,string $actor):void{self::execute($db,'INSERT INTO invoice_payment_link_event (UUID_FACTURA,VERSION_NO,ACTION_CODE,ACTOR_ID) VALUES (?,?,?,?)',[$invoice,$version,$action,$actor],1);}
     public static function execute(PDO $db,string $sql,array $args,int $affected):void{$q=$db->prepare($sql);if(!$q||!$q->execute($args)||$q->rowCount()!==$affected)throw SifException::conflict('Invoice custody write unavailable');}
-    public static function rows(PDO $db,string $sql,array $args):array{$q=$db->prepare($sql);if(!$q||!$q->execute($args))throw SifException::unavailable('Invoice custody read unavailable');try{return $q->fetchAll(PDO::FETCH_ASSOC);}finally{$q->closeCursor();}}
+    public static function rows(PDO $db,string $sql,array $args):array
+    {
+        $q=$db->prepare($sql);
+        if(!$q instanceof \PDOStatement||!$q->execute($args))throw SifException::unavailable('Invoice custody read unavailable');
+        try{
+            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+            $state=$q->errorCode();
+            // ERRMODE_SILENT can look like an empty result after a failed
+            // fetch. In particular, it must never attest absence of link
+            // history, a competing bank order or an original allocation.
+            if(!is_array($rows)||($state!==null&&$state!==''&&!in_array($state,['00000','02000'],true)))
+                throw SifException::unavailable('Invoice custody result unavailable');
+            return $rows;
+        }finally{$q->closeCursor();}
+    }
     public static function one(PDO $db,string $sql,array $args):?array{$r=self::rows($db,$sql,$args);if(count($r)>1)throw SifException::conflict('Invoice custody ambiguous');return $r[0]??null;}
     public static function json(array $v):string{return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
     private static function uuid(string $id):void{if(!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))throw SifException::validation('Invalid invoice UUID');}
