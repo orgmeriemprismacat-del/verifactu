@@ -6582,6 +6582,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 **30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.
 
 
+### 30/12/2026 · Revalidació real UC071 V9.32: font WEB activa i diari INTRA no resolt
+
+[Evidència V9.32 DEV](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-v932-qualificacio-av-compatibilitat.md#revalidació-real-dev-posterior-a-la-fusió). V9.32 publicada i PHP respon amb diagnòstics tipats nous: NOTICE_WEB_SOURCE i NOTICE_2 · 1146. Selecció i revisió parcial WEB MICRO→MED 56→72 €, amb 10 € projectats i 62 € pendents, observades. Confirmació desactivada; SIF/Moodle/execució/correus NV. No confondre pujada de PHP amb tall físic de BD: cal diagnosi de metadades i procediment manual autoritzat de còpia/reconciliació/arxiu del diari UC071, sense recrear resguards ni retirar gates. NO GO. Cap canvi de decisió o de runtime.
+
 ### 30/12/2026 · UC071 V9.32: correcció de qualificació del diari INTRA
 
 [V9.32: qualificació real del diari d’avisos](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-v932-qualificacio-av-compatibilitat.md). Petició de Meriem de resoldre el bloqueig persistent. Es conserva DEC-INTRA-UC071-NOTICE-OWNER i tots els controls: EXPLAIN literal només després dialecte/pla buit de dos SQL INTRA, SELECT FOR UPDATE real amb rollback obligatori, marca de coherència PHP i errors de propietari no emmascarats. Cap DML de prova, grants, flag ni canvi d'imports; V9 intacta. Node PASS, PHP/DEV candidat NV. Causa física encara no confirmada, NO GO terminal.
