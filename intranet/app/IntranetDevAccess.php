@@ -498,6 +498,18 @@ final class IntranetDevAccess
         self::page($body, portal: true, tpvAnalyzer: true);
     }
 
+    /** An expired or rejected browser session must not strand the operator on
+     * an opaque 401. This is the unauthenticated login shell, not the portal. */
+    public static function renderPendingRefundSessionRequired(string $diagnostic): never
+    {
+        http_response_code(401);
+        self::page('<h1>Gestió de devolucions</h1>'
+            . '<p>La sessió ha caducat o no s’ha pogut validar. Torna a iniciar sessió abans de continuar.</p>'
+            . '<p>Si estaves tramitant un retorn, comprova l’expedient i l’historial abans de repetir cap acció.</p>'
+            . '<a class="button" href="/">Tornar a l’accés d’INTRA DEV</a>'
+            . '<p><small>Diagnòstic: ' . self::escape($diagnostic) . '</small></p>');
+    }
+
     public static function renderPendingRefundPortal(string $body): never
     {
         header('Cache-Control: private, no-store, max-age=0');
@@ -845,7 +857,19 @@ final class IntranetDevAccess
             mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
             if ($method === 'POST') {
                 $csrf = $_POST['csrf'] ?? null;
-                if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
+                if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) {
+                    // A stale HTML login form often belongs to an expired PHP
+                    // session. Reject the POST exactly as before; offer only a
+                    // fresh GET, never authenticate or replay submitted fields.
+                    if (!$setup && str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html')) {
+                        http_response_code(403);
+                        self::page('<h1>INTRA DEV</h1><p class="error">El formulari d’accés ha caducat o no s’ha pogut validar.</p>'
+                            . '<p>Torna a obrir l’accés i inicia sessió de nou.</p>'
+                            . '<a class="button" href="/">Tornar a l’accés</a>'
+                            . '<p><small>DEV_ACCESS_CSRF_REQUIRED</small></p>');
+                    }
+                    self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
+                }
             }
             $stage = $setup ? 'setup' : 'login';
             if ($setup) self::setup($scope);

@@ -25,7 +25,13 @@ assert.match(signer,/\$purpose==='REQUEST'&&\$pair\['ownership_signature'\]===''
 assert.match(cron,/requestResult\(\$signed,\$id,\$approved\['previous_sha256'\]\)/);
 assert.match(cases,/Fac044OriginalTpvReturn::read\(\$db,\$id,\$source,\$payment,Fac044OriginalTpvReturn::selectedScope\(\$originalTpv\)\)===\$originalTpv/);
 assert.match(cases,/Fac044OriginalTpvReturn::matches\(\$source,\$originalTpv\)/);
-assert.match(cases,/\['retain','split','change_pending'\]/);
+// DEC-FAC044-DISPOSICIO-INTRANET-2026-12-28-04 supersedes the blanket
+// prohibition: retention/split need native single-enrollment scope + guard;
+// a pending course change also requires that exact native scope.
+const disposition=cases.slice(cases.indexOf("if(isset($display['original_tpv_scope']))"),cases.indexOf('$courseCancellation='));
+assert.match(disposition,/Fac044NativeDisposition::receiptScope\(\$display\['original_tpv_scope'\],\$lockedIds\[0\]\?\?0\)&&count\(\$lockedIds\)===1/);
+assert.match(disposition,/if\(in_array\(\$action,\['retain','split'\],true\)\) self::requireValid\(\$native&&\$retentionGuard!==null\)/);
+assert.match(disposition,/if\(\$action==='change_pending'\) self::requireValid\(\$native\)/);
 assert.match(reserve,/Fac044OriginalTpvReturn::assertCase\(\$case,\$evidence\)/);
 assert.match(workflow,/Fac044OriginalTpvReturn::assertSelection/);
 assert.match(ui,/\$\('bank'\)\.disabled=false/);

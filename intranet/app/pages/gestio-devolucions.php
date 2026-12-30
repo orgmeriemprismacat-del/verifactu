@@ -109,8 +109,14 @@ try {
 } catch (Throwable $e) {
     $status = in_array($e->getCode(), [401,403], true) ? $e->getCode() : 503;
     http_response_code($status);
-    header('Content-Type: text/plain; charset=utf-8');
     $diagnostic = PendingRefundDiagnostic::report($stage, $status, $bootstrapError ?? $e);
+    // Only browser GETs with a rejected session get the existing login shell.
+    // POSTs remain terminal HTTP errors: no redirect, replay or mutation.
+    if (!$post && $status === 401 && str_starts_with($stage, 'SESSION_')
+        && class_exists(IntranetDevAccess::class, false)) {
+        IntranetDevAccess::renderPendingRefundSessionRequired($diagnostic);
+    }
+    header('Content-Type: text/plain; charset=utf-8');
     exit('Accés no disponible. Diagnòstic: '.$diagnostic);
 }
 $diagnostic = '';
