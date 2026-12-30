@@ -292,6 +292,8 @@ final class RedsysGroupPaymentIntentService
                     'GROUP_INTENT_PREFLIGHT:' . $idpag,
                     'ON_RECEIPT'
                 );
+                (new \Prisma\Sif\Repository\SharedReceiptFundCoverageRepository())
+                    ->assertPriorCoverageForCheckout($sifDb, $uuidOperation, $fiscal);
             } else {
                 // Preserve the legacy full-invoice rule when the new route
                 // is disabled (always disabled in PRE/PROD).
@@ -350,13 +352,13 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            $unnotified = $this->intentRecords->findUnnotifiedBySource(
-                $sifDb,
-                'GRUP',
-                $eventSourceId,
-                true, // Exclude ONLY durably bank-verified retired intents.
-                $idpag, // Scope the query to the exact payer obligation.
-                true // Lock the pending rows while the operation transaction is open.
+            // Balance may have changed through a manual or historic receipt.
+            // Inspect the entire IDPAG, not just this PAID_BEFORE state.
+            if ($this->intentRecords->hasUnsettledValidatedByIdpag($sifDb, 'GRUP', $idpag)) {
+                throw SifException::conflict('Earlier group Redsys callback must settle before another receipt');
+            }
+            $unnotified = $this->intentRecords->findUnnotifiedByIdpag(
+                $sifDb, 'GRUP', $idpag, true, true
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
@@ -364,6 +366,9 @@ final class RedsysGroupPaymentIntentService
                 );
             }
             if (count($unnotified) === 1) {
+                if (($unnotified[0]['SOURCE_ID'] ?? null) !== $eventSourceId) {
+                    throw SifException::conflict('Earlier group Redsys order requires reconciliation after balance change');
+                }
                 // The signed ingress journal commits independently BEFORE
                 // redsys_notifications is written. A still-unnotified order
                 // can therefore already have an irrevocable bank outcome.
@@ -831,3 +836,4 @@ final class RedsysGroupPaymentIntentService
         return true;
     }
 }
+
