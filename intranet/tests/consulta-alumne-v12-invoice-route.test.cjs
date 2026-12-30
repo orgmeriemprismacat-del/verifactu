@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const client=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
 const source=client.slice(client.indexOf('function openEnrollmentInvoices('),client.indexOf('function mountInvoiceEntry('));
-const calls=[], tags=new Set();
+const calls=[], tags=new Set(), headings=new Map();
 let openFull;
 const body={empty(){return this},append(){return this}};
 const modal={0:{},length:1,find(){return body}};
@@ -11,7 +11,7 @@ const context={
     currentDni:'TEST',academicEnrollmentId:'',academicDetailActive:false,academicDetailVersion:0,navigationAllowed:()=>true,
     $:s=>{
         if(s.startsWith('meta')){const name=s.match(/name="([^"]+)"/)[1];return {length:tags.has(name)?1:0,attr:()=>tags.has(name)?'1':undefined};}
-        return {text(){return this},on(k,fn){openFull=fn;return this}};
+        return {text(value){headings.set(s,value);return this},attr(){return this},on(k,fn){openFull=fn;return this}};
     },
     window:{location:{assign:url=>calls.push(['route',url])},bootstrap:{Modal:{getOrCreateInstance:()=>({show(){calls.push('show')}})}}},
     academicModal:()=>modal,setEnrollmentModalContext:()=>{},invalidateAcademicDetail:()=>calls.push('invalidate'),
@@ -26,6 +26,8 @@ assert.deepEqual(calls,[]);
 context.openEnrollmentInvoices('42');
 assert.deepEqual(calls.splice(0),['invalidate','show','read-selected-documents']);
 assert.equal(context.academicEnrollmentId,'42');
+assert.equal(headings.get('#prisma-academic-context'),'Matrícula 42');
+assert.equal(headings.get('#prisma-academic-title'),'Consulta factures');
 tags.add('prisma-uc007-invoice-entry');
 context.openEnrollmentInvoices('43');
 assert.deepEqual(calls.splice(0),['invalidate','show','read-selected-documents']);
