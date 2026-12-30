@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-UC088-PACK-FRESH-BILLING-2026-12-30-01
+
+[Continuïtat fresh PACK/GRUP en revisió fiscal](./DEC-UC088-PACK-FRESH-BILLING-2026-12-30-01.md). IDPAG 3000069: després del 503 resolt, HTTP 403 al segon POST. La plantilla compartida descartava el proof fresh per a PACK; ara el conserva als dos formularis únicament amb autoritat PAY, font i IDPAG coincidents. OTP, caducitat, revocació, HMAC, CSRF, idempotència i fiscalitat intactes. 3 lints/44 PHP PASS, Node shell 34/34 + handoff + UC118 PASS; contracte transversal preexistent obsolet per GRUP no canviat. FTP i Redsys físics després de desplegament NV. Cap pagament, nova inscripció o flag.
+
 ## 2026-12-30 · DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01
 
 [Lector compartit CURS/PACK/GRUP de checkout PAY DEV](./DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01.md). Meriem autoritza correctiva del 503 abans de Redsys. Selecció única del lector PHP DEV signat, sense modificar grants o flags; preserva locks UC116/UC091 i lector físic estricte UC130, controles OTP i conciliació. Substitueix parcialment la selecció UC088 de la decisió anterior. PHP WASM focal i regressions PASS; FTP, MySQL i arribada real a Redsys NV. Cap pagament ni canvi de dades; NO GO d'acceptació global.
