@@ -1485,8 +1485,7 @@
         invalidateAcademicDetail();
         academicEnrollmentId = id;
         academicDetailActive = true;
-        setEnrollmentModalContext(id);
-        $('#prisma-academic-title').text('Consulta factures');
+        // The invoice's fiscal recipient and the student's latest profile are not\n        // evidence of the selected enrollment's historical identity.\n        $('#prisma-academic-context').text('Matrícula '+id).attr('title','Matrícula '+id);\n        $('#prisma-academic-title').text('Consulta factures');
         var body = modal.find('.modal-body').empty();
         if (fullPage) {
             var student = currentDni, version = academicDetailVersion;

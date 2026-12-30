@@ -35,3 +35,8 @@ Pujar conjuntament des de main:
 No pujar tests, documents, secrets ni dades. Reprovar perfil general i les dues pestanyes del modal amb matrícula QA autoritzada; la precomprovació no fa DML. Només amb els canvis QA expressament aprovats, validar APPLIED, restauració controlada, CONFLICT i journal; no provocar incerteses a dades reals. Pagament conserva el bloqueig de clau fins decisió/configuració; reprovar les accions disponibles quan estigui resolta. Altres circuits (PDF original, Moodle positiu, variants PACK/GRUP, certificat i gestió diners) tenen validacions pròpies i no s'han de marcar com a acreditats per aquest merge.
 
 GO integració de codi i prova local. NO GO acceptació completa DEV fins desplegament, permisos i persistència verificats i desbloqueig clau/PDF.
+
+
+## Reprova documental posterior al merge #2903
+
+DEV autenticat abans de publicar la candidata: matrícula LOGO 125439, 1 factura vinculada A2026/2947 (emesa, pagada); històric WEB negatiu. Persisteix el bloqueig explícit de bytes de sessió UC080 i el visor no ofereix PDF. Els blobs de main són exactament els pins ja aprovats a DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01 (sessió `5852b3560787d877a6c6a3373c72fe26097bf46d`, context `14e20c6ea27cf042eda2a7e7bf955d6a1b54e99d`). Comprovar que `app/inc/comprovarSessio.php` i `app/SifInvoiceReadContext.php` desplegats corresponen a aquests blobs i sincronitzar les dues claus `SIF_UC001_APPROVED_*_BLOB` a la configuració privada DEV existent (no flags). No canviar gate ni generar PDF substitut. El visor contextual també usava el nom del perfil més recent sense acreditar el de la matrícula; s'identifica ara amb l'ID exacte, no amb el nom fiscal. Nova regressió 80/80 Node PASS; cap canvi econòmic, document ni desplegament.
