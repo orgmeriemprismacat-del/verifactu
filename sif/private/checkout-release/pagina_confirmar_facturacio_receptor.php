@@ -131,7 +131,6 @@ try {
             if (!is_string($value)) $confirmationInputValid = false;
             $input[$field] = $value;
         }
-        $input['email_confirmation'] = $_POST['billing_email_confirmation'] ?? null;
         $payer = ['name' => $_POST['payer_name'] ?? null, 'document' => $_POST['payer_document'] ?? null];
         if (!is_string($payer['name']) || !is_string($payer['document'])) $confirmationInputValid = false;
         $selection = $_POST['selected_inscription_ids'] ?? null;
@@ -453,7 +452,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
       .billing-compact-price{font-size:1.45rem}
     }
   </style>
-  <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
 <script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230b"></script>
 <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116-province-20261230b"></script>
   <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117-province-20261230b"></script>
@@ -677,12 +675,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               </div>
             </div>
           </details>
-        </div>
-        <div class="billing-fields">
-          <div class="billing-field">
-            <label for="recipient-billing-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
-            <input class="form-control" required type="email" id="recipient-billing-email-confirmation" name="billing_email_confirmation" maxlength="190" autocomplete="off" value="">
-          </div>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>

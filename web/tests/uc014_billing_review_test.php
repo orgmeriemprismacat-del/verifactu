@@ -58,9 +58,19 @@ try {
     $reject(static fn () => CourseBillingConfirmation::confirmReviewed(
         $approved, $token, $csrf, $review['review_nonce']
     ), 'edited stale review');
+    // Each new fiscal confirmation can use the current recipient's data.
+    $nextBilling = array_replace($billing, [
+        'name' => 'Persona receptora nova', 'nif' => '87654321X',
+        'address' => 'Carrer Nou 22', 'cp' => '17001',
+        'city' => 'Girona', 'province' => 'Girona',
+        'email' => 'nova@example.org',
+    ]);
     $second = CourseBillingConfirmation::review(
-        $approved, $token, $edited['csrf'], $billing
+        $approved, $token, $edited['csrf'], $nextBilling
     );
+    $check($second['billing']['email'] === 'nova@example.org'
+        && $second['billing']['nif'] === '87654321X',
+        'new recipient and single billing email accepted');
     $reject(static fn () => CourseBillingConfirmation::confirmReviewed(
         array_replace($approved, ['payment_amount' => '69.00']),
         $token, $edited['csrf'], $second['review_nonce']
@@ -69,7 +79,7 @@ try {
         $approved, $token, $edited['csrf'], $second['review_nonce']
     );
     $confirmed = CourseBillingConfirmation::requireConfirmed($approved, $token, $final['nonce']);
-    $check($confirmed['billing']['nif'] === 'B12345678'
+    $check($confirmed['billing']['nif'] === '87654321X'
         && $confirmed['payer']['name'] === 'Persona pagadora',
         'only frozen fiscal review is confirmed');
     $reject(static fn () => CourseBillingConfirmation::confirmReviewed(

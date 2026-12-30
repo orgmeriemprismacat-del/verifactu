@@ -662,6 +662,8 @@ Prova estàtica amb node intranet/tests/consulta-alumne-v3.cjs. Pendent acceptac
 
 ## 2026-11-20 · DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada manual del correu de confirmació
 
+**PARCIALMENT SUPERADA (només facturació) PER [DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01](DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01.md) (30/12/2026).** Es conserva l'antecedent i els controls d'integritat de factures emeses.
+
 **ACORDADA expressament per la responsable:** impedir enganxar en el camp de confirmació de correu a les inscripcions normal, PACK i GRUP i a la confirmació de facturació pública. A facturació, incorporar camp absent, reentrada obligatòria i comprovació de coincidència al servidor. GRUP no preomple el camp. El correu principal i els pagaments no canvien. **INTRANET exclosa expressament, inclosa la facturació manual: sense bloqueig d'enganxar, ni ara ni en formularis futurs.** **Implementada en branca; QA real, FTP i desplegament pendents.** [Decisió](DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01.md).
 
 ---
@@ -866,6 +868,8 @@ PR #1954 DRAFT: límit fiscal CONCEPTE de 180, DETALL independent, adreça aline
 ---
 
 ## 2026-11-16 · DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01 — mateixa matrícula, mateix receptor fiscal
+
+**SUPERADA PER [DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01](DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01.md) (30/12/2026).** Es conserva l'antecedent i els controls d'integritat de factures emeses.
 
 **ACORDADA expressament per la responsable:** quan una matrícula individual CURS fraccionada ja té una F1 anterior, cada nou cobrament manté el destinatari fiscal de la prestació. Es revisa la nova informació de facturació contra l'ALTA original abans del consentiment final i abans d'enviar a Redsys. Si el destinatari o les dades fiscals són diferents, **alerta i revisió de Secretaria sense nou DS_ORDER**; el pagador material/titular de targeta pot variar. El SIF repeteix el guard a l'intent i al worker. Canviar de destinatari per una mateixa prestació queda pendent de qualificació fiscal, no automàticament permès. **SUPERADA l'extensió tècnica permissiva inicial de #1883 per una única matrícula CURS; DEC-UC088 de separació entre compres diferents PACK/GRUP continua vigent.** [Decisió completa](DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01.md) · [PR #1883](https://github.com/orgmeriemprismacat-del/verifactu/pull/1883) · [incident i recuperació](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md). **Integrat a main via PR #1883** (`e083c7dd5dd3eeb10a767205b3273bc8e7176ba5`); **38/38 proves PHP sintètiques natives PASS**, però **MySQL/HTTP/FTP/TPV encara NO verificats ni desplegats**; el cobrament bancari incident 837771993415 segueix pendent de conciliació.
 
@@ -6657,3 +6661,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR010-AVISOS-ORIGINALS-2026-12-30-01
 
 [Destinataris i resguards originals CUR-010](DEC-CUR010-AVISOS-ORIGINALS-2026-12-30-01.md): plantilla acadèmica original, avisos i resguards separats al pagador acreditat, correu personal opcional de tutor invàlid no bloquejant, nova adreça resguard.secretaria@prisma.cat, segells anteriors intactes. Mode transitori, cap flag; cinc suites locals, DEV pendent.
+
+### 30/12/2026 · DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01
+
+**ACORDADA expressament per Meriem:** «poden ser diferents. [...] Elimina el bloqueig i la confirmacio». Un sol correu a facturació WEB/PAY (CURS, PACK, GRUP i per receptor); no reentrada a facturació ni comparació general del titular/dades fiscals de les factures anteriors a la revisió, intent Redsys i liquidació CURS. Es manté la verificació de l'assignació de la factura efectivament cobrada, la integritat de documents emesos, IDPAG/DS_ORDER, sessió i gates. Inscripcions no afectades. [Decisió, proves i límits](DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01.md). PENDENT VALIDACIÓ FISCAL de casuístiques contractuals. Proves locals PASS amb PHP WASM i Node (vegeu document); DEV/FTP/TPV NO verificats. Cap flag ni DDL.

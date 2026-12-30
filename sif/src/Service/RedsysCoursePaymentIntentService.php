@@ -546,16 +546,6 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('UC071 Alumne PrisMa cannot issue a replacement invoice during collection');
             }
 
-            // DEC-UC014: for ONE course enrollment, an existing F1 is not
-            // permission to change the legal recipient on a later fraction.
-            // This is checked BEFORE creating any new bank order and repeated
-            // at signed callback settlement. A different cardholder is allowed.
-            (new CourseInstallmentBillingContinuityGuard())->check(
-                $sifDb, (int) $inscription['ID'], $idpag,
-                is_array($context['confirmed_billing'] ?? null)
-                    ? $context['confirmed_billing'] : []
-            );
-
             // PAY and Redsys now use the exact same fiscal coverage planner.
             // Run before creating the external payment order; settlement
             // reruns it under its own lock after the signed callback.

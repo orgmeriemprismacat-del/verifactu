@@ -1,5 +1,7 @@
 # DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01
 
+> **SUPERADA PER [DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01](DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01.md), 30/12/2026.** El text següent es conserva com a antecedent. S'aplica la decisió nova a la facturació i als nous cobraments; no es canvia l'original d'una factura emesa.
+
 **Data:** 16/11/2026.
 **Estat funcional:** ACORDADA per la responsable en la conversa de la incidència de la segona fracció.
 **Estat d'implementació:** **integrat a `main` amb PR #1883, squash commit `e083c7dd5dd3eeb10a767205b3273bc8e7176ba5` (16/11/2026)**. 38/38 proves PHP natives en fixtures aïllades; **NO verificat a MySQL8/HTTP/Comvive ni desplegat per FTP**. **PENDENT VALIDACIÓ FISCAL** per canvis reals de destinatari d'una mateixa prestació.

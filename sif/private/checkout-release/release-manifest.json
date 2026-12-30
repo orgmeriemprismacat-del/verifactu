@@ -335,15 +335,15 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "a486c43a84ee93712f5e42cbc41ce86f369cfbaeaa239fe8175f5bbd7b4e4923"
+      "sha256": "3eb49eae95aef0e3cbeef5d20ea41871c2ca75cbaca403980a385d6860c7522e"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "735455e007a98b2faed726ef9d90c5a2c2748c3ca70cc5f99f6a6e62fb017640"
+      "sha256": "d081e19324f8aaa254a276834f04782a19d911980412f8c7e171ca1821d3df78"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "b5a46110b02741f6e23c5a7e61a8dea9a540634547b897f897306a6980c0122e"
+      "sha256": "fc508ec68fb431a42dbe6aa12572676ebb51842176ba01d2afefb701a1763faa"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -784,10 +784,6 @@
     {
       "path": "SifPaymentLinkStatusClient.php",
       "sha256": "11a810685d9787c6b45d959f1e9cdb2a6dfd2853c7bd28085868910d6d12a207"
-    },
-    {
-      "path": "SifCourseBillingContinuityClient.php",
-      "sha256": "01cb664bee6bd00d61437f3a1335aaa1c16d082b99bdf3957171c2259817bc08"
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
@@ -1383,7 +1379,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "ca58bde4aaa250dc980679d70c6b0e609190b6dd1542b46ef7b6efb7a82c798f"
+      "sha256": "d5775adf038646b211249862b5414c8adb08ddaee8e74e767a4946b8f257c2a4"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
@@ -3511,7 +3507,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "4b32c64e3fdcc743f8cc25987b89d9febd7446547e44941064945bbc37c33902"
+      "sha256": "2e36fc74b43134d9f5a3b3acc543b7ef479b0e7f5bb5dc497534eddb40468e66"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3851,7 +3847,7 @@
     },
     {
       "path": "js1619773569/prisma-email-reentry.js",
-      "sha256": "8a31db6b5530b869102263c5e461935c646576a864360aac0605de89125d683e"
+      "sha256": "26001cf1d4cf2d085c5976207ab997b68a7536d3009165fc68ef015d755cb4e5"
     },
     {
       "path": "js1619773569/prisma-autocomplete-off.js",
