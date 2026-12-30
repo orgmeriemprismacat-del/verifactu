@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 final class Uc107CourseFailureDiagnostic
 {
+    public const BUILD = 'UC107-DIAG-20261230-02';
     private const STAGES = [
         'BEFORE_UC107', 'REQUEST_AUTHORIZATION', 'DOCUMENT_INPUT', 'DISCOUNT_ADMISSION',
         'POSTAL_INPUT', 'FORM_PREPARATION', 'WEB_WRITER_CONFIG', 'WEB_WRITER_CONNECT',
@@ -66,7 +67,8 @@ final class Uc107CourseFailureDiagnostic
             . ' sqlstate=' . $diagnostic['sqlstate']
             . ' reason=' . ($diagnostic['reason'] ?? 'UNCLASSIFIED')
             . ' source=' . ($diagnostic['source'] ?? 'UNKNOWN')
-            . ' caller=' . ($diagnostic['caller'] ?? 'UNKNOWN'));
+            . ' caller=' . ($diagnostic['caller'] ?? 'UNKNOWN')
+            . ' build=' . self::BUILD);
     }
 
     public static function headers(array $diagnostic): void

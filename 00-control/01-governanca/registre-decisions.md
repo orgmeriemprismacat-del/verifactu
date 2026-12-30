@@ -1,3 +1,7 @@
+## [DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01](DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01.md)
+
+Logs reals CURS de Meriem confirmen discrepància release (stage antic, sense reason/source/caller); marcador segur al GET 405. PACK fallback 200/SMTP legacy eliminat, refs i etapes amb redacció, RID preservat. Miralls/manifest, PHP WASM i JS VM PASS, FTP i causa exacta de CURS/PACK pendents. Cap flag.
+
 ## [DEC-INTRA-FAC036-UC023-ADMISSIO-2026-12-30-01](DEC-INTRA-FAC036-UC023-ADMISSIO-2026-12-30-01.md)
 
 30/12 · FAC-036, UC023: diagnòstic tancat d'admissió PAY/INTRA, preflight coherent abans de reservar i abans de DISPATCHED; resultat no enviat acreditat i recuperació del flux sense reintent automàtic. Gates, mode transitori i controls fiscals intactes. 54 asserts PHP WASM i 9 suites Node PASS; 6 lints PHP i sintaxi JS PASS. Desplegament, configuració efectiva, emissió/CHARGE i conciliació DEV pendents; cap flag.

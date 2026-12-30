@@ -1,3 +1,7 @@
+## Seguiment 30/12/2026 · CURS release efectiva / PACK referència
+
+[DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01](../../../00-control/01-governanca/DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01.md): log real CURS encara antic; marcador segur GET 405 per verificar versions. PACK error genèric real i fallback HTTP 200 corregit amb referència, sense duplicar petició. Proves locals PASS; DEV post-FTP, pagament i conciliació pendents.
+
 # UC-015 — Comprar pack
 
 > **Integració vigent 27/10/2026:** el circuit PACK per receptor ja és a main per [#1349](https://github.com/orgmeriemprismacat-del/verifactu/pull/1349), merge `0250a89b0`. [Conciliació de l'alternativa #1346, verificació i estat d'entorn](../UC-088/22-conciliacio-pr1346-main-2026-10-27.md). Implementació integrada; acceptació DEV i desplegament separats. La fotografia anterior de PACK íntegre no descriu tota aquesta ampliació.

@@ -74,7 +74,55 @@ function uc015PackConfirmationHash($idInscripcio, $keyEncr) {
 	return PackConfirmationToken::encode($idInscripcio, $keyEncr);
 }
 
+// Safe correlation for PACK: never log exception text, SQL or browser data.
+function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, bool $committed): array {
+    $reason = match ($error->getMessage()) {
+        'Dedicated WEB writer unavailable or privileges not verified' => 'DEDICATED_WEB_WRITER_REFUSED',
+        'Dedicated WEB configuration changed' => 'DEDICATED_WEB_CONFIGURATION_CHANGED',
+        'Legacy economic or unqualified SQL blocked; use the authorized SIF operation' => 'LEGACY_WRITER_GUARD_REFUSED',
+        'WEB_DATABASE_CONFIGURATION_INVALID','WEB_DB_CHARSET_UTF8MB4_FAILED',
+        'WEB_READ_ONLY_CONNECTION_UNAVAILABLE','WEB_READ_ONLY_SQL_BLOCKED',
+        'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE','UC087_WEB_SCHEMA_MIGRATION_REQUIRED',
+        'UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE','UC087_PACK_COMPOSITION_UNAVAILABLE',
+        'PACK_PAYMENT_LINK_UNAVAILABLE','PACK_SMTP_DEV_CONFIG_UNAVAILABLE',
+        'PACK_SMTP_CREDENTIALS_UNAVAILABLE','UC107_INNODB_REQUIRED','UC107_EXISTING_ACTIVE_ENROLLMENT',
+        'PACK_TRANSFER_ID_PACK_INVALID','ACADEMIC_HISTORY_QUERY_FAILED',
+        'PACK_REQUEST_FIELD_INVALID','PACK_REQUEST_ENCODING_INVALID' => $error->getMessage(),
+        default => 'UNCLASSIFIED',
+    };
+    $stages = ['BEFORE_UC107','REQUEST_FINGERPRINT','WEB_WRITER_CONFIG','WEB_WRITER_CONNECT',
+        'DOCUMENT_SCHEMA_PREFLIGHT','CONFIRMATION_KEY_PREFLIGHT','REPLAY_LOOKUP',
+        'FORM_PREPARATION','PACK_COMPOSITION','SMTP_DEV_PREFLIGHT','SMTP_CREDENTIALS_COPY',
+        'SMTP_CREDENTIALS_PRIMARY','ACADEMIC_LOCKS','PAYMENT_LINK_PREFLIGHT',
+        'START_RECEIPTS','ALLOCATE_IDPAG','RECORD_IDPAG','PRE_INSERT_SMTP',
+        'BEGIN_TRANSACTION','PREPARE_INSERT','INSERT_COMPONENT','COMPLETE_RECEIPT',
+        'CENTS_CHECK','CONFIRMATION_TOKEN','COMMIT','ACK_RECEIPTS','POSTCOMMIT'];
+    $files = ['enviarInscripcioPack.php','ConnexioBBDD_PreparedStatment.php',
+        'WebDatabaseConfig.php','TransitionalDedicatedWebWriter.php','TransitionalLegacyWriterGuard.php',
+        'WebReadOnlySession.php','Uc087EnrollmentSchemaGuard.php','Uc087LegacyStudentAccount.php',
+        'PackConfirmationToken.php','GroupedPaymentAccessToken.php','GroupedPaymentTokenPolicy.php',
+        'Uc107EnrollmentBatchScope.php','Uc107MysqliEnrollmentMutexStore.php',
+        'PackEnrollmentRequestFingerprint.php','PackEnrollmentMoneyAllocator.php',
+        'PackEnrollmentConegut.php','EdicioPack.php','Curs.php','Text.php','Numero.php','Template.php'];
+    $source = basename($error->getFile());
+    $sql = null;
+    for ($e = $error, $i = 0; $e !== null && $i < 6; $e = $e->getPrevious(), $i++) {
+        if ($e instanceof mysqli_sql_exception) { $sql = $e; break; }
+    }
+    $state = $sql !== null && method_exists($sql,'getSqlState') ? strtoupper((string)$sql->getSqlState()) : 'NONE';
+    if (!preg_match('/^[A-Z0-9]{5}$/D', $state) && $state !== 'NONE') $state = 'UNKNOWN';
+    return [
+        'ref'=>bin2hex(random_bytes(8)),
+        'stage'=>in_array($stage,$stages,true)?$stage:'UNKNOWN',
+        'reason'=>$reason, 'exception'=>get_class($error),
+        'source'=>in_array($source,$files,true)?$source.':'.max(0,$error->getLine()):'UNKNOWN',
+        'attempted'=>$attempted?'1':'0', 'committed'=>$committed?'1':'0',
+        'mysql_errno'=>$sql!==null?(int)$sql->getCode():0, 'sqlstate'=>$state,
+    ];
+}
+
 header('Cache-Control: no-store, max-age=0');
+header('X-Prisma-Pack-Build: UC107-PACK-20261230-01');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
@@ -128,18 +176,23 @@ $uc107PackStage = 'BEFORE_UC107'; // Technical phase only: never PII or token.
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
+	$uc107PackStage = 'REQUEST_FINGERPRINT';
 	$requestHash = uc015PackRequestHash($request);
 
+	$uc107PackStage = 'WEB_WRITER_CONFIG';
 	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
+	$uc107PackStage = 'WEB_WRITER_CONNECT';
 	$connexio->connectarBD();
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
+	$uc107PackStage = 'DOCUMENT_SCHEMA_PREFLIGHT';
 	$uc087SchemaPreflightPending = true;
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 	$uc087SchemaPreflightPending = false;
 
 	/* ######################################################################### */
 	//consulta per buscar la key de prisma $key
+	$uc107PackStage = 'CONFIRMATION_KEY_PREFLIGHT';
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 	if ( $stmt=$connexio->prepare($cnsParam) ) {
@@ -159,6 +212,7 @@ try {
 
 	/* ######################################################################### */
 	/* Idempotència de l'alta pública: REQUEST_ID + hash de payload. */
+	$uc107PackStage = 'REPLAY_LOOKUP';
 	$connexio->reserveNamedLock($packRequestLockName);
 	$packRequestLockReserved = true;
 
@@ -286,6 +340,7 @@ try {
 	// A pre-upgrade RID can only return the original proven product replay.
 	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
+	$uc107PackStage = 'FORM_PREPARATION';
     Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
     $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
 
@@ -393,6 +448,7 @@ try {
 
 	// A partial list of PACK courses must never become the enrollment plan.
 	// Existing committed replays above do not depend on this current catalog.
+	$uc107PackStage = 'PACK_COMPOSITION';
 	$uc087PackCompositionPending = true;
 	$cnsInfoOrig = "SELECT DATAI, DATAF, CURS_ESCOLAR, FISS, GTAF, DATA_RESOL, ANY, MES,
 		c.CURS, p.ID_CURS, HORES, i.ID, i.ID_AMIGABLE, i.TITOL, c.ESTAT
@@ -1146,6 +1202,11 @@ try {
 
 }
 catch(Throwable $e) {
+	$packDiagnostic = uc015PackDiagnostic($e, $uc107PackStage, $uc107Attempted, $packEnrollmentCommitted);
+	$packLog = 'UC015_PACK_FAILURE';
+	foreach ($packDiagnostic as $name => $value) $packLog .= ' ' . $name . '=' . $value;
+	error_log($packLog . ' build=UC107-PACK-20261230-01');
+	header('X-Prisma-Enrollment-Incident: ' . $packDiagnostic['ref']);
 	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
 	// Do not log raw Throwable messages (mysqli may include SQL/PII).
 	if ($e instanceof mysqli_sql_exception) {
@@ -1311,10 +1372,14 @@ catch(Throwable $e) {
 		// (mailing, poblacions, credencials o correu) en un fals error de navegador.
 		error_log('UC-015 PACK post-commit auxiliary failure; code=' . (int) $e->getCode());
 	}
-	else if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+	else {
+		// An enrollment mutation must never return the legacy HTML error
+		// renderer as HTTP 200 or trigger its support SMTP side effects.
+		// Keep the request ID for controlled reconciliation; do not imply rollback.
+		http_response_code($uc107FailureCode === 404 ? 404 : 503);
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo 'Error: no s’ha pogut confirmar la inscripció al pack. Conserva aquesta pestanya i consulta Secretaria. Referència: ' . $packDiagnostic['ref'] . '.';
+	}
 }
 finally {
 	if ($uc107Batch !== null) {
