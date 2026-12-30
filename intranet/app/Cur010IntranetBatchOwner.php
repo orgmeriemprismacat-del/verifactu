@@ -232,7 +232,7 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         if ($e instanceof Cur010RootPayFailure) {
             if ($e->payHttp!==409) return false;
             if (in_array($e->getMessage(),['CUR010_NATIVE_SOURCE_REVIEW','CUR010_NATIVE_APPROVAL_REVIEW',
-                'CUR010_NATIVE_ACADEMIC_REVIEW','CUR010_NATIVE_SCOPE_REVIEW','CUR010_NATIVE_ACK_REVIEW'],true))
+                'CUR010_NATIVE_ACADEMIC_REVIEW','CUR010_NATIVE_SCOPE_REVIEW','CUR010_NATIVE_ACK_REVIEW','CUR010_NATIVE_PAYMENT_REVIEW'],true))
                 return in_array($e->payAction,['specialist_facts','specialist_batch'],true);
             return in_array($e->payAction,['ordinary','ordinary_batch','specialist_facts','specialist_batch'],true)
                 && in_array($e->getMessage(),['CUR010_ECONOMIC_SCOPE','CUR010_FAC044_EVIDENCE_REVIEW','CUR010_CHILD_OWNER_UNAVAILABLE'],true);

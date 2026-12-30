@@ -52,3 +52,13 @@ $html=CourseDetailView::render(['identity'=>$key,'edition'=>['ESTAT'=>'1'],'lega
     'counts'=>[['state'=>'0','total'=>3],['state'=>'X','total'=>3]],'unavailable'=>['LEGACY'=>'1234567890abcdef']]);
 detailCheck(str_contains($html,'Cens actual')&&str_contains($html,'1234567890abcdef')&&!str_contains($html,'Una de les fonts'));
 echo "CUR-002 bound reader and source isolation PASS\n";
+
+$roomRows=[['AULA'=>'A','ID_CUHO'=>10],['AULA'=>'B','ID_CUHO'=>20]];
+$tutorRows=[['AULA'=>'A','ID_CUHO'=>10,'NOM'=>'Tutor','COGNOMS'=>'Actiu']];
+$joined=CourseDetailReader::combineRooms($roomRows,$tutorRows,true);
+detailCheck(count($joined)===2&&$joined[0]['NOM']==='Tutor'&&$joined[1]['NOM']===null&&$joined[1]['tutor_verified']);
+$unknown=CourseDetailReader::combineRooms($roomRows,[],false);
+detailCheck(count($unknown)===2&&$unknown[0]['tutor_verified']===false);
+try {CourseDetailReader::combineRooms($roomRows,[['AULA'=>'C','ID_CUHO'=>30,'NOM'=>'Unexpected','COGNOMS'=>'Tutor']],true);throw new LogicException('Expected mismatch');}
+catch(RuntimeException $e){detailCheck($e->getCode()===409);}
+echo "CUR-002 preserve unassigned rooms and distinguish unavailable honoraria PASS\n";
