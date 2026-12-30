@@ -64,7 +64,7 @@ try {
     $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
     try {
         $sectionPhase = 'NOTICE_READ';
-        $groups = PendingCourseNotices::read(new ConnexioWeb());
+        $groups = PendingCourseNotices::read(new ConnexioWeb(),null,getenv('SIF_ENV') === 'development');
         $sectionPhase = 'NOTICE_RENDER';
         $fragment = PendingCourseNotices::render($groups,$channel,$_SESSION['cur013_key'],$reason);
     } catch (Throwable $readError) {
