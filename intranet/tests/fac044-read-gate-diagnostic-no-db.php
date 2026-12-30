@@ -19,6 +19,7 @@ check(str_contains($gate,'if (!hash_equals($approved, self::blobHash($bytes)))')
 check(str_contains($gate,"throw new Uc001ReadGateFailure('READ_GATE_'.\$scope.'_MISMATCH'"));
 $loader=file_get_contents(__DIR__.'/../app/IntranetRuntimeEnvironment.php');
 check(str_contains($loader,"INTRA_RUNTIME_READ_PIN_SHADOWED key="));
+check(str_contains($loader,"if (\$values['SIF_ENV']==='development' && \$existing!==false"));
 check(str_contains($loader,"\$existing!==false && \$existing!==\$value"));
 check(str_contains($loader,"if (\$existing !== false && !(\$name==='SIF_DEV_SMTP_TEST_RECIPIENT' && trim(\$existing)==='')) continue;"));
 echo "PASS $n exact pin and diagnostic checks\n";

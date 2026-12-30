@@ -6,11 +6,28 @@ const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','ut
 const css=fs.readFileSync(__dirname+'/../public/css/gestio-devolucions.css','utf8');
 const shell=fs.readFileSync(__dirname+'/../app/IntranetDevAccess.php','utf8');
 const urls=[];
-const context={URL:{revokeObjectURL:url=>urls.push(url)}};
-vm.runInNewContext(source.slice(source.indexOf('function invoiceReadinessMessage('),source.indexOf('function invoiceAccessMessage('))+
+const nodes={inbox:{dataset:{invoiceCsrf:'token-test-only'}}};
+const context={URL:{revokeObjectURL:url=>urls.push(url)},$:id=>nodes[id]};
+vm.runInNewContext(source.slice(source.indexOf('const invoiceUuid ='),source.indexOf('function invoiceCanQuery('))+
+    source.slice(source.indexOf('function invoiceReadinessMessage('),source.indexOf('function invoiceAccessMessage('))+
     source.slice(source.indexOf('let caseInvoicePdfUrl='),source.indexOf('function bindInvoiceDocuments('))+
-    ';globalThis.api={invoiceReadinessMessage,releaseCaseInvoicePdf,remember:url=>caseInvoicePdfUrl=url};',context);
-const {invoiceReadinessMessage,releaseCaseInvoicePdf,remember}=context.api;
+    ';globalThis.api={invoiceReadinessMessage,releaseCaseInvoicePdf,caseInvoicePdfRequest,remember:url=>caseInvoicePdfUrl=url};',context);
+const {invoiceReadinessMessage,releaseCaseInvoicePdf,caseInvoicePdfRequest,remember}=context.api;
+const c={case_id:'11111111-1111-4111-8111-111111111111',version:7,invoices:[{number:'A/1'}]};
+const invoice={uuid_factura:'22222222-2222-4222-8222-222222222222'};
+const contextual={contextual:true,invoice};
+let req=caseInvoicePdfRequest(c,0,contextual,9);
+assert.deepEqual(JSON.parse(req.body),{document_id:9,case_context:{case_id:c.case_id,version:7,invoice_index:0,invoice_uuid:invoice.uuid_factura}});
+assert.equal(req.headers['X-CSRF-Token'],'token-test-only');
+assert.equal(req.credentials,'same-origin');assert.equal(req.redirect,'error');
+assert.deepEqual(JSON.parse(caseInvoicePdfRequest(c,0,{invoice},9).body),{document_id:9});
+assert.equal(caseInvoicePdfRequest(c,0,{invoice},9).headers['X-CSRF-Token'],undefined);
+for(const changed of [{...c,version:0},{...c,case_id:'no-uuid'},{...c,version:'7'}])assert.throws(()=>caseInvoicePdfRequest(changed,0,contextual,9));
+assert.throws(()=>caseInvoicePdfRequest(c,1,contextual,9));
+assert.throws(()=>caseInvoicePdfRequest(c,0,{contextual:true,invoice:{uuid_factura:'unknown'}},9));
+assert.throws(()=>caseInvoicePdfRequest(c,0,contextual,0));
+delete nodes.inbox.dataset.invoiceCsrf;
+assert.throws(()=>caseInvoicePdfRequest(c,0,contextual,9));
 assert.match(invoiceReadinessMessage('READ_GATE_BOOTSTRAP_MISMATCH'),/pin de sessió no coincideix/);
 assert.match(invoiceReadinessMessage('READ_GATE_CONTEXT_MISMATCH'),/pin del context de factures no coincideix/);
 assert.equal(invoiceReadinessMessage('anything else'),'àmbit no disponible');
@@ -19,6 +36,7 @@ remember('blob:unit-test-only');releaseCaseInvoicePdf();releaseCaseInvoicePdf();
 assert.deepEqual(urls,['blob:unit-test-only']);
 const viewer=source.slice(source.indexOf('function bindInvoiceDocuments('),source.indexOf('function openCase('));
 assert.match(viewer,/id="caseInvoicePdf">Veure PDF<\/button>/);
+assert.match(viewer,/fetch\('\/ajax\/alumnes\/sifDocument\.php',caseInvoicePdfRequest\(c,index,view,pdfs\[0\]\)\)/);
 assert.match(viewer,/response\.ok\|\|!\/\^application/);
 assert.match(viewer,/!current\(n\)\|\|!blob\.size\|\|blob\.size>20971520/);
 assert.match(viewer,/createElement\('iframe'\)/);

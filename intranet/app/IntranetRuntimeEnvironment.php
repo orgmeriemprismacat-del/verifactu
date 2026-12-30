@@ -621,7 +621,7 @@ final class IntranetRuntimeEnvironment
                 $existing = getenv($name);
                 // Inspect only the two non-secret UC001 release-pin keys. A
                 // differing process value still wins: no implicit approval.
-                if (getenv('SIF_ENV')==='development' && $existing!==false && $existing!==$value
+                if ($values['SIF_ENV']==='development' && $existing!==false && $existing!==$value
                     && in_array($name,['SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB','SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'],true)) {
                     @error_log('INTRA_RUNTIME_READ_PIN_SHADOWED key='.$name);
                 }

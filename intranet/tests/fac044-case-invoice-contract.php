@@ -37,4 +37,44 @@ denied(fn()=>IntranetEnrollmentEconomicHistory::selectCaseInvoice(array_replace(
 $another=$view;$another['invoice']['uuid_factura']=$case;
 denied(fn()=>IntranetEnrollmentEconomicHistory::selectCaseInvoice(array_replace($r,['invoices'=>[$view,$another]]),42,'TEST','A/1','F1'),409);
 check(Uc007InvoiceEntryPageTag::queryReady() === (Uc007InvoiceEntryPageTag::queryReadiness()==='READY'));
+
+$payload=['document_id'=>7,'case_context'=>['case_id'=>$case,'version'=>1,'invoice_index'=>0,'invoice_uuid'=>$uuid]];
+check(PendingRefundCaseInvoice::pdfCommand($payload)===$cmd);
+denied(fn()=>PendingRefundCaseInvoice::pdfCommand($payload+['enrollment_context'=>[]]),422);
+denied(fn()=>PendingRefundCaseInvoice::pdfCommand(['document_id'=>7]),422);
+denied(fn()=>PendingRefundCaseInvoice::pdfCommand(['case_context'=>$payload['case_context']]),422);
+foreach (['id'=>42,'dni'=>'TEST','actor'=>'test'] as $key=>$value) {
+    $bad=$payload;$bad['case_context'][$key]=$value;
+    denied(fn()=>PendingRefundCaseInvoice::pdfCommand($bad),422);
+}
+foreach (['case_id'=>'NOT-UUID','version'=>2.0,'invoice_index'=>-1] as $key=>$value) {
+    $bad=$payload;$bad['case_context'][$key]=$value;
+    denied(fn()=>PendingRefundCaseInvoice::pdfCommand($bad),409);
+}
+$bad=$payload;$bad['case_context']['invoice_uuid']='not-a-uuid';
+denied(fn()=>PendingRefundCaseInvoice::pdfCommand($bad),422);
+PendingRefundCaseInvoice::assertPdfSelected($result,$uuid,7);check(true);
+$ready=$result;$ready['documents'][0]['ESTAT']='READY';
+PendingRefundCaseInvoice::assertPdfSelected($ready,$uuid,7);check(true);
+denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected($result,$case,7),409);
+denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected($result,$uuid,8),403);
+denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected(array_replace($result,['contextual'=>false]),$uuid,7),409);
+foreach (['TIPUS'=>'XML','ESTAT'=>'PENDING','UUID_FACTURA'=>$case,'ID'=>'7'] as $key=>$value) {
+    $bad=$result;$bad['documents'][0][$key]=$value;
+    denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected($bad,$uuid,7),403);
+}
+$bad=$result;$bad['documents'][]=array_replace($bad['documents'][0],['ID'=>8]);
+denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected($bad,$uuid,7),403);
+denied(fn()=>PendingRefundCaseInvoice::assertPdfSelected(array_replace($result,['documents'=>[]]),$uuid,7),403);
+$proxy=file_get_contents(__DIR__.'/../app/ajax/alumnes/sifDocument.php');
+check(substr_count($proxy,'PendingRefundCaseInvoice::authorizePdf($payload, $documentId)')===2);
+check(substr_count($proxy,'IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId)')===2);
+check(strpos($proxy,'Uc001ReadChannelGate::assertReady')<strpos($proxy,'PendingRefundCaseInvoice::authorizePdf'));
+check(strpos($proxy,'$after = $caseContextual')<strpos($proxy,'echo $bytes;'));
+$auth=file_get_contents(__DIR__.'/../app/PendingRefundCaseInvoice.php');
+check(str_contains($auth,"IntranetStudentConsultationAccess::open(false)"));
+check(str_contains($auth,"LegacyInvoiceReadAuthorization::assertCanView(\$user,PendingRefundRoute::FACTURACIO)"));
+check(str_contains($auth,"IntranetMutationCsrf::assertValid('pending_refund_invoice_read',\$_SERVER)"));
+check(str_contains($auth,"['FAC044_READ'],['action'=>'list','view'=>'detail']"));
+check(str_contains($auth,"IntranetEnrollmentEconomicHistory::readCaseInvoice(\$user"));
 echo "PASS $n assertions\n";

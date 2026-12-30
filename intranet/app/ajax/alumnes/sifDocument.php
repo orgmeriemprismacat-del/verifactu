@@ -36,9 +36,12 @@ try {
     $rawBody = file_get_contents('php://input', false, null, 0, 131073);
     if (is_string($rawBody) && strlen($rawBody) > 131072) throw new RuntimeException('Request body too large', 413);
     $payload = json_decode($rawBody === false ? '' : $rawBody, true);
-    // Ordinary Factures consumers retain their original ACL. A contextual
-    // request must instead prove Consulta READ, CSRF and exact WEB membership.
-    $contextual = is_array($payload) && array_key_exists('enrollment_context', $payload);
+    // Ordinary Factures consumers retain their original ACL. Contextual
+    // requests also prove their current selection, ACL and CSRF.
+    $enrollmentContextual = is_array($payload) && array_key_exists('enrollment_context', $payload);
+    $caseContextual = is_array($payload) && array_key_exists('case_context', $payload);
+    if ($enrollmentContextual && $caseContextual) throw new RuntimeException('Ambiguous document context',422);
+    $contextual = $enrollmentContextual || $caseContextual;
     if ($contextual) {
         $contextReference = bin2hex(random_bytes(8));
         header('X-Intra-Invoice-Reference: ' . $contextReference);
@@ -60,7 +63,11 @@ try {
     }
     $documentId = (int) $id;
     $context = null;
-    if ($contextual) {
+    if ($caseContextual) {
+        require_once $root . '/app/PendingRefundCaseInvoice.php';
+        $context = PendingRefundCaseInvoice::authorizePdf($payload, $documentId);
+        [$actorId, $roles] = $context['actor'];
+    } elseif ($enrollmentContextual) {
         require_once $root . '/app/IntranetEnrollmentInvoicePdfContext.php';
         $context = IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId);
         [$actorId, $roles] = $context['actor'];
@@ -152,7 +159,9 @@ try {
         // after transport. An identity, permission or fiscal membership change
         // during the signed download must not release bytes.
         $contextStage = 'CONTEXT_RECHECK';
-        $after = IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId);
+        $after = $caseContextual
+            ? PendingRefundCaseInvoice::authorizePdf($payload, $documentId)
+            : IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId);
         if ($after !== $context) throw new RuntimeException('Ha canviat el context de la factura. Actualitza les factures.',409);
     }
     http_response_code(200);
