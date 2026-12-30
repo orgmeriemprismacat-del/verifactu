@@ -252,6 +252,7 @@ final class CommercialCourseInvoiceCoverageRepository
         $paidBefore = 0;
         $closedHistoricalCents = 0;
         $closedHistoricalCount = 0;
+        $closedHistorical = [];
         foreach ($actual as $row) {
             $uuid = strtolower(trim((string) ($row['UUID_FACTURA'] ?? '')));
             if (isset($seenActual[$uuid])) {
@@ -270,6 +271,7 @@ final class CommercialCourseInvoiceCoverageRepository
                 $totalCovered += $old['total'];
                 $paidBefore += $old['total'];
                 ++$closedHistoricalCount;
+                $closedHistorical[$uuid] = true;
                 continue;
             }
             if($residual!==null&&$uuid===$residual['invoice']){
@@ -316,6 +318,21 @@ final class CommercialCourseInvoiceCoverageRepository
             ];
 
         }
+        if ($courseChange === null && $residual === null) {
+            // Same detached historical proof as preflight; revalidate under
+            // the atomic fiscal transaction, count it only as closed coverage.
+            foreach (\Prisma\Sif\Service\HistoricalClosedCourseCoverage::readDetachedForEnrollment($db,$enrollmentId,(int)$idpag) as $uuid=>$old) {
+                if (isset($covered[$uuid]) || isset($seenActual[$uuid])) {
+                    throw SifException::conflict('Duplicate historical origin coverage');
+                }
+                $seenActual[$uuid] = true;
+                $closedHistorical[$uuid] = true;
+                $closedHistoricalCents += $old['total'];
+                $totalCovered += $old['total'];
+                $paidBefore += $old['total'];
+                ++$closedHistoricalCount;
+            }
+        }
         if (count($seenActual) !== count($covered) + $closedHistoricalCount) {
             throw SifException::conflict('Coverage ledger contains invoices without canonical enrollment relation');
         }
@@ -336,7 +353,7 @@ final class CommercialCourseInvoiceCoverageRepository
 
         foreach ($sourceOperations as $operationRow) {
             $legacyUuid = strtolower(trim((string) ($operationRow['UUID_FACTURA'] ?? '')));
-            if ($legacyUuid !== '' && !isset($covered[$legacyUuid])) {
+            if ($legacyUuid !== '' && !isset($covered[$legacyUuid]) && !isset($closedHistorical[$legacyUuid])) {
                 throw SifException::conflict('Legacy operation invoice has no reconciled partial fiscal coverage');
             }
         }
