@@ -882,7 +882,9 @@ function refundFailureHint(response) {
     if(!response) return '';
     const diagnostic=response.headers?.get?.('X-Prisma-FAC044-Diagnostic')??'';
     const match=/^(FAC044_[A-Z0-9_]{1,80}); ref=([a-f0-9]{16})$/.exec(diagnostic);
-    return (response.status===401?' La sessió ha caducat o no es pot validar. Torna a iniciar sessió.':'')+
+    const pendingWithdrawal=response.status===409&&match?.[1]==='FAC044_WITHDRAWAL_ACADEMIC_PENDING'
+        ?' Confirma primer la baixa acadèmica i Moodle des de Consulta alumne; no s’ha modificat la reserva.':'';
+    return (response.status===401?' La sessió ha caducat o no es pot validar. Torna a iniciar sessió.':'')+pendingWithdrawal+
         (match?' Diagnòstic: '+match[1]+' · '+match[2]+'.':'');
 }
 function refundResponseError(response, code='') {
