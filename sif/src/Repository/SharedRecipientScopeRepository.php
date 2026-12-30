@@ -607,6 +607,69 @@ final class SharedRecipientScopeRepository
         if(($ignoreOrder!==null&&!$seenOwn)||$byOrder!==[] || $byNotification!==[] || $byQueue!==[])throw SifException::conflict('Recipient scope has orphan bank evidence');
     }
 
+    /** The UC004 owner may reuse only a definitively refused, original UC088
+     * GRUP attempt. Never infer a refusal from expiry, ERROR alone, or a
+     * cancelled/review row. The original intent/request remain immutable. */
+    public function isFinalScopedDeclineForInvoice(PDO $db,string $operation,int $idpag,array $intent):bool
+    {
+        if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'||$idpag<1
+            ||!preg_match(self::UUID,$operation)||($intent['SOURCE_TYPE']??null)!=='GRUP'
+            ||($intent['SOURCE_ID']??null)!==(string)$idpag||(string)($intent['IDPAG']??'')!==(string)$idpag
+            ||($intent['STATUS']??null)!=='PENDING'||!is_string($intent['UUID_INTENT']??null)
+            ||!preg_match(self::UUID,$intent['UUID_INTENT'])||!is_string($intent['DS_ORDER']??null)
+            ||!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$intent['DS_ORDER']))return false;
+        $order=$intent['DS_ORDER'];
+        $notices=$this->invoiceDeclineRows($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 2 FOR UPDATE',[$order,$order]);
+        if(count($notices)!==1)return false;
+        $notice=$notices[0];
+        $jobs=$this->invoiceDeclineRows($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? OR NOTIFICATION_ID=? LIMIT 2 FOR UPDATE',[$intent['UUID_INTENT'],$notice['ID']]);
+        if(count($jobs)>1||!self::matchesInvoiceDeclineIdentity($intent,$notice,$jobs[0]??null))return false;
+        if(!$this->isFinalScopedDecline($db,$operation,$intent,$notice,$jobs[0]??null,$idpag,'GRUP'))return false;
+        // Reuse the full UC088 frozen contract, including the original
+        // request hash, exact fiscal selection, amount and scope. No second
+        // request or mutable snapshot reconstructed by this reader.
+        $evidence=(new RecipientScopedReceiptEvidence())->frozen($db,$order,true);
+        if($evidence['intent']!==$intent||($evidence['request']['STATUS']??null)!=='PENDING'
+            ||($evidence['scope']['uuid_operation']??null)!==$operation||($evidence['scope']['idpag']??null)!==$idpag)return false;
+        foreach([
+            ['SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? LIMIT 1 FOR UPDATE',[$order]],
+            ['SELECT RECEIPT_KEY FROM payment_external_receipt_claim WHERE RECEIPT_KEY=? LIMIT 1 FOR UPDATE',['DS_ORDER|'.$order]],
+            ['SELECT DS_ORDER FROM course_payment_fiscal_link WHERE DS_ORDER=? LIMIT 1 FOR UPDATE',[$order]],
+        ] as [$sql,$args])if($this->invoiceDeclineRows($db,$sql,$args)!==[])return false;
+        return true;
+    }
+
+    private function invoiceDeclineRows(PDO $db,string $sql,array $args):array
+    {
+        $stmt=$db->prepare($sql);
+        if(!$stmt||$stmt->execute($args)!==true)throw SifException::unavailable('Scoped invoice bank evidence unavailable');
+        try{
+            $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+            if(!is_array($rows)||!in_array($stmt->errorCode(),['00000','02000'],true))
+                throw SifException::unavailable('Scoped invoice bank evidence unavailable');
+            return $rows;
+        }finally{$stmt->closeCursor();}
+    }
+
+    /** Strict identity/terminal-outcome boundary, separate from the legacy
+     * UC088 retry predicate. Signed custody and monetary absence are checked
+     * by isFinalScopedDeclineForInvoice, never by this predicate alone. */
+    public static function matchesInvoiceDeclineIdentity(array $intent,array $notice,?array $job):bool
+    {
+        return ($intent['STATUS']??null)==='PENDING'&&($intent['SOURCE_TYPE']??null)==='GRUP'
+            &&is_string($intent['DS_ORDER']??null)&&($notice['DS_ORDER']??null)===$intent['DS_ORDER']
+            &&(int)($notice['ID']??0)>0&&(string)($notice['IDPAG']??'')===(string)($intent['IDPAG']??'')
+            &&($intent['CURRENCY']??null)==='EUR'&&($notice['CURRENCY_CODE']??null)==='978'
+            &&is_string($intent['TERMINAL']??null)&&($notice['TERMINAL']??null)===$intent['TERMINAL']
+            &&is_string($intent['EXPECTED_AMOUNT']??null)&&($notice['IMPORT']??null)===$intent['EXPECTED_AMOUNT']
+            &&($notice['STATUS']??null)==='ERROR'&&(int)($notice['SIGNATURE_VALID']??0)===1
+            &&is_string($notice['PAYLOAD_HASH']??null)&&preg_match('/^[a-f0-9]{64}$/D',$notice['PAYLOAD_HASH'])===1
+            &&\Prisma\Sif\Service\CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($notice['RESPONSE_CODE']??null)
+            &&($job===null||(($job['UUID_INTENT']??null)===($intent['UUID_INTENT']??null)
+                &&(string)($job['NOTIFICATION_ID']??'')===(string)$notice['ID']&&($job['STATUS']??null)==='REJECTED'
+                &&empty($job['UUID_PAYMENT'])&&empty($job['UUID_FACTURA'])));
+    }
+
     private function isFinalScopedDecline(PDO $db,string $uuidOperation,array $intent,?array $notification,?array $queue,int $idpag,string $source): bool
     {
         $response=$notification['RESPONSE_CODE']??null;

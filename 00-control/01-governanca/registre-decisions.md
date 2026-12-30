@@ -6579,3 +6579,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · CUR-012/CUR-013 · Auditoria de paritat amb l'original
 
 [Informe de paritat](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md): shell i lectura/previsualització DEV acreditats, variants CUR-013 documentades; projecció QA i import registrat CUR-012 corregits sense canviar transport ni gates. **PENDENT DE DECISIÓ** recuperar l'alta/edició de resposta específica CUR-012 i el correu de «Resposta enregistrada», mantenint la nota separada de les observacions de matrícula, resguard i QA; no sobrescriure la regla existent sense aprovació. Cap flag, SMTP ni canvi de dades; nova versió FTP pendent.
+
+### 30/12/2026 · DEC-UC004-GRUP-DENEGACIO-SIGNADA-2026-12-30-01
+
+[Continuïtat UC004 i denegació UC088 acreditada](./DEC-UC004-GRUP-DENEGACIO-SIGNADA-2026-12-30-01.md): informe 17:01 CET amb 3 WAIT_SETTLEMENT, un caller de família bancària i dos de cobertura completa. Reús exclusivament de la denegació TPV definitiva signada de GRUP UC088 amb custòdia/request íntegres, sense cobrament ni nova autorització, sota controls existents. No es retira cap verificació de cobertura. 23 asserts PHP WASM, 3 regressions i 4 lints PASS; A2026/2967 ACTIVE/SENT, dades específiques i FTP/MySQL/SMTP/TPV DEV NV. Cap reemissió, flag ni DDL.
