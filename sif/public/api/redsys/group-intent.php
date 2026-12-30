@@ -31,10 +31,10 @@ if ($rawBody === false) {
     return;
 }
 
+$phase = 'BOOTSTRAP';
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -90,6 +90,9 @@ try {
     );
 
     $idpag = \Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
+    $phase = 'CONNECT_WEB_DB';
+    $legacyDb = ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'GRUP', 'intent');
+    $phase = 'CREATE_SIF_INTENT';
     $intent = \Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
         $sifDb,$legacyDb,'GRUP',$idpag,$payload['payment_access']??null,
         static fn() => $service->create($sifDb, $legacyDb, [
@@ -101,5 +104,15 @@ try {
         ]));
     JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    $status = $exception instanceof SifException ? $exception->getCode() : 500;
+    if ($status >= 400 && $status < 500) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    if ($status < 500 || $status >= 600) $status = 500;
+    $reason = $exception instanceof SifException
+        ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
+        : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
+    error_log('UC016_SIF_GROUP_INTENT_FAILED phase=' . $phase . ' reason=' . $reason . ' status=' . $status);
+    JsonResponse::send(['ok'=>false,'error'=>'REDSYS_GROUP_INTENT_UNAVAILABLE'], $status);
 }

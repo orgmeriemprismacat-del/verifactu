@@ -25,7 +25,7 @@ final class RedsysPackPaymentIntentService
         $this->notifications = $notifications ?? new RedsysNotificationRepository();
     }
 
-    public function create(\PDO $db, array $input): array
+    public function create(\PDO $db, array $input, ?\PDO $checkoutReader = null): array
     {
         // Preserve createInternal()'s accepted PACK spelling, but reject a
         // foreign/invalid source type before UC-130 consults owner authority.
@@ -38,7 +38,7 @@ final class RedsysPackPaymentIntentService
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
             fn():array=>$this->createInternal($db,$input),8,
-            is_array($input['snapshot']['items']??null)?$input['snapshot']['items']:[]);
+            is_array($input['snapshot']['items']??null)?$input['snapshot']['items']:[], $checkoutReader);
     }
 
     /** Separate UC-088 command; the legacy create() keeps rejecting selectors. */

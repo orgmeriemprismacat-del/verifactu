@@ -15,6 +15,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
+$phase = 'BOOTSTRAP';
 try {
     $bootstrap = dirname(__DIR__, 4) . '/src/autoload.php';
     $configPath = dirname(__DIR__, 4) . '/config/sif.php';
@@ -97,15 +98,27 @@ if ($rawBody === false) {
 
     $access = $payload['payment_access'] ?? null;
     unset($payload['payment_access']);
+    $checkoutReader = null;
+    // Only the signed PAYMENT_CHANNEL PACK route needs this shared DEV
+    // reader; preservation of all other actor/source/host policies.
+    if ($sourceType === 'PACK' && in_array('PAYMENT_CHANNEL',$roles,true)
+        && getenv('SIF_ENV') === 'development'
+        && getenv('PRISMA_UC130_ENABLED') !== '1'
+        && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+        \Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
+        $phase = 'CONNECT_WEB_DB';
+        $checkoutReader = ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'PACK', 'intent');
+    }
+    $phase = 'CREATE_SIF_INTENT';
     if ($sourceType === 'PACK' && in_array('PAYMENT_CHANNEL',$roles,true)
         && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')==='1') {
         $idpag=\Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
         $intent=\Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
-            $db,ConnectionFactory::makeLegacy($config),'PACK',$idpag,$access,
-            static fn() => (new RedsysPackPaymentIntentService($service))->create($db,$payload));
+            $db,$checkoutReader??ConnectionFactory::makeLegacy($config),'PACK',$idpag,$access,
+            static fn() => (new RedsysPackPaymentIntentService($service))->create($db,$payload,$checkoutReader));
     } else {
         $intent = $sourceType === 'PACK'
-            ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
+            ? (new RedsysPackPaymentIntentService($service))->create($db, $payload, $checkoutReader)
             : $service->create($db, $payload);
     }
 
@@ -127,6 +140,12 @@ if ($rawBody === false) {
         : ($exception instanceof SifException
             && $exception->getCode() >= 500 && $exception->getCode() < 600
             ? $exception->getCode() : 500);
+    if ($status >= 500 && ($sourceType ?? null) === 'PACK') {
+        $reason = $exception instanceof SifException
+            ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
+            : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
+        error_log('UC015_SIF_PACK_INTENT_FAILED phase=' . $phase . ' reason=' . $reason . ' status=' . $status);
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([

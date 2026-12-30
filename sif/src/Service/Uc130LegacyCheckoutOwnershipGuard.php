@@ -97,12 +97,17 @@ final class Uc130LegacyCheckoutOwnershipGuard
     }
 
     /** PACK has no WEB PDO argument; use the existing native configured reader. */
-    public static function withConfiguredLegacyIdpag(\PDO $sif,mixed $idpag,callable $operation,int $timeoutSeconds=8,?array $courseItems=null): mixed
+    public static function withConfiguredLegacyIdpag(\PDO $sif,mixed $idpag,callable $operation,int $timeoutSeconds=8,?array $courseItems=null,?\PDO $checkoutReader=null): mixed
     {
         $editionGuard=$courseItems!==null && getenv('SIF_ENV')==='development';
         if(getenv('PRISMA_UC130_ENABLED')!=='1' && !$editionGuard) return $operation();
         if($sif->inTransaction()) throw new \LogicException('UC130 legacy admission must precede owner transactions');
-        $web=ConnectionFactory::makeLegacy(require dirname(__DIR__,2).'/config/sif.php');
+        // The signed PAY PACK endpoint has already opened its dedicated
+        // checkout reader. Other callers retain the original grant fence.
+        if ($checkoutReader !== null && (!$checkoutReader instanceof \Prisma\Sif\Database\PayCheckoutWebReader
+            || getenv('SIF_ENV') !== 'development' || !ManualLinkedRuntime::fenceEnabled()))
+            throw SifException::unavailable('PAY_CHECKOUT_WEB_READER_CONTEXT');
+        $web=$checkoutReader??ConnectionFactory::makeLegacy(require dirname(__DIR__,2).'/config/sif.php');
         $run=$editionGuard?fn()=>CourseCancellationIngressFence::withIdpag($sif,$web,
             RedsysCoursePaymentStatusService::requireCanonicalIdpag($idpag),$operation,$courseItems):$operation;
         return self::withLegacyIdpag($sif,$web,$idpag,$run,$timeoutSeconds);

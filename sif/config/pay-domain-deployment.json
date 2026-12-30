@@ -429,6 +429,7 @@
     "src/Contract/QrCodePngEncoderInterface.php",
     "src/Contract/StudentProfileAuthorizationPolicyInterface.php",
     "src/Database/ConnectionFactory.php",
+    "src/Database/PayCheckoutWebReader.php",
     "src/Database/TransitionalWebGrantBoundary.php",
     "src/Database/CommercialOperationPartyDocumentCapacityGuard.php",
     "src/Database/AeatOperationalReadinessInspector.php",

@@ -103,6 +103,43 @@ final class ConnectionFactory
         return $db;
     }
 
+    /**
+     * Signed CURS/PACK/GRUP checkout only, after HMAC and PAYMENT_CHANNEL.
+     * Preserve every original grant fence outside the qualified DEV path.
+     * Physical account permissions are unchanged; this disposable reader
+     * constrains SQL in PHP and preserves the original locking reads.
+     */
+    public static function makePayCheckoutWebReader(array $config, array $actor, string $source, string $action): \PDO
+    {
+        if (getenv('SIF_ENV') !== 'development' || !self::crossChannelFenceRequested()
+            || getenv('PRISMA_UC130_ENABLED') === '1') {
+            return self::makeLegacy($config);
+        }
+        if (($config['env'] ?? null) !== 'development'
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || ($_SERVER['REQUEST_METHOD'] ?? null) !== 'POST'
+            || ($actor['source_channel'] ?? null) !== 'INTERNAL_API'
+            || !is_string($actor['request_id'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $actor['request_id']) !== 1
+            || !in_array('PAYMENT_CHANNEL', (array) ($actor['roles'] ?? []), true)
+            || !in_array($source, ['CURS','PACK','GRUP'], true)
+            || !in_array($action, $source === 'CURS' ? ['intent'] : ['scope','intent'], true)
+            || isset($config['shared_dev_owner'])
+            || ($config['legacy_db_profile'] ?? 'reader') !== 'reader'
+            || ($config['aeat']['send_enabled'] ?? null) !== false
+            || ($config['documents']['fiscal_qr_enabled'] ?? null) !== false) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('PAY_CHECKOUT_WEB_READER_CONTEXT');
+        }
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        try {
+            $bundle = self::sharedDevConnectionSettings($config, 'legacy_db', 'web_dev');
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException('PAY_CHECKOUT_WEB_READER_CONFIG', 503, $error);
+        }
+        return new PayCheckoutWebReader($bundle['dsn'], $bundle['user'], $bundle['password']);
+    }
+
     public static function makeLegacyIntranet(array $config): \PDO
     {
         if (self::sharedDevOwner($config)) {
@@ -473,7 +510,7 @@ final class ConnectionFactory
 
     /** No claim of narrowly scoped MySQL grants: these existing owners have
      * an application boundary. Revalidate exact environment & physical schema. */
-    private static function makeSharedDevSession(array $config,string $role,string $schema):\PDO
+    private static function sharedDevConnectionSettings(array $config,string $role,string $schema):array
     {
         \SifDatabaseCredentialBoundary::assertSafe($config);
         $bundle=$config[$role]??[];
@@ -495,8 +532,15 @@ final class ConnectionFactory
             ||str_starts_with(strtolower($host),'p:')||($parts['charset']??'utf8mb4')!=='utf8mb4'
             ||!ctype_digit($port)||(int)$port<1||(int)$port>65535)
             throw new \RuntimeException('Central DEV target invalid');
+        return ['dsn'=>'mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4',
+            'user'=>$bundle['user'],'password'=>$bundle['password']];
+    }
+
+    private static function makeSharedDevSession(array $config,string $role,string $schema):\PDO
+    {
+        $bundle=self::sharedDevConnectionSettings($config,$role,$schema);
         try {
-            $db=new \PDO('mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4',
+            $db=new \PDO($bundle['dsn'],
                 $bundle['user'],$bundle['password'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,
                     \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
             if ($db->query('SELECT DATABASE()')->fetchColumn()!==$schema) throw new \RuntimeException('Wrong database');

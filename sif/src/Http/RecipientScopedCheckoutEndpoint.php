@@ -39,6 +39,7 @@ final class RecipientScopedCheckoutEndpoint
             JsonResponse::send(['ok' => false, 'error' => 'INVALID_REQUEST'], 413);
             return;
         }
+        $phase = 'BOOTSTRAP';
         try {
             // Native recipient API entrypoints bypass pay-web.php: load the
             // trusted private SIF INI before checking the UC-088 feature flag.
@@ -69,7 +70,9 @@ final class RecipientScopedCheckoutEndpoint
                 JsonResponse::send(['ok' => true, 'payment' => $result]);
                 return;
             }
-            $legacy = self::openCheckoutWebReader($config);
+            $phase = 'CONNECT_WEB_DB';
+            $legacy = ConnectionFactory::makePayCheckoutWebReader($config, $actor, $payload['source_type'], $action);
+            $phase = 'CHECKOUT';
             $access=$payload['payment_access']??null;
             unset($payload['payment_access']);
             $result = \Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
@@ -94,7 +97,7 @@ final class RecipientScopedCheckoutEndpoint
                 ? $payload['source_type'] : '-';
             $idpag = is_array($payload ?? null) && is_int($payload['idpag'] ?? null) && $payload['idpag'] > 0
                 ? (string) $payload['idpag'] : '-';
-            error_log('RECIPIENT_CHECKOUT_API_FAIL action=' . $action . ' http=' . $status
+            error_log('RECIPIENT_CHECKOUT_API_FAIL action=' . $action . ' http=' . $status . ' phase=' . $phase
                 . ' reason=' . self::diagnosticReason($error) . ' source=' . $source . ' idpag=' . $idpag);
             JsonResponse::send(['ok' => false, 'error' => match ($status) {
                 401, 403 => 'ACCESS_DENIED', 404 => 'CHECKOUT_NOT_FOUND',
@@ -102,22 +105,6 @@ final class RecipientScopedCheckoutEndpoint
                 default => 'CHECKOUT_UNAVAILABLE',
             }], $status);
         }
-    }
-
-    /**
-     * The authenticated recipient owner reads WEB for the fresh/OTP proof
-     * and authoritative commercial snapshot; all staging/intent writes are SIF.
-     * Reuse the qualified PAY-DEV read-only session (no general grant change).
-     * UC130's separately qualified admission requires WEB row/range locking;
-     * do not substitute a READ ONLY session for that locking connection.
-     * PRE/PROD and DEV with the fence off retain makeLegacy via the reader.
-     */
-    private static function openCheckoutWebReader(array $config): \PDO
-    {
-        if (getenv('PRISMA_UC130_ENABLED') === '1') {
-            return ConnectionFactory::makeLegacy($config);
-        }
-        return ConnectionFactory::makePaymentAccessWebReader($config);
     }
 
     /**
@@ -131,14 +118,19 @@ final class RecipientScopedCheckoutEndpoint
             return 'UNEXPECTED_' . strtoupper((new \ReflectionClass($error))->getShortName());
         }
         return [
-            'Recipient-scoped checkout is not enabled in this environment' => 'FEATURE_DISABLED',
-            'Recipient-scoped checkout requires a development/test SIF database' => 'SIF_DATABASE_NOT_ALLOWED',
             'Transitional database privilege boundary not verified' => 'WEB_GRANT_BOUNDARY',
             'Cross-channel fence not qualified; retry original operation' => 'FENCE_NOT_QUALIFIED',
             'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
             'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
             'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
             'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
+            'PAY_CHECKOUT_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+            'PAY_CHECKOUT_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+            'PAY_CHECKOUT_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+            'PAY_CHECKOUT_WEB_READER_SESSION' => 'WEB_READER_SESSION',
+            'PAY_CHECKOUT_WEB_READER_SQL_DENIED' => 'WEB_READER_SQL_DENIED',
+            'Recipient-scoped checkout is not enabled in this environment' => 'FEATURE_DISABLED',
+            'Recipient-scoped checkout requires a development/test SIF database' => 'SIF_DATABASE_NOT_ALLOWED',
             'Legacy pack inscriptions not found for IDPAG' => 'PACK_INSCRIPTIONS_MISSING',
             'Legacy pack not found' => 'PACK_PRODUCT_MISSING',
             'Legacy course not found for pack inscription' => 'PACK_COURSE_MISSING',
