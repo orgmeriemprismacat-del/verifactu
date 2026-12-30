@@ -564,8 +564,9 @@ final class ManualWorkspaceSpecialistCommand
                 $done=['uuid_factura'=>$p['uuid_factura'],'uuid_payment'=>$result['uuid_payment'],'reconciliation_pending'=>$result['reconciliation_pending']??true];
             }
             // Both native USOC owners have already persisted COMPLETE atomically.
-            if($operation==='ISSUE')ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']);
-            return $this->status($db,$cfg,$actor,$id);
+            // Report the delivery reservation independently of the fiscal ACK.
+            $mail=$operation==='ISSUE'?ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']):null;
+            return $this->status($db,$cfg,$actor,$id)+($mail===null?[]:['mail_reservation'=>$mail]);
         }finally{try{SignedDeniedGiftIntentRetirement::releaseOrders($db,$orderLocks);}finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}}
     }
     /** Recover only a verified original gift invoice/receipt. UC047 owns

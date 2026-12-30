@@ -317,7 +317,9 @@ final class IntranetEnrollmentWalletReader
             $valid(is_string($r['uuid_factura']??null)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['uuid_factura'])
                 &&is_string($r['total']??null)&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$r['total'])
                 &&is_string($r['num_visible']??null)&&strlen($r['num_visible'])<=80);
-            $out+=['uuid_factura'=>$r['uuid_factura'],'num_visible'=>$r['num_visible'],'total'=>$r['total']];
+            $mail=$r['mail_reservation']??'NOT_CHECKED';
+            $valid(in_array($mail,['NOT_CHECKED','RESERVED','PENDING_DISABLED','PENDING_RECOVERY','NOT_REQUESTED'],true));
+            $out+=['uuid_factura'=>$r['uuid_factura'],'num_visible'=>$r['num_visible'],'total'=>$r['total'],'mail_reservation'=>$mail];
         }
         return $out;
     }

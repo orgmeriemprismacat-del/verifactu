@@ -296,6 +296,70 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await decision.locator('button').count(),0);
   await card.locator('[data-wallet-action=HISTORY]').click();
   assert.equal(await decision.count(),0);
+  // The actual USOC form preserves the fiscal ACK independently of mail
+  // recovery and cannot reissue after a lost response. Local DOM fixture only.
+  await page.addScriptTag({content:part('mountUsocEntityInvoice','mountMultiOriginWallet')});
+  await page.evaluate(()=>{
+    canEdit=true;window.confirm=()=>true;
+    window.usocCalls=[];
+    window.usocRef='aaaa1111-2222-4333-8444-555555555555';
+    window.usocInvoice='bbbb1111-2222-4333-8444-555555555555';
+    const bill={name:'Entitat de prova',nif:'B12345674',address:'Carrer Prova',cp:'08001',city:'Barcelona',province:'Barcelona',email:'entitat@example.org'};
+    window.read=(action,data)=>{
+      usocCalls.push({action,data});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',total:'80.00',
+        billing:bill,execution_available:true,review_token:'a'.repeat(64),delivery:{GESTIO:{to:'gestio@example.org',fingerprint:'b'.repeat(64)}}});
+    };
+    window.usocRecovery=0;
+    window.write=(action,data)=>{
+      usocCalls.push({action,data});
+      if(action==='usoc_entity_invoice_confirm')return $.Deferred().reject({status:503});
+      if(action!=='usoc_entity_invoice_recover')throw Error('wrong action');
+      usocRecovery++;
+      if(usocRecovery===3)return $.Deferred().reject({status:503});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'ISSUED',total:usocRecovery===1?'81.00':'80.00',
+        uuid_factura:usocRecovery===4?'cccc1111-2222-4333-8444-555555555555':usocInvoice,num_visible:'A/2026/42',
+        mail_reservation:usocRecovery===5?'RESERVED':'PENDING_RECOVERY'});
+    };
+    mountUsocEntityInvoice($('.v3-money'),$('.v12-wallet-detail'));
+  });
+  const usoc=card.locator('.v12-specialist-money').filter({hasText:'Nova factura de l’entitat USOC'});
+  const usocRef=usoc.getByLabel('Referència de facturació USOC');
+  for(const field of ['name','nif','address','cp','city','province','email'])
+    await usoc.locator('[data-billing-field='+field+']').fill(field==='email'?'entitat@example.org':'Prova');
+  await usocRef.fill('aaaa1111-2222-4333-8444-555555555555');
+  await usoc.getByText('Previsualitza la factura').click();
+  assert.match(await usoc.innerText(),/Quota pendent de facturar: 80.00/);
+  await usoc.getByLabel('Destinatari de la factura').selectOption('GESTIO');
+  await usoc.getByText('Confirma l’emissió fiscal').click();
+  assert.ok(await usocRef.isDisabled());
+  assert.ok(await usoc.getByText('Previsualitza la factura').isDisabled());
+  assert.match(await usoc.innerText(),/Resultat incert/);
+  await usoc.getByText('Recupera la factura original').click();
+  assert.match(await usoc.innerText(),/Resposta no acreditada/);
+  assert.doesNotMatch(await usoc.innerText(),/81.00/);
+  await usoc.getByText('Recupera la factura original').click();
+  assert.match(await usoc.innerText(),/Factura A\/2026\/42 emesa.*Reserva del correu pendent/);
+  await usoc.getByText('Recupera el correu de la factura original').click();
+  assert.match(await usoc.innerText(),/Factura A\/2026\/42 emesa.*Reserva del correu no comprovada/);
+  await usoc.getByText('Recupera el correu de la factura original').click();
+  assert.match(await usoc.innerText(),/Factura A\/2026\/42 emesa.*Resposta de correu no acreditada/);
+  await usoc.getByText('Recupera el correu de la factura original').click();
+  assert.match(await usoc.innerText(),/Correu i còpia de resguard reservats.*No acredita l’enviament/);
+  assert.ok(await usoc.getByText('Recupera el correu de la factura original').isDisabled());
+  assert.equal(await usocRef.inputValue(),'aaaa1111-2222-4333-8444-555555555555');
+  assert.equal(await page.evaluate(()=>usocCalls.filter(x=>x.action==='usoc_entity_invoice_confirm').length),1);
+  assert.ok(await page.evaluate(()=>usocCalls.filter(x=>x.action==='usoc_entity_invoice_recover').every(x=>x.data.request_id===window.usocRef&&Object.keys(x.data).length===3)));
+  await page.mouse.move(0,0);
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await usoc.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
+      [...el.querySelectorAll('.v12-usoc-billing input')].every(n=>n.offsetWidth>=150)));
+    await usoc.getByText('Recupera el correu de la factura original').evaluate(el=>{el.style.transition='none';});
+    assert.equal(await usoc.getByText('Recupera el correu de la factura original').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(240, 248, 255)');
+  }
+  if(process.env.WALLET_CAPTURE)await usoc.screenshot({path:'/tmp/wallet-usoc.png'});
+  await usoc.evaluate(el=>el.remove());
   // The actual REGAL UI must retain the original edition/reference after an
   // uncertain confirm, and only the owning recovery is then enabled.
   await page.addScriptTag({content:part('mountGiftRightTransfer','mountFreeWalletTransfer')});
@@ -371,6 +435,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.ok(await stageRecovery.isDisabled());
   assert.deepEqual(await page.evaluate(()=>giftCalls.map(x=>[x.action,x.data.request_id,x.data.year,x.data.month,x.data.course])),
     [['gift_course_confirm',giftRef,'2027','03','TEST'],['gift_course_recover',giftRef,'2027','03','TEST'],['gift_course_recover',giftRef,'2027','03','TEST']]);
+  await page.mouse.move(0,0);
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:1100});
     assert.ok(await gift.evaluate(el=>el.scrollWidth<=el.clientWidth+1));

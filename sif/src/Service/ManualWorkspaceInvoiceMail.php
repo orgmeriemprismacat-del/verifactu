@@ -347,15 +347,19 @@ final class ManualWorkspaceInvoiceMail
 
     /** Postcommit only. A failed outbox reservation cannot turn a committed
      * fiscal operation into a retryable invoice. The journal supports recovery. */
-    public static function continueCommitted(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):void
+    public static function continueCommitted(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):string
     {
-        if(!self::enabled())return;
+        if(!self::enabled())return 'PENDING_DISABLED';
         try{
             $self=new self();$choice=self::preference($db,$actor,$mode,$command,false,$invoice);
-            if($choice===null)return;
+            if($choice===null)return 'NOT_REQUESTED';
             $p=$self->preview($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination']);
-            $self->queue($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination'],$p['fingerprint']);
-        }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');}
+            $q=$self->queue($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination'],$p['fingerprint']);
+            // Reservation is not SMTP delivery. Both original identities were
+            // checked by queue(), even on idempotent reuse.
+            return is_string($q['primary_status']??null)&&is_string($q['copy_status']??null)
+                ?'RESERVED':'PENDING_RECOVERY';
+        }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');return 'PENDING_RECOVERY';}
     }
 
     /** Recover delivery only from the committed, proof-bound external TPV

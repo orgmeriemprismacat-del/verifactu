@@ -44,6 +44,30 @@ final class Fac044UsocEntityInvoice
         return [$action,$cmd['request_id'],$selected,$billing];
     }
 
+    /** Fiscal ACK and delivery reservation are independent. An explicit
+     * recovery may only continue the committed command's original mail
+     * preference; it cannot reissue the F1 or collect the entity quota. */
+    public static function issuedReceipt(array $status,string $request,string $command,?callable $continueMail=null):array
+    {
+        self::need(CourseReceiptOwnershipJournal::uuid($request)&&CourseReceiptOwnershipJournal::uuid($command)
+            &&($status['status']??null)==='SPECIALIST_COMMITTED'&&($status['command_id']??null)===$command
+            &&($status['can_repeat']??null)===false&&($status['kind']??null)==='USOC'&&($status['operation']??null)==='ISSUE'
+            &&array_key_exists('uuid_payment',$status)&&$status['uuid_payment']===null
+            &&CourseReceiptOwnershipJournal::uuid($status['uuid_factura']??null)
+            &&is_string($status['num_visible']??null)&&trim($status['num_visible'])!==''&&strlen($status['num_visible'])<=80
+            &&is_string($status['total']??null)&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$status['total'])
+            &&$status['total']!=='0.00');
+        $mail='NOT_CHECKED';
+        if($continueMail!==null){
+            try{
+                $r=$continueMail($command,$status['uuid_factura']);
+                $mail=in_array($r,['RESERVED','PENDING_DISABLED','PENDING_RECOVERY','NOT_REQUESTED'],true)?$r:'PENDING_RECOVERY';
+            }catch(\Throwable){$mail='PENDING_RECOVERY';}
+        }
+        return ['ok'=>true,'status'=>'ISSUED','request_id'=>$request,'uuid_factura'=>$status['uuid_factura'],
+            'num_visible'=>$status['num_visible'],'total'=>$status['total'],'mail_reservation'=>$mail];
+    }
+
     /** Native preview carries no invented amount, case or student payment.
      * Command id is domain-separated and binds the enrolled person + actor. */
     public static function run(PDO $sif,PDO $web,array $cfg,array $identity,array $cmd):array
@@ -60,9 +84,12 @@ final class Fac044UsocEntityInvoice
         $command=self::commandId($request,$actor['actor_id'],$id);
         $status=$native->status($sif,$cfg,$actor,$command);
         if($status['status']==='SPECIALIST_COMMITTED'){
-            self::need($status['kind']==='USOC'&&$status['operation']==='ISSUE'&&$status['uuid_payment']===null);
-            return ['ok'=>true,'status'=>'ISSUED','request_id'=>$request,'uuid_factura'=>$status['uuid_factura'],
-                'num_visible'=>$status['num_visible'],'total'=>$status['total']];
+            // Preview and confirmation replay remain observations; recover
+            // explicitly resumes the native idempotent postcommit owner.
+            $continue=$action==='recover_usoc_entity_invoice'
+                ?static fn(string $command,string $invoice):string=>ManualWorkspaceInvoiceMail::continueCommitted($sif,$cfg,$actor,'SPECIALIST',$command,$invoice)
+                :null;
+            return self::issuedReceipt($status,$request,$command,$continue);
         }
         if($action==='recover_usoc_entity_invoice')
             return ['ok'=>true,'status'=>'OUTCOME_UNCERTAIN','request_id'=>$request];
@@ -87,8 +114,10 @@ final class Fac044UsocEntityInvoice
         if(($result['status']??null)!=='SPECIALIST_COMMITTED')
             return ['ok'=>true,'status'=>'OUTCOME_UNCERTAIN','request_id'=>$request];
         $done=$native->status($sif,$cfg,$actor,$command);
-        self::need($done['status']==='SPECIALIST_COMMITTED'&&$done['kind']==='USOC'&&$done['operation']==='ISSUE'&&$done['uuid_payment']===null);
-        return ['ok'=>true,'status'=>'ISSUED','request_id'=>$request,'uuid_factura'=>$done['uuid_factura'],
-            'num_visible'=>$done['num_visible'],'total'=>$done['total']];
+        // The native issuer already attempted mail reservation. Do not
+        // enqueue again just to report its independently verified result.
+        $same=($result['command_id']??null)===$command&&($result['uuid_factura']??null)===($done['uuid_factura']??null);
+        return self::issuedReceipt($done,$request,$command,
+            $same&&isset($result['mail_reservation'])?static fn()=>$result['mail_reservation']:null);
     }
 }
