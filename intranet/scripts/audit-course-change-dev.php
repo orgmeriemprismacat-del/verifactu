@@ -16,11 +16,14 @@ try {
     require_once __DIR__.'/../app/IntranetTransitionalCourseChangePricing.php';
     // Never print users, passwords, DSNs, raw parameters or student data.
     $writer=IntranetCourseChangeCommand::auditWriter();
+    $configured=false;
+    try { IntranetLegacyDatabaseConfig::read('WEB'); $configured=true; } catch (Throwable $e) {}
     $report=[
         'environment'=>'development',
         'writer'=>$writer,
-        'writer_user_configured'=>trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER'))!=='',
-        'writer_password_configured'=>(string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD')!=='',
+        'writer_web_bundle_configured'=>$configured,
+        'writer_user_configured'=>$configured||trim((string)getenv('INTRA_LEGACY_WEB_DB_USER'))!=='',
+        'writer_password_configured'=>$configured||(string)getenv('INTRA_LEGACY_WEB_DB_PASSWORD')!=='',
         'tariffs'=>[],
     ];
     $ok=$writer==='QUALIFIED';

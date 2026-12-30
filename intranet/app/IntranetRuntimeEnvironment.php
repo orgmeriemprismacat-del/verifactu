@@ -589,8 +589,8 @@ final class IntranetRuntimeEnvironment
                 ['HOST','NAME','USER','PASSWORD','PORT']);
         }
         $bundles[] = ['INTRA_COURSE_STATUS_WEB_USER','INTRA_COURSE_STATUS_WEB_PASSWORD'];
-        // UC071 uses the configured WEB host/schema but has a dedicated credential
-        // pair. Never assemble it from a process override and a private INI file.
+        // Legacy UC071 dedicated pair is retained as tolerated configuration for
+        // older releases; UC071 INTRA now reuses the atomic INTRA_LEGACY_WEB_DB bundle.
         $bundles[] = ['SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER',
             'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD'];
         $bundles[] = ['GESTIO_ADMIN_DB_HOST','GESTIO_ADMIN_DB_NAME','GESTIO_ADMIN_DB_USER',

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 
 require_once __DIR__.'/IntranetCourseChangeNotice.php';
 
@@ -244,8 +245,8 @@ final class IntranetCourseChangeUnpaidCompletion
             self::assertTerminalSelection($event,$c['source_state'],$draft['skip'],$progress);
             if ($delivery!==null) self::check($proof['manifest']===$delivery['manifest']
                 &&$proof['count']===$delivery['count']&&$proof['transport_status']===$delivery['status']);
-            $q=$db->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE',unpaid_notice_ack=?
-                WHERE source_id=? AND target_id=? AND phase='UNPAID_MOODLE_ACKNOWLEDGED' AND unpaid_notice_ack IS NULL");
+            $q=$db->prepare(IntranetCourseChangeWebScope::mutation("UPDATE intra_course_change_2007 SET phase='COMPLETE',unpaid_notice_ack=?
+                WHERE source_id=? AND target_id=? AND phase='UNPAID_MOODLE_ACKNOWLEDGED' AND unpaid_notice_ack IS NULL"));
             self::check($q->execute([json_encode($proof,JSON_THROW_ON_ERROR),$c['origin'],$c['destination']])&&$q->rowCount()===1);
             self::check($db->commit());
             return ['status'=>'COMPLETE','target_id'=>$c['destination']];

@@ -1,0 +1,42 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'../app',name),'utf8');
+const scope=read('IntranetCourseChangeWebScope.php');
+// Every exact native SQL mutation, including the notification CAS, is
+// preflighted and guarded. No SQL originates from request/browser content.
+const listed=[...scope.matchAll(/=> <<<'SQL'\n([\s\S]*?)\nSQL,/g)].map(x=>x[1]).sort();
+const actual=[];
+for(const [file,fn] of [['IntranetEqualPriceCourseChange.php','change'],['IntranetPaidCourseChangePreparation.php','write']]){
+    const source=read(file);
+    for(const m of source.matchAll(new RegExp(`self::${fn}\\(\\$db,\\s*"((?:INSERT INTO|UPDATE) [^"]+)"`,'g')))actual.push(m[1]);
+    assert.match(source,/IntranetCourseChangeWebScope::mutation\(\$sql\);\s*if\s*\(\$db->execute_query\(\$sql,\s*\$args\)/);
+}
+const command=read('IntranetCourseChangeCommand.php');
+const request=command.match(/execute_query\(IntranetCourseChangeWebScope::mutation\('INSERT INTO '\.self::TABLE\.'([\s\S]*?)'\),\[/);
+assert(request);actual.push('INSERT INTO intra_course_change_request_2007'+request[1]);
+for(const file of ['IntranetCourseChangeUnpaidCompletion.php','IntranetCourseChangeNotice.php']){
+    const source=read(file);
+    for(const m of source.matchAll(/prepare\(IntranetCourseChangeWebScope::mutation\((['"])((?:INSERT INTO|UPDATE) [\s\S]*?)\1\)\)/g))actual.push(m[2]);
+    assert.doesNotMatch(source,/prepare\(['"](?:INSERT INTO|UPDATE)/);
+}
+assert.deepEqual(actual.sort(),listed);assert.equal(listed.length,15);assert.equal(new Set(listed).size,15);
+assert.match(scope,/in_array\(\$sql,self::SQL,true\)/);
+assert.match(scope,/getenv\('SIF_ENV'\)!=='development'/);
+assert.match(scope,/CURRENT_USER\(\)/);assert.match(scope,/@@session.transaction_read_only/);
+assert.match(scope,/execute_query\('EXPLAIN '\.\$sql,self::args\(\$sql\)\)/);
+assert.match(scope,/prepare\('EXPLAIN '\.\$sql\)/);
+assert.doesNotMatch(scope,/execute_query\(\$sql|prepare\(\$sql\)|->commit\(|->begin_transaction\(/);
+const writer=read('TransitionalDedicatedWebWriter.php');
+assert.match(writer,/if\(\$profile==='COURSE_CHANGE_INTRA'\)\{\s*\$configured=self::courseChangeIntraBase\(\);\s*if\(\$base!==\$configured\)self::deny\(\);\s*return \$configured;/);
+assert.match(writer,/self::assertNoOtherCredentials\(\$base\['user'\],\$base\['password'\],'COURSE_CHANGE_INTRA',true\)/);
+assert.match(writer,/if\(\$reuseWeb&&in_array\(\$prefix,\['WEB_DB','SIF_LEGACY_DB'\],true\)\)continue/);
+assert.match(writer,/self::assertNoOtherCredentials\(\$user,\$password,\$profile,false\)/);
+assert.match(writer,/SHOW GRANTS FOR CURRENT_USER\(\)/);
+assert.match(writer,/self::qualify\(\$profile\)/);
+assert.match(read('LegacyConnexioWeb.php'),/if \(\$profile !== 'COURSE_CHANGE_INTRA'\)\s*TransitionalLegacyWriterGuard::assertWebConfig/);
+assert.match(read('IntranetCourseChangeUnpaidNoticeRuntime.php'),/assertIndependent\(\$legacy->nomUsuari,\$legacy->password,'COURSE_CHANGE_INTRA'\)/);
+assert.match(command,/getenv\('INTRA_LEGACY_WEB_DB_USER'\)/);
+assert.doesNotMatch(command,/getenv\('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_(USER|PASSWORD)'\)/);
+console.log('PASS UC071 shared WEB credential scope and 15 exact native DML statements (source-only; no MySQL or PHP)');

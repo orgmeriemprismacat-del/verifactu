@@ -6522,3 +6522,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01
 
 **ACORDADA expressament per Meriem:** el journal INTRA de Consulta alumne reutilitza les credencials de intra_dev, sense crear compte ni triplet addicional. [Contracte](DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01.md). **SUPERADA PARCIALMENT** DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01 només en la independència del compte; sessió autocommit separada, entorn/taula exactes, UNKNOWN, locks, CAS, ACL i secrets criptogràfics intactes. Codi candidat, 76 Node, 14 PHP de configuració i suites d'edició i projecció PASS; [evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-consulta-informacio-reutilitzacio-intra.md). Cap flag ni secret físic modificat; FTP, MySQL i DEV nou NV.
+
+
+### 30/12/2026 · DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01
+
+[Acord Meriem: reutilitzar compte WEB existent UC071](DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md). SUPERADA PARCIALMENT l'exigència de credencial exclusiva COURSE_CHANGE_INTRA de DEC-SIF-ESCRIPTORS-DEDICATS i DEC-INTRA-TABLE-OWNERSHIP; mateixa frontera DEV, sessió i 15 SQL natius amb EXPLAIN sense DML, control d'aplicació no aïllament físic del compte. Es mantenen SIF/allocator, mode transitori i ACL. Node PASS, PHP/MySQL/HTTP/FTP NV. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-web-reuse-v928.md).

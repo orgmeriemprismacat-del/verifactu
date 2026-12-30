@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 
 require_once __DIR__.'/LegacyConnexioWeb.php';
 require_once __DIR__.'/IntranetStudentConsultationAccess.php';
@@ -31,12 +32,14 @@ final class IntranetCourseChangeCommand
         if (!$ok) throw new RuntimeException($message,409);
     }
 
-    /** Configuration diagnostic only: a present pair is not qualified until
-     * the existing dedicated WEB writer validates its scope and grants. */
+    /** The canonical legacy WEB bundle (including private-file compatibility)
+     * is reused. Presence alone never proves permissions. */
     public static function writerProfileStage():string
     {
-        $hasUser=trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER'))!=='';
-        $hasPassword=(string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD')!=='';
+        try { IntranetLegacyDatabaseConfig::read('WEB'); return 'WRITER_PROFILE_UNAVAILABLE'; }
+        catch (Throwable $e) { /* Diagnose only, never expose private fields. */ }
+        $hasUser=trim((string)getenv('INTRA_LEGACY_WEB_DB_USER'))!=='';
+        $hasPassword=(string)getenv('INTRA_LEGACY_WEB_DB_PASSWORD')!=='';
         return match(true) {
             !$hasUser&&!$hasPassword=>'WRITER_PROFILE_MISSING',
             !$hasUser=>'WRITER_PROFILE_USER_MISSING',
@@ -48,8 +51,8 @@ final class IntranetCourseChangeCommand
     private static function connect(?string &$stage=null):LegacyConnexioWeb
     {
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
-        // Diagnostic only. The dedicated writer still enforces the full
-        // profile, independence, server session and exact grants.
+        // Diagnostic only. UC071 still enforces DEV, the WEB session, exact
+        // native DML, privileges preflight and durable journals.
         $stage=match(true) {
             !TransitionalDedicatedWebWriter::requested()=>'WRITER_FENCE_UNAVAILABLE',
             getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
@@ -537,9 +540,9 @@ final class IntranetCourseChangeCommand
                     'Les despeses anteriors han canviat. Revisa la sol·licitud.');
                 $key='cc2007:'.bin2hex(random_bytes(24));
                 $hash=self::hash($input,$actor,$id,(int)$source['IDPAG']);
-                self::check($db->execute_query('INSERT INTO '.self::TABLE.'
+                self::check($db->execute_query(IntranetCourseChangeWebScope::mutation('INSERT INTO '.self::TABLE.'
                     (source_id,source_idpag,actor,operation_key,input_hash,reviewed_input,reviewed_amounts)
-                    VALUES (?,?,?,?,?,?,?)',[$id,(int)$source['IDPAG'],$actor,$key,$hash,
+                    VALUES (?,?,?,?,?,?,?)'),[$id,(int)$source['IDPAG'],$actor,$key,$hash,
                         json_encode($input,JSON_THROW_ON_ERROR),json_encode($amounts,JSON_THROW_ON_ERROR)])===true
                     &&$db->affected_rows===1&&!$db->warning_count);
                 self::check($db->commit());

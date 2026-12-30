@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 require_once __DIR__.'/CanviCursMail.php';
 
 /**
@@ -111,7 +112,7 @@ final class IntranetCourseChangeNotice
     {
         self::check(!$db->inTransaction()&&array_keys($bindings)===array_keys($jobs));
         $progress=array_fill_keys(array_keys($jobs),'PENDING');
-        $insert=$db->prepare('INSERT INTO intra_dev.intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)');
+        $insert=$db->prepare(IntranetCourseChangeWebScope::mutation('INSERT INTO intra_dev.intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)'));
         try { $insert->execute([$event,$scope,$manifest,json_encode($progress,JSON_THROW_ON_ERROR)]); }
         catch (PDOException $e) { if ($e->getCode()!=='23000') throw $e; }
         $get=$db->prepare('SELECT scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?');
@@ -135,8 +136,8 @@ final class IntranetCourseChangeNotice
             ++$accepted;
         }
         self::check($rev===2*$accepted+(int)($pendingReceipt!==null));
-        $update=$db->prepare('UPDATE intra_dev.intra_course_change_notice_2007 SET progress=?,revision=revision+1
-            WHERE event_id=? AND scope_sha256=? AND manifest=? AND revision=?');
+        $update=$db->prepare(IntranetCourseChangeWebScope::mutation('UPDATE intra_dev.intra_course_change_notice_2007 SET progress=?,revision=revision+1
+            WHERE event_id=? AND scope_sha256=? AND manifest=? AND revision=?'));
         $save=static function()use($db,$update,&$stored,&$rev,$event,$scope,$manifest):void {
             self::check(!$db->inTransaction() && $update->execute([json_encode($stored,JSON_THROW_ON_ERROR),$event,$scope,$manifest,$rev])
                 && $update->rowCount()===1);

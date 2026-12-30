@@ -37,16 +37,16 @@ El perfil `invoice_summary` de `TransitionalWebGrantBoundary` conserva SELECT i 
 
 ### UC071 canvi de curs (només DEV)
 
-S'apliquen dos perfils propis quan la tríada DEV i AEAT/QR=0 estan verificats. Sense la frontera no hi ha retorn al compte genèric. No s'autoritza cap variant PRE/PROD.
+S'apliquen dos perfils lògics quan la tríada DEV i AEAT/QR=0 estan verificats. No s'autoritza cap variant PRE/PROD. El perfil INTRA reutilitza el compte WEB existent segons [DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01](../../../00-control/01-governanca/DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md); la frontera de l'aplicació continua exigida.
 
 | Perfil | Propietari | Escriptura |
 |---|---|---|
 | COURSE_CHANGE_INTRA | Secretaria, preparació i confirmació, alta destí amb PAGAMENT inicial zero, Moodle i avisos impagats | INSERT request/diari/matrícula filtrada; UPDATE checkpoints propis, tancament acadèmic; registre d'avisos. L'allocator segueix separat. |
 | COURSE_CHANGE_SIF | SIF UC071 i avisos pagats | UPDATE marker/checkpoints, tancament i fraccionat, registre d'avisos; sense INSERT matrícula ni UPDATE econòmic de matrícula. |
 
-El perfil INTRA usa SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER/PASSWORD; el perfil SIF conserva SIF_UC071_WEB_WRITE_DSN/USER/PASSWORD, amb el mateix DSN WEB DEV i credencials independents del lector. Cada PDO o mysqli es qualifica amb SHOW GRANTS. Les dues vies no poden actualitzar PAGAMENT, A_PAGAR, IDPAG ni FACTURA_RELACIONADA. El PAGAMENT inicial zero en un INSERT no és una projecció de cobrament; la projecció posterior continua amb el seu compte i lease #1986. No hi ha ni saldo ni moneder.
+El perfil INTRA usa el bundle existent INTRA_LEGACY_WEB_DB_*; sense secrets nous. Qualifica cada PDO/mysqli amb identitat i schema reals, sessió estricta i EXPLAIN de 15 DML exactes. El catàleg SQL de grants queda com a referència de privilegis més estrets; l'allowlist d'aplicació no equival a una frontera física de privilegis del compte reutilitzat. El perfil SIF conserva SIF_UC071_WEB_WRITE_DSN/USER/PASSWORD i SHOW GRANTS, amb el mateix DSN WEB DEV i credencials independents del lector. Les dues vies no poden actualitzar PAGAMENT, A_PAGAR, IDPAG ni FACTURA_RELACIONADA. El PAGAMENT inicial zero en un INSERT no és una projecció de cobrament; la projecció posterior continua amb el seu compte i lease #1986. No hi ha ni saldo ni moneder.
 
-La plantilla comentada no és una concessió real; cal aplicar-la i acreditar-la separadament a DEV després de validar l'esquema. No s'han activat flags, permisos ni migracions.
+La plantilla comentada no és una concessió real; el perfil INTRA ha d'acreditar els permisos existents per al catàleg natiu, sense crear compte, i el perfil SIF conserva la seva qualificació. No s'han activat flags, permisos ni migracions.
 
 ### 28/12/2026 — propietat INTRA d'avisos i condicions (DEV)
 

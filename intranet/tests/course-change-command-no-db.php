@@ -8,34 +8,59 @@ $check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException
 $reject=static function(Closure $f)use($check):void{
     try{$f();}catch(RuntimeException|DomainException|JsonException){$check(true);return;}throw new RuntimeException('Unsafe intent accepted');
 };
-// Isolated configuration tests: no database, no deployment, no actual credentials.
+// Isolated configuration tests: real connector policy, no DB and no secrets.
 require_once __DIR__.'/../app/IntranetRuntimeEnvironment.php';
-$u='SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER';$pwd='SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD';
-$originalEnv=[$u=>getenv($u),$pwd=>getenv($pwd),'SIF_ENV'=>getenv('SIF_ENV')];
+$keys=['SIF_ENV','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV','SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED','SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED',
+    'INTRA_RUNTIME_SECRETS_FILE','INTRA_LEGACY_WEB_DB_HOST','INTRA_LEGACY_WEB_DB_NAME','INTRA_LEGACY_WEB_DB_USER',
+    'INTRA_LEGACY_WEB_DB_PASSWORD','INTRA_LEGACY_WEB_DB_PORT',
+    'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER','SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD'];
+$originalEnv=[];foreach($keys as $key)$originalEnv[$key]=getenv($key);
 $loaded=new ReflectionProperty(IntranetRuntimeEnvironment::class,'loadedPath');
 $previousPath=$loaded->getValue();
 $tmp=tempnam(sys_get_temp_dir(),'uc071-config-');
 if ($tmp===false) throw new RuntimeException('Cannot create private config fixture');
 try {
-    putenv('SIF_ENV=development');
-    if (file_put_contents($tmp,"SIF_ENV=development\n{$u}=fixture_user\n{$pwd}=fixture_password\n")===false)
-        throw new RuntimeException('Cannot write private config fixture');
-    foreach ([
-        [false,false,'fixture_user','fixture_password','WRITER_PROFILE_UNAVAILABLE'],
-        ['process_user',false,'process_user',false,'WRITER_PROFILE_PASSWORD_MISSING'],
-        [false,'process_password',false,'process_password','WRITER_PROFILE_USER_MISSING'],
-        ['','', '', '', 'WRITER_PROFILE_MISSING'],
-        ['process_user','process_password','process_user','process_password','WRITER_PROFILE_UNAVAILABLE'],
-    ] as [$processUser,$processPassword,$expectedUser,$expectedPassword,$stage]) {
-        putenv($processUser===false?$u:$u.'='.$processUser);
-        putenv($processPassword===false?$pwd:$pwd.'='.$processPassword);
-        $loaded->setValue(null,null);
-        $check(IntranetRuntimeEnvironment::load($tmp));
-        $check(getenv($u)===$expectedUser&&getenv($pwd)===$expectedPassword);
-        $check(Command::writerProfileStage()===$stage);
-    }
-    putenv($u);putenv($pwd);
+    foreach($keys as $key)putenv($key);
+    putenv('SIF_ENV=development');putenv('INTRA_RUNTIME_SECRETS_FILE='.$tmp);
+    foreach(['SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV','SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+        'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'] as $key)putenv($key.'=1');
+    putenv('SIF_AEAT_ENABLED=0');putenv('SIF_FISCAL_QR_ENABLED=0');
+    file_put_contents($tmp,"SIF_ENV=development\n");$loaded->setValue(null,null);
     $check(Command::writerProfileStage()==='WRITER_PROFILE_MISSING');
+    putenv('INTRA_LEGACY_WEB_DB_USER=fixture_web');
+    $check(Command::writerProfileStage()==='WRITER_PROFILE_PASSWORD_MISSING');
+    putenv('INTRA_LEGACY_WEB_DB_USER');putenv('INTRA_LEGACY_WEB_DB_PASSWORD=fixture_secret');
+    $check(Command::writerProfileStage()==='WRITER_PROFILE_USER_MISSING');
+    putenv('INTRA_LEGACY_WEB_DB_USER=fixture_web');
+    putenv('INTRA_LEGACY_WEB_DB_HOST=localhost');putenv('INTRA_LEGACY_WEB_DB_NAME=web_dev');putenv('INTRA_LEGACY_WEB_DB_PORT=3306');
+    $base=IntranetLegacyDatabaseConfig::read('WEB');
+    $check(getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER')===false);
+    $check(TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$base)===$base);
+    TransitionalDedicatedWebWriter::assertIndependent($base['user'],$base['password'],'COURSE_CHANGE_INTRA');$check(true);
+    $reject(static fn()=>TransitionalDedicatedWebWriter::assertIndependent('different','different','COURSE_CHANGE_INTRA'));
+    $reject(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',array_replace($base,['user'=>'another'])));
+    // Historical UC071 values are ignored, never used to open a second identity.
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER=old_unused');
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD=old_unused_secret');
+    $check(TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$base)===$base);
+    $check(Command::writerProfileStage()==='WRITER_PROFILE_UNAVAILABLE');
+    // The existing WEB bundle remains atomic; partial process replacement
+    // is not completed using secret values from an INI file.
+    foreach(['HOST','NAME','USER','PASSWORD','PORT'] as $key)putenv('INTRA_LEGACY_WEB_DB_'.$key);
+    file_put_contents($tmp,"SIF_ENV=development\nINTRA_LEGACY_WEB_DB_HOST=localhost\nINTRA_LEGACY_WEB_DB_NAME=web_dev\nINTRA_LEGACY_WEB_DB_USER=fixture_web\nINTRA_LEGACY_WEB_DB_PASSWORD=fixture_secret\n");
+    putenv('INTRA_LEGACY_WEB_DB_USER=fixture_partial');$loaded->setValue(null,null);
+    $check(Command::writerProfileStage()==='WRITER_PROFILE_PASSWORD_MISSING');
+    $check(getenv('INTRA_LEGACY_WEB_DB_PASSWORD')===false);
+    putenv('SIF_ENV=production');
+    $reject(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$base));
+    putenv('SIF_ENV=development');putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+    $reject(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$base));
+    foreach(IntranetCourseChangeWebScope::statements() as $sql)$check(IntranetCourseChangeWebScope::mutation($sql)===$sql);
+    foreach(['UPDATE inscripcions SET PAGAMENT=? WHERE ID=?','DELETE FROM inscripcions WHERE ID=?',
+        'UPDATE intra_course_change_2007 SET phase=?','INSERT INTO factures (ID) VALUES (?)',
+        'UPDATE web_dev.intra_course_change_notice_2007 SET progress=? WHERE event_id=?'] as $sql)
+        $reject(static fn()=>IntranetCourseChangeWebScope::mutation($sql));
 } finally {
     $loaded->setValue(null,$previousPath);
     foreach ($originalEnv as $key=>$value) putenv($value===false?$key:$key.'='.$value);
