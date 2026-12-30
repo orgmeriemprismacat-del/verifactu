@@ -47,7 +47,6 @@ final class IntranetPaymentNoteAudit
         $journal=IntranetStudentAuditJournal::open();
         try {
             $journal->lock($id);
-            require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
             $affected=IntranetStudentAdminWebWriter::applyPersonal('payment',$id,$dni,$changes,$journal,
                 $key,$actor,$fields,null,null,$digest);
             $outcome=$affected===1?'APPLIED':'CONFLICT';

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/IntranetStudentAuditJournal.php';
+require_once __DIR__.'/IntranetConsultaInformacioEdit.php';
 
 /**
  * Durable audit for administrative edits. Legacy WEB may be MyISAM: commit an
@@ -68,7 +69,6 @@ final class IntranetStudentEditAudit
         $plan=IntranetStudentPersonalEditor::plan($scope,$id,$dni,$changes);
         $request=bin2hex(random_bytes(16));
         $record=self::envelope((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'),$request,$actor,$id,$scope,$dni,$plan['audit']);
-        require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
         $journal=IntranetStudentAuditJournal::open();
         try {
             $journal->lock($id);

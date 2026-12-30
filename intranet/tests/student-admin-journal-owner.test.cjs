@@ -9,7 +9,7 @@ test('each intent uses one INTRA journal and its original evidence kind',()=>{
  for(const [name,kind] of [['IntranetStudentEditAudit','GENERAL_V1'],['IntranetConsultaInformacioEdit','MODAL_V1'],['IntranetPaymentNoteAudit','PAYMENT_NOTE_V1']]){
   const source=read('intranet/app/'+name+'.php');
   assert.match(source,/IntranetStudentAuditJournal::open\(\)/);
-  const writer=read('intranet/app/IntranetStudentAdminWebWriter.php');
+  const writer=read('intranet/app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1];
   assert.ok(writer.includes("'"+kind+"'") && writer.includes('journal->insert($kind,'));
   assert.match(source,/IntranetStudentAdminWebWriter::apply(?:Personal|Modal)\(/);
   assert.ok(source.includes("journal->finish('"+kind+"'"));

@@ -100,15 +100,10 @@ if ($paymentAudit) {
 }
 if ($personalAudit || $paymentAudit) {
     consultaInfoProbe('EDITOR_WEB_DEPENDENCIES',static function():void {
-        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
-        if (!method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings')) {
-            echo 'EDITOR_WEB_DEPENDENCY missing_method=TransitionalDedicatedWebWriter::studentAdminDevSettings'.PHP_EOL;
-            throw new RuntimeException('Intranet WEB writer dependency not deployed',503);
-        }
-        if (!method_exists(IntranetStudentAdminWebWriter::class,'probe')) {
-            echo 'EDITOR_WEB_DEPENDENCY missing_method=IntranetStudentAdminWebWriter::probe'.PHP_EOL;
+        require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
+        if (!method_exists(IntranetStudentAdminWebWriter::class,'assertDeployment'))
             throw new RuntimeException('Intranet student editor dependency not deployed',503);
-        }
+        IntranetStudentAdminWebWriter::assertDeployment();
     });
     consultaInfoProbe('EDITOR_INTRA_AUDIT_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetStudentAuditJournal.php';
@@ -129,7 +124,7 @@ if ($personalAudit || $paymentAudit) {
 }
 if ($personalAudit) {
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
-        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+        require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $db=new ConnexioWeb();
         try {
             $db->connectarBD();
@@ -162,7 +157,7 @@ if ($personalAudit) {
 } else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
 if ($paymentAudit) {
     consultaInfoProbe('PAYMENT_WEB_SCHEMA',static function():void {
-        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+        require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $fields=[];
         foreach(IntranetStudentAdminWebWriter::columns('payment') as $key=>$column)
             $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
