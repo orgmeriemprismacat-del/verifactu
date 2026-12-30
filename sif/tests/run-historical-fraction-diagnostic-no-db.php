@@ -56,12 +56,53 @@ check($r['status']==='NO_AGGREGATE_DISCREPANCY_NOT_CHECKOUT_APPROVAL','not check
 $json=json_encode($r);
 check(!str_contains($json,$order)&&!str_contains($json,$uuid)&&!str_contains($json,$private),'only receipt fingerprints, no private references');
 
-$n=['DS_ORDER'=>$order,'STATUS'=>'VALIDATED','SIGNATURE_VALID'=>1,'IMPORT'=>'10.00'];
-$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[],[],[$n],[],[['STATUS'=>'CAPTURED']]]),
+$n=['DS_ORDER'=>$order,'STATUS'=>'VALIDATED','SIGNATURE_VALID'=>1,'IMPORT'=>'10.00','RESPONSE_CODE'=>'0000'];
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[],[],[$n],[],[['STATUS'=>'CAPTURED','IMPORT'=>'10.00','RESPONSE_CODE'=>'0000']]]),
     new HistoricalDiagnosticDb('web_dev',[[$member]]),501);
 check(in_array('BANK_NOTIFICATION_WITHOUT_VISIBLE_RECEIPT',$r['reasons'],true),'notification-only mismatch');
 check($r['orders_without_matched_intent'][0]['signed_journal_states']===['CAPTURED'],'signed evidence without intent surfaced');
 check(!str_contains(json_encode($r),$order),'bank order is redacted');
+check(in_array('APPROVED_BANK_EVIDENCE_WITHOUT_EXACT_CONFIRMED_CHARGE',$r['reasons'],true),'unmatched approved bank evidence');
+
+foreach(['P','G'] as $kind){
+    $first=array_replace($member,['TIPUS_INSC'=>$kind]);
+    $second=array_replace($member,['ID'=>'102','TIPUS_INSC'=>$kind,'PAGAMENT'=>'0.00']);
+    $misallocated=array_replace($m,['ID_INSC_DESTI'=>102]);
+    $r=D::read(new HistoricalDiagnosticDb('sif_dev',[[$p],[$a],[$misallocated],[$f],[],[],[]]),
+        new HistoricalDiagnosticDb('web_dev',[[$first,$second]]),501);
+    check($r['web_paid_cents']===$r['direct_confirmed_member_funds_cents'],'shared aggregate matches');
+    check($r['status']==='REVIEW_REQUIRED'&&in_array('WEB_MEMBER_PAID_DIFFERS_FROM_DIRECT_FUNDS',$r['reasons'],true),'shared mismatch detected '.$kind);
+    check($r['members'][0]['direct_confirmed_funds_cents']===0&&$r['members'][1]['direct_confirmed_funds_cents']===1000,'per member funding observed');
+    $r=D::read(new HistoricalDiagnosticDb('sif_dev',[[$p],[$a],[$m],[$f],[],[],[]]),
+        new HistoricalDiagnosticDb('web_dev',[[$first,$second]]),501);
+    check($r['status']==='NO_AGGREGATE_DISCREPANCY_NOT_CHECKOUT_APPROVAL','shared matching member amounts');
+}
+
+// Signed journal can survive a failed notification or worker. CAPTURED
+// is a status of custody, not proof of approval; inspect the response too.
+$emptyMember=array_replace($member,['PAGAMENT'=>'0.00']);
+$intent=['UUID_INTENT'=>$uuid,'DS_ORDER'=>$order,'SOURCE_TYPE'=>'CURS','STATUS'=>'CANCELLED','EXPECTED_AMOUNT'=>'10.00'];
+$journal=['STATUS'=>'CAPTURED','IMPORT'=>'10.00','RESPONSE_CODE'=>'0000'];
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[],[],[],[$intent],[],[$journal],[]]),
+    new HistoricalDiagnosticDb('web_dev',[[$emptyMember]]),501);
+check($r['status']==='REVIEW_REQUIRED'&&in_array('APPROVED_BANK_EVIDENCE_WITHOUT_EXACT_CONFIRMED_CHARGE',$r['reasons'],true),'journal-only approval even when WEB paid zero');
+check($r['bank_intents'][0]['signed_journal'][0]['approved_response']===true,'approved response reported');
+$denial=array_replace($journal,['RESPONSE_CODE'=>'0190']);
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[],[],[],[$intent],[],[$denial],[]]),
+    new HistoricalDiagnosticDb('web_dev',[[$emptyMember]]),501);
+check($r['status']==='NO_AGGREGATE_DISCREPANCY_NOT_CHECKOUT_APPROVAL'&&$r['bank_intents'][0]['signed_journal'][0]['approved_response']===false,'signed denial not counted as approval');
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[],[],[],[array_replace($intent,['STATUS'=>'REVIEW'])],[],[],[['STATUS'=>'INCIDENT']]]),
+    new HistoricalDiagnosticDb('web_dev',[[$emptyMember]]),501);
+check(in_array('BANK_INTENT_UNRESOLVED',$r['reasons'],true)&&in_array('BANK_QUEUE_NOT_PROCESSED',$r['reasons'],true),'unresolved intent and queue');
+$matching=array_replace($intent,['STATUS'=>'PROCESSED']);
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[$p],[$a],[$m],[$f],[$n],[$matching],[$n],[$journal],[['STATUS'=>'PROCESSED']]]),
+    new HistoricalDiagnosticDb('web_dev',[[$member]]),501);
+check($r['status']==='NO_AGGREGATE_DISCREPANCY_NOT_CHECKOUT_APPROVAL','approved evidence exact confirmed charge');
+$r=D::read(new HistoricalDiagnosticDb('sif_dev',[[$p],[$a],[$m],[$f],[],[$matching],[],[array_replace($journal,['IMPORT'=>'11.00'])],[['STATUS'=>'PROCESSED']]]),
+    new HistoricalDiagnosticDb('web_dev',[[$member]]),501);
+check(in_array('APPROVED_BANK_EVIDENCE_WITHOUT_EXACT_CONFIRMED_CHARGE',$r['reasons'],true),'approval amount contradicts receipt');
+check($r['build']===D::BUILD,'runtime build marker');
+
 
 deny(fn()=>D::read(new HistoricalDiagnosticDb('factures',[]),new HistoricalDiagnosticDb('web_dev',[]),501),403);
 deny(fn()=>D::read(new HistoricalDiagnosticDb('sif_dev',[],false),new HistoricalDiagnosticDb('web_dev',[]),501),403);
@@ -69,4 +110,4 @@ deny(fn()=>D::read(new HistoricalDiagnosticDb('sif_dev',[]),new HistoricalDiagno
 deny(fn()=>D::idpag('501 OR 1=1'),422);
 putenv('SIF_ENV=production');
 deny(fn()=>D::read(new HistoricalDiagnosticDb('sif_dev',[]),new HistoricalDiagnosticDb('web_dev',[]),501),403);
-echo "PASS historical fraction diagnostic: unmatched WEB, proved aggregate (not approval), bank-only evidence, redaction and DEV/read failure boundaries\n";
+echo "PASS historical fraction diagnostic R2: individual PACK/GRUP reconciliation, unmatched and contradictory journal approvals, signed denial, exact bank match, redaction and DEV/read failure boundaries\n";
