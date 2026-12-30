@@ -540,19 +540,24 @@ for (const field of ['dni', 'email', 'nom', 'cog', 'obs']) {
 }
 values.set('#amaga-cerca-avancada:visible', false);
 
-// UC007 uses a fragment, not a GET query containing enrollment information.
-const invoiceSelector = '#resultats-cerca .cns-factura';
-click(invoiceSelector, {mockid: 'factura-3000037', invoiceLinked: '1'});
-assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
-click(invoiceSelector, {mockid:'factura-2147483648', invoiceLinked:'1'});
-click(invoiceSelector, {mockid:'factura-1/2', invoiceLinked:'1'});
-click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', classes: ['no-disponible']});
-click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'0'});
-click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', disabled:true});
-values.set('meta[name="prisma-uc007-invoice-entry"]:length', 0);
-click(invoiceSelector, {mockid:'factura-3000042',invoiceLinked:'1'});
-assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
-values.delete('meta[name="prisma-uc007-invoice-entry"]:length');
+// The certificate workflow can exercise its navigation and download contracts
+// independently of the invoice route. The default shared run always retains
+// the UC007 assertions and reports any invoice regression.
+if (!process.argv.includes('--certificate-focus')) {
+    // UC007 uses a fragment, not a GET query containing enrollment information.
+    const invoiceSelector = '#resultats-cerca .cns-factura';
+    click(invoiceSelector, {mockid: 'factura-3000037', invoiceLinked: '1'});
+    assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
+    click(invoiceSelector, {mockid:'factura-2147483648', invoiceLinked:'1'});
+    click(invoiceSelector, {mockid:'factura-1/2', invoiceLinked:'1'});
+    click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', classes: ['no-disponible']});
+    click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'0'});
+    click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', disabled:true});
+    values.set('meta[name="prisma-uc007-invoice-entry"]:length', 0);
+    click(invoiceSelector, {mockid:'factura-3000042',invoiceLinked:'1'});
+    assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
+    values.delete('meta[name="prisma-uc007-invoice-entry"]:length');
+}
 
 // The certificate modal must also use private read-only POST and ignore
 // previews from an earlier format selection.
@@ -687,7 +692,9 @@ assert.equal(beforeInscrit + 2, pending.length);
     assert.notEqual(values.get('#modalConsultaCertificat #prisma-certificate-preview:html'),
         '<div>OLD CERTIFICATE</div>', 'obsolete certificate HTML must not be rendered');
 
-    console.log('Consulta alumne async race fixture: PASS (navigation, notes, preview and download locking)');
+    console.log(process.argv.includes('--certificate-focus')
+        ? 'Consulta certificats async race fixture: PASS (navigation, preview and download locking; UC007 excluded)'
+        : 'Consulta alumne async race fixture: PASS (navigation, notes, preview and download locking)');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;
