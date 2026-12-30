@@ -990,6 +990,8 @@ final class IntranetCancellationCommand
                     'FAC044_OPERATOR_SNAPSHOT_CHANGED'=>'Han canviat les dades econòmiques o fiscals. Recupera la preparació i torna a comprovar-la amb la mateixa decisió.',
                     'FAC044_OPERATOR_FUNDS_REVIEW'=>'El saldo disponible o els lots del cobrament no coincideixen amb la matrícula. Revisa Gestió de diners.',
                     'FAC044_OPERATOR_RECEIPT_SCOPE'=>'No s’ha pogut vincular el cobrament directe a aquesta factura i matrícula. Revisa el vincle original, no generis una acreditació nova.',
+                    'FAC044_OPERATOR_RECEIPT_OCCUPIED'=>'El cobrament original ja està vinculat a un cas de Gestió de devolucions, encara que no tingui diners reservats. Revisa el cas existent i recupera la baixa abans de generar una rectificativa.',
+                    'FAC044_OPERATOR_REFUND_DISPLAY_REVIEW'=>'Les dades de l’alumne, del curs o del cobrament no permeten preparar el registre de Gestió de devolucions. Revisa-les i recupera la mateixa baixa abans de generar una rectificativa.',
                     'FAC044_OPERATOR_RECTIFICATION_REQUIRED'=>'Falta la rectificativa corresponent. Resol-la a Facturació i actualitza la comprovació de la mateixa baixa.',
                     'FAC044_OPERATOR_FISCAL_SCOPE'=>'La rectificativa no és compatible amb el recorregut individual per diferències. Revisa la cobertura fiscal existent.',
                     'FAC044_OPERATOR_FISCAL_AMOUNT'=>'L’import que es vol retornar o reservar supera el que permet la rectificació existent. Revisa els imports de la decisió i la factura.',

@@ -1988,6 +1988,21 @@ final class PendingRefundCases
         $this->transactionRequired();
     }
 
+    /** AL012 pre-issue check, under its existing locked snapshot. Closed
+     * direct refund cases have no remaining reservation, but still occupy the
+     * original receipt. Reuse the exact conflict guard of reserveDirect; no
+     * case is opened, no ownership is granted and no amount is reserved here. */
+    public function assertIndividualCancellationReceiptAvailable(int $enrollment,array $source,array $scope):void
+    {
+        $this->transactionRequired();
+        self::requireValid(Fac044NativeDisposition::receiptScope($scope,$enrollment));
+        $source['original_tpv_scope']=$scope;
+        // The AL012 automatic path is restricted to one original receipt.
+        // Checking all eligible lots therefore checks the same immutable
+        // origin even for a partial return with fewer selected lots.
+        $this->assertNewProducerReceiptCase($enrollment,$source['eligible_lots']??[],$source,$scope);
+    }
+
     /** Entry point for direct confirmed charges. Only the commercial evidence comes from the producer. */
     public function reserveDirect(string $id,string $originKey,string $actor,string $name,
         array $display,array $lots,array $grants,bool $decision,callable $commercialEvidence,?array $receiptScope=null): string

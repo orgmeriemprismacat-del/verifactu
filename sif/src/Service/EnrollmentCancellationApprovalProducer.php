@@ -291,12 +291,7 @@ final class EnrollmentCancellationApprovalProducer
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
             'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>self::classificationEvent($sif,$original,$rectifying,$doc??null)];
         $candidates=$historical['candidates']??[];$parts=[];$left=$want;
-        if($scope!==null){
-            $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
-            foreach($scope['lots'] as $lot)$candidates[$lot]=['uuid_payment'=>$scope['uuid_payment'],
-                'confirmed_charge_cents'=>$scope['confirmed_charge_cents'],'remaining_cents'=>$funds['eligible_lots'][$lot],
-                'receipt_reference'=>$scope['ds_order']??$charge['REFERENCIA_BANCARIA']];
-        }
+        if($scope!==null)$candidates=self::directCandidates($sif,$scope,$funds);
         foreach($candidates as $lot=>$candidate){
             $take=min($left,$candidate['remaining_cents']);if($take>0){$parts[$lot]=$take;$left-=$take;}
         }
@@ -380,6 +375,18 @@ final class EnrollmentCancellationApprovalProducer
             self::guard(is_array($invoice));
             (new CancellationRectificationEvidenceGuard())->assertApproved($approved,$original,$invoice,$relations[0]['MODE_RECTIFICACIO']);
         }
+    }
+
+    /** The same locked receipt projection for AL012's pre-issue check
+     * and the final V5 handoff. No new receipt or ownership evidence. */
+    public static function directCandidates(PDO $sif,array $scope,array $funds):array
+    {
+        $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
+        $candidates=[];
+        foreach($scope['lots'] as $lot)$candidates[$lot]=['uuid_payment'=>$scope['uuid_payment'],
+            'confirmed_charge_cents'=>$scope['confirmed_charge_cents'],'remaining_cents'=>$funds['eligible_lots'][$lot],
+            'receipt_reference'=>$scope['ds_order']??$charge['REFERENCIA_BANCARIA']];
+        return $candidates;
     }
 
     /** V5 display derives from the locked enrollment + its actual documents
