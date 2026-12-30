@@ -1,4 +1,4 @@
-/* Original course-edition selection rebuilt with read-only WEB status; NEVER sends email. */
+/* CUR-012. WEB review, separate queue and confirmed DEV mailbox test. */
 (function () {
     'use strict';
     const panel = document.getElementById('intra-pending-notice');
@@ -38,6 +38,7 @@
     }
     function td(row, content) {
         const cell = child('td', content);
+        cell.dataset.label = tableWrap.querySelectorAll('thead th')[row.cells.length].textContent;
         row.appendChild(cell);
         return cell;
     }
@@ -242,7 +243,7 @@
             updateSelection();
             next.hidden = data.has_more !== true;
             after = Number.isInteger(data.next_after) ? data.next_after : 0;
-            status.textContent = tbody.children.length + ' matrícules carregades. '
+            status.textContent = (tbody.children.length === 1 ? '1 matrícula carregada. ' : tbody.children.length + ' matrícules carregades. ')
                 + (next.hidden ? 'Llistat complet.' : 'Hi ha més resultats.')
                 + (previewEnabled ? ' Selecciona els destinataris per revisar els avisos.' : '');
         } catch (error) {
@@ -292,7 +293,7 @@
     }
     async function loadEditions(more) {
         if (!editions || !editionRefresh || !editionNext || !editionStatus
-            || editionBusy || (more && !editionAfter)) return;
+            || editionBusy || busy || (more && !editionAfter)) return;
         editionBusy = true;
         editionRefresh.disabled = true;
         editionNext.disabled = true;
@@ -346,11 +347,14 @@
                 editions.appendChild(option);
                 known.add(value);
             });
-            if (known.has(previousSelection)) editions.value = previousSelection;
+            if (known.has(previousSelection)) {
+                editions.value = previousSelection;
+                if (!more && previousSelection) editions.dispatchEvent(new Event('change'));
+            }
             else if (!more && previousSelection) invalidateEdition();
             editionAfter = payload.next_after;
             editionNext.hidden = !payload.has_more;
-            editionStatus.textContent = (editions.options.length - 1) + ' edicions carregades'
+            editionStatus.textContent = (editions.options.length === 2 ? '1 edició carregada' : (editions.options.length - 1) + ' edicions carregades')
                 + (payload.has_more ? '. N’hi ha més.' : '. Fi del llistat.');
         } catch (error) {
             if (editions.options.length === 1 && !editionAfter) {
@@ -378,7 +382,11 @@
             }
             form.requestSubmit();
         });
-        editionRefresh.addEventListener('click', function () { loadEditions(false); });
+        editionRefresh.addEventListener('click', function () {
+            if (editionBusy || busy) return;
+            if (editions.value) invalidateEdition();
+            loadEditions(false);
+        });
         if (editionNext) editionNext.addEventListener('click', function () { loadEditions(true); });
         loadEditions(false);
     }
@@ -404,7 +412,7 @@
                 },
                 body: JSON.stringify({
                     action: 'prepare', curs: plan.curs, any: plan.any,
-                    mes: plan.mes, ids: plan.ids
+                    mes: plan.mes, ids: plan.ids, batch: plan.batch
                 })
             });
             if (response.status === 409) throw new Error('Torna a previsualitzar la selecció abans de registrar-la.');
@@ -527,6 +535,8 @@
                 || draftIds.length !== selected.size
                 || draftIds.some(function (id) { return !selected.has(id); })) return;
             if (!data || data.ok !== true || !Array.isArray(data.drafts)
+                || !/^[a-f0-9]{48}$/.test(data.batch)
+                || new Set(data.drafts.map(d => d?.id_insc)).size !== data.drafts.length
                 || data.drafts.some(d => !d || !selected.has(d.id_insc) || typeof d.body_text !== 'string'
                     || d.body_text.length > 12000 || typeof d.recipient !== 'string')
                 || !Array.isArray(data.blocked) || data.email_sent !== false
@@ -557,7 +567,7 @@
                     article.appendChild(child('p',
                         'BLOC ADDICIONAL PENDENT · Maneres de pagar. Import restant al WEB: '
                         + (payment.amount_due || '—') + ' €. '
-                        + 'Cal un enllaç durador amb codi d’accés. UC-106 genera un token de només 30 minuts i no s’ha d’adjuntar al correu.',
+                        + 'L’enllaç de pagament encara no està disponible per a aquest avís.',
                         'small text-muted'));
                 } else {
                     article.appendChild(child('p',
@@ -578,7 +588,7 @@
             offerTest(data);
             if (canPrepare && prepare && data.drafts.length > 0) {
                 approvedPreview = {
-                    sequence: draftSequence,
+                    sequence: draftSequence, batch: data.batch,
                     curs: filter.curs, any: filter.any, mes: filter.mes,
                     ids: data.drafts.filter(function (item) {
                         return Number.isInteger(item.id_insc) && item.id_insc > 0;

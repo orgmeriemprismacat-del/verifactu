@@ -5,6 +5,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 $root = dirname(__DIR__, 2);
+$phase = 'ACCESS';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
@@ -12,6 +13,7 @@ try {
     }
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
     $user = IntranetPendingNoticeAccess::openList();
+    $phase = 'NOTICE_CHANNEL';
     $preview = getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1';
     require_once $root . '/app/PendingNoticeQa.php';
     $qaStatus = $preview ? PendingNoticeQa::availability($user) : '';
@@ -43,7 +45,7 @@ try {
   <div class="card-body px-3 px-md-4">
     <section aria-labelledby="notice-course-list-title">
       <h3 id="notice-course-list-title" class="h6 mb-3">Cursos pendents de confirmar</h3>
-      <p class="notice-read">Consulta les matrícules i els avisos anteriors. La previsualització i les proves de correu requereixen INTRA_PENDING_NOTICE_PREVIEW_ENABLED a DEV.</p>
+      <p class="notice-read">Pots consultar les matrícules i els avisos anteriors. La previsualització i l’enviament de proves estan desactivats.</p>
       <p class="notice-preview">Selecciona fins a 30 alumnes de la mateixa edició per revisar els avisos. Els enviaments de prova només arriben a la bústia de DEV.</p>
       <p class="notice-preview" data-qa-reason>__QA_REASON__</p>
       <dialog id="cur012-confirm" aria-labelledby="cur012-title">
@@ -127,6 +129,7 @@ HTML;
     if (!is_string($logoutCsrf) || preg_match('/^[a-f0-9]{64}$/D', $logoutCsrf) !== 1) {
         throw new RuntimeException('NOTICE_PAGE_SESSION_INVALID', 401);
     }
+    $phase = 'NOTICE_PORTAL';
     $reader = new ConnexioIntranet();
     try {
         $reader->connectarBD();
@@ -140,7 +143,10 @@ HTML;
 } catch (Throwable $error) {
     $status = in_array((int) $error->getCode(), [401,403,404,405], true)
         ? (int) $error->getCode() : 503;
-    error_log('INTRA_PENDING_NOTICE_PAGE_FAILED ' . get_class($error) . ' status=' . $status);
+    $reference = bin2hex(random_bytes(8));
+    error_log('INTRA_PENDING_NOTICE_PAGE_FAILED ref=' . $reference . ' stage=' . $phase
+        . ' class=' . get_class($error) . ' status=' . $status
+        . ' source=' . basename($error->getFile()) . ':' . $error->getLine());
     require_once $root . '/app/IntranetErrorPage.php';
-    IntranetErrorPage::render($status, 'pending-notice');
+    IntranetErrorPage::render($status, 'pending-notice', $reference);
 }

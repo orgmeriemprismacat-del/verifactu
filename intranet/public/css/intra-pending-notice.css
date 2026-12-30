@@ -96,3 +96,24 @@
 #intra-pending-notice .intra-notice-editions select { max-width: 100%; }
 #intra-pending-notice dialog { border: 0; border-radius: .75rem; padding: 1.5rem; max-width: min(28rem, 90vw); }
 #intra-pending-notice dialog::backdrop { background: rgb(20 41 59 / 45%); }
+
+#intra-pending-notice .intra-notice-draft { min-width: 0; overflow-wrap: anywhere; }
+#intra-pending-notice input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: #195694; }
+@media (max-width: 48rem) {
+    #intra-pending-notice table { min-width: 0; }
+    #intra-pending-notice :is(table,tbody,caption) { display: block; }
+    #intra-pending-notice thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+    #intra-pending-notice tbody tr { display: block; border: 1px solid #d6e0ea; border-radius: .6rem; margin-bottom: 1rem; }
+    #intra-pending-notice tbody tr td { display: grid; grid-template-columns: 35% minmax(0,1fr); min-width: 0; gap: .3rem; padding: .6rem; }
+    #intra-pending-notice tbody td::before { content: attr(data-label); font-weight: 600; color: #35577b; }
+    #intra-pending-notice tbody td > * { grid-column: 2; }
+}
+#intra-pending-notice .card-body { background: white; border: 1px solid #d6e0ea; border-radius: .8rem; text-align: left; color: #233952; }
+#intra-pending-notice .h6 { font-weight: 600; }
+#intra-pending-notice [data-qa-reason]:empty { display: none; }
+@media (min-width: 48.01rem) {
+    #intra-pending-notice table { font-size: .93rem; text-align: left; }
+    #intra-pending-notice table td { min-width: 4.5rem; }
+    #intra-pending-notice table td:nth-child(4) { min-width: 10rem; }
+    #intra-pending-notice table td:nth-child(7) { min-width: 10rem; }
+}
