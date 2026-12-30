@@ -4,15 +4,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const root = path.resolve(__dirname, '../../..');
+const root = path.resolve(__dirname, '../../../..');
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
-const copier = read('scripts/migration/copy_web_production_to_development.php');
+const copier = read('sif/private/migration/copy_web_production_to_development.php');
 const web = read('web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql');
 const gestio = read('gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql');
 const webDiag = read('web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql');
 const gestioDiag = read('gestio/database/diagnostics/2026_10_11_gestio_dev_14_tables_pre_postflight_readonly.sql');
-const quick = read('scripts/migration/2026_10_12_dev_pre_split_quick_preflight_readonly.sql');
-const manifest = JSON.parse(read('scripts/migration/web_prod_to_dev_tables_2026-10-11.json'));
+const quick = read('sif/private/migration/2026_10_12_dev_pre_split_quick_preflight_readonly.sql');
+const manifest = JSON.parse(read('sif/private/migration/web_prod_to_dev_tables_2026-10-11.json'));
 const createTables = text => [...text.matchAll(/^CREATE TABLE `([^`]+)`/gm)].map(x=>x[1]);
 
 assert.equal(createTables(web).length,66,'WEB target DDL must have 66 tables');

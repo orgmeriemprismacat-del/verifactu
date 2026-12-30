@@ -6,8 +6,8 @@ declare(strict_types=1);
  * PrisMa: read-only source snapshot to WEB_DEV + GESTIO_DEV (including the
  * separately named legacy facts_rels staging table).
  *
- * DRY RUN: php scripts/migration/copy_web_production_to_development.php
- * EXECUTE: php scripts/migration/copy_web_production_to_development.php
+ * DRY RUN: php sif/private/migration/copy_web_production_to_development.php
+ * EXECUTE: php sif/private/migration/copy_web_production_to_development.php
  *    --execute --confirm=COPY_PROD_WEB_TO_DEV --privacy-approval=APPROVED
  *
  * Requires pre-created target tables and a SELECT-only source account.
