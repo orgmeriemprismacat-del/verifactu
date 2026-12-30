@@ -1,3 +1,7 @@
+## [DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03](DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md)
+
+Seguiment tècnic de l'encàrrec Meriem: CURS/USOC clau única abans del replay, PACK token abans del COMMIT i neteja sense ocultar l'ACK, GRUP paritat del token acadèmic gc2 a PAY; manifest actualitzat. Dues suites PHP WASM PASS, lints locals PASS; DEV real, SMTP, TPV, MySQL i conciliació dels intents anteriors pendents; cap flag activat.
+
 ## [DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md)
 
 Encàrrec de Meriem de corregir inscripcions i integrar a main sense activar flags. Prevalidació CURS/USOC/PACK/GRUP, correu, enllaços transitoris i pagaments pendents, còpies PAY i proves locals. Sense execució MySQL, SMTP, TPV o FTP. [Decisió i límits](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md).
