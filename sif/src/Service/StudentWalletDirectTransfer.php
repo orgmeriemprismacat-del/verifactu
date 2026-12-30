@@ -420,7 +420,7 @@ final class StudentWalletDirectTransfer
             self::need($parent!==null&&($parent['actor_id']??null)===$a['actor_id']&&($parent['destination']??null)===$target
                 &&StudentWalletMultiOriginTransfer::childRequest($parent['request_id'],$origin)===$a['request_id']
                 &&is_array($bound)&&($bound===$a||$bound+['batch_sha256'=>TransitionalCourseChangeEventBinding::digest($parent)]===$a));
-            StudentWalletFiscalProducer::assertFreeSiblingScope($a,$scope,$batchOutputs);
+            StudentWalletFiscalProducer::assertExistingSiblingScope($a,$scope,$batchOutputs);
         }else self::need(hash_equals($a['scope_sha256'],TransitionalCourseChangeEventBinding::digest($scope)));
         $cents=array_sum($a['parts']);
         self::need($cents<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);

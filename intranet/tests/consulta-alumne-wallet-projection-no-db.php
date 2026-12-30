@@ -45,6 +45,34 @@ foreach ([$direct,array_replace($direct,['direction'=>'IN']),$batch] as $cmd) {
 }
 echo "OK WEB projection for confirmed IN/OUT/multi only, exact reference and ACK, no retries\n";
 
+// A fiscal preview identifies only the V3 part of an aggregate. With
+// a previous PAY release the split may be absent, never inferred.
+$amounts=[43=>1001,44=>2002];
+$fiscal=['fiscal_by_origin'=>[43=>0,44=>2002],'fiscal_invoice_count'=>1];
+checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown([], $amounts,2)===[]);
+checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown($fiscal,$amounts,2)===$fiscal);
+$all=['fiscal_by_origin'=>$amounts,'fiscal_invoice_count'=>2];
+checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown($all,$amounts,2)===$all);
+foreach([
+    ['fiscal_by_origin'=>[43=>0,44=>2002]],
+    ['fiscal_invoice_count'=>1],
+    array_replace($fiscal,['fiscal_by_origin'=>[43=>0,44=>2001]]),
+    array_replace($fiscal,['fiscal_by_origin'=>[43=>0,44=>'2002']]),
+    array_replace($fiscal,['fiscal_by_origin'=>[43=>0,99=>2002]]),
+    array_replace($fiscal,['fiscal_by_origin'=>[43=>0,44=>0]]),
+    array_replace($fiscal,['fiscal_invoice_count'=>0]),
+    array_replace($fiscal,['fiscal_invoice_count'=>2]),
+    array_replace($all,['fiscal_invoice_count'=>1]),
+] as $bad){
+    try{
+        IntranetEnrollmentWalletReader::multiFiscalBreakdown($bad,$amounts,2);
+        throw new LogicException('Invalid fiscal breakdown accepted');
+    }catch(RuntimeException $e){checkProjection($e->getCode()===409);}
+}
+echo "OK mixed fiscal preview split, exact amount and dedicated document counts, fail closed
+";
+
+
 // REGAL: resume only the durable academic stage, never its original
 // confirmation. The native Moodle and PAY callbacks are isolated here.
 $gift=['action'=>'confirm_gift_course_change','selected'=>['id'=>42,'dni'=>'TEST'],
