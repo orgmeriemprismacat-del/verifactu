@@ -37,3 +37,16 @@ Pujar com a conjunt, sota el mateix `htdocs` de la intranet DEV:
 - `intranet/app/IntranetStudentAdminWebWriter.php`
 
 Verificar que les dependències existents són les de main (especialment `ConnexioWeb.php`, `InvoiceReadDatabaseConnection.php`, `IntranetMysqliConnection.php`, `IntranetEnrollmentPaymentReader.php`, `IntranetPaymentNoteAudit.php`, `IntranetStudentAuditJournal.php`, `TransitionalDedicatedWebWriter.php`; no cal cap secret nou). No transferir fitxers de proves ni documentació al servidor. Reprovar l'obertura dels quatre editors i identificar, si continua, la línia correlacionada `INTRA_DEV_STUDENT_CONSULTATION_FAIL` amb `scope`, `stage`, `edit_stage`, `causeN` i `causeN_php_kind/causeN_mysql_errno`. El candidat és tècnic; desament i ACK de journal exigiran prova DEV autoritzada amb una matrícula de prova, no dades reals ni econòmiques. No GO PRE/PROD.
+
+## Reprova física posterior a #2942 (30/12/2026)
+
+La responsable declara els quatre PHP pujats. Sessió DEV autenticada; matrícula de proves fictícia CLEE 125475; les quatre pestanyes tornen a mostrar dades. No s'ha canviat cap dada ni enviat cap correu.
+
+| Editor | Resultat de l'obertura després del desplegament declarat |
+|---|---|
+| Dades personals generals | `INFO_EDIT_WEB_PROBE (error PHP)`, f20d919cf82ee574 |
+| Dades personals de la matrícula | `WRITER_SCOPE`, c790453857a2b772 |
+| Inscripció | `WRITER_SCOPE`, ed4e43c3b87ff4b3 |
+| Observacions i reclamacions | `INFO_EDIT_WEB_PROBE (error PHP)`, 0e49ab6114eddb51 |
+
+El nou codi de la ruta AJAX s'executa, i els dos editors no modals superen els passos del snapshot, autorització específica, clau i journal abans d'arribar al writer. L'error PHP surt a l'etapa que carrega i crida el writer; no hi ha evidència d'un error de credencial o grant MySQL. S'ha sol·licitat la línia correlacionada del log amb `cause0` i `cause0_php_kind`. A `main` s'han comprovat els SHA dels quatre PHP i les dependències del journal; 81 contractes Node i prova PHP WASM sense BD PASS. No es pot identificar la instrucció exacta ni verificar un UPDATE real fins a obtenir la causa; cap intent d'escriptura ni canvi de flags, dades o secrets.
