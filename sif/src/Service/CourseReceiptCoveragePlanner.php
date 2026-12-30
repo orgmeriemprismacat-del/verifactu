@@ -43,8 +43,16 @@ final class CourseReceiptCoveragePlanner
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $coverage = [];
         $invoiceByUuid = [];
+        $closedHistoricalCents = 0;
 
         foreach ($rows as $row) {
+            if ($row['ESTAT_FACTURA'] === 'HISTORICAL' && $courseChange === null
+                && HistoricalClosedCourseCoverage::enabled()) {
+                $old = HistoricalClosedCourseCoverage::read($db, (string)$row['UUID_FACTURA'], $idInsc, $idpag);
+                if ($confirmedBilling !== null) CourseInstallmentBillingContinuityGuard::assertSameBilling($old['billing'], $confirmedBilling);
+                $closedHistoricalCents += $old['total'];
+                continue;
+            }
             if ((string) $row['TIPUS_SERIE'] !== 'A'
                 || (string) $row['TIPUS_FACTURA'] !== 'F1'
                 || (!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true))
@@ -143,7 +151,7 @@ final class CourseReceiptCoveragePlanner
         }
         $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
             $this->money($contractCents), $this->money($confirmedCents),
-            $this->money($amountCents), $coverage, $idpag, $dsOrder
+            $this->money($amountCents), $coverage, $idpag, $dsOrder, 'ON_RECEIPT', $closedHistoricalCents
         );
         if (isset($courseChange['fee_collection'])&&($plan['new_invoice_amount']!==null
             ||count($plan['invoice_allocations']??[])!==1
