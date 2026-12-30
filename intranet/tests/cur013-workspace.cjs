@@ -44,10 +44,10 @@ for(const kind of ['tutors','students']){
 }
 await first.locator('[data-none]').click();assert(await review.isDisabled());
 await first.locator('[data-all]').click();await review.click();assert(!(await page.locator('dialog').isVisible()));
-await page.locator('[type=date]').fill('2027-01-18');await page.locator('select').selectOption({label:'10:00'});
+await page.locator('[type=date]').fill('2099-01-18');await page.locator('select').selectOption({label:'10:00'});
 await review.click();let dialog=page.locator('dialog');
 assert.equal(await dialog.locator('li').count(),2);let t=await dialog.innerText();
-assert(t.includes('Tutor/a')&&t.includes('Anna')&&!t.includes('Maria')&&!t.includes('Pol')&&t.includes('18/01/2027'));
+assert(t.includes('Tutor/a')&&t.includes('Anna')&&!t.includes('Maria')&&!t.includes('Pol')&&t.includes('18/01/2099'));
 assert.equal(posts.length,0);
 await dialog.locator('[data-send]').click();
 await dialog.getByText(/2 de 2/).waitFor();

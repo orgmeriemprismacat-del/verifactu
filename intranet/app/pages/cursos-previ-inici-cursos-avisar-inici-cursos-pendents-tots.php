@@ -128,7 +128,7 @@ try {
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 		<!-- Fontawesome -->
 		<script src="https://kit.fontawesome.com/efc6febcf3.js" crossorigin="anonymous"></script>
-	<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=4.0"/>
+	<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=4.1"/>
 	</head>
 	<body<?= $sectionShell !== null ? ' class="portal-page intra-theme--dev"' : '' ?>>
 		<?php if ($sectionShell !== null): echo $sectionShell; else: ?>
@@ -139,6 +139,6 @@ try {
         <?php endif; ?>
 		
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=4.0"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=4.1"></script>
     </body>
 </html>

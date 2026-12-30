@@ -88,7 +88,7 @@
                             const {status} = await response.json();
                             const messages = {
                                 sent: channel === 'qa' ? 'Enviat a proves' : 'Enviat',
-                                duplicate:'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
+                                duplicate: channel === 'qa' ? 'Ja enviat a proves' : 'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
                                 review:'Cal revisar l’enviament. No el repeteixis.',
                                 profile:'Revisa el perfil SMTP de Secretaria a WEB.',
                                 mailer:'El servei de correu no està disponible.',
