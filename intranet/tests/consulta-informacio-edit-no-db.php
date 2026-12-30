@@ -150,3 +150,31 @@ try {
 } finally { putenv($original===false?'INTRA_PAYMENT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET='.$original); }
 echo "OK editor writer and payment key diagnostics
 ";
+
+require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+$admin=IntranetStudentAdminWebWriter::class;
+foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'123','value'=>'456']],
+          'payment'=>['pag_observacions'=>['old'=>null,'value'=>'Note'],'reclamat'=>['old'=>'Old','value'=>'New'],'data_reclamacio'=>['old'=>null,'value'=>'2026-12-30']]] as $scope=>$changes) {
+    $plan=IntranetStudentPersonalEditor::plan($scope,$id,$dni,$changes);
+    $admin::assertPlan($scope,$id,$dni,$plan);
+    foreach (['NOM','pag_observacions','A_PAGAR','IDPAG','CERTIFICAT','DNI','INSC CURS','PAGAMENT'] as $column) {
+        if (in_array($column,$admin::columns($scope),true)) continue;
+        $wrong=$plan;$wrong['sql']=preg_replace('/SET i\.`[^`]+`/','SET i.`'.$column.'`',$plan['sql'],1);
+        rejects(fn()=>$admin::assertPlan($scope,$id,$dni,$wrong),503);
+    }
+    $wrong=$plan;$wrong['sql'].=' OR 1=1';rejects(fn()=>$admin::assertPlan($scope,$id,$dni,$wrong),503);
+    rejects(fn()=>$admin::assertPlan($scope,$id+1,$dni,$plan),503);
+    rejects(fn()=>$admin::assertPlan($scope,$id,'OTHER',$plan),503);
+}
+foreach ([[['nom'=>['old'=>'Nom','value'=>'Nou'],'observacions_humanes'=>['old'=>null,'value'=>'Nota']],null,true,true],
+    [['cp'=>['old'=>'K1A 0B1','value'=>'K1A 0B2']],$postal,true,true],
+    [['obs_cert'=>['old'=>null,'value'=>'Nota']],null,true,true],
+    [['nom'=>['old'=>'Nom','value'=>'Nou']],null,false,false]] as [$changes,$currentPostal,$human,$mail]) {
+    $plan=IntranetConsultaInformacioEdit::plan($id,$dni,$changes,$row,$currentPostal,$human,$mail);
+    $admin::assertPlan('enrollment',$id,$dni,$plan);
+    $wrong=$plan;$wrong['sql']=preg_replace('/SET i\.(?:`[^`]+`|[A-Z_]+)/','SET i.`A_PAGAR`',$plan['sql'],1);
+    rejects(fn()=>$admin::assertPlan('enrollment',$id,$dni,$wrong),503);
+}
+check(!in_array('CERTIFICAT',$admin::columns('enrollment'),true),'academic result stays with its dedicated owner');
+check(!in_array('OBSERVACIONS',$admin::columns('enrollment'),true),'legacy technical observations protected');
+echo "OK exact administrative SQL scope and CAS rejection policy\n";

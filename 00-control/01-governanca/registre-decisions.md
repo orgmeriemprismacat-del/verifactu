@@ -6617,3 +6617,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-WEB-PAY-MAILCONFIG-2026-12-30-01
 
 **ACORDADA per Meriem:** [MailConfig de confirmacions WEB/PAY](DEC-WEB-PAY-MAILCONFIG-2026-12-30-01.md), Workspace relay IP per @prisma.cat i Comvive autenticat per @formacio.prisma.cat, sense contrasenyes Workspace, sense fallback ni flags. **SUPERADA PARCIALMENT** DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01 només pel transport fix. Preserva perfils, plantilles, contracte de pagament, diari i controls; mirall PAY alineat. Proves locals PHP WASM/Node i PDO sintètic PASS; MySQLi CLI i hosting SMTP/QA/FTP NV. Cap alta/cobrament/reintent ni canvi fiscal.
+
+
+### 30/12/2026 · DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01
+
+[Excepció administrativa WEB DEV de Consulta informació](DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01.md). **ACORDADA expressament** per Meriem: reutilitzar el compte WEB existent amb sessió verificada, SQL tancat, CAS i auditoria obligatòria només per a dades personals, observacions i reclamacions. Supera parcialment l'exclusivitat física de DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01; resta de propietaris i flags intactes. Journal INTRA i evidències V1 preservats; clau de pagament encara pendent de decisió. 79 Node i PHP WASM PASS, qualificació MySQL/HTTP i desament real pendents.

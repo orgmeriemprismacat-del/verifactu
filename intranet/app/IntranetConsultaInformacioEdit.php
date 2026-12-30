@@ -157,27 +157,21 @@ final class IntranetConsultaInformacioEdit
         } finally {$db->desconectarBD();}
     }
 
-    private static function connect(): LegacyConnexioWeb
+    /** Exact WEB reads use the read-only reader; the authorised administrative
+     * mutation runs on its separate private writer and verifies the same owner. */
+    private static function connect(): ConnexioWeb
     {
         $db=null;$stage='AUDIT_SECRET';
         try {
-            self::secret();
-            $stage='WRITER_CONFIG';
-            require_once __DIR__.'/LegacyConnexioWeb.php';
-            $db=new LegacyConnexioWeb();
-            $stage='WRITER_CONNECTION';
-            $db->connectarBD();
+            self::secret();$stage='WRITER_CONNECTION';
+            $db=new ConnexioWeb();$db->connectarBD();
             $stage='WRITER_SESSION';
-            $conn=$db->connexio;
-            if ($db->nomBD!=='web_dev' || !$conn->set_charset('utf8mb4') || !$conn->autocommit(true)
-                || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
-                throw new RuntimeException('Edició de matrícula no disponible',503);
-            }
+            IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
             return $db;
         } catch(Throwable $e) {
             error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' class='.get_class($e)
                 .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
-            if ($db!==null && $db->connexio instanceof mysqli) $db->desconectarBD();
+            if ($db!==null) $db->desconectarBD();
             throw IntranetConsultaInfoEditUnavailable::wrap($stage,$e);
         }
     }
@@ -339,6 +333,8 @@ final class IntranetConsultaInformacioEdit
                 || $personal!==self::personalValues($db->connexio,$id,$dni)
                 || $postal!==IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni))
                 throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
+            require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
+            IntranetStudentAdminWebWriter::probe('enrollment',$id,$dni,$data['fields'],$db->connexio);
             $data['edit_token']=self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable);
             return $data;
         } catch(Throwable $error) {
@@ -458,22 +454,31 @@ final class IntranetConsultaInformacioEdit
                 $proof=IntranetConsultaInformacioCertificate::proposal($conn,$id,$dni,$row);
                 if ($proof===null) throw new RuntimeException('Resultat acadèmic no acreditat',409);
                 $plan=IntranetConsultaInformacioCertificate::plan($id,$dni,$row,$proof);
-                $writer=IntranetConsultaInformacioCertificate::writer($conn,(string)$db->nomUsuari);
+                require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+                $writer=IntranetConsultaInformacioCertificate::writer($conn,IntranetLegacyDatabaseConfig::read('WEB')['user']);
             } else {
                 $plan=self::plan($id,$dni,$changes,$row,$postal,$humanNotesAvailable,$certificateMailAvailable);
             }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);
-            $journal->insert('MODAL_V1',$request,$actor,$id,'enrollment',$fields,$nonce,$cipher,null);
-            // UNKNOWN is durable: never claim rollback on MyISAM or automatically retry.
             if ($writer!==null) {
+                // The independent academic correction remains outside the new
+                // administrative exception. Bind the real PDO CAS before UNKNOWN.
                 $query=$writer->prepare($plan['sql']);
-                $query->execute($plan['params']);
-                $affected=$query->rowCount();
+                if (!$query instanceof PDOStatement) throw new RuntimeException('Operació de matrícula no disponible',503);
+                try {
+                    foreach ($plan['params'] as $index=>$value) {
+                        if (!$query->bindValue($index+1,$value,$value===null?PDO::PARAM_NULL:PDO::PARAM_STR))
+                            throw new RuntimeException('No s’han pogut preparar les dades',503);
+                    }
+                    $journal->insert('MODAL_V1',$request,$actor,$id,'enrollment',$fields,$nonce,$cipher,null);
+                    if (!$query->execute()) throw new RuntimeException('Resultat no verificat',503);
+                    $affected=$query->rowCount();
+                } finally {$query->closeCursor();}
             } else {
-                $stmt=self::execute($conn,$plan['sql'],$plan['types'],$plan['params']);
-                try {$affected=$stmt->affected_rows;}
-                finally {$stmt->close();}
+                require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
+                $affected=IntranetStudentAdminWebWriter::applyModal($id,$dni,$changes,$row,$postal,$humanNotesAvailable,
+                    $certificateMailAvailable,$journal,$request,$actor,$fields,$nonce,$cipher,$conn);
             }
             if (!in_array($affected,[0,1],true)) throw new RuntimeException('Resultat no verificat',503);
             $outcome=$affected===1?'APPLIED':'CONFLICT';
