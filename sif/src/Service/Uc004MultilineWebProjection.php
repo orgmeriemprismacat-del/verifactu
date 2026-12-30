@@ -124,7 +124,7 @@ final class Uc004MultilineWebProjection
             }
             if(self::image($row)!==$target)throw SifException::conflict('UC004 WEB member balance changed');
             self::assertNativeFunds($sif,$account,$id);
-            self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$currentOrder);
+            self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$currentOrder,$row['USOC_PAYMENT_MODEL']!==UsocCheckoutModelPolicy::ENTITY_FINANCING);
         }
     }
 
@@ -169,7 +169,7 @@ final class Uc004MultilineWebProjection
             if($member===$id){
                 if($usoc!==null)Uc004MultilineUsocQuota::assertCardBinding($sif,$account,$id,$usoc);
                 else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$id);
-                self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$order);
+                self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$order,$usoc===null);
             }else Uc004MultilineUsocQuota::siblingBinding($sif,$account,$member);
             self::assertNativeFunds($sif,$account,$member);
         }
@@ -194,7 +194,7 @@ final class Uc004MultilineWebProjection
             throw SifException::conflict('UC004 specialist WEB projection needs recovery');
     }
 
-    private static function assertReceiptHistory(PDO $sif,array $account,int $id,int $idpag,?string $currentOrder):void
+    private static function assertReceiptHistory(PDO $sif,array $account,int $id,int $idpag,?string $currentOrder,bool $ordinary):void
     {
         $known=array_column(array_filter($account['events'],static fn($e)=>$e['kind']!=='CORRECTION'),null,'uuid');
         $receipts=InvoicePaymentLinkService::rows($sif,"SELECT UUID_PAYMENT,DS_ORDER FROM payment_transaction WHERE IDPAG=? FOR UPDATE",[$idpag]);
@@ -212,9 +212,15 @@ final class Uc004MultilineWebProjection
                 throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
             if(is_string($r['DS_ORDER'])&&$r['DS_ORDER']!=='')$orders[$r['DS_ORDER']]=true;
         }
-        $intents=InvoicePaymentLinkService::rows($sif,"SELECT DS_ORDER FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) FOR UPDATE",[$idpag,(string)$id]);
-        foreach($intents as $i)if(!isset($orders[$i['DS_ORDER']])&&$i['DS_ORDER']!==$currentOrder)
+        $intents=InvoicePaymentLinkService::rows($sif,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) FOR UPDATE",[$idpag,(string)$id]);
+        foreach($intents as $i){
+            if(isset($orders[$i['DS_ORDER']])||$i['DS_ORDER']===$currentOrder)continue;
+            // A terminal, uniquely signed refusal is not an outstanding
+            // authorization. Revalidate under FLOW at each read/checkout/
+            // settlement; never skip an unresolved, expired or foreign intent.
+            if($ordinary&&Uc004OriginalCourseBankHistory::isProvenUnpaid($sif,$i,$id,$idpag))continue;
             throw SifException::conflict('UC004 existing original card authorization requires reconciliation');
+        }
     }
 
     /** A second invoice identity is not a second balance. A previously

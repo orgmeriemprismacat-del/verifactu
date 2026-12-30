@@ -146,7 +146,7 @@ final class SignedDeniedCourseIntentRetirement
                         !== (string) ($snapshot['inscription']['CURS'] ?? '')
                     || ($operation['UUID_FACTURA'] ?? null) !== null
                     || ($operation['UUID_PAYMENT'] ?? null) !== null
-                    || (!$partialUsoc&&!$this->matchesCommercialOwner($operation, $intent, $snapshot, $idpag, $inscriptionId))
+                    || (!$partialUsoc&&!self::matchesCommercialOwner($operation, $intent, $snapshot, $idpag, $inscriptionId))
                     || ($partialUsoc&&(!isset($snapshot['student_installment'])||$operation['SOURCE_TYPE']!=='USOC_ALUMNE'
                         ||$operation['OPERATION_TYPE']!=='USOC_STUDENT_INVOICE'||$operation['SOURCE_CHANNEL']!=='REDSYS'))) {
                     throw SifException::conflict('Refused commercial operation not safe to reopen');
@@ -284,7 +284,7 @@ final class SignedDeniedCourseIntentRetirement
      * without the primary pointer require a separate enrollment-level path.
      * Do not reinterpret a different commercial operation as UC020.
      */
-    private function matchesCommercialOwner(
+    public static function matchesCommercialOwner(
         array $operation, array $intent, array $snapshot, int $idpag, int $inscriptionId
     ): bool {
         $key = (string) ($operation['IDEMPOTENCY_KEY'] ?? '');
