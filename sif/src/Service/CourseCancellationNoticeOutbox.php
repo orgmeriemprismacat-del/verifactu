@@ -24,13 +24,13 @@ final class CourseCancellationNoticeOutbox
     public static function guarded(array $row):bool
     {
         return str_starts_with((string)($row['IDEMPOTENCY_KEY']??''),self::PREFIX)
-            || in_array($row['TEMPLATE_CODE']??null,['CUR010_CANCEL_STUDENT','CUR010_CANCEL_TUTOR'],true)
+            || in_array($row['TEMPLATE_CODE']??null,['CUR010_CANCEL_STUDENT','CUR010_CANCEL_TUTOR','CUR010_CANCEL_PAYER'],true)
             || ($row['TEMPLATE_VERSION']??null)===self::VERSION;
     }
 
     /** Normalize and verify the complete original audience and dependency
      * graph before staging even one message. No partial plan becomes a seal. */
-    public static function plan(array $m,array $intents):array
+    public static function plan(array $m,array $intents,?array $audience=null):array
     {
         EditionCancellationManifestRepository::childRequests($m);
         if (!is_array($m['notice_tutors']??null) || !array_is_list($m['notice_tutors']) || !array_is_list($intents))
@@ -43,6 +43,28 @@ final class CourseCancellationNoticeOutbox
                 || !self::sha($t['corporate_hash']??null) || !self::sha($t['personal_hash']??null)
                 || strcmp($previous,$t['id_hash'])>=0) throw new \DomainException('CUR010 tutor roster malformed');
             $previous=$t['id_hash'];$tutors[$previous]=[];$contacts[$previous]=$t;
+        }
+        $expectedPayers=[];$payerArchives=[];$omitted=[];
+        if ($audience!==null) {
+            if (!is_array($audience['payers']??null)||!array_is_list($audience['payers'])
+                || !is_array($audience['omitted_personal']??null)||!array_is_list($audience['omitted_personal'])
+                || !is_int($audience['payer_review']??null)||$audience['payer_review']<0
+                || !is_int($audience['tutor_review']??null)||$audience['tutor_review']!==count($audience['omitted_personal']))
+                throw new \DomainException('CUR010 invalid notice audience');
+            $recipientHashes=[];
+            foreach ($audience['payers'] as $p) {
+                if (!isset($children[$p['child_key']??''])||!self::sha($p['recipient_hash']??null)
+                    ||isset($recipientHashes[$p['recipient_hash']])) throw new \DomainException('CUR010 payer audience invalid');
+                $recipientHashes[$p['recipient_hash']]=true;
+                $expectedPayers[$p['child_key'].'|'.$p['recipient_hash']]=true;
+                if (isset($payerArchives[$p['child_key']])) throw new \DomainException('CUR010 payer child duplicated');
+                $payerArchives[$p['child_key']]=true;
+            }
+            foreach ($audience['omitted_personal'] as $id) {
+                if (!isset($contacts[$id])||isset($omitted[$id])||$contacts[$id]['personal_hash']===hash('sha256',''))
+                    throw new \DomainException('CUR010 optional tutor audience invalid');
+                $omitted[$id]=true;
+            }
         }
         $out=[];$student=[];
         foreach ($intents as $i) {
@@ -59,6 +81,12 @@ final class CourseCancellationNoticeOutbox
                     throw new \DomainException('CUR010 student notice outside roster');
                 $children[$c][$role]=$key;
                 if ($role==='STUDENT') $student[]=$key;
+            } elseif ($kind==='PAYER') {
+                $c=$i['child_key'];$binding=$c.'|'.$i['recipient_hash'];
+                if ($audience===null||!in_array($role,['PAYER','ARCHIVE'],true)||($role==='PAYER'?!isset($expectedPayers[$binding]):!isset($payerArchives[$c]))
+                    ||$i['tutor_hash']!==null||$i['student_ack_keys']!==[])
+                    throw new \DomainException('CUR010 payer notice outside verified audience');
+                if ($role==='PAYER') unset($expectedPayers[$binding]); else unset($payerArchives[$c]);
             } elseif ($kind==='TUTOR') {
                 $t=$i['tutor_hash'];
                 if (!is_string($t) || !isset($tutors[$t]) || $i['child_key']!==null
@@ -69,14 +97,20 @@ final class CourseCancellationNoticeOutbox
                     throw new \DomainException('CUR010 tutor mailbox differs');
                 $tutors[$t][$role]=$key;
             } else throw new \DomainException('CUR010 unknown notice kind');
+            if ($audience!==null && $role==='ARCHIVE' && $i['recipient_hash']!==hash('sha256','resguard.secretaria@prisma.cat'))
+                throw new \DomainException('CUR010 archive mailbox differs');
+            if ($audience!==null && in_array($role,['SUPPORT','IT'],true)
+                && $i['recipient_hash']!==hash('sha256',$role==='SUPPORT'?'suport@prisma.cat':'suport.informatic@prisma.cat'))
+                throw new \DomainException('CUR010 support mailbox differs');
             $deps=$i['student_ack_keys'];sort($deps,SORT_STRING);
             $out[$key]=['key'=>$key,'kind'=>$kind,'role'=>$role,'recipient_hash'=>$i['recipient_hash'],
                 'envelope_hash'=>$i['envelope_hash'],'child_key'=>$i['child_key'],'tutor_hash'=>$i['tutor_hash'],'student_ack_keys'=>$deps];
         }
+        if ($expectedPayers!==[]||$payerArchives!==[]) throw new \DomainException('CUR010 missing payer notice');
         foreach ($children as $roles) if (count($roles)!==2) throw new \DomainException('CUR010 incomplete student notices');
         foreach ($tutors as $id=>$roles) {
             $required=['ARCHIVE','SUPPORT','IT','TUTOR_CORPORATE'];
-            if ($contacts[$id]['personal_hash']!==hash('sha256','') && $contacts[$id]['corporate_hash']!==$contacts[$id]['personal_hash']) $required[]='TUTOR_PERSONAL';
+            if (!isset($omitted[$id]) && $contacts[$id]['personal_hash']!==hash('sha256','') && $contacts[$id]['corporate_hash']!==$contacts[$id]['personal_hash']) $required[]='TUTOR_PERSONAL';
             if (array_diff($required,array_keys($roles)) || count($roles)!==count($required))
                 throw new \DomainException('CUR010 incomplete tutor notices');
         }
@@ -105,7 +139,7 @@ final class CourseCancellationNoticeOutbox
 
     /** Atomically enqueue hash-only records AND seal exact UUIDs in the
      * existing lifecycle ledger. Re-entry returns the original seal only. */
-    public function stage(PDO $db,array $m,array $intents,Closure $assertEdition):array
+    public function stage(PDO $db,array $m,array $intents,Closure $assertEdition,?array $audience=null):array
     {
         if ($db->inTransaction()) throw new \LogicException('CUR010 staging owns transaction');
         self::scope($db,$m,$assertEdition);
@@ -115,13 +149,13 @@ final class CourseCancellationNoticeOutbox
             self::scope($db,$m,$assertEdition);
             $existing=$this->seal($db,$m);
             if ($existing!==null) {
-                if ($intents!==[] && self::plan($m,$intents)!==$existing['plan'])
+                if ($intents!==[] && self::plan($m,$intents,$existing['audience']??null)!==$existing['plan'])
                     throw new \DomainException('CUR010 staged notice plan differs');
                 $this->verifyRows($db,$m,$existing);
                 if (!$db->commit()) throw new \RuntimeException('CUR010 staging replay unknown');
                 return $existing;
             }
-            $plan=self::plan($m,$intents);
+            $plan=self::plan($m,$intents,$audience);
             if ($this->outboxKeys($db,$m)!==[]) throw new \DomainException('CUR010 unsealed outbox requires reconciliation');
             $repo=new EditionCancellationManifestRepository();
             foreach ($root['baixa_requests'] as $id=>$request) {
@@ -163,6 +197,7 @@ final class CourseCancellationNoticeOutbox
             }
             $uuid=(new UuidGenerator())->generate();
             $proof=['event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],'plan'=>$plan,'uuids'=>$ids];
+            if ($audience!==null) $proof['audience']=$audience;
             $json=json_encode($proof,JSON_THROW_ON_ERROR);
             $q=$db->prepare('INSERT INTO edition_lifecycle_event
                 (UUID_EDITION_EVENT,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,ACTION,RESULT,
@@ -200,7 +235,7 @@ final class CourseCancellationNoticeOutbox
         $r=$rows[0];$data=json_decode($r['METADATA_JSON'],true,64,JSON_THROW_ON_ERROR);
         $json=$data['proof_json']??'';$p=json_decode($json,true,64,JSON_THROW_ON_ERROR);
         if (($p['event_uuid']??null)!==$m['event_uuid'] || ($p['manifest_digest']??null)!==$m['digest']
-            || self::plan($m,$p['plan']??[])!==($p['plan']??null) || !is_array($p['uuids']??null)
+            || self::plan($m,$p['plan']??[],$p['audience']??null)!==($p['plan']??null) || !is_array($p['uuids']??null)
             || array_keys($p['uuids'])!==array_column($p['plan'],'key') || count(array_unique($p['uuids']))!==count($p['uuids'])
             || ($r['RESULT']??null)!=='COMMITTED' || ($r['PRODUCT_TYPE']??null)!=='CURS'
             || ($r['PRODUCT_CODE']??null)!==$m['course_code'] || ($r['PRODUCT_EDITION']??null)!==$m['edition_id']
@@ -211,7 +246,7 @@ final class CourseCancellationNoticeOutbox
             throw new \DomainException('CUR010 invalid durable notice seal');
         foreach ($p['uuids'] as $id) if (!is_string($id) || !NotificationOutboxStatusInspector::validUuid($id))
             throw new \DomainException('CUR010 invalid outbox UUID');
-        return ['uuid'=>$r['UUID_EDITION_EVENT'],'plan'=>$p['plan'],'uuids'=>$p['uuids']];
+        return ['uuid'=>$r['UUID_EDITION_EVENT'],'plan'=>$p['plan'],'uuids'=>$p['uuids']]+(isset($p['audience'])?['audience'=>$p['audience']]:[]);
     }
 
     private static function canonical(array $a):array
@@ -264,10 +299,19 @@ final class CourseCancellationNoticeOutbox
                 || $accepted[$i['key']]['started_at'] < $accepted[$key]['finished_at'])
                 throw new \DomainException('CUR010 tutor accepted without student ACK');
         self::scope($db,$m,$assertEdition);
-        return ['notifications'=>count($accepted)===count($rows)?'ACKNOWLEDGED':'STAGED',
-            'notification_ack_ref'=>count($accepted)===count($rows)?$seal['uuid']:null,
+        $groups=CourseCancellationOperationSummary::noticeGroups($seal['plan'],$status);
+        $review=0;
+        if (isset($seal['audience'])) {
+            $groups['payers']??=array_fill_keys(['accepted','qa','pending','review'],0);
+            $groups['payers']['review']+=$seal['audience']['payer_review'];
+            $groups['tutors']['optional_omitted']=$seal['audience']['tutor_review'];
+            $review=$seal['audience']['payer_review'];
+        }
+        $complete=count($accepted)===count($rows)&&$review===0;
+        return ['notifications'=>$complete?'ACKNOWLEDGED':'STAGED',
+            'notification_ack_ref'=>$complete?$seal['uuid']:null,
             'notice_stage_ref'=>$seal['uuid'],'messages'=>$status,
-            'notice_groups'=>CourseCancellationOperationSummary::noticeGroups($seal['plan'],$status)];
+            'notice_groups'=>$groups];
     }
 
     /** Read-only recovery from the original seal. Return at most one
@@ -280,7 +324,7 @@ final class CourseCancellationNoticeOutbox
         $seal=$this->seal($db,$m);
         if ($seal===null || $seal['uuid']!==($facts['notice_stage_ref']??null))
             throw new \DomainException('CUR010 notice seal changed');
-        foreach (['STUDENT','TUTOR'] as $kind) foreach ($seal['plan'] as $i) {
+        foreach (['STUDENT','PAYER','TUTOR'] as $kind) foreach ($seal['plan'] as $i) {
             if ($i['kind']!==$kind || ($facts['messages'][$i['key']]??null)!=='PENDING') continue;
             $ready=true;
             foreach ($i['student_ack_keys'] as $dep) if (($facts['messages'][$dep]??null)!==($qa?'QA':'ACCEPTED')) $ready=false;

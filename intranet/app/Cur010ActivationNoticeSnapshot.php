@@ -195,7 +195,7 @@ final class Cur010ActivationNoticeSnapshot
         }
         return ['secretary'=>$auth[0],'secretary_name'=>$auth[2],
             'signature_name'=>$name,'signature_department'=>$department,
-            'archive'=>'resguard.secretaria@formacio.prisma.cat',
+            'archive'=>'resguard.secretaria@prisma.cat',
             'support'=>'suport@prisma.cat','it'=>'suport.informatic@prisma.cat'];
     }
 

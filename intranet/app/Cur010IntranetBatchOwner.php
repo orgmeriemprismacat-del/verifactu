@@ -405,6 +405,7 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             break;
         case 'OWNER_STAGE_SHARED_NOTICES':
             $communication=IntranetCourseStateManager::communicationOwner($this->intranet);
+            $facts['notice_contacts']=$this->pay->call('notice_contacts')['contacts'];
             $prepared=CourseCancellationNoticeHandoff::prepareFromWeb($this->web,$m,$facts,$communication,$this->user,fn()=>$this->guard());
             $this->pay->call('notice_stage',['intents'=>CourseCancellationNoticeHandoff::outboxPlan($m,$prepared)]);
             break;
@@ -415,6 +416,11 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             if ($next===null) break;
             $communication=IntranetCourseStateManager::communicationOwner($this->intranet);
             require_once __DIR__.'/MailSMTPComvive.php';
+            if (isset($next['seal']['audience'])) {
+                $scope=$this->pay->call('notice_contacts');
+                $this->need($scope['audience']===$next['seal']['audience']);
+                $facts['notice_contacts']=$scope['contacts'];
+            }
             $pending=CourseCancellationNoticeHandoff::pendingEnvelope($this->web,$m,array_replace($facts,$next['facts']),$next['seal'],
                 $next['intent']['key'],$communication,$this->user,fn()=>$this->guard());
             $this->need($pending['intent']===$next['intent']);
