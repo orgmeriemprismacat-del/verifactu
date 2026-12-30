@@ -4,11 +4,13 @@ require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
 
 /** DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.
  * WEB DEV only: an existing hosting account may own scoped academic writes
- * if a dedicated account is absent or exactly redundant. Application boundary,
+ * if a dedicated account is absent, incomplete or overlaps the WEB account. Application boundary,
  * NOT isolation by MySQL account privileges. No fallback on a failed grant.
  */
 final class WebDevEnrollmentWriter
 {
+    public const BUILD = 'WEB-DEV-ENROLLMENT-20261230-02';
+    private static array $reported = [];
     private const PROFILES = ['ENROLLMENT'=>['inscripcions'=>['INSERT'=>['a_pagar','adreca','any','codi_postal','cognoms','comentaris','conegut','correu','curs','data_insc','dni','entitat','fraccionat','idpag','insc_mailing','mes','nom','observacions','pag_observacions','pais_domicili','pais_emissor_document','perenne','perfil','poblacio','reclamat','telefon','tipus_desc','tipus_document','tipus_insc','titulacio','usoc_payment_model','usuari','valid_desc']],
 'mailing'=>['INSERT'=>['mail','nom','usuari']],
 'poblacions_validar'=>['INSERT'=>['cp','poble']],
@@ -37,32 +39,64 @@ final class WebDevEnrollmentWriter
 
     public static function usesExisting(string $profile, array $base): bool
     {
-        if (!isset(self::PROFILES[$profile]) || !TransitionalDedicatedWebWriter::requested()
-            || basename(dirname(__DIR__)) !== 'app'
-            || getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
-            || ($base['name'] ?? null) !== 'web_dev' || getenv('WEB_DB_NAME') !== 'web_dev'
+        return in_array(self::selection($profile, $base), ['ABSENT','INCOMPLETE','OVERLAPPING'], true);
+    }
+
+    /** Return only a fixed diagnostic enum, never credentials or host values. */
+    private static function selection(string $profile, array $base): string
+    {
+        if (!isset(self::PROFILES[$profile])) return 'PROFILE_EXCLUDED';
+        if (!TransitionalDedicatedWebWriter::requested()) return 'FENCE_NOT_REQUESTED';
+        if (basename(dirname(__DIR__)) !== 'app') return 'LAYOUT_EXCLUDED';
+        if (getenv('SIF_ENV') !== 'development') return 'ENV_EXCLUDED';
+        if (!in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
+            ['web-dev.prisma.cat','web-dev.prisma.cat:443'], true)) return 'HOST_EXCLUDED';
+        if (($base['name'] ?? null) !== 'web_dev' || trim((string) getenv('WEB_DB_NAME')) !== 'web_dev'
             || !is_string($base['host'] ?? null) || trim($base['host']) === ''
             || str_starts_with(strtolower($base['host']), 'p:')
             || $base['host'] !== trim((string) getenv('WEB_DB_HOST'))
             || !is_string($base['user'] ?? null) || trim($base['user']) === ''
             || $base['user'] !== trim((string) getenv('WEB_DB_USER'))
             || !is_string($base['password'] ?? null) || $base['password'] === ''
-            || $base['password'] !== getenv('WEB_DB_PASSWORD')) return false;
+            || $base['password'] !== getenv('WEB_DB_PASSWORD')) return 'BASE_MISMATCH';
         $port = getenv('WEB_DB_PORT');
-        if (($base['port'] ?? null) !== (int) (($port === false || $port === '') ? 3306 : $port)) return false;
+        if (($base['port'] ?? null) !== (int) (($port === false || $port === '') ? 3306 : $port)) return 'BASE_MISMATCH';
         $prefix = 'SIF_TRANSITIONAL_' . $profile . '_DEV';
         $user = getenv($prefix . '_USER'); $password = getenv($prefix . '_PASSWORD');
-        return (($user === false || $user === '') && ($password === false || $password === ''))
-            || ($user === $base['user'] && $password === $base['password']);
+        $missingUser = !is_string($user) || trim($user) === '';
+        $missingPassword = !is_string($password) || $password === '';
+        if ($missingUser && $missingPassword) return 'ABSENT';
+        if ($missingUser || $missingPassword) return 'INCOMPLETE';
+        // The original dedicated policy rejects either overlap, not just
+        // equality of the pair. Ignore that unusable pair as a whole; do not
+        // ever combine one dedicated field with a WEB_DB field.
+        if (strcasecmp(trim($user), $base['user']) === 0 || $password === $base['password']) return 'OVERLAPPING';
+        return 'DEDICATED';
     }
 
     public static function settings(string $profile, array $base): array
     {
-        if (!self::usesExisting($profile, $base)) return TransitionalDedicatedWebWriter::settings($profile, $base);
-        // Original qualification: all three DEV bits, AEAT/QR OFF; no flag changes.
-        TransitionalDedicatedWebWriter::assertPrepared('SELECT 1', $profile);
-        return $base;
+        $selection = self::selection($profile, $base);
+        $existing = in_array($selection, ['ABSENT','INCOMPLETE','OVERLAPPING'], true);
+        try {
+            if (!$existing) return TransitionalDedicatedWebWriter::settings($profile, $base);
+            // Original qualification: all three DEV bits, AEAT/QR OFF; no flag changes.
+            TransitionalDedicatedWebWriter::assertPrepared('SELECT 1', $profile);
+            if (!isset(self::$reported[$profile])) {
+                self::$reported[$profile] = true;
+                self::logConfig($profile, $selection, 'EXISTING_SELECTED');
+            }
+            return $base;
+        } catch (Throwable $e) {
+            if (isset(self::PROFILES[$profile])) self::logConfig($profile, $selection, 'REFUSED');
+            throw $e;
+        }
+    }
+
+    private static function logConfig(string $profile, string $selection, string $result): void
+    {
+        error_log('WEB_DEV_ENROLLMENT_CONFIG profile='.$profile.' selection='.$selection
+            .' result='.$result.' build='.self::BUILD);
     }
 
     public static function connect(string $profile, array $config): mysqli
@@ -212,9 +246,12 @@ if (class_exists('mysqli')) {
             if (!WebDevEnrollmentWriter::usesExisting($profile, $config)) WebDevEnrollmentWriter::reject();
             WebDevEnrollmentWriter::settings($profile, $config);
             $this->scopeProfile = $profile;
-            parent::__construct($config['host'], $config['user'], $config['password'], $config['name'], $config['port']);
+            $stage = 'CONNECT';
             try {
+                parent::__construct($config['host'], $config['user'], $config['password'], $config['name'], $config['port']);
+                $stage = 'CHARSET';
                 if ($this->connect_errno || !$this->set_charset('utf8mb4')) WebDevEnrollmentWriter::reject();
+                $stage = 'SESSION';
                 $r = parent::query('SELECT DATABASE(), USER(), CURRENT_USER(), @@autocommit, @@SESSION.transaction_read_only');
                 if (!$r instanceof mysqli_result) WebDevEnrollmentWriter::reject();
                 try { $row = $r->fetch_row(); } finally { $r->free(); }
@@ -222,21 +259,24 @@ if (class_exists('mysqli')) {
                     if (!is_string($value) || ($pos = strrpos($value, '@')) === false) return '';
                     return substr($value, 0, $pos);
                 };
+                $stage = 'IDENTITY';
                 if (($row[0] ?? null) !== 'web_dev' || $userPart($row[1] ?? null) !== $config['user']
                     || $userPart($row[2] ?? null) !== $config['user'] || (string) ($row[3] ?? '') !== '1'
                     || (string) ($row[4] ?? '') !== '0') WebDevEnrollmentWriter::reject();
-                foreach (WebDevEnrollmentWriter::probes($profile) as $probe) {
+                foreach (WebDevEnrollmentWriter::probes($profile) as $index => $probe) {
+                    $stage = 'PROBE_' . ($index + 1);
                     $r = parent::query($probe);
                     if (!$r instanceof mysqli_result) WebDevEnrollmentWriter::reject();
                     $r->free();
                 }
+                $stage = 'THREAD';
                 $this->scopeThread = (int) $this->thread_id;
                 $this->scopeVerified = $this->scopeThread > 0;
                 $this->assertScope($profile);
             } catch (Throwable $e) {
                 try { $this->close(); } catch (Throwable) {}
-                error_log('WEB_DEV_ENROLLMENT_SCOPE_FAILED profile='.$profile.' mysql_errno='.
-                    ($e instanceof mysqli_sql_exception ? (int) $e->getCode() : 0));
+                error_log('WEB_DEV_ENROLLMENT_SCOPE_FAILED profile='.$profile.' stage='.$stage.' mysql_errno='.
+                    ($e instanceof mysqli_sql_exception ? (int) $e->getCode() : 0).' build='.WebDevEnrollmentWriter::BUILD);
                 throw new RuntimeException('WEB_DEV_ENROLLMENT_SCOPE_REFUSED', 503, $e);
             }
         }
