@@ -31,6 +31,20 @@ final class IntranetCourseChangeCommand
         if (!$ok) throw new RuntimeException($message,409);
     }
 
+    /** Configuration diagnostic only: a present pair is not qualified until
+     * the existing dedicated WEB writer validates its scope and grants. */
+    public static function writerProfileStage():string
+    {
+        $hasUser=trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER'))!=='';
+        $hasPassword=(string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD')!=='';
+        return match(true) {
+            !$hasUser&&!$hasPassword=>'WRITER_PROFILE_MISSING',
+            !$hasUser=>'WRITER_PROFILE_USER_MISSING',
+            !$hasPassword=>'WRITER_PROFILE_PASSWORD_MISSING',
+            default=>'WRITER_PROFILE_UNAVAILABLE',
+        };
+    }
+
     private static function connect(?string &$stage=null):LegacyConnexioWeb
     {
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
@@ -41,9 +55,7 @@ final class IntranetCourseChangeCommand
             getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
                 ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'
                 ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0'=>'WRITER_TRANSITION_UNVERIFIED',
-            trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER'))===''
-                ||(string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD')===''=>'WRITER_PROFILE_MISSING',
-            default=>'WRITER_PROFILE_UNAVAILABLE',
+            default=>self::writerProfileStage(),
         };
         $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');

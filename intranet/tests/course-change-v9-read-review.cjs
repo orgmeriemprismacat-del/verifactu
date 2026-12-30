@@ -100,7 +100,7 @@ assert(source.includes('confirmation=r.confirmation||null'));
 assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE_2007_DEV'"));
 const commandOwner=read('app/IntranetCourseChangeCommand.php');
 for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
-    'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','JOURNAL_READ_UNAVAILABLE',
+    'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_USER_MISSING','WRITER_PROFILE_PASSWORD_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','JOURNAL_READ_UNAVAILABLE',
     'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','WRITER_SQL_MODE']){
     assert(commandOwner.includes("'"+code+"'"));
     assert(source.includes(code+':'));
@@ -140,6 +140,7 @@ assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['targ
 assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;"));
 const canonicalTreatment=d=>({NONE:'',KEEP:'reserva',REFUND_ALL:'devolucio-total',REFUND_PART:'devolucio-parcial',LINK_HOLD:'reserva-vinculada',REFUND_PART_HOLD:'parcial-pendent',DECIDE_LATER:'decisio-pendent'})[d.choice];
 let eventTarget=false, reviewOverride={}, sourceOverride={}, targetOverride={}, feeIssue='MISSING', verifiedFee=null;
+let confirmationOverride={enabled:true,status:'NONE',can_confirm:true};
 const commands=[];
 const body=new Control('main'), pending=[];
 const frameTitle=new Control('h2');
@@ -153,7 +154,7 @@ scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(ta
             edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:verifiedFee,...(verifiedFee===null?{fee_issue:feeIssue}:{})},
-            confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[],...reviewOverride}}));
+            confirmation:draft&&confirmationOverride,review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[],...reviewOverride}}));
         return this;
     },fail(){}
 }),()=>{},(action,payload)=>{
@@ -260,6 +261,30 @@ assert(adjustPanel.hidden);
 adjustButton.onclick();assert(!adjustPanel.hidden&&adjustButton['aria-expanded']==='true');
 adjustButton.onclick();assert(adjustPanel.hidden&&adjustButton['aria-expanded']==='false');
 console.log('PASS V9 controller: stale selection, preview and edit');
+
+// The same read-only V9 review stays available when the owner configuration
+// is incomplete, without issuing any command or disclosing credential values.
+for (const [code,message] of [
+    ['WRITER_PROFILE_MISSING',/Falten l’usuari i la contrasenya/],
+    ['WRITER_PROFILE_USER_MISSING',/Falta l’usuari del perfil/],
+    ['WRITER_PROFILE_PASSWORD_MISSING',/Falta la contrasenya del perfil/],
+    ['WRITER_PROFILE_UNAVAILABLE',/No s’ha pogut validar la configuració del perfil/]
+]) {
+    confirmationOverride={enabled:false,status:'UNAVAILABLE',can_resume:false,availability_code:code};
+    go.onclick();pending.shift()();
+    assert(editor.hidden&&!reviewPanel.hidden);
+    assert.match(reviewPanel.text,message);
+    assert(reviewPanel.all().find(el=>el.label==='Confirma el canvi · Pendent de validació').disabled);
+    assert(!reviewPanel.all().some(el=>el.label==='Confirma el canvi'));
+    assert.equal(commands.length,0);
+    reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
+    assert(!editor.hidden&&reviewPanel.hidden&&!go.disabled);
+}
+confirmationOverride={enabled:true,status:'NONE',can_confirm:true};
+assert(read('app/IntranetRuntimeEnvironment.php').includes(
+    "$bundles[] = ['SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER',\n            'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD'];"));
+assert(commandOwner.includes("default=>self::writerProfileStage()"));
+console.log('PASS UC071 writer profile diagnostic and read-only review without commands (DOM/source fixtures)');
 
 // Identical tariffs/version cannot compensate for a different source or
 // destination identity, nor a course/jornada that changed since selection.
@@ -698,7 +723,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.26-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.27-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
