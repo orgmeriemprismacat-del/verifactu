@@ -63,7 +63,13 @@ final class IntranetCourseChangeCommand
         $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
         $stage='WRITER_SESSION_UNAVAILABLE';
-        $web->connectarBD();
+        try { $web->connectarBD(); }
+        catch(IntranetCourseChangeWebQualificationFailure $error){$stage=$error->stage;throw $error;}
+        catch(Throwable $error){
+            if(in_array($error->getMessage(),['INTRA_MYSQL_CONNECT_FAILED','INTRA_MYSQL_CHARSET_FAILED'],true))
+                $stage='WRITER_CONNECT_UNAVAILABLE';
+            throw $error;
+        }
         try {
             $db=$web->connexio;$db->set_charset('utf8mb4');
             $stage='JOURNAL_READ_UNAVAILABLE';
@@ -467,6 +473,11 @@ final class IntranetCourseChangeCommand
         if (!self::enabled()) return $off+['availability_code'=>'CONFIRMATION_DISABLED'];
         $stage='WRITER_OR_JOURNAL_UNAVAILABLE';
         try { $web=self::connect($stage); }
+        catch (IntranetCourseChangeWebQualificationFailure $error) {
+            // Fixed internal identifiers only; useful when the operator cannot run CLI.
+            return $off+['availability_code'=>$error->stage,'availability_probe'=>$error->probe,
+                'availability_mysql_errno'=>$error->mysqlErrno];
+        }
         catch (Throwable $error) {
             error_log('INTRA_UC071_CONFIRM stage='.$stage.' code='.(int)$error->getCode());
             return $off+['availability_code'=>$stage];

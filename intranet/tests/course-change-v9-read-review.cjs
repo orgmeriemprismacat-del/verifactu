@@ -100,9 +100,10 @@ assert(source.includes('confirmation=r.confirmation||null'));
 assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE_2007_DEV'"));
 const commandOwner=read('app/IntranetCourseChangeCommand.php');
 for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
-    'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_USER_MISSING','WRITER_PROFILE_PASSWORD_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','JOURNAL_READ_UNAVAILABLE',
+    'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_USER_MISSING','WRITER_PROFILE_PASSWORD_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','WRITER_CONNECT_UNAVAILABLE','WRITER_SESSION_IDENTITY','WRITER_SESSION_STATE','WRITER_SESSION_PROBE',
+    'WRITER_WEB_PERMISSION','WRITER_NOTICE_PERMISSION','WRITER_WEB_SCHEMA','WRITER_NOTICE_SCHEMA','WRITER_PROBE_UNSUPPORTED','WRITER_WEB_PREFLIGHT','WRITER_NOTICE_PREFLIGHT','JOURNAL_READ_UNAVAILABLE',
     'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','WRITER_SQL_MODE']){
-    assert(commandOwner.includes("'"+code+"'"));
+    assert(commandOwner.includes("'"+code+"'") || read('app/IntranetCourseChangeWebScope.php').includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
 assert(commandOwner.includes("'execution_provider_present'=>self::localProviderPresent()"));
@@ -723,7 +724,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.28-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.29-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

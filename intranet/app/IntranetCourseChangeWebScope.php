@@ -106,27 +106,89 @@ SQL,
     private static function args(string $sql):array
     { return array_fill(0,substr_count($sql,'?'),'0'); }
 
+    /** Only finite non-secret diagnostics leave this boundary. */
+    private static function fail(string $stage,string $probe='',int $errno=0): never
+    {
+        throw new IntranetCourseChangeWebQualificationFailure($stage,$probe,$errno);
+    }
+
+    public static function mysqlErrno(Throwable $error):int
+    {
+        if($error instanceof mysqli_sql_exception) return (int)$error->getCode();
+        if($error instanceof PDOException) return (int)($error->errorInfo[1]??0);
+        return 0;
+    }
+
     private static function assertSession(array $row,string $user):void
     {
         $principal=(string)($row[4]??'');$at=strrpos($principal,'@');
-        if(getenv('SIF_ENV')!=='development'||($row[0]??null)!=='web_dev'||(string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0'
-            ||!array_intersect(['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'],explode(',',(string)($row[3]??'')))
+        if(getenv('SIF_ENV')!=='development'||($row[0]??null)!=='web_dev'
             ||$at===false||substr($principal,0,$at)!==$user||$user==='')
-            throw new RuntimeException('UC071 WEB session not qualified',503);
+            self::fail('WRITER_SESSION_IDENTITY');
+        if((string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0')
+            self::fail('WRITER_SESSION_STATE');
     }
 
+    private static function strict(array $row):bool
+    { return (bool)array_intersect(['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'],explode(',',(string)($row[3]??''))); }
+
     private const SESSION='SELECT DATABASE(),@@autocommit,@@session.transaction_read_only,@@session.sql_mode,CURRENT_USER()';
+    // Same compatibility rule used by IntranetMysqliConnection::requireReadOnly.
+    private const SESSION_LEGACY='SELECT DATABASE(),@@autocommit,@@session.tx_read_only,@@session.sql_mode,CURRENT_USER()';
+    // Preserve every existing session mode; never change GLOBAL settings or
+    // turn a read-only session into a writer. This session is fresh and private.
+    private const STRICT="SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_TRANS_TABLES')";
+
+    private static function session(callable $read,callable $setStrict,string $user):void
+    {
+        $sql=self::SESSION;
+        try {
+            try { $row=$read($sql); }
+            catch(Throwable $error){
+                // Only an unknown system variable permits the known alias.
+                if(self::mysqlErrno($error)!==1193) throw $error;
+                $sql=self::SESSION_LEGACY;$row=$read($sql);
+            }
+        } catch(Throwable $error){self::fail('WRITER_SESSION_PROBE','SESSION',self::mysqlErrno($error));}
+        self::assertSession($row,$user);
+        if(!self::strict($row)){
+            try { $setStrict();$row=$read($sql); }
+            catch(Throwable $error){self::fail('WRITER_SQL_MODE','SESSION',self::mysqlErrno($error));}
+            self::assertSession($row,$user);
+            if(!self::strict($row)) self::fail('WRITER_SQL_MODE','SESSION');
+        }
+    }
+
+    /** Distinguish missing schema/permissions from SQL compatibility and
+     * other errors. A failed EXPLAIN never grants permission to execute DML. */
+    public static function probeStage(string $probe,int $errno):string
+    {
+        if(!array_key_exists($probe,self::SQL)) return 'WRITER_SESSION_PROBE';
+        $notice=str_starts_with($probe,'NOTICE_');
+        if(in_array($errno,[1044,1045,1142,1143,1227,1370],true))
+            return $notice?'WRITER_NOTICE_PERMISSION':'WRITER_WEB_PERMISSION';
+        if(in_array($errno,[1049,1054,1109,1146],true))
+            return $notice?'WRITER_NOTICE_SCHEMA':'WRITER_WEB_SCHEMA';
+        if(in_array($errno,[1064,1235,1295],true)) return 'WRITER_PROBE_UNSUPPORTED';
+        return $notice?'WRITER_NOTICE_PREFLIGHT':'WRITER_WEB_PREFLIGHT';
+    }
 
     public static function assertMysqli(mysqli $db,string $user):void
     {
-        $r=$db->query(self::SESSION);
-        if(!$r instanceof mysqli_result) throw new RuntimeException('UC071 WEB session unavailable',503);
-        try { self::assertSession($r->fetch_row()??[],$user); } finally { $r->free(); }
-        foreach(self::SQL as $sql){
-            $r=$db->execute_query('EXPLAIN '.$sql,self::args($sql));
-            if(!$r instanceof mysqli_result) throw new RuntimeException('UC071 WEB permissions unavailable',503);
-            try { if(!is_array($r->fetch_row())) throw new RuntimeException('UC071 WEB plan unavailable',503); }
-            finally { $r->free(); }
+        self::session(static function(string $sql)use($db):array{
+            $r=$db->query($sql);
+            if(!$r instanceof mysqli_result) throw new RuntimeException('Session query unavailable');
+            try {return $r->fetch_row()??[];} finally {$r->free();}
+        },static function()use($db):void{
+            if($db->query(self::STRICT)!==true) throw new RuntimeException('Session mode unavailable');
+        },$user);
+        foreach(self::SQL as $probe=>$sql){
+            try {
+                $r=$db->execute_query('EXPLAIN '.$sql,self::args($sql));
+                if(!$r instanceof mysqli_result) throw new RuntimeException('Plan unavailable');
+                try {if(!is_array($r->fetch_row())) throw new RuntimeException('Plan unavailable');}
+                finally {$r->free();}
+            } catch(Throwable $error){$errno=self::mysqlErrno($error);self::fail(self::probeStage($probe,$errno),$probe,$errno);}
         }
     }
 
@@ -136,15 +198,28 @@ SQL,
             ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
             ||!in_array($db->getAttribute(PDO::ATTR_EMULATE_PREPARES),[false,0,'0'],true))
-            throw new RuntimeException('UC071 WEB session not qualified',503);
-        $q=$db->query(self::SESSION);
-        try { self::assertSession($q->fetch(PDO::FETCH_NUM)?:[],$user); } finally { $q->closeCursor(); }
-        foreach(self::SQL as $sql){
-            $q=$db->prepare('EXPLAIN '.$sql);
+            self::fail('WRITER_SESSION_STATE');
+        self::session(static function(string $sql)use($db):array{
+            $q=$db->query($sql);
+            try {return $q->fetch(PDO::FETCH_NUM)?:[];} finally {$q->closeCursor();}
+        },static function()use($db):void{
+            if($db->exec(self::STRICT)===false) throw new RuntimeException('Session mode unavailable');
+        },$user);
+        foreach(self::SQL as $probe=>$sql){
             try {
-                if(!$q->execute(self::args($sql))||$q->fetch(PDO::FETCH_NUM)===false)
-                    throw new RuntimeException('UC071 WEB permissions unavailable',503);
-            } finally { $q->closeCursor(); }
+                $q=$db->prepare('EXPLAIN '.$sql);
+                try {
+                    if(!$q->execute(self::args($sql))||$q->fetch(PDO::FETCH_NUM)===false)
+                        throw new RuntimeException('Plan unavailable');
+                } finally {$q->closeCursor();}
+            } catch(Throwable $error){$errno=self::mysqlErrno($error);self::fail(self::probeStage($probe,$errno),$probe,$errno);}
         }
     }
+}
+
+/** Internal code only: no SQL, credentials, DSN, raw exception or student data. */
+final class IntranetCourseChangeWebQualificationFailure extends RuntimeException
+{
+    public function __construct(public readonly string $stage,public readonly string $probe,public readonly int $mysqlErrno)
+    { parent::__construct($stage,503); }
 }
