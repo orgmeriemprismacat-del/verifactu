@@ -1687,6 +1687,11 @@
                 why += (why?' ':'') + docs[row.pdf_diagnostic];
             return why || 'No s’ha acreditat un PDF disponible en aquesta consulta.';
         }
+        function showUnavailablePdfChannel() {
+            if (invoicesOnly && !$('meta[name="prisma-uc080-fiscal-pdf"]').length) {
+                content.append($('<small class="v12-invoice-diagnostic d-block" role="status"></small>').text(pdfReason({},false)));
+            }
+        }
         function section(label) {
             var box = $('<div class="v3-history-section"></div>').appendTo(content);
             box.append($('<h4 class="h6"></h4>').text(label));
@@ -1818,7 +1823,7 @@
             });
             if (!result.documents.length) {
                 docs.append('<li>No consten factures vinculades accessibles al SIF en aquesta consulta.</li>');
-
+                showUnavailablePdfChannel();
             }
             if (invoicesOnly) {
                 status.text(result.documents.length ? (queryOnly ? 'Factures ' + (offset+1) + '–' + result.next_offset : result.documents.length + (result.documents.length===1 ? ' factura vinculada' : ' factures vinculades')) : 'Cap factura accessible al SIF.');
@@ -1879,17 +1884,27 @@
             var req = queryOnly ? read('enrollment_invoice_query',{id:id,dni:student,offset:offset}) :
                 read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student});
             economicRequest = req;
-            function unavailable() {
-                if (current() && economicRequest === req) status.text(invoicesOnly ?
-                    'No s’han pogut consultar les factures SIF. Comprova els permisos o torna-ho a provar.' :
-                    'No s’ha pogut acreditar l’historial SIF. Torna-ho a provar.');
+            function unavailable(xhr) {
+                if (!current() || economicRequest !== req || refreshQueued) return;
+                if (!invoicesOnly) {
+                    status.text('No s’ha pogut acreditar l’historial SIF. Torna-ho a provar.');
+                    return;
+                }
+                var failures = {401:'Sessió no disponible. Torna a iniciar sessió.',
+                    403:'Accés a la consulta de factures SIF denegat.',
+                    503:'Consulta de factures SIF temporalment no disponible.'};
+                var message = (xhr && failures[xhr.status]) || 'No s’han pogut acreditar les factures SIF. Torna-ho a provar.';
+                var reference = xhr && typeof xhr.getResponseHeader === 'function' && xhr.getResponseHeader('X-Intra-Invoice-Reference');
+                if (typeof reference === 'string' && /^[a-f0-9]{16}$/.test(reference)) message += ' Referència: '+reference;
+                status.text(message);
+                showUnavailablePdfChannel();
             }
             req.done(function (result) {
                 if (!current() || economicRequest !== req || refreshQueued) return;
                 loaded = render(result);
                 if (!loaded) unavailable();
-            }).fail(function (_, reason) {
-                if (reason !== 'abort') unavailable();
+            }).fail(function (xhr, reason) {
+                if (reason !== 'abort') unavailable(xhr);
             }).always(function () {
                 if (economicRequest === req) economicRequest = null;
                 busy = false;

@@ -29,7 +29,7 @@ const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academic
         URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
     read(action,data){
         const r={action,data,done(f){this.success=f;return this;},fail(f){this.failure=f;return this;},always(f){this.final=f;return this;},
-            resolve(x){this.success(x);this.final();},reject(){this.failure({},'error');this.final();}};
+            resolve(x){this.success(x);this.final();},reject(xhr={}){this.failure(xhr,'error');this.final();}};
         requests.push(r);return r;
     }});
 vm.runInContext(slice,c);
@@ -134,7 +134,29 @@ requests.at(-1).resolve({...firstPage,documents:[{reference:'B'}],offset:1,next_
 made.filter(n=>n.key.includes('>Anteriors<')).at(-1).handlers.click();
 assert.equal(requests.at(-1).data.offset,0);
 requests.at(-1).resolve(firstPage);
+// An empty authorized SIF result is not proof of PDF channel readiness.
+pdfChannel='READ_GATE_BOOTSTRAP_MISMATCH';c.academicDetailVersion++;
+const emptyPanel=c.economicHistoryPanel(node('empty-invoices'),true,true);
+emptyPanel.load();
+const emptyContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
+const emptyStatus=made.filter(n=>n.key.includes('<p class="small mb-2"')).at(-1);
+const emptyResponse={...firstPage,documents:[],offset:0,next_offset:0,has_more:false};
+requests.at(-1).resolve(emptyResponse);
+assert.match(emptyStatus.value,/Cap factura accessible al SIF/);
+assert.match(flatten(emptyContent),/versió desplegada de la sessió no coincideix/);
+emptyPanel.refresh();
+requests.at(-1).reject({status:503,getResponseHeader:k=>k==='X-Intra-Invoice-Reference'?'1234567890abcdef':null,responseJSON:{message:'untrusted'}});
+assert.match(emptyStatus.value,/temporalment no disponible.*1234567890abcdef/);
+assert(!emptyStatus.value.includes('untrusted'));
+assert.match(flatten(emptyContent),/versió desplegada de la sessió no coincideix/);
+emptyPanel.refresh();
+requests.at(-1).reject({status:403,getResponseHeader:()=>'<img>'});
+assert.match(emptyStatus.value,/denegat/);
+assert(!emptyStatus.value.includes('<img>'));
 flag=true;pdfChannel='READY';
+emptyPanel.refresh();requests.at(-1).resolve(emptyResponse);
+assert(!flatten(emptyContent).includes('UC080'));
+assert(api.includes("['enrollment_invoice_query','enrollment_invoices','legacy_enrollment_invoices','legacy_enrollment_invoice_preview','legacy_enrollment_invoice_pdf']"));
 async function testPdfViewer(){
     c.academicDetailVersion++;
     const p=c.economicHistoryPanel(node('pdf-panel'),true);
