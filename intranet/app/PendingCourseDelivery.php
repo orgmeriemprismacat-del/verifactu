@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/IntranetPendingCourseMailComposer.php';
+
 final class PendingCourseDelivery
 {
     // CUR010 ENROLLMENT_ID requires ID last. Retain the original gift checks.
@@ -48,22 +50,7 @@ SQL;
 
     public static function message(array $course, string $type, array $person, string $deadline): array
     {
-        $title = trim(preg_replace('/[[:cntrl:]]+/u', ' ', $course['NOM_CURS'].' ('.$course['MES'].'/'.$course['ANY'].')'));
-        $escape = static fn($s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $student = $type === 'students';
-        $body = '<p>Hola, '.$escape((string)$person['NOM']).',</p><p>Encara no podem confirmar l’inici del curs <strong>'
-            .$escape($title).'</strong>. Les inscripcions continuen obertes i estem esperant que es confirmi el grup.</p>'
-            .'<p>Decidirem si el curs comença com a màxim el <strong>'.$escape($deadline).'</strong>.</p>';
-        if ($student) {
-            $body .= '<p>Si l’edició s’anul·la, et contactarem per oferir-te un canvi de curs o ajornar la inscripció a una altra convocatòria.';
-            if ((float)$person['PAGAMENT'] > 0 && trim((string)$person['ENTITAT']) === '') {
-                $body .= ' També podràs demanar la devolució de l’import que has pagat.';
-            }
-            $body .= '</p>';
-        } else {
-            $body .= '<p>T’avisarem tan aviat com tinguem la decisió perquè puguis organitzar la tutoria.</p>';
-        }
-        return ['Curs pendent de començar · '.$title, $body.'<p>Gràcies i fins aviat,<br>Secretaria de PrisMa</p>'];
+        return IntranetPendingCourseMailComposer::composeGeneral($course,$type,$person,$deadline);
     }
 
     // Exclusive creation persists across requests and PHP workers on the same hosting.
@@ -161,11 +148,11 @@ SQL;
             $status = self::claimStatus([$paths['canonical'],...$paths['legacy']]);
         } catch (RuntimeException) { return 'Emmagatzematge d’avisos no disponible'; }
         if ($status === 'review') return 'Cal revisar l’enviament';
-        if ($status === '') return '';
+        if ($status === '') return self::claimStatus([$paths['canonical'].'.copy'])!=='' ? 'Cal revisar el resguard' : '';
         return getenv('SIF_ENV') === 'development' ? 'Enviat a proves' : 'Ja avisat/da';
     }
 
-    public static function dispatch(array $input, string $secret): string
+    public static function dispatch(array $input, string $secret, array $signature = ['Secretaria de PrisMa','Secretaria']): string
     {
         $channel = self::channel();
         if (!$channel || $channel !== ($input['channel'] ?? null)) return 'blocked';
@@ -186,14 +173,14 @@ SQL;
                 if (!hash_equals(self::token($course,$type,$person,$secret),$input['token'])) continue;
                 $email = trim((string)$person['CORREU']);
                 if (!in_array($person['avisat'] ?? null,[null,'','0',0],true) || !filter_var($email,FILTER_VALIDATE_EMAIL)) return 'stale';
-                return self::deliver($course,$type,$person,$deadline,$email,$channel);
+                return self::deliver($course,$type,$person,$deadline,$email,$channel,$signature);
             }
         }
         return 'stale';
     }
 
     private static function deliver(array $course, string $type, array $person, string $deadline,
-        string $email, string $channel): string
+        string $email, string $channel, array $signature): string
     {
         $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
         if ($channel === 'qa' && !$qa) return 'blocked';
@@ -208,16 +195,28 @@ SQL;
         if (!$profile) return 'profile';
         [$from,$password,$name] = $profile;
         require_once __DIR__.'/IntranetPrivateDependencies.php';
-        try { $mail = IntranetPrivateDependencies::newMailer(); }
-        catch (RuntimeException) { return 'mailer'; }
-        $mail->CharSet = 'UTF-8';
-        $ready = $qa ? MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
-            : MailConfig::configure($mail,$from,$password,$from);
-        if (!$ready || !$mail->setFrom($from,$name) || !$mail->addReplyTo($qa ?? $from)
-            || !$mail->addAddress($qa ?? $email)) return 'blocked';
-        [$subject,$body] = self::message($course,$type,$person,$deadline);
-        $mail->Subject = ($qa ? '[DEV QA CUR013] '.($type === 'students' ? 'Alumne · ' : 'Tutor/a · ') : '').$subject;
-        $mail->msgHTML($body);
+        try { [$subject,$body] = self::message($course,$type,$person,$deadline); }
+        catch (InvalidArgumentException $e) { return 'stale'; }
+        try {
+            $body = IntranetPendingCourseMailComposer::signedHtml($body,$signature);
+            $mails = [];
+            $role = $type==='students' ? 'Alumne' : 'Tutor/a';
+            $recipientName = trim($person['NOM'].' '.($person['COGNOMS']??''));
+            foreach (['copy','notice'] as $part) {
+                $mail = IntranetPrivateDependencies::newMailer();
+                $mail->CharSet = 'UTF-8';
+                $ready = $qa ? MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
+                    : MailConfig::configure($mail,$from,$password,$from);
+                $copy = $part==='copy';
+                if (!$ready || !$mail->setFrom($from,$name)
+                    || !$mail->addReplyTo($qa ?? ($copy ? $email : $from),$qa ? 'QA DEV' : ($copy ? $recipientName : $name))
+                    || !$mail->addAddress($qa ?? ($copy ? 'resguard.secretaria@formacio.prisma.cat' : $email),
+                        $qa ? 'QA DEV' : ($copy ? $name : $recipientName))) return 'blocked';
+                $mail->Subject = ($qa ? '[DEV QA CUR013] '.($copy ? 'Resguard de Secretaria · ' : '').$role.' · ' : '').$subject;
+                $mail->msgHTML($body);
+                $mails[$part] = $mail;
+            }
+        } catch (Throwable $e) { return 'mailer'; }
         try { $paths = self::claimPaths($course,$type,$person,true); }
         catch (RuntimeException) { return 'storage'; }
         $writer = null;
@@ -232,7 +231,7 @@ SQL;
                 $id = (int)$person['ID'];
                 if (!$mark || !$mark->bind_param('issssi',$flag,$course['ANY'],$course['MES'],$course['CURS'],$person['CORREU'],$id)) return 'blocked';
             }
-            $send = static function() use ($mail,$qa,$mark,$course,$person,$type,$channel) {
+            $send = static function() use ($mails,$qa,$mark,$course,$person,$type,$channel,$paths) {
                 if (self::channel() !== $channel) return 'blocked';
                 // Recheck the approved edition and recipient after reserving, before SMTP.
                 $fresh = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
@@ -240,8 +239,21 @@ SQL;
                 $id = $type === 'students' ? $person['ID'] : $person['DNI'];
                 if (count($fresh)!==1 || !empty($group['review']) || $group['course']!==$course
                     || ($group[$type][$id]??null)!==$person) return 'stale';
-                $result = MailConfig::sendCur013($mail,$qa);
-                if ($result !== 'sent' || !$mark) return $result;
+                // Old canonical/typed notice reservations are respected above.
+                // New pairs reserve the resguard independently, then the notice.
+                // A partially accepted pair is never retried automatically.
+                $copy = self::once($paths['canonical'].'.copy',static fn()=>MailConfig::sendCur013($mails['copy'],$qa));
+                if ($copy!=='sent') {
+                    // A previously accepted copy with no complete pair needs reconciliation.
+                    return $copy==='duplicate' ? 'review' : $copy;
+                }
+                $fresh = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
+                $group = reset($fresh);
+                if (self::channel()!==$channel || count($fresh)!==1 || !empty($group['review'])
+                    || $group['course']!==$course || ($group[$type][$id]??null)!==$person) return 'review';
+                $result = MailConfig::sendCur013($mails['notice'],$qa);
+                if ($result !== 'sent') return 'review';
+                if (!$mark) return 'sent';
                 // Do not mark an enrolment that changed edition or recipient during SMTP.
                 $groups = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
                 $group = reset($groups);

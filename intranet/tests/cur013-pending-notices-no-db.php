@@ -39,7 +39,7 @@ final class ConnexioWeb
         if (!str_starts_with($sql,'SELECT ') || !str_contains($sql,"c.ESTAT='P'")) throw new LogicException('Expected reader');
         $this->scope=[];
         $base = ['ANY'=>2027, 'CURS'=>'ABC-DEF', 'NOM_CURS'=>'Educació <b>', 'DATAI'=>'2027-01-20',
-            'COGNOMS'=>'Prova', 'CORREU'=>'test@example.org'];
+            'COGNOMS'=>'Prova', 'CORREU'=>'test@example.org','PAGAMENT'=>'10','ENTITAT'=>''];
         if (str_contains($sql,'inscripcions')) {
             if (!str_contains($sql,"i.`INSC CURS`='0'")) throw new LogicException('Ineligible students');
             $this->columns=['ANY','MES','CURS','NOM_CURS','DATAI','PAGAMENT','ENTITAT','ID','NOM','COGNOMS','CORREU','DATA_INSC','avisat'];

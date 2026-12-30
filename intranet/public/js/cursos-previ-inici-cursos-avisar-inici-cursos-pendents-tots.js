@@ -51,7 +51,7 @@
             const title = normalizeSpace(edition.querySelector('summary').textContent);
             const deadline = date.value.split('-').reverse().join('/') + ' a les ' + hour.value;
             dialog.querySelector('p').textContent = title + ' · Decisió abans del ' + deadline + '. ' +
-                (channel === 'qa' ? 'Només a la bústia de proves.' : channel ? 'S’enviarà un correu individual a cada persona.' : 'Només consulta.');
+                (channel === 'qa' ? 'S’enviaran l’avís i el resguard de cadascú, només a la bústia de proves.' : channel ? 'S’enviarà un correu individual a cada persona i el resguard a Secretaria.' : 'Només consulta.');
             dialog.querySelector('ul').replaceChildren(...selected().map(box => {
                 const item = document.createElement('li');
                 const cells = box.closest('tr').cells;

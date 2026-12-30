@@ -78,25 +78,25 @@ final class IntranetPendingCourseMailComposer
         }
         $nameSafe = $esc($name);
         $titleSafe = $esc($title);
-        $mailSafe = $esc($recipient);
         // Composed from original sendMsgAvisCursosPendents() language; malformed
         // historical HTML and relative "demà" wording are normalized so that
         // the prepared draft cannot promise an already-passed opening date.
         $message = '<p>Benvolgut/da ' . $nameSafe . ',</p>'
             . '<p>Aquest ' . $weekdayOpen
-            . ' tenim previst obrir l’apartat general dels cursos que comencen el '
+            . ' tenim previst obrir l’apartat general dels cursos que comencen ' . self::article($start)
             . '<strong>' . $esc($startLong) . '</strong>.</p>'
             . '<p>Atès el baix nombre de participants en l’edició del curs '
             . '<strong style="color:#496baa">' . $titleSafe . '</strong> a què t’has matriculat, '
             . 'no et podem garantir que aquesta es pugui realitzar. '
             . 'Tot i això, les inscripcions segueixen obertes, de manera que encara '
             . 'es poden anar afegint companys al curs.</p>'
-            . '<p>Ens posem en contacte amb tu a través del correu electrònic '
-            . '<a href="mailto:' . $mailSafe . '">' . $mailSafe . '</a> '
+            . '<p><strong>Ens posem en contacte amb tu a través del correu electrònic '
+            . self::mailLink($recipient) . ' '
             . 'per demanar-te que ens confirmis si estàs interessat/da a fer el curs, '
-            . 'per tal de tenir-te en compte a l’hora de formar el grup.</p>'
-            . '<p>Esperem que et puguem informar abans de l’obertura de l’aula '
-            . 'si el curs tira endavant; en cas contrari, contactarem amb tu per correu electrònic.</p>';
+            . 'per tal de tenir-te en compte a l’hora de formar el grup.</strong></p>'
+            . '<p>Esperem que ' . ($today->modify('+1 day')->format('Y-m-d') < $opening->format('Y-m-d')
+                ? 'entre demà i ' . $weekdayOpen : 'com a màxim el dia ' . $esc(self::dateLong($opening)))
+            . ' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu via correu electrònic.</p>';
 
         // This is an ORIGINAL-course-reminder body and does not include
         // payment methods, links, the footer, or an SMTP delivery claim.
@@ -118,9 +118,111 @@ final class IntranetPendingCourseMailComposer
         ];
     }
 
+    /** Original general notices (student variants and tutor). The selected
+     * deadline replaces the old relative deadline so the confirmation is truthful. */
+    public static function composeGeneral(array $course, string $type, array $person, string $deadline): array
+    {
+        $title = trim((string)$course['NOM_CURS']);
+        $month = (string)$course['MES'];
+        $year = (string)$course['ANY'];
+        $name = trim((string)$person['NOM']);
+        $email = trim((string)$person['CORREU']);
+        $zone = new DateTimeZone('Europe/Madrid');
+        $raw = substr((string)$course['DATAI'],0,10);
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d',$raw,$zone);
+        $limit = DateTimeImmutable::createFromFormat('!d/m/Y H:i',str_replace(' a les ',' ',$deadline),$zone);
+        if (!in_array($type,['students','tutors'],true) || $title==='' || $name===''
+            || preg_match('/[\x00-\x1f\x7f]/',$title)
+            || !filter_var($email,FILTER_VALIDATE_EMAIL)
+            || !preg_match('/^20[0-9]{2}$/D',$year) || !preg_match('/^(0?[1-9]|1[0-2])$/D',$month)
+            || !$start || $start->format('Y-m-d')!==$raw
+            || !$limit || $limit->format('d/m/Y').' a les '.$limit->format('H:i')!==$deadline) {
+            throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
+        }
+        $subject = 'Curs '.$title.' pendent de començar ('.$month.'/'.$year.')';
+        if (strlen($subject)>490) throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
+        $courseName = '<strong style="color:#496baa">'.self::escape($title).'</strong>';
+        $greeting = '<p>'.($type==='tutors'?'Hola ':'Benvolgut/da ').self::escape($name).',</p>';
+        $monthName = self::monthArticle((int)$month);
+        $startText = self::article($start).'<strong>'.self::escape(self::dateLong($start)).'</strong>';
+        $limitText = self::article($limit).'<strong>'.self::escape(self::dateLong($limit)).'</strong> a les '.$limit->format('H:i');
+        $untilText = str_starts_with($limitText,'el ') ? 'al '.substr($limitText,3) : 'a '.$limitText;
+        $closing = '<p>Moltes gràcies per endavant, i estem en contacte.</p>';
+        if ($type==='tutors') {
+            return [$subject,$greeting
+                .'<p>Avui teníem previst obrir l’apartat general de l’edició '.$monthName.' del curs '.$courseName
+                .', però estem a l’espera de més inscripcions i que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
+                .'A partir de llavors valorarem si tira endavant o hem d’anul·lar l’edició.</p>'
+                .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs.</p>'.$closing];
+        }
+        $entity = trim((string)($person['ENTITAT']??''));
+        $amount = $person['PAGAMENT']??null;
+        if ($amount!==null && $amount!=='' && (!is_numeric($amount) || (float)$amount<0)) {
+            throw new InvalidArgumentException('CUR013_MESSAGE_PAYMENT',422);
+        }
+        $paid = (float)$amount>0 && $entity==='';
+        if (!$paid && $entity==='') {
+            if (!is_bool($person['legacy_response']??null)) throw new InvalidArgumentException('CUR013_OBSERVATIONS_REVIEW',422);
+            if (!$person['legacy_response']) {
+                return [$subject,$greeting
+                    .'<p>Avui tenim previst obrir l’apartat general dels cursos que comencen '.$startText
+                    .', però atès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar. '
+                    .'Tot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>'
+                    .'<p>Ens tornem a posar en contacte amb tu a través del correu electrònic '.self::mailLink($email)
+                    .' per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong> '.$courseName
+                    .' al qual t’has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>'
+                    .'<p>Esperem que com a màxim '.$limitText.' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>'.$closing];
+            }
+        }
+        $li = '<li style="margin-top:8px;line-height:24px">';
+        return [$subject,$greeting
+            .'<p>Avui teníem previst obrir l’apartat general de l’edició '.$monthName.' del curs '.$courseName
+            .' a la què t’has inscrit, però estem a l’espera que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
+            .'A partir de llavors valorarem si tira endavant o hem d’anul·lar l’edició.</p>'
+            .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs; en cas negatiu, contactarem amb tu a través del correu electrònic '
+            .self::mailLink($email).' per a oferir-te '.($paid?'TRES':'DUES').' possibilitats:</p>'
+            .'<ol style="margin-bottom:20px;margin-left:30px;padding:0">'
+            .$li.'Canviar la teva inscripció a un altre curs que comenci '.$startText.'.</li>'
+            .$li.'Posposar la inscripció a la convocatòria d’un altre mes.</li>'
+            .($paid?$li.'Recuperar el que has pagat.</li>':'').'</ol>'.$closing];
+    }
+
+    /** Pure signing: no SMTP construction or connection. */
+    public static function signatureFor(Usuari $user): array
+    {
+        return [trim($user->getNom()->get().' '.$user->getCognom()->get()),trim($user->getDepart()->get())];
+    }
+
+    public static function signedHtml(string $body, array $signature): string
+    {
+        require_once __DIR__.'/Text.php';
+        require_once __DIR__.'/MailSMTPComvive.php';
+        return $body.MailSMTPComvive::signatura(self::escape($signature[0]),self::escape($signature[1]))->get();
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    }
+
+    private static function mailLink(string $email): string
+    {
+        $safe = self::escape($email);
+        return '<a href="mailto:'.$safe.'" style="font-weight:bold;text-decoration:none;color:#496baa">'.$safe.'</a>';
+    }
+
+    private static function article(DateTimeImmutable $date): string
+    {
+        return in_array((int)$date->format('j'),[1,11],true) ? 'l’' : 'el ';
+    }
+
+    private static function monthArticle(int $month): string
+    {
+        return (in_array($month,[4,8,10],true) ? 'd’' : 'de ').self::MONTHS[$month];
+    }
+
     private static function dateLong(DateTimeImmutable $date): string
     {
-        return (int) $date->format('j') . ' de '
-            . self::MONTHS[(int) $date->format('n')] . ' de ' . $date->format('Y');
+        return (int)$date->format('j').' '.self::monthArticle((int)$date->format('n')).' del '.$date->format('Y');
     }
 }

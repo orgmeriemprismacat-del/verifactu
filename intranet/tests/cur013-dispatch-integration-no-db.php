@@ -23,7 +23,7 @@ try {
     mkdir($fixture.'/app',0700);
     mkdir($fixture.'/private/vendor',0700,true);
     mkdir($fixture.'/public',0700);
-    foreach (['PendingCourseNotices.php','PendingCourseDelivery.php','MailConfig.php','IntranetPrivateDependencies.php','IntranetPrivateFilePaths.php'] as $name) {
+    foreach (['PendingCourseNotices.php','PendingCourseDelivery.php','MailConfig.php','IntranetPrivateDependencies.php','IntranetPrivateFilePaths.php','PendingCourseNoticeHistory.php','IntranetPendingCourseMailComposer.php','MailSMTPComvive.php','Text.php'] as $name) {
         checkCur013(copy(__DIR__.'/../app/'.$name,$fixture.'/app/'.$name),'copy');
     }
     file_put_contents($fixture.'/app/ConnexioWeb.php', <<<'FAKEPHP'
@@ -77,6 +77,7 @@ FAKEPHP
 final class PHPMailer {
     public static array $attempts=[];
     public static bool $result=true;
+    public static ?int $failureAt=null;
     public $CharSet,$Subject,$From,$Port,$SMTPSecure,$SMTPDebug,$Debugoutput,$AuthType,$Host,$SMTPAuth,$Username,$Password,$Helo,$Sender,$SMTPOptions;
     private array $to=[], $reply=[];
     private string $body='';
@@ -93,7 +94,7 @@ final class PHPMailer {
     public function send(): bool {
         self::$attempts[]=['to'=>$this->to,'reply'=>$this->reply,'subject'=>$this->Subject,'body'=>$this->body,'from'=>$this->From,
             'host'=>$this->Host,'auth'=>$this->SMTPAuth];
-        return self::$result;
+        return self::$result && self::$failureAt!==count(self::$attempts);
     }
 }
 FAKEPHP
@@ -133,21 +134,21 @@ FAKEPHP
     ConnexioWeb::$people[0]=$student;
     checkCur013(PendingCourseDelivery::dispatch($studentPost,$secret)==='sent','student QA');
     checkCur013(PendingCourseDelivery::dispatch($tutorPost,$secret)==='sent','tutor QA');
-    checkCur013(count(PHPMailer::$attempts)===2,'two attempts');
+    checkCur013(count(PHPMailer::$attempts)===4,'two notices and two copies');
     foreach (PHPMailer::$attempts as $mail) {
-        checkCur013($mail['to']===[['qa-fixture@prisma.cat','']] && $mail['reply']===[['qa-fixture@prisma.cat','']],'single QA envelope');
-        checkCur013(str_starts_with($mail['subject'],'[DEV QA CUR013] ') && str_contains($mail['body'],'15/02/2099 a les 10:00'),'subject and deadline');
+        checkCur013($mail['to']===[['qa-fixture@prisma.cat','QA DEV']] && $mail['reply']===[['qa-fixture@prisma.cat','QA DEV']],'single QA envelope');
+        checkCur013(str_starts_with($mail['subject'],'[DEV QA CUR013] ') && str_contains($mail['body'],'avis-legal') && str_contains($mail['body'],'15 de febrer del 2099</strong> a les 10:00'),'subject and deadline');
         checkCur013($mail['from']==='secretaria@prisma.cat' && !$mail['auth'],'Workspace sender');
     }
-    checkCur013(str_contains(PHPMailer::$attempts[0]['subject'],'Alumne') && str_contains(PHPMailer::$attempts[0]['body'],'devolució'),'student template');
-    checkCur013(str_contains(PHPMailer::$attempts[1]['subject'],'Tutor/a') && str_contains(PHPMailer::$attempts[1]['body'],'tutoria'),'tutor template');
+    checkCur013(str_contains(PHPMailer::$attempts[0]['subject'],'Alumne') && str_contains(PHPMailer::$attempts[0]['body'],'Recuperar el que has pagat.') && str_contains(PHPMailer::$attempts[0]['subject'],'Resguard') && PHPMailer::$attempts[0]['body']===PHPMailer::$attempts[1]['body'],'student template');
+    checkCur013(str_contains(PHPMailer::$attempts[2]['subject'],'Tutor/a') && str_contains(PHPMailer::$attempts[2]['subject'],'Resguard') && str_contains(PHPMailer::$attempts[2]['body'],'més inscripcions') && PHPMailer::$attempts[2]['body']===PHPMailer::$attempts[3]['body'],'tutor template');
     ConnexioWeb::$people[0]['ANY']='2099';
     ConnexioWeb::$people[1]['ANY']='2099';
     ConnexioWeb::$people[0]['ID']='100';
     ConnexioWeb::$profile='';
     checkCur013(PendingCourseDelivery::dispatch($input('students',100),$secret)==='duplicate','duplicate after type change and missing profile');
     checkCur013(PendingCourseDelivery::previous(['ANY'=>'2099']+$course,'tutors',$tutor)==='Enviat a proves','tutor previous state');
-    checkCur013(count(PHPMailer::$attempts)===2 && ConnexioWeb::$people[0]['avisat']===0,'QA never marks WEB');
+    checkCur013(count(PHPMailer::$attempts)===4 && ConnexioWeb::$people[0]['avisat']===0,'QA never marks WEB');
 
     // Previous installations used serialize() with numeric columns before
     // canonical string keys. Simulate an existing confirmed delivery.
@@ -155,7 +156,7 @@ FAKEPHP
     $legacy = $fixture.'/private/cur013/'.hash('sha256',serialize(['development',2099,'02','ABC','students',200])).'.state';
     file_put_contents($legacy,'sent');
     checkCur013(PendingCourseDelivery::dispatch($input('students',200),$secret)==='duplicate','old typed reservation');
-    checkCur013(count(PHPMailer::$attempts)===2,'legacy reservation no SMTP');
+    checkCur013(count(PHPMailer::$attempts)===4,'legacy reservation no SMTP');
 
     ConnexioWeb::$people[0]['ID']='300';
     ConnexioWeb::$profile='secretaria@formacio.prisma.cat|fixture-password|Secretaria';
@@ -164,7 +165,30 @@ FAKEPHP
     checkCur013(PendingCourseDelivery::dispatch($third,$secret)==='review','SMTP uncertain');
     PHPMailer::$result=true;
     checkCur013(PendingCourseDelivery::dispatch($third,$secret)==='review','uncertain not retried');
-    checkCur013(count(PHPMailer::$attempts)===3 && PHPMailer::$attempts[2]['auth'],'Comvive path');
+    checkCur013(count(PHPMailer::$attempts)===5 && PHPMailer::$attempts[4]['auth'],'Comvive path');
+    ConnexioWeb::$people[0]['ID']='400';
+    PHPMailer::$failureAt=7; // resguard accepted, notice uncertain
+    $fourth=$input('students',400);
+    checkCur013(PendingCourseDelivery::dispatch($fourth,$secret)==='review','partial pair needs review');
+    PHPMailer::$failureAt=null;
+    checkCur013(PendingCourseDelivery::dispatch($fourth,$secret)==='review' && count(PHPMailer::$attempts)===7,'partial pair not retried');
+
+    // Historical response changes invalidate the approved token; raw notes never enter mail.
+    ConnexioWeb::$people[0]['ID']='500';
+    ConnexioWeb::$people[0]['PAGAMENT']='0';
+    mkdir($fixture.'/private/fitxers');
+    $history=$fixture.'/private/fitxers/observacions-cursos-pendents-2099-02-ABC.txt';
+    $unanswered=$input('students',500);
+    file_put_contents($history,'500_###_PRIVATE FIXTURE_||_');
+    checkCur013(PendingCourseDelivery::dispatch($unanswered,$secret)==='stale','changed historical response');
+    checkCur013(PendingCourseDelivery::dispatch($input('students',500),$secret)==='sent','unpaid responded');
+    checkCur013(str_contains(PHPMailer::$attempts[8]['body'],'DUES possibilitats') && !str_contains(PHPMailer::$attempts[8]['body'],'PRIVATE FIXTURE'),'historical response not disclosed');
+    ConnexioWeb::$people[0]['ID']='600';
+    checkCur013(PendingCourseDelivery::dispatch($input('students',600),$secret)==='sent','unpaid no response');
+    checkCur013(str_contains(PHPMailer::$attempts[10]['body'],'Ens tornem a posar en contacte'),'confirmation variant');
+    ConnexioWeb::$people[0]['ID']='700';
+    file_put_contents($history,'malformed');
+    checkCur013(PendingCourseDelivery::dispatch($input('students',700),$secret)==='stale' && count(PHPMailer::$attempts)===11,'invalid history blocks affected recipient');
     putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
     checkCur013(PendingCourseDelivery::dispatch($third,$secret)==='blocked','gate unchanged');
     echo "CUR013 dispatch integration PASS\n";

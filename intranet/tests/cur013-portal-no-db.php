@@ -8,10 +8,10 @@ $fixture=sys_get_temp_dir().'/cur013-portal-'.bin2hex(random_bytes(8));
 mkdir($fixture,0700);
 mkdir($fixture.'/app',0700);
 mkdir($fixture.'/private',0700);
-copy(__DIR__.'/../app/PendingCourseDelivery.php',$fixture.'/app/PendingCourseDelivery.php');
+foreach (['PendingCourseDelivery.php','IntranetPendingCourseMailComposer.php'] as $name) copy(__DIR__.'/../app/'.$name,$fixture.'/app/'.$name);
 require_once $fixture.'/app/PendingCourseDelivery.php';
 register_shutdown_function(static function() use ($fixture): void {
-    unlink($fixture.'/app/PendingCourseDelivery.php');
+    foreach (['PendingCourseDelivery.php','IntranetPendingCourseMailComposer.php'] as $name) unlink($fixture.'/app/'.$name);
     rmdir($fixture.'/app'); rmdir($fixture.'/private'); rmdir($fixture);
 });
 require_once __DIR__.'/../app/IntranetDevHome.php';
@@ -69,3 +69,4 @@ require013(substr_count($shell,'id="dev-sidebar"')===1 && str_contains($shell,'i
     && str_contains($shell,'aria-expanded="false"') && str_contains($shell,'<h1>Avís cursos pendents (tots)</h1>')
     && str_contains($shell,'href="'.$route.'" aria-current="page"') && substr_count($shell,'class="cur013"')===1 && str_contains($shell,'intra-workspace'));
 IntranetDevAccess::renderNoticePortal($shell,'fixture-csrf');
+

@@ -20,7 +20,7 @@ final class Cur012FakeMailer {
     public int $calls=0;
     public $CharSet, $Timeout, $Body;
     public string $reply='qa@prisma.cat';
-    public function isHTML(bool $html):void { verify012(!$html); }
+    public function msgHTML(string $html):void { $this->Body=$html; }
     public function setFrom($from,$name,$auto):bool { $this->From=$from; return true; }
     public function addReplyTo($address,$name):bool { $this->reply=$address; return true; }
     public function addAddress($address,$name):bool { $this->address=$address; return true; }
@@ -50,7 +50,7 @@ mkdir($directory,0700);
 try {
     $method=new ReflectionMethod(PendingNoticeQa::class,'deliverPair');
     $message=['recipient'=>'qa@prisma.cat','course'=>'ABC','edition_year'=>2027,'edition_month'=>'01',
-        'subject'=>'Curs de prova','body_text'=>'Prova',
+        'subject'=>'Curs de prova','body_text'=>'Prova','body_html'=>'<p>Prova</p>',
         'payment'=>['requires_staff_review'=>false,'append_payment_instructions'=>false]]+$draft;
     $mails=[];
     $factory=static function() use (&$mails) {
@@ -66,7 +66,7 @@ try {
     })==='copy_blocked');
     verify012($mails[0]->calls===1 && str_contains($mails[0]->Subject,'Alumne'));
     verify012($pair($factory)==='sent' && $mails[1]->calls===0 && $mails[2]->calls===1);
-    verify012(str_contains($mails[2]->Subject,'Resguard') && $mails[2]->address==='qa@prisma.cat');
+    verify012(str_contains($mails[2]->Subject,'Resguard') && $mails[2]->address==='qa@prisma.cat' && str_contains($mails[2]->Body,'avis-legal') && str_contains($mails[0]->Body,'<p>Prova</p>'));
     verify012($pair($factory)==='duplicate' && array_sum(array_column($mails,'calls'))===2);
 } finally {
     foreach (glob($directory.'/*.state') as $path) unlink($path);

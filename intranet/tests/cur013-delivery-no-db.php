@@ -26,9 +26,17 @@ foreach ([['2099-02-29','09:00'],['2099-01-01','19:00'],['2001-01-01','12:00']] 
 [, $student] = PendingCourseDelivery::message($course,'students',$person,$limit);
 [, $company] = PendingCourseDelivery::message($course,'students',['ENTITAT'=>'X']+$person,$limit);
 [, $tutor] = PendingCourseDelivery::message($course,'tutors',$person,$limit);
-check013(str_contains($student,'devolució') && !str_contains($company,'devolució'));
-check013(str_contains($tutor,'tutoria') && !str_contains($tutor,'devolució'));
-check013(str_contains($student,'A &lt;b&gt;') && str_contains($tutor,'02/01/2099 a les 08:00'));
+check013(str_contains($student,'TRES possibilitats') && str_contains($student,'Recuperar el que has pagat.') && str_contains($company,'DUES possibilitats') && !str_contains($company,'Recuperar el que has pagat.'));
+[, $responded] = PendingCourseDelivery::message($course,'students',['PAGAMENT'=>0,'legacy_response'=>true]+$person,$limit);
+[, $unresponded] = PendingCourseDelivery::message($course,'students',['PAGAMENT'=>0,'legacy_response'=>false]+$person,$limit);
+check013(str_contains($responded,'DUES possibilitats') && !str_contains($responded,'Recuperar el que has pagat.'));
+check013(str_contains($unresponded,'Ens tornem a posar en contacte') && !str_contains($unresponded,'possibilitats'));
+try { PendingCourseDelivery::message($course,'students',['PAGAMENT'=>0,'legacy_response'=>null]+$person,$limit); throw new LogicException('Ambiguous observation accepted'); }
+catch (InvalidArgumentException $expected) { check013($expected->getMessage()==='CUR013_OBSERVATIONS_REVIEW'); }
+check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($student,['Agent <Prova>','Secretaria']),'Agent &lt;Prova&gt;'));
+check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($tutor,['Agent','Secretaria']),'avis-legal'));
+check013(str_contains($tutor,'estem a l’espera de més inscripcions') && !str_contains($tutor,'possibilitats'));
+check013(str_contains($student,'A &lt;b&gt;') && str_contains($tutor,'2 de gener del 2099</strong> a les 08:00'));
 $file = sys_get_temp_dir().'/cur013-'.bin2hex(random_bytes(12));
 try {
     $count = 0;
