@@ -655,7 +655,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "9ce2e1d2662cecd61195d7e7b347c4b81dc65c4770306b024c20325ea17766f1"
+      "sha256": "bfdd2c4f59b6cae985586521df6ab02e23d9e9b88fc6e7a56c64e8bc29cd176d"
     },
     {
       "path": "Curs.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "814bba133606fda025e9639f70196fc1eadc4dbe3cbe017d63fc4900e25e2612"
+      "sha256": "970dabff564fa22a2e1c73be6c0f112e5e86bef23208615c0621474c1bd06351"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",

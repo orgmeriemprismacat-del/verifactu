@@ -50,11 +50,26 @@ putenv('SIF_ENV=development');
 foreach ([$otp,$rev,$cut,$drain] as $name) putenv($name.'=1');
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=');
 mustRefuse($verify);
-mustRefuse($sign);
+foreach (['', 'short-secret', '<placeholder-that-is-at-least-32-characters>'] as $invalidSecret) {
+    putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET='.$invalidSecret);
+    try {
+        $sign();
+        throw new LogicException('Native signer must not fall back to ct1');
+    } catch (RuntimeException $error) {
+        checkLink($error->getMessage()==='COURSE_INVITATION_SIGNING_SECRET_INVALID');
+        $diagnostic=Uc107CourseFailureDiagnostic::inspect($error,'PAYMENT_LINK_PREFLIGHT',true,false);
+        checkLink($diagnostic['code']==='CURS_PAYMENT_LINK_UNAVAILABLE' && $diagnostic['status']===503
+            && $diagnostic['reason']==='COURSE_INVITATION_SIGNING_SECRET_INVALID');
+    }
+}
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET='.bin2hex(random_bytes(32)));
 checkLink(CourseCheckoutToken::verifyInvitation($sign()(456))===456);
 $d=Uc107CourseFailureDiagnostic::inspect(new RuntimeException('COURSE_INVITATION_UNAVAILABLE'),'PAYMENT_LINK_PREFLIGHT',true,false);
-checkLink($d['code']==='CURS_PAYMENT_LINK_UNAVAILABLE' && $d['status']===503);
+checkLink($d['code']==='CURS_PAYMENT_LINK_UNAVAILABLE' && $d['status']===503
+    && $d['reason']==='COURSE_INVITATION_POLICY_REFUSED');
+$d=Uc107CourseFailureDiagnostic::inspect(new RuntimeException('UC014_COURSE_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED'),'PAYMENT_LINK_PREFLIGHT',true,false);
+checkLink($d['code']==='CURS_PAYMENT_LINK_UNAVAILABLE' && $d['status']===503
+    && $d['reason']==='COURSE_CHECKOUT_SIGNING_SECRET_INVALID');
 $d=Uc107CourseFailureDiagnostic::inspect(new RuntimeException('UC107_RECONCILED_REQUEST_RETIRED'),'UC107_LOCK_AND_RECEIPT',true,false);
 checkLink($d['code']==='CURS_REQUEST_RETIRED' && $d['status']===409);
 foreach (['enviarInscripcio','enviarInscripcioAfiliat'] as $route) {
