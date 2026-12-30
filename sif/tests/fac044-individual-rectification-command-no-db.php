@@ -74,3 +74,32 @@ check(Producer::operatorRectificationBalance(['total'=>'180.00','estat_factura'=
     ['TOTAL'=>$input['details']['correction']['amount'],'ESTAT_FACTURA'=>'ISSUED'],18000,18000,12000)
     ===['reduction'=>6000,'protected'=>12000]);
 echo "PASS $n AL012 ordinary rectification amount, frozen request and retained coverage contracts\n";
+
+// Preflight invokes the real existing scope resolvers with synthetic test
+// configuration only; it performs no SQL, fiscal action or role grant.
+$authorityConfig=['fiscal_correction'=>['enabled'=>true,'workflow_enabled'=>true,'write_roles'=>['FISCAL']],
+    'rectification'=>['enabled'=>true,'write_roles'=>['RECTIFY']]];
+$operator=['actor_id'=>'staff-test','roles'=>['FISCAL','RECTIFY']];
+check(Individual::authorityPreflight($authorityConfig,$operator)==='READY');
+foreach([
+    ['fiscal_correction','write_roles',[],'AL012_FISCAL_UC074_ROLES_CONFIG'],
+    ['rectification','write_roles',[],'AL012_FISCAL_UC005_ROLES_CONFIG'],
+    ['fiscal_correction','write_roles',['OTHER'],'AL012_FISCAL_UC074_PERMISSION'],
+    ['rectification','write_roles',['OTHER'],'AL012_FISCAL_UC005_PERMISSION'],
+    ['fiscal_correction','enabled',false,'AL012_FISCAL_UC074_GATE'],
+    ['fiscal_correction','workflow_enabled',false,'AL012_FISCAL_UC074_GATE'],
+    ['rectification','enabled',false,'AL012_FISCAL_UC005_GATE'],
+] as [$key,$field,$value,$expected]){
+    $cfg=$authorityConfig;$cfg[$key][$field]=$value;
+    check(Individual::authorityPreflight($cfg,$operator)===$expected);
+}
+$issueDisabled=$authorityConfig;$issueDisabled['rectification']['enabled']=false;
+$authority=new ReflectionMethod(Individual::class,'fiscalAuthority');
+check($authority->invoke(null,$issueDisabled,$operator,false)['actor_id']==='staff-test');
+foreach(['AL012_FISCAL_UC074_ROLES_CONFIG','AL012_FISCAL_UC005_ROLES_CONFIG'] as $reason){
+    check(Individual::authorityFailure(\Prisma\Sif\Exception\SifException::unavailable($reason))===$reason);
+    check(Individual::authorityFailure(\Prisma\Sif\Exception\SifException::forbidden($reason))===null);
+    check(Individual::authorityFailure(new RuntimeException($reason,503))===null);
+}
+check(Individual::authorityFailure(new RuntimeException('private sql/password'))===null);
+echo "PASS AL012 live authority preflight, exact refusal transport and reconciliation gate distinction\n";

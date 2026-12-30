@@ -6583,3 +6583,6 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-UC004-GRUP-DENEGACIO-SIGNADA-2026-12-30-01
 
 [Continuïtat UC004 i denegació UC088 acreditada](./DEC-UC004-GRUP-DENEGACIO-SIGNADA-2026-12-30-01.md): informe 17:01 CET amb 3 WAIT_SETTLEMENT, un caller de família bancària i dos de cobertura completa. Reús exclusivament de la denegació TPV definitiva signada de GRUP UC088 amb custòdia/request íntegres, sense cobrament ni nova autorització, sota controls existents. No es retira cap verificació de cobertura. 23 asserts PHP WASM, 3 regressions i 4 lints PASS; A2026/2967 ACTIVE/SENT, dades específiques i FTP/MySQL/SMTP/TPV DEV NV. Cap reemissió, flag ni DDL.
+
+
+**30/12 · Seguiment AL012, correcció tècnica dels refusos fiscals:** [precomprovació dels propietaris UC074/UC005](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--precomprovació-i-refusos-dels-mateixos-propietaris-fiscals). Sense canvi de regla fiscal, flags o ACL: distingir configuració/permís/gate existent i comprovar-lo abans de congelar una proposta fiscal nova. Absència d'efecte i conciliació de casos iniciats preservades. Pendent validació fiscal; DEV de v34 NV.

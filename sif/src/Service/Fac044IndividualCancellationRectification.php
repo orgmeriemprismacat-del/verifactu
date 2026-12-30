@@ -83,6 +83,64 @@ final class Fac044IndividualCancellationRectification
     public static function intentLocked(PDO $sif,string $actor,string $request):bool
     { return self::previous($sif,$actor,$request)!==null; }
 
+    private const AUTHORITY_FAILURES=[
+        'AL012_FISCAL_UC074_ROLES_CONFIG'=>503,'AL012_FISCAL_UC005_ROLES_CONFIG'=>503,
+        'AL012_FISCAL_UC074_PERMISSION'=>403,'AL012_FISCAL_UC005_PERMISSION'=>403,
+        'AL012_FISCAL_UC074_GATE'=>403,'AL012_FISCAL_UC005_GATE'=>403,
+    ];
+
+    /** Closed transport contract, not arbitrary exception or SQL text. */
+    public static function authorityFailure(\Throwable $failure):?string
+    {
+        $reason=$failure->getMessage();
+        return $failure instanceof \Prisma\Sif\Exception\SifException
+            &&(self::AUTHORITY_FAILURES[$reason]??null)===$failure->getCode()?$reason:null;
+    }
+
+    /** Same configured owners as UC074/UC005. No added roles, ACL or effect.
+     * An already issued document still follows canonical reconciliation;
+     * only an unexecuted proposal needs the live UC005 issue gate here. */
+    private static function fiscalAuthority(array $config,array $actor,bool $requireIssueGate):array
+    {
+        try {
+            $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
+        } catch (\Prisma\Sif\Exception\SifException $failure) {
+            if($failure->getCode()!==403)throw $failure;
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_PERMISSION');
+        } catch (\RuntimeException $failure) {
+            if(!in_array($failure->getMessage(),['Fiscal correction classification write roles are not configured',
+                'Fiscal correction classification role exceeds audit storage limit'],true))throw $failure;
+            throw \Prisma\Sif\Exception\SifException::unavailable('AL012_FISCAL_UC074_ROLES_CONFIG');
+        }
+        try {
+            (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles']??[])))->resolve($actor);
+        } catch (\Prisma\Sif\Exception\SifException $failure) {
+            if($failure->getCode()!==403)throw $failure;
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC005_PERMISSION');
+        } catch (\RuntimeException $failure) {
+            if($failure->getMessage()!=='Rectification internal write roles are not configured')throw $failure;
+            throw \Prisma\Sif\Exception\SifException::unavailable('AL012_FISCAL_UC005_ROLES_CONFIG');
+        }
+        if(($config['fiscal_correction']['enabled']??false)!==true
+            ||($config['fiscal_correction']['workflow_enabled']??false)!==true)
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_GATE');
+        if($requireIssueGate&&($config['rectification']['enabled']??false)!==true)
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC005_GATE');
+        return $fiscalActor;
+    }
+
+    /** Read-only capability for a new automatic issue, not an invoice
+     * eligibility certificate. The confirmation repeats the real checks. */
+    public static function authorityPreflight(array $config,array $actor):string
+    {
+        try {self::fiscalAuthority($config,$actor,true);return 'READY';}
+        catch(\Prisma\Sif\Exception\SifException $failure){
+            $reason=self::authorityFailure($failure);
+            if($reason===null)throw $failure;
+            return $reason;
+        }
+    }
+
     /** Recheck under UC006's own lock, not just before the fiscal commit. */
     public static function assertAppliedBinding(PDO $sif,string $actor,string $request,array $draft,array $root,?string $rectifying):void
     {
@@ -176,13 +234,16 @@ final class Fac044IndividualCancellationRectification
             };
             $plan=$inspect();if($plan===null)return;
             $input=$plan['input'];
-            $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
-            (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles']??[])))->resolve($actor);
+            $previous=self::previous($sif,$operator,$request);
+            // Check the existing issue gate before creating a durable case:
+            // a disabled UC005 must not freeze a new, unexecuted decision.
+            $unexecuted=$plan['existing']===null&&($previous===null
+                ||in_array($previous['state']??null,['PROPOSED','REVIEW_REQUIRED'],true));
+            $fiscalActor=self::fiscalAuthority($config,$actor,$unexecuted);
             $runtime=FiscalCorrectionCaseRuntime::make($sif,$config,true);
             // Revalidate an unexecuted proposal with the same case UUID.
             // If a document exists or execution may have started, the stable
             // case proceeds only through canonical confirmation/reconciliation.
-            $previous=self::previous($sif,$operator,$request);
             $proposal=$plan['existing']===null&&$previous!==null
                 ?$runtime->renewUnexecutedIndividualCancellation($fiscalActor,$input,$previous['case_uuid'])
                 :$runtime->propose($fiscalActor,$input);
