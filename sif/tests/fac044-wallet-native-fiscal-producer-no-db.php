@@ -100,6 +100,48 @@ reject(fn()=>$approve($bad));
 $bad=$batch;$bad['children'][44]['destinations']=[u(85)=>$s1];$bad['children'][44]['fiscal_issue_plan']['replacements']=[$s1=>$payload('7.00')];
 reject(fn()=>$approve($bad));
 $bad=$batch;$bad['children'][44]['request_id']=u(98);reject(fn()=>$approve($bad));
+// A V1 sibling uses an already existing exclusive destination invoice;
+// V3 siblings issue only their own new dedicated invoices.
+$mixed=$batch;$free=$mixed['children'][44];unset($free['fiscal_issue_plan']);
+$free['schema']='FAC044_FREE_SCOPED_APPROVAL_V1';$free['fiscal_resolved']=true;$free['destinations']=[u(85)=>u(92)];
+$freeScope=['parts'=>$free['parts'],'baseline'=>[43=>['idpag'=>22,'before_cents'=>0],44=>['idpag'=>33,'before_cents'=>700]],
+ 'attributions'=>[u(85)=>['current_invoice_uuid'=>u(87),'root_movement_uuid'=>u(85),'uuid_payment'=>u(93),
+ 'uuid_factura'=>u(87),'line_id'=>85,'root_enrollment_id'=>44,'remaining_cents'=>700]],
+ 'terms'=>['destination_capacity'=>[u(92)=>1000]]];
+$free['scope_sha256']=Binding::digest($freeScope);$mixed['children'][44]=$free;
+$mixed=$approve($mixed);ck(Batch::native($mixed));
+$collision=$mixed;$collision['children'][44]['destinations']=[u(85)=>$s1];reject(fn()=>$approve($collision));
+$collision=$mixed;$collision['children'][44]['parts']=[$l1=>700];$collision['children'][44]['destinations']=[$l1=>u(92)];
+reject(fn()=>$approve($collision));
+$collision=$mixed;$collision['children'][44]['schema']=Handoff::APPROVAL;reject(fn()=>Batch::batchClaims($collision));
+$boundFree=$mixed['children'][44]+['batch_sha256'=>Binding::digest($mixed)];
+$withOutputs=$freeScope;$withOutputs['terms']['destination_capacity']+=[$f1=>1100,$f2=>900];
+Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1100,$f2=>900]);ck(true);
+reject(fn()=>Producer::assertFreeSiblingScope($free,$withOutputs,[$f1=>1100,$f2=>900]));
+reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1100]));
+reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1101,$f2=>900]));
+reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[u(92)=>1000,$f1=>1100,$f2=>900]));
+$changed=$withOutputs;$changed['terms']['destination_capacity'][u(92)]=999;
+reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
+$changed=$withOutputs;$changed['baseline'][43]['before_cents']=1;
+reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
+$sourceScope=$scope;
+foreach($sourceScope['attributions'] as $lot=>&$at){
+ $at['uuid_payment']=($lot===$l1?u(71):u(72));$at['line_id']=($lot===$l1?1:2);$at['remaining_cents']=2000;
+}unset($at);
+$scopes=[42=>$sourceScope,44=>$freeScope];
+ck(Batch::mixedExistingDocuments($mixed['children'],$scopes,[$f1=>1100,$f2=>900])===[u(92)]);
+$changed=$scopes;$changed[44]['attributions'][u(85)]['current_invoice_uuid']=$o1;
+$changed[44]['attributions'][u(85)]['uuid_factura']=$o1;
+reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$changed,[]));
+$changed=$scopes;$changed[44]['attributions'][u(85)]['current_invoice_uuid']=u(92);
+$changed[44]['attributions'][u(85)]['uuid_factura']=u(92);
+reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$changed,[]));
+reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$scopes,[u(92)=>1000]));
+reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$scopes,[$o1=>1100]));
+$changed=$scopes;$changed[44]['attributions'][u(85)]['remaining_cents']=699;
+reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$changed,[]));
+
 if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $db=new class('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]) extends PDO{
   public function prepare(string $sql,array $opts=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$sql),$opts);}
@@ -128,6 +170,28 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  reject(fn()=>Producer::readyBatch($db,$batch,$state,$docs,$audit));
  $db->rollBack();
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+ $db->beginTransaction();
+ $state=['journal'=>[],'children'=>$mixed['children'],'checks'=>[]];
+ foreach($state['children'] as $id=>$item){
+    $state['children'][$id]['batch_sha256']=Binding::digest($mixed);
+    $state['checks'][$id]=['checkpoint'=>[],'partition'=>$id===42?$p:['originals'=>[],'slots'=>[]]];
+ }
+ $invalid=$state;$invalid['checks'][44]['partition']['originals'][u(87)]=700;
+ reject(fn()=>Producer::prepareBatch($db,$mixed,$invalid,$audit));
+ Producer::prepareBatch($db,$mixed,$state,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===5);
+ $state['journal']=Producer::checkpoint($db,$mixed);
+ Producer::prepareBatch($db,$mixed,$state,$audit);
+ reject(fn()=>Producer::checkpoint($db,$mixed['children'][44]));
+ reject(fn()=>Producer::assertNoPreparation($db,$free['request_id']));
+ reject(fn()=>Producer::readyBatch($db,$mixed,$state,[42=>$body,44=>['map'=>[u(92)=>u(88)]]],$audit));
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===5);
+ Producer::readyBatch($db,$mixed,$state,[42=>$body,44=>[]],$audit);
+ foreach($state['children']+['parent'=>$mixed] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===8);
+ $db->rollBack();
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+
  $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TIPUS_FACTURA TEXT,TOTAL TEXT);
  CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL TEXT);
  CREATE TABLE fact_rels(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDPAG INTEGER,RELATION_TYPE TEXT,VISIBLE_ALUMNE INTEGER)");
@@ -163,6 +227,21 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  foreach(['fact_rels','factura_linia','factura'] as $table)$db->prepare("DELETE FROM $table WHERE UUID_FACTURA=?")->execute([$f2]);
 
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]);ck(true);
+ // The prior F1 is already billed even if entirely unpaid: exact gross
+ // cap must be checked before the first V3 fiscal effect.
+ $db->exec("ALTER TABLE factura ADD COLUMN ESTAT_FACTURA TEXT DEFAULT 'ISSUED';
+ ALTER TABLE factura ADD COLUMN SOURCE_CHANNEL TEXT DEFAULT 'INTRANET';
+ CREATE TABLE factura_rectificacio(UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT)");
+ Batch::assertMixedBilling($db,43,$scope['baseline'][43],[$f1],2000,3000);ck(true);
+ reject(fn()=>Batch::assertMixedBilling($db,43,$scope['baseline'][43],[$f1],2000,2999));
+ reject(fn()=>Batch::assertMixedBilling($db,43,$scope['baseline'][43],[$f1],2000,1999));
+ $db->prepare('INSERT INTO factura_rectificacio VALUES (?,?)')->execute([$f1,u(98)]);
+ reject(fn()=>Batch::assertMixedBilling($db,43,$scope['baseline'][43],[$f1],2000,3000));
+ $db->exec('DELETE FROM factura_rectificacio');
+ $db->prepare("UPDATE fact_rels SET IDPAG=999 WHERE UUID_FACTURA=?")->execute([$f1]);
+ reject(fn()=>Batch::assertMixedBilling($db,43,$scope['baseline'][43],[$f1],2000,3000));
+ $db->prepare("UPDATE fact_rels SET IDPAG=22 WHERE UUID_FACTURA=?")->execute([$f1]);
+
  reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]));
  $db->prepare("INSERT INTO factura_linia VALUES (4,?,'INSCRIPCIO','44','5.00')")->execute([$o1]);
  reject(fn()=>Handoff::arrivalLine($db,$o1,42,11,500));
