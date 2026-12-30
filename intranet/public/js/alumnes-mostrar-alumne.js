@@ -131,6 +131,9 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: 'json',
+            // A modal save must not hold the navigation indefinitely. A timeout
+            // is an uncertain write, never an invitation to send it again.
+            timeout: action === 'personal_save' && data && ['enrollment','payment'].includes(data.scope) ? 45000 : 0,
             data: JSON.stringify(data)
         });
     }
@@ -2908,9 +2911,9 @@
         if (summaryAnchor.length) refundPanel.insertAfter(summaryAnchor); else refundPanel.appendTo(payment);
         renderRefunds();
         opener.on('click', function () {
-            var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && personalContextCurrent(personalEditor);
+            var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && !personalEditor.saveNeedsReview && personalContextCurrent(personalEditor);
             if (mutationBusy() || (personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
-                personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
+                personalStatus(personalEditor && personalEditor.saveNeedsReview ? personalEditor.saveNeedsReview : 'Desa o cancel·la l’edició abans de continuar.', true);
                 return;
             }
             var top = body.scrollTop();
@@ -3286,7 +3289,7 @@
         function select(index) {
             // The selected edit screen owns its controls until save or cancel.
             if (!infoEditorAllowsTab(personalEditor, index)) {
-                personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.', true);
+                personalStatus(personalEditor && personalEditor.saveNeedsReview ? personalEditor.saveNeedsReview : 'Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
             if (enrollment.attr('data-info-tab') !== String(index)) {
@@ -3459,6 +3462,10 @@
         return personalSaveInFlight || noteMutationInFlight || modalMutationInFlight || certificateDownloadInFlight === true;
     }
     function navigationAllowed() {
+        if (personalEditor && personalEditor.saveNeedsReview) {
+            personalStatus(personalEditor.saveNeedsReview, true);
+            return false;
+        }
         if (personalEditor && personalEditor.termsUncertain) {
             personalStatus('Resultat sense confirmar. Recupera la mateixa operació o cancel·la per tornar a consultar.', true);
             return false;
@@ -3954,6 +3961,21 @@
                 if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus');
             }).fail(editorReadFailed);
     }
+    function markModalPersonalSaveReview(context, xhr, uncertain) {
+        // Both metadata writers can commit before the HTTP response is lost.
+        // A conflict also invalidates the displayed snapshot. Require a fresh
+        // read of this exact enrollment; never replay the previous POST.
+        context.conflict = true;
+        var diagnostic = errorMessage(xhr, '');
+        context.saveNeedsReview = (uncertain ? 'Resultat de l’edició no confirmat.' : 'Les dades han canviat.') +
+            (diagnostic ? ' ' + diagnostic : '') +
+            (uncertain ? ' Torna a consultar la matrícula i verifica el resultat abans de repetir l’edició.'
+                : ' Torna a consultar la matrícula abans d’editar-la.') +
+            (uncertain && context.editToken ? ' Cal no reintentar sense revisar l’auditoria.' : '');
+        context.saveReviewUncertain = uncertain;
+        $('#prisma-personal-cancel').text('Torna a consultar');
+        personalStatus(context.saveNeedsReview, true);
+    }
     function savePersonalEdit() {
         var context = personalEditor;
         if (!canEdit || !context || !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
@@ -3990,8 +4012,9 @@
             .done(function (response) {
                 if (!personalContextCurrent(context)) return;
                 if (!response || response.ok !== true) {
-                    if (context.scope === 'enrollment' && context.editToken) context.conflict = true;
-                    personalStatus('No s’ha pogut confirmar l’edició.', true); return;
+                    if (context.scope !== 'general') markModalPersonalSaveReview(context, null, true);
+                    else personalStatus('No s’ha pogut confirmar l’edició.', true);
+                    return;
                 }
                 var resume = context.scope === 'enrollment' ? {
                     id: context.id,
@@ -4011,17 +4034,23 @@
                 }
             }).fail(function (xhr) {
                 if (!personalContextCurrent(context)) return;
+                if (context.scope !== 'general') {
+                    if (xhr && xhr.status === 409) return markModalPersonalSaveReview(context, xhr, false);
+                    // A known client rejection never reached a successful write.
+                    // A proxy failure, timeout or malformed JSON is not proof of rejection.
+                    if (!xhr || [400,401,403,404,422].indexOf(xhr.status) === -1) {
+                        return markModalPersonalSaveReview(context, xhr, true);
+                    }
+                }
                 personalStatus(errorMessage(xhr, 'No s’han pogut desar les dades.'), true);
                 if (xhr && xhr.status === 409) context.conflict = true;
-                if (context.scope === 'enrollment' && context.editToken && (!xhr || xhr.status === 0 || xhr.status >= 500)) {
-                    context.conflict = true;
-                    personalStatus('Resultat de l’edició no confirmat. Tanca i torna a obrir la matrícula; no reintentar sense revisar l’auditoria.', true);
-                }
             }).always(function () {
                 personalSaveInFlight = false;
                 if (personalContextCurrent(context)) {
                     $('#prisma-personal-save').prop('disabled', !!context.conflict);
-                    $('#prisma-personal-cancel, .prisma-personal-control').prop('disabled', false);
+                    $('#prisma-personal-cancel').prop('disabled', false);
+                    $('.prisma-personal-control').prop('disabled', !!context.saveNeedsReview);
+                    if (context.saveNeedsReview) context.section.find('.v3-proposal input, .v3-proposal textarea, .v3-proposal button').prop('disabled', true);
                 }
                 enableVisibleEditors();
             });
@@ -5324,6 +5353,17 @@
         $(document).on('click', '#prisma-personal-save', savePersonalEdit);
         $(document).on('click', '#prisma-personal-cancel', function () {
             if (personalSaveInFlight) return;
+            if (personalEditor && personalEditor.saveNeedsReview) {
+                var context = personalEditor;
+                if (!personalContextCurrent(context)) return;
+                var tab = context.scope === 'payment' ? 'payment' : (context.infoTab === '2' ? 'enrollment' : 'identity');
+                clearPersonalEditor();
+                refreshOnClose = true;
+                openAcademicDetail(context.id, false, tab, {text:context.saveReviewUncertain
+                    ? 'Resultat de l’edició no confirmat. Contrasta les dades actuals abans de repetir-la.'
+                    : 'La matrícula ha canviat. Revisa les dades actuals abans d’editar-la.', review:true});
+                return;
+            }
             if (personalEditor && personalEditor.termsUncertain) {
                 if (!window.confirm('Torna a consultar sense reenviar? El resultat encara no s’ha confirmat.')) return;
                 var id = personalEditor.id;
@@ -5353,8 +5393,9 @@
         $(document).on('hide.bs.modal', '#prisma-modal-academic-enrollment', function (event) {
             // An internal post-success refresh already invalidated the modal.
             // User dismissal while an active operation is unresolved must wait.
-            if (academicDetailActive && (mutationBusy() || (personalEditor && personalEditor.termsUncertain))) {
+            if (academicDetailActive && (mutationBusy() || (personalEditor && (personalEditor.termsUncertain || personalEditor.saveNeedsReview)))) {
                 event.preventDefault();
+                if (personalEditor && personalEditor.saveNeedsReview) personalStatus(personalEditor.saveNeedsReview, true);
                 return;
             }
             var closing=$.Event('payer:closing');

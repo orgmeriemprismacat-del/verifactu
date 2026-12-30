@@ -219,5 +219,5 @@ test('Gestió de diners keeps the corporate primary action and synchronized asse
  const wallet=css.slice(css.indexOf('/* Gestió de diners is the primary action'),css.indexOf('/* Only the Consulta informació modal:'));
  assert.match(wallet,/\.modal-content:has\(\.info-enrollment-tabs:not\(\.v3-off\)\) \.info-payment > \.v3-wallet \{\s*background:#486aa9!important;color:white!important/);
  const page=read('app/pages/alumnes-mostrar-alumne.php');
- assert.equal((page.match(/-info-payment-recovery-20261230"/g)||[]).length,2);
+ assert.equal((page.match(/-info-payment-recovery-20261230-modal-save-review-20261230"/g)||[]).length,2);
 });
