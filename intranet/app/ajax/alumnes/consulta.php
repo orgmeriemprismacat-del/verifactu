@@ -455,7 +455,10 @@ try {
                     $input['action'],$input['payload']));
             } catch (IntranetCancellationValidation $validation) {
                 // Only local, fixed validation messages may reach the operator.
-                $fail(409,$validation->getMessage());
+                // Preserve authenticated PAY/native refusal status; never turn
+                // schema or writer readiness into a generic business conflict.
+                $status=(int)$validation->getCode();
+                $fail(in_array($status,[403,409,422,503],true)?$status:409,$validation->getMessage());
             } catch (Throwable $failure) {
                 // A failed prepare may precede the first durable journal row.
                 // Keep the refusal and the recovery instruction; give support

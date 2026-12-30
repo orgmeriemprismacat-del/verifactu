@@ -87,13 +87,22 @@ final class ManualInvoiceMailCronReport
     {
         if(array_diff($eligible,$allCodes)!==[])throw new \InvalidArgumentException('Manual mail eligibility invalid');
         $sent=0;$waiting=0;$preparation=0;$review=0;$terminal=0;$waitDocument=0;$waitSettlement=0;
+        $linkWaits=[];
         foreach($results as $result){
             $state=$result['status']??'';
             if($state==='SENT'&&($result['sent']??null)===true){++$sent;continue;}
             if(in_array($state,['WAIT_DOCUMENT','WAIT_SETTLEMENT','WAIT_AEAT','NOT_DUE','NOT_DUE_YET'],true)){
                 ++$waiting;
                 if($state==='WAIT_DOCUMENT')++$waitDocument;
-                if($state==='WAIT_SETTLEMENT')++$waitSettlement;
+                if($state==='WAIT_SETTLEMENT'){
+                    ++$waitSettlement;
+                    $d=InvoicePaymentLinkDiagnostic::normalize($result['link_wait']??null);
+                    if($d!==null){
+                        $key=json_encode($d,JSON_THROW_ON_ERROR);
+                        if(!isset($linkWaits[$key]))$linkWaits[$key]=$d+['count'=>0];
+                        ++$linkWaits[$key]['count'];
+                    }
+                }
             }elseif($state==='WAIT_PREPARATION'){++$waiting;++$preparation;}
             elseif(in_array($state,['ALREADY_SENT','SENT','CANCELLED','CANCELLED_OBSOLETE'],true)){++$terminal;}
             else ++$review;
@@ -120,6 +129,7 @@ final class ManualInvoiceMailCronReport
             'processed'=>$sent,'failed'=>$review,'not_sent'=>$waiting,
             'wait_document'=>$waitDocument,'wait_settlement'=>$waitSettlement,'wait_preparation'=>$preparation,
             'already_terminal'=>$terminal,'pending'=>$pending,'deferred'=>$deferred,
-            'eligible_due'=>$due,'gated_pending'=>$gated,'inflight'=>$inflight,'failed_existing'=>$failedExisting];
+            'eligible_due'=>$due,'gated_pending'=>$gated,'inflight'=>$inflight,'failed_existing'=>$failedExisting]
+            +($linkWaits===[]?[]:['link_waits'=>InvoicePaymentLinkDiagnostic::sanitizeCounts(array_values($linkWaits))]);
     }
 }

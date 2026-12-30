@@ -585,8 +585,7 @@ final class ManualWorkspaceInvoiceMail
                     // session or grant a generic shared owner to other mail.
                     try{[$paymentDb,$paymentWeb]=$directUc004Collection();}
                     catch(\Throwable $e){
-                        InvoicePaymentLinkService::logFailure('MAIL_OWNER',$e);
-                        return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                        return self::waitForLink(InvoicePaymentLinkService::logFailure('MAIL_OWNER',$e));
                     }
                     $resolveWeb=null;
                 }
@@ -654,9 +653,10 @@ final class ManualWorkspaceInvoiceMail
             $service=new InvoicePaymentLinkService();
             $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
             $directRecovery=$mode==='UC004_DIRECT'&&$mayPublish;
+            $publicationFailure=null;
             if($mayPublish&&($link['state']??null)==='NOT_CREATED'
                 &&(($link['eligible']??false)===true||$directRecovery)){
-                if(!$allowPublish)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                if(!$allowPublish)return self::waitForLink(InvoicePaymentLinkDiagnostic::waiting('READ_ONLY'));
                 // READ can report REVIEW while the V7 projection still needs
                 // its canonical postcommit recovery. PUBLISH first runs that
                 // owner, then revalidates the full live scope and bank fence.
@@ -665,12 +665,15 @@ final class ManualWorkspaceInvoiceMail
                 if(!$directRecovery||InvoicePaymentLinkService::collectionRoot($db,$invoice)===$invoice){
                     try{$service->publishAfterIssue($db,$web,$invoice,$actor);}
                     catch(SifException $e){
-                        InvoicePaymentLinkService::logFailure('MAIL_PUBLISH',$e);
+                        $publicationFailure=InvoicePaymentLinkService::logFailure('MAIL_PUBLISH',$e);
                         if($e->getCode()!==409)throw $e;
                     }
                     $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
+                }elseif($directRecovery){
+                    return self::waitForLink(InvoicePaymentLinkDiagnostic::waiting('FOREIGN_ROOT'));
                 }
-                if(($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                if(($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true)
+                    return self::waitForLink($publicationFailure??InvoicePaymentLinkDiagnostic::waiting(self::safeLinkState($link)));
             }
             $live=self::verifiedLinkPresentation($link,$invoice,$total);
             if($live!==null)return $live;
@@ -681,7 +684,7 @@ final class ManualWorkspaceInvoiceMail
             // is independent, and disabled gates retain the bank-only path.
             if($directRecovery){
                 error_log('SIF_UC004_LINK_MAIL_WAIT state='.self::safeLinkState($link));
-                return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                return self::waitForLink($publicationFailure??InvoicePaymentLinkDiagnostic::waiting(self::safeLinkState($link)));
             }
             // Ineligible, expired, revoked or ambiguous links do not get
             // a clickable button. For uncertain custody, omit ALL payment
@@ -691,8 +694,7 @@ final class ManualWorkspaceInvoiceMail
         }catch(SifException $e){
             if(in_array($e->getCode(),[404,409],true)){
                 if($mode==='UC004_DIRECT'&&$mayPublish&&InvoicePaymentLinkRuntime::enabled()){
-                    InvoicePaymentLinkService::logFailure('MAIL_PREFLIGHT',$e);
-                    return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                    return self::waitForLink(InvoicePaymentLinkService::logFailure('MAIL_PREFLIGHT',$e));
                 }
                 return $neutral;
             }
@@ -702,6 +704,13 @@ final class ManualWorkspaceInvoiceMail
             if(!$mayPublish&&$e->getCode()===503)return $neutral;
             throw $e;
         }
+    }
+
+    private static function waitForLink(array $diagnostic):array
+    {
+        $out=['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+        $safe=InvoicePaymentLinkDiagnostic::normalize($diagnostic);
+        return $safe===null?$out:$out+['link_wait'=>$safe];
     }
 
     private static function safeLinkState(array $link):string
