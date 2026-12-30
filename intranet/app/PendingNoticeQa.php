@@ -42,7 +42,9 @@ final class PendingNoticeQa
     private static function send(array $draft): string
     {
         $qa=MailConfig::tpvIncidentQaRecipient();
-        if (!$qa || strcasecmp($draft['recipient'],$qa)===0 || PendingCourseDelivery::channel()!=='qa') return 'blocked';
+        // A DEV enrolment may itself use the test inbox. Only the server
+        // configuration determines envelope and reply addresses.
+        if (!$qa || PendingCourseDelivery::channel()!=='qa') return 'blocked';
         $profile=MailConfig::readSmtpProfile('autentificacioSecretaria');
         if (!$profile) return 'profile';
         [$from,$password,$name]=$profile;
@@ -51,7 +53,18 @@ final class PendingNoticeQa
         if (realpath($private)!==$private || (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir))
             || realpath($dir)!==$dir || !is_writable($dir)) return 'storage';
 
-        require_once __DIR__.'/IntranetPrivateDependencies.php';
+        try {
+            require_once __DIR__.'/IntranetPrivateDependencies.php';
+        } catch (Throwable) {
+            return 'mailer';
+        }
+        return self::deliverPair($draft, $dir, $qa, $from, $password, $name,
+            static fn() => IntranetPrivateDependencies::newMailer());
+    }
+
+    private static function deliverPair(array $draft, string $dir, string $qa, string $from,
+        string $password, string $name, callable $newMailer): string
+    {
         $body=$draft['body_text'];
         if ($draft['payment']['requires_staff_review']) {
             $body.="\n\n[DEV · Pagament en revisió. Sense instruccions de cobrament.]";
@@ -62,15 +75,19 @@ final class PendingNoticeQa
             $draft['edition_month'],$draft['id_insc']]));
         $sent=false;
         foreach (['notice'=>'Alumne','copy'=>'Resguard de Secretaria'] as $part=>$label) {
-            $mail=IntranetPrivateDependencies::newMailer();
-            $mail->CharSet='UTF-8';
-            $mail->Timeout=15;
-            $mail->isHTML(false);
-            $mail->Subject='[DEV QA CUR012] '.$label.' · '.$draft['subject'];
-            $mail->Body="PROVA DEV · $label\n\n".$body;
-            if (!MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
-                || !$mail->setFrom($from,$name,false) || !$mail->addReplyTo($qa,'QA DEV')
-                || !$mail->addAddress($qa,'QA DEV')) return $part==='copy'?'copy_blocked':'blocked';
+            try {
+                $mail=$newMailer();
+                $mail->CharSet='UTF-8';
+                $mail->Timeout=15;
+                $mail->isHTML(false);
+                $mail->Subject='[DEV QA CUR012] '.$label.' · '.$draft['subject'];
+                $mail->Body="PROVA DEV · $label\n\n".$body;
+                if (!MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
+                    || !$mail->setFrom($from,$name,false) || !$mail->addReplyTo($qa,'QA DEV')
+                    || !$mail->addAddress($qa,'QA DEV')) return $part==='copy'?'copy_blocked':'blocked';
+            } catch (Throwable) {
+                return $part==='copy' ? 'copy_blocked' : 'mailer';
+            }
             $result=PendingCourseDelivery::once("$dir/$key.$part.state",
                 static fn()=>MailConfig::sendCur012Qa($mail,$qa));
             if (!in_array($result,['sent','duplicate'],true)) return $part==='copy'?'copy_'.$result:$result;

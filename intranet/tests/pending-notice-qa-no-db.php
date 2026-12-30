@@ -18,9 +18,15 @@ final class Cur012FakeMailer {
     public $Port,$SMTPSecure,$SMTPDebug,$Debugoutput,$AuthType,$Host,$SMTPAuth,$Username,$Password,$Helo,$Sender;
     public string $address='qa@prisma.cat';
     public int $calls=0;
+    public $CharSet, $Timeout, $Body;
+    public string $reply='qa@prisma.cat';
+    public function isHTML(bool $html):void { verify012(!$html); }
+    public function setFrom($from,$name,$auto):bool { $this->From=$from; return true; }
+    public function addReplyTo($address,$name):bool { $this->reply=$address; return true; }
+    public function addAddress($address,$name):bool { $this->address=$address; return true; }
     public function isSMTP(): void {}
     public function getToAddresses(): array { return [[$this->address,'']]; }
-    public function getReplyToAddresses(): array { return [['qa@prisma.cat','']]; }
+    public function getReplyToAddresses(): array { return [[$this->reply,'']]; }
     public function getCcAddresses(): array { return []; }
     public function getBccAddresses(): array { return []; }
     public function getAttachments(): array { return []; }
@@ -38,6 +44,34 @@ verify012(MailConfig::sendCur012Qa($fake,'qa@prisma.cat')==='sent');
 $fake->address='student@example.org';
 verify012(MailConfig::sendCur012Qa($fake,'qa@prisma.cat')==='blocked');
 $fake->address='qa@prisma.cat';
+// Isolate state files and use the real pair orchestration with a fake transport.
+$directory=sys_get_temp_dir().'/cur012-pair-'.bin2hex(random_bytes(8));
+mkdir($directory,0700);
+try {
+    $method=new ReflectionMethod(PendingNoticeQa::class,'deliverPair');
+    $message=['recipient'=>'qa@prisma.cat','course'=>'ABC','edition_year'=>2027,'edition_month'=>'01',
+        'subject'=>'Curs de prova','body_text'=>'Prova',
+        'payment'=>['requires_staff_review'=>false,'append_payment_instructions'=>false]]+$draft;
+    $mails=[];
+    $factory=static function() use (&$mails) {
+        $mailer=new Cur012FakeMailer();
+        $mailer->address=$mailer->reply='unset@example.org';
+        $mails[]=$mailer;
+        return $mailer;
+    };
+    $pair=static fn(callable $make)=>$method->invoke(null,$message,$directory,'qa@prisma.cat','secretaria@prisma.cat','','Secretaria',$make);
+    verify012($pair(static function() use ($factory,&$mails) {
+        if (count($mails)===1) throw new RuntimeException('fixture copy unavailable');
+        return $factory();
+    })==='copy_blocked');
+    verify012($mails[0]->calls===1 && str_contains($mails[0]->Subject,'Alumne'));
+    verify012($pair($factory)==='sent' && $mails[1]->calls===0 && $mails[2]->calls===1);
+    verify012(str_contains($mails[2]->Subject,'Resguard') && $mails[2]->address==='qa@prisma.cat');
+    verify012($pair($factory)==='duplicate' && array_sum(array_column($mails,'calls'))===2);
+} finally {
+    foreach (glob($directory.'/*.state') as $path) unlink($path);
+    rmdir($directory);
+}
 putenv('SIF_ENV=production');
 verify012(MailConfig::sendCur012Qa($fake,'qa@prisma.cat')==='blocked' && $fake->calls===1);
 echo "CUR012 QA preview + transport PASS\n";

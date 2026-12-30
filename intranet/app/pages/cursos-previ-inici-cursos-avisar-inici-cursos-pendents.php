@@ -80,6 +80,11 @@ try {
         </div>
       </form></details>
       <output id="intra-pending-notice-list-status" class="d-block mt-3" aria-live="polite" role="status"></output>
+      <div class="intra-notice-actions mt-3" data-selection hidden>
+        <output role="status"></output>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-select>Selecciona fins a 30 alumnes</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-clear>Desmarca tothom</button>
+      </div>
       <div class="table-responsive mt-3" id="intra-pending-notice-table-wrap" hidden>
         <table class="table table-striped table-hover align-middle">
           <caption>Imports segons les inscripcions del WEB. Els casos especials requereixen revisió.</caption>

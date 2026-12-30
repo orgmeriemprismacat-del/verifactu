@@ -32,14 +32,17 @@
         function update() {
             const total = selected().length;
             edition.querySelector('output').textContent = 'Destinataris seleccionats · ' + total;
+            for (const button of edition.querySelectorAll('[data-only]')) {
+                button.disabled = !boxes.some(box => !box.disabled && box.dataset.kind === button.dataset.only);
+            }
             review.disabled = !total;
             edition.querySelector('[data-none]').disabled = !total;
             edition.querySelector('[data-all]').disabled = total === boxes.filter(box => !box.disabled).length;
         }
         edition.addEventListener('change', update);
-        for (const button of edition.querySelectorAll('[data-all],[data-none]')) {
+        for (const button of edition.querySelectorAll('[data-all],[data-none],[data-only]')) {
             button.addEventListener('click', () => {
-                for (const box of boxes) if (!box.disabled) box.checked = button.hasAttribute('data-all');
+                for (const box of boxes) if (!box.disabled) box.checked = button.hasAttribute('data-all') || (button.hasAttribute('data-only') && box.dataset.kind === button.dataset.only);
                 update();
             });
         }
@@ -70,10 +73,12 @@
                     let done = 0;
                     let note = '';
                     let pending = null;
+                    let pendingItem = null;
                     try {
                         for (const [index,box] of recipients.entries()) {
                             progress.textContent = 'Enviant ' + (index + 1) + ' de ' + recipients.length + '…';
                             pending = box;
+                            pendingItem = items[index];
                             const response = await fetch(location.pathname, {
                                 method:'POST', credentials:'same-origin', redirect:'error',
                                 headers:{'X-CSRF-Token':document.querySelector('meta[name="avis-csrf"]').content},
@@ -107,6 +112,7 @@
                         }
                     } catch {
                         if (pending) {
+                            pendingItem.append(' — Pendent de comprovació');
                             pending.disabled = true;
                             pending.checked = false;
                             pending.parentElement.replaceChildren('Pendent de comprovació');
