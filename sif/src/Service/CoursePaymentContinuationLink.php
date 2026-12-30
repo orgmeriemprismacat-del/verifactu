@@ -168,7 +168,23 @@ final class CoursePaymentContinuationLink
     public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment): ?string
     {
         if (in_array($environment, ['development', 'preproduction'], true)) {
-            return self::nativeUrl($idpag, $environment);
+            self::loadPrivateCodec('CourseCheckoutToken.php');
+            if ($environment !== getenv('SIF_ENV')) {
+                throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+            }
+            if (\CourseCheckoutToken::invitationEnabled()) {
+                return self::nativeUrl($idpag, $environment);
+            }
+            $db = $web->query('SELECT DATABASE()');
+            if (!$db instanceof \PDOStatement || $db->fetchColumn() !== 'web_dev'
+                || $environment !== 'development') {
+                throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+            }
+            $db->closeCursor();
+            $key = $this->currentKey($web);
+            if ($key === null) return null;
+            $sign = \CourseCheckoutToken::enrollmentSigner('web_dev', $key);
+            return 'https://' . self::HOSTS[$environment] . '/pagament/#' . $sign($idpag);
         }
         $key = $this->currentKey($web);
         return $key === null ? null : self::url($idpag, $key, $environment);

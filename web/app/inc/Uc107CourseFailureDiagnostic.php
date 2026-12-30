@@ -10,7 +10,7 @@ final class Uc107CourseFailureDiagnostic
     private const STAGES = [
         'BEFORE_UC107', 'UC107_LOCK_AND_RECEIPT', 'UC107_CLAIM_AND_RESERVATION',
         'UC107_START_RECEIPT', 'UC106_JOURNAL_START', 'IDPAG_ALLOCATION',
-        'UC106_JOURNAL_IDPAG', 'UC107_RECEIPT_IDPAG', 'IDPAG_RESERVED', 'PAYMENT_LINK_PREFLIGHT',
+        'UC106_JOURNAL_IDPAG', 'UC107_RECEIPT_IDPAG', 'IDPAG_RESERVED', 'PAYMENT_LINK_PREFLIGHT', 'SMTP_PREFLIGHT',
         'COURSE_ALERT_SELECT', 'SMTP_CREDENTIALS', 'SMTP_CREDENTIALS_COPY',
         'SMTP_CREDENTIALS_PRIMARY', 'PRECOMMIT_SMTP',
         'PRECOMMIT_SMTP_COPY', 'PRECOMMIT_SMTP_SECRETARIA',
@@ -39,7 +39,7 @@ final class Uc107CourseFailureDiagnostic
         }
         return [
             'code' => $code,
-            'status' => $code === 'CURS_PAYMENT_LINK_UNAVAILABLE' ? 503 : ($attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
+            'status' => in_array($code, ['CURS_PAYMENT_LINK_UNAVAILABLE','CURS_SMTP_CONFIG_UNAVAILABLE'], true) ? 503 : ($attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
                 ? (int) $failure->getCode() : 503)),
             'stage' => $safeStage,
             'reference' => bin2hex(random_bytes(8)),
@@ -90,6 +90,7 @@ final class Uc107CourseFailureDiagnostic
     private static function publicMessage(string $code): string
     {
         return match ($code) {
+            'CURS_SMTP_CONFIG_UNAVAILABLE' => 'No s’ha pogut preparar el correu d’inscripció. No s’ha creat cap matrícula en aquest intent.',
             'CURS_PAYMENT_LINK_UNAVAILABLE' => 'No s’ha pogut preparar l’enllaç de pagament. No s’ha creat cap matrícula en aquest intent.',
             'CURS_REQUEST_RETIRED' => 'L’intent anterior s’ha tancat sense matrícula. Inicia una sol·licitud nova.',
             'CURS_PENDING_REVIEW' => 'Hi ha una sol·licitud pendent de revisió. Consulta Secretaria abans de repetir-la.',
@@ -122,6 +123,7 @@ final class Uc107CourseFailureDiagnostic
         ], true)) return 'CURS_POSTCOMMIT_UNCERTAIN';
 
         $message = $failure->getMessage(); // compared with fixed, non-PII literal codes only
+        if ($stage === 'SMTP_PREFLIGHT' && ($message === 'WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE' || $sqlFailure !== null)) return 'CURS_SMTP_CONFIG_UNAVAILABLE';
         if ($stage === 'PAYMENT_LINK_PREFLIGHT' && in_array($message, [
             'COURSE_INVITATION_KEY_INVALID', 'COURSE_INVITATION_UNAVAILABLE',
         ], true)) return 'CURS_PAYMENT_LINK_UNAVAILABLE';

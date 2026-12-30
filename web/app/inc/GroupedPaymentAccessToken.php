@@ -12,6 +12,59 @@ final class GroupedPaymentAccessToken
     const NATIVE_PREFIX = 'gp3.';
     const VERSIONED_PREFIX = 'gp4.';
 
+    /** DEV transitional locator only; payment authorization remains in PAY. */
+    public static function isTransitional(string $token): bool
+    {
+        return str_starts_with($token, 'gt1.');
+    }
+
+    private static function transitionalKey(string $source, string $database, string $master): string
+    {
+        if (getenv('SIF_ENV') !== 'development' || $database !== 'web_dev'
+            || !in_array($source, ['PACK','GRUP'], true) || trim($master) === '' || strlen($master) > 4096) {
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+        }
+        foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','SIF_PAYMENT_ACCESS_OTP_ENABLED',
+                  'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_PAYMENT_LINK_REVOCATION_ENABLED',
+                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED',
+                  'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'] as $name) {
+            if (!in_array(getenv($name), [false,'','0'], true)) {
+                throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+            }
+        }
+        return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:grouped-invitation:'.$source);
+    }
+
+    /** Resolve flags, secret, lifetime and crypto before reserving UC107/IDPAG. */
+    public static function enrollmentSigner(string $source, string $database, string $master): Closure
+    {
+        if (self::nativeEnabled($source)) {
+            $expected = ['development'=>'web_dev','preproduction'=>'web_pre'][getenv('SIF_ENV')] ?? null;
+            if ($database !== $expected) throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
+            $now = new DateTimeImmutable('now');
+            $expiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($now);
+            // Exercise the configured cipher locally, without a real IDPAG.
+            self::encodeNative(1,$source,$expiry,$now);
+            return static fn(int $id): string => self::encodeNative($id,$source,$expiry,$now);
+        }
+        $key = self::transitionalKey($source,$database,$master);
+        $now = new DateTimeImmutable('now');
+        $ttl = (string)getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
+        $expiry = GroupedPaymentTokenPolicy::expiryForSeconds(trim($ttl)==='' ? '604800' : $ttl,$now);
+        self::encode(1,$key,$expiry,$now);
+        return static fn(int $id): string => 'gt1.'.$source.'.'
+            .substr(self::encode($id,$key,$expiry,$now),strlen(self::PREFIX));
+    }
+
+    public static function decodeTransitional(string $token, string $database, string $master, ?DateTimeImmutable $now=null): array
+    {
+        if (strlen($token)>2048 || !preg_match('/^gt1[.](PACK|GRUP)[.]([A-Za-z0-9_-]+)$/D',$token,$m)) {
+            throw new RuntimeException('GROUPED_INVITATION_INVALID',403);
+        }
+        return ['source'=>$m[1], 'idpag'=>self::decode(self::PREFIX.$m[2],
+            self::transitionalKey($m[1],$database,$master),$now)];
+    }
+
     public static function isNative(string $token): bool
     {
         return str_starts_with($token,self::NATIVE_PREFIX) || str_starts_with($token,self::VERSIONED_PREFIX);

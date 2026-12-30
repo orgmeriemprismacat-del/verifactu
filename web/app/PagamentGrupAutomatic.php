@@ -951,6 +951,11 @@ class PagamentGrupAutomatic {
       $urlEfectPagament = PrismaPayUrls::url('/efectPagGrupsAuto/');
       $groupCheckoutToken = '';
       $packCheckoutToken = '';
+      if (getenv('SIF_ENV') === 'development' && $this->tipusInsc === 'G'
+          && !filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+          && !RecipientScopedCheckout::enabled()) {
+         return '<p role="status">El pagament amb targeta del grup no està disponible temporalment. Pots consultar les dades de transferència a continuació.</p>';
+      }
       if ($this->tipusInsc === 'G'
           && (filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
               || RecipientScopedCheckout::enabled())) {

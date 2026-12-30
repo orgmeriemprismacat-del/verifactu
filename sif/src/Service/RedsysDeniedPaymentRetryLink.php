@@ -47,7 +47,14 @@ final class RedsysDeniedPaymentRetryLink
         if ($type === 'CURS') {
             if (CoursePayerEvents::latest($sif, (int) $idpag, 'LINK') !== null)
                 throw SifException::conflict('Original payer invitation superseded');
-            return CoursePaymentContinuationLink::nativeUrl((int) $idpag, (string)getenv('SIF_ENV'));
+            if (getenv('SIF_ENV') !== 'development') {
+                return CoursePaymentContinuationLink::nativeUrl((int)$idpag,(string)getenv('SIF_ENV'));
+            }
+            $url = (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl(
+                $web, (int) $idpag, (string)getenv('SIF_ENV')
+            );
+            if ($url === null) throw SifException::unavailable('Course retry invitation unavailable');
+            return $url;
         }
         // A bank refusal is not authorization to reissue a superseded
         // group invitation to its historical mail recipient. Secretary READ/
@@ -56,6 +63,26 @@ final class RedsysDeniedPaymentRetryLink
             'source'=>$type,'idpag'=>(int)$idpag,'version'=>0]);
         foreach (['inc/GroupedPaymentAccessToken.php', 'inc/GroupedPaymentTokenPolicy.php'] as $file) {
             CoursePaymentContinuationLink::loadPrivateCodec($file);
+        }
+        if (getenv('SIF_ENV')==='development' && !\GroupedPaymentAccessToken::nativeEnabled($type)) {
+            $stmt=$web->prepare("SELECT VALOR FROM params WHERE TIPUS='keyEncriptar'
+                AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
+            if (!$stmt || !$stmt->execute()) throw SifException::unavailable('Grouped retry unavailable');
+            $rows=$stmt->fetchAll(\PDO::FETCH_COLUMN);
+            if (count($rows)!==1 || !is_string($rows[0]) || trim($rows[0])==='') {
+                throw SifException::unavailable('Grouped retry unavailable');
+            }
+            $sign=\GroupedPaymentAccessToken::enrollmentSigner($type,'web_dev',$rows[0]);
+            $key='gt1|'.$type.'|'.$idpag.'|'.$notificationUuid.'|'.hash('sha256',$rows[0]);
+            if (isset(self::$withinWorker[$key])) {
+                $cached=self::$withinWorker[$key];
+                try {
+                    $claims=\GroupedPaymentAccessToken::decodeTransitional(
+                        substr($cached,strpos($cached,'#')+1),'web_dev',$rows[0]);
+                    if ($claims['source']===$type && $claims['idpag']===(int)$idpag) return $cached;
+                } catch (\RuntimeException) {}
+            }
+            return self::$withinWorker[$key]='https://pay-dev.prisma.cat/pagaments/#'.$sign((int)$idpag);
         }
         $secret = (string) getenv($type === 'PACK'
             ? 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET' : 'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');

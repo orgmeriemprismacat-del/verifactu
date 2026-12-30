@@ -307,6 +307,36 @@ try {
 	$textAlumne='';
 
 	$uc107Scope->assertOwned();
+	$uc107CheckingLink = true;
+	if (getenv('SIF_ENV') === 'development') {
+		$devMode = strtolower(trim((string)getenv('WEB_DEV_SMTP_MODE')));
+		$testInbox = trim((string)getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+		if (!in_array($devMode, ['mock','sink','redirect'], true)
+			|| ($devMode === 'redirect' && (filter_var($testInbox, FILTER_VALIDATE_EMAIL) === false
+				|| strpbrk($testInbox, "\r\n") !== false))) {
+			throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+		}
+	}
+	$readEnrollmentMail = static function(string $profile) use ($connexio): array {
+		$stmt = $connexio->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+			AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
+		if (!$stmt) throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+		try {
+			if (!$stmt->bind_param('s', $profile) || !$stmt->execute() || !$stmt->store_result()
+				|| $stmt->num_rows !== 1 || !$stmt->bind_result($value) || $stmt->fetch() !== true) {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			$parts = explode('|', (string)$value);
+			if (count($parts) < 3 || trim($parts[0]) === '' || $parts[1] === '' || trim($parts[2]) === '') {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			return array_slice($parts, 0, 3);
+		} finally { $connexio->closeStmt(); }
+	};
+	[$usernameInsc, $passwordInsc, $nameUserInsc] = $readEnrollmentMail('autentificacioInscripcioCopiaInscripcionsFormacio');
+	[$username, $password, $nameUser] = $readEnrollmentMail('autentificacioInscripcio');
+	unset($readEnrollmentMail);
+	$uc107CheckingLink = false;
 	$uc107Signer = null;
 	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
 		$uc107CheckingLink = true;
@@ -604,47 +634,7 @@ try {
 	$uc107Scope->confirmPersisted((int) $idInserit);
 	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	// CURS parity: original WEB.params credentials, safely buffered between queries.
-	$stmt=$connexio->prepare($cnsParam);
-	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
-	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
 
-	$stmt->free_result();
-	$valor = null;
-	$tipusParam = 'autentificacioInscripcio';
-	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$connexio->closeStmt();
 
 	/* ######################################################################### */
 
@@ -852,10 +842,11 @@ catch(Throwable $e) {
 		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
-		if (!empty($uc107CheckingLink) && str_starts_with($e->getMessage(), 'COURSE_INVITATION_')) {
+		if (!empty($uc107CheckingLink) && (str_starts_with($e->getMessage(), 'COURSE_INVITATION_') || $e->getMessage() === 'WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE')) {
 			http_response_code(503);
-			header('X-Prisma-Enrollment-Error: CURS_PAYMENT_LINK_UNAVAILABLE');
-			echo "Error: no s’ha pogut preparar l’enllaç de pagament. No s’ha creat cap matrícula.";
+			header('X-Prisma-Enrollment-Error: ' . ($e->getMessage()==='WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE'
+				? 'CURS_SMTP_CONFIG_UNAVAILABLE' : 'CURS_PAYMENT_LINK_UNAVAILABLE'));
+			echo "Error: no s’ha pogut preparar l’enllaç de pagament o el correu. No s’ha creat cap matrícula.";
 			return;
 		}
 		http_response_code(409);

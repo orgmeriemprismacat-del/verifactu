@@ -1,0 +1,19 @@
+# DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02
+
+**Encàrrec de Meriem, 30/12/2026:** revisar i corregir els errors restants de les inscripcions WEB, integrar a main, mode transitori, cap flag. Continuació de DEC-UC107-ENLLAC-DEV-2026-12-30-01. Decisió tècnica d'implementació, sense canvi de criteri fiscal ni activació.
+
+## Defectes acreditats al codi i correcció
+
+- CURS i afiliació USOC: les credencials WEB.params i el mode de correu es comprovaven després de la reserva (USOC, després del COMMIT). Es mou la lectura única i amb buffer de les dues identitats originals abans de crear el rebut i IDPAG. Es valida mode DEV i bústia de redirecció. El correu real conserva transport, destinataris, plantilles i ordre existent. Una fallada real de transport encara requereix revisar l'intent; no es declara cancel·lat automàticament. La resposta CURS 503 diferencia configuració de correu o enllaç abans de reservar.
+- CURS: el servei de continuació/reintent denegat exigia ci2 fins i tot en DEV transitori. Es reutilitza el mateix emissor que WEB amb web_dev verificat i una clau vigent única (ct1). Si hi ha OTP configurat s'usa ci2. Es conserva el guard de pagador original, saldo, revocació i comprovacions fiscals.
+- PACK i GRUP: PACK emetia gp3 després de reservar; GRUP emetia un format antic encara que PAY requerís gp3. Es resol la signatura, el xifrat i la caducitat abans de l'alta. S'emet gp3 quan el circuit OTP natiu està admès, i gt1 amb integritat, caducitat i família PACK/GRUP autenticada només en web_dev transitori amb els controls OTP, revocació opcional, recuperació i tall agrupat inactius. TTL configurat o 7 dies en DEV transitori (mateix valor de reintent bancari existent). Es conserva la clau legacy vigent, amb domini derivat separat per producte, amb el risc de la clau curta ja documentat a DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01. En règim natiu cal secret fort i TTL explícit. No és un permís de cobrament.
+- El lector de PAY comprova família única real, takeover de centre en GRUP, generació de pagador i revocacions durables abans de mostrar la pàgina gt1. No s'obre cap ruta alternativa de Redsys. Si GRUP no disposa de checkout canònic, no mostra un formulari de targeta que sempre seria rebutjat. Conserva la transferència. PACK conserva el mateix tancament de targeta. Es manté el contracte del pagador i SIF, sense escriptures PAY addicionals. Els reintents agrupats de correu reutilitzen l'emissor DEV si la font continua pagable i el pagador original és vigent.
+- Còpies privades PAY, hashes del manifest i versió del JS de CURS actualitzats. Es preserven preus, descomptes, despeses, locks acadèmics, documents i replays UC107. PRE conserva el circuit OTP natiu; PROD conserva els formats històrics.
+
+## Límits i proves
+
+Proves locals PHP 8.3 WASM amb xifrat real, entorn aïllat, PDO simulat només per a lectura de configuració del generador de correu, comprovacions de fase anteriors a reserva, expiració, família, clau, entorn, duplicat i OTP. Node per al modal i intercanvi de fragment. Cap execució de MySQL, SMTP, TPV, AEAT ni FTP. No s'han alterat intents històrics: conservar el SQL d'operador ja versionat, només amb evidència individual. L'enllaç transitori es deixa d'admetre si es canvia a una política amb OTP o revocació; no és una recuperació de token antic per aquest mode nou. La concessió d'una nova invitació segons el circuit vigent continua requerint autenticació adequada.
+
+## FTP
+
+Pujar els fitxers canviats al commit, primer el PAY DEV (sif/public/pay-web.php, fitxers sif/src/Service i còpies de sif/private/checkout-release inclòs el manifest) i després WEB DEV. No pujar les proves, documents o SQL a public. Comprovar CURS, USOC, PACK i GRUP, correu a la bústia DEV, obertura PAY, saldo i duplicats. No activar flags. No iniciar cap ordre de targeta si la ruta canònica està tancada.

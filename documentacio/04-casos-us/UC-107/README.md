@@ -1,3 +1,5 @@
+> **30/12/2026 · Segona revisió DEV CURS, USOC, PACK i GRUP:** [Prevalidació d'enllaços, SMTP i continuació](../../../00-control/01-governanca/DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md). Proves PHP WASM i Node locals. Desplegament, MySQL, SMTP i TPV reals pendents.
+
 > **30/12/2026 · CURS i USOC DEV** [Enllaços de pagament i conciliació individual](../../../00-control/01-governanca/DEC-UC107-ENLLAC-DEV-2026-12-30-01.md). Proves locals, sense acreditació al hosting.
 
 > **29/12/2026 · Missatge de duplicat CURS:** [DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01](../../../00-control/01-governanca/DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01.md) complementa l'avís original. El POST ordinari 409 confirmat presenta el text explícit sense codi/referència visibles, amb fallback literal segur i diagnòstic privat. Predicat i UC020b intactes. Node de contracte PASS; PHP i DEV pendents; cap flag activat ni desplegament.

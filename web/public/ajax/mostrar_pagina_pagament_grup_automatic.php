@@ -51,7 +51,7 @@ try {
     
     	// Two simultaneous active key rows are a server-side ambiguity, not a
     	// customer token error. Read at most two and fail closed unless unique.
-    	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+    	$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
     					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
     	$stmt=$connexio->prepare($cnsParam);
     	if (!$stmt) {
@@ -60,7 +60,7 @@ try {
     	$tipusParam = 'keyEncriptar';
     	$keyEncr = null;
     	if (!$stmt->bind_param("s", $tipusParam) || !$stmt->execute()
-    		|| !$stmt->bind_result($keyEncr)) {
+    		|| !$stmt->bind_result($keyEncr,$groupPaymentSchema)) {
     		$connexio->closeStmt();
     		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
     	}
@@ -84,8 +84,11 @@ try {
 		// gp2 covers IV, ciphertext and expiry before decrypting. The
 		// historical V1 link stays readable while the opt-in cutover is OFF.
 		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
-		if ($native || $fac028!==null) {
-            $claims = $fac028??GroupedPaymentAccessToken::decodeNative($encr);
+		if ($native || $fac028!==null || GroupedPaymentAccessToken::isTransitional($encr)) {
+            $transitional = GroupedPaymentAccessToken::isTransitional($encr);
+            $claims = $fac028 ?? ($transitional
+                ? GroupedPaymentAccessToken::decodeTransitional($encr,(string)$groupPaymentSchema,(string)$keyEncr)
+                : GroupedPaymentAccessToken::decodeNative($encr));
             $original_idInsc = $claims['idpag'];
             $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
             // All IDPAG members must have the authenticated product type.
@@ -97,6 +100,12 @@ try {
                 throw new RuntimeException('GROUPED_NATIVE_INVITATION_SCOPE_CHANGED', 403);
             }
             $scope->close();
+            if ($transitional) {
+                if (!isset($GLOBALS['prisma_grouped_transitional_admit'])) {
+                    throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',403);
+                }
+                ($GLOBALS['prisma_grouped_transitional_admit'])($claims['source'],$original_idInsc);
+            }
         } elseif (str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
 			$original_idInsc = GroupedPaymentAccessToken::decode($encr, (string) $keyEncr);
 		} else {
@@ -107,7 +116,7 @@ try {
 			$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
 		}
 	} catch (RuntimeException $tokenError) {
-		http_response_code(400);
+		http_response_code(in_array((int)$tokenError->getCode(),[403,503],true) ? (int)$tokenError->getCode() : 400);
 		throw $tokenError;
 	}
 if ($original_idInsc > 0) {

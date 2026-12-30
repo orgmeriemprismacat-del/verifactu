@@ -1,3 +1,7 @@
+## [DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md)
+
+Encàrrec de Meriem de corregir inscripcions i integrar a main sense activar flags. Prevalidació CURS/USOC/PACK/GRUP, correu, enllaços transitoris i pagaments pendents, còpies PAY i proves locals. Sense execució MySQL, SMTP, TPV o FTP. [Decisió i límits](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md).
+
 ## 2026-12-30 · Gestió de diners (AL-025) · Represa del correu USOC i paritat visual
 
 Seguiment tècnic dels acords FAC044/USOC i de la decisió de perímetre essencial del 29/12; no és una nova regla de negoci. La recuperació verificava la F1 emesa però no reprenia la reserva de correu posterior al commit. Només la referència original, el journal natiu UC086 i el mateix actor/matrícula/factura permeten continuar, amb els gates de correu vigents, la reserva idempotent del destinatari i resguard originals. Separar emissió, reserva i enviament; no repetir la F1 ni crear cobrament. Un resultat incert de correu conserva la F1 acreditada i el formulari bloquejat. Correcció del desbordament de la graella USOC i del conflicte CSS amb el shell: #486aa9 / #f0f8ff exclusivament a Gestió de diners. 21 suites locals focals PASS (Chromium 320/390/768/1280, PHP/SQLite i contractes); la suite transversal manual-workspace-invoice-mail-no-db.php falla a l'assert de plantilla Draft mail mismatch també en el main anterior, no corregida fora d'abast. DEV/SMTP/MySQL i proves físiques pendents; cap flag activat, cap correu real ni desplegament.

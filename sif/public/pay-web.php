@@ -558,7 +558,26 @@ try {
             \Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,$order,$token);
         };
     }
-    if (in_array($route['file'],['ajax/mostrar_pagina_pagament_grup_automatic.php','pagina_continuar_pagament_grup.php'],true)
+    // DEV locator admission for grouped enrollments, before disclosing the receipt.
+if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php' && getenv('SIF_ENV')==='development') {
+    $GLOBALS['prisma_grouped_transitional_admit']=static function(string $source,int $order):void {
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
+        if ($source==='GRUP') {
+            (new \Prisma\Sif\Service\GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($db,$order);
+        }
+        if (\Prisma\Sif\Service\GroupedPaymentInvitationPolicy::current($db,$source,$order)!==null) {
+            throw new RuntimeException('GROUPED_INVITATION_SUPERSEDED',403);
+        }
+        $q=$db->prepare('SELECT ID FROM payment_link_source_block WHERE IDPAG=? LIMIT 1');
+        if (!$q || !$q->execute([$order]) || $q->fetchColumn()!==false
+            || !in_array($q->errorCode(),[null,'00000','02000'],true)) {
+            throw new RuntimeException('GROUPED_INVITATION_REVOKED_OR_UNAVAILABLE',403);
+        }
+        $q->closeCursor();
+    };
+}
+if (in_array($route['file'],['ajax/mostrar_pagina_pagament_grup_automatic.php','pagina_continuar_pagament_grup.php'],true)
         && \Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         $GLOBALS['prisma_grouped_invitation_config'] = require dirname(__DIR__).'/config/sif.php';
         if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php'

@@ -2079,6 +2079,26 @@ class DescompteGrup {
 		// The historical V1 payment fallback is still supported if gp2 is off.
 		require_once PrismaWebLayout::path('inc/Uc118GroupLegacyConfirmationEncoder.php');
 		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
+		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
+		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
+		$groupLinkSigner = null;
+		try {
+			if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+				$groupDb = $connexio->connexio->query('SELECT DATABASE()');
+				if (!$groupDb || !($groupSchema=$groupDb->fetch_row())) throw new RuntimeException();
+				$groupDb->free();
+				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
+			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+				$groupNow = new DateTimeImmutable('now');
+				$groupExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($groupNow);
+				GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$groupExpiry,$groupNow);
+				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$groupExpiry,$groupNow);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/');
+			}
+		} catch (Throwable $linkFailure) {
+			throw new RuntimeException('UC118_GROUP_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
+		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2112,18 +2132,12 @@ class DescompteGrup {
 		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
 		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
 		$paymentToken = $legacyPaymentToken;
-		if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-			$paymentToken = GroupedPaymentAccessToken::encode(
-				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
-			);
-		}
-		// The agreed, bookmarkable payment link keeps its bearer in the
-		// PATH (/pagaments/HASH), never a #fragment or a ?view selector.
-		// The PAY gateway supports URL-safe gp2 and original V1 Base64
-		// (including +, / and =) as complete suffixes; do not rawurlencode
-		// V1 slashes into %2F without an Apache AllowEncodedSlashes review.
-		// This token is for payment access only, NOT academic gc2.
-		$urlIdPag = PrismaPayUrls::url('/pagaments/') . $paymentToken;
+		if ($groupLinkSigner !== null) {
+				$paymentToken = $groupLinkSigner((int)$idPag);
+			}
+		// The new DEV/PRE invitation uses the PAY fragment exchange.
+			// Preserve the production path for issued historical links.
+			$urlIdPag = ($groupPayBase ?? PrismaPayUrls::url('/pagaments/')) . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 

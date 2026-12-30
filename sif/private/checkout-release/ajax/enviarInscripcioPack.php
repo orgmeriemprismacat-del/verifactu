@@ -144,9 +144,10 @@ try {
 	if ( $stmt=$connexio->prepare($cnsParam) ) {
 		$stmt->bind_param("s", $tipusParam);
 		$tipusParam = 'keyEncriptar';
-		$stmt->execute();
-		$stmt->bind_result($keyEncr);
-		$stmt->fetch();
+		if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+			|| !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true || trim((string)$keyEncr)==='') {
+			throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503);
+		}
 		$connexio->closeStmt();
 	}
 	else {
@@ -667,6 +668,25 @@ try {
 			'mes' => $uc107Edition->obtenirMes()->obtenirText(),
 		];
 	}
+	$packLinkSigner = null;
+	$uc107PackStage = 'PAYMENT_LINK_PREFLIGHT';
+	try {
+		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+			$packDb = $connexio->connexio->query('SELECT DATABASE()');
+			if (!$packDb || !($packSchema=$packDb->fetch_row())) throw new RuntimeException();
+			$packDb->free();
+			$packLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('PACK',(string)$packSchema[0],(string)$keyEncr);
+			$packPayBase = PrismaPayUrls::url('/pagaments/#');
+		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+			$packNow = new DateTimeImmutable('now');
+			$packExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($packNow);
+			GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$packExpiry,$packNow);
+			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$packExpiry,$packNow);
+			$packPayBase = PrismaPayUrls::url('/pagaments/');
+		}
+	} catch (Throwable $linkFailure) {
+		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
+	}
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
 		new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities
 	);
@@ -689,14 +709,8 @@ try {
 
 	// UC-015 SEC-015-02: new invitation tokens are opt-in until the
 	// historical-link TTL/reissue policy is approved. The secret stays private.
-	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        $hashIdPag = GroupedPaymentAccessToken::encodeNative(
-            (int) $idPag, 'PACK', GroupedPaymentTokenPolicy::expiryFromEnvironment()
-        );
-    } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-		$hashIdPag = GroupedPaymentAccessToken::encode(
-			$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
-		);
+	if ($packLinkSigner !== null) {
+		$hashIdPag = $packLinkSigner((int)$idPag);
 	} else {
 		// Historical format only for the inactive cutover/drainage period.
 		$ivlen = openssl_cipher_iv_length($cipher);
@@ -705,13 +719,8 @@ try {
 		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
 	}
-	// PrisMa's approved original contract: a bookmarkable
-	// /pagaments/HASH link identifies the existing IDPAG on later visits.
-	// The V1 Base64 bearer is in the URL path (NOT a '#' fragment).
-	// PAY validates it before any economic action; safeguard access logs,
-	// Referrer-Policy and transport because path bearers are sensitive.
-	// Original PrisMa contract: the encrypted IDPAG is appended to the URL path.
-	$urlIdPag = PrismaPayUrls::url('/pagaments/') . $hashIdPag;
+	// Use a fragment for DEV/PRE; keep the existing production path contract.
+	$urlIdPag = ($packPayBase ?? PrismaPayUrls::url('/pagaments/')) . $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -1168,6 +1177,15 @@ catch(Throwable $e) {
 		error_log('UC015_PACK_COMMIT_OUTCOME_UNKNOWN ' . get_class($e));
 		http_response_code(409);
 		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
+	}
+	else if ($uc107FailureTag === 'PACK_PAYMENT_LINK_UNAVAILABLE') {
+		if ($packRequestLockReserved) {
+			try { $connexio->releaseNamedLock($packRequestLockName); } catch (Throwable $unlockFailure) {}
+			$packRequestLockReserved = false;
+		}
+		try { $connexio->desconectarBD(); } catch (Throwable $closeFailure) {}
+		http_response_code(503);
+		echo 'Error: no s’ha pogut preparar l’enllaç de pagament del pack. No s’ha creat cap matrícula.';
 	}
 	else if ($uc107FailureTag === 'PACK_SMTP_DEV_CONFIG_UNAVAILABLE'
 		|| $uc107FailureTag === 'PACK_SMTP_CREDENTIALS_UNAVAILABLE') {

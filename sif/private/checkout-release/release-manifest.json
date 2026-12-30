@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "bd03ac8d46df2d84b96ff164a1d79a30168260ba6fc844fabf965547af8239bf"
+      "sha256": "df883525746de260213ece62489d7aceffed395c35fb3b8f7d2f61eac273c3ee"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "3c3c55cbd2882fb58d3e3b2935f6527c6cf1f608b6ce5f71f739eda7d166023a"
+      "sha256": "2f2402270611afb9397ef8f04108cf4f25f759993a1fed3ca4e72dd132c112cb"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -47,15 +47,15 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "408be2cf76c0083a55ebfd28860cc15dc956ea757490c90db7c72348408dfd90"
+      "sha256": "221776d02655ddaf523e966adcd197a5ef57dd754746b4a12fa30973c8532bd2"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "4c9c01db871403c9c0388f4f33a7d739f1a0b0eb39c8e04e8e60bd7e0a1f437b"
+      "sha256": "bbf66723a3c6eaf2a1cb2c5b2b343edfa5edda47d7fa9562f71a7e471bc6f89a"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "bdcb9f781b7eac8bcfe47d6255cbc3bf169f4d694f2eff595f47f6ac6dfb73c9"
+      "sha256": "999e8d42798cae0404aac1bfd2247d7307369017ff0b8ee0b6656eea7bbb1be9"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -107,7 +107,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "50bec31425cabddb6215f306c48356d8029ed74b46285574285c24849ca48b2d"
+      "sha256": "94451924135cde0134fc8dc8a03b3da1e75cfdafc7f7d1ef768fe6ba7c334373"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -559,7 +559,7 @@
     },
     {
       "path": "ajax/enviaDades_DescompteGrup.php",
-      "sha256": "82955b6789add8277636cfd7b913840eb24e51f00be1ba95543f574b16e24b35"
+      "sha256": "88b88936eec4d0737afd7642b5c7170d0652eff02bf6e778755e1accfc574fc0"
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "7dbe8a34032b69a90d639f08ce0746758b8b42a1caeded203469cf9fc6100887"
+      "sha256": "9ce2e1d2662cecd61195d7e7b347c4b81dc65c4770306b024c20325ea17766f1"
     },
     {
       "path": "Curs.php",
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "aa3a56508437f57c01029ea91968649203a66331b25dc18361973c06168cfc64"
+      "sha256": "5e26359ae614d4e523126774e36c50fec489ebdee26d6850ad98b90ad85c03c2"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "cfad52b1bb51d93d0ae5144a86b5718a37e58f21b627e3add2cf4a594fcde6df"
+      "sha256": "5224da0ecc8ea7f5fab09c786ad1f68866674379f96ebd1c204cc79236bd07dc"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",

@@ -2039,6 +2039,26 @@ class DescompteGrup {
 		// Its bytes are consumed only once by the eventual V1 journal token.
 		require_once PrismaWebLayout::path('inc/Uc118GroupLegacyConfirmationEncoder.php');
 		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
+		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
+		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
+		$groupLinkSigner = null;
+		try {
+			if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+				$groupDb = $connexio->connexio->query('SELECT DATABASE()');
+				if (!$groupDb || !($groupSchema=$groupDb->fetch_row())) throw new RuntimeException();
+				$groupDb->free();
+				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
+			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+				$groupNow = new DateTimeImmutable('now');
+				$groupExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($groupNow);
+				GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$groupExpiry,$groupNow);
+				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$groupExpiry,$groupNow);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/');
+			}
+		} catch (Throwable $linkFailure) {
+			throw new RuntimeException('UC118_GROUP_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
+		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2069,14 +2089,12 @@ class DescompteGrup {
 		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
 		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
 		$paymentToken = $hashIdPag;
-		if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-			$paymentToken = GroupedPaymentAccessToken::encode(
-				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
-			);
-		}
+		if ($groupLinkSigner !== null) {
+				$paymentToken = $groupLinkSigner((int)$idPag);
+			}
 		// Only new payment invitations move to a fragment, including V1.
 		// The separate V1 enrollment-confirmation token/journal is unchanged.
-		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
+		$urlIdPag = ($groupPayBase ?? PrismaPayUrls::url('/pagaments/#')) . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 

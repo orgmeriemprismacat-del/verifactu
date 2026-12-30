@@ -25,6 +25,10 @@ final class CourseCheckoutToken
         if (trim($master) === '' || strlen($master) > 4096) {
             throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
         }
+        $expectedDb = ['development'=>'web_dev', 'preproduction'=>'web_pre'][getenv('SIF_ENV')] ?? null;
+        if ($expectedDb === null || $database !== $expectedDb) {
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
         if (self::invitationEnabled()) {
             self::invitationMac('preflight');
             return static fn(int $id): string => self::issueInvitation($id);
@@ -76,6 +80,9 @@ final class CourseCheckoutToken
         $revocation = $enabled('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
         if ($cutover !== $drained || (!$cutover && ($fence || $revocation))) {
             throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
+        if ($cutover) {
+            self::signature('preflight');
         }
         return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:UC107:course-link:ct1');
     }

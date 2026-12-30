@@ -202,8 +202,11 @@ try {
         // student identity locks, never after the commercial commit.
         http_response_code(409);
         echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
+    } elseif ($error instanceof RuntimeException && $error->getMessage() === 'UC118_GROUP_PAYMENT_LINK_UNAVAILABLE') {
+        http_response_code(503);
+        echo 'Error: no s’ha pogut preparar l’enllaç de pagament del grup. No s’ha creat cap matrícula.';
     } elseif ($error instanceof RuntimeException
-        && $error->getMessage() === 'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE') {
+            && $error->getMessage() === 'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE') {
         // Mode or test inbox invalid; no IDPAG, academic INSERT or SMTP was attempted.
         error_log('UC118_GROUP_SMTP_DEV_PREFLIGHT_REFUSED');
         http_response_code(503);

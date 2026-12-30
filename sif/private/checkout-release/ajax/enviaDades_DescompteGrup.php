@@ -187,6 +187,9 @@ try {
         // student identity locks, never after the commercial commit.
         http_response_code(409);
         echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
+    } elseif ($error instanceof RuntimeException && $error->getMessage() === 'UC118_GROUP_PAYMENT_LINK_UNAVAILABLE') {
+        http_response_code(503);
+        echo 'Error: no s’ha pogut preparar l’enllaç de pagament del grup. No s’ha creat cap matrícula.';
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',

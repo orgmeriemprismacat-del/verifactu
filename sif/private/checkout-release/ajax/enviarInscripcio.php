@@ -742,6 +742,36 @@ try {
 	}
 
 	$uc107Scope->assertOwned();
+	$uc107SqlStage = 'SMTP_PREFLIGHT';
+	if (getenv('SIF_ENV') === 'development') {
+		$devMode = strtolower(trim((string)getenv('WEB_DEV_SMTP_MODE')));
+		$testInbox = trim((string)getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+		if (!in_array($devMode, ['mock','sink','redirect'], true)
+			|| ($devMode === 'redirect' && (filter_var($testInbox, FILTER_VALIDATE_EMAIL) === false
+				|| strpbrk($testInbox, "\r\n") !== false))) {
+			throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+		}
+	}
+	$readEnrollmentMail = static function(string $profile) use ($connexio): array {
+		$stmt = $connexio->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+			AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
+		if (!$stmt) throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+		try {
+			if (!$stmt->bind_param('s', $profile) || !$stmt->execute() || !$stmt->store_result()
+				|| $stmt->num_rows !== 1 || !$stmt->bind_result($value) || $stmt->fetch() !== true) {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			$parts = explode('|', (string)$value);
+			if (count($parts) < 3 || trim($parts[0]) === '' || $parts[1] === '' || trim($parts[2]) === '') {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			return array_slice($parts, 0, 3);
+		} finally { $connexio->closeStmt(); }
+	};
+	[$usernameInsc, $passwordInsc, $nameUserInsc] = $readEnrollmentMail('autentificacioInscripcioCopiaInscripcionsFormacio');
+	[$username, $password, $nameUser] = $readEnrollmentMail('autentificacioInscripcio');
+	unset($readEnrollmentMail);
+	
 	$uc107Signer = null;
 	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
 		$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
@@ -993,38 +1023,7 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
-	$uc107SqlStage = 'SMTP_CREDENTIALS_COPY';
-	$stmt->execute();
-	// mysqli prepared SELECTs are unbuffered by default. Drain the result
-	// before re-executing this handle for the second credential identity.
-	$stmt->store_result();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
-	$stmt->free_result();
-	$tipusParam = 'autentificacioInscripcio';
-	$uc107SqlStage = 'SMTP_CREDENTIALS_PRIMARY';
-	$stmt->execute();
-	$stmt->store_result();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$connexio->closeStmt();
 
 	/* ######################################################################### */
 
