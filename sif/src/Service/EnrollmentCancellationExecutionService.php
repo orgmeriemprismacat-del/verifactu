@@ -462,7 +462,9 @@ final class EnrollmentCancellationExecutionService
             // lines; its entire total is not an exclusive cancellation root.
             foreach ($grouped?[]:($noEffect?[$original]:[$original,$rectifying]) as $document) {
                 $linkedOriginal=$document===$rectifying&&($rectification['enrollment_attribution']??null)==='REVIEW_REQUIRED'?$original:null;
-                if(!EnrollmentCancellationReservation::exclusiveFiscalLines($this->db,$id,$document,$linkedOriginal))
+                if(!EnrollmentCancellationReservation::exclusiveFiscalLines($this->db,$id,$document,$linkedOriginal)
+                    &&!(!$noEffect&&$document===$original
+                        &&EnrollmentCancellationReservation::discountedOriginalFiscalLines($this->db,$id,$original,$rectifying,$event)))
                     throw SifException::conflict('Cancellation document includes unrelated or unattributed lines');
             }
             $totals[$original]=$net;

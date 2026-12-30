@@ -968,7 +968,20 @@ final class FiscalCorrectionClassifier
      * must reconcile exactly with the issued document. */
     public static function ordinaryDirectTotal(array $invoice,array $lines,array $aeat):?int
     {
-        if(($invoice['TIPUS_FACTURA']??null)!=='F1'||($invoice['ESTAT_FACTURA']??null)!=='ISSUED'
+        return self::ordinaryDirectTotalForState($invoice,$lines,$aeat,false);
+    }
+
+    /** Read-only coverage of the original after an already executed correction.
+     * This is not an issuer or a proposal scope; emission remains ISSUED-only. */
+    public static function ordinaryDirectReconciledTotal(array $invoice,array $lines,array $aeat):?int
+    {
+        return self::ordinaryDirectTotalForState($invoice,$lines,$aeat,true);
+    }
+
+    private static function ordinaryDirectTotalForState(array $invoice,array $lines,array $aeat,bool $reconciled):?int
+    {
+        if(($invoice['TIPUS_FACTURA']??null)!=='F1'
+            ||!in_array($invoice['ESTAT_FACTURA']??null,$reconciled?['ISSUED','RECTIFIED']:['ISSUED'],true)
             ||in_array($invoice['SOURCE_CHANNEL']??null,['MIGRACIO','MIGRATION',null],true)
             ||($invoice['IVA_REGIM']??null)!=='EXEMPT'||count($lines)<1||count($lines)>31
             ||!is_array($aeat['record']['Desglose']['DetalleDesglose']??null)

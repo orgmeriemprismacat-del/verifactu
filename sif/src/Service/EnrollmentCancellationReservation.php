@@ -121,6 +121,43 @@ final class EnrollmentCancellationReservation
         $q->execute([$document]);return $q->fetchColumn()===false;
     }
 
+    /** A manual UC005 correction already executed on a single paid original
+     * may include a discount on that original. This is only an attribution
+     * proof for subsequent UC006 reservation, not eligibility to emit. */
+    public static function discountedOriginalShape(array $invoice,array $lines,array $aeat,int $id):bool
+    {
+        if($id<=0||count($lines)<2||!array_is_list($lines)
+            ||FiscalCorrectionClassifier::ordinaryDirectReconciledTotal($invoice,$lines,$aeat)===null)return false;
+        $direct=array_filter($lines,static fn(array $line):bool=>
+            ($line['SOURCE_TYPE']??null)==='INSCRIPCIO'&&(string)($line['SOURCE_ID']??'')===(string)$id
+            &&\Prisma\Sif\Domain\DecimalAmount::cents($line['TOTAL'])>0);
+        return count($direct)===1;
+    }
+
+    /** Called only for a paid, exclusive original with an already resolved
+     * UC074/UC005 fiscal cause. Re-read all lines and immutable record under
+     * the owner's transaction; reject mixed, historical or uncertain scope. */
+    public static function discountedOriginalFiscalLines(PDO $db,int $id,string $original,string $rectifying,string $event):bool
+    {
+        if(!$db->inTransaction()||$id<=0||$original===''||$rectifying===''||$event===''||$original===$rectifying)return false;
+        $read=new \Prisma\Sif\Repository\InvoiceReadRepository();
+        $execution=$read->findRectificationExecutionByDecisionEvent($db,$event);
+        if(($execution['RESOURCE_ID']??null)!==$rectifying)return false;
+        $q=$db->prepare('SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+        $q->execute([$original]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1)return false;
+        $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 32 FOR UPDATE');
+        $q->execute([$original]);$lines=$q->fetchAll(PDO::FETCH_ASSOC);
+        $record=(new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository())->findLatestFiscalRecordByUuid($db,$original,true);
+        if(($record['TIPUS_REGISTRE']??null)!=='ALTA')return false;
+        try{
+            (new FiscalCorrectionSourceGuard())->assertUsable($rows[0],$record);
+            $payload=json_decode((string)($record['PAYLOAD_JSON']??''),true,512,JSON_THROW_ON_ERROR);
+        }catch(\Prisma\Sif\Exception\SifException|\JsonException){return false;}
+        if(!is_array($payload['aeat']??null))return false;
+        return self::discountedOriginalShape($rows[0],$lines,$payload['aeat'],$id);
+    }
+
     /** A zero net is not proof of no payment: reject any allocation history,
      * fund-ledger movement, mixed source or unreconciled fiscal family.
      * This is a read-only cancellation check, not a debt calculation. */
