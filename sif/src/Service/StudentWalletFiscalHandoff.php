@@ -243,7 +243,27 @@ final class StudentWalletFiscalHandoff
         return (int)$rows[0]['ID'];
     }
 
-    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null):void
+    /** The signed shared original must name the complete terminal suffix
+     * of the independently validated native chain. No unclaimed intervening
+     * or later correction is permitted. Return the prefix BEFORE this R. */
+    public static function correctionPrefix(array $history,string $rectification,array $batchSet=[]):array
+    {
+        $tail=$batchSet===[]?[$rectification]:array_values($batchSet);
+        self::need(array_is_list($tail)&&count($tail)>=1&&count($tail)<=10
+            &&count(array_unique($tail))===count($tail)&&in_array($rectification,$tail,true));
+        foreach($tail as $r)self::need(self::uuid($r));
+        $actual=array_slice(array_keys($history),-count($tail));
+        sort($actual,SORT_STRING);sort($tail,SORT_STRING);
+        self::need($actual===$tail);
+        $prefix=[];
+        foreach($history as $id=>$row){
+            if($id===$rectification)return $prefix;
+            $prefix[$id]=$row;
+        }
+        self::need(false);return [];
+    }
+
+    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null,array $batchSet=[]):void
     {
         $member=$a['origin'];$baseline=$scope['baseline'][$member];
         $selected=[];$arrival=null;$sum=0;
@@ -251,6 +271,7 @@ final class StudentWalletFiscalHandoff
             $root=$scope['attributions'][$lot];
             if($root['current_invoice_uuid']!==$doc)continue;
             self::assertSourceLot($lot,$root,$member,$n);
+            if($batchSet!==[])self::need($lot===$root['root_movement_uuid']&&!isset($root['incoming_transfer_uuid']));
             $sum+=$n;
             if(isset($root['incoming_transfer_uuid'])){
                 StudentWalletFamilyEvidence::assertFiscalArrival($db,$lot,$root,$member);
@@ -263,7 +284,7 @@ final class StudentWalletFiscalHandoff
             }
         }
         self::need($sum===$delta&&$sum>0);
-        if($proof===null){self::memberDocument($db,$doc,$member,$baseline);return;}
+        if($proof===null){self::need($batchSet===[]);self::memberDocument($db,$doc,$member,$baseline);return;}
         if(($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'){
             $members=GroupedUc004Coverage::readAll($db,$doc,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$doc,$members,true);
@@ -272,9 +293,8 @@ final class StudentWalletFiscalHandoff
                 &&($baseline['shared_family']['owner']??null)!=='USOC');
             if($rectification===null){self::need(!$state['terminal']);$before=$state['balances'];}
             else {
-                self::need(array_key_last($state['history'])===$rectification
-                    &&GroupedUc004Coverage::sameCorrection($state['history'][$rectification],$proof));
-                $history=$state['history'];array_pop($history);
+                $history=self::correctionPrefix($state['history'],$rectification,$batchSet);
+                self::need(GroupedUc004Coverage::sameCorrection($state['history'][$rectification],$proof));
                 $previous=end($history);$before=$previous===false?[]:$previous['after'];
                 if($previous===false){$before=[];foreach($members as $id=>$row)$before[$id]=$row['TOTAL'];}
             }
@@ -311,10 +331,11 @@ final class StudentWalletFiscalHandoff
         self::need(is_array($invoice));
         $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true);
         if($rectification!==null){
-            self::need(array_key_last($state['history'])===$rectification);
+            $prefix=self::correctionPrefix($state['history'],$rectification,$batchSet);
             $row=self::rows($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$rectification]);
             self::need(count($row)===1&&is_string($row[0]['IDEMPOTENCY_KEY']));
             $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true,$row[0]['IDEMPOTENCY_KEY']);
+            self::need($state['history']===$prefix);
         }
         self::need(!$state['terminal']);
         $current=array_map(static fn($l)=>DecimalAmount::cents($l['total']),$state['lines']);
@@ -426,7 +447,7 @@ final class StudentWalletFiscalHandoff
         $ids=array_keys($p['original_cents']);
         foreach($p['corrections'] as $c)$ids[]=$c['rectification_invoice_uuid'];
         $ids=array_merge($ids,array_keys($p['replacement_cents']));sort($ids,SORT_STRING);
-        $docs=[];$audits=[];$links=[];$scoped=[];
+        $docs=[];$audits=[];$links=[];$scoped=[];$shared=[];
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
         foreach($p['original_cents'] as $o=>$n){
             $r=$p['corrections'][$o]['rectification_invoice_uuid'];
@@ -457,8 +478,11 @@ final class StudentWalletFiscalHandoff
                 $audit=json_decode($event[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
                 self::need(GroupedUc004Coverage::sameCorrection($proof,$audit[($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'?'grouped_uc004_correction':'specialist_line_correction']??[]));
             }
-            self::sourceDocument($db,$o,$a,$scope,$n,$proof,$r);
+            $batchSet=StudentWalletMultiOriginTransfer::sharedCorrectionSet($parent,$a,$o,$scope);
+            self::need($batchSet===[]||$isScoped);
+            self::sourceDocument($db,$o,$a,$scope,$n,$proof,$r,$batchSet);
             if($isScoped)$scoped[]=$o;
+            if($batchSet!==[])$shared[$o]=$batchSet;
 
             $links[$o]=$matching[0];
         }
@@ -475,7 +499,7 @@ final class StudentWalletFiscalHandoff
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);
             InvoicePaymentReservationGuard::assertAvailable($db,$t);
         }
-        return $p+($scoped===[]?[]:['scoped_originals'=>$scoped])+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
+        return $p+($scoped===[]?[]:['scoped_originals'=>$scoped])+($shared===[]?[]:['batch_shared_originals'=>$shared])+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
             (isset($scope['fiscal_owners_by_lot'])?['owner_partition_sha256'=>self::sha($scope['fiscal_owners_by_lot'])]:[]);
     }
 

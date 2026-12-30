@@ -94,6 +94,39 @@ $badLine=fresh(44,1200,$familyBase,4,5,2300,3000,null,['uuid_payment'=>u(24),'uu
 reject(fn()=>Batch::aggregate([42=>$familyFresh[42],44=>$badLine],$familyBase,43));
 $badIncoming=fresh(44,1200,$familyBase,3,5,2300,3000,33,$original);
 reject(fn()=>Batch::aggregate([42=>$familyFresh[42],44=>$badIncoming],$familyBase,43));
+// Two independent native member differences on one common original, only
+// after each child proved the same complete terminal correction suffix.
+$fiscalSet=[42=>u(51),44=>u(52)];
+$sharedCap=[u(8)=>1200,u(9)=>1100];
+$sharedV2=[
+    42=>fresh(42,1000,$familyBase,3,5,2300,3000,null,null,9,$sharedCap),
+    44=>fresh(44,1200,$familyBase,4,5,2300,3000,null,null,8,$sharedCap)];
+foreach($sharedV2 as $id=>&$child)$child['fiscal_facts']=[
+    'corrections'=>[u(5)=>['rectification_invoice_uuid'=>$fiscalSet[$id],'classification_event_uuid'=>u($id+100)]],
+    'scoped_originals'=>[u(5)],'batch_shared_originals'=>[u(5)=>$fiscalSet]];
+unset($child);
+ck(Batch::aggregate($sharedV2,$familyBase,43)['shared_fiscal_original_count']===1);
+ck(Batch::aggregate($sharedV2,$familyBase,43)['cents']===2200);
+$bad=$sharedV2;unset($bad[44]['fiscal_facts']['batch_shared_originals']);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]['fiscal_facts']['scoped_originals']=[];
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]['fiscal_facts']['batch_shared_originals'][u(5)][45]=u(53);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]['fiscal_facts']['corrections'][u(5)]['rectification_invoice_uuid']=u(51);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]['fiscal_facts']['corrections'][u(5)]['classification_event_uuid']=u(142);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]['fiscal_facts']['corrections'][u(5)]['classification_event_uuid']=u(9);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]=fresh(44,1200,$familyBase,4,5,2300,3000,null,
+    ['uuid_payment'=>u(24),'uuid_factura'=>u(5),'line_id'=>42,'root_enrollment_id'=>44],8,$sharedCap)+['fiscal_facts'=>$sharedV2[44]['fiscal_facts']];
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;unset($bad[44]['fiscal_facts']);
+reject(fn()=>Batch::aggregate($bad,$familyBase,43));
+$bad=$sharedV2;$bad[44]=fresh(44,1200,$baseline,4,5,2300,3000,null,null,8,$sharedCap)+['fiscal_facts'=>$sharedV2[44]['fiscal_facts']];
+$bad[42]=fresh(42,1000,$baseline,3,5,2300,3000,null,null,9,$sharedCap)+['fiscal_facts'=>$sharedV2[42]['fiscal_facts']];
+reject(fn()=>Batch::aggregate($bad,$baseline,43));
 $familyProjection=Projection::plan('TRANSFER',$familyEffects,$familyBase);
 ck(Projection::normalizeStored($familyProjection)===$familyProjection);
 ck(Projection::familyDependencies($familyProjection)===[45=>42]);
@@ -134,6 +167,19 @@ foreach([42,44] as $origin)$parent['children'][$origin]=[
     'request_id'=>Batch::childRequest($request,$origin),'origin'=>$origin,'destination'=>43,'actor_id'=>$actor,
     'destinations'=>[u($origin+100)=>u($origin+200)],
     'fiscal_documents'=>['corrections'=>[u($origin+300)=>['rectification_invoice_uuid'=>u($origin+400),'classification_event_uuid'=>u($origin+500)]]]];
+$sharedParent=$parent;
+foreach([42,44] as $id)$sharedParent['children'][$id]['fiscal_documents']=[
+    'corrections'=>$sharedV2[$id]['fiscal_facts']['corrections']];
+foreach([42,44] as $id)ck(Batch::sharedCorrectionSet($sharedParent,$sharedParent['children'][$id],u(5),$sharedV2[$id]['scope'])===$fiscalSet);
+ck(Batch::sharedCorrectionSet(null,$sharedParent['children'][42],u(5),$sharedV2[42]['scope'])===[]);
+$bad=$sharedParent;$bad['children'][44]['fiscal_documents']=$bad['children'][42]['fiscal_documents'];
+reject(fn()=>Batch::sharedCorrectionSet($bad,$bad['children'][42],u(5),$sharedV2[42]['scope']));
+$bad=$sharedParent;$bad['children'][44]['actor_id']='other';
+reject(fn()=>Batch::sharedCorrectionSet($bad,$bad['children'][42],u(5),$sharedV2[42]['scope']));
+$bad=$sharedV2[42]['scope'];unset($bad['baseline'][42]['shared_family']['members'][44]);
+reject(fn()=>Batch::sharedCorrectionSet($sharedParent,$sharedParent['children'][42],u(5),$bad));
+$bad=$sharedV2[42]['scope'];$bad['baseline'][43]['shared_family']=$pack;
+reject(fn()=>Batch::sharedCorrectionSet($sharedParent,$sharedParent['children'][42],u(5),$bad));
 $targetBase=['shared_family'=>['owner'=>'PACK','members'=>[43=>'2027:03:TEST',45=>'2027:04:TEST']]];
 foreach($parent['children'] as $child)ck(Batch::fiscalDestinationSet($parent,$child,$targetBase)===[u(242),u(244)]);
 $child=$parent['children'][42];

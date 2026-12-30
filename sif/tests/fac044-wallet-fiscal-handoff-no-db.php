@@ -98,3 +98,19 @@ reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,$group,[102=
 reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,array_replace($group,['after'=>[42=>'10.00']]),[101=>2000],2000));
 reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,array_replace($group,['after'=>[42=>'10.00',44=>'60.00',45=>'0.00']]),[101=>2000],2000));
 echo "FAC044 successive and consolidated member reductions: $n assertions PASS (cumulative)\n";
+
+
+// A single native handoff still needs the last correction. A signed parent
+// may consume a complete suffix, in native order, never omit a later R.
+$history=[u(90)=>['mode'=>'DIFERENCIES'],$r1=>['mode'=>'DIFERENCIES'],$r2=>['mode'=>'DIFERENCIES']];
+$batch=[42=>$r1,44=>$r2];
+ck(Fiscal::correctionPrefix($history,$r1,$batch)===[u(90)=>$history[u(90)]]);
+ck(Fiscal::correctionPrefix($history,$r2,$batch)===array_slice($history,0,2,true));
+ck(Fiscal::correctionPrefix($history,$r2)===array_slice($history,0,2,true));
+reject(fn()=>Fiscal::correctionPrefix($history,$r1));
+reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r1,44=>u(90)]));
+reject(fn()=>Fiscal::correctionPrefix($history+[u(91)=>['mode'=>'DIFERENCIES']],$r1,$batch));
+reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r1,44=>$r1]));
+reject(fn()=>Fiscal::correctionPrefix($history,$r1,[42=>$r2,44=>u(90)]));
+reject(fn()=>Fiscal::correctionPrefix(array_intersect_key($history,[$r1=>true]),$r1,$batch));
+echo "FAC044 coordinated correction suffix: $n assertions PASS (cumulative)\n";
