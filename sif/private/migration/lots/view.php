@@ -22,6 +22,25 @@ progress{width:100%;accent-color:#14766c}code{overflow-wrap:anywhere}td,th{paddi
 <h1>Migració per lots · <?=h($c['scope'])?></h1>
 <strong><?=h(strtoupper($c['environment']))?></strong> · <?=h($c['run'])?> · <a href="./migracio.php">Actualitza l'estat</a>
 <?php if($message||isset($s['error'])): ?><p><strong>Revisa el bloqueig <?=h($message?:$s['error'])?></strong></p><?php endif;?>
+
+<?php
+// Restricted to the authenticated, inactive DEV panel. Nothing runs on PROD,
+// cron, or once the operator has created a migration run.
+if (!$s && $c['scope']==='DEV' && $c['environment']==='development' && empty($c['permit'])):
+    require_once __DIR__.'/connection-check.php';
+    $checks=lotDevConnectionCheck($c,$_SERVER);
+?>
+<section><h2>Connexions · comprovació només lectura</h2>
+<p>Aquesta comprovació no inicia cap lot ni valida permisos d'escriptura.</p>
+<table><tr><th>Base de dades</th><th>Connexió del migrador</th><th>Control WEB de PAY</th></tr>
+<?php foreach($checks as $schema=>$check): ?>
+<tr><td><?=h($schema)?></td><td><?=h($check['read'])?></td><td><?=h($check['policy']??'—')?></td></tr>
+<?php endforeach;?>
+</table>
+<p>Si WEB té <code>LECTURA_OK</code> però el control PAY retorna <code>WEB_GRANT_BOUNDARY</code> o <code>FENCE_NOT_QUALIFIED</code>, la lectura del migrador és accessible però el control transitori de PAY continua rebutjant la sessió. No és una autorització per migrar.</p>
+</section>
+<?php endif; ?>
+
 <?php if($s): $eta=lotEta($c,$s); ?>
 <section>
 <b><?=h($s['phase']==='finished'?($c['scope']==='CHECK'?'Comprovació WEB finalitzada':'Lots aplicats. Falta conciliació.'):($s['armed']?'Aplicació autoritzada':($s['auto']?'Cron de comprovació':'Aplicació aturada')))?></b>
@@ -102,3 +121,4 @@ if(step){
     };
 }
 </script></main></html>
+
