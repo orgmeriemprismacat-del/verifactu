@@ -1,11 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__.'/PayerV2Template.php';
-require_once __DIR__.'/IntranetPayerDirectory.php';
 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
-require_once __DIR__.'/IntranetPayerFiscalContext.php';
 require_once __DIR__.'/ConnexioWeb.php';
 require_once __DIR__.'/SifInternalApiClient.php';
 
@@ -16,17 +13,27 @@ final class IntranetPayerV2
         $conn->connectarBD();
         try {
             $stmt=$conn instanceof ConnexioWeb?$conn->prepareIndependent($sql):$conn->prepare($sql);
-            if (!$stmt || !$stmt->bind_param($types,...$args) || !$stmt->execute()) throw new RuntimeException();
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Payer read unavailable',503);
             try {
+                if (!$stmt->bind_param($types,...$args) || !$stmt->execute() || !$stmt->store_result())
+                    throw new RuntimeException('Payer read unavailable',503);
                 $meta=$stmt->result_metadata();
+                if ($meta===false) throw new RuntimeException('Payer metadata unavailable',503);
                 $row=[]; $refs=[]; $out=[];
-                foreach ($meta->fetch_fields() as $field) {
-                    $row[$field->name]=null;
-                    $refs[]=&$row[$field->name];
+                try {
+                    foreach ($meta->fetch_fields() as $field) {
+                        $row[$field->name]=null;
+                        $refs[]=&$row[$field->name];
+                    }
+                } finally { $meta->free(); }
+                if (!$stmt->bind_result(...$refs)) throw new RuntimeException('Payer binding unavailable',503);
+                // Buffered count + errno: mysqli can return NULL both at EOF
+                // and on truncation. Never turn a partial result into absence.
+                for ($i=0;$i<$stmt->num_rows;++$i) {
+                    if ($stmt->fetch()!==true || $stmt->errno!==0)
+                        throw new RuntimeException('Payer read incomplete',503);
+                    $out[]=array_map(static fn($v)=>(string)$v,$row);
                 }
-                if (!$stmt->bind_result(...$refs)) throw new RuntimeException();
-                while (($ok=$stmt->fetch())===true) $out[]=array_map(static fn($v)=>(string)$v,$row);
-                if ($ok!==null) throw new RuntimeException();
                 return $out;
             } finally { $stmt->close(); }
         } finally { $conn->desconectarBD(); }
@@ -34,6 +41,7 @@ final class IntranetPayerV2
 
     private static function directory(string $q): array
     {
+        require_once __DIR__.'/IntranetPayerDirectory.php';
         if (mb_strlen(trim($q))<2 || strlen($q)>150) throw new RuntimeException('Escriu almenys dos caràcters.',422);
         $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.
             " AND (LOCATE(?,e.RAO)>0 OR LOCATE(?,e.CIF)>0) ORDER BY e.RAO,e.ID,r.NOM LIMIT 40",'ss',[$q,$q]);
@@ -49,6 +57,7 @@ final class IntranetPayerV2
      * An unavailable optional extension never fabricates fiscal attributes. */
     private static function directoryDetail(int $id):array
     {
+        require_once __DIR__.'/IntranetPayerDirectory.php';
         $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.' AND e.ID=? LIMIT 2','i',[$id]);
         if (count($rows)!==1) throw new RuntimeException('Entitat o responsable ambigu o no disponible.',409);
         $row=$rows[0];
@@ -93,9 +102,12 @@ final class IntranetPayerV2
     {
         if ($data['entity']==='') {
             if ($data['responsible']!=='') throw new RuntimeException('Falta l’entitat.',422);
-            return $data['sync']?IntranetPayerDirectory::newEntityProfile($data):$data;
+            if (!$data['sync']) return $data;
+            require_once __DIR__.'/IntranetPayerDirectory.php';
+            return IntranetPayerDirectory::newEntityProfile($data);
         }
         if (!$data['sync']) return $data;
+        require_once __DIR__.'/IntranetPayerDirectory.php';
         $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.' AND e.ID=? LIMIT 2','i',[(int)$data['entity']]);
         if (count($rows)!==1 || !is_string($revision) || !hash_equals(IntranetPayerDirectory::revision($rows[0]),$revision)
             || ($data['responsible']!=='' && $rows[0]['responsible']!==$data['responsible'])) {
@@ -237,6 +249,30 @@ final class IntranetPayerV2
         return $action==='READ'&&is_int($status)&&in_array($status,[401,403,404,422],true)?$status:503;
     }
 
+    /** Optional fiscal projection must never prevent the core payer read.
+     * No invented empty history: unavailable is explicit, never NO_LINK_FOUND. */
+    private static function fiscalDocuments(Usuari $user,int $id,string $dni,int $offset=0):array
+    {
+        try {
+            require_once __DIR__.'/IntranetPayerFiscalContext.php';
+            return IntranetPayerFiscalContext::read($user,$id,$dni,$offset);
+        } catch (Throwable $e) {
+            error_log('INTRA_PAYER_FISCAL_CONTEXT_UNAVAILABLE class='.get_class($e));
+            return ['state'=>'UNAVAILABLE','items'=>[],'invoice_entry'=>false];
+        }
+    }
+
+    /** Fixed codes only, after origin/ACL. The shared adapter still owns
+     * the HTTP error and correlation reference; no request values are exposed. */
+    private static function reportOpenStage(string $stage,Throwable $e):void
+    {
+        if (in_array((int)$e->getCode(),[401,403,404,409,422],true) && !($e instanceof mysqli_sql_exception)) return;
+        if (!in_array($stage,['WEB_SCOPE','WEB_AMOUNTS','ECONOMIC_EVIDENCE',
+            'CONTACT_TRANSPORT','CONTACT_RESPONSE','CONTACT_CONTEXT'],true)) return;
+        header('X-Intra-Payer-Stage: '.$stage);
+        error_log('INTRA_PAYER_V2_OPEN_FAIL stage='.$stage.' class='.get_class($e));
+    }
+
     public static function dispatch(Usuari $user,int $id,string $dni,array $in): array
     {
         if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PAYER_V2_DEV')!=='1'
@@ -248,8 +284,22 @@ final class IntranetPayerV2
         [$actor]=SifAuthenticatedActor::fromUser($user);
         $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
         $op=$in['op']??'';
+        $stage='WEB_SCOPE';
+        try {
+            return self::dispatchAuthorized($user,$id,$dni,$in,$actor,$roles,$stage);
+        } catch (Throwable $e) {
+            if ($op==='open') self::reportOpenStage($stage,$e);
+            throw $e;
+        }
+    }
+
+    private static function dispatchAuthorized(Usuari $user,int $id,string $dni,array $in,
+        string $actor,array $roles,string &$stage):array
+    {
+        $op=$in['op']??'';
         $client=null;
-        $send=static function(array $command) use (&$client,$actor,$roles,$id): array {
+        $send=static function(array $command) use (&$client,$actor,$roles,$id,&$stage): array {
+            $stage='CONTACT_TRANSPORT';
             try {
                 $client??=SifInternalApiClient::forStudentConsultation('PAYER');
                 $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
@@ -257,6 +307,7 @@ final class IntranetPayerV2
                 error_log('INTRA_PAYER_V2_FAIL stage=CONTACT_TRANSPORT class='.get_class($e).' code='.(int)$e->getCode());
                 throw $e;
             }
+            $stage='CONTACT_RESPONSE';
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
                 $status=self::contactFailureStatus($command['action'],$res['_http_status']??null);
                 error_log('INTRA_PAYER_V2_FAIL stage=CONTACT_RESPONSE status='.$status);
@@ -294,6 +345,7 @@ final class IntranetPayerV2
             throw new RuntimeException('Matrícula o ordre de pagament no acreditats per al gestor.',409);
         }
         $row=$rows[0];
+        $stage='WEB_AMOUNTS';
         $paid=self::cents($row['PAGAMENT']);
         $price=self::cents($row['A_PAGAR']);
         $pending=max(0,$price-$paid);
@@ -325,9 +377,12 @@ final class IntranetPayerV2
             $_SESSION['payer_v2'][$id]['attempted']=true;
             return self::confirmedResult($saved,$send($saved['command']));
         }
+        $stage='ECONOMIC_EVIDENCE';
         self::assertEconomicEvidence($id,$user);
         $current=$send(['action'=>'READ','payer_v2'=>true]);
-        if (!is_array($current['events']??null)||!is_array($current['capabilities']??null))
+        $stage='CONTACT_CONTEXT';
+        if (!is_array($current['events']??null)||!is_array($current['capabilities']??null)
+            ||!is_array($current['history']??null)||!array_is_list($current['history']))
             throw new RuntimeException('Gestor no disponible.',503);
         if ((int)$current['idpag']!==(int)$row['IDPAG']) throw new RuntimeException('Ha canviat la matrícula.',409);
         $active=array_values(array_filter($current['history'],static fn($r)=>$r['STATUS']==='ACTIVE'));
@@ -366,7 +421,7 @@ final class IntranetPayerV2
             'enrollment_id'=>$id,'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,'link_current'=>$linkCurrent,
             'contact_active'=>$version!=='','payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
-        if ($op==='open') return $summary+['fiscal_documents'=>IntranetPayerFiscalContext::read($user,$id,$dni)];
+        if ($op==='open') return $summary+['fiscal_documents'=>self::fiscalDocuments($user,$id,$dni)];
         if ($op==='fiscal_page') {
             // Read only: keep the exact current actor/enrollment/IDPAG context
             // and existing invoice ACL, including when there is no debt.
@@ -374,7 +429,7 @@ final class IntranetPayerV2
                 ||!is_int($in['offset']??null)||$in['offset']<0||$in['offset']>1000000||$in['offset']%20!==0)
                 throw new RuntimeException('Pàgina documental no disponible. Reconsulta el pagador.',409);
             return ['enrollment_id'=>$id,'version'=>$previewVersion,
-                'fiscal_documents'=>IntranetPayerFiscalContext::read($user,$id,$dni,$in['offset'])];
+                'fiscal_documents'=>self::fiscalDocuments($user,$id,$dni,$in['offset'])];
         }
         if ($op==='withdraw_preview') {
             if (($in['version']??null)!==$previewVersion || !$summary['withdrawal_available']
@@ -426,6 +481,7 @@ final class IntranetPayerV2
         }
         if ($mode!=='CONFIRM'&&$data['send'])
             throw new RuntimeException('Previsualització invàlida.',422);
+        if ($data['send']||$mode==='MAIL') require_once __DIR__.'/PayerV2Template.php';
         $mail=($data['send']||$mode==='MAIL')?(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]'):null;
         $ticket=null;
         $reason=$data['reason'];
