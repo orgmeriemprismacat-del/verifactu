@@ -261,7 +261,7 @@ assert(app.includes("($archived['id']??null)!==$id"));
 assert(app.includes("self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket)"));
 assert(app.slice(app.indexOf("if ($op==='withdraw_preview')"),app.indexOf("if ($pending===0) throw",app.indexOf("if ($op==='withdraw_preview')"))).includes('self::retireTicket($_SESSION,$id)'));
 const css=read('intranet/public/css/gestio-pagador-v2.css');
-assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261230-1'"));
+assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261230-2'"));
 assert(css.includes('background:#486aa9!important;color:#fff!important'));
 assert(css.includes('background:#f0f8ff!important;color:#486aa9!important'));
 assert(css.includes(':has(section.payer-v2) > .modal-header'));
@@ -275,7 +275,7 @@ const fakeWindow={document:fakeDocument};
 new Function('window',js)(fakeWindow);
 new Function('window',js)(fakeWindow);
 assert.equal(inserted.length,1);
-assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261230-1'});
+assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261230-2'});
 console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');
 
 // Reopening an existing profile needs the real directory choices without

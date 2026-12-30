@@ -83,3 +83,26 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2
         width:100%;
     }
 }
+
+/* V2 · previsualitzacions de correu i PAY dins del gestor */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-preview {
+    max-width:660px;margin-inline:auto;overflow-wrap:anywhere;min-width:0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-letter p {
+    margin:14px 0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-pay-header {
+    background:#486aa9;color:#fff;padding:18px 30px;border-radius:7px 7px 0 0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-pay > .v12-payer-card {
+    border:1px solid #d6e3ed;border-radius:0 0 7px 7px;padding:15px;margin-bottom:14px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-pay h3 {
+    margin:12px 0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-pay dl {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin:0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-pay dl > * {
+    width:auto;padding:0;margin:0;min-width:0;
+}
