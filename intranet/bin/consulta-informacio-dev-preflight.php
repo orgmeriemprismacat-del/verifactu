@@ -9,6 +9,7 @@ require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/../app/IntranetEnrollmentPaymentReader.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
+require_once __DIR__.'/../app/IntranetLegacyEnrollmentInvoices.php';
 $failures=0;
 function consultaInfoProbe(string $name,callable $test): void
 {
@@ -23,16 +24,10 @@ function consultaInfoProbe(string $name,callable $test): void
         echo $name.' FAIL class='.get_class($error).$auditStage
             .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
         if ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_NOT_INDEPENDENT') {
-            // Match the existing owner's independence check; never log values,
-            // hashes, length, DSN or connection details. No database call here.
-            $auditUser=(string)getenv('INTRA_STUDENT_AUDIT_DB_USER');
-            $auditPassword=(string)getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD');
-            foreach (['SIF_LEGACY_INTRANET_DB','SIF_LEGACY_DB','SIF_DB','INTRA_LEGACY_WEB_DB'] as $prefix) {
-                if (strcasecmp($auditUser,(string)getenv($prefix.'_USER'))===0)
-                    echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$prefix.'_USER'.PHP_EOL;
-                if (hash_equals($auditPassword,(string)getenv($prefix.'_PASSWORD')))
-                    echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$prefix.'_PASSWORD'.PHP_EOL;
-            }
+            // Same captured evidence as the failed admission, never re-read
+            // or print a credential, hash, length, DSN or connection detail.
+            foreach ($error->duplicateProfiles??[] as $key)
+                echo 'EDITOR_INTRA_AUDIT_CONFIG duplicate_profile='.$key.PHP_EOL;
         }
     }
 }
@@ -48,6 +43,7 @@ if ($web!==null && $web->connexio instanceof mysqli) {
             'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
             'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
             'WEB_IDENTITY_CONFLICT'=>IntranetConsultaInformacioFields::CAMPUS_IDENTITY_CONFLICT_SQL,
+            'WEB_LEGACY_INVOICE_GROUP'=>IntranetLegacyEnrollmentInvoices::groupSql(),
         ] as $name=>$sql) {
             consultaInfoProbe($name,static function()use($web,$sql):void{$web->prepareIndependent($sql)->close();});
         }
@@ -68,6 +64,15 @@ consultaInfoProbe('GESTIO_FOLLOWUP',static function():void {
     $db=new ConnexioGestio();
     try {$db->connectarBD();$db->prepareIndependent(IntranetConsultaInformacioFields::FOLLOWUP_SELECTED_EDITION_SQL)->close();}
     finally {$db->desconectarBD();}
+});
+consultaInfoProbe('GESTIO_LEGACY_INVOICE_SCHEMA',static function():void {
+    require_once __DIR__.'/../app/ConnexioGestio.php';
+    $db=new ConnexioGestio();
+    try {
+        $db->connectarBD();
+        $db->prepareIndependent(IntranetLegacyEnrollmentInvoices::selectionSql(false).' ORDER BY f.id LIMIT 51')->close();
+        $db->prepareIndependent(IntranetLegacyEnrollmentInvoices::selectionSql(true).' AND f.id=? LIMIT 2')->close();
+    } finally { $db->desconectarBD(); }
 });
 consultaInfoProbe('INTRA_TERMS_HISTORY',static function():void {
     require_once __DIR__.'/../app/ConnexioIntranet.php';

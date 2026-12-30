@@ -1,57 +1,120 @@
 <?php
 declare(strict_types=1);
 
-/** Original WEB invoice group, read-only. Never issues, updates generada or creates a SIF relation. */
+/** Fixed owner diagnostic; do not expose SQL, credentials or invoice data. */
+final class IntranetLegacyInvoiceGroupUnavailable extends RuntimeException
+{
+    public readonly string $owner;
+    public readonly int $mysqlErrno;
+    public function __construct(string $owner,Throwable $previous)
+    {
+        $this->owner=$owner==='GESTIO'?'GESTIO':'WEB';
+        $this->mysqlErrno=$previous instanceof mysqli_sql_exception?(int)$previous->getCode():0;
+        parent::__construct('Consulta de factures històriques no disponible.',503,$previous);
+    }
+}
+
+/** Original WEB enrollment group, historical documents owned by GESTIO.
+ * Read-only: never issues, updates generada or creates a SIF relation. */
 final class IntranetLegacyEnrollmentInvoices
 {
     public static function read(Usuari $user, int $id, string $dni, ?int $documentId = null): array
     {
         require_once __DIR__.'/LegacyInvoiceReadAuthorization.php';
         require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
-        require_once __DIR__.'/IntranetStudentIdentityEditor.php';
         LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
         IntranetEnrollmentEconomicHistory::assertEnrollment($id, $dni);
-        $web = new ConnexioWeb();
+        ['group'=>$group,'rows'=>$rows]=self::readGroupRows($id,$dni,$documentId);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        if ($documentId !== null) {
+            if (count($rows)!==1 || !self::issued($rows[0])) throw new RuntimeException('Còpia WEB no disponible per a aquesta matrícula.',404);
+            // Preserve the original group in the document snapshot, including
+            // the controller's post-render equality check.
+            return ['LEGACY_GROUP'=>(string)$group]+$rows[0];
+        }
+        $status=$group===null?'NO_REFERENCE':(!$rows?'MISSING_ROWS':'LINKED');
+        return ['ok'=>true,'id'=>$id,'coverage'=>'LEGACY_WEB_GROUP','status'=>$status,
+            'documents'=>$status==='LINKED'?self::project($rows):[],
+            'pdf_readiness'=>self::pdfReadiness()];
+    }
+
+    public static function groupSql(): string
+    {
+        return 'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP FROM inscripcions i WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2';
+    }
+
+    public static function projectGroup(array $rows): ?int
+    {
+        if (count($rows)!==1 || !array_key_exists('LEGACY_GROUP',$rows[0]))
+            throw new RuntimeException('Ha canviat la matrícula o l’alumne.',409);
+        $value=$rows[0]['LEGACY_GROUP'];
+        if (in_array($value,[null,'',0,'0'],true)) return null;
+        $group=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
+        if ($group===false) throw new RuntimeException('Grup històric WEB no verificat.',409);
+        return $group;
+    }
+
+    /** Separate owner reads; never return stale documents if the WEB group
+     * changes during the GESTIO lookup. No lookup when the group is absent. */
+    public static function readVerifiedGroup(callable $readWeb,callable $readHistorical): array
+    {
+        $group=$readWeb();
+        if ($group===null) return ['group'=>null,'rows'=>[]];
+        $rows=$readHistorical($group);
+        if ($readWeb()!==$group) throw new RuntimeException('Ha canviat el grup de factura de la matrícula.',409);
+        return ['group'=>$group,'rows'=>$rows];
+    }
+
+    /** Internal reader shared by the independently authorized contextual and
+     * historical panels. The browser never supplies the group. */
+    public static function readGroupRows(int $id,string $dni,?int $documentId=null): array
+    {
+        require_once __DIR__.'/ConnexioWeb.php';
+        require_once __DIR__.'/ConnexioGestio.php';
+        require_once __DIR__.'/IntranetStudentIdentityEditor.php';
+        $web=new ConnexioWeb();$gestio=null;$owner='WEB';
         try {
             $web->connectarBD();
-            // The browser never supplies FACTURA_RELACIONADA. It is read on WEB
-            // from the exact selected enrollment, not inferred from student/payer.
-            $sql = self::selectionSql($documentId!==null);
-            $rows = $documentId === null
-                ? IntranetStudentIdentityEditor::rows($web->connexio, $sql.' ORDER BY f.id LIMIT 51','is',[$id,$dni])
-                : IntranetStudentIdentityEditor::rows($web->connexio, $sql.' AND f.id=? LIMIT 2','isi',[$id,$dni,$documentId]);
-            IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
-            if ($documentId !== null) {
-                if (count($rows)!==1 || !self::issued($rows[0])) throw new RuntimeException('Còpia WEB no disponible per a aquesta matrícula.',404);
-                return $rows[0];
-            }
-            if (!$rows) throw new RuntimeException('Ha canviat la matrícula o l’alumne.',409);
-            $group=filter_var($rows[0]['LEGACY_GROUP']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-            $status=$group===false?'NO_REFERENCE':(($rows[0]['id']??null)===null?'MISSING_ROWS':'LINKED');
-            return ['ok'=>true,'id'=>$id,'coverage'=>'LEGACY_WEB_GROUP','status'=>$status,
-                'documents'=>$status==='LINKED'?self::project($rows):[],
-                'pdf_readiness'=>self::pdfReadiness()];
-        } finally { if ($web->connexio instanceof mysqli) $web->desconectarBD(); }
+            return self::readVerifiedGroup(
+                static function()use($web,$id,$dni,&$owner):?int {
+                    $owner='WEB';
+                    return self::projectGroup(IntranetStudentIdentityEditor::rows($web->connexio,self::groupSql(),'is',[$id,$dni]));
+                },
+                static function(int $group)use($documentId,&$gestio,&$owner):array {
+                    $owner='GESTIO';
+                    $gestio=new ConnexioGestio();$gestio->connectarBD();
+                    $sql=self::selectionSql($documentId!==null);
+                    return $documentId===null
+                        ?IntranetStudentIdentityEditor::rows($gestio->connexio,$sql.' ORDER BY f.id LIMIT 51','i',[$group])
+                        :IntranetStudentIdentityEditor::rows($gestio->connexio,$sql.' AND f.id=? LIMIT 2','ii',[$group,$documentId]);
+                });
+        } catch(Throwable $error) {
+            if (!($error instanceof mysqli_sql_exception) && in_array($error->getCode(),[403,404,409,422],true)) throw $error;
+            throw new IntranetLegacyInvoiceGroupUnavailable($owner,$error);
+        } finally {
+            try {if ($gestio!==null && $gestio->connexio instanceof mysqli) $gestio->desconectarBD();}
+            finally {if ($web->connexio instanceof mysqli) $web->desconectarBD();}
+        }
     }
 
     /** List metadata only. Billing identity and concepts are read solely
      * for the separately authorized exact document requested by the operator. */
     public static function selectionSql(bool $document): string
     {
-        return 'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP, f.id, f.tipus, f.num, f.data, f.generada, f.import'
+        return 'SELECT f.id, f.tipus, f.num, f.data, f.generada, f.import'
             . ($document?', f.rao, f.cif, f.adreca, f.cp, f.poblacio, f.concepte1, f.concepte2':'')
-            . ' FROM inscripcions i LEFT JOIN factures f ON f.factura_relacionada=i.FACTURA_RELACIONADA AND i.FACTURA_RELACIONADA>0
-                WHERE i.ID=? AND BINARY i.DNI=BINARY ?';
+            . ' FROM factures f WHERE f.factura_relacionada=?';
     }
 
     /** Fixed diagnostic; no exception text, query, account or data values. */
-    public static function sqlDiagnostic(int $errno): string
+    public static function sqlDiagnostic(int $errno,string $owner='WEB'): string
     {
+        $source=$owner==='GESTIO'?'GESTIÓ':'WEB';
         return match ($errno) {
-            1044,1045,1142,1143 => 'Permisos de lectura WEB insuficients.',
-            1054,1146 => 'Esquema de factures WEB no disponible o incompatible.',
-            2002,2003,2006,2013 => 'Connexió de lectura WEB no disponible.',
-            default => 'Consulta SQL WEB no disponible.',
+            1044,1045,1142,1143 => 'Permisos de lectura '.$source.' insuficients.',
+            1054,1146 => 'Esquema de factures '.$source.' no disponible o incompatible.',
+            2002,2003,2006,2013 => 'Connexió de lectura '.$source.' no disponible.',
+            default => 'Consulta SQL '.$source.' no disponible.',
         };
     }
 

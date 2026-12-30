@@ -28,5 +28,24 @@ check(!IntranetLegacyEnrollmentInvoices::isCompletePdf('%PDF-1.4'.str_repeat('x'
 $listSql=IntranetLegacyEnrollmentInvoices::selectionSql(false);
 $documentSql=IntranetLegacyEnrollmentInvoices::selectionSql(true);
 check(!str_contains($listSql,'f.cif') && !str_contains($listSql,'f.concepte1') && str_contains($documentSql,'f.cif') && str_contains($documentSql,'f.concepte1'),'list minimizes billing PII; document selects original fields');
-check(str_contains($listSql,'i.ID=? AND BINARY i.DNI=BINARY ?') && str_contains($documentSql,'i.ID=? AND BINARY i.DNI=BINARY ?'),'exact scope for both queries');
+check(str_contains(IntranetLegacyEnrollmentInvoices::groupSql(),'i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2')
+    && !str_contains(IntranetLegacyEnrollmentInvoices::groupSql(),'factures')
+    && str_contains($listSql,'FROM factures f WHERE f.factura_relacionada=?')
+    && str_contains($documentSql,'FROM factures f WHERE f.factura_relacionada=?'),'exact WEB group and separate GESTIO document scope');
 check(IntranetLegacyEnrollmentInvoices::sqlDiagnostic(1142)==='Permisos de lectura WEB insuficients.' && IntranetLegacyEnrollmentInvoices::sqlDiagnostic(1054)==='Esquema de factures WEB no disponible o incompatible.' && IntranetLegacyEnrollmentInvoices::sqlDiagnostic(2006)==='Connexió de lectura WEB no disponible.','fixed database diagnostics');
+check(IntranetLegacyEnrollmentInvoices::sqlDiagnostic(1146,'GESTIO')==='Esquema de factures GESTIÓ no disponible o incompatible.','correct owner for historical error');
+check(IntranetLegacyEnrollmentInvoices::projectGroup([['LEGACY_GROUP'=>'123']])===123,'exact positive group');
+foreach ([null,'',0,'0'] as $value) check(IntranetLegacyEnrollmentInvoices::projectGroup([['LEGACY_GROUP'=>$value]])===null,'no legacy reference');
+foreach ([[],[['LEGACY_GROUP'=>'123'],['LEGACY_GROUP'=>'456']],[['LEGACY_GROUP'=>'-1']],[['LEGACY_GROUP'=>'not-a-group']]] as $bad) {
+    try { IntranetLegacyEnrollmentInvoices::projectGroup($bad); throw new LogicException('invalid group accepted'); }
+    catch (RuntimeException $error) { check($error->getCode()===409,'ambiguous, absent or invalid WEB row rejected'); }
+}
+$reads=0;$history=0;
+$result=IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):?int{++$reads;return null;},static function()use(&$history):array{++$history;return [];});
+check($result===['group'=>null,'rows'=>[]] && $reads===1 && $history===0,'no GESTIO lookup without WEB group');
+$reads=0;$history=0;
+$result=IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):int{++$reads;return 123;},static function(int $group)use(&$history,$row):array{++$history;check($group===123,'only group derived from WEB reaches GESTIO');return [$row];});
+check($result===['group'=>123,'rows'=>[$row]] && $reads===2 && $history===1,'revalidate exact group before returning rows');
+$reads=0;
+try { IntranetLegacyEnrollmentInvoices::readVerifiedGroup(static function()use(&$reads):int{return ++$reads===1?123:456;},static fn(int $group):array=>[$row]); throw new LogicException('stale group accepted'); }
+catch (RuntimeException $error) { check($error->getCode()===409,'changed group never exposes stale documents'); }
