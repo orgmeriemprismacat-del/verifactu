@@ -2,14 +2,19 @@
 declare(strict_types=1);
 require_once __DIR__.'/../app/inc/TransitionalLegacyWriterGuard.php';
 require_once __DIR__.'/../app/inc/WebDevEnrollmentWriter.php';
+$diagnosticLog = tempnam(sys_get_temp_dir(), 'web-writer-test-');
+if ($diagnosticLog === false) throw new RuntimeException('Cannot capture diagnostic log');
+$originalLog = ini_get('error_log');
+ini_set('error_log', $diagnosticLog);
 $n=0;
 function ck(bool $b,string $label): void {global $n; if (!$b) throw new RuntimeException($label); $n++;}
 function no(callable $fn,string $label): void {try {$fn();} catch (RuntimeException) {ck(true,$label);return;} throw new RuntimeException('Unexpected acceptance: '.$label);}
 $env=['SIF_ENV'=>'development','WEB_DB_NAME'=>'web_dev','WEB_DB_HOST'=>'localhost','WEB_DB_PORT'=>'3306','WEB_DB_USER'=>'fixture_web','WEB_DB_PASSWORD'=>'fixture_secret','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0'];
 foreach($env as $key=>$value)putenv("$key=$value");
 $_SERVER['HTTP_HOST']='web-dev.prisma.cat';
-$b=['host'=>'localhost','name'=>'web_dev','user'=>'fixture_web','password'=>'fixture_secret','port'=>3306,'charset'=>'utf8mb4'];
 $profiles=['ENROLLMENT','ENROLLMENT_JOURNAL','WEB_ALLOCATOR','GIFT_RESERVATION','GIFT_REDEMPTION'];
+$b=['host'=>'localhost','name'=>'web_dev','user'=>'fixture_web','password'=>'fixture_secret','port'=>3306,'charset'=>'utf8mb4'];
+$_SERVER['HTTP_HOST']='web-dev.prisma.cat:443';ck(WebDevEnrollmentWriter::usesExisting('ENROLLMENT',$b),'canonical HTTPS port');$_SERVER['HTTP_HOST']='web-dev.prisma.cat';
 foreach($profiles as $p){
     putenv("SIF_TRANSITIONAL_{$p}_DEV_USER");putenv("SIF_TRANSITIONAL_{$p}_DEV_PASSWORD");
     ck(WebDevEnrollmentWriter::usesExisting($p,$b),$p.' missing dedicated');
@@ -27,9 +32,14 @@ putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');ck(!WebDevEnrollmentWr
 foreach(['preproduction','production','test'] as $e){putenv('SIF_ENV='.$e);ck(!WebDevEnrollmentWriter::usesExisting('ENROLLMENT',$b),'wrong env');}putenv('SIF_ENV=development');
 foreach(['host'=>'p:localhost','name'=>'gestio','user'=>'other','password'=>'other','port'=>3307] as $k=>$v){$temp=$b;$temp[$k]=$v;ck(!WebDevEnrollmentWriter::usesExisting('ENROLLMENT',$temp),'canonical '.$k);}
 putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER=fixture_web');putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_secret');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'exact duplicate accepted');
-putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD');no(fn()=>WebDevEnrollmentWriter::settings('ENROLLMENT',$b),'partial credentials denied');
+putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'partial credentials select complete WEB bundle');
+putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER');putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_secret');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'partial password selects complete WEB bundle');
+putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER=  ');putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_other');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'blank username selects complete WEB bundle');
+putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER=FIXTURE_WEB');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'overlapping username selects complete WEB bundle');
 putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER=fixture_dedicated');putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_distinct');ck(!WebDevEnrollmentWriter::usesExisting('ENROLLMENT',$b),'dedicated preferred');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)['user']==='fixture_dedicated','dedicated unchanged');
-putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_secret');no(fn()=>WebDevEnrollmentWriter::settings('ENROLLMENT',$b),'no mixed credential fallback');
+putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD=fixture_secret');ck(WebDevEnrollmentWriter::settings('ENROLLMENT',$b)===$b,'overlapping password selects complete WEB bundle');
+$_SERVER['HTTP_HOST']='pay-dev.prisma.cat';no(fn()=>WebDevEnrollmentWriter::settings('ENROLLMENT',$b),'PAY cannot reuse partial or overlapping pair');$_SERVER['HTTP_HOST']='web-dev.prisma.cat';
+putenv('SIF_AEAT_ENABLED=1');no(fn()=>WebDevEnrollmentWriter::settings('ENROLLMENT',$b),'overlap cannot bypass fiscal qualification');putenv('SIF_AEAT_ENABLED=0');
 putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_USER');putenv('SIF_TRANSITIONAL_ENROLLMENT_DEV_PASSWORD');
 $allow=[
 ['ENROLLMENT','SELECT DATABASE()',false],
@@ -83,4 +93,11 @@ foreach($deny as [$p,$sql,$prepared])no(fn()=>WebDevEnrollmentWriter::assertSql(
 $original=new ReflectionClass(TransitionalDedicatedWebWriter::class);$scoped=new ReflectionClass(WebDevEnrollmentWriter::class);
 foreach($scoped->getConstant('PROFILES') as $p=>$v)ck($v===$original->getConstant('PROFILES')[$p],'same profile cols '.$p);
 ck(is_subclass_of(WebDevEnrollmentScopedMysqli::class,mysqli::class),'native mysqli contract');
+$diagnostics = file_get_contents($diagnosticLog);
+ini_set('error_log', (string) $originalLog);
+unlink($diagnosticLog);
+ck(is_string($diagnostics) && str_contains($diagnostics,'selection=OVERLAPPING result=REFUSED')
+    && str_contains($diagnostics,'result=EXISTING_SELECTED')
+    && str_contains($diagnostics,WebDevEnrollmentWriter::BUILD),'safe diagnostics distinguish selection and gate');
+ck(!str_contains($diagnostics,'fixture_secret') && !str_contains($diagnostics,'fixture_web'),'no credential values in diagnostic');
 echo "PASS $n checks: WEB DEV scoped credentials, gates, SQL, exact CAS, probes and native type\n";
