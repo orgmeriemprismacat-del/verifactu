@@ -127,4 +127,15 @@ assert.ok(groupedView.includes('FAC028_GROUPED_SCOPE_UNAVAILABLE')&&groupedView.
 assert.ok(groupedView.includes('$claims = $fac028??GroupedPaymentAccessToken::decodeNative'));
 assert.ok(landing.includes("header('Location: '.$result['location'],true,303)"));
 assert.ok(!landing.includes('putenv('));
+const fac028Acl=read('sif/src/Service/DebtClaimFac028Authorization.php');
+const factory=read('sif/src/Database/ConnectionFactory.php');
+assert.ok(api.indexOf('->authenticate(')<api.indexOf('DebtClaimFac028Authorization::authorize'));
+assert.ok(api.includes('$fac028Roles,')&&api.includes("['preview_defaulter','prepare_defaulter']"));
+assert.ok(fac028Acl.includes("ROUTE='/facturacio/morosos/'")&&fac028Acl.includes('u.ROLS,a.ROLS_VISUALITZAR,a.ROLS_EDITAR'));
+assert.ok(fac028Acl.includes('array_intersect(self::normalize($signed),$current)')&&fac028Acl.includes('array_intersect($actor,$edit)'));
+assert.ok(factory.includes('makeFac028AuthorizationReader')&&factory.includes("makeSharedDevSession($config,'legacy_intranet_db','intra_dev')"));
+assert.ok(fac028Acl.includes('runtimeTransitional()')&&fac028Acl.includes("assertDatabase($intra,'intranet')"));
+assert.ok(!fac028Acl.includes('putenv(')&&!api.includes('putenv('));
+assert.ok(source.includes('self::legacyCourseType')&&reminderSource.includes('DebtClaimDefaulterSource::legacyCourseType'));
+assert.ok(batch.includes('AUTHORIZATION')&&batch.includes('FAC028_ACL'));
 console.log('FAC-028 static contract PASS (no PHP runtime, DB or SMTP)');
