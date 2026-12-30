@@ -49,6 +49,9 @@
         }
         return {rectificationRequired,fiscalConflict};
     }
+    function reviewAuthorityBlocked(review) {
+        return Object.hasOwn(review||{},'fiscal_auto_preflight') && review.fiscal_auto_preflight?.ready!==true;
+    }
     // The operator navigates to the independent fiscal owner, selecting the
     // original explicitly. This never approves or dispatches a rectification.
     function nativeRectificationNumber(reply) {
@@ -73,7 +76,8 @@
         const native=nativeFiscalReview(reply.review,reply.draft);
         if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
             || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED','PAY_PERMISSION','PAY_UNAVAILABLE','PAY_IDENTITY'].includes(issue))
-            || native?.rectificationRequired===true || native?.fiscalConflict) return null;
+            || native?.rectificationRequired===true || native?.fiscalConflict
+            || (native?.autoRectification===true && reviewAuthorityBlocked(reply.review))) return null;
         return {ticket:reply.ticket};
     }
     // The operator must recover the same request after ANY unconfirmed apply.
@@ -146,7 +150,9 @@
             SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
             MULTIPLE:'Cal revisar cada factura original per separat.',
             CLASSIFY:native?.autoRectification
-                ? 'En confirmar la decisió econòmica, el SIF comprovarà si pot emetre la rectificativa de '+euro(-draft.refund)+'. La resta de l’import es manté protegida per la factura original.'
+                ? (reviewAuthorityBlocked(review)
+                    ? 'La rectificativa de '+euro(-draft.refund)+' no es pot tramitar encara. La resta de l’import es manté protegida per la factura original.'
+                    : 'En confirmar la decisió econòmica, el SIF comprovarà si pot emetre la rectificativa de '+euro(-draft.refund)+'. La resta de l’import es manté protegida per la factura original.')
                 : native?.classificationRequired
                     ? 'Conservar els diners sense rectificativa exigeix una classificació fiscal acreditada sense efecte fiscal.'
                     : native?.rectificationRequired
@@ -170,7 +176,9 @@
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
                 : native
                     ? (native.autoRectification
-                        ? 'La rectificativa i la reserva s’aplicaran només després de confirmar la decisió i verificar els permisos fiscals i els documents originals.'
+                        ? (reviewAuthorityBlocked(review)
+                            ? 'La preparació es conserva sense reservar diners. Cal resoldre el bloqueig fiscal abans de confirmar.'
+                            : 'La rectificativa i la reserva s’aplicaran només després de confirmar la decisió i verificar els permisos fiscals i els documents originals.')
                         : native.rectificationRequired
                         ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
                         : native.fiscalConflict
@@ -184,6 +192,11 @@
             item.textContent = text;
             list.append(item);
         };
+        if(native?.autoRectification===true && reviewAuthorityBlocked(review)){
+            const message=review.fiscal_auto_preflight?.message;
+            add(typeof message==='string' && message.trim() ? message : 'No s’ha verificat l’autoritat fiscal de PAY.');
+            add('Recupera la preparació després de resoldre el bloqueig. No s’ha emès cap rectificativa amb aquesta comprovació.');
+        }
         if (payLinkClear(review)) {
             add('No consta bloqueig CURS al SIF en aquesta consulta. Això no acredita que es pugui cobrar ni que s’hagin resolt les comprovacions econòmiques.');
         }
@@ -357,7 +370,7 @@
                 ['SHARED','INCOMPLETE','MULTIPLE','RECTIFIED','PAID_WITHOUT_INVOICE','CLASSIFY'].includes(issue)));
             const native=nativeFiscalReview(review,reply.draft);
             tax.textContent=native?.autoRectification
-                ? 'Rectificativa prevista · '+euro(-reply.draft.refund)+'. '+(reply.draft.keep>0?euro(reply.draft.keep)+' continuaran protegits per la factura original. ':'')+'S’emetrà només si PAY valida el circuit fiscal en confirmar.'
+                ? 'Rectificativa prevista · '+euro(-reply.draft.refund)+'. '+(reply.draft.keep>0?euro(reply.draft.keep)+' continuaran protegits per la factura original. ':'')+(reviewAuthorityBlocked(review)?'Emissió pendent de resoldre el bloqueig fiscal.':'S’emetrà només si PAY valida el circuit fiscal en confirmar.')
                 : review.issues.includes('PAID_WITHOUT_INVOICE')
                 ? 'Cobrament sense factura emesa al SIF. Revisa la facturació abans de continuar.'
                 : review.issues.includes('RECTIFIED') ? 'Ja hi ha rectificatives. Revisa la cobertura abans de continuar.'

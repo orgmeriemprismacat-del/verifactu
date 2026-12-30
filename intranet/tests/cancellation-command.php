@@ -396,3 +396,24 @@ foreach (['academic'=>'WEB','status'=>'expedient','preview'=>'econòmica'] as $s
         && !str_contains($error->getMessage(),'unsafe'));
 }
 echo "OK individual SIF status, case binding and safe preview failures\n";
+
+// Only PAY's closed individual candidate status is accepted; no use of
+// an unknown string or cross-app issue gate as commercial evidence.
+$autoReview=['native_fiscal_check'=>'AUTO','documents'=>[]];
+$payCode='AL012_FISCAL_UC074_ROLES_CONFIG';
+$blocked=IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_preflight'=>$payCode]);
+verify2008($blocked['fiscal_auto_preflight']['ready']===false
+    &&$blocked['fiscal_auto_preflight']['reason']===$payCode
+    &&str_contains($blocked['fiscal_auto_preflight']['message'],'UC074'));
+verify2008(IntranetCancellationCommand::fiscalAuthorityDiagnostic($payCode)[0]===503);
+verify2008(IntranetCancellationCommand::fiscalAuthorityDiagnostic('AL012_FISCAL_UC005_PERMISSION')[0]===403);
+verify2008(IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_preflight'=>'READY'])['fiscal_auto_preflight']===['ready'=>true]);
+verify2008(IntranetCancellationCommand::withFiscalAuthority($autoReview,[])===$autoReview);
+$unknown=IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_preflight'=>'private backend credentials']);
+verify2008($unknown['fiscal_auto_preflight']['reason']==='UNVERIFIED'
+    &&!str_contains(json_encode($unknown),'private backend'));
+foreach(['REQUIRED','CLASSIFICATION','DOCUMENTED','SCOPE'] as $check){
+    $manual=['native_fiscal_check'=>$check];
+    verify2008(IntranetCancellationCommand::withFiscalAuthority($manual,['fiscal_auto_preflight'=>$payCode])===$manual);
+}
+echo "PASS AL012 authority preflight DTO and fail-closed display\n";

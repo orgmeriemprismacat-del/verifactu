@@ -43,6 +43,17 @@ assert.equal(a.signedApplication(withRect(partialDraft,'-60.00')).ticket,reply.t
 const autoPartial={...partialDraft,review:{...partialDraft.review,native_fiscal_check:'AUTO',refund:6000,keep:12000,hold:0}};
 assert.equal(a.nativeFiscalReview(autoPartial.review,autoPartial.draft).autoRectification,true);
 assert.equal(a.signedApplication(autoPartial).ticket,reply.ticket);
+const rejectedAuthority={...autoPartial,review:{...autoPartial.review,
+    fiscal_auto_preflight:{ready:false,reason:'AL012_FISCAL_UC074_ROLES_CONFIG',message:'Cal revisar els rols fiscals UC074.'}}};
+assert.equal(a.signedApplication(rejectedAuthority),null);
+const rejectedMessage=new Element();a.showReview(rejectedMessage,rejectedAuthority.review,true,rejectedAuthority.draft);
+const rejectedText=rejectedMessage.children[0].children.map(x=>x.textContent).join(' ');
+assert.match(rejectedText,/Cal revisar els rols fiscals UC074/);
+assert.match(rejectedText,/No s’ha emès cap rectificativa/);
+assert.doesNotMatch(rejectedText,/En confirmar la decisió econòmica, el SIF comprovarà si pot emetre/);
+assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,fiscal_auto_preflight:{ready:true}}}).ticket,reply.ticket);
+assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,fiscal_auto_preflight:null}}),null);
+
 const instalmentDraft={...partialDraft.draft,paid:6000,refund:2000,keep:4000};
 const instalment={...autoPartial,draft:instalmentDraft,review:{...autoPartial.review,
     documents:[{...root,total:'60.00'}],issues:['CLASSIFY','INSTALMENTS','APPROVAL'],

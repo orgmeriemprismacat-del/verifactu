@@ -218,8 +218,7 @@ try {
             'preview'
         );
 
-        JsonResponse::send(
-            (new EnrollmentCancellationPreviewService(
+        $preview=(new EnrollmentCancellationPreviewService(
                 $db,
                 $cases,
                 $snapshots,
@@ -237,8 +236,14 @@ try {
                 ),
                 (string) ($actor['actor_id'] ?? ''),
                 (array) ($actor['roles'] ?? [])
-            )
-        );
+            );
+        if($individualPreparation&&($preview['state']??null)==='DECISION_REQUIRED'
+            &&($payload['reason_code']??'ADMIN_CANCELLATION')==='ADMIN_CANCELLATION'
+            &&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$preview['request_id']??'')
+            &&!\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked($db,(string)$actor['actor_id'],$preview['request_id'])) {
+            $preview['fiscal_auto_preflight']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::authorityPreflight($config,$actor);
+        }
+        JsonResponse::send($preview);
         return;
     }
 
@@ -318,6 +323,8 @@ try {
             && $case['REASON_CODE']==='ADMIN_CANCELLATION' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$case['REQUEST_ID'])) {
             $response['fiscal_intent_locked']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked(
                 $db,(string)$actor['actor_id'],$case['REQUEST_ID']);
+            if(!$response['fiscal_intent_locked'])
+                $response['fiscal_auto_preflight']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::authorityPreflight($config,$actor);
         }
         if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
@@ -590,6 +597,11 @@ try {
         $reference=bin2hex(random_bytes(8));
         error_log('FAC044_OPERATOR_REVIEW reason='.$reason.' ref='.$reference);
         JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$reference],409);
+    } elseif (($action??null)==='apply_operator' && !($hasCur010Context??false)
+        && ($reason=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::authorityFailure($exception))!==null) {
+        $reference=bin2hex(random_bytes(8));
+        error_log('AL012_FISCAL_AUTHORITY reason='.$reason.' ref='.$reference);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'reference'=>$reference],$exception->getCode());
     } elseif(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
         &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
         &&in_array($exception->getCode(),[0,409],true)){

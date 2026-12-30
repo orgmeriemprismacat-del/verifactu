@@ -208,6 +208,37 @@ final class IntranetCancellationCommand
         return true;
     }
 
+    /** Only the closed authority status from the PAY individual preparation
+     * boundary may be rendered or propagated to the operator. */
+    public static function fiscalAuthorityDiagnostic(mixed $reason):?array
+    {
+        return match($reason) {
+            'AL012_FISCAL_UC074_ROLES_CONFIG'=>[503,'Cal revisar els rols fiscals de classificació UC074 ja autoritzats i configurats a PAY DEV.'],
+            'AL012_FISCAL_UC005_ROLES_CONFIG'=>[503,'Cal revisar els rols d’emissió de rectificatives UC005 ja autoritzats i configurats a PAY DEV.'],
+            'AL012_FISCAL_UC074_PERMISSION'=>[403,'El perfil actual no té autorització fiscal de classificació UC074.'],
+            'AL012_FISCAL_UC005_PERMISSION'=>[403,'El perfil actual no té autorització d’emissió de rectificatives UC005.'],
+            'AL012_FISCAL_UC074_GATE'=>[403,'El circuit fiscal UC074 no està habilitat per a aquesta operació.'],
+            'AL012_FISCAL_UC005_GATE'=>[403,'El circuit d’emissió UC005 no està habilitat per a aquesta operació.'],
+            default=>null,
+        };
+    }
+
+    /** Do not gate a manual, specialist, retained or already-issued case
+     * using new-issue capability. Absence preserves rolling deployment. */
+    public static function withFiscalAuthority(array $review,array $pay):array
+    {
+        if(($review['native_fiscal_check']??null)!=='AUTO'||!array_key_exists('fiscal_auto_preflight',$pay))return $review;
+        $reason=$pay['fiscal_auto_preflight'];
+        if($reason==='READY'){
+            $review['fiscal_auto_preflight']=['ready'=>true];
+            return $review;
+        }
+        $diagnostic=self::fiscalAuthorityDiagnostic($reason);
+        $review['fiscal_auto_preflight']=['ready'=>false,'reason'=>$diagnostic===null?'UNVERIFIED':$reason,
+            'message'=>$diagnostic[1]??'No s’ha pogut verificar l’autoritat fiscal de PAY. Recupera la preparació.'];
+        return $review;
+    }
+
     /** Presentation of determinable native fiscal prerequisites, not
      * an approval or a replacement for the real UC074/UC005 checks in PAY. */
     public static function nativeFiscalCheck(array $snapshot,array $intent,?int $price):?string
@@ -935,6 +966,13 @@ final class IntranetCancellationCommand
                 &&!in_array($roots[0]['scope']??null,['member','unattributed'],true);
             if($native) self::ensure(!in_array($saved['review']['native_fiscal_check']??null,['SCOPE','AMOUNT','REQUIRED','RETENTION'],true),
                 'Cal resoldre la rectificativa i actualitzar la comprovació de la mateixa baixa.');
+            if($native&&($saved['review']['native_fiscal_check']??null)==='AUTO'
+                &&isset($saved['review']['fiscal_auto_preflight'])&&($saved['review']['fiscal_auto_preflight']['ready']??null)!==true) {
+                $reason=$saved['review']['fiscal_auto_preflight']['reason']??null;
+                $diagnostic=self::fiscalAuthorityDiagnostic($reason);
+                throw new IntranetCancellationValidation($diagnostic[1]??'No s’ha pogut verificar l’autoritat fiscal de PAY.',
+                    $diagnostic[0]??503,null,null,$diagnostic===null?null:$reason);
+            }
             $operation=$native?'apply_operator':'apply_signed';
             $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
                 ['action'=>$operation,'request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
@@ -956,6 +994,14 @@ final class IntranetCancellationCommand
                     $reference=$reply['reference']??null;
                     if (is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)) $message.=' Referència PAY: '.$reference.'.';
                     self::ensure(false,$message,$reply['error']);
+                }
+            }
+            if($native&&($reply['ok']??null)===false){
+                $reason=$reply['error']??null;$diagnostic=self::fiscalAuthorityDiagnostic($reason);
+                if($diagnostic!==null&&($reply['_http_status']??null)===$diagnostic[0]){
+                    $message=$diagnostic[1];$reference=$reply['reference']??null;
+                    if(is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference))$message.=' Referència PAY: '.$reference.'.';
+                    throw new IntranetCancellationValidation($message,$diagnostic[0],null,null,$reason);
                 }
             }
             self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
@@ -1388,6 +1434,7 @@ final class IntranetCancellationCommand
                         && ($case['state']??null)==='DECISION_REQUIRED' && is_array($case['snapshot']??null)) {
                         $snapshot=$case['snapshot'];
                         $response['review']=self::review($row,$snapshot,$intent);
+                        if($batch===null&&$finalTicket===null)$response['review']=self::withFiscalAuthority($response['review'],$case);
                         if (isset($payCheck)) {
                             $response['review']['issues']=array_merge($response['review']['issues'],$payCheck['issues']);
                             $response['review']+=$payCheck;
@@ -1510,6 +1557,7 @@ final class IntranetCancellationCommand
                         self::automatic($row,$snapshot,$intent));
                     if ($phase==='READY' && ($review['pay_clear']??false)!==true) $phase='REVIEW';
                     if ($phase==='READY') $review=null;
+                    elseif($review!==null)$review=self::withFiscalAuthority($review,$preview);
                 } else {
                     if ($phase==='READY') {
                         $link=$links->previewOriginalCourseLink($user,$id,$idpag);
