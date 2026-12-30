@@ -86,6 +86,7 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
         'PACK_PAYMENT_LINK_UNAVAILABLE','PACK_SMTP_DEV_CONFIG_UNAVAILABLE',
         'PACK_SMTP_CREDENTIALS_UNAVAILABLE','UC107_INNODB_REQUIRED','UC107_EXISTING_ACTIVE_ENROLLMENT',
         'PACK_TRANSFER_ID_PACK_INVALID','ACADEMIC_HISTORY_QUERY_FAILED',
+        'CUR010_EDITION_EXCLUDED','CUR010_EDITION_BUSY',
         'PACK_REQUEST_FIELD_INVALID','PACK_REQUEST_ENCODING_INVALID' => $error->getMessage(),
         default => 'UNCLASSIFIED',
     };
@@ -138,7 +139,7 @@ function uc015PackDiagnostic(Throwable $error, string $stage, bool $attempted, b
 }
 
 header('Cache-Control: no-store, max-age=0');
-header('X-Prisma-Pack-Build: UC107-PACK-20261230-03');
+header('X-Prisma-Pack-Build: UC107-PACK-20261230-04');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
@@ -759,6 +760,7 @@ try {
 	} catch (Throwable $linkFailure) {
 		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 	}
+	$uc107PackStage = 'ACADEMIC_LOCKS';
 	$uc107Attempted = true;
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
 		new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities
@@ -1209,7 +1211,7 @@ catch(Throwable $e) {
 	$packDiagnostic = uc015PackDiagnostic($e, $uc107PackStage, $uc107Attempted, $packEnrollmentCommitted);
 	$packLog = 'UC015_PACK_FAILURE';
 	foreach ($packDiagnostic as $name => $value) $packLog .= ' ' . $name . '=' . $value;
-	error_log($packLog . ' build=UC107-PACK-20261230-03');
+	error_log($packLog . ' build=UC107-PACK-20261230-04');
 	header('X-Prisma-Enrollment-Incident: ' . $packDiagnostic['ref']);
 	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
 	// Do not log raw Throwable messages (mysqli may include SQL/PII).
@@ -1225,7 +1227,8 @@ catch(Throwable $e) {
 	$uc107FailureClass = get_class($e);
 	$uc107FailureCode = (int) $e->getCode();
 	$uc107FailureTag = $e->getMessage();
-	if (preg_match('/^(?:UC087|UC106|UC107|PACK|WEB_DEV_SMTP)_[A-Z0-9_]{1,90}$/D', $uc107FailureTag) !== 1) {
+	if (preg_match('/^(?:UC087|UC106|UC107|PACK|WEB_DEV_SMTP)_[A-Z0-9_]{1,90}$/D', $uc107FailureTag) !== 1
+		&& !in_array($uc107FailureTag, ['CUR010_EDITION_EXCLUDED', 'CUR010_EDITION_BUSY'], true)) {
 		$uc107FailureTag = 'UNCLASSIFIED';
 	}
 	// Invalid POST structure is a client input error. It has no side effect:
@@ -1369,6 +1372,40 @@ catch(Throwable $e) {
 		header('X-Prisma-Enrollment-Result: ALREADY_ENROLLED');
 		http_response_code(409);
 		echo "Ja existeix una inscripció per a algun dels cursos d'aquest pack. Si ja t'hi has inscrit, utilitza l'enllaç de pagament del correu rebut. Si creus que és un error, contacta amb Secretaria.";
+	}
+	else if ($uc107PackStage === 'ACADEMIC_LOCKS' && $uc107FailureCode === 409
+		&& in_array($uc107FailureTag, ['CUR010_EDITION_EXCLUDED', 'CUR010_EDITION_BUSY'], true)
+		&& $uc107Attempted && $uc107Batch === null && !$idPagReserved
+		&& !$packTransactionStarted && !$packCommitAttempted && !$packEnrollmentCommitted
+		&& !$uc107CleanupFailed) {
+		// The batch acquires all leases before START_RECEIPTS. Its begin()
+		// releases partial scopes on refusal; a failed cleanup is NOT this code.
+		// Keep the request RID and do not retry or remove any prior attempts.
+		if ($packRequestLockReserved) {
+			try {
+				$connexio->releaseNamedLock($packRequestLockName);
+				$checkLock = $connexio->connexio->prepare('SELECT IS_USED_LOCK(?) = CONNECTION_ID()');
+				if (!$checkLock) throw new RuntimeException('PACK_EDITION_PREFLIGHT_LOCK_PROOF');
+				try {
+					if (!$checkLock->bind_param('s', $packRequestLockName) || !$checkLock->execute()
+						|| !$checkLock->bind_result($stillOwned) || !$checkLock->fetch()
+						|| ($stillOwned !== null && (string)$stillOwned !== '0')) {
+						throw new RuntimeException('PACK_EDITION_PREFLIGHT_LOCK_PROOF');
+					}
+				} finally { $checkLock->close(); }
+				$packRequestLockReserved = false;
+			} catch (Throwable $unlockFailure) {
+				$uc107CleanupFailed = true;
+				error_log('UC015_PACK_EDITION_PREFLIGHT_UNLOCK_FAILED');
+			}
+		}
+		if (!$uc107CleanupFailed) {
+			header('X-Prisma-Enrollment-Result: PREFLIGHT_EDITION_NOT_CREATED');
+			echo "Error: una de les edicions del pack no està disponible temporalment. No s'ha creat cap matrícula en aquest intent. Consulta Secretaria.";
+		} else {
+			echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		}
+		http_response_code(409);
 	}
 	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED class=' . $uc107FailureClass

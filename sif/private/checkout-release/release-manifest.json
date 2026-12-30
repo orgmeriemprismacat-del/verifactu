@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "3f7fed932fba282c55460b461c0dba11750d60b8f330450b79e40c5e62bfb0c4"
+      "sha256": "5a3aad9a57dbb687d0c172a8991c111072718f888fb681161edce5c8ee69f3ed"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcioPack.min.js",
-      "sha256": "f68d426c688518822aeb418add8a153ff36ed55cde212487ed17a3f0c1b07b0b"
+      "sha256": "7de5414a3cec8a5aabfd73869f36566f6a30e5578ada388c10bfd942c3f23e4d"
     },
     {
       "path": "js1619773569/mostrarInscripcioTaller.min.js",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcio_pack.php",
-      "sha256": "e32d364a4e6e31ce6f690bbc4a27b1f0237f6d8532d0f6926b648e8374382d3d"
+      "sha256": "2f431b5f5c9ae53cdb59890c0a03c9f25f81f298490276b81d37eabe8a237d98"
     },
     {
       "path": "pagina_inscripcio_taller.php",
@@ -919,7 +919,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "7311d5df02aa8c05096eeb19065e9be880d775f889448d985745df4c6a5c7d2c"
+      "sha256": "cd3d4ca0c4d1b29ffb38df9253505352163c83c710aa45a486c4ffcdcdc837b7"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
