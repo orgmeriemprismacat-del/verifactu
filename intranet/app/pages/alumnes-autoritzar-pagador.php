@@ -60,7 +60,9 @@ try {
         }
         [$actorId] = SifAuthenticatedActor::fromUser($user);
         $roles = IntranetPaymentLinkAuthorization::signedRolesFor($user);
-        $result = (new SifInternalApiClient())->managePaymentAccessContact(
+        // The historical OTP screen uses the same canonical PAYER owner
+        // as V2 in DEV; PRE keeps its existing configured client contract.
+        $result = SifInternalApiClient::forStudentConsultation('PAYER')->managePaymentAccessContact(
             $actorId, $roles, $request
         );
         if (($result['ok'] ?? false) !== true
