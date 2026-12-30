@@ -80,12 +80,16 @@ final class CourseCancellationOperationSummary
         $safeGroups=null;
         if (is_array($groups)) {
             $safeGroups=[];
-            foreach (['students','tutors','archives','internal'] as $group) {
+            foreach (array_merge(['students','tutors','archives','internal'],isset($groups['payers'])?['payers']:[]) as $group) {
                 $row=$groups[$group]??null;$clean=[];
                 if (!is_array($row)) {$safeGroups=null;break;}
                 foreach (['accepted','qa','pending','review'] as $key) {
                     if (!is_int($row[$key]??null) || $row[$key]<0) {$safeGroups=null;break 2;}
                     $clean[$key]=$row[$key];
+                }
+                if ($group==='tutors' && isset($row['optional_omitted'])) {
+                    if (!is_int($row['optional_omitted'])||$row['optional_omitted']<0) {$safeGroups=null;break;}
+                    $clean['optional_omitted']=$row['optional_omitted'];
                 }
                 $safeGroups[$group]=$clean;
             }
@@ -165,9 +169,10 @@ final class CourseCancellationOperationSummary
         $counts=array_fill_keys(['students','tutors','archives','internal'],array_fill_keys(['accepted','qa','pending','review'],0));
         foreach ($plan as $i) {
             $group=match($i['role']??null) {
-                'STUDENT'=>'students','TUTOR_CORPORATE','TUTOR_PERSONAL'=>'tutors','ARCHIVE'=>'archives',default=>'internal'
+                'PAYER'=>'payers','STUDENT'=>'students','TUTOR_CORPORATE','TUTOR_PERSONAL'=>'tutors','ARCHIVE'=>'archives',default=>'internal'
             };
             $key=match($status[$i['key']]??null) {'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
+            $counts[$group]??=array_fill_keys(['accepted','qa','pending','review'],0);
             $counts[$group][$key]++;
         }
         return $counts;

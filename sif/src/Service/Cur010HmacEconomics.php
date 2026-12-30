@@ -529,6 +529,7 @@ final class Cur010HmacEconomics
             'edition_prepare'=>$edition->prepareExternal($this->sif,$m,$fence),
             'edition_ack'=>$edition->acknowledgeExternal($this->sif,$m,$args['prepare'],$args['snapshot'],$fence,fn()=>$this->editionSnapshot($m)),
             'notice_facts'=>$notices->facts($this->sif,$m,$fence),
+            'notice_contacts'=>$this->noticeContacts($edition,$m,$args,$fence),
             'notice_stage'=>$this->stageNotices($notices,$edition,$m,$args,$fence),
             'notice_next'=>['pending'=>$notices->nextPending($this->sif,$m,$fence,true)],
             'notice_claim'=>$notices->claimQa($this->sif,$m,$args['key'],$args['recipient_hash'],$args['envelope_hash'],$fence),
@@ -547,10 +548,20 @@ final class Cur010HmacEconomics
         foreach ($m['children'] as $c) if ($c['enrollment_id']===$args['id']&&($c['commercial_owner']??'ORDINARY')===$owner) return $c;
         throw new \DomainException('CUR010_CHILD_SCOPE',409);
     }
+    private function noticeContacts(CourseCancellationEditionCommit $e,array $m,array $args,Closure $fence):array
+    {
+        self::need($args===[]&&$fence());
+        $facts=$e->facts($this->sif,$m);
+        self::need($facts['edition_commit']==='COMMITTED'&&$facts['web_snapshot']===$this->editionSnapshot($m));
+        $scope=Cur010NoticeAudience::read($this->sif,$this->web,$m);
+        self::need($fence());
+        return $scope;
+    }
     private function stageNotices(CourseCancellationNoticeOutbox $n,CourseCancellationEditionCommit $e,array $m,array $a,Closure $fence):array
     {
         $facts=$e->facts($this->sif,$m);
         self::need($facts['edition_commit']==='COMMITTED'&&$facts['web_snapshot']===$this->editionSnapshot($m));
-        return $n->stage($this->sif,$m,$a['intents'],$fence);
+        $audience=$this->noticeContacts($e,$m,[],$fence)['audience'];
+        return $n->stage($this->sif,$m,$a['intents'],$fence,$audience);
     }
 }

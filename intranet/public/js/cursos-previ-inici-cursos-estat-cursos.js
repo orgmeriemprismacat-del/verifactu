@@ -115,7 +115,8 @@
             if (part!=null && (!keys.every(k=>count(part[k])) || keys.reduce((n,k)=>n+part[k],0)!==a.enrollments_total)) return false;
         }
         if (c.groups===null) return true;
-        return !!c.groups && ['students','tutors','archives','internal'].every(g=>
+        if (c.groups?.tutors?.optional_omitted!=null && !count(c.groups.tutors.optional_omitted)) return false;
+        return !!c.groups && ['students','tutors','archives','internal',...(c.groups.payers?['payers']:[])].every(g=>
             c.groups[g] && ['accepted','qa','pending','review'].every(k=>count(c.groups[g][k]))) &&
             ['accepted','qa','pending','review'].reduce((n,k)=>n+c.groups.students[k],0)===a.enrollments_total;
     };
@@ -200,6 +201,8 @@
         body.append(element('h4','course-summary-heading','Comunicacions'),
             noticeLine('Avisos a alumnes',c.groups?.students,c.state),noticeLine('Avisos a tutors',c.groups?.tutors,c.state),
             noticeLine('Resguards de Secretaria',c.groups?.archives,c.state),noticeLine('Altres avisos interns',c.groups?.internal,c.state));
+        if (c.groups?.tutors?.optional_omitted>0) body.append(summaryLine('Correus personals de tutors no vàlids: '+c.groups.tutors.optional_omitted,'Omesos (opcionals)','warn'));
+        if (c.groups?.payers) body.append(noticeLine('Avisos a responsables del pagament',c.groups.payers,c.state));
         if (status==='SPECIALIST_REVIEW_REQUIRED') {
             const names={PACK:'PACK',GRUP:'GRUP',USOC:'USOC',REGAL:'REGAL',
                 AMBIGUOUS_COMMERCIAL_OWNER:'titularitat ambigua',SHARED_RECEIPT_REVIEW:'rebut compartit',

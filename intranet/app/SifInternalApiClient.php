@@ -264,7 +264,7 @@ class SifInternalApiClient
                     'readiness','cancellation_readiness','admission_readiness','lookup','ingress','open','ordinary','ordinary_batch','ordinary_payment_methods','ordinary_fac044_scope','ordinary_fac044','child_ready','specialist_ready','specialist_batch',
                     'specialist_scope','specialist_approve','specialist_academic_approval','specialist_academic_ack',
                     'specialist_fac044','specialist_facts','edition_facts','edition_prepare','edition_ack','notice_facts',
-                    'notice_stage','notice_next','notice_claim','notice_complete','terminal','summary',
+                    'notice_contacts','notice_stage','notice_next','notice_claim','notice_complete','terminal','summary',
                 ],true),
                 '/api/students/course-activation-notice.php'=>true, // typed read-only owner validates the request
                 '/api/students/economics.php'=>$action==='payment_method_search'

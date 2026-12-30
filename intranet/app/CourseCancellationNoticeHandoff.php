@@ -119,7 +119,7 @@ final class CourseCancellationNoticeHandoff
         $intents=[];
         foreach ($prepared['messages'] as $m) {
             $key=$m['idempotency_key']??null;$role=$m['recipient_role']??null;
-            $kind=match ($m['template_code']??null) {'ANUL·LAT_STUDENT'=>'STUDENT','ANUL·LAT_TUTOR'=>'TUTOR',default=>null};
+            $kind=match ($m['template_code']??null) {'ANUL·LAT_STUDENT'=>'STUDENT','ANUL·LAT_TUTOR'=>'TUTOR','ANUL·LAT_PAYER'=>'PAYER',default=>null};
             if (!is_string($key) || !preg_match('/^[a-f0-9]{64}$/D',$key) || isset($intents[$key])
                 || $kind===null || !is_string($role) || !is_string($m['recipient']??null)
                 || !filter_var($m['recipient'],FILTER_VALIDATE_EMAIL)) throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
@@ -184,6 +184,13 @@ final class CourseCancellationNoticeHandoff
             'start_date_text'=>$d->getPronomEl().$d->getDataLlarga(),'start_date_label'=>$d->getDataLlarga(),
             'next_dates'=>$labels,'students'=>$students,'tutors'=>self::readFrozenTutors($web,$manifest,$assertFence),
             'mail'=>Cur010ActivationNoticeSnapshot::mailProfile($intranet,$operator,true)];
+        if (isset($facts['notice_contacts'])) {
+            $snapshot['notice_v2']=true;
+            $snapshot['payer_contacts']=$facts['notice_contacts'];
+        } else {
+            // Recover an already sealed v1 message byte for byte.
+            $snapshot['mail']['archive']='resguard.secretaria@formacio.prisma.cat';
+        }
         if ($assertFence($web,$manifest)!==true) throw new DomainException('CUR010_NOTICE_FENCE_REVIEW');
         return self::prepare($manifest,$facts,$snapshot);
     }

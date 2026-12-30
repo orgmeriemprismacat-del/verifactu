@@ -289,6 +289,7 @@ final class CourseStatusCommunicationPlanner
             $scoped = $snapshot;
             $scoped['students'] = [$row];
             $scoped['tutors'] = [];
+            $scoped['payer_contacts']=[];
             try {
                 $plan = $this->preview($scoped);
             } catch (InvalidArgumentException $invalid) {
@@ -311,11 +312,16 @@ final class CourseStatusCommunicationPlanner
         if ($held === []) {
             $scoped = $snapshot;
             $scoped['students'] = [];
+            $scoped['payer_contacts']=[];
             $plan = $this->preview($scoped);
             foreach ($plan['messages'] as $message) {
                 $message['student_ack_keys'] = $studentKeys;
                 $messages[] = $message;
             }
+        }
+        if ($held===[] && ($snapshot['notice_v2']??false)) {
+            $scoped=$snapshot;$scoped['students']=[];$scoped['tutors']=[];
+            foreach ($this->preview($scoped)['messages'] as $message) $messages[]=$message;
         }
         return ['messages' => $messages, 'held' => $held, 'delivery_enabled' => false];
     }
@@ -446,8 +452,9 @@ final class CourseStatusCommunicationPlanner
             if ($to !== 'PENDENT') {
                 // An absent optional personal mailbox is not an invalid
                 // corporate address. Never synthesize a replacement.
-                if ($to!=='ANUL·LAT'||trim(self::optionalText($t,'personal_email'))!=='') {
-                    $personal = self::address($t, 'personal_email');
+                if ($to!=='ANUL·LAT'||(trim(self::optionalText($t,'personal_email'))!=='' &&
+                    (!($s['notice_v2']??false)||filter_var(trim(self::optionalText($t,'personal_email')),FILTER_VALIDATE_EMAIL)))) {
+                    $personal = $to==='ANUL·LAT' && ($s['notice_v2']??false) ? trim(self::optionalText($t,'personal_email')) : self::address($t, 'personal_email');
                     $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
                 }
             }
@@ -494,7 +501,17 @@ final class CourseStatusCommunicationPlanner
                         throw new InvalidArgumentException('Missing next dates');
                     }
                     $dates = array_map(static fn(string $d): string => self::h($d), $dates);
-                    if ($neutral) {
+                    if ($neutral && ($s['notice_v2']??false)) {
+                        // Same original academic options and layout; omit the
+                        // payment block rather than assert a zero payment.
+                        $html=(new Template())->getTemplate_Secretaria_AnularCurs_Alumne($dates,0);
+                        $html=str_replace(
+                            ['Les teves dades personals i de pagament','<p><strong>Pagament:</strong> [PAY_ALUMNE] € [METHOD_PAY].</p>','</ol>'],
+                            ['Les teves dades personals','','</ol><p>La gestió econòmica, si escau, es farà amb la persona o entitat titular corresponent. Posa’t en contacte amb Secretaria per revisar el teu cas.</p>'],$html);
+                        $html=strtr($html,['[NOM_ALUMNE]'=>$name,'[COG_ALUMNE]'=>$surname,'[DNI_ALUMNE]'=>self::h($dni),
+                            '[CORREU_ALUMNE]'=>self::h($email),'[TEL_ALUMNE]'=>$phone,'[DATAI]'=>$startEmphasis,
+                            '[TITOL]'=>$course,'[MES]'=>$month,'[ANY]'=>$year]);
+                    } elseif ($neutral) {
                         // Do not reuse the "unpaid" or "you paid" template:
                         // neither a gift recipient nor another participant
                         // necessarily owns the attributed commercial funds.
@@ -552,6 +569,19 @@ final class CourseStatusCommunicationPlanner
                 $kind = $to . '_STUDENT';
                 $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires, $paymentLinkScope, $secretaryName, $secretaryName);
                 $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires, $paymentLinkScope, $studentName, $secretaryName);
+            }
+        }
+        if ($to==='ANUL·LAT' && ($s['notice_v2']??false)) {
+            foreach ($s['payer_contacts']??[] as $payer) {
+                $email=self::address($payer,'email');
+                $child=self::field($payer,'child_key');
+                $html="<p>Benvolgut/da,</p><p>Sentim comunicar-te que el curs <strong>$course</strong>, previst per iniciar-se $startEmphasis, ha estat anul·lat.</p><p>Com a persona responsable de la inscripció o del pagament, posa’t en contacte amb Secretaria per valorar les opcions de canvi de curs, ajornament o la gestió econòmica que correspongui. No s’ha executat cap devolució amb aquest avís.</p><p>Disculpa les molèsties. Restem a la teva disposició.</p>";
+                $append('ANUL·LAT_PAYER',$child,'PAYER',$email,$secretary,$subject,$html,['TRANSITION_COMMITTED'],null,'Responsable de la inscripció',$secretaryName);
+                $k=hash('sha256',json_encode([$op,$edition,'ANUL·LAT_PAYER',$child,strtolower($email)],JSON_THROW_ON_ERROR));
+                $messages[$k]['cancellation_child_key']=$child;
+                $append('ANUL·LAT_PAYER',$child,'ARCHIVE',$archive,$secretary,$subject.' - Responsable del pagament',$html,['TRANSITION_COMMITTED'],null,$secretaryName,$secretaryName);
+                $k=hash('sha256',json_encode([$op,$edition,'ANUL·LAT_PAYER',$child,strtolower($archive)],JSON_THROW_ON_ERROR));
+                $messages[$k]['cancellation_child_key']=$child;
             }
         }
         return ['messages' => array_values($messages), 'reminders' => $reminders, 'delivery_enabled' => false];

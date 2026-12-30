@@ -6649,3 +6649,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 ### 30/12/2026 · DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01
 [ACK de participants, canal i document GRUP](./DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01.md): encàrrec de Meriem; llista/recompte retornats després de persistir, sense segona lectura de formulari, canal i Altres restaurats, etiqueta de document real. Proves locals de 5/10 PASS; relectura DEV anterior bloquejada, nova candidata FTP i verificació HTTP pendents. Cap flag ni canvi fiscal/comercial.
+
+### 30/12/2026 · DEC-CUR010-AVISOS-ORIGINALS-2026-12-30-01
+
+[Destinataris i resguards originals CUR-010](DEC-CUR010-AVISOS-ORIGINALS-2026-12-30-01.md): plantilla acadèmica original, avisos i resguards separats al pagador acreditat, correu personal opcional de tutor invàlid no bloquejant, nova adreça resguard.secretaria@prisma.cat, segells anteriors intactes. Mode transitori, cap flag; cinc suites locals, DEV pendent.
