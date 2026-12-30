@@ -332,6 +332,11 @@ try {
         JsonResponse::send(['ok'=>false],503);
         return;
     }
+    // This bounded UC006 conflict is an unmet phase, not owner downtime.
+    if ($e instanceof SifException && $e->getCode()===409
+        && $e->getMessage()===\Prisma\Sif\Service\EnrollmentCancellationReservation::ACADEMIC_PENDING) {
+        JsonResponse::send(['ok'=>false,'error_code'=>$e->getMessage()],409);return;
+    }
     if(($operator??false)&&$e instanceof DomainException){
         $code=in_array($e->getMessage(),['FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE',
             'FAC044_OPERATOR_BALANCE_REVIEW','FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED',
