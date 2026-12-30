@@ -105,11 +105,33 @@ section,form{padding:1.2rem;background:white;border-radius:12px;margin:1rem 0} l
 <button type="submit">Entra</button></form>
 <?php else: ?>
 <section><h2>Connexions · comprovació només lectura</h2>
-<table><tr><th>Base de dades</th><th>Connexió del migrador</th><th>Control WEB de PAY</th></tr>
+<table><tr><th>Base de dades</th><th>Connexió del migrador</th><th>Control general PAY (independent)</th></tr>
 <?php foreach($checks as $schema=>$check): ?>
 <tr><td><?=lotDevFormEscape($schema)?></td><td><?=lotDevFormEscape($check['read'])?></td><td><?=lotDevFormEscape($check['policy']??'—')?></td></tr>
 <?php endforeach;?>
-</table><p>La comprovació no autoritza l'escriptura ni l'execució de lots.</p>
+</table>
+<?php $web=$checks['web_dev']['migration']??['status'=>'NO_VERIFICAT','ok'=>0,'checked'=>0,'total'=>0,'failed'=>[]]; ?>
+<h3>Permisos del migrador WEB DEV (compte existent)</h3>
+<p><strong><?=lotDevFormEscape($web['status'])?></strong> · <?=$web['ok']?> / <?=$web['total']?> comprovacions conformes (<?=$web['checked']?> verificades).</p>
+<p>El control general PAY exigeix el seu perfil lector. El migrador DEV utilitza el compte WEB existent amb un àmbit propi; no es canvia ni es qualifica el control general.</p>
+<?php if($web['failed']): ?>
+<table><tr><th>Taula</th><th>Operació comprovada</th><th>Resultat</th></tr>
+<?php foreach($web['failed'] as $failure): ?>
+<tr><td><?=lotDevFormEscape($failure['table'])?></td><td><?=lotDevFormEscape($failure['operation'])?></td><td><?=lotDevFormEscape($failure['reason'])?></td></tr>
+<?php endforeach; ?>
+</table>
+<?php endif; ?>
+<p>Només EXPLAIN natiu de consultes del catàleg privat. No s'ha executat cap INSERT ni UPDATE; no és una autorització de lots ni una certificació de tots els registres.</p>
+<h3>Pla de lots i durada</h3>
+<?php
+$engine=$c['config']??[];
+$prepared=is_string($engine['sha256']??null)&&preg_match('/^[a-f0-9]{64}$/D',$engine['sha256'])===1
+    &&is_string($engine['plan']??null)&&is_file($engine['plan'])&&is_readable($engine['plan'])
+    &&is_array($engine['servers']??null)
+    &&count(array_filter(array_intersect_key($engine['servers'],array_flip(['sif_dev','web_dev','gestio_dev'])),fn($pin)=>is_string($pin)&&$pin!==''))===3;
+?>
+<p><?=$prepared?'Pla i pins configurats; pendent de verificar el contingut i mesurar els lots.':'Pendent del pla privat actualitzat, la seva empremta i els pins dels tres servidors. Encara no es pot calcular una durada fiable.'?></p>
+<p>Aplicació bloquejada en aquest formulari només lectura. No s'executen lots, crons ni migracions en actualitzar la pàgina.</p>
 <a href="./migracio.php">Actualitza la comprovació</a>
 </section>
 <form method="post" action="./migracio.php">
@@ -119,3 +141,4 @@ section,form{padding:1.2rem;background:white;border-radius:12px;margin:1rem 0} l
 </main></html>
 <?php
 }
+
