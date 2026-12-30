@@ -65,6 +65,8 @@ return [
     'scripts' => [
         'pay-billing-confirmation-shell.js',
         'prisma-fiscal-province.js',
+        'prisma-autocomplete-off.js',
+        'prisma-email-reentry.js',
         'pay-course-return.js',
         'pay-gift-return.js',
         'pay-group-return.js',

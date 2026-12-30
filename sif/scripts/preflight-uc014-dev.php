@@ -281,6 +281,8 @@ $privatePayFlowFiles = [
         'js1619773569/mostrarEfectuarPagamentAutomatic.js',
         'js1619773569/pay-billing-confirmation-shell.js',
         'js1619773569/prisma-fiscal-province.js',
+        'js1619773569/prisma-autocomplete-off.js',
+        'js1619773569/prisma-email-reentry.js',
         'inc/FiscalProvinceProposal.php',
         'js1619773569/pay-course-return.js',
         'js1619773569/prisma-pay.js',
@@ -298,9 +300,30 @@ $privatePayFlowFiles = [
         'js1619773569/pay-recipient-return.js',
         'js1619773569/prisma-fiscal-province.js',
         'js1619773569/pay-recipient-fiscal-choice.js',
+        'js1619773569/pay-billing-confirmation-shell.js',
+        'js1619773569/prisma-autocomplete-off.js',
+        'js1619773569/prisma-email-reentry.js',
+        'js1619773569/fresh-paid-access-code.js',
         'inc/FiscalProvinceProposal.php',
     ],
+    // Diagnostic for the remaining fiscal draft, not a feature gate.
+    'REGAL_FISCAL' => [
+        'pagina_confirmar_facturacio_regal.php',
+        'inc/FiscalProvinceProposal.php',
+        'js1619773569/prisma-fiscal-province.js',
+        'js1619773569/pay-billing-confirmation-shell.js',
+    ],
 ];
+$privatePayAssetRouter = null;
+try {
+    require_once $root . '/src/Http/PayWebRouter.php';
+    $privatePayRoutes = require $root . '/config/pay-web-routes.php';
+    if (is_array($privatePayRoutes)) {
+        $privatePayAssetRouter = new \Prisma\Sif\Http\PayWebRouter($privatePayRoutes);
+    }
+} catch (Throwable) {
+    // Invalid/missing allowlist is evidence of deployment drift, not consent.
+}
 $privatePayManifestStatus = 'MISSING';
 $privatePayManifestHashes = [];
 if ($payCheckoutWebDbProbe['private_checkout_present']) {
@@ -336,6 +359,19 @@ $privatePayReadiness = ['manifest' => $privatePayManifestStatus, 'flows' => []];
 foreach ($privatePayFlowFiles as $flow => $requiredFiles) {
     $faults = [];
     foreach ($requiredFiles as $relative) {
+        if (str_starts_with($relative, 'js1619773569/')) {
+            try {
+                $resolved = $privatePayAssetRouter?->resolve('/' . $relative, 'GET');
+            } catch (Throwable) {
+                $resolved = null;
+            }
+            if (($resolved['status'] ?? null) !== 200
+                || ($resolved['file'] ?? null) !== $relative
+                || ($resolved['type'] ?? null) !== 'application/javascript; charset=utf-8') {
+                $faults[$relative] = 'ROUTE_NOT_READY';
+                continue;
+            }
+        }
         $physical = $payCheckoutWebDbProbe['private_checkout_present']
             ? realpath($checkoutRoot . '/' . $relative) : false;
         if ($physical === false || !str_starts_with(
@@ -365,6 +401,8 @@ $checks['pay_course_private_files_ready'] =
     $privatePayReadiness['flows']['CURS']['ready'];
 $checks['pay_pack_group_private_files_ready'] =
     $privatePayReadiness['flows']['PACK_GRUP']['ready'];
+// Informational only: UC014/UC088 verdicts keep their existing bounds.
+$checks['pay_gift_fiscal_private_files_ready'] = $privatePayReadiness['flows']['REGAL_FISCAL']['ready'];
 unset($privateManifest, $manifestBytes, $privatePayManifestHashes, $privatePayFlowFiles);
 
 if ($checks['environment_is_dev']) {

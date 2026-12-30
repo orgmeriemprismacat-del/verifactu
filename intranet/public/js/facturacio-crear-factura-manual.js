@@ -322,7 +322,9 @@
     document.getElementById('manual-bank-lookup-area').parentElement.hidden=noReceipt;
     if(step===2)next.hidden=false;
     document.getElementById('manual-service-completed-field').hidden=!noReceipt&&!historical;
-    if(!noReceipt&&!historical)field('service_completed').checked=false;
+    // Changing the collection mode clears the previous service declaration too.
+    // Otherwise an unchecked date from NONE can block the separate TPV draft.
+    if(clear||(!noReceipt&&!historical))field('service_completed').checked=false;
     syncServiceDate();
     const bankMode=mode==='BANK_DECLARED';
     const existing=mode==='SIF_EXISTING';
