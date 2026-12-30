@@ -64,6 +64,14 @@ Per corregir aquest transport a PAY-DEV, pujar `sif/public/.htaccess`, `sif/publ
 
 Continuació tècnica de DEC-MIG-LOTS-FTP-2026-12-30-01. Evidència: PHP 8.3 WASM, transport natiu i HTTP_AUTHORIZATION/REDIRECT_HTTP_AUTHORIZATION amb plantilla privada DEV sintètica, HTTP 200 autenticat i 401 amb clau incorrecta, casos d'origen/format/contradicció i autenticació de cron separada. No s'ha reproduït el transport real Apache/PHP-FPM del hosting: l'arrel concreta del bucle continua pendent de validar després de l'FTP. No és una autorització de migració o canvi d'accés; sense impacte funcional WEB/INTRANET.
 
+### BASIC_MISSING després de la correcció PHP-FPM
+
+Registre real de PAY-DEV 30/12/2026 19:49–19:51 CET: `MIGRATION_PANEL_AUTH_REJECTED code=BASIC_MISSING`. Aquests intents no tenen cap parella de credencials disponible a PHP; un GET anònim també genera aquest codi. Juntament amb el bucle reportat per l'operadora, cal verificar el transport del servidor, no canviar la contrasenya. S'afegeix `CGIPassAuth On` únicament dins `<Files "migracio.php">` del DocumentRoot PAY. La documentació [oficial d'Apache](https://httpd.apache.org/docs/2.4/mod/core.html#cgipassauth) documenta la seva aplicació a mod_proxy_fcgi; no habilita l'accés sense password_verify. Es mantenen la resta de rutes, normalització i gates existents. No es canvien fitxers privats, grants, flags ni dades.
+
+**Precaució FTP:** guardar una còpia del .htaccess actual fora del DocumentRoot, pujar només el nou a PAY-DEV i confirmar que la pàgina encara retorna el repte Basic i que el domini no retorna HTTP 500. La directiva requereix Apache 2.4.13+ i override AuthConfig (o AllowOverrideList autoritzat pel proveïdor). Si el hosting no la permet i retorna 500, restaurar immediatament el fitxer anterior. En aquest cas demanar a Comvive que habiliti CGIPassAuth al fitxer físic migracio.php en el virtual host PAY-DEV. No habilitar-la globalment ni rebaixar l'autenticació. Si continua BASIC_MISSING després de presentar credencials, cal comprovar amb el proveïdor si la capçalera és eliminada abans d'Apache. No enviar claus ni valors de Authorization en logs o consultes de suport.
+
+Proves estàtiques de l'abast de la directiva i suites prèvies PHP WASM. Pendent validar l'override, transport real del hosting i accés autenticat. Continuació tècnica de DEC-MIG-LOTS-FTP-2026-12-30-01. No s'inicia cap migració.
+
 ## Cron i temps
 
 El cron opcional executa el fitxer privat htdocs/private/migration/lots/cron.php amb PHP sense arguments. També s'admet una crida HTTPS POST buida a /migracio.php amb HTTP Basic exclusiu cron-migracio i secret independent de 20 caràcters o més verificat amb cron_hash. No es permet GET per executar, ni credencials a la URL. Si el proveïdor només permet GET anònim, fer servir el navegador. Cap cron queda creat ni programat. Sense ordre explícita el cron roman inactiu.
@@ -81,4 +89,5 @@ Per consultar durant un mes la intranet anterior, preparar un host restringit i 
 ## Eines de la separació inicial
 
 El copiador CLI d'octubre, el seu manifest JSON, dos diagnòstics SQL i la prova estàtica es conserven al nivell superior de [migration](../). El panell i el cron no els invoquen. No executar el copiador inicial per reprendre una migració incremental. La prova estàtica es pot verificar localment des de l'arrel del repositori amb `node sif/private/migration/tests/web_gestio_split_safety_test.cjs`. Aquestes eines auxiliars no són necessàries al servidor.
+
 

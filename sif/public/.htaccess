@@ -38,6 +38,11 @@ RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|src(?:/|$)|database(?:/|$)|s
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md)(?:[./]|$) - [R=404,END,NC]
 RewriteRule ~ - [R=404,END]
 # Isolated PAY operator panel. Keep authentication in the physical PHP endpoint.
+# Apache hides Authorization from the FCGI environment by default.
+# Enable its delivery only to this isolated operator script, not other PAY endpoints.
+<Files "migracio.php">
+    CGIPassAuth On
+</Files>
 # Preserve only the genuine Basic header for this HTTPS operator endpoint under PHP-FPM.
 # No global Authorization forwarding, URL credentials, or change to PHP's password checks.
 RewriteCond %{HTTP_HOST} ^pay(?:-dev)?\.prisma\.cat$ [NC]
@@ -94,5 +99,6 @@ RewriteRule ^factura/?$ api/invoice-payment/checkout.php [END]
 
 # Front controller PAY
 RewriteRule ^ pay-web.php [END]
+
 
 
