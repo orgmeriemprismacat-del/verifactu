@@ -15,6 +15,7 @@ final class SifCourseBillingContinuityClient
 
     public function assertMatching(int $idpag, int $enrollmentId, array $billing): void
     {
+        $trace = 'NONE';
         if ($idpag < 1 || $enrollmentId < 1) {
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
@@ -32,6 +33,7 @@ final class SifCourseBillingContinuityClient
             || !in_array((string) ($parts['path'] ?? ''), ['', '/'], true)
             || $key === '' || preg_match('/[\x00-\x20\x7f]/', $key)
             || $secret === '') {
+            self::logFailure('CONFIG', $trace);
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
 
@@ -47,6 +49,7 @@ final class SifCourseBillingContinuityClient
         $hex = bin2hex($bytes);
         $requestId = substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-'
             . substr($hex, 12, 4) . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
+        $trace = substr(hash('sha256', $requestId), 0, 16);
         $timestamp = (string) time();
         $signature = hash_hmac('sha256', implode("\n", [
             'POST', self::PATH, $timestamp, $requestId,
@@ -64,15 +67,18 @@ final class SifCourseBillingContinuityClient
         try {
             $http = ($this->transport)($base . self::PATH, $body, $headers);
         } catch (Throwable) {
+            self::logFailure('TRANSPORT', $trace);
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
         if (!is_array($http) || !is_int($http['status'] ?? null)
             || !is_string($http['body'] ?? null) || strlen($http['body']) > 16384) {
+            self::logFailure('RESPONSE_SHAPE', $trace);
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
         try {
             $answer = json_decode($http['body'], true, 16, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
+            self::logFailure('RESPONSE_JSON', $trace, $http['status']);
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
         if ($http['status'] === 409 && is_array($answer)
@@ -85,8 +91,15 @@ final class SifCourseBillingContinuityClient
             || !in_array($answer['status'] ?? null, [
                 'NO_PREVIOUS_INVOICE', 'MATCHED_PREVIOUS_INVOICES',
             ], true)) {
+            self::logFailure('RESPONSE_DENIED', $trace, $http['status']);
             throw new RuntimeException('COURSE_BILLING_CHECK_UNAVAILABLE', 503);
         }
+    }
+
+    private static function logFailure(string $stage, string $trace, int $status = 0): void
+    {
+        error_log('COURSE_BILLING_CLIENT_FAILED trace=' . $trace . ' stage=' . $stage
+            . ' http=' . $status . ' build=COURSE-BILLING-20261230-01');
     }
 
     private static function send(string $url, string $body, array $headers): array

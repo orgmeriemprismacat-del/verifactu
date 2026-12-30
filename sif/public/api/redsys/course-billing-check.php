@@ -17,7 +17,13 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
+$stage = 'BOOTSTRAP';
+$trace = 'NONE';
 try {
+    $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
+    if (preg_match('/^[a-f0-9-]{36}$/D', $requestId) === 1) {
+        $trace = substr(hash('sha256', $requestId), 0, 16);
+    }
     $root = dirname(__DIR__, 3);
     if (!is_file($root . '/src/autoload.php') || !is_file($root . '/config/sif.php')) {
         throw new RuntimeException('SIF_BILLING_CHECK_DEPENDENCIES_UNAVAILABLE');
@@ -32,9 +38,12 @@ try {
         JsonResponse::send(['ok' => false, 'error_code' => 'INVALID_REQUEST'], 400);
         return;
     }
+    $stage = 'CONFIG';
     $config = require $root . '/config/sif.php';
+    $stage = 'SIF_CONNECTION';
     $db = ConnectionFactory::make($config);
     $internal = $config['internal_api'] ?? [];
+    $stage = 'AUTH';
     $actor = (new InternalApiAuthenticator(
         $db, new InternalApiRequestRepository(),
         (string) ($internal['key_id'] ?? ''),
@@ -46,6 +55,7 @@ try {
     if (!in_array('PAYMENT_CHANNEL', (array) ($actor['roles'] ?? []), true)) {
         throw SifException::forbidden('PAYMENT_CHANNEL role required');
     }
+    $stage = 'INPUT';
     $payload = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
     if (!is_array($payload) || !is_array($payload['billing'] ?? null)) {
         throw SifException::validation('Invalid billing continuity check');
@@ -61,13 +71,21 @@ try {
     // Never compare a caller-claimed enrollment with another IDPAG.
     // SIF's signed service actor cannot supply a browser-derived scope without
     // the independently stored WEB enrollment matching both identifiers.
-    $web = ConnectionFactory::makeLegacy($config);
+    // Same narrowly scoped, verified WEB DEV reader as PAY's fresh/OTP
+    // authorization. The signed actor and exact enrollment scope stay mandatory.
+    // Other environments retain makeLegacy and no gate is enabled here.
+    $stage = 'WEB_CONNECTION';
+    $web = ConnectionFactory::makePaymentAccessWebReader($config);
+    $stage = 'WEB_IDENTITY';
     $stmt = $web->prepare('SELECT ID FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2');
     if (!$stmt instanceof PDOStatement || $stmt->execute([$idInsc, $idpag]) !== true
         || count($stmt->fetchAll(PDO::FETCH_ASSOC)) !== 1) {
         throw SifException::conflict('Course payment enrollment identity needs review');
     }
+    $stmt->closeCursor();
+    $stage = 'FISCAL_NORMALIZE';
     $billing = FiscalRecipientIdentificationBoundary::normalizeForCheckout($payload['billing']);
+    $stage = 'FISCAL_HISTORY';
     $result = (new CourseInstallmentBillingContinuityGuard())->check(
         $db, $idInsc, $idpag, $billing
     );
@@ -79,5 +97,15 @@ try {
         ? 'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED'
         : 'COURSE_BILLING_CHECK_UNAVAILABLE';
     $code = $reason === 'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED' ? 409 : 503;
+    $detail = $reason;
+    if ($error instanceof SifException && in_array($error->getMessage(), [
+        'PAY_ACCESS_WEB_READER_CONTEXT', 'PAY_ACCESS_WEB_READER_CONFIG',
+        'PAY_ACCESS_WEB_READER_CONNECTION', 'PAY_ACCESS_WEB_READER_READ_ONLY',
+    ], true)) {
+        $detail = $error->getMessage();
+    }
+    $errno = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
+    error_log('COURSE_BILLING_CHECK_FAILED trace=' . $trace . ' stage=' . $stage
+        . ' reason=' . $detail . ' mysql_errno=' . $errno . ' build=COURSE-BILLING-20261230-01');
     JsonResponse::send(['ok' => false, 'error_code' => $reason], $code);
 }
