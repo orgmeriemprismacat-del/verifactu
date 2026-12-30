@@ -1,7 +1,32 @@
 /* CUR-011: original card/table adapted to the DEV shell, without global overrides. */
+.duplicate-courses { min-width: 0; }
+/* Legacy cards float their header upwards by 55px. The canonical shell already
+   has a compact heading; keep this interior header inside its own card. */
+.duplicate-courses > .card-header { margin-top: 0; margin-bottom: 0; text-align: center; }
+.duplicate-courses .card-header .title { margin: 0; }
+.duplicate-courses .card-body { padding: 1rem; min-width: 0; }
+.duplicate-courses .duplicates-intro { margin-bottom: 1rem; }
+.duplicate-courses .duplicates-intro p { margin: 0 0 .25rem; }
+.duplicate-courses .duplicates-empty { padding: 2rem 0; text-align: center; }
 .duplicate-courses .table-responsive { max-height: 500px; overflow: auto; }
-.duplicate-courses th { white-space: nowrap; }
+.duplicate-courses table { margin-bottom: 0; }
+.duplicate-courses thead th { position: sticky; top: 0; z-index: 1; background: var(--lightBlue1, #e4eaf6); color: var(--darkGray1, #495057); white-space: nowrap; }
 .duplicate-courses td { vertical-align: middle; overflow-wrap: anywhere; }
-.duplicate-courses .duplicate-student-link { display: inline-flex; align-items: center; gap: .25rem; }
-.duplicate-courses .duplicate-student-link i { font-size: 2rem; }
-.duplicate-courses .pagination-row { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.duplicate-courses .duplicate-pending > td { color: #a61e24; }
+.duplicate-courses .duplicate-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.duplicate-courses .duplicate-payment-label { display: block; font-size: .75rem; font-weight: 600; }
+.duplicate-courses .duplicate-state { display: inline-block; padding: .25rem .55rem; border-radius: .25rem; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.duplicate-courses .duplicate-state-active { color: #14532d; background: var(--lightGreen2, #d6fbf4); }
+.duplicate-courses .duplicate-state-pending { color: #8a4007; background: var(--lightOrange1, #ffdfb8); }
+.duplicate-courses .duplicate-state-unknown { color: #48535c; background: var(--lightGray1, #eee); }
+.duplicate-courses .duplicate-reason { min-width: 8rem; }
+.duplicate-courses .duplicate-student-link { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.duplicate-courses .duplicate-student-link i { font-size: 1.5rem; }
+.duplicate-courses .pagination-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; margin-top: 1rem; }
+.duplicate-courses .pagination-row a { padding: .35rem .7rem; border: 1px solid currentColor; border-radius: .25rem; }
+.duplicate-courses .table-responsive:focus-visible,
+.duplicate-courses a:focus-visible { outline: 2px solid var(--blauPrisma, #496baa); outline-offset: 2px; }
+@media (max-width: 600px) {
+    .duplicate-courses .card-body { padding: .75rem; }
+    .duplicate-courses .table-responsive { max-height: 65vh; }
+}
