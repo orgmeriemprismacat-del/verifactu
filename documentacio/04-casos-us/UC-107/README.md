@@ -1,3 +1,5 @@
+> **30/12/2026 · Tancament de regressions de confirmació:** [Atomicitat i paritat WEB/PAY](../../../00-control/01-governanca/DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md). Clau acadèmica única abans de replay, PACK comprovant abans de COMMIT, neteja SMTP, GRUP gc2; proves locals PASS. Retest DEV pendent, sense flags.
+
 > **30/12/2026 · Segona revisió DEV CURS, USOC, PACK i GRUP:** [Prevalidació d'enllaços, SMTP i continuació](../../../00-control/01-governanca/DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md). Proves PHP WASM i Node locals. Desplegament, MySQL, SMTP i TPV reals pendents.
 
 > **30/12/2026 · CURS i USOC DEV** [Enllaços de pagament i conciliació individual](../../../00-control/01-governanca/DEC-UC107-ENLLAC-DEV-2026-12-30-01.md). Proves locals, sense acreditació al hosting.
