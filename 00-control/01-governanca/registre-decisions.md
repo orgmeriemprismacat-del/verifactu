@@ -6631,6 +6631,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 **ACORDADA per Meriem:** comprovar les dues vies de dues alternatives amb dades fictícies, només SMTP QA real. [Decisió](DEC-CUR013-QA-VARIANTS-FICTICIES-2026-12-30-01.md). Acció acotada al POST CUR013 autenticada, casos constants, constructor compartit i reserva de QA independent, cap matrícula/observació real ni bandera. PHP WASM i lint PASS; FTP i quatre acceptacions SMTP físiques pendents.
 
+**Seguiment 30/12/2026:** verificació en DEV real: 2/2 + 2/2 SMTP QA acceptats per les dues variants fictícies (avisos i resguards), set estats previs intactes, cap flag ni destinatari natural. Recepció física a bústia NV; HTML referencia a malgrat comportament corregit i main b. [Evidència i límits](../../intranet/docs/cur013-auditoria-2026-12-30.md). Sense canvi de decisió ni runtime.
+
 
 ### 30/12/2026 · Reprova i correctiva CURS/agrupades DEV
 
