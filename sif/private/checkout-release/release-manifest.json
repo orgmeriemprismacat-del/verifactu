@@ -859,7 +859,7 @@
     },
     {
       "path": "ajax/buscarSiHaRealitzatElCurs.php",
-      "sha256": "4cbe6c88b9a4a551bf365f4a7c2c98f779213d56c81790e904ebd64285bb233a"
+      "sha256": "bc1b741c799413afd35f65893ef1841c55d7254d90bd125b8dd3c612509e1269"
     },
     {
       "path": "ajax/buscarSiHaRealitzatElTastet.php",
