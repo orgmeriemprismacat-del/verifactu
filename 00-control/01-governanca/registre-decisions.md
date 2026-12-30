@@ -6564,6 +6564,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 **30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.
 
 
+### 30/12/2026 · Evidència DEV V9.29 UC071 (NOTICE_2 · 1142)
+
+[Reprova real i resolució operativa proposada](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-v929-notice-permission.md). V9.29 servida; selecció dinàmica, 72 € pendents, gestió 0 i revisió operatives. Confirmació desactivada: MySQL denega el probe UPDATE del diari INTRA al principal WEB existent. No s'ha confirmat, escrit ni enviat res. Pendent contrastar permisos mínims del compte existent; si no es poden assignar, decisió explícita necessària abans de canviar l'atomicitat de DEC-INTRA-TABLE-OWNERSHIP i DEC-INTRA-UC071-WEB-REUSE. Cap grant, flag, canvi de propietat o desplegament executat. AL-010/AL-011: PARCIAL, NO GO execució.
+
 ### 30/12/2026 · Seguiment tècnic DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01 (V9.29)
 
 [Reprova DEV i correcció de qualificació](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-preflight-v929.md). V9.28 observada: selecció i revisió en casos impagat i pagat, bloqueig WRITER_SESSION_UNAVAILABLE reproduït; no es confirma ni es tramita cap operació. V9.29: mode estricte només de sessió si manca, àlies de lectura només davant errno 1193, contrast real EXPLAIN intacte i diagnòstic acotat; release privada SIF reconciliada (18 fitxers, nou guard i hashes de Notice/MailSMTPComvive). Node PASS; PHP/MySQL/FTP candidat NV. No canvi de propietat, grants, flags ni decisió fiscal.
