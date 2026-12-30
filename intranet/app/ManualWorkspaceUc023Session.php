@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+/** Raised only before the exact PREPARED command is dispatched. */
+final class ManualWorkspaceUc023AdmissionBlocked extends RuntimeException
+{
+    public function __construct(public readonly array $blockers)
+    {parent::__construct('Admissió del cobrament UC023 no disponible.',503);}
+}
+
 /** UC023 command is never composed a second time from browser controls. */
 final class ManualWorkspaceUc023Session
 {
@@ -18,6 +25,46 @@ final class ManualWorkspaceUc023Session
         };
     }
 
+    /** No new privileges: the client and the signed PAY terminal still enforce
+     * the original admission. The reservation must not precede this check. */
+    private static function transportBlockers(string $scope):array
+    {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
+        if(getenv('SIF_ENV')==='development'){
+            if(ManualLinkedRuntime::devWriteEnabled($scope))return [];
+            $codes=ManualLinkedRuntime::uc023DevBlockers();
+            return $codes?:['INTRA_UC023_EXECUTION_UNAVAILABLE'];
+        }
+        // Preserve the original session flag as well as the actual transport gate.
+        return getenv(self::flag('UC023'))==='1'&&ManualLinkedRuntime::writeEnabled($scope)
+            ?[]:['INTRA_UC023_EXECUTION_UNAVAILABLE'];
+    }
+
+    /** Only known PAY diagnostic codes pass the authenticated browser boundary.
+     * An old PAY instance without the new field stays blocked and identifiable. */
+    public static function executionBlockers(array $session,string $actor,array $preview):array
+    {
+        $out=self::transportBlockers(($preview['status']??null)==='UC023_LATER_FISCAL_PREVIEW'?'LATER':'UC023');
+        if(self::pending($session,$actor)!==null)$out[]='INTRA_PREVIOUS_FISCAL_COMMAND';
+        if(ManualLinkedCollectionSession::pending($session,$actor)!==null)$out[]='INTRA_PREVIOUS_COLLECTION_COMMAND';
+        if(($preview['execution_available']??null)!==true){
+            $allowed=[
+                'PAY_CONFIG_ENV','PAY_CONFIG_FISCAL_PAUSE','PAY_UC023_EXECUTION_UNAVAILABLE','PAY_BANK_ACCOUNT_NOT_READY',
+                'PAY_SIF_AEAT_ENABLED','PAY_SIF_FISCAL_QR_ENABLED','PAY_SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED',
+                'PAY_SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV','PAY_SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+                'PAY_SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED','PAY_SIF_MANUAL_LINKED_UC023_DEV_ENABLED',
+                'PAY_SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED','PAY_SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED',
+                'PAY_SIF_UC023_HUMAN_BANK_REVIEW_ENABLED','PAY_SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED',
+                'PAY_SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED','PAY_SIF_UC023_LATER_MANUAL_ATOMIC_ENABLED',
+                'PAY_SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED',
+            ];
+            $codes=$preview['execution_blockers']??null;
+            $safe=is_array($codes)?array_values(array_intersect($allowed,array_filter($codes,'is_string'))):[];
+            array_push($out,...($safe?:['PAY_UC023_EXECUTION_UNAVAILABLE']));
+        }
+        return array_values(array_unique($out));
+    }
+
     public static function remember(array &$session,string $actor,string $search,string $scope,array $preview):?string
     {
         if(self::pending($session,$actor)!==null)return null;
@@ -28,7 +75,8 @@ final class ManualWorkspaceUc023Session
             'HISTORICAL_FISCAL_PREVIEW'=>'HISTORICAL_FISCAL','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'=>'HISTORICAL_RECEIPT',default=>'UC023'
         };
         $flag=self::flag($mode);
-        if(getenv($flag)!=='1'||($preview['execution_available']??null)!==true)return null;
+        if(getenv($flag)!=='1'||($preview['execution_available']??null)!==true
+            ||($mode==='UC023'&&self::transportBlockers(($preview['status']??null)==='UC023_LATER_FISCAL_PREVIEW'?'LATER':'UC023')!==[]))return null;
         $selection=ManualInvoiceEnrollmentSelection::resolve($session,$actor,$search,$scope);
         $expected=match($mode){
             'UC004'=>['action','command_id','anchor','billing','fingerprint'],
@@ -41,7 +89,7 @@ final class ManualWorkspaceUc023Session
             'UC004'=>['CONFIRM_WORKSPACE_UC004'],'SHARED_FISCAL'=>['CONFIRM_SHARED_WORKSPACE_FISCAL'],
             'HISTORICAL_RECEIPT'=>['CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT'],
             'HISTORICAL_FISCAL'=>['CONFIRM_HISTORICAL_FISCAL'],
-            default=>['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL']
+            default=>[($preview['status']??null)==='UC023_LATER_FISCAL_PREVIEW'?'CONFIRM_WORKSPACE_LATER_MANUAL':'CONFIRM_WORKSPACE_FIRST_MANUAL']
         };
         if(!is_array($candidate)||!ManualLinkedCollectionSession::uuid($id)
             ||!in_array($candidate['action']??null,$actions,true)
@@ -63,7 +111,7 @@ final class ManualWorkspaceUc023Session
     {
         $entry=$session[self::SLOT]??null;
         $flag=self::flag($mode);
-        if(getenv($flag)!=='1'||!ManualLinkedCollectionSession::uuid($id)
+        if(($mode!=='UC023'&&getenv($flag)!=='1')||!ManualLinkedCollectionSession::uuid($id)
             ||!is_array($entry)||($entry['mode']??'UC023')!==$mode||($entry['actor']??null)!==$actor||($entry['id']??null)!==$id
             ||($entry['state']??null)!=='PREPARED'||!is_int($entry['at']??null)
             ||$entry['at']>time()||time()-$entry['at']>self::TTL||!is_array($entry['payload']??null))
@@ -78,6 +126,8 @@ final class ManualWorkspaceUc023Session
         }
         $fingerprint=$entry['mail_choices'][$destination??'']??null;
         if(!is_string($fingerprint))throw new RuntimeException('Selecciona el destinatari del correu abans d’emetre',422);
+        if($mode==='UC023'&&($blockers=self::transportBlockers(($entry['payload']['action']??null)==='CONFIRM_WORKSPACE_LATER_MANUAL'?'LATER':'UC023'))!==[])
+            throw new ManualWorkspaceUc023AdmissionBlocked($blockers);
         $session[self::SLOT]['state']='DISPATCHED';
         unset($session[self::SLOT]['payload']);
         $delivery=['destination'=>$destination,'fingerprint'=>$fingerprint];

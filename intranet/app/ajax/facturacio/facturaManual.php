@@ -670,7 +670,14 @@ try {
                 throw new InvalidArgumentException('Comanda UC023 no vàlida',422);
             $id=$input['command_id'];$ack=null;
             if($action==='EXECUTE_UC023_WORKSPACE'){
-                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC023',$input['delivery']);
+                try{$payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC023',$input['delivery']);}
+                catch(ManualWorkspaceUc023AdmissionBlocked $blocked){
+                    error_log('INTRA_UC023_ADMISSION_BLOCKED codes='.implode(',',$blocked->blockers));
+                    // Exact PREPARED command verified by reserve(); no dispatch was begun.
+                    echo json_encode(['ok'=>true,'status'=>'UC023_NOT_DISPATCHED','command_id'=>$id,
+                        'dispatch_started'=>false,'creates_invoice'=>false,'creates_payment'=>false,
+                        'execution_blockers'=>$blocked->blockers],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+                }
                 if(!session_write_close())throw new RuntimeException('No es pot reservar la factura',503);
                 $dispatchStarted=true;
                 try{$ack=$client->settleWorkspaceUc023($actor,$roles,$payload);}
@@ -1032,12 +1039,18 @@ try {
                 $reader->select($selection);
                 $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
+                $blockers=!$noPayment&&$command===null
+                    ?ManualWorkspaceUc023Session::executionBlockers($_SESSION,$actor,$result):[];
+                if(!$noPayment&&$command===null){
+                    if(!$blockers)$blockers=['INTRA_UC023_EXECUTION_UNAVAILABLE'];
+                    error_log('INTRA_UC023_ADMISSION_BLOCKED codes='.implode(',',$blockers));
+                }
                 // Return only fiscal preview, not the command body/fingerprint.
                 $response=['ok'=>true,'status'=>$expectedStatus,'billing'=>$result['billing'],
                     'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
                     'totals'=>$result['totals']??null,'draft_pdf_available'=>$result['draft_pdf_available']??false,'draft_pdf_base64'=>$result['draft_pdf_base64']??null,'mail_previews'=>$result['mail_previews']??null,
                     'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$noPayment?'UC004':'UC023'),
-                    'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
+                    'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false]+(!$noPayment?['execution_blockers'=>$blockers]:[]);
                 }
             } elseif($action==='TPV_WORKSPACE_ENQUEUE'){
                 require_once $root.'/app/ManualWorkspaceUc023Session.php';

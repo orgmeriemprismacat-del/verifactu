@@ -65,7 +65,17 @@ final class ManualLinkedRuntime
             || ($config!==null && (($config['env']??null)!=='development'
                 || ($config['aeat']['send_enabled']??null)!==false
                 || ($config['documents']['fiscal_qr_enabled']??null)!==false))) return false;
-        $flags=match($scope) {
+        $flags=self::devFlags($scope);
+        if ($flags===null) return false;
+        if ($scope==='RECOVERY') return getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1'
+            || getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1';
+        foreach($flags as $flag) if(getenv($flag)!=='1') return false;
+        return true;
+    }
+
+    private static function devFlags(string $scope):?array
+    {
+        return match($scope) {
             'UC004'=>['SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED','SIF_UC004_TRANSITIONAL_DEV_ENABLED'],
             'UC023','LATER'=>array_merge(['SIF_MANUAL_LINKED_UC023_DEV_ENABLED','SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED',
                 'SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED','SIF_UC023_HUMAN_BANK_REVIEW_ENABLED',
@@ -82,12 +92,26 @@ final class ManualLinkedRuntime
             'RECOVERY'=>[],
             default=>null,
         };
-        if ($flags===null) return false;
-        if ($scope==='RECOVERY') return getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1'
-            || getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1';
-        foreach($flags as $flag) if(getenv($flag)!=='1') return false;
-        return true;
     }
+    /** Read-only explanation for UC023/LATER. Names are a closed set, never values.
+     * The availability bit and all write admission checks remain authoritative. */
+    public static function uc023DevBlockers(string $scope,array $config):array
+    {
+        if(!in_array($scope,['UC023','LATER'],true)||getenv('SIF_ENV')!=='development')return ['PAY_UC023_EXECUTION_UNAVAILABLE'];
+        $out=[];
+        if(($config['env']??null)!=='development')$out[]='PAY_CONFIG_ENV';
+        if(($config['aeat']['send_enabled']??null)!==false||($config['documents']['fiscal_qr_enabled']??null)!==false)
+            $out[]='PAY_CONFIG_FISCAL_PAUSE';
+        $required=[
+            'SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+            'SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED'=>'1','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1',
+            'SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1',
+        ];
+        foreach(self::devFlags($scope)??[] as $flag)$required[$flag]='1';
+        foreach($required as $flag=>$expected)if(getenv($flag)!==$expected)$out[]='PAY_'.$flag;
+        return $out;
+    }
+
     public static function writeEnabled(string $scope,?array $config=null):bool
     {
         if (getenv('SIF_ENV')==='development') return self::devWriteEnabled($scope,$config);
