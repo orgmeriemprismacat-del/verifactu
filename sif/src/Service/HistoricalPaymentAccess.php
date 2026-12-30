@@ -125,8 +125,32 @@ final class HistoricalPaymentAccess
         }
     }
 
+    /**
+     * Select only the codecs needed for this route. The token shape selects
+     * dependencies, never proves its identity; resolve() still authenticates
+     * it and asserts all canonical gates, scope, OTP and revocation.
+     */
+    public static function privateCheckoutCodecPaths(string $route, string $token): array
+    {
+        if (!self::candidateShape($route, $token)) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if ($route === 'pagament') {
+            return self::nativeShape($route, $token) ? ['CourseCheckoutToken.php']
+                : ['inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php'];
+        }
+        if ($route === 'pagaments') {
+            $paths = ['inc/GroupedPaymentAccessToken.php', 'GroupCheckoutToken.php', 'PackCheckoutToken.php'];
+            // Native and gp2 do not use the legacy CBC codec.
+            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.'))
+                array_unshift($paths, 'inc/LegacyPaymentToken.php');
+            return $paths;
+        }
+        if ($route === 'regal/pagament') return ['GiftLegacyLinkToken.php', 'GiftCheckoutToken.php'];
+        throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+    }
+
     /** Resolve canonical files only from the private PAY mirror, not public paths. */
-    public static function loadPrivateCheckout(string $publicRoot, bool $nativeCourse = false): void
+    public static function loadPrivateCheckout(string $publicRoot, bool $nativeCourse = false,
+        ?string $route = null, ?string $token = null): void
     {
         $configured = (string) getenv('SIF_PAY_WEB_ROOT');
         $root = $configured === '' ? false : realpath($configured);
@@ -136,11 +160,13 @@ final class HistoricalPaymentAccess
             throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
         // Signed CURS invitations use only the course codec. An unrelated
         // PACK/GRUP/REGAL deployment must not prevent this OTP exchange.
-        $codecs = $nativeCourse ? ['CourseCheckoutToken.php'] : [
-            'inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php',
-            'GroupCheckoutToken.php', 'PackCheckoutToken.php',
-            'inc/GroupedPaymentAccessToken.php', 'GiftLegacyLinkToken.php',
-            'GiftCheckoutToken.php'];
+        if (($route === null) !== ($token === null)) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        $codecs = $route !== null ? self::privateCheckoutCodecPaths($route, $token)
+            : ($nativeCourse ? ['CourseCheckoutToken.php'] : [
+                'inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php',
+                'GroupCheckoutToken.php', 'PackCheckoutToken.php',
+                'inc/GroupedPaymentAccessToken.php', 'GiftLegacyLinkToken.php',
+                'GiftCheckoutToken.php']);
         foreach ($codecs as $logical) {
             $file = realpath($root . DIRECTORY_SEPARATOR . $logical);
             if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file))

@@ -74,19 +74,32 @@ final class HistoricalClosedCourseCoverage
         }
         if (array_sum($lineTotals) !== $total) self::reject();
 
-        $payments = self::rows($db, 'SELECT pa.IMPORT_ASSIGNAT,pa.TIPUS_ASSIGNACIO,p.* FROM payment_allocation pa JOIN payment_transaction p ON p.UUID_PAYMENT=pa.UUID_PAYMENT WHERE pa.UUID_FACTURA=?' . $suffix, [$uuid], 200);
+        // A confirmed receipt may have several append-only allocation rows.
+        // Lock each physical payment only once, then reconcile ALL of its
+        // allocations below. A JOIN per allocation would repeat the cash
+        // amount and incorrectly reject an otherwise fully funded invoice.
+        $payments = self::rows($db, 'SELECT p.* FROM payment_transaction p WHERE EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.UUID_FACTURA=? AND pa.UUID_PAYMENT=p.UUID_PAYMENT)' . $suffix, [$uuid], 200);
         $paid = 0; $receipts = [];
         foreach ($payments as $p) {
             $payment = (string)($p['UUID_PAYMENT'] ?? '');
             $amount = self::cents($p['IMPORT'] ?? null);
             if ($payment === '' || isset($receipts[$payment]) || $amount <= 0
-                || self::cents($p['IMPORT_ASSIGNAT'] ?? null) !== $amount
-                || !in_array($p['TIPUS_ASSIGNACIO'], ['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'], true)
                 || $p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED'
                 || $p['SOURCE_CHANNEL'] !== 'MIGRATION' || (string)$p['IDPAG'] !== (string)$idpag
                 || !in_array($p['METODE'], ['REDSYS','TRANSFERENCIA'], true)) self::reject();
-            $alloc = self::rows($db, 'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$payment], 1);
-            if (count($alloc) !== 1 || $alloc[0]['UUID_FACTURA'] !== $uuid) self::reject();
+            $alloc = self::rows($db, 'SELECT ID,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
+            $assigned = 0; $seenAllocations = [];
+            foreach ($alloc as $assignment) {
+                $allocationId = (string)($assignment['ID'] ?? '');
+                $portion = self::cents($assignment['IMPORT_ASSIGNAT'] ?? null);
+                if (!ctype_digit($allocationId) || (int)$allocationId < 1 || isset($seenAllocations[$allocationId])
+                    || ($assignment['UUID_FACTURA'] ?? null) !== $uuid || $portion <= 0
+                    || !in_array($assignment['TIPUS_ASSIGNACIO'] ?? null, ['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'], true)) self::reject();
+                $seenAllocations[$allocationId] = true;
+                $assigned += $portion;
+                if ($assigned > $amount) self::reject();
+            }
+            if ($assigned !== $amount) self::reject();
             $lots = self::rows($db, 'SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
             $lotTotal = 0; $seenLots = [];
             foreach ($lots as $lot) {
@@ -150,8 +163,11 @@ final class HistoricalClosedCourseCoverage
             || ($payment['SOURCE_TYPE'] ?? null) !== null || ($payment['SOURCE_ID'] ?? null) !== null) self::reject();
         $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
         $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
-        $rows = self::rows($db, 'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$uuid], 1);
+        $rows = self::rows($db, 'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$uuid], 200);
         $invoice = (string)($rows[0]['UUID_FACTURA'] ?? '');
+        // Multiple rows may fund this same immutable F1, but a second
+        // invoice is a different fiscal reconciliation and is not inferred.
+        foreach ($rows as $row) if (($row['UUID_FACTURA'] ?? null) !== $invoice) self::reject();
         $proof = self::read($db, $invoice, $idInsc, $idpag);
         if (($proof['receipts'][$uuid] ?? null) !== self::cents($payment['IMPORT'] ?? null)) self::reject();
     }
@@ -204,8 +220,11 @@ final class HistoricalClosedCourseCoverage
         $q = $db->prepare($sql);
         if (!$q || !$q->execute($args)) throw SifException::unavailable('Historical course collection evidence unavailable');
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        $state = $q->errorCode();
         $q->closeCursor();
-        if (!is_array($rows) || count($rows) > $limit) self::reject();
+        if (!is_array($rows) || !in_array($state, ['00000','02000'], true))
+            throw SifException::unavailable('Historical course collection evidence unavailable');
+        if (count($rows) > $limit) self::reject();
         return $rows;
     }
 

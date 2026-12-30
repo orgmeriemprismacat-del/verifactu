@@ -199,7 +199,7 @@ final class HistoricalPaymentAccessController
             $nativeCourse = $old['prefix'] === 'pagament'
                 && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token']);
             $stage = 'PRIVATE_CODEC';
-            HistoricalPaymentAccess::loadPrivateCheckout($publicRoot, $nativeCourse);
+            HistoricalPaymentAccess::loadPrivateCheckout($publicRoot, $nativeCourse, $old['prefix'], $old['token']);
             if ($nativeCourse) {
                 // Only authenticated native invitations may get honest OTP
                 // service errors. Legacy or invalid locators remain constant.
