@@ -170,7 +170,7 @@ label{display:block;margin:12px 0 4px;font-weight:bold}
 button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:white;font:inherit;cursor:pointer}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:600px){.row{display:block}main{padding:18px}}
-</style><script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+</style><script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230b"></script><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
 </head><body><main>
 <h1>Confirma la facturació del pack</h1>
 <p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>

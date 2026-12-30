@@ -335,19 +335,19 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "b9a1ffcfa38174973e97df19085ba28c7559aa1c908f5769da5fe6fc445d27c5"
+      "sha256": "a486c43a84ee93712f5e42cbc41ce86f369cfbaeaa239fe8175f5bbd7b4e4923"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "758c09f600537af312c7dc97eadd4d7a0ceed949bebe55629c2a0d2a234fb7fe"
+      "sha256": "735455e007a98b2faed726ef9d90c5a2c2748c3ca70cc5f99f6a6e62fb017640"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "8f5b0ca2f1853e9ef93a288358cd8a1d4757c13900ec96fdcd63cc05f1a51c9d"
+      "sha256": "b5a46110b02741f6e23c5a7e61a8dea9a540634547b897f897306a6980c0122e"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "77d51fbad313de38fe03561a7a33e5cc949f1880e09ad53fad1451cbf54aac8f"
+      "sha256": "468e023fb533ba6762358bd95297c3926cc6b8366a02767113efc96fa3bf80c4"
     },
     {
       "path": "pagina_contacte.php",
@@ -3511,7 +3511,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "616cef3ec30a8bdbeba4cb3e8d8bff69c7987db0e2e7b21a300884a7193cdb8d"
+      "sha256": "4b32c64e3fdcc743f8cc25987b89d9febd7446547e44941064945bbc37c33902"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3819,11 +3819,11 @@
     },
     {
       "path": "js1619773569/pay-billing-confirmation-shell.js",
-      "sha256": "91f28bb42804ace74d2dfe828ba4a454e8dddae7e0661149d6d7679faa3fa4d6"
+      "sha256": "70b9062ffba6242d3c646bc3c97b0a6e3ae5e88d2ccc04952b9d0eac4fc85a09"
     },
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",
-      "sha256": "d3b29d0406df34d60b759b0c702f7614233417a16374d4430692dfc47ebb3ad2"
+      "sha256": "a0d5a132bdea0a4b6195d1429a1b057c9774bde32af20d68d04d6301897108ba"
     },
     {
       "path": "inc/Uc020bDeniedWebOfferGuard.php",
@@ -3975,7 +3975,7 @@
     },
     {
       "path": "js1619773569/prisma-fiscal-province.js",
-      "sha256": "41b241f682cf63c57f787b0e28342b0122ca3e71fc2b03f5291ac97d6f8fd67f"
+      "sha256": "2d2ec977bd7cba2e2c5dea5d2ed95226242822f8c9cdaf144bf3013bfc661d83"
     },
     {
       "path": "MailConfig.php",

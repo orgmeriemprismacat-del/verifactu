@@ -27,6 +27,27 @@ region.value='Madrid';controller.reset();cp.type('01001');assert.equal(region.va
 region.value='Àlaba';controller.reset('Àlaba');assert.equal(controller.automatic(),'Àlaba');
 cp.type('17486');assert.equal(region.value,'Girona');
 region.type('Girona');assert.equal(controller.automatic(),'');cp.type('28001');assert.equal(region.value,'Girona');
+// The checkout's native required state matches the fiscal country, and
+// a change-only user edit (even the same string) establishes an explicit value.
+let cp2=field('17486'),country2=field('ES'),region2=field('');
+const checkout=api.bindCheckout(cp2,country2,region2);
+assert.equal(region2.value,'Girona');assert.equal(region2.required,true);
+region2.type('Girona');country2.type('FR');assert.equal(region2.required,false);assert.equal(region2.value,'Girona');
+region2.value='';checkout.reset();assert.equal(region2.value,'');
+country2.type('ES');assert.equal(region2.value,'Girona');assert.equal(region2.required,true);
+let cp3=field('08001'),country3=field('ES'),region3=field('');
+const change3=[];
+const originalListener=region3.addEventListener;
+region3.addEventListener=function(event,fn){originalListener.call(this,event,fn);if(event==='change')change3.push(fn);};
+const controller3=api.bind(cp3,country3,region3);
+assert.equal(controller3.automatic(),'Barcelona');
+for(const cb of change3)cb();
+assert.equal(controller3.automatic(),'');
+cp3.type('28001');assert.equal(region3.value,'Barcelona','a native change-only declaration must win');
+const legacyFields={billing_cp:field('17001'),billing_country:field('ES'),billing_province:field('')};
+const legacy=api.bindDraftForm({elements:{namedItem:n=>legacyFields[n]},getAttribute:()=>''});
+assert.ok(legacy);assert.equal(legacyFields.billing_province.value,'Girona');assert.equal(legacyFields.billing_province.required,true);
+legacyFields.billing_country.type('FR');assert.equal(legacyFields.billing_province.required,false);assert.equal(legacyFields.billing_province.value,'');
 const crypto=require('node:crypto');
 const manifest=JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
 const deployment=JSON.parse(read('sif/config/pay-domain-deployment.json'));

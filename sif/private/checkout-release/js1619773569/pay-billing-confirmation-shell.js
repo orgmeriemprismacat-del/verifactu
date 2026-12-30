@@ -68,7 +68,7 @@
         }
 
         if (window.PrismaFiscalProvince && postalInput && countryInput && provinceInput) {
-            window.PrismaFiscalProvince.bind(postalInput,countryInput,provinceInput,reflectProvince,
+            (window.PrismaFiscalProvince.bindCheckout||window.PrismaFiscalProvince.bind)(postalInput,countryInput,provinceInput,reflectProvince,
                 editForm.getAttribute('data-province-suggested')||'');
         } else reflectProvince();
 

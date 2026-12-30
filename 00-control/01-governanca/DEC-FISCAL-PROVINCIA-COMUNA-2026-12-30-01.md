@@ -21,3 +21,7 @@ Proves locals: Node del catàleg complet (52 prefixos i miralls), CP incorrecte,
 ## Reprova autenticada DEV (30/12/2026)
 
 [Resultats funcionals i correccions de desplegament](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-provincia-fiscal-dev.md): PASS proposta independent, CURS, PACK, GRUP, UC004, finançament USOC i conservació manual en rectificació; CURS/PACK previsualització SIF PASS. GRUP proposta correcta però revisió SIF bloquejada (log pendent); WEB 503, PAY recurs 404 i UC074 503 no permeten acreditar tots els circuits. S'ha resolt al codi la divergència de miralls GRUP registrada més amunt i reforçat el contracte de rutes/FTP/manifest i regressió de canvi de modalitat de cobrament. Suite de release 13 scripts PASS offline. Desplegament d'aquestes correccions pendent, no E2E complet, cap flag ni DDL.
+
+## Regresió de canvi de destinatari i validació (30/12/2026)
+
+[Revisió de main i proves](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-provincia-fiscal-regressio-pagador.md): mateix contracte aplicat al gestor del pagador contextual (AL-021/025); canvi-only manual i requeriment natiu ES als checkout, invalidació de previews d'adreça anterior a FAC-036, recursos versionats i paritat WEB/PAY mantenida. Manté la decisió original, sense gates, ACL, DDL, dades persistides ni emissió. Proves de codi PASS; prova DOM ampliada però navegador local no disponible; deploy/HTTP DEV d'aquesta iteració pendents i bloquejos previs no requalificats.

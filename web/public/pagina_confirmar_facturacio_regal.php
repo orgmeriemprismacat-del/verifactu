@@ -291,8 +291,8 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
 .billing-page,.billing-card,.billing-content,.billing-actions{box-sizing:border-box}
 .billing-review-grid .billing-review-wide{overflow-wrap:anywhere}
 </style>
-  <script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script>
-<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109-province-20261230"></script>
+  <script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230b"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109-province-20261230b"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="fallback">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
