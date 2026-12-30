@@ -1,5 +1,7 @@
 # UC-063 · Crear una intenció Redsys des de l'ecommerce
 
+> **FITXA HISTÒRICA · TALL 09/10/2026 · SUPERADA PARCIALMENT PER [AUDITORIA 29/10](27-auditoria-documental-uml-sif-2026-10-29.md).** Es conserva la fotografia original i els SHA antics, però **NO** s'ha d'utilitzar com a mapa executable de `main@6a92f061...`: el codi WEB CURS és a `web/`, la recuperació d'UNIQUE `DS_ORDER` ja està implementada, el servei comú inclou més orígens i #1151 està fusionada. La matriu actualitzada i els pendents comprovats es consulten a l'addenda. Aquest avís no acredita E2E ni desplegament.
+
 **Auditoria contrastada:** 2026-10-09. **Referència base:** main 3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078. **Estat:** PARCIALMENT VALIDADA; no lliurable ni desplegament acreditat.
 
 ## 1. Objectiu, abast i límits

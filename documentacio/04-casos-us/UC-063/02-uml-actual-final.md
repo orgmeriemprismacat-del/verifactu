@@ -1,5 +1,7 @@
 # UC-063 · UML ACTUAL/FINAL per superfície i acció
 
+> **UML HISTÒRIC · TALL 09/10/2026 · SUPERAT PARCIALMENT PER [SIS DIAGRAMES ACTUALS DEL 29/10](27-auditoria-documental-uml-sif-2026-10-29.md#4-uml-actualitzat-de-frontera-sense-substituir-lhistòric).** Els 10 Mermaid d'aquest document reflecteixen versions antigues de pantalles WEB, serveis i PR; el pas de recuperació de col·lisió DS_ORDER marcat `[PENDENT]` ja existeix en codi. Conservar-los com a comparació ACTUAL/FINAL del 09/10, **no** com a disseny executable vigent. No hi ha validació de renderitzador ni d'entorn al nou tall.
+
 Referència: main 3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078 · Revisió 2026-10-09.
 
 **Convenció:** ACTUAL_DESENVOLUPAT = estructura vista en main/codi-drive, **no** desplegament acreditat. FINAL = comportament objectiu pendent. No representar com a classes PHP les entitats proposades només en disseny. La fitxa històrica sota documentacio-pendent-validacio és font de contrast, no documentació vigent.

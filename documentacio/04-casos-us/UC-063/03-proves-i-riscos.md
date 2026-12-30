@@ -1,5 +1,7 @@
 # UC-063 · Proves, riscos, acceptació i evidències
 
+> **MATRIU HISTÒRICA T01–T20 · TALL 09/10/2026 · SUPERADA PARCIALMENT PER [AUDITORIA 29/10](27-auditoria-documental-uml-sif-2026-10-29.md).** Es conserva com a catàleg d'escenaris i riscos; les columnes de PR, estat del codi i manca de recuperació UNIQUE no representen el main actual. **No convertir** `PENDENT PROVA` del tall antic en `PASS`: els JSON històrics offline tenen SHA i abast propis i els tests PHP/MySQL/Redsys no s'han reexecutat al commit de main auditat. Cal verificar T01–T20 a l'entorn de proves abans de GO.
+
 **Tall d'auditoria:** main 3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078 (2026-10-09). Aquesta matriu diferencia **test localitzat**, **test executat**, **evidència revisada** i **evidència absent**. Les proves PHP/MySQL de la UC no s'han executat en aquesta sessió: accés al codi a través del connector GitHub, sense BBDD de proves MySQL ni paritat d'entorn constatada. Per això no hi ha aprovació operativa.
 
 ## 1. Inventari de proves existents localitzades al repositori

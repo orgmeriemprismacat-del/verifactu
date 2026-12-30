@@ -1,5 +1,17 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+## Dossier documental canònic — revisió del 29/10/2026
+
+**Estat del paquet:** DOCUMENTACIÓ PREPARADA EN PR #1411, **NO INTEGRADA a `main`**. SHA de codi auditat: `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. El nucli de creació d'intencions és a main; les proves d'entorn i la integració de les UC dependents són un estat separat, **no** són PASS.
+
+1. **[27 · Fitxa funcional, auditoria, traçabilitat i set diagrames UML vigents](27-auditoria-documental-uml-sif-2026-10-29.md)** — funció, actors, fluxos, alternatives, errors, dependències, estat documental i decisions de compliment indirecte.
+2. **[28 · Contractes tècnics, API, BD, estats i recuperació](28-contractes-tecnics-estats-i-dades-2026-10-29.md)** — components, rutes, 4xx/5xx, controls de seguretat, SQL/migracions i transaccions.
+3. **[29 · Matriu T01–T20, evidències i pla de QA](29-matriu-acceptacio-tracabilitat-2026-10-29.md)** — requisit → document/diagrama → codi → prova → estat, sense atribuir execució nova al main auditat.
+
+**Prevalença:** per llegir l'estat verificat d'octubre 29, utilitzar aquests tres documents. `01-fitxa-inventari-tracabilitat.md`, `02-uml-actual-final.md` i `03-proves-i-riscos.md` conserven el tall **històric del 09/10**, amb avís `SUPERADA PARCIALMENT`; els dossiers datats 12–26 i les evidències antigues preserven procedència, no substitueixen la matriu vigent. Reutilitzar la documentació fiscal i d'arquitectura global, sense duplicar-la per UC.
+
+**Tancament documental:** 15/15 apartats funcionals tenen especificació i traçabilitat escrita; 7/7 diagrames seleccionats estan versionats en la PR. No equival a 15 tests PASS ni a certificació fiscal, renderitzat automatitzat, MySQL E2E, deploy o GO. **Fusió només després de revisió**, no automàtica.
+
 ## Estat canònic postmerge · 18/10/2026
 
 **CODI INTEGRAT A `main`; VERIFICACIÓ FINAL D'ENTORN PENDENT; NO DESPLEGAT ACREDITAT.** La [PR #1151](https://github.com/orgmeriemprismacat-del/verifactu/pull/1151) s'ha fusionat expressament autoritzada mitjançant squash al commit [`69f3696fcd0de263e0c15e0880e0a80e51eb2ca5`](https://github.com/orgmeriemprismacat-del/verifactu/commit/69f3696fcd0de263e0c15e0880e0a80e51eb2ca5). Arbre Git final `6a345c22d9ba8ac7419bc8ad3e4d9618403afe35` **idèntic** a l'arbre de la candidatura `7786c7155cefc250c3f8da209e78a45e16e80b28`: 68 blobs dels fronts #852 (41), #996 (10), #1093 (16), #955 (1) i 1 dossier de composició. Les PR d'origen no s'han fusionat individualment, encara que el seu codi està incorporat via #1151.
