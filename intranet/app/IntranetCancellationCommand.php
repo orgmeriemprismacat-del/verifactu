@@ -859,6 +859,23 @@ final class IntranetCancellationCommand
             $operation=$native?'apply_operator':'apply_signed';
             $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
                 ['action'=>$operation,'request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
+            if ($native && ($reply['_http_status']??null)===409 && ($reply['ok']??null)===false) {
+                $message=match($reply['error']??null) {
+                    'FAC044_OPERATOR_SNAPSHOT_CHANGED'=>'Han canviat les dades econòmiques o fiscals. Recupera la preparació i torna a comprovar-la amb la mateixa decisió.',
+                    'FAC044_OPERATOR_FUNDS_REVIEW'=>'El saldo disponible o els lots del cobrament no coincideixen amb la matrícula. Revisa Gestió de diners.',
+                    'FAC044_OPERATOR_RECEIPT_SCOPE'=>'No s’ha pogut vincular el cobrament directe a aquesta factura i matrícula. Revisa el vincle original, no generis una acreditació nova.',
+                    'FAC044_OPERATOR_RECTIFICATION_REQUIRED'=>'Falta la rectificativa corresponent. Resol-la a Facturació i actualitza la comprovació de la mateixa baixa.',
+                    'FAC044_OPERATOR_FISCAL_SCOPE'=>'La rectificativa no és compatible amb el recorregut individual per diferències. Revisa la cobertura fiscal existent.',
+                    'FAC044_OPERATOR_FISCAL_AMOUNT'=>'L’import que es vol retornar o reservar supera el que permet la rectificació existent. Revisa els imports de la decisió i la factura.',
+                    'FAC044_OPERATOR_CLASSIFICATION_REQUIRED'=>'No consta una única decisió fiscal vàlida associada al document. Revisa la classificació a Facturació.',
+                    default=>null,
+                };
+                if ($message!==null) {
+                    $reference=$reply['reference']??null;
+                    if (is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)) $message.=' Referència PAY: '.$reference.'.';
+                    self::ensure(false,$message,$reply['error']);
+                }
+            }
             self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
                 && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
                 && ($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED',
