@@ -178,3 +178,30 @@ foreach ([[['nom'=>['old'=>'Nom','value'=>'Nou'],'observacions_humanes'=>['old'=
 check(!in_array('CERTIFICAT',$admin::columns('enrollment'),true),'academic result stays with its dedicated owner');
 check(!in_array('OBSERVACIONS',$admin::columns('enrollment'),true),'legacy technical observations protected');
 echo "OK exact administrative SQL scope and CAS rejection policy\n";
+
+// Readiness EXPLAIN uses the actual verified old bytes, including true NULL,
+// and the same closed CAS shape, rather than fabricated NULL assignments.
+$fields=[['key'=>'nom','editable'=>true,'value'=>'Nom'],['key'=>'telefon','editable'=>true,'value'=>'689000000'],
+    ['key'=>'idpag','editable'=>true,'value'=>'999'],['key'=>'cognoms','editable'=>false,'value'=>null]];
+$probe=$admin::probePlan('general',$id,$dni,$fields);
+check($probe['params']===['Nom','689000000',$id,$dni,'Nom','689000000'],'general probe preserves verified old bytes');
+check(str_contains($probe['sql'],'newer.ID IS NULL')&&!str_contains($probe['sql'],'IDPAG'),'latest CAS and strict allowlist');
+$admin::assertPlan('general',$id,$dni,$probe);
+$paymentProbe=$admin::probePlan('payment',$id,$dni,[['key'=>'pag_observacions','editable'=>true,'value'=>'Nota'],
+    ['key'=>'data_reclamacio','editable'=>true,'value'=>null]]);
+check($paymentProbe['params']===['Nota',null,$id,$dni,'Nota',null],'real nullable payment value');
+$admin::assertPlan('payment',$id,$dni,$paymentProbe);
+$modalProbe=$admin::probePlan('enrollment',$id,$dni,[['key'=>'pais_domicili','editable'=>true,'value'=>'ES'],
+    ['key'=>'observacions_humanes','editable'=>true,'value'=>'Nota'],['key'=>'certificat','editable'=>true,'value'=>'NO']]);
+check($modalProbe['params']===['ES','Nota',$id,$dni,'ES','Nota'],'administrative modal probe excludes certification');
+$admin::assertPlan('enrollment',$id,$dni,$modalProbe);
+check($admin::probePlan('payment',$id,$dni,[['key'=>'reclamat','editable'=>false,'value'=>null]])===null,'no writable fields no write plan');
+rejects(fn()=>$admin::probePlan('general',$id,$dni,array_merge($fields,[$fields[0]])),503);
+rejects(fn()=>$admin::probePlan('general',$id,$dni,[['key'=>'nom','editable'=>true]]),503);
+$failure=new IntranetConsultaInfoEditUnavailable('WRITER_EXPLAIN_PREPARE',new RuntimeException('WEB driver failure',1064));
+$diagnostic=IntranetConsultaInfoEditUnavailable::diagnostic($failure);
+check(str_contains($diagnostic,'edit_stage=WRITER_EXPLAIN_PREPARE')&&str_contains($diagnostic,'cause1_mysql_errno=1064'),'nested driver stage');
+$private=new Error('Call to undefined method PRIVATE_DATA::SECRET()');
+$diagnostic=IntranetConsultaInfoEditUnavailable::diagnostic(new IntranetConsultaInfoEditUnavailable('WRITER_SCOPE',$private));
+check(str_contains($diagnostic,'cause1_php_kind=MISSING_METHOD')&&!str_contains($diagnostic,'PRIVATE_DATA')&&!str_contains($diagnostic,'SECRET()'),'PHP classification without raw values');
+echo "OK readiness CAS and private diagnostic regressions\n";

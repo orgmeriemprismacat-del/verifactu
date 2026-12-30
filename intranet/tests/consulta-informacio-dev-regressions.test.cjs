@@ -344,7 +344,10 @@ test('modal and both personal scopes bind the actual CAS before durable intent a
  const sharedIntent=apply.indexOf('$journal->insert(');
  for(const term of ['self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
  assert.ok(apply.indexOf('$stmt->execute()')>sharedIntent);
- assert.match(apply,/if \(\!\$stmt->execute\(\)\) throw/);
+ assert.equal((apply.match(/\$stmt->execute\(\)/g)||[]).length,1);
+ assert.match(apply,/try \{ \$executed=\$stmt->execute\(\); \}/);
+ assert.match(apply,/catch\(Throwable \$e\) \{ self::deny\('WRITER_DML_UNKNOWN',\$e\); \}/);
+ assert.match(apply,/if \(!\$executed\) self::driverFailure\('WRITER_DML_UNKNOWN',\$stmt\)/);
  assert.match(apply,/if \(!in_array\(\$affected,\[0,1\],true\)\)/);
  assert.match(apply,/finally \{\$stmt->close\(\);\}/);
  assert.match(apply,/finally \{\$db->close\(\);\}/);
@@ -367,4 +370,23 @@ test('invoice consultation keeps the selected enrollment reference, not the late
  const part=js.slice(start,js.indexOf("$('#prisma-academic-title').text('Consulta factures')",start));
  assert.match(part,/\$\('#prisma-academic-context'\)\.text\('Matrícula '\+id\)\.attr\('title','Matrícula '\+id\)/);
  assert.doesNotMatch(part,/setEnrollmentModalContext\(id\)|#nom-cercat|#cognoms-cercat/);
+});
+
+test('all audited editor probes use verified current values and preserve nested private diagnostics',()=>{
+ const writer=read('app/IntranetStudentAdminWebWriter.php'), api=read('app/ajax/alumnes/consulta.php'), modal=read('app/IntranetConsultaInformacioEdit.php');
+ const probe=writer.slice(writer.indexOf('public static function probePlan('),writer.indexOf('public static function applyPersonal('));
+ assert.match(probe,/\$values\[\]=\$field\['value'\]/);
+ assert.match(probe,/array_merge\(\$values,\[\$id,\$dni\],\$values\)/);
+ assert.match(probe,/self::assertPlan\(\$scope,\$id,\$dni,\$plan\)/);
+ assert.doesNotMatch(probe,/\$stmt->execute\(|array_fill\(/);
+ assert.match(probe,/self::explain\(\$db,\$plan\['sql'\]/);
+ assert.match(api,/INFO_EDIT_PERSONAL_SNAPSHOT/);
+ assert.match(api,/INFO_EDIT_PAYMENT_ACCESS/);
+ assert.match(api,/INFO_EDIT_JOURNAL/);
+ assert.match(api,/INFO_EDIT_WEB_PROBE/);
+ assert.match(api,/IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
+ assert.match(modal,/\$error=\$error->getPrevious\(\)/);
+ assert.match(modal,/_php_kind=/);
+ assert.doesNotMatch(modal.slice(modal.indexOf('public static function diagnostic('),modal.indexOf('public static function legacyWriterDenied(')),/getTrace\(|getTraceAsString\(|\$parts\[\]=\$message/);
+ assert.match(read('app/IntranetStudentPersonalEditor.php'),/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
 });

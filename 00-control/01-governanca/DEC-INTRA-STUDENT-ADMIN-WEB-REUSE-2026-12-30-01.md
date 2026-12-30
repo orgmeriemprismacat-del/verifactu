@@ -13,3 +13,7 @@
 ## Estat
 
 DOCUMENTAT i implementat al candidat; 79 proves Node de contracte i regressió, PHP WASM lint i planners (inclou denegació de columnes alienes i CAS alterat). DEV autenticat amb versió anterior: lectures disponibles, els dos editors del modal encara WRITER_SCOPE i Pagament PAYMENT_AUDIT_SECRET. Resultats de MySQL natiu, desament real/ACK, FTP, CI, Moodle positiu i PDF UC080 pendents. Cap flag, secret ni dades modificats. [Evidència i desplegament](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-consulta-informacio-writer-web-dev.md).
+
+## Seguiment 30/12 després del desplegament declarat
+
+Meriem confirma que ha configurat `INTRA_PAYMENT_AUDIT_SECRET`; no s'ha autoritzat ni implementat derivació, migració o alteració d'evidències V1. La comprovació de la clau no és una credencial MySQL. Els tres noms antics `INTRA_STUDENT_AUDIT_DB_*` són ignorats pel carregador i es poden retirar del fitxer privat INTRA; es conserva el perfil `SIF_LEGACY_INTRANET_DB_*`. La reprova HTTP encara troba els editors bloquejats; la qualificació ara fa EXPLAIN del CAS amb els valors existents i el diagnòstic distingeix l'etapa, error PHP i error del driver. No hi ha canvi de decisió ni de flags. [Evidència nova](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-consulta-informacio-qualificacio-i-diagnostic.md).

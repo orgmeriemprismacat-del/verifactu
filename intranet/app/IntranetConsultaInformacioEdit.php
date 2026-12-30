@@ -12,12 +12,52 @@ final class IntranetConsultaInfoEditUnavailable extends RuntimeException
     public readonly string $stage;
     public function __construct(string $stage,Throwable $previous)
     {
-        $this->stage=in_array($stage,['AUDIT_SECRET','PAYMENT_AUDIT_SECRET','WRITER_SCOPE','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','AUDIT_JOURNAL',
+        $this->stage=in_array($stage,['AUDIT_SECRET','PAYMENT_AUDIT_SECRET','WRITER_SCOPE','WRITER_GATE','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','WRITER_SERVER',
+            'WRITER_EXPLAIN_PREPARE','WRITER_EXPLAIN_BIND','WRITER_EXPLAIN_EXECUTE','WRITER_EXPLAIN_RESULT',
+            'WRITER_DML_PREPARE','WRITER_DML_BIND','WRITER_DML_UNKNOWN','AUDIT_JOURNAL',
             'AUDIT_JOURNAL_ENVIRONMENT','AUDIT_JOURNAL_CONFIG_MISSING','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT',
             'AUDIT_JOURNAL_CONNECTION','AUDIT_JOURNAL_SESSION','AUDIT_JOURNAL_TABLE_ENGINE','AUDIT_JOURNAL_SCHEMA_SELECT',
             'AUDIT_JOURNAL_SCHEMA_INSERT','AUDIT_JOURNAL_SCHEMA_UPDATE','AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
         parent::__construct('Edició de matrícula no disponible',503,$previous);
     }
+    /** Safe correlated diagnostics, including the underlying driver/PHP error.
+     * Exception messages and traces may contain personal values or credentials. */
+    public static function diagnostic(Throwable $error): string
+    {
+        $parts=[];
+        for ($depth=0;$error!==null&&$depth<4;$depth++,$error=$error->getPrevious()) {
+            if ($error instanceof self) $parts[]='edit_stage='.$error->stage;
+            if ($error instanceof IntranetStudentAuditJournalUnavailable) $parts[]='journal_stage='.$error->stage;
+            $file=basename($error->getFile());
+            if (!preg_match('/^[A-Za-z0-9_.-]{1,100}[.]php$/D',$file)) $file='unknown';
+            $class=get_class($error);
+            if (!preg_match('/^[A-Za-z0-9_\\\\]{1,120}$/D',$class)) $class='Throwable';
+            $parts[]='cause'.$depth.'='.$class.'@'.$file.':'.$error->getLine();
+            if ($error instanceof mysqli_sql_exception) {
+                $state=$error->getSqlState();
+                $parts[]='cause'.$depth.'_mysql_errno='.(int)$error->getCode();
+                if (preg_match('/^[A-Z0-9]{5}$/D',$state)) $parts[]='cause'.$depth.'_sqlstate='.$state;
+            } elseif ($error instanceof RuntimeException && $error->getMessage()==='WEB driver failure') {
+                $parts[]='cause'.$depth.'_mysql_errno='.(int)$error->getCode();
+            }
+            if ($error instanceof Error) {
+                $message=$error->getMessage();
+                $kind=match(true) {
+                    str_starts_with($message,'Call to undefined method ')=>'MISSING_METHOD',
+                    str_starts_with($message,'Call to undefined function ')=>'MISSING_FUNCTION',
+                    preg_match('/^(?:Class|Interface|Trait) .+ not found$/D',$message)===1=>'MISSING_TYPE',
+                    str_starts_with($message,'Failed opening required ')=>'REQUIRE_FAILED',
+                    str_starts_with($message,'Undefined constant ')=>'MISSING_CONSTANT',
+                    $error instanceof TypeError=>'TYPE_ERROR',
+                    $error instanceof ParseError=>'PARSE_ERROR',
+                    default=>'OTHER_PHP_ERROR',
+                };
+                $parts[]='cause'.$depth.'_php_kind='.$kind;
+            }
+        }
+        return implode(' ',$parts);
+    }
+
     /** The generic legacy tripwire's 409 is a configuration denial for these
      * known admin writers, not an optimistic-concurrency conflict. No change
      * to the shared guard or the authorization it enforces. */
@@ -169,8 +209,7 @@ final class IntranetConsultaInformacioEdit
             IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
             return $db;
         } catch(Throwable $e) {
-            error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' class='.get_class($e)
-                .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
+            error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' '.IntranetConsultaInfoEditUnavailable::diagnostic($e));
             if ($db!==null) $db->desconectarBD();
             throw IntranetConsultaInfoEditUnavailable::wrap($stage,$e);
         }
@@ -333,13 +372,13 @@ final class IntranetConsultaInformacioEdit
                 || $personal!==self::personalValues($db->connexio,$id,$dni)
                 || $postal!==IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni))
                 throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
+            $stage='WRITER_SCOPE';
             require_once __DIR__.'/IntranetStudentAdminWebWriter.php';
             IntranetStudentAdminWebWriter::probe('enrollment',$id,$dni,$data['fields'],$db->connexio);
             $data['edit_token']=self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable);
             return $data;
         } catch(Throwable $error) {
-            error_log('INTRA_CONSULTA_INFO_EDIT_SNAPSHOT stage='.$stage.' class='.get_class($error)
-                .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+            error_log('INTRA_CONSULTA_INFO_EDIT_SNAPSHOT stage='.$stage.' '.IntranetConsultaInfoEditUnavailable::diagnostic($error));
             throw IntranetConsultaInfoEditUnavailable::wrap($stage,$error);
         } finally {if ($db!==null) $db->desconectarBD();}
     }

@@ -492,6 +492,7 @@ try {
             return;
         }
         if ($action === 'personal_save') {
+            $stage='INFO_EDIT_INPUT';
             // Modal-only wiring; the general and payment scopes retain their original contract.
             $auditedEnrollment=false;
             if (($input['scope']??null)==='enrollment') {
@@ -506,13 +507,16 @@ try {
             }
             $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
+            $stage='INFO_EDIT_DEPENDENCIES';
             require_once $root . '/app/IntranetStudentPersonalEditor.php';
             if ($input['scope'] === 'payment') {
+                $stage='INFO_EDIT_PAYMENT_ACCESS';
                 require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
                 // Recheck selected enrollment and economic scope on every write.
                 IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
             }
+            $stage='INFO_EDIT_SAVE';
             if ($auditedEnrollment) {
                 IntranetConsultaInformacioEdit::save($actor,$id,$dni,$input['changes'],$input['edit_token']);
             } elseif ($input['scope']==='general' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1') {
@@ -627,14 +631,17 @@ try {
         return;
     }
     if ($action === 'personal_fields') {
+        $stage='INFO_EDIT_ACL';
         // This is the editor snapshot, not a public read of contact details.
         IntranetStudentConsultationAccess::requireEditPermission($user);
+        $stage='INFO_EDIT_INPUT';
         $input = $body(1000);
         if (!$hasExactFields($input, ['scope', 'id', 'dni']) || !is_string($input['scope'])) {
             throw new RuntimeException('Camps d’edició invàlids', 422);
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
+        $stage='INFO_EDIT_DEPENDENCIES';
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
         if ($input['scope']==='enrollment') {
             $stage='INFO_ENROLLMENT_EDITOR';
@@ -644,8 +651,10 @@ try {
                 return;
             }
         }
+        $stage='INFO_EDIT_PERSONAL_SNAPSHOT';
         $snapshot = IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni);
         if ($input['scope'] === 'payment') {
+            $stage='INFO_EDIT_PAYMENT_ACCESS';
             require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
             IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
         }
@@ -655,6 +664,7 @@ try {
         $paymentAudit=$input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
             || getenv('INTRA_COURSE_TERMS_DEV')==='1');
         if ($generalAudit || $paymentAudit) {
+            $stage='INFO_EDIT_SECRET';
             require_once $root.'/app/IntranetConsultaInformacioEdit.php';
             if ($generalAudit && (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
                 || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt'))) {
@@ -664,8 +674,10 @@ try {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
                 IntranetPaymentNoteAudit::assertConfigured();
             }
+            $stage='INFO_EDIT_JOURNAL';
             $journal=IntranetStudentAuditJournal::open();
             $journal->desconectarBD();
+            $stage='INFO_EDIT_WEB_PROBE';
             require_once $root.'/app/IntranetStudentAdminWebWriter.php';
             IntranetStudentAdminWebWriter::probe($input['scope'],$id,$dni,$snapshot['fields']);
         }
@@ -840,7 +852,12 @@ try {
     // For UC071, distinguish PHP runtime/deployment errors without logging the
     // raw message, trace, full path, SQL or values from the student's record.
     $courseChangeDiagnostic = '';
-    if (in_array($action ?? null, ['course_change_context','course_change_target','course_change_preview'], true)
+    $isEditor=in_array($action??null,['personal_fields','personal_save'],true);
+    if ($isEditor && class_exists(IntranetConsultaInfoEditUnavailable::class,false)
+        && method_exists(IntranetConsultaInfoEditUnavailable::class,'diagnostic')) {
+        $scope=is_array($input??null)&&in_array($input['scope']??null,['general','enrollment','payment'],true)?$input['scope']:'unknown';
+        $courseChangeDiagnostic=' scope='.$scope.' '.IntranetConsultaInfoEditUnavailable::diagnostic($error);
+    } elseif (in_array($action ?? null, ['course_change_context','course_change_target','course_change_preview','personal_fields','personal_save'], true)
         && $error instanceof Error) {
         $safeFile = basename($error->getFile());
         if (preg_match('/^[A-Za-z0-9_.-]{1,100}[.]php$/D', $safeFile) !== 1) $safeFile = 'unknown';
@@ -876,12 +893,16 @@ try {
             $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
             if ($error->stage==='PAYMENT_AUDIT_SECRET') {
                 $message.=' Comprova INTRA_PAYMENT_AUDIT_SECRET (clau d’evidència, no és una credencial MySQL).';
-            } elseif ($error->stage==='WRITER_SCOPE') {
+            } elseif ($error->stage==='WRITER_DML_UNKNOWN') {
+                $message.=' L’intent d’auditoria s’ha de conciliar abans de repetir l’edició.';
+            } elseif (str_starts_with($error->stage,'WRITER_')) {
                 $message.=' La connexió WEB no està qualificada per a aquest editor. No s’ha saltat la protecció fiscal.';
             }
             if ($error->getPrevious() instanceof IntranetStudentAuditJournalUnavailable) $journalError=$error->getPrevious();
         } elseif ($journalError!==null) {
             $message='Edició temporalment no disponible. Comprovació: AUDIT_JOURNAL_'.$journalError->stage.'. Referència: '.$reference;
+        } elseif ($error instanceof Error) {
+            $message='Edició temporalment no disponible. Comprovació: '.$stage.' (error PHP). Referència: '.$reference;
         }
         if ($journalError!==null && $journalError->stage==='CONFIG_MISSING') {
             $missing=$journalError->missingSettings??[];
