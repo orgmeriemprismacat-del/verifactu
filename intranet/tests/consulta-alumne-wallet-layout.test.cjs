@@ -690,6 +690,55 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   }
   if(process.env.WALLET_CAPTURE)await usoc.screenshot({path:'/tmp/wallet-usoc.png'});
   await usoc.evaluate(el=>el.remove());
+  // Student USOC uses a different command namespace and reports the
+  // native bank receipt and WEB projection independently from the fiscal ACK.
+  await page.evaluate(()=>{
+    window.studentCalls=[];window.studentRecover=0;
+    window.read=(action,data)=>{
+      studentCalls.push({action,data});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',total:'10.00',
+        billing:data.billing,execution_available:true,review_token:'a'.repeat(64),delivery:{GESTIO:{to:'gestio@example.org',fingerprint:'b'.repeat(64)}}});
+    };
+    window.write=(action,data)=>{
+      studentCalls.push({action,data});
+      if(action==='usoc_student_invoice_confirm')return $.Deferred().reject({status:503});
+      studentRecover++;
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'ISSUED',total:'10.00',
+        uuid_factura:'11111111-2222-4333-8444-555555555555',num_visible:'A/2026/43',
+        uuid_payment:'22222222-2222-4333-8444-555555555555',student_balance:{paid:'10.00',pending:'5.00'},
+        web_projection_status:studentRecover===1?'PENDING':'PROJECTED',mail_reservation:'RESERVED'});
+    };
+    mountUsocEntityInvoice($('.v3-money'),$('.v12-wallet-detail'),true);
+  });
+  const student=card.locator('.v12-usoc-student-invoice');
+  for(const field of ['name','nif','address','cp','city','province','email'])
+    await student.locator('[data-billing-field='+field+']').fill(field==='email'?'alumne@example.org':'Prova');
+  await student.getByLabel('Referència de facturació USOC').fill('bbbb1111-2222-4333-8444-555555555555');
+  await student.getByText('Previsualitza la factura').click();
+  assert.match(await student.innerText(),/Completa el justificant bancari real/);
+  assert.equal(await page.evaluate(()=>studentCalls.length),0);
+  for(const [field,value] of [['amount','10,00'],['date','2026-01-02'],['reference','REBUT-BANCARI']])
+    await student.locator('[data-collection-field='+field+']').fill(value);
+  await student.locator('[data-collection-field=bank]').selectOption('BBVA');
+  await student.getByText('Previsualitza la factura').click();
+  assert.match(await student.innerText(),/Import de l’ingrés i de la nova factura: 10.00/);
+  await student.getByLabel('Destinatari de la factura').selectOption('GESTIO');
+  await student.getByText('Confirma l’emissió fiscal').click();
+  assert.match(await student.innerText(),/Resultat incert/);
+  assert.ok(await student.locator('[data-collection-field=amount]').isDisabled());
+  await student.getByText('Recupera la factura original').click();
+  assert.match(await student.innerText(),/Factura A\/2026\/43 emesa.*Actualització WEB pendent/);
+  assert.ok(await student.getByText('Recupera la factura i l’actualització WEB').isEnabled());
+  await student.getByText('Recupera la factura i l’actualització WEB').click();
+  assert.match(await student.innerText(),/WEB actualitzat/);
+  assert.ok(await student.getByText('Recupera la factura i l’actualització WEB').isDisabled());
+  assert.deepEqual(await page.evaluate(()=>studentCalls.map(x=>x.action)),['usoc_student_invoice_preview','usoc_student_invoice_confirm','usoc_student_invoice_recover','usoc_student_invoice_recover']);
+  assert.ok(await page.evaluate(()=>studentCalls.every(x=>x.data.request_id==='bbbb1111-2222-4333-8444-555555555555')&&studentCalls[1].data.collection.amount==='10.00'&&Object.keys(studentCalls[2].data).length===3));
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await student.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.v12-usoc-billing input')].every(n=>n.offsetWidth>=150)));
+  }
+  await student.evaluate(el=>el.remove());
   // The actual REGAL UI must retain the original edition/reference after an
   // uncertain confirm, and only the owning recovery is then enabled.
   await page.addScriptTag({content:part('mountGiftRightTransfer','mountFreeWalletTransfer')});
