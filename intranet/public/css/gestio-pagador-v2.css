@@ -61,8 +61,23 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form h3 {
     font-size:16px;margin-bottom:10px;
 }
-body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .row.g-2 {
-    --bs-gutter-x:12px;--bs-gutter-y:10px;
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .payer-v2-fields {
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-fields > label {
+    width:auto;min-width:0;margin:0;padding:0;grid-column:span 3;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-fields > .col-sm-4 {
+    grid-column:span 2;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-fields > .col-sm-8 {
+    grid-column:span 4;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-fields > .col-sm-12 {
+    grid-column:span 6;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .payer-v2-action-status:not(:empty) {
+    padding:10px 12px;background:#f0f8ff;border-left:3px solid #486aa9;overflow-wrap:anywhere;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .form-control,
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .form-select {
@@ -79,8 +94,8 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2
     body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form:not(.v3-off) {
         grid-template-columns:minmax(0,1fr);gap:0;
     }
-    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .row.g-2 > label {
-        width:100%;
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-form .payer-v2-fields > label {
+        grid-column:span 6;
     }
 }
 

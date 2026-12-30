@@ -261,7 +261,7 @@ assert(app.includes("($archived['id']??null)!==$id"));
 assert(app.includes("self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket)"));
 assert(app.slice(app.indexOf("if ($op==='withdraw_preview')"),app.indexOf("if ($pending===0) throw",app.indexOf("if ($op==='withdraw_preview')"))).includes('self::retireTicket($_SESSION,$id)'));
 const css=read('intranet/public/css/gestio-pagador-v2.css');
-assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261230-2'"));
+assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261230-3'"));
 assert(css.includes('background:#486aa9!important;color:#fff!important'));
 assert(css.includes('background:#f0f8ff!important;color:#486aa9!important'));
 assert(css.includes(':has(section.payer-v2) > .modal-header'));
@@ -275,7 +275,7 @@ const fakeWindow={document:fakeDocument};
 new Function('window',js)(fakeWindow);
 new Function('window',js)(fakeWindow);
 assert.equal(inserted.length,1);
-assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261230-2'});
+assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261230-3'});
 console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');
 
 // Reopening an existing profile needs the real directory choices without
@@ -356,10 +356,10 @@ console.log('PASS exact withdrawal and proposal context; distinguish debt owner,
         pending.push(req);return req;}};
     const start=js.indexOf('let searchVersion='),end=js.indexOf("heading('Entitat pagadora'",start);
     assert(start>=0&&end>start);
-    const setup=new Function('root','query','results','status','api','Option','valid','validDirectorySearch',
+    const setup=new Function('root','query','results','status','actionFeedback','api','Option','valid','validDirectorySearch',
         "let busy=false,uncertain=false,selectionPending=false,entity='9',selected={company:'Original'};"+
         js.slice(start,end)+';return {resetSearch,blocked:()=>selectionPending};');
-    const ui=setup(clock,query,results,status,api,function Option(label,value){this.label=label;this.value=value;},
+    const ui=setup(clock,query,results,status,{empty(){}},api,function Option(label,value){this.label=label;this.value=value;},
         ()=>live,validDirectorySearch);
     const type=v=>{term=v;handlers.input();};
     const tick=()=>{const jobs=[...timers.values()];timers.clear();jobs.forEach(fn=>fn());};
@@ -386,3 +386,10 @@ assert(css.includes('.v12-payer-form:not(.v3-off)'));
 assert(css.includes('grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:22px'));
 assert(css.includes('@media (max-width:740px)')&&css.includes('grid-template-columns:minmax(0,1fr);gap:0'));
 console.log('PASS payer V2 layout boundaries and explicit debt choice after entity selection');
+
+assert(css.includes('grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px'));
+assert(css.includes('.payer-v2-fields > .col-sm-8')&&css.includes('grid-column:span 4'));
+assert(css.includes('.payer-v2-fields > .col-sm-4')&&css.includes('grid-column:span 2'));
+assert(css.includes('.payer-v2-fields > label')&&css.includes('grid-column:span 6'));
+assert(js.includes("const actionFeedback=$(")&&js.includes("actionFeedback[0].scrollIntoView({block:'nearest'})"));
+console.log('PASS dedicated V2 field grid and action feedback');

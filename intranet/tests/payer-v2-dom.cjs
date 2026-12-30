@@ -322,6 +322,28 @@ fiscalPress('Anteriors');check(fiscalRequests[3].x.offset===0,'previous fiscal o
 fiscalCurrent=false;fiscalRequests[3].d.resolve(fiscalReply(page0));
 check(fiscalText().includes('R-20')&&!fiscalText().includes('F-19'),'late fiscal response ignored');
 fiscalPanel.remove();
+// Save errors belong next to the contextual action controls, not above the
+// long payer form where the operator may no longer be able to see them.
+const errorPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let errorCalls=0;
+PrismaPayerV2.mount($,errorPanel,errorPanel.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>{throw Error('rejected preview refreshed');},
+ post:x=>{
+  if(x.op==='preview'){errorCalls++;return $.Deferred().reject({status:422,responseJSON:{message:'Completa les dades obligatòries.'}}).promise();}
+  return $.Deferred().resolve(base).promise();
+ }
+});
+const errorPress=t=>errorPanel.find('button').filter(function(){return $(this).text()===t}).click();
+errorPress('Open');
+errorPress('Guardar');
+const actionStatus=errorPanel.find('.payer-v2-action-status');
+check(actionStatus.length===1&&actionStatus.next().hasClass('payer-v2-footer'),'action feedback adjacent to contextual footer');
+check(actionStatus.text()==='Indica el motiu del canvi.'&&!errorCalls,'local validation next to Guardar; no preview');
+errorPanel.find('input[type=text]').last().val('Prova').trigger('input');
+check(actionStatus.text()==='','obsolete validation feedback cleared on edit');
+errorPress('Guardar');
+check(actionStatus.text()==='Completa les dades obligatòries.'&&errorCalls===1&&!errorPanel.find('.payer-confirm').length,'server validation next to Guardar');
+errorPanel.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
