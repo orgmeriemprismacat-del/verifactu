@@ -410,12 +410,18 @@ final class StudentWalletDirectTransfer
                 'target_after_cents'=>$amount,'invoice_count'=>1,'lot_count'=>count($parts)]]];
     }
 
-    public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence,?array $parent=null):array
+    public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence,?array $parent=null,array $batchOutputs=[]):array
     {
         $origin=$a['origin'];$target=$a['destination'];
         [$source,$held,$terms]=self::lockedCandidate($db,$web,$origin,$target,$baseline,$evidence);
         $scope=self::scope($a['request_id'],$a['actor_id'],$origin,$target,$baseline,$source,$held,$a['parts'],$terms);
-        self::need(hash_equals($a['scope_sha256'],TransitionalCourseChangeEventBinding::digest($scope)));
+        if($batchOutputs!==[]){
+            $bound=$parent['children'][$origin]??null;
+            self::need($parent!==null&&($parent['actor_id']??null)===$a['actor_id']&&($parent['destination']??null)===$target
+                &&StudentWalletMultiOriginTransfer::childRequest($parent['request_id'],$origin)===$a['request_id']
+                &&is_array($bound)&&($bound===$a||$bound+['batch_sha256'=>TransitionalCourseChangeEventBinding::digest($parent)]===$a));
+            StudentWalletFiscalProducer::assertFreeSiblingScope($a,$scope,$batchOutputs);
+        }else self::need(hash_equals($a['scope_sha256'],TransitionalCourseChangeEventBinding::digest($scope)));
         $cents=array_sum($a['parts']);
         self::need($cents<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
         $input=['idempotency_key'=>self::key($a['request_id']),'uuid_operation'=>self::operation($a['request_id']),

@@ -233,17 +233,85 @@ final class StudentWalletMultiOriginTransfer
     {
         $claims=[];$lots=0;$slots=0;
         foreach($parent['children'] as $a){
-            $p=StudentWalletFiscalProducer::plan($a);
-            foreach([array_keys($a['parts']),array_keys($p['corrections']),array_column($p['corrections'],'case_uuid'),
-                array_keys($p['replacements'])] as $group){
+            if($a['schema']===StudentWalletFiscalProducer::APPROVAL){
+                $p=StudentWalletFiscalProducer::plan($a);
+                $groups=[array_keys($a['parts']),array_keys($p['corrections']),array_column($p['corrections'],'case_uuid'),
+                    array_keys($p['replacements'])];
+                $slots+=count($p['replacements']);
+            }else{
+                // Mixed batches only combine separately signed V1 existing
+                // coverage with V3 new coverage. V2+V3 and shared fiscal
+                // documents remain outside this bounded producer.
+                self::need($a['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1');
+                $docs=array_values(array_unique($a['destinations']));
+                $groups=[array_keys($a['parts']),$docs];$slots+=count($docs);
+            }
+            foreach($groups as $group){
                 foreach($group as $uuid){
                     self::need(!isset($claims[$uuid]));
                     $claims[$uuid]=true;
                 }
             }
-            $lots+=count($a['parts']);$slots+=count($p['replacements']);
+            $lots+=count($a['parts']);
         }
         self::need($lots<=256&&$slots<=64);
+    }
+
+    /** Before the first fiscal emission, validate a mixed batch's whole
+     * source/destination partition. Existing F1s are only those explicitly
+     * covered by independently signed V1 children, never arbitrary capacity.
+     * Each original document is exclusive across origins in this variant. */
+    public static function mixedExistingDocuments(array $children,array $scopes,array $outputs):array
+    {
+        $existing=[];$sources=[];$roots=[];$lots=[];
+        self::need(array_keys($children)===array_keys($scopes));
+        foreach($children as $id=>$a){
+            $scope=$scopes[$id];
+            self::need(($scope['parts']??null)===$a['parts']
+                &&array_diff_key($a['parts'],$scope['attributions'])===[]
+                &&array_diff_key($scope['attributions'],$a['parts'])===[]);
+            foreach($scope['attributions'] as $lot=>$r){
+                $doc=$r['current_invoice_uuid'];$root=$r['root_movement_uuid'];
+                self::need(is_int($a['parts'][$lot])&&$a['parts'][$lot]>0
+                    &&$a['parts'][$lot]<=($r['remaining_cents']??0)
+                    &&($lot===$root
+                        ? !isset($r['incoming_transfer_uuid'])&&$r['root_enrollment_id']===$id&&$r['uuid_factura']===$doc
+                        : ($r['incoming_transfer_uuid']??null)===$lot));
+                $identity=[$r['uuid_payment'],$r['uuid_factura'],$r['line_id'],$r['root_enrollment_id']];
+                self::need(CourseReceiptOwnershipJournal::uuid($doc)&&CourseReceiptOwnershipJournal::uuid($root)
+                    &&!isset($lots[$lot])&&(!isset($sources[$doc])||$sources[$doc]===$id)
+                    &&(!isset($roots[$root])||$roots[$root]===$identity));
+                $lots[$lot]=true;$sources[$doc]=$id;$roots[$root]=$identity;
+            }
+            if($a['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1'){
+                foreach(array_unique($a['destinations']) as $doc){
+                    self::need(CourseReceiptOwnershipJournal::uuid($doc)&&!isset($existing[$doc])&&!isset($outputs[$doc]));
+                    $existing[$doc]=true;
+                }
+            }
+        }
+        self::need($existing!==[]&&array_intersect_key($sources,$existing+$outputs)===[]);
+        ksort($existing,SORT_STRING);return array_keys($existing);
+    }
+
+    /** Existing authorized F1 is already billed, even if it is unpaid.
+     * Do not issue more than the remaining commercial billing headroom.
+     * This bounded mixed variant admits only dedicated, unrectified F1s. */
+    public static function assertMixedBilling(PDO $db,int $target,array $baseline,array $existing,int $newCents,int $price):void
+    {
+        self::need($db->inTransaction()&&$newCents>0&&$newCents<=$price&&$existing!==[]);
+        $billed=$newCents;
+        foreach($existing as $id){
+            $rows=self::rows($db,"SELECT TIPUS_FACTURA,ESTAT_FACTURA,SOURCE_CHANNEL,TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE",[$id]);
+            self::need(count($rows)===1&&$rows[0]['TIPUS_FACTURA']==='F1'&&$rows[0]['ESTAT_FACTURA']==='ISSUED'
+                &&$rows[0]['SOURCE_CHANNEL']!=='MIGRACIO');
+            $n=\Prisma\Sif\Domain\DecimalAmount::cents($rows[0]['TOTAL']);
+            self::need($n>0&&$n<=$price-$billed
+                &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$id])===[]);
+            StudentWalletFiscalHandoff::arrivalLine($db,$id,$target,(int)$baseline['idpag'],$n);
+            StudentWalletFiscalProducer::assertReservation($db,$id,null);
+            $billed+=$n;
+        }
     }
 
     public static function fiscalBatch(PDO $sif,PDO $web,array $parent,array $baseline,array $cfg,
@@ -254,12 +322,21 @@ final class StudentWalletMultiOriginTransfer
         $ready=isset($journal['FAC044_FISCAL_READY']);
         $target=$parent['destination'];$digest=self::sha($parent);
         $children=$parent['children'];$resolved=$parent;
-        $maps=$amounts=$scopes=$checks=$taken=$retained=[];$total=$lots=$invoices=0;
+        self::need($issued===null||array_keys($issued)===array_keys($children));
+        $mixed=in_array('FAC044_FREE_SCOPED_APPROVAL_V1',array_column($children,'schema'),true);
+        // USOC and grouped destination invoice sets retain their specialist
+        // restrictions. This increment is limited to an ordinary destination.
+        self::need(!$mixed||!isset($baseline[$target]['shared_family']));
+        $maps=$amounts=$scopes=$checks=$taken=$retained=$free=[];$total=$lots=$invoices=0;
         foreach($children as $id=>$child){
-            // Bind the child journal to this exact signed set. A standalone
-            // V3 request cannot adopt its PREPARED or READY events.
+            // Bind every child journal to this exact signed set. Standalone
+            // V1/V3 commands cannot adopt these PREPARED or READY events.
             self::need(StudentWalletDirectTransfer::status($sif,$child['request_id'],$child['actor_id'],$id,$target)===null);
             $child['batch_sha256']=$digest;$children[$id]=$child;
+            $n=array_sum($child['parts']);self::need($n>0&&$n<=999999999999-$total);
+            $total+=$n;$lots+=count($child['parts']);$taken[$id]=$n;$retained[$id]=$baseline[$id]['before_cents']-$n;
+            self::need($retained[$id]>=0);
+            if($child['schema']!==StudentWalletFiscalProducer::APPROVAL){$free[$id]=$child;continue;}
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,true);
             $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$child,$pair,$e);
@@ -270,16 +347,37 @@ final class StudentWalletMultiOriginTransfer
                 self::need(!isset($amounts[$doc]));
                 $amounts[$doc]=$part['slots'][$slot];
             }
-            $n=array_sum($child['parts']);$total+=$n;$lots+=count($child['parts']);$invoices+=count($part['slots']);
-            $taken[$id]=$n;$retained[$id]=$baseline[$id]['before_cents']-$n;
-            self::need($retained[$id]>=0);
+            $invoices+=count($part['slots']);
         }
-        $after=$baseline[$target]['before_cents']+$total;
+        foreach($free as $id=>$child){
+            $pair=self::pair($baseline,$id,$target);
+            $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair);
+            $f=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$parent,$amounts);
+            $scopes[$id]=$f['scope'];
+            $j=StudentWalletFiscalProducer::checkpoint($sif,$child);
+            self::need(array_keys($j)===array_keys($journal));
+            if(isset($j['FAC044_FISCAL_PREPARED']))
+                self::need($j['FAC044_FISCAL_PREPARED']['body']===['approval_sha256'=>self::sha($child),'partition'=>['originals'=>[],'slots'=>[]]]);
+            if($ready)self::need($j['FAC044_FISCAL_READY']['body']===['approval_sha256'=>self::sha($child)]);
+            if($issued!==null)self::need(($issued[$id]??null)===[]);
+            $checks[$id]=['checkpoint'=>$j,'partition'=>['originals'=>[],'slots'=>[]]];
+            $resolved['children'][$id]=$child;
+        }
+        ksort($scopes,SORT_NUMERIC);
+        $existingSiblings=$mixed?self::mixedExistingDocuments($children,$scopes,$amounts):[];
+        $invoices+=count($existingSiblings);
+        if($mixed)self::assertMixedBilling($sif,$target,$baseline[$target],$existingSiblings,
+            $total-array_sum(array_intersect_key($taken,$free)),reset($scopes)['terms']['destination']['price_cents']);
+        self::need($invoices<=64&&$lots<=256);
+        $after=$baseline[$target]['before_cents']+$total;$common=reset($scopes)['terms'];
         foreach($children as $id=>$child){
             $scope=$scopes[$id];$terms=$scope['terms']['destination'];
-            self::need($terms['payment_cents']===$baseline[$target]['before_cents']&&$after<=$terms['price_cents']);
+            self::need($terms['payment_cents']===$baseline[$target]['before_cents']&&$after<=$terms['price_cents']
+                &&$terms['price_cents']===$common['destination']['price_cents']
+                &&$scope['terms']['destination_capacity']===$common['destination_capacity']);
+            if(isset($free[$id]))continue;
             $siblings=array_diff_key($amounts,array_flip($maps[$id]));
-            $checks[$id]=StudentWalletFiscalProducer::inspect($sif,$child,$scope,$base,$identity,$siblings);
+            $checks[$id]=StudentWalletFiscalProducer::inspect($sif,$child,$scope,$base,$identity,$siblings,$existingSiblings);
             $j=$checks[$id]['checkpoint'];
             self::need(array_keys($j)===array_keys($journal));
             if($ready||$issued!==null){
@@ -288,8 +386,9 @@ final class StudentWalletMultiOriginTransfer
                 $resolved['children'][$id]=StudentWalletFiscalProducer::resolved($child,$scope,$body,$siblings);
             }
         }
+        ksort($checks,SORT_NUMERIC);
         $state=compact('journal','children','checks');
-        if($ready||$issued!==null)return $state+['resolved'=>$resolved,'money'=>self::inspectPlans($sif,$web,$resolved,$baseline,$cfg)];
+        if($ready||$issued!==null)return $state+['resolved'=>$resolved,'money'=>self::inspectPlans($sif,$web,$resolved,$baseline,$cfg,$amounts)];
         return $state+['preview'=>['cents'=>$total,'amount_by_origin'=>$taken,'retained_by_origin'=>$retained,'target_after_cents'=>$after,
             'invoice_count'=>$invoices,'lot_count'=>$lots,'origin_count'=>count($children)],
             'review_token'=>self::sha(['phase'=>'MULTI_FISCAL','approval'=>$digest,'baseline'=>$baseline])];
@@ -302,13 +401,14 @@ final class StudentWalletMultiOriginTransfer
         return self::inspectPlans($sif,$web,$a,$baseline,$cfg);
     }
 
-    private static function inspectPlans(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
+    private static function inspectPlans(PDO $sif,PDO $web,array $a,array $baseline,array $cfg,array $batchOutputs=[]):array
     {
         $fresh=[];$target=$a['destination'];
         foreach($a['children'] as $id=>$child){
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,$child['schema']===StudentWalletFiscalHandoff::APPROVAL);
-            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$a);
+            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$a,
+                $child['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1'?$batchOutputs:[]);
         }
         return ['fresh'=>$fresh,'preview'=>self::aggregate($fresh,$baseline,$target),
             'review_token'=>self::sha(['approval'=>self::sha($a),'fresh'=>$fresh,'baseline'=>$baseline])];
