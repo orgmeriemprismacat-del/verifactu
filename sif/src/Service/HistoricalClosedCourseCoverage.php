@@ -57,12 +57,22 @@ final class HistoricalClosedCourseCoverage
         if (count($claims) !== 1 || $claims[0]['SOURCE_TYPE'] !== 'HISTORIC_WEB_FACTURES'
             || (string)$claims[0]['SOURCE_ID'] !== (string)$legacy || $claims[0]['UUID_FACTURA'] !== $uuid) self::reject();
 
-        // v3 migrator's historic invoice is a single explicit source line.
-        $lines = self::rows($db, 'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=?' . $suffix, [$uuid], 1);
-        $line = $lines[0] ?? [];
-        if (($line['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES'
-            || (string)($line['SOURCE_ID'] ?? '') !== (string)$legacy
-            || self::cents($line['TOTAL'] ?? null) !== $total) self::reject();
+        // V3 migration retains each explicit original line. More than one
+        // positive line can still belong to ONE commercial enrollment. Require
+        // exact source, amounts, and complete funding of every line; discounts,
+        // rectified or shared invoices remain REVIEW.
+        $lines = self::rows($db, 'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=?' . $suffix, [$uuid], 50);
+        $lineTotals = []; $linePaid = [];
+        foreach ($lines as $line) {
+            $lineId = (string)($line['ID'] ?? '');
+            $amount = self::cents($line['TOTAL'] ?? null);
+            if (!ctype_digit($lineId) || (int)$lineId < 1 || isset($lineTotals[$lineId]) || $amount <= 0
+                || ($line['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES'
+                || (string)($line['SOURCE_ID'] ?? '') !== (string)$legacy) self::reject();
+            $lineTotals[$lineId] = $amount;
+            $linePaid[$lineId] = 0;
+        }
+        if (array_sum($lineTotals) !== $total) self::reject();
 
         $payments = self::rows($db, 'SELECT pa.IMPORT_ASSIGNAT,pa.TIPUS_ASSIGNACIO,p.* FROM payment_allocation pa JOIN payment_transaction p ON p.UUID_PAYMENT=pa.UUID_PAYMENT WHERE pa.UUID_FACTURA=?' . $suffix, [$uuid], 200);
         $paid = 0; $receipts = [];
@@ -77,13 +87,23 @@ final class HistoricalClosedCourseCoverage
                 || !in_array($p['METODE'], ['REDSYS','TRANSFERENCIA'], true)) self::reject();
             $alloc = self::rows($db, 'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$payment], 1);
             if (count($alloc) !== 1 || $alloc[0]['UUID_FACTURA'] !== $uuid) self::reject();
-            $lots = self::rows($db, 'SELECT UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 1);
-            $lot = $lots[0] ?? [];
-            if (count($lots) !== 1 || ($lot['UUID_FACTURA'] ?? null) !== $uuid
-                || (string)($lot['ID_FACTURA_LINIA'] ?? '') !== (string)$line['ID']
-                || ($lot['ID_INSC_ORIGEN'] ?? null) !== null || (string)($lot['ID_INSC_DESTI'] ?? '') !== (string)$idInsc
-                || ($lot['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION'
-                || ($lot['CURRENCY'] ?? null) !== 'EUR' || self::cents($lot['IMPORT'] ?? null) !== $amount) self::reject();
+            $lots = self::rows($db, 'SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
+            $lotTotal = 0; $seenLots = [];
+            foreach ($lots as $lot) {
+                $lineId = (string)($lot['ID_FACTURA_LINIA'] ?? '');
+                $move = (string)($lot['UUID_MOVEMENT'] ?? '');
+                $lotAmount = self::cents($lot['IMPORT'] ?? null);
+                if ($move === '' || isset($seenLots[$move]) || $lotAmount <= 0
+                    || ($lot['UUID_FACTURA'] ?? null) !== $uuid || !isset($lineTotals[$lineId])
+                    || ($lot['ID_INSC_ORIGEN'] ?? null) !== null || (string)($lot['ID_INSC_DESTI'] ?? '') !== (string)$idInsc
+                    || ($lot['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION'
+                    || ($lot['CURRENCY'] ?? null) !== 'EUR') self::reject();
+                $seenLots[$move] = true;
+                $linePaid[$lineId] += $lotAmount;
+                if ($linePaid[$lineId] > $lineTotals[$lineId]) self::reject();
+                $lotTotal += $lotAmount;
+            }
+            if ($lotTotal !== $amount) self::reject();
             $ref = (string)($p['METODE'] === 'REDSYS' ? $p['DS_ORDER'] : $p['REFERENCIA_BANCARIA']);
             $keys = $p['METODE'] === 'REDSYS' ? ['DS_ORDER|'.$ref,'DS_ORDER|'.$ref] : ['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref];
             $claims = self::rows($db, 'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?)' . $suffix, $keys, 2);
@@ -94,21 +114,39 @@ final class HistoricalClosedCourseCoverage
             $receipts[$payment] = $amount;
             if ($paid > $total) self::reject();
         }
-        if ($paid !== $total) self::reject();
+        if ($paid !== $total || $linePaid !== $lineTotals) self::reject();
         $billing = ['name'=>$f['BILLING_NOM_RAO'],'nif'=>$f['BILLING_NIF_CIF'],'address'=>$f['BILLING_ADRECA'],
             'cp'=>$f['BILLING_CP'],'city'=>$f['BILLING_POBLACIO'],'province'=>$f['BILLING_PROVINCIA'],'country'=>$f['BILLING_PAIS']];
         // Historical importer has no IDOtro category: do not infer foreign identity.
         if ($billing['country'] !== 'ES') self::reject();
         $billing = FiscalRecipientIdentificationBoundary::normalizeForCheckout($billing);
         FiscalRecipientIdentificationBoundary::toAeatIdentifier($billing);
-        foreach (['name','address','cp','city','province'] as $field)
+        foreach (['name','address','cp','city'] as $field)
             if (!is_string($billing[$field] ?? null) || trim($billing[$field]) === '') self::reject();
+        // V3's original WEB.factures export has CP/city but no province.
+        // Only derive an expected comparison value from the unchanged, valid
+        // historical CP using the SAME proposal as PAY's billing form. This
+        // is not a domicile proof or a correction of the immutable invoice.
+        if ($billing['province'] === null || (is_string($billing['province']) && trim($billing['province']) === '')) {
+            $catalog = dirname(__DIR__, 2).'/private/checkout-release/inc/FiscalProvinceProposal.php';
+            if (!is_file($catalog)) throw SifException::unavailable('Historical province comparison catalog unavailable');
+            require_once $catalog;
+            $billing['province'] = \FiscalProvinceProposal::missing($billing);
+        }
+        if (!is_string($billing['province']) || trim($billing['province']) === '') self::reject();
         return ['total'=>$total,'billing'=>$billing,'receipts'=>$receipts];
     }
 
     public static function assertMigratedRedsys(PDO $db, array $payment, int $idInsc, int $idpag): void
     {
+        if (($payment['METODE'] ?? null) !== 'REDSYS') self::reject();
+        self::assertMigratedPayment($db, $payment, $idInsc, $idpag);
+    }
+
+    private static function assertMigratedPayment(PDO $db, array $payment, int $idInsc, int $idpag): void
+    {
         if (!self::enabled() || ($payment['SOURCE_CHANNEL'] ?? null) !== 'MIGRATION'
+            || !in_array($payment['METODE'] ?? null, ['REDSYS','TRANSFERENCIA'], true)
             || ($payment['SOURCE_TYPE'] ?? null) !== null || ($payment['SOURCE_ID'] ?? null) !== null) self::reject();
         $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
         $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
@@ -116,6 +154,49 @@ final class HistoricalClosedCourseCoverage
         $invoice = (string)($rows[0]['UUID_FACTURA'] ?? '');
         $proof = self::read($db, $invoice, $idInsc, $idpag);
         if (($proof['receipts'][$uuid] ?? null) !== self::cents($payment['IMPORT'] ?? null)) self::reject();
+    }
+
+    /**
+     * An initial intent may have frozen an opening before the historical
+     * receipt was imported. Do not count it twice after reconciliation.
+     * Only the original ALL-legacy opening, exactly matched to fully proved
+     * receipts dated before the initial intent's day, is eligible. No snapshot
+     * is rewritten. Any ambiguity (same day/time zones, mixed opening, missing
+     * proof) retains the ordinary conflict.
+     */
+    public static function provesFrozenOpening(
+        PDO $db, int $idInsc, int $idpag, int $opening, int $legacyPaid, int $ledgerPaid,
+        array $firstSnapshot, mixed $createdAt, array $payments
+    ): bool {
+        if (!self::enabled() || !$db->inTransaction() || $opening <= 0 || $legacyPaid !== $ledgerPaid
+            || !array_key_exists('opening_legacy_paid', $firstSnapshot)
+            || !array_key_exists('sif_confirmed_before', $firstSnapshot)
+            || self::cents($firstSnapshot['opening_legacy_paid']) !== $opening
+            || self::cents($firstSnapshot['paid_before'] ?? null) !== $opening
+            || self::cents($firstSnapshot['sif_confirmed_before']) !== 0) return false;
+        $firstDay = self::dateOnly($createdAt);
+        if ($firstDay === null) return false;
+        $proved = 0; $seen = [];
+        foreach ($payments as $payment) {
+            if (($payment['SOURCE_CHANNEL'] ?? null) !== 'MIGRATION') continue;
+            $day = self::dateOnly($payment['DATA_MOVIMENT'] ?? null);
+            if ($day === null) return false;
+            if ($day >= $firstDay) continue;
+            $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
+            if ($uuid === '' || isset($seen[$uuid])) return false;
+            self::assertMigratedPayment($db, $payment, $idInsc, $idpag);
+            $seen[$uuid] = true;
+            $proved += self::cents($payment['IMPORT'] ?? null);
+            if ($proved > $opening) return false;
+        }
+        return $proved === $opening;
+    }
+
+    private static function dateOnly(mixed $value): ?string
+    {
+        if (!is_string($value) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})[ T][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?$/D', $value, $m)
+            || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null;
+        return substr($value, 0, 10);
     }
 
     private static function rows(PDO $db, string $sql, array $args, int $limit): array
