@@ -69,7 +69,7 @@ final class RecipientScopedCheckoutEndpoint
                 JsonResponse::send(['ok' => true, 'payment' => $result]);
                 return;
             }
-            $legacy = ConnectionFactory::makeLegacy($config);
+            $legacy = self::openCheckoutWebReader($config);
             $access=$payload['payment_access']??null;
             unset($payload['payment_access']);
             $result = \Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
@@ -105,6 +105,22 @@ final class RecipientScopedCheckoutEndpoint
     }
 
     /**
+     * The authenticated recipient owner reads WEB for the fresh/OTP proof
+     * and authoritative commercial snapshot; all staging/intent writes are SIF.
+     * Reuse the qualified PAY-DEV read-only session (no general grant change).
+     * UC130's separately qualified admission requires WEB row/range locking;
+     * do not substitute a READ ONLY session for that locking connection.
+     * PRE/PROD and DEV with the fence off retain makeLegacy via the reader.
+     */
+    private static function openCheckoutWebReader(array $config): \PDO
+    {
+        if (getenv('PRISMA_UC130_ENABLED') === '1') {
+            return ConnectionFactory::makeLegacy($config);
+        }
+        return ConnectionFactory::makePaymentAccessWebReader($config);
+    }
+
+    /**
      * Server-log taxonomy only: never return raw exception messages to PAY
      * or to the browser. Unknown messages have a stable opaque fingerprint.
      * An outstanding bank order is a genuine blocker, not an unpaid balance.
@@ -117,6 +133,12 @@ final class RecipientScopedCheckoutEndpoint
         return [
             'Recipient-scoped checkout is not enabled in this environment' => 'FEATURE_DISABLED',
             'Recipient-scoped checkout requires a development/test SIF database' => 'SIF_DATABASE_NOT_ALLOWED',
+            'Transitional database privilege boundary not verified' => 'WEB_GRANT_BOUNDARY',
+            'Cross-channel fence not qualified; retry original operation' => 'FENCE_NOT_QUALIFIED',
+            'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+            'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+            'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+            'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
             'Legacy pack inscriptions not found for IDPAG' => 'PACK_INSCRIPTIONS_MISSING',
             'Legacy pack not found' => 'PACK_PRODUCT_MISSING',
             'Legacy course not found for pack inscription' => 'PACK_COURSE_MISSING',
