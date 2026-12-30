@@ -209,36 +209,66 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             ($case&&in_array($phase,['READY','REVIEW','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)?'VERIFIED':'UNKNOWN');
         return $c+['pay'=>$pay,'handoff'=>$handoff,'academic'=>$progress['row']['state']==='0'?'NOT_STARTED':'UNKNOWN','reservation'=>'UNKNOWN'];
     }
+    /** Exact state-0 set difference; completed, changed-course and D rows
+     * are not added to the original root. A new active row is not a child. */
+    public static function pendingOutsideManifest(array $m,array $pendingIds):array
+    {
+        $known=array_column($m['children'],'enrollment_id');
+        $ids=[];
+        foreach ($pendingIds as $id) {
+            if ((!is_int($id)&&!is_string($id))||!preg_match('/^[1-9][0-9]*$/D',(string)$id)
+                || (string)(int)$id!==(string)$id||in_array((int)$id,$ids,true))
+                throw new DomainException('CUR010_ROSTER_CHANGED',409);
+            $ids[]=(int)$id;
+        }
+        $extra=array_values(array_diff($ids,$known));sort($extra,SORT_NUMERIC);
+        return $extra;
+    }
+
     public function facts(array $m):array
     {
         $this->identity($m);$children=[];
         $q=$this->web->prepare("SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0' ORDER BY ID");
         $q->execute([$m['year'],$m['month'],$m['course_code']]);
-        $this->need(array_diff(array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN)),array_column($m['children'],'enrollment_id'))===[]);
-        $progress=[];$special=false;
-        foreach ($m['children'] as $c) {
-            $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
-            if ($owner==='ORDINARY') {
-                $binding=self::ordinaryChildHandoff($this->root,$id,$m['actor']);
-                $progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);
-            } elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $special=true;
-        }
-        $economics=$this->pay->call($special?'specialist_batch':'ordinary_batch')['children'];
-        $this->need(is_array($economics)&&count($economics)===count($m['children']));
-        foreach ($m['children'] as $c) {
-            $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
-            $this->need(is_array($economics[$id]??null));
-            $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$economics[$id],$progress[$id]):$economics[$id];
-        }
-        $edition=$this->pay->call('edition_facts');$mail=['notifications'=>'NOT_STARTED'];
-        if ($edition['edition_commit']==='COMMITTED') {
-            $this->need(CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)===$edition['web_snapshot']);
-            $mail=$this->pay->call('notice_facts');
-        }
-        $facts=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
-            'owner_protocol_verified'=>true,'roster_verified'=>true,'edition_fence'=>'VERIFIED','children'=>$children]+$edition+$mail;
-        $facts['summary']=$this->pay->call('summary',['facts'=>$facts]);
-        $this->identity($m);return $facts;
+        $extra=self::pendingOutsideManifest($m,$q->fetchAll(PDO::FETCH_COLUMN));
+        // Read original receipts even if an extra enrollment exists. Do not
+        // change the root or authorize any new child. The planner will stop
+        // finalization and notices while the outside active census exists.
+        try {
+            $progress=[];$special=false;
+            foreach ($m['children'] as $c) {
+                $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
+                if ($owner==='ORDINARY') {
+                    $binding=self::ordinaryChildHandoff($this->root,$id,$m['actor']);
+                    $progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);
+                } elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $special=true;
+            }
+            $economics=$this->pay->call($special?'specialist_batch':'ordinary_batch')['children'];
+            $this->need(is_array($economics)&&count($economics)===count($m['children']));
+            foreach ($m['children'] as $c) {
+                $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
+                $this->need(is_array($economics[$id]??null));
+                $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$economics[$id],$progress[$id]):$economics[$id];
+            }
+            $edition=$this->pay->call('edition_facts');$mail=['notifications'=>'NOT_STARTED'];
+            if ($edition['edition_commit']==='COMMITTED') {
+                if ($extra!==[]) {
+                    // A durable PAY receipt is not a fresh WEB snapshot in the
+                    // presence of newly active rows. Preserve the receipt, do not
+                    // progress notices or acknowledge terminal completion.
+                    $edition['edition_commit']='UNKNOWN';
+                    $mail=['notifications'=>'UNKNOWN'];
+                } else {
+                    $this->need(CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)===$edition['web_snapshot']);
+                    $mail=$this->pay->call('notice_facts');
+                }
+            }
+            $facts=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+                'owner_protocol_verified'=>true,'roster_verified'=>$extra===[],'original_roster_verified'=>true,
+                'roster_extra_pending'=>$extra,'edition_fence'=>'VERIFIED','children'=>$children]+$edition+$mail;
+            $facts['summary']=$this->pay->call('summary',['facts'=>$facts]);
+            $this->identity($m);return $facts;
+        } catch (Throwable $e) {throw new CourseCancellationFactsReadFailure($extra,$e);}
     }
     public function step(array $m,array $action):void
     {

@@ -38,6 +38,14 @@ interface CourseCancellationBatchOwner
     public function step(array $manifest,array $action): void;
 }
 
+/** Preserve the independently read census if a later child/receipt lookup
+ * fails. It is not authority to execute a step and carries no personal data. */
+final class CourseCancellationFactsReadFailure extends RuntimeException
+{
+    public function __construct(public readonly array $outside,Throwable $cause)
+    {parent::__construct('CUR010_FACTS_READ_FAILED',409,$cause);}
+}
+
 final class CourseCancellationBatchExecutor implements IntranetCourseCancellationPort
 {
     public function __construct(private CourseCancellationBatchOwner $owner,private ?Closure $canonicalChildStep=null) {}
@@ -244,9 +252,18 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
      * Developer needs the correlated failure even if the last facts are empty. */
     private static function uncertain(array $m,array $facts,Throwable $error,string $stage,array $pending=[]):array
     {
+        $outside=$error instanceof CourseCancellationFactsReadFailure?$error->outside:null;
+        if ($error instanceof CourseCancellationFactsReadFailure) $error=$error->getPrevious();
         $action=$pending[0]['action']??null;$child=$pending[0]['enrollment_id']??null;
         $ref=Cur010CommandDiagnostics::log($error,$m['operation_id'],$stage,409,is_int($child)?$child:null,is_string($action)?$action:null);
         $reply=self::progress($m,$facts,'OWNER_RESULT_UNKNOWN',$pending);
+        if ($outside!==null) {
+            unset($reply['roster_extra_count'],$reply['roster_extra_ids']);
+            if ($outside!==[]) {
+                $reply['roster_extra_count']=count($outside);
+                if (($m['actor']??null)==='meriem_developer') $reply['roster_extra_ids']=$outside;
+            }
+        }
         if (($m['actor']??null)==='meriem_developer') {
             $diagnostic=['reference'=>$ref,'stage'=>$stage,'reason'=>Cur010CommandDiagnostics::classify($error)];
             $source=Cur010CommandDiagnostics::source($error);
@@ -285,11 +302,17 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $key=match($message){'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
             $notices[$key]++;
         }
-        return ['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
+        $reply=['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
             'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
-            'summary'=>self::summary($m,$facts),
-            'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
+            'summary'=>$facts===[]?null:self::summary($m,$facts),
+            'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$facts===[]?null:$completed,'pending'=>$pending];
+        $outside=$facts['roster_extra_pending']??[];
+        if ($outside!==[]) {
+            $reply['roster_extra_count']=count($outside);
+            if (($m['actor']??null)==='meriem_developer') $reply['roster_extra_ids']=$outside;
+        }
+        return $reply;
     }
 
 }

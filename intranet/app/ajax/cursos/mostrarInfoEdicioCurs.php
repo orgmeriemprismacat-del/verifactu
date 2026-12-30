@@ -21,11 +21,19 @@ try {
     $user=SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']??null);
     LegacyInvoiceReadAuthorization::assertCanView($user,'/curs/mostrar-curs/');
     session_write_close();
+    require_once $app.'/CourseDetailReader.php';
     require_once $app.'/Intranet.php';
     echo Intranet::mostrarInformacioCursDev($_GET);
 } catch(Throwable $e) {
     $code=(int)$e->getCode();
     $status=in_array($code,[401,403,404,405,409,422,503],true)?$code:503;
     http_response_code($status);
+    if ($status===503||$status===409) {
+        $ref=bin2hex(random_bytes(8));
+        error_log('INTRA_COURSE_DETAIL_FAIL ref='.$ref.' stage=REQUEST http='.$status.' class='.get_class($e)
+            .' mysql_errno='.($e instanceof mysqli_sql_exception?(int)$e->getCode():0)
+            .' source='.basename($e->getFile()).':'.$e->getLine());
+        header('X-Intra-Course-Detail-Ref: '.$ref);
+    }
     echo '<p role="status">'.match($status){401=>'Sessió requerida',403=>'Sense permís de consulta del curs',404=>'Edició no trobada',409=>'Edició ambigua o inconsistent',422=>'Identitat d’edició no vàlida',default=>'Consulta no disponible'}.'</p>';
 }

@@ -124,7 +124,20 @@ final class CourseCancellationBatchPlan
         $fence=$facts['edition_fence']??null;
         if ($fence==='NOT_STARTED') return self::action($laterPhase?'OWNER_RECOVER_EDITION_FENCE':'OWNER_ESTABLISH_FENCE');
         if ($fence!=='VERIFIED') return self::action('OWNER_RECOVER_EDITION_FENCE');
-        if (($facts['roster_verified']??null)!==true || !is_array($facts['children']??null)
+        $outside=$facts['roster_extra_pending']??[];
+        if (!is_array($outside)||!array_is_list($outside)) return self::action('REVIEW_ROSTER');
+        $outsideSet=[];
+        foreach ($outside as $id) {
+            if (!is_int($id)||$id<1||isset($outsideSet[$id])) return self::action('REVIEW_ROSTER');
+            $outsideSet[$id]=true;
+        }
+        $drift=$outside!==[];
+        // Only a positively verified original roster can still reconcile
+        // original child receipts. Never start or resume edition/notice effects
+        // while extra active enrollments exist.
+        if (($drift&&($laterPhase||$edition!=='NOT_STARTED'||$notice!=='NOT_STARTED'||($facts['original_roster_verified']??null)!==true||($facts['roster_verified']??null)!==false))
+            || (!$drift&&($facts['roster_verified']??null)!==true)
+            || !is_array($facts['children']??null)
             || !is_array($manifest['children']??null)) return self::action('REVIEW_ROSTER');
         $known=[];
         foreach ($manifest['children'] as $child) {
@@ -133,6 +146,7 @@ final class CourseCancellationBatchPlan
                 || ($child['child_key']??null)!==CourseCancellationPreview::childKey($manifest['operation_id'],$id)) {
                 return self::action('REVIEW_ROSTER');
             }
+            if (in_array($id,$outside,true)) return self::action('REVIEW_ROSTER');
             $known[$id]=$child;
         }
         foreach ($facts['children'] as $id=>$row) {
@@ -188,6 +202,7 @@ final class CourseCancellationBatchPlan
             $todo[]=$id;
         }
         if ($held!==[]) return self::action('CHILDREN_PENDING')+['pending'=>$held,'verified_enrollments'=>$todo];
+        if ($drift) return self::action('REVIEW_ROSTER')+['verified_enrollments'=>$todo];
         if ($edition==='NOT_STARTED') return self::action('OWNER_FINALIZE_ACADEMIC_EDITION')+['verified_enrollments'=>$todo];
         if ($edition!=='COMMITTED') return self::action('OWNER_RECOVER_EDITION_COMMIT');
         if ($notice==='NOT_STARTED') return self::action('OWNER_STAGE_SHARED_NOTICES');

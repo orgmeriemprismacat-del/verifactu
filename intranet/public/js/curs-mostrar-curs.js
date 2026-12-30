@@ -8,7 +8,8 @@
             method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'text/html'}
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
-            throw new Error(({401:'Sessió requerida',403:'Sense permís de consulta del curs',404:'Edició no trobada',409:'Edició ambigua o inconsistent',422:'Identitat d’edició no vàlida'})[response.status] || 'Consulta no disponible');
+            const ref=response.headers.get('X-Intra-Course-Detail-Ref');
+            throw new Error((({401:'Sessió requerida',403:'Sense permís de consulta del curs',404:'Edició no trobada',409:'Edició ambigua o inconsistent',422:'Identitat d’edició no vàlida'})[response.status] || 'Consulta no disponible') + (/^[a-f0-9]{16}$/.test(ref??'')?' · Referència: '+ref:''));
         }
         return response.text();
     };
