@@ -27,3 +27,6 @@ El requisit CLI anterior correspon a cli.php. El [controlador per lots](../lots/
 ## 31/12 · Destí candidat web_prisma (cap aplicació)
 
 El rol lògic continua sent `web`. Meriem comunica que ha creat `web_prisma`. Si es confirma com a destí físic del tall, indicar DSN exactament a web_prisma i `pins['web']['schema']='web_prisma'` en el fitxer privat i en els pins del rebut de còpia del mateix destí. El hash del pla inclou els pins. Sense aquest camp explícit es conserva `web`; ni DEV ni PRE són vàlids. El cens lector de PAY-DEV té configuració independent, no equival a preview ni autoritza aquest motor. No s'ha alterat la connexió runtime de WEB/PAY; cal confirmar nom, adaptar la frontera runtime i comprovar totes les dependències abans d'un tall autoritzat. [Decisió](../../../../00-control/01-governanca/DEC-MIG-CENS-PROD-CUA-MINIMA-2026-12-31-01.md).
+
+
+**Seguiment 31/12:** confirmat `web` com a destí físic. El pin de catàleg és del JSON interpretat complet, amb ordre i tots els camps, per admetre transferència FTP de salts de línia equivalents; qualsevol diferència real es rebutja. La resta de controls de còpia, pin, autorització, preview i aplicació es conserva. No desplegat ni migrat.

@@ -26,10 +26,33 @@ final class MigrationProductionCheck
         self::check(is_string($schema)&&in_array($schema,$name==='web'?['web','web_prisma']:['factures'],true),'PRODUCTION_CONFIG');
         return $schema;
     }
+    const MAP_SEMANTIC_SHA256='15f6107b0a13402bf1204538756500d546f25256c34dfa635dd3b767417a507e';
+    public static function mapBytes(string $bytes):array{
+        // FTP ASCII transfers can alter line endings without changing the catalog.
+        // Pin ALL decoded fields/keys/order, not only the 62 production routes.
+        try{$full=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);}
+        catch(JsonException){throw new DomainException('MAP_CONTENT_MISMATCH');}
+        self::check(is_array($full)&&hash_equals(self::MAP_SEMANTIC_SHA256,
+            hash('sha256',json_encode($full,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))),'MAP_CONTENT_MISMATCH');
+        return $full;
+    }
+    public static function mapFile():string{
+        $path=dirname(__DIR__).'/incremental-dev/panell/mapa.json';
+        self::check(is_file($path)&&!is_link($path)&&filesize($path)<262144,'MAP_FILE');
+        $bytes=file_get_contents($path);self::check(is_string($bytes),'MAP_FILE');return $bytes;
+    }
+    public static function mapDiagnostic():array{
+        $bytes=self::mapFile();$full=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);
+        return ['raw_sha256'=>hash('sha256',$bytes),
+            'semantic_sha256'=>hash('sha256',json_encode($full,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)),
+            'expected_semantic_sha256'=>self::MAP_SEMANTIC_SHA256];
+    }
     public static function map(array $map):array{
-        self::check(hash_file('sha256',dirname(__DIR__).'/incremental-dev/panell/mapa.json')==='3eb025172c165520292843dafb492ff01df13cc061c96ecfbcf623b7f360a570','MAP_VERSION');
+        $full=self::mapBytes(self::mapFile());
+        $readMap=array_filter($full,fn($m,$t)=>in_array($m['dest']??null,['web_dev','gestio_dev'],true)&&!in_array($t,['intranet','params'],true),ARRAY_FILTER_USE_BOTH);
+        self::check($readMap===$map,'MAP_SOURCE_DRIFT');
         $prod=array_filter($map,fn($m,$t)=>$m['dest']==='web_dev'&&!in_array($t,['params','intranet','facts_rels','fact_rels','factures'],true),ARRAY_FILTER_USE_BOTH);
-        self::check(count($prod)===62,'MAP_VERSION');return $prod;
+        self::check(count($prod)===62,'MAP_ROUTE_COUNT');return $prod;
     }
     public static function lane(array $g):string{
         if($g['priority']==='P2_CLOSED_SETTLED_CANDIDATE')return self::LANES[2];

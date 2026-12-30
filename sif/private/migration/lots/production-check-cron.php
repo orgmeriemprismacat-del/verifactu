@@ -7,9 +7,9 @@ define('PRISMA_BATCH_PRIVATE',true);
 ini_set('display_errors','0');umask(0077);
 require_once __DIR__.'/production-check.php';
 $parent=dirname(__DIR__,2).'/migration-data/preparation-live';
-$base=$parent.'/production-check';$stage='PRIVATE_DIRECTORY';$run=null;$lock=null;$active=false;$connectionPins=[];
-$status=static function(string $state,?string $code=null,array $progress=[])use($base,&$stage,&$run,&$connectionPins):void{
-    MigrationLiveAnalysis::atomic($base.'/status.json',['format'=>MigrationProductionCheck::FORMAT,'run'=>$run,'stage'=>$stage,'status'=>$state,'code'=>$code,'progress'=>$progress,'connections'=>$connectionPins,'updated'=>gmdate('c'),'go'=>'NO_GO']);
+$base=$parent.'/production-check';$stage='PRIVATE_DIRECTORY';$run=null;$lock=null;$active=false;$connectionPins=[];$mapDiagnostic=[];
+$status=static function(string $state,?string $code=null,array $progress=[])use($base,&$stage,&$run,&$connectionPins,&$mapDiagnostic):void{
+    MigrationLiveAnalysis::atomic($base.'/status.json',['format'=>MigrationProductionCheck::FORMAT,'run'=>$run,'stage'=>$stage,'status'=>$state,'code'=>$code,'progress'=>$progress,'connections'=>$connectionPins,'map'=>$mapDiagnostic,'updated'=>gmdate('c'),'go'=>'NO_GO']);
 };
 $progress=static fn(array $s):array=>['tables'=>$s['table_index'],'pages'=>$s['page_index'],'groups'=>$s['group_index'],'sealed_lots'=>$s['seal_index'],'phase'=>$s['phase']];
 try{
@@ -52,6 +52,8 @@ try{
         }
     }
     $stage='PRODUCTION_CONNECTIONS';MigrationProductionCheck::check(isset($db['web'],$db['factures']),'PROD_CONNECTION_REVIEW');
+    $stage='MAP_INTEGRITY';$mapDiagnostic=MigrationProductionCheck::mapDiagnostic();$status('RUNNING');
+    MigrationProductionCheck::map($map);
     $stage='SCHEMA_INVENTORY';$status('RUNNING');
     $inventory=MigrationAnalysisDb::inventory(['web'=>$db['web'],'factures'=>$db['factures']]);
     $structures=['web'=>MigrationProductionCheck::controls($inventory['web'],MigrationProductionCheck::WEB_CONTROLS),
@@ -87,7 +89,7 @@ try{
     $status($s['phase']==='finished'?'FINISHED':'IN_PROGRESS',null,$progress($s));
     echo $s['phase']==='finished'?"PRODUCTION_CHECK_FINISHED\n":"PRODUCTION_CHECK_IN_PROGRESS\n";
 }catch(Throwable $e){
-    $allowed=['PRODUCTION_CONFIG','PRODUCTION_CONFIG_MISSING','PROD_CONNECTION_REVIEW','PRODUCTION_CENSUS_INVALID','ANALYSIS_REQUIRED','PREPARATION_HASH','PREPARATION_FILE','MAP_VERSION','PROD_PIN_MISMATCH','PROD_LIVE_DRIFT','MONEY','PATH','PIN_CHANGED','SOURCE_DRIFT'];
+    $allowed=['PRODUCTION_CONFIG','PRODUCTION_CONFIG_MISSING','PROD_CONNECTION_REVIEW','PRODUCTION_CENSUS_INVALID','ANALYSIS_REQUIRED','PREPARATION_HASH','PREPARATION_FILE','MAP_VERSION','MAP_FILE','MAP_CONTENT_MISMATCH','MAP_SOURCE_DRIFT','MAP_ROUTE_COUNT','PROD_PIN_MISMATCH','PROD_LIVE_DRIFT','MONEY','PATH','PIN_CHANGED','SOURCE_DRIFT'];
     $code=$e instanceof DomainException&&in_array($e->getMessage(),$allowed,true)?$e->getMessage():MigrationAnalysisDb::error($e);
     try{
         if($active)$status('ERROR',$code);

@@ -20,9 +20,19 @@ function prodPin(string $schema,array $actual,array $pin):void {
         &&$actual['cs']==='utf8mb4'&&$actual['fk']&&$actual['uq']
         &&str_contains($actual['modes'],'STRICT_'),'PROD_IDENTITY');
 }
+function prodMapSpec(string $bytes):array {
+    try{$spec=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);}
+    catch(JsonException){throw new DomainException('MAP_CONTENT_MISMATCH');}
+    // Same pinned catalog identity as the reader; FTP line endings do not alter semantics.
+    guard(is_array($spec)&&hash_equals('15f6107b0a13402bf1204538756500d546f25256c34dfa635dd3b767417a507e',
+        hash('sha256',json_encode($spec,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))),'MAP_CONTENT_MISMATCH');
+    return $spec;
+}
 function prodMap():array {
-    guard(hash_file("sha256",dirname(__DIR__)."/incremental-dev/panell/mapa.json")==="3eb025172c165520292843dafb492ff01df13cc061c96ecfbcf623b7f360a570","MAP_VERSION");
-    $spec=json_decode(file_get_contents(dirname(__DIR__).'/incremental-dev/panell/mapa.json'),true,64,JSON_THROW_ON_ERROR);
+    $file=dirname(__DIR__).'/incremental-dev/panell/mapa.json';
+    guard(is_file($file)&&!is_link($file)&&filesize($file)<262144,'MAP_FILE');
+    $bytes=file_get_contents($file);guard(is_string($bytes),'MAP_FILE');
+    $spec=prodMapSpec($bytes);
     $out=[];
     foreach($spec as $t=>$r){
         if($r['dest']!=='web_dev'||in_array($t,['params','intranet','facts_rels','fact_rels','factures'],true))continue;
