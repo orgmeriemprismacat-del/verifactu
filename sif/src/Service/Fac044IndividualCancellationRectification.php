@@ -176,7 +176,7 @@ final class Fac044IndividualCancellationRectification
             };
             $plan=$inspect();if($plan===null)return;
             $input=$plan['input'];
-            $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
+            $fiscalActor=InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
             (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles']??[])))->resolve($actor);
             $runtime=FiscalCorrectionCaseRuntime::make($sif,$config,true);
             // Revalidate an unexecuted proposal with the same case UUID.

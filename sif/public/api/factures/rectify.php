@@ -110,9 +110,11 @@ try {
             if (($fiscalCorrectionConfig['enabled'] ?? false) !== true) {
                 throw SifException::forbidden('UC-074 fiscal classification is disabled');
             }
-            $fiscalActor = (new InternalFiscalCorrectionScopeResolver(
-                (array) ($fiscalCorrectionConfig['write_roles'] ?? [])
-            ))->resolve($actor);
+            $fiscalActor = $workspace
+                ? InternalFiscalCorrectionScopeResolver::resolveForRectification($config, $actor)
+                : (new InternalFiscalCorrectionScopeResolver(
+                    (array) ($fiscalCorrectionConfig['write_roles'] ?? [])
+                ))->resolve($actor);
         }
         $allowed = match ($action) {
             'propose_recipient_correction' => ['action', 'uuid_factura', 'billing', 'facts'],
@@ -387,8 +389,10 @@ try {
             'UC-005 requires the current original fiscal record to be an ALTA','Rejected AEAT invoice requires subsanation, not UC-005 rectification',
             'Historical NO_VERIFACTU invoice is outside UC-005 rectification'=>'SOURCE_STATE_REVIEW',
             'UC-074 fiscal classification is disabled','UC-005 rectification is disabled','Manual rectification terminal disabled'=>'FISCAL_GATE',
-            'UC-074 requires resolved fiscal correction approval scope','Fiscal correction classification role is not authorized'=>'FISCAL_PERMISSION',
-            'Fiscal correction classification write roles are not configured','Rectification write roles are not configured'=>'FISCAL_ROLES_CONFIG',
+            'UC-074 requires resolved fiscal correction approval scope','Fiscal correction classification role is not authorized',
+            'Rectification write role is not authorized'=>'FISCAL_PERMISSION',
+            'Fiscal correction classification write roles are not configured','Rectification write roles are not configured',
+            'Rectification internal write roles are not configured'=>'FISCAL_ROLES_CONFIG',
             'UC-074 policy version is not configured'=>'FISCAL_POLICY',
             'UC-074 source environment is not configured','Manual rectification workspace requires DEV','Business target unknown'=>'FISCAL_ENVIRONMENT',
             default=>$exception instanceof \PDOException?'PAY_DATABASE_FAILURE':($status>=500?'PAY_RUNTIME_FAILURE':'PAY_REVIEW')

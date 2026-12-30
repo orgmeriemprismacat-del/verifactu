@@ -149,7 +149,7 @@ final class StudentWalletFiscalProducer
             &&($cfg['fiscal_correction']['enabled']??false)===true&&($cfg['fiscal_correction']['workflow_enabled']??false)===true
             &&($cfg['rectification']['enabled']??false)===true);
         $actor=['actor_id'=>$a['actor_id'],'roles'=>$identity['roles']??[],'request_id'=>self::correlation($a)];
-        return [(new InternalFiscalCorrectionScopeResolver($cfg['fiscal_correction']['write_roles']??[]))->resolve($actor),
+        return [InternalFiscalCorrectionScopeResolver::resolveForRectification($cfg,$actor),
             (new InternalInvoiceIssueScopeResolver($cfg['invoice_issue']['write_roles']??[]))->resolve($actor)];
     }
     private static function replacement(array $a,string $slot,array $v,array $actor):array

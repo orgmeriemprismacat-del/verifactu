@@ -33,3 +33,8 @@ El `registre-decisions.md` vigent ja conté, el **18/06/2026**, la decisió de s
 - **Pendent de governança**: referenciar aquesta decisió a l'índex `registre-decisions.md` en la PR d'integració, reconciliant el fitxer compartit amb `main` actual, sense substituir-lo des d'una branca antiga.
 
 **Cap merge, FTP, DDL, migració, flag ni desplegament autoritzat.**
+
+
+## 30/12/2026 · Vigència parcial rectificació DEV
+
+**SUPERADA PARCIALMENT PER** [DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01](DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01.md) la necessitat de llista de classificació separada quan és buida i el recorregut és estrictament rectificatiu DEV, amb actor autenticat i rol UC005 verificat. La llista UC074 explícita i les autoritzacions generals, altres entorns, confirmació humana i executors independents es mantenen. No s'autoritza una classificació a partir d'històric, ni una altra sortida fiscal o monetària.
