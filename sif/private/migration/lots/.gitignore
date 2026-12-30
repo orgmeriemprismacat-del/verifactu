@@ -2,3 +2,5 @@ local.php
 *.json
 *.log
 state/
+
+analysis.local.php
