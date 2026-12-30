@@ -348,12 +348,33 @@ try {
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
+        $stage='AJAX_RECTIFICATION_WORKSPACE';
         $roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         $call=static function(array $request)use($client,$rectActor,$roles):array{
             $r=$client->manualWorkspaceRectification($rectActor,$roles,$request);
-            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)
-                throw new RuntimeException('El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.',
-                    ($r['_http_status']??null)===403?403:409);
+            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
+                $http=(int)($r['_http_status']??0);
+                // Closed diagnostic vocabulary. Never print raw PAY responses,
+                // SQL, credentials, recipient information or exception details.
+                [$reason,$message]=match($r['error']??null){
+                    'UC074_ORDINARY_SCOPE_REVIEW'=>['ORDINARY_SCOPE_REVIEW','Cal revisar l’abast fiscal original o una rectificativa ja emesa.'],
+                    'UC-074 requires an immutable fiscal record for the original invoice','Original invoice has no immutable AEAT snapshot for UC-074',
+                    'Original fiscal record payload is malformed'=>['SOURCE_RECORD_REQUIRED','Falta el registre fiscal original immutable o no es pot verificar.'],
+                    'AEAT state divergence must be reconciled before fiscal correction'=>['AEAT_STATE_DIVERGENCE','Cal conciliar l’estat AEAT de la factura i del registre fiscal.'],
+                    'UC-005 requires the current original fiscal record to be an ALTA','Rejected AEAT invoice requires subsanation, not UC-005 rectification',
+                    'Historical NO_VERIFACTU invoice is outside UC-005 rectification'=>['SOURCE_STATE_REVIEW','L’estat del document original requereix un altre tractament fiscal.'],
+                    'UC-074 fiscal classification is disabled','UC-005 rectification is disabled','Manual rectification terminal disabled'
+                        =>['FISCAL_GATE','El circuit fiscal encara no està disponible amb la configuració vigent.'],
+                    'UC-074 requires resolved fiscal correction approval scope'=>['FISCAL_PERMISSION','Cal el permís vigent de classificació fiscal.'],
+                    'UC-074 policy version is not configured'=>['FISCAL_POLICY','La versió de política fiscal del SIF no està configurada.'],
+                    default=>['PAY_REVIEW','El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.']
+                };
+                $operation=in_array($request['action']??null,['grouped_members','proposal_status','approved_rectification_context','preview',
+                    'propose_grouped_correction','propose_recipient_correction','approve_proposal','confirm'],true)?$request['action']:'unknown';
+                error_log('INTRA_MANUAL_RECTIFICATION_REJECTED action='.$operation.' http='.$http.' reason='.$reason);
+                $status=match($http){403=>403,422=>422,409,404=>409,default=>503};
+                throw new RuntimeException($message.' ('.$reason.')',$status);
+            }
             unset($r['_http_status']);return $r;
         };
         $pending=ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor);
@@ -1636,6 +1657,7 @@ try {
         'AJAX_SEARCH_WEB_CONFIG'=>'No es pot establir la connexió centralitzada de lectura WEB per a aquest entorn.',
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
+        'AJAX_RECTIFICATION_WORKSPACE'=>'No es pot validar el circuit de rectificació al SIF.',
         'AJAX_MANUAL_INVOICE_READ'=>'No es pot consultar la factura al SIF.',
         'AJAX_MANUAL_INVOICE_PDF'=>'No es pot obtenir el PDF fiscal del SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
@@ -1669,6 +1691,8 @@ try {
         $message=($code>=500?'No es pot confirmar el descart al SIF. Comprova el resultat original.':$error->getMessage()).$closureDiagnostic;
     } elseif($stage==='AJAX_EXTERNAL_TPV_WORKSPACE') {
         $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic;
+    } elseif($stage==='AJAX_RECTIFICATION_WORKSPACE') {
+        $message=($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).($reference!==null?' Referència: '.$reference:'');
     } elseif($stage==='AJAX_LINKED_FISCAL_PREVIEW') {
         $message=($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic;
     } elseif($stage==='AJAX_SIF_PREVIEW') {
