@@ -175,6 +175,14 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  Producer::assertReservation($db,$o1,$request);ck(true);reject(fn()=>Producer::assertReservation($db,$o1,u(19)));
  Producer::assertReservation($db,$o1,$request,true);ck(true);reject(fn()=>Producer::assertReservation($db,$o1,u(19),true));
  reject(fn()=>Producer::assertNoPreparation($db,$request));reject(fn()=>Producer::checkpoint($db,array_replace($a,['approval_ref'=>'other'])));
+ // A free-retention request must not adopt a previously PREPARED
+ // fiscal request, even before reading a destination document.
+ $web=new PDO('sqlite::memory:');$web->beginTransaction();
+ $baseline=[42=>['before_cents'=>5000],43=>['before_cents'=>0]];
+ $native=['source'=>['payment_cents'=>5000]];
+ reject(fn()=>\Prisma\Sif\Service\StudentWalletDirectTransfer::nativeFreePlan($db,$web,$request,'actor',42,43,'TEST',500,$baseline,$native));
+ $web->rollBack();
+
  Producer::prepare($db,$a,['checkpoint'=>$j,'partition'=>$p],$audit);
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===3);$db->rollBack();
 }

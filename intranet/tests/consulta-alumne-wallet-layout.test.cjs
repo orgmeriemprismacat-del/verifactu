@@ -10,7 +10,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
  try{
   const page=await browser.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.setContent('<body data-consulta-alumne-shell="1"><div id="prisma-modal-academic-enrollment"><div class="modal-dialog"><div class="modal-content"><header class="modal-header"><h2 id="prisma-academic-title"></h2></header><div class="modal-body"><nav></nav><section id="prisma-academic-course"><div class="titol-apartat">Dades del curs «Consulta alumne»</div><p class="v12-field-label">DATES</p><p class="v12-field-value">01/12/2026 - 28/12/2026</p></section><section id="prisma-academic-payment"><div class="titol-apartat">Pagament</div></section></div></div></div></div></body>');
+  await page.setContent('<body data-consulta-alumne-shell="1"><div id="prisma-modal-academic-enrollment"><div class="modal-dialog"><div class="modal-content"><header class="modal-header"><div class="v12-dialog-title"><p id="prisma-academic-context" class="mb-1">Matrícula 42 · Prova</p><h2 class="modal-title h5" id="prisma-academic-title"></h2></div><button type="button" class="btn-close" aria-label="Tanca"></button></header><div class="modal-body"><nav></nav><section id="prisma-academic-course"><div class="titol-apartat">Dades del curs «Consulta alumne»</div><p class="v12-field-label">DATES</p><p class="v12-field-value">01/12/2026 - 28/12/2026</p></section><section id="prisma-academic-payment"><div class="titol-apartat">Pagament</div></section></div></div></div></div></body>');
   for(const name of ['assets/vendor/bootstrap.min.css','assets/css/general_v5.min.css','css/forms.min.css','css/modals.min.css','css/alumnes-mostrar-alumne.css'])
     await page.addStyleTag({path:asset(name)});
   await page.addScriptTag({path:asset('assets/vendor/jquery-3.6.1.min.js')});
@@ -33,6 +33,14 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
    });
    if(process.env.WALLET_CAPTURE)await card.screenshot({path:'/tmp/wallet-'+width+'.png'});
    assert.deepEqual(info,[width<=680?2:3,width<=680?1:2,'rgb(240, 248, 255)','rgb(220, 244, 237)','rgb(255, 242, 218)',true,true]);
+   const header=await page.locator('#prisma-modal-academic-enrollment .modal-header').evaluate(el=>{
+    const rect=el.getBoundingClientRect(),title=el.querySelector('.v12-dialog-title').getBoundingClientRect(),close=el.querySelector('.btn-close').getBoundingClientRect();
+    const center=r=>(r.left+r.right)/2;
+    return [getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('.modal-title')).textAlign,
+      Math.abs(center(rect)-center(title))<=1,close.right<=rect.right,close.width>=36];
+   });
+   assert.deepEqual(header,['rgb(72, 106, 169)','center',true,true,true]);
+   if(process.env.WALLET_CAPTURE)await page.locator('#prisma-modal-academic-enrollment .modal-header').screenshot({path:'/tmp/wallet-header-'+width+'.png'});
   }
   await card.locator('[data-wallet-action=HISTORY]').click();
   assert.equal(await card.locator('[aria-pressed=true]').count(),1);
@@ -169,6 +177,117 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await page.evaluate(()=>{rowWalletGeneration++;});
   await transfer.getByText('Utilitza tot l’import disponible').click();
   assert.match(await transfer.innerText(),/pendent de verificar/);
+  // A more recent destination read invalidates an otherwise positive
+  // row snapshot, including the amount offered in the transfer form.
+  await page.evaluate(()=>{
+    rowWalletGeneration=1;rowWalletSnapshot.scopes[43]=11;
+    $('.modal-body').data('v12-payment-proof',{status:'CONFLICT',payment_scope_id:10});
+    $('.v12-free-transfer').trigger('wallet:source-update');
+  });
+  assert.match(await transfer.innerText(),/pendent de verificar/);
+  await page.evaluate(()=>{
+    $('.modal-body').data('v12-payment-proof',{status:'SIF_VERIFIED',payment_scope_id:10});
+    $('.v12-free-transfer').trigger('wallet:source-update');
+  });
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.equal(await amount.inputValue(),'75,40');
+  await page.evaluate(()=>$('.modal-body').removeData('v12-payment-proof'));
+
+  // Native retained money: the lost confirm may have committed or may
+  // never have reached PAY. Re-review the SAME typed amount and ref via
+  // the existing read-only native draft; no automatic financial write.
+  await card.locator('[data-wallet-action=OUT]').click();
+  await transfer.locator('select').selectOption('43');
+  await amount.fill('25');
+  const nativeRef='abcd1111-2222-4333-8444-555555555555';
+  await transfer.locator('[maxlength="36"]').fill(nativeRef);
+  await page.evaluate(()=>{
+    window.nativeOriginalRead=window.read;window.nativeOriginalWrite=window.write;
+    window.nativeCalls=[];window.nativeReads=0;window.nativeWrites=0;window.confirm=()=>true;
+    window.read=(action,data)=>{
+      nativeCalls.push({action,data});
+      if(action!=='wallet_transfer_draft')throw Error('wrong native read');
+      nativeReads++;
+      if(nativeReads===2)return $.Deferred().reject({status:503});
+      if(nativeReads===3)return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'UNSIGNED_REQUEST'});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',
+        review_token:(nativeReads===1?'a':'b').repeat(64),preview:{invoice_count:1,lot_count:1,cents:2500,target_after_cents:2500,retained_cents:9845}});
+    };
+    window.write=(action,data)=>{
+      nativeCalls.push({action,data});
+      if(action==='wallet_transfer_confirm'){
+        nativeWrites++;
+        if(nativeWrites===1)return $.Deferred().reject({status:503});
+        return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});
+      }
+      if(action==='wallet_transfer_recover')
+        return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'ACKNOWLEDGED'});
+      throw Error('wrong native write');
+    };
+  });
+  await transfer.getByText('Prepara el traspàs').click();
+  await transfer.getByText('Confirma el traspàs acreditat').click();
+  assert.ok(await transfer.locator('[maxlength="36"]').isDisabled());
+  assert.ok(await amount.isDisabled());
+  assert.ok(await transfer.getByText('Prepara el traspàs').isDisabled());
+  assert.match(await transfer.innerText(),/Resultat incert/);
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.ok(await transfer.getByText('Recupera el traspàs original').isEnabled());
+  assert.equal(await transfer.getByText('Confirma el traspàs acreditat').count(),0);
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.match(await transfer.innerText(),/El circuit original necessita revisió/);
+  assert.ok(await transfer.getByText('Recupera el traspàs original').isEnabled());
+  assert.equal(await transfer.getByText('Confirma el traspàs acreditat').count(),0);
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.equal(await page.evaluate(()=>nativeWrites),1);
+  assert.equal(await transfer.getByText('Confirma el traspàs acreditat').count(),1);
+  assert.equal(await amount.inputValue(),'25');
+  await transfer.getByText('Confirma el traspàs acreditat').click();
+  assert.ok(await transfer.getByText('Revisa l’autorització').isDisabled());
+  await transfer.getByText('Recupera el traspàs original').click();
+  assert.match(await transfer.innerText(),/projecció WEB confirmada/);
+  const nativeCalls=await page.evaluate(()=>window.nativeCalls);
+  assert.equal(nativeCalls.length,7);
+  assert.ok(nativeCalls.slice(0,-1).every(r=>r.data.request_id===nativeRef&&r.data.amount_cents===2500&&r.data.counterpart==='43'&&r.data.direction==='OUT'));
+  assert.equal(nativeCalls[5].data.review_token,'b'.repeat(64));
+  assert.equal(nativeCalls[6].action,'wallet_transfer_recover');
+  assert.equal(nativeCalls[6].data.amount_cents,undefined);
+
+  // The other outcome of the lost response: PAY already committed the
+  // original transfer. Read-only re-review must switch to projection
+  // recovery, not request a second confirmation.
+  await card.locator('[data-wallet-action=OUT]').click();
+  await transfer.locator('select').selectOption('43');
+  await amount.fill('25');
+  await transfer.locator('[maxlength="36"]').fill('abcd2222-2222-4333-8444-555555555555');
+  await page.evaluate(()=>{
+    window.nativeCalls=[];window.nativeReads=0;window.nativeWrites=0;
+    window.read=(action,data)=>{
+      nativeCalls.push({action,data});
+      if(action!=='wallet_transfer_draft')throw Error('wrong native read');
+      nativeReads++;
+      const response={ok:true,id:42,request_id:data.request_id,status:nativeReads===1?'READY_FOR_REVIEW':'PROJECTION_PENDING'};
+      return $.Deferred().resolve(Object.assign(response,nativeReads===1?{review_token:'a'.repeat(64),
+        preview:{invoice_count:1,lot_count:1,cents:2500,target_after_cents:2500,retained_cents:9845}}:{}));
+    };
+    window.write=(action,data)=>{
+      nativeCalls.push({action,data});
+      if(action==='wallet_transfer_confirm'){nativeWrites++;return $.Deferred().reject({status:503});}
+      if(action==='wallet_transfer_recover')return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'ACKNOWLEDGED'});
+      throw Error('wrong native write');
+    };
+  });
+  await transfer.getByText('Prepara el traspàs').click();
+  await transfer.getByText('Confirma el traspàs acreditat').click();
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.match(await transfer.innerText(),/Projecció WEB pendent de completar/);
+  assert.equal(await transfer.getByText('Confirma el traspàs acreditat').count(),0);
+  assert.ok(await transfer.getByText('Revisa l’autorització').isDisabled());
+  await transfer.getByText('Recupera el traspàs original').click();
+  assert.match(await transfer.innerText(),/projecció WEB confirmada/);
+  assert.equal(await page.evaluate(()=>nativeWrites),1);
+  assert.deepEqual(await page.evaluate(()=>nativeCalls.map(r=>r.action)),['wallet_transfer_draft','wallet_transfer_confirm','wallet_transfer_draft','wallet_transfer_recover']);
+  await page.evaluate(()=>{window.read=nativeOriginalRead;window.write=nativeOriginalWrite;});
   await page.addScriptTag({content:part('mountMultiOriginWallet','mountWalletRetention')});
   await page.evaluate(()=>{mountMultiOriginWallet($('.v3-money'),$('.v12-wallet-detail'));});
   const multi=card.locator('.v12-specialist-money'),origins=multi.locator('.v12-wallet-origin');

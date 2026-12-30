@@ -181,6 +181,21 @@ assert.equal(ctx.snapshotOtherWalletAmount('40','41'),0,'shared IDPAG is not ind
 assert.equal(ctx.snapshotOtherWalletAmount('40','42'),null,'unread source is not zero');
 requests.at(-1).resolve(reply(42));
 assert.equal(ctx.snapshotOtherWalletAmount('40','42'),3500,'same source for both list and modal');
+const destinationProof={};
+const modalProof={data:key=>destinationProof[key]};
+destinationProof['v12-payment-proof']={payment_scope_id:ctx.rowWalletSnapshot.scopes['40'],status:'RECEIPTS_MATCHED'};
+assert.equal(ctx.snapshotOtherWalletAmount('40','42',modalProof),3500);
+destinationProof['v12-payment-proof'].payment_scope_id=999999;
+assert.equal(ctx.snapshotOtherWalletAmount('40','42',modalProof),null,'more recent distinct destination scope invalidates the proposal');
+destinationProof['v12-payment-proof'].payment_scope_id=ctx.rowWalletSnapshot.scopes['40'];
+destinationProof['v12-payment-proof'].status='CONFLICT';
+assert.equal(ctx.snapshotOtherWalletAmount('40','42',modalProof),null);
+destinationProof['v12-payment-proof'].status='RECEIPTS_MATCHED';
+destinationProof['v12-payment-error']=true;
+assert.equal(ctx.snapshotOtherWalletAmount('40','42',modalProof),null,'failed modal read does not advertise other funds');
+delete destinationProof['v12-payment-error'];
+assert.equal(ctx.snapshotOtherWalletAmount('40','42',modalProof),3500);
+
 assert.equal(badge(records[0],'v12-other-money').value,'Diners en altres inscripcions');
 assert(!badge(records[1],'v12-other-money'));
 assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':777,'41':777}).count,0);

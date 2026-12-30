@@ -379,6 +379,9 @@ final class StudentWalletDirectTransfer
         self::need($db->inTransaction()&&$web->inTransaction()&&$origin!==$target&&$amount>0
             &&!isset($baseline[$origin]['shared_family'])&&!isset($baseline[$target]['shared_family'])
             &&$native['source']['payment_cents']===$baseline[$origin]['before_cents']);
+        // An earlier native fiscal PREPARED/READY journal cannot be
+        // replaced by the free-retention route with the same request ID.
+        StudentWalletFiscalProducer::assertNoPreparation($db,$request);
         $targetRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$target);
         Fac044NativeDisposition::assertStudent($web,$target,$dni,$native['fiscal']);
         self::need(in_array($targetRow['state'],['0','1','M'],true)&&$targetRow['payment_cents']===0
