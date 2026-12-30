@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/ConnexioWeb.php';
 require_once __DIR__ . '/IntranetNoticeEconomicPolicy.php';
 require_once __DIR__ . '/IntranetPendingNoticeObservationPolicy.php';
+require_once __DIR__ . '/IntranetPendingNoticeQaState.php';
 
 /**
  * Exact legacy course-reminder audience: curs.ESTAT = 'P' and
@@ -194,6 +195,14 @@ final class IntranetPendingNoticeCourseReader
                 $defaultSelected = $mayPrepare && $economic['status'] !== 'REVIEW'
                     && ($economic['payment_state'] !== 'PARTIAL' && $economic['payment_state'] !== 'PAID')
                     && (in_array($entity, [null, ''], true) || (string) $kind === 'R');
+                // Show the original recorded payment separately from the
+                // commercial/fiscal review decision; never use it to enable payment.
+                $recordedPayment = (is_string($paid) || is_int($paid) || (is_float($paid) && is_finite($paid))) &&
+                    preg_match('/^-?[0-9]{1,9}(?:\.[0-9]{1,2})?$/D',(string)$paid) ? (string)$paid : null;
+                $qaState = IntranetPendingNoticeQaState::read([
+                    'course'=>(string)$course,'edition_year'=>(string)$year,
+                    'edition_month'=>trim((string)$month),'id_insc'=>$id,
+                ]);
                 $rows[] = [
                     'id_insc' => $id,
                     'nom' => trim((string) $name),
@@ -209,11 +218,13 @@ final class IntranetPendingNoticeCourseReader
                     'mes' => (string) $month,
                     'already_notified' => $isNotified,
                     'notice_state' => $notificationState,
+                    'qa_notice_state' => $qaState,
                     'notice_eligible' => $mayPrepare,
                     'default_notice_selection' => $defaultSelected,
                     'status' => $economic['status'],
                     'payment_state' => $economic['payment_state'],
                     'amount_due' => $economic['amount_due'],
+                    'recorded_payment' => $recordedPayment,
                     'payment_instructions_allowed' => $economic['payment_instructions_allowed']
                         && !$requiresManualPaymentCheck,
                     'staff_payment_link_available' => $economic['staff_payment_link_available']
@@ -244,3 +255,4 @@ final class IntranetPendingNoticeCourseReader
         }
     }
 }
+

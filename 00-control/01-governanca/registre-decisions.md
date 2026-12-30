@@ -6575,3 +6575,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · CERTIFICATE INTRA DEV: reutilització del compte WEB existent
 
 [DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01](DEC-INTRA-CERTIFICATE-WEB-REUSE-2026-12-30-01.md) · Autorització Meriem («adapta»). Adaptació del propietari lògic exclusiu de certificats a la connexió WEB canònica de DEV amb sessió privada, EXPLAIN natiu i CAS OBS CERT. Sense aïllament físic de privilegis ni nous grants, secrets, flags o desplegaments; PRE/PROD i altres propietaris intactes. 108 contractes Node + async-race PASS; CI i acceptació hosting pendents. NO GO operatiu fins PDF i journal DEV verificats.
+
+### 30/12/2026 · CUR-012/CUR-013 · Auditoria de paritat amb l'original
+
+[Informe de paritat](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md): shell i lectura/previsualització DEV acreditats, variants CUR-013 documentades; projecció QA i import registrat CUR-012 corregits sense canviar transport ni gates. **PENDENT DE DECISIÓ** recuperar l'alta/edició de resposta específica CUR-012 i el correu de «Resposta enregistrada», mantenint la nota separada de les observacions de matrícula, resguard i QA; no sobrescriure la regla existent sense aprovació. Cap flag, SMTP ni canvi de dades; nova versió FTP pendent.

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetPendingNoticeAccess.php';
 require_once __DIR__.'/PendingCourseDelivery.php';
+require_once __DIR__.'/IntranetPendingNoticeQaState.php';
 require_once __DIR__.'/MailConfig.php';
 
 /** Manual QA of the exact CUR012 preview. Never consumes the real queue or changes WEB. */
@@ -72,8 +73,7 @@ final class PendingNoticeQa
             $body.="<p>[DEV · Import pendent ".htmlspecialchars((string)$draft['payment']['amount_due'],ENT_QUOTES,'UTF-8')." €. Sense enllaç de pagament validat.]</p>";
         }
         $body=IntranetPendingCourseMailComposer::signedHtml($body,$signature);
-        $key=hash('sha256',serialize(['development',$draft['course'],$draft['edition_year'],
-            $draft['edition_month'],$draft['id_insc']]));
+        $key=IntranetPendingNoticeQaState::key($draft);
         $sent=false;
         foreach (['notice'=>'Alumne','copy'=>'Resguard de Secretaria'] as $part=>$label) {
             try {
@@ -127,3 +127,4 @@ final class PendingNoticeQa
         }
     }
 }
+
