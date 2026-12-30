@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-UC004-CURS-DENEGACIO-2026-12-30-01
+
+[Custòdia CURS UC004](DEC-UC004-CURS-DENEGACIO-2026-12-30-01.md). Meriem demana prova CURS i correctiva enllaç/correu. A2026/2972 DEV: emesa, PDF i WEB ACK, arxiu acceptat; primari/enllaç pendents; 409 lector d'intents. Es revalida només la denegació terminal signada i la retirada UC112 nativa exacta, en DEV i sota controls originals, sense modificar intents, flags o factures. 45 comprovacions PHP WASM, 4 lints i 4 regressions PASS. Prova bancària exacta/FTP/ACTIVE/SENT/MySQL/TPV físics pendents; GRUP parcial i CUR010 independents. NO GO.
+
 ## [DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01](DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01.md)
 
 30/12 · Meriem demana paritat visual de recuperació històrica PAY per CURS/PACK/GRUP/REGAL. Causa: el panell OTP no tenia el contenidor canònic `.form-dades`; reutilització de títols i CSS existents, sense dades abans del grant ni canvis de seguretat, flags, cobrament o fiscalitat. Node i contracte HTML/CSS estàtic PASS; PHP i navegador DEV pendents, cap desplegament.
