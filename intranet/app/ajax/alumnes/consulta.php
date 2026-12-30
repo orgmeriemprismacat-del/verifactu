@@ -160,13 +160,13 @@ try {
         $stage=$document?'LEGACY_INVOICE_DOCUMENT':'LEGACY_INVOICE_LIST';
         require_once $root.'/app/IntranetLegacyEnrollmentInvoices.php';
         $result=IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),
-            $document?$positiveId($input['document_id']):null);
+            $document?$positiveId($input['document_id']):null,$document&&!$pdf);
         if (!$document) { $renderJson($result); return; }
         $stage=$pdf?'LEGACY_INVOICE_PDF':'LEGACY_INVOICE_PREVIEW';
         $bytes=$pdf?IntranetLegacyEnrollmentInvoices::pdf($result):IntranetLegacyEnrollmentInvoices::preview($result);
         // Recheck the authorized source after rendering; refuse stale copies.
         $stage='LEGACY_INVOICE_RECHECK';
-        if ($result!==IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),$positiveId($input['document_id'])))
+        if ($result!==IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),$positiveId($input['document_id']),!$pdf))
             throw new RuntimeException('Ha canviat el document WEB. Actualitza les factures.',409);
         if ($pdf) {
             header('Content-Type: application/pdf');

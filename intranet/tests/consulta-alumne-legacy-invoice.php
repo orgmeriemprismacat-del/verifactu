@@ -7,7 +7,12 @@ $second=array_replace($row,['id'=>2,'tipus'=>'A','num'=>'TEST/2','import'=>'90.0
 $draft=array_replace($row,['id'=>3,'generada'=>null]);
 $rows=IntranetLegacyEnrollmentInvoices::project([$row,$second,$draft]);
 check(count($rows)===3 && $rows[0]['total']==='-45.50' && $rows[0]['rectificative']===true && $rows[1]['rectificative']===false && $rows[1]['copy_available']===true,'multiple documents and signed amounts');
-check($rows[2]['copy_available']===false,'draft cannot generate a copy');
+check($rows[2]['copy_available']===false && $rows[2]['preview_available']===true,'draft metadata permits informational preview, never a copy');
+check($rows[0]['preview_available']===true,'issued also previewable');
+check(!IntranetLegacyEnrollmentInvoices::project([array_replace($draft,['num'=>''])])[0]['preview_available'],'missing number not previewable');
+$draftHtml=IntranetLegacyEnrollmentInvoices::preview($draft);
+check(str_contains($draftHtml,'VISTA INFORMATIVA') && str_contains($draftHtml,'NO ÉS UNA FACTURA EMESA') && !str_contains($draftHtml,'ÉS CÒPIA') && str_contains($draftHtml,'Data registrada:'),'preview is not represented as a fiscal copy');
+try { IntranetLegacyEnrollmentInvoices::pdf($draft); throw new LogicException('draft PDF accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'draft PDF rejected even without renderer');}
 check(!IntranetLegacyEnrollmentInvoices::project([array_replace($row,['generada'=>'0000-00-00'])])[0]['copy_available'],'zero generated marker not issued');
 check(IntranetLegacyEnrollmentInvoices::project([])===[],'empty exact WEB group');
 $html=IntranetLegacyEnrollmentInvoices::html($row);

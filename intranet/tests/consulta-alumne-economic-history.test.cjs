@@ -203,12 +203,24 @@ async function testLegacyViewer(){
     const response={ok:true,id:42,coverage:'LEGACY_WEB_GROUP',status:'LINKED',pdf_readiness:'READY',documents:[
         {id:101,reference:'LEGACY/A',date:'2023-10-12',total:'90.00',rectificative:false,copy_available:true},
         {id:102,reference:'LEGACY/R',date:'2023-11-12',total:'-90.00',rectificative:true,copy_available:true},
-        {id:103,reference:'DRAFT',date:'2023-12-12',total:'90.00',rectificative:false,copy_available:false}]};
+        {id:103,reference:'DRAFT',date:'2023-12-12',total:'90.00',rectificative:false,copy_available:false,preview_available:true},
+        {id:104,reference:'INCOMPLETE',date:'',total:'',rectificative:false,copy_available:false,preview_available:false}]};
     requests.at(-1).resolve(response);
     const legacyContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
     const legacyStatus=made.filter(n=>n.key.includes('class="small mb-2"')&&n.key.includes('role="status"')).at(-1);
     assert.match(flatten(legacyContent),/LEGACY\/R · Rectificativa/);
     assert.match(flatten(legacyContent),/No consta emesa o completa/);
+    assert.match(flatten(legacyContent),/Generació no acreditada/);
+    const draftView=made.filter(n=>n.key.includes('>Veure dades<')).at(-1);
+    const draftDownloads=saved.length;
+    draftView.handlers.click();
+    assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_preview');
+    assert.equal(JSON.parse(fetches.at(-1).opts.body).document_id,'103');
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'text/html'},text:()=>Promise.resolve('<!DOCTYPE html><html><meta http-equiv="Content-Security-Policy"><body>VISTA INFORMATIVA</body></html>')});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.match(legacyStatus.value,/Vista informativa/);
+    assert.equal(saved.length,draftDownloads);
+    made.filter(n=>n.key.includes('>Tanca el visor<')).at(-1).handlers.click();
     const view=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
     view.handlers.click();
     assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_preview');
