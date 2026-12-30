@@ -48,6 +48,53 @@ $guard->invoke($transport,'https://pay-dev.prisma.cat'.$path,$path,['action'=>'R
 denied(fn()=>$guard->invoke($transport,'https://pay-dev.prisma.cat'.$path,$path,['action'=>'SET']));
 denied(fn()=>$guard->invoke($transport,'https://pay.example.org'.$path,$path,['action'=>'READ_LINK']));
 denied(fn()=>$guard->invoke($transport,'https://pay-dev.prisma.cat/api/factures/query.php','/api/factures/query.php',['action'=>'search']));
+// Exercise the real scoped constructor without any network request. Even
+// unavailable/unrelated invoice and money configuration must not block PAYER;
+// it is never used as a destination for either signed owner.
+$fixtureEnvironment=[
+    'SIF_ENV'=>'development',
+    'SIF_INTERNAL_API_KEY_ID'=>'offline-payer-fixture',
+    'SIF_INTERNAL_API_SECRET'=>str_repeat('f',64),
+    'SIF_INTERNAL_API_URL'=>'https://unrelated.invalid/api/other.php',
+    'SIF_INTERNAL_QUERY_API_URL'=>'https://unrelated.invalid/api/query.php',
+    'SIF_INTERNAL_API_SIGNED_PATH'=>'/api/other.php',
+    'SIF_PAYMENT_API_URL'=>'not-configured',
+    'SIF_STUDENT_ECONOMIC_API_URL'=>'https://unrelated.invalid/api/economics.php'
+];
+$previousEnvironment=[];
+foreach ($fixtureEnvironment as $key=>$value) {
+    $previousEnvironment[$key]=getenv($key);
+    putenv($key.'='.$value);
+}
+try {
+    $scoped=SifInternalApiClient::forStudentConsultation('PAYER');
+    $contact='/api/payment-access/contact.php';
+    $invitation='/api/payment-access/current-invitation.php';
+    $origin='https://pay-dev.prisma.cat';
+    $baseUrl=$reflection->getProperty('url')->getValue($scoped);
+    $basePath=$reflection->getProperty('signedPath')->getValue($scoped);
+    check($baseUrl===$origin.$contact&&$basePath===$contact,'Canonical PAYER owner independent of invoice configuration');
+    $derive=$reflection->getMethod('urlWithPath');
+    check($derive->invoke($scoped,$baseUrl,$contact,$basePath)===$origin.$contact,'Contact path');
+    check($derive->invoke($scoped,$baseUrl,$invitation,$basePath)===$origin.$invitation,'Invitation path');
+    foreach (['READ','SET','REVOKE','READ_RECEIPT','WITHDRAW_ACCESS'] as $action)
+        $guard->invoke($scoped,$origin.$contact,$contact,['action'=>$action]);
+    $guard->invoke($scoped,$origin.$invitation,$invitation,['action'=>'READ_LINK']);
+    denied(fn()=>$guard->invoke($scoped,'https://unrelated.invalid'.$contact,$contact,['action'=>'READ']));
+    denied(fn()=>$guard->invoke($scoped,$origin.$contact,$contact,['action'=>'REGISTER_PAYMENT']));
+    denied(fn()=>$guard->invoke($scoped,$origin.$invitation,$invitation,['action'=>'SET']));
+    denied(fn()=>$guard->invoke($scoped,$origin.'/api/payments/register.php','/api/payments/register.php',['action'=>'SET']));
+    denied(fn()=>SifInternalApiClient::forStudentConsultation('STUDENT_READ'));
+    putenv('SIF_INTERNAL_API_KEY_ID');
+    denied(fn()=>SifInternalApiClient::forStudentConsultation('PAYER'));
+    putenv('SIF_INTERNAL_API_KEY_ID=offline-payer-fixture');
+    putenv('SIF_INTERNAL_API_SECRET');
+    denied(fn()=>SifInternalApiClient::forStudentConsultation('PAYER'));
+    putenv('SIF_ENV=preproduction');
+    denied(fn()=>new SifInternalApiClient(devScope:'PAYER'));
+} finally {
+    foreach ($previousEnvironment as $key=>$value) putenv($value===false?$key:$key.'='.$value);
+}
 // New canonical UC007 page: MINIMAL flags are not negative evidence.
 $ucRow=['reference'=>'R-1','state'=>'RECTIFIED','rectificative'=>true,'rectified_original'=>false,
     'historical'=>false,'pdf_ids'=>[5],'billing'=>['nif'=>'PRIVATE'],'pending'=>99];

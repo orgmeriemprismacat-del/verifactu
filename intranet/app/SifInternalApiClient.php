@@ -199,7 +199,23 @@ class SifInternalApiClient
             $this->devScope=$scope;
             return;
         }
-        if (getenv('SIF_ENV')!=='development' || !in_array($scope,['STUDENT_READ','PAYER','TERMS'],true))
+        // AL-021 / UC-1764: the contact owner and current invitation have
+        // their own pinned DEV origin and signed paths. No invoice/query,
+        // rectification or money-writer settings are needed for this scope.
+        if ($scope==='PAYER') {
+            if (getenv('SIF_ENV')!=='development')
+                throw new RuntimeException('Transport de pagador fora de DEV',503);
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||$this->secret==='')
+                throw new RuntimeException('Transport de pagador no configurat',503);
+            $this->signedPath='/api/payment-access/contact.php';
+            $this->url='https://pay-dev.prisma.cat'.$this->signedPath;
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
+        if (getenv('SIF_ENV')!=='development' || !in_array($scope,['STUDENT_READ','TERMS'],true))
             throw new RuntimeException('Transport de consulta no disponible',503);
         $host='https://pay-dev.prisma.cat';
         $query='/api/factures/query.php';
@@ -208,9 +224,7 @@ class SifInternalApiClient
             && in_array(getenv('SIF_INTERNAL_QUERY_API_URL'),[false,'',$host.$query],true)
             && in_array(getenv('SIF_INTERNAL_API_SIGNED_PATH'),[false,'',$query],true);
         $explicit=getenv('SIF_STUDENT_ECONOMIC_API_URL');
-        if ($scope==='PAYER') {
-            if (!$canonicalQuery) throw new RuntimeException('Transport PAY DEV no disponible',503);
-        } elseif ((!in_array($explicit,[false,'',$host.$economics],true))
+        if ((!in_array($explicit,[false,'',$host.$economics],true))
             || (($explicit===false||$explicit==='')&&!$canonicalQuery)
             || !in_array(getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH'),[false,'',$economics],true)) {
             throw new RuntimeException('Transport de consulta SIF no disponible',503);
@@ -221,10 +235,8 @@ class SifInternalApiClient
         $this->timeout=max(1,min(30,$timeout));
         $this->url=$host.$query;
         $this->signedPath=$query;
-        if ($scope!=='PAYER') {
-            $this->studentEconomicsUrl=$host.$economics;
-            $this->studentEconomicsSignedPath=$economics;
-        }
+        $this->studentEconomicsUrl=$host.$economics;
+        $this->studentEconomicsSignedPath=$economics;
         $this->devScope=$scope;
     }
 
@@ -333,9 +345,14 @@ class SifInternalApiClient
                 throw new RuntimeException('Operació fora de l’àmbit de pagador',403);
             return;
         }
+        if ($this->devScope==='PAYER') {
+            if ($path!=='/api/payment-access/contact.php'||$url!=='https://pay-dev.prisma.cat'.$path
+                ||!in_array($payload['action']??null,['READ','SET','REVOKE','READ_RECEIPT','WITHDRAW_ACCESS'],true))
+                throw new RuntimeException('Operació fora de l’àmbit de pagador',403);
+            return;
+        }
         $expected=match($this->devScope) {
             'STUDENT_READ'=>'/api/students/economics.php',
-            'PAYER'=>'/api/payment-access/contact.php',
             'TERMS'=>'/api/students/course-terms.php',
             'UC004'=>'/api/factures/before-payment.php',
         };

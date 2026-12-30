@@ -425,3 +425,28 @@ assert.match(openFailure(stageResponse('CONTACT_TRANSPORT',403)),/permís/);
 assert.match(openFailure(stageResponse('Private SQL / DNI 12345678X')),/^No s’ha pogut consultar el pagador/);
 assert(!openFailure(stageResponse('Private SQL / DNI 12345678X')).includes('12345678X'));
 console.log('PASS isolated core read dependencies, buffered WEB reads and allowlisted open-stage diagnostics (unit/static)');
+
+// AL-021: both contact screens must use the existing signed, PAYER-only
+// DEV owner rather than depend on unrelated invoice and payment writers.
+const payerScopeStart=transport.indexOf("if ($scope==='PAYER') {");
+const payerScopeEnd=transport.indexOf("return;",payerScopeStart);
+assert(payerScopeStart>=0&&payerScopeStart<transport.indexOf('$canonicalQuery='));
+const payerConfig=transport.slice(payerScopeStart,payerScopeEnd);
+assert(payerConfig.includes("getenv('SIF_ENV')!=='development'"));
+assert(payerConfig.includes("getenv('SIF_INTERNAL_API_KEY_ID')")&&payerConfig.includes("getenv('SIF_INTERNAL_API_SECRET')"));
+assert(payerConfig.includes("$this->signedPath='/api/payment-access/contact.php'"));
+assert(payerConfig.includes("$this->url='https://pay-dev.prisma.cat'.$this->signedPath"));
+assert(!/canonicalQuery|SIF_INTERNAL_(?:API_URL|QUERY_API_URL|API_SIGNED_PATH)|SIF_PAYMENT_API_URL/.test(payerConfig));
+const contactGuardStart=transport.indexOf("if ($this->devScope==='PAYER') {");
+const contactGuard=transport.slice(contactGuardStart,transport.indexOf('return;',contactGuardStart));
+assert(contactGuard.includes("$path!=='/api/payment-access/contact.php'"));
+assert(contactGuard.includes("$url!=='https://pay-dev.prisma.cat'.$path"));
+assert(contactGuard.includes("['READ','SET','REVOKE','READ_RECEIPT','WITHDRAW_ACCESS']"));
+assert(transport.includes("($payload['action']??null)!=='READ_LINK'"));
+const otpPage=read('intranet/app/pages/alumnes-autoritzar-pagador.php');
+assert(otpPage.includes("SifInternalApiClient::forStudentConsultation('PAYER')->managePaymentAccessContact("));
+assert(!otpPage.includes('new SifInternalApiClient()'));
+assert(otpPage.indexOf('IntranetMutationCsrf::assertValid')<otpPage.indexOf('managePaymentAccessContact('));
+assert(otpPage.indexOf('IntranetPaymentLinkAuthorization::signedRolesFor($user)')<otpPage.indexOf('managePaymentAccessContact('));
+assert(app.includes("SifInternalApiClient::forStudentConsultation('PAYER')"));
+console.log('PASS dedicated PAYER owner configuration, exact action allowlist and legacy OTP transport isolation (static)');
