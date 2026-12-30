@@ -262,6 +262,7 @@ const signedGet=selector=>signedPanel.querySelector(selector);
 signedGet('fieldset').insertAdjacentHTML('beforeend','<input name="prisma-baixa" type="radio" value="REFUND_TOTAL" checked>');
 const applicationTicket='e'.repeat(64);
 let resumedTicket=applicationTicket;
+let rectificationPresent=false;
 const sent=[];
 w.PrismaBaixa.init(signedHost,(action,payload)=>{
     sent.push(action);
@@ -270,7 +271,8 @@ w.PrismaBaixa.init(signedHost,(action,payload)=>{
             if (action==='resume') cb({ok:true,phase:'REVIEW',ticket:resumedTicket,
                 approval_enabled:true,review_stored:true,withdrawal_reference:'CANCEL-'+'b'.repeat(32),
                 draft:{...recoveryDraft,paid:9000,refund:9000,choice:'REFUND_TOTAL'},
-                review:{issues:['APPROVAL'],documents:[{role:'ROOT',number:'F-1',total:'90.00'}],
+                review:{issues:[rectificationPresent?'RECTIFIED':'CLASSIFY','APPROVAL'],
+                    documents:[{role:'ROOT',number:'F-1',total:'90.00'},...(rectificationPresent?[{role:'RECTIFICATIVE',number:'R-1',total:'-90.00'}]:[])],
                     pay_clear:true,refund:9000,keep:0,hold:0}});
             return this;
         },
@@ -278,6 +280,10 @@ w.PrismaBaixa.init(signedHost,(action,payload)=>{
         always(cb){cb();}
     };
 });
+signedGet('[data-resume]').click();
+assert.equal(signedGet('[data-result] details button'),null);
+assert.match(signedGet('[data-result]').textContent,/falta la resolució fiscal/);
+rectificationPresent=true;
 signedGet('[data-resume]').click();
 signedGet('[data-result] details button').click();
 assert(signedGet('[data-prepare]').hidden && signedGet('fieldset').disabled);
@@ -288,7 +294,7 @@ resumedTicket=applicationTicket;
 signedGet('[data-resume]').click();
 assert(!signedGet('[data-prepare]').hidden && !signedGet('fieldset').disabled);
 assert(signedGet('[data-confirm]').hidden);
-assert.deepEqual(sent,['resume','apply_signed','resume','resume']);
+assert.deepEqual(sent,['resume','resume','apply_signed','resume','resume']);
 console.log('OK recovery after unconfirmed signed application');
 
 const preparing=originalPanel.cloneNode(true);
