@@ -155,13 +155,43 @@ verify2008(in_array('INSTALMENTS',$scoped['issues'],true) && !str_contains(json_
 $link=['UUID_FACTURA_RECTIFICADA'=>'PrivateUUID','UUID_FACTURA_RECTIFICATIVA'=>'PrivateR','MODE_RECTIFICACIO'=>'DIFERENCIES'];
 $actualRoot=$invoice+['estat_factura'=>'ISSUED','net_paid'=>'90.00','rectifies'=>[],'rectifications'=>[]];
 $actual=['invoices'=>[$actualRoot],'fiscal_roots'=>[$actualRoot],'invoice_count'=>1,'related_invoice_count'=>1,
-    'fund_source'=>'ENROLLMENT_FUND_LEDGER','available_funds'=>'90.00','fund_attribution_review_required'=>false]+$snapshot;
+    'fund_source'=>'ENROLLMENT_FUND_LEDGER','available_funds'=>'90.00','net_paid_allocated'=>'90.00','fund_attribution_review_required'=>false]+$snapshot;
 verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,9000)==='AUTO');
-verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,10000)==='REQUIRED');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,10000)==='AUTO');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,8999)==='REQUIRED');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($actual,['net_paid_allocated'=>'89.99']),$partial,10000)==='REQUIRED');
+$instRow=array_replace($row,['A_PAGAR'=>'180.00']);
+$instView=IntranetCancellationCommand::review($instRow,$actual,$partial);
+verify2008($instView['native_fiscal_check']==='AUTO'&&$instView['outstanding_cents']===9000
+    &&$instView['invoiced_outstanding_cents']===0&&in_array('INSTALMENTS',$instView['issues'],true));
+$advanceRoot=array_replace($actualRoot,['total'=>'180.00']);
+$advance=array_replace($actual,['invoices'=>[$advanceRoot],'fiscal_roots'=>[$advanceRoot]]);
+$advanceView=IntranetCancellationCommand::review($instRow,$advance,$partial);
+verify2008($advanceView['native_fiscal_check']==='REQUIRED'&&$advanceView['outstanding_cents']===9000
+    &&$advanceView['invoiced_outstanding_cents']===9000);
+$instFull=array_replace($partial,['choice'=>'REFUND_TOTAL','refund'=>9000,'keep'=>0]);
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$instFull,18000)==='AUTO');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($advance,$instFull,18000)==='REQUIRED');
+$unpaidRoot=array_replace($advanceRoot,['net_paid'=>'0.00']);
+$unpaidInvoice=array_replace($advance,['invoices'=>[$unpaidRoot],'fiscal_roots'=>[$unpaidRoot],
+    'available_funds'=>'0.00','net_paid_allocated'=>'0.00','fund_source'=>'SIF_PAYMENT_ALLOCATION_FALLBACK',
+    'invoice_before_payment_detected'=>true]);
+$unpaidView=IntranetCancellationCommand::review($instRow,$unpaidInvoice,$zero);
+verify2008($unpaidView['invoiced_outstanding_cents']===18000&&in_array('INSTALMENTS',$unpaidView['issues'],true));
+verify2008(IntranetCancellationCommand::review($instRow,array_replace($actual,['related_invoice_count'=>2]),$partial)['invoiced_outstanding_cents']===null);
 $issuedRoot=array_replace($actualRoot,['estat_factura'=>'RECTIFIED','rectifications'=>[$link]]);
 $issuedRect=array_replace($credit,['uuid_factura'=>'PrivateR','estat_factura'=>'ISSUED','net_paid'=>'0.00','rectifies'=>[$link],'rectifications'=>[]]);
 $issued=array_replace($actual,['invoices'=>[$issuedRoot,$issuedRect],'fiscal_roots'=>[$issuedRoot],'related_invoice_count'=>2]);
 verify2008(IntranetCancellationCommand::nativeFiscalCheck($issued,$partial,9000)==='DOCUMENTED');
+// If the fiscal owner explicitly resolved the pre-issued balance, recover
+// only the actual document, never infer rectification from the refund.
+$advanceIssuedRoot=array_replace($issuedRoot,['total'=>'180.00']);
+$advanceIssued=static fn(string $total):array=>array_replace($issued,['fiscal_roots'=>[$advanceIssuedRoot],
+    'invoices'=>[$advanceIssuedRoot,array_replace($issuedRect,['total'=>$total])]]);
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($advanceIssued('-90.00'),$instFull,18000)==='AMOUNT');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($advanceIssued('-180.00'),$instFull,18000)==='DOCUMENTED');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($advanceIssued('-120.00'),$partial,18000)==='DOCUMENTED');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($advanceIssued('-30.00'),$partial,18000)==='AMOUNT');
 verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['estat_factura'=>'DRAFT'])]]),$partial,9000)==='SCOPE');
 verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['total'=>'-29.99'])]]),$partial,9000)==='AMOUNT');
 verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['total'=>'-90.00'])]]),$partial,9000)==='RETENTION');

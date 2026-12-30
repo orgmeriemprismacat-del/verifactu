@@ -43,6 +43,18 @@ assert.equal(a.signedApplication(withRect(partialDraft,'-60.00')).ticket,reply.t
 const autoPartial={...partialDraft,review:{...partialDraft.review,native_fiscal_check:'AUTO',refund:6000,keep:12000,hold:0}};
 assert.equal(a.nativeFiscalReview(autoPartial.review,autoPartial.draft).autoRectification,true);
 assert.equal(a.signedApplication(autoPartial).ticket,reply.ticket);
+const instalmentDraft={...partialDraft.draft,paid:6000,refund:2000,keep:4000};
+const instalment={...autoPartial,draft:instalmentDraft,review:{...autoPartial.review,
+    documents:[{...root,total:'60.00'}],issues:['CLASSIFY','INSTALMENTS','APPROVAL'],
+    refund:2000,keep:4000,outstanding_cents:12000,invoiced_outstanding_cents:0}};
+assert.equal(a.signedApplication(instalment).ticket,reply.ticket);
+const instMessage=new Element();a.showReview(instMessage,instalment.review,true,instalment.draft);
+assert.match(instMessage.children[0].children.map(x=>x.textContent).join(' '),/120,00.*només cobreix el pagament rebut/);
+const advance={...instalment,review:{...instalment.review,documents:[root],native_fiscal_check:'REQUIRED',invoiced_outstanding_cents:12000}};
+assert.equal(a.signedApplication(advance),null);
+const advanceMessage=new Element();a.showReview(advanceMessage,advance.review,true,advance.draft);
+assert.match(advanceMessage.children[0].children.map(x=>x.textContent).join(' '),/facturat però no cobrat: 120,00.*Facturació/);
+
 const autoMessage=new Element();a.showReview(autoMessage,autoPartial.review,true,autoPartial.draft);
 assert.match(autoMessage.children[0].children.map(x=>x.textContent).join(' '),/rectificativa de -60,00/);
 assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,pay_clear:false}}),null);

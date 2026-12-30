@@ -226,10 +226,11 @@ final class IntranetCancellationCommand
         if($rects===[]){
             if(($root['estat_factura']??null)!=='ISSUED'||!empty($root['rectifications']))return 'SCOPE';
             if(($intent['choice']??null)==='KEEP')return 'CLASSIFICATION';
-            if(in_array($intent['choice']??null,['REFUND_TOTAL','REFUND_PARTIAL'],true)&&$total===$paid&&$price===$paid
+            if(in_array($intent['choice']??null,['REFUND_TOTAL','REFUND_PARTIAL'],true)&&$total===$paid&&$price!==null&&$price>=$paid
                 &&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
                 &&($snapshot['fund_attribution_review_required']??null)===false
                 &&IntranetCancellationModal::cents($snapshot['available_funds']??null)===$paid
+                &&IntranetCancellationModal::cents($snapshot['net_paid_allocated']??null)===$paid
                 &&IntranetCancellationModal::cents($root['net_paid']??null)===$paid)return 'AUTO';
             return 'REQUIRED';
         }
@@ -308,6 +309,21 @@ final class IntranetCancellationCommand
         if ($documents) $issues[]=count($documents)>$roots?'RECTIFIED':'CLASSIFY';
         $price=IntranetCancellationModal::cents($row['A_PAGAR']??null);
         $excess=$price!==null && $paid>$price;
+        $pending=$price!==null && $price>$paid ? $price-$paid : 0;
+        if ($paid>0 && $pending>0) $issues[]='INSTALMENTS';
+        // Distinguish the commercial WEB price still unpaid from the amount
+        // actually invoiced but not collected. Never assert a debt release.
+        $invoicedPending=null;
+        if ($exclusiveRoot!==null && ($snapshot['invoice_count']??null)===1
+            && ($snapshot['related_invoice_count']??null)===1 && ($snapshot['invoices']??null)===[$exclusiveRoot]
+            && ($exclusiveRoot['fiscal_role']??null)==='ROOT' && empty($exclusiveRoot['rectifies'])) {
+            $rootTotal=IntranetCancellationModal::cents($exclusiveRoot['total']??null);
+            $rootPaid=IntranetCancellationModal::cents($exclusiveRoot['net_paid']??null);
+            if ($rootTotal!==null && $rootTotal>0 && $rootPaid===$paid && $rootTotal>=$paid
+                && empty($exclusiveRoot['rectifications']) && ($exclusiveRoot['estat_factura']??null)==='ISSUED')
+                $invoicedPending=$rootTotal-$paid;
+        }
+        if ($paid===0 && $invoicedPending!==null && $invoicedPending>0) $issues[]='INSTALMENTS';
         $missingInvoice=$paid>0 && $roots===0 && ($snapshot['invoice_count']??null)===0
             && ($snapshot['fiscal_status']??null)==='NO_ISSUED_INVOICE';
         if ($excess) $issues[]='EXCESS';
@@ -324,7 +340,8 @@ final class IntranetCancellationCommand
             && $root['member_fiscal_net']!=='0.00') $grouped=['current_amount'=>$root['member_fiscal_net']];
         return ['documents'=>$documents,'issues'=>array_values(array_unique($issues)),'grouped_rectification'=>$grouped,
             'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold'],
-            'native_fiscal_check'=>self::nativeFiscalCheck($snapshot,$intent,$price)];
+            'native_fiscal_check'=>self::nativeFiscalCheck($snapshot,$intent,$price),
+            'outstanding_cents'=>$pending,'invoiced_outstanding_cents'=>$invoicedPending];
     }
 
     /** PAY is live data. Never infer clearance from a stored fiscal snapshot. */

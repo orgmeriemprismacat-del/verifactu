@@ -20,12 +20,15 @@ final class Fac044IndividualCancellationRectification
     { if (!$ok) throw new \DomainException($reason); }
 
     /** The returned part is corrected; the retained part stays protected.
+     * A paid-only invoice of a partial instalment follows exactly the same
+     * rule: the only invoiced amount is the confirmed payment. A pre-issued
+     * invoice with unpaid coverage still needs separate fiscal classification.
      * Do not infer the cancellation of a different/unpaid commercial debt. */
     public static function amount(array $intent,int $price,int $original):?int
     {
         $paid=$intent['paid']??null;$refund=$intent['refund']??null;
         $keep=$intent['keep']??null;
-        if(!is_int($paid)||!is_int($refund)||!is_int($keep)||$paid<=0||$paid!==$price||$original!==$paid
+        if(!is_int($paid)||!is_int($refund)||!is_int($keep)||$paid<=0||$paid>$price||$original!==$paid
             ||$refund<=0||$refund>$paid||$keep!==$paid-$refund||($intent['hold']??null)!==0)return null;
         return match($intent['choice']??null){
             'REFUND_TOTAL'=>$refund===$paid?$refund:null,
@@ -152,6 +155,8 @@ final class Fac044IndividualCancellationRectification
                         &&($snap['fund_attribution_review_required']??null)===false
                         &&($snap['related_invoice_count']??null)===1&&($root['estat_factura']??null)==='ISSUED'
                         &&DecimalAmount::cents($root['net_paid'])===$paid
+                        &&DecimalAmount::cents($snap['available_funds'])===$paid
+                        &&DecimalAmount::cents($snap['net_paid_allocated'])===$paid
                         &&(new PendingRefundCases($sif))->reservations($id)===[]);
                     $raw=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
                         'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
