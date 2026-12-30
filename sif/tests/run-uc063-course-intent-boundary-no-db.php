@@ -33,7 +33,10 @@ namespace Prisma\Sif\Database {
             }
             return new TestPdo();
         }
-        public static function makeLegacy(array $config): \PDO {
+        public static function makePayCheckoutWebReader(array $config, array $actor, string $source, string $action): \PDO {
+            if (($actor['roles'] ?? []) !== ['PAYMENT_CHANNEL'] || $source !== 'CURS' || $action !== 'intent') {
+                throw new \LogicException('Unqualified checkout reader fixture');
+            }
             ++self::$legacyCalls;
             if (in_array(\getenv('UC063_INTENT_CASE'), ['valid-course', 'valid-maxbody'], true)) return new TestPdo();
             throw new \PDOException('legacy:password=TEST_SECRET_DO_NOT_LEAK');
@@ -52,6 +55,14 @@ namespace Prisma\Sif\Domain {
 }
 
 namespace Prisma\Sif\Service {
+    final class AcademicIdentityCheckoutFence {
+        public static function withPayProof(\PDO $sif, \PDO $web, int $idpag, mixed $proof, callable $operation): mixed {
+            return $operation();
+        }
+    }
+    final class PaymentAccessOtpService {
+        public static function enabled(): bool { return false; }
+    }
     final class RedsysPaymentIntentService { public function __construct(mixed ...$args) {} }
     final class RedsysDsOrderGenerator { public function __construct(mixed ...$args) {} }
     final class PrismaStudentCourseCheckoutService { public function __construct(mixed ...$args) {} }
@@ -230,8 +241,8 @@ namespace {
         }
         $structural = str_contains($source, 'strlen($rawBody) > 65536')
             && str_contains($source, "file_get_contents('php://input', false, null, 0, 65537)")
-            && strpos($source, 'ConnectionFactory::makeLegacy($config)') > strpos($source, '->authenticate(')
-            && strpos($source, 'ConnectionFactory::makeLegacy($config)') > strpos($source, 'Invalid JSON');
+            && strpos($source, 'ConnectionFactory::makePayCheckoutWebReader(') > strpos($source, '->authenticate(')
+            && strpos($source, 'ConnectionFactory::makePayCheckoutWebReader(') > strpos($source, 'Invalid JSON');
         echo ($structural ? '[PASS] ' : '[FAIL] ') . 'body bound and lazy legacy connection' . PHP_EOL;
         $structural ? ++$passed : ++$failed;
     } finally {

@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01
+
+[Lector compartit CURS/PACK/GRUP de checkout PAY DEV](./DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01.md). Meriem autoritza correctiva del 503 abans de Redsys. Selecció única del lector PHP DEV signat, sense modificar grants o flags; preserva locks UC116/UC091 i lector físic estricte UC130, controles OTP i conciliació. Substitueix parcialment la selecció UC088 de la decisió anterior. PHP WASM focal i regressions PASS; FTP, MySQL i arribada real a Redsys NV. Cap pagament ni canvi de dades; NO GO d'acceptació global.
+
 ## 2026-12-30 · DEC-UC088-PAY-DEV-READER-2026-12-30-01
 
 [Correctiva WEB lector UC088 PACK/GRUP](./DEC-UC088-PAY-DEV-READER-2026-12-30-01.md). IDPAG 3000069, HTTP 503 i OTHER_519b83550dda coincideixen amb WEB_GRANT_BOUNDARY. Es reutilitza el lector PAY DEV READ ONLY sota la mateixa autorització HMAC/OTP, sense canviar el control general ni els grants; si UC130 exigeix locks conserva el lector estricte. 3 lints/72 casos focals PHP WASM + bootstrap PASS. FTP, MySQL, confirmació HTTP i arribada a Redsys NV; cap pagament, flag ni nova inscripció. 

@@ -89,7 +89,7 @@ try {
     // CONNECT_WEB_DB is only the legacy PDO connection. Later PHP errors
     // must not be mistaken for an unavailable WEB database.
     $courseIntentPhase = 'CONNECT_WEB_DB';
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'CURS', 'intent');
 
     $courseIntentPhase = 'INIT_BANK_INTENT_SERVICE';
     $intentService = new RedsysPaymentIntentService(

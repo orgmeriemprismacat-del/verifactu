@@ -13,6 +13,13 @@ final class CourseIntentDiagnosticReason
     public static function fromMessage(string $message): string
     {
         return match ($message) {
+            'Transitional database privilege boundary not verified' => 'WEB_GRANT_BOUNDARY',
+            'Cross-channel fence not qualified; retry original operation' => 'FENCE_NOT_QUALIFIED',
+            'PAY_CHECKOUT_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+            'PAY_CHECKOUT_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+            'PAY_CHECKOUT_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+            'PAY_CHECKOUT_WEB_READER_SESSION' => 'WEB_READER_SESSION',
+            'PAY_CHECKOUT_WEB_READER_SQL_DENIED' => 'WEB_READER_SQL_DENIED',
             'Course checkout is already being prepared' => 'SOURCE_LOCK_BUSY',
             'Selected refused bank order changed' => 'RECOVERY_ORDER_CHANGED',
             'Selected order is not a signed CURS recovery candidate' => 'RECOVERY_NOT_ELIGIBLE',

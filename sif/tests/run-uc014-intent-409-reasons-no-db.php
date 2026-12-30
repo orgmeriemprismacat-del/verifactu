@@ -125,7 +125,7 @@ if (!is_string($api)
 // outage because the entire service graph was constructed in that phase.
 // Assert an explicit stage boundary and only fixed, non-sensitive logs.
 $stages = [
-    "ConnectionFactory::makeLegacy(\$config)",
+    "ConnectionFactory::makePayCheckoutWebReader(\$config, \$actor, 'CURS', 'intent')",
     "'INIT_BANK_INTENT_SERVICE'",
     "'INIT_PRISMA_STUDENT_SERVICE'",
     "'INIT_USOC_SERVICES'",

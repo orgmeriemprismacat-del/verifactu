@@ -46,6 +46,7 @@ $checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/
 // absolute hosting paths, runtime credentials or exception messages.
 $courseRuntime = [
     'CONNECTION_FACTORY' => \Prisma\Sif\Database\ConnectionFactory::class,
+    'PAY_CHECKOUT_WEB_READER' => \Prisma\Sif\Database\PayCheckoutWebReader::class,
     'UUID_GENERATOR' => \Prisma\Sif\Domain\UuidGenerator::class,
     'REDSYS_INTENT_REPOSITORY' => \Prisma\Sif\Repository\RedsysPaymentIntentRepository::class,
     'REDSYS_INTENT_SERVICE' => \Prisma\Sif\Service\RedsysPaymentIntentService::class,
@@ -87,7 +88,8 @@ $checks['course_intent_legacy_factory_available'] = false;
 $checks['course_intent_named_constructor_compatible'] = false;
 if ($courseRuntimeMissing === []) {
     $checks['course_intent_legacy_factory_available'] =
-        method_exists(\Prisma\Sif\Database\ConnectionFactory::class, 'makeLegacy');
+        method_exists(\Prisma\Sif\Database\ConnectionFactory::class, 'makeLegacy')
+        && method_exists(\Prisma\Sif\Database\ConnectionFactory::class, 'makePayCheckoutWebReader');
     try {
         $constructor = new ReflectionMethod(
             \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class, '__construct'
