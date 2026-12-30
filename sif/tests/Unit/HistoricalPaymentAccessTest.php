@@ -68,16 +68,32 @@ check(!Access::enabled());
 putenv(Access::FLAG . '=1');
 check(Access::enabled());
 $_GET['view'] = $view;
+// All three public payment shells, covering CURS, PACK/GRUP and REGAL.
+$views = [
+    'pagament' => ['mostrar_pagina_pagament_automatic.php', 'Pagament d’inscripció'],
+    'pagaments' => ['mostrar_pagina_pagament_grup_automatic.php', 'Pagament d’inscripció'],
+    'regal/pagament' => ['mostrar_pagina_pagament_regal_automatic.php', 'Pagament d’un regal'],
+];
+foreach ($views as $prefix => [$endpoint, $title]) {
+    $_COOKIE[Controller::cookieName($view)] = Controller::seal($view, ['prefix' => $prefix, 'token' => $token], time());
+    ob_start();
+    check(Controller::renderIfHistorical(['file' => 'ajax/' . $endpoint], 'GET'));
+    $html = ob_get_clean();
+    // Same visual structure as the canonical payment templates; no payment form yet.
+    check(str_contains($html, '<div class="d-flex flex-column"><h1 class="mb-4">' . $title . '</h1>'));
+    check(str_contains($html, '<div class="form-dades"><section class="prisma-pay-otp" data-prisma-historical-access="1"'));
+    check(str_ends_with($html, '</section></div></div>'));
+    check(str_contains($html, 'h1.' . $view));
+    foreach (['prisma-pay-request-code', 'prisma-pay-verify-code', 'prisma-pay-code', 'prisma-pay-code-step', 'prisma-pay-code-status', 'prisma-pay-otp-verified'] as $id) {
+        check(substr_count($html, 'id="' . $id . '"') === 1);
+    }
+    check(str_contains($html, 'class="prisma-pay-otp-code-step" hidden'));
+    foreach ([$token, 'name="email"', 'form_enviar_dades', 'masked_destination', 'importPagare', 'prisma-installment-summary', 'name="nif"', '<form'] as $privateOrPaymentField) {
+        check(!str_contains($html, $privateOrPaymentField));
+    }
+}
+// A valid view is still bound to its original route.
 $_COOKIE[Controller::cookieName($view)] = Controller::seal($view, ['prefix' => 'pagament', 'token' => $token], time());
-ob_start();
-check(Controller::renderIfHistorical(['file' => 'ajax/mostrar_pagina_pagament_automatic.php'], 'GET'));
-$html = ob_get_clean();
-check(str_contains($html, 'data-prisma-historical-access="1"'));
-check(str_contains($html, 'h1.' . $view));
-check(!str_contains($html, $token));
-check(!str_contains($html, 'name="email"'));
-check(!str_contains($html, 'form_enviar_dades'));
-check(!str_contains($html, 'masked_destination'));
 ob_start();
 check(Controller::renderIfHistorical(['file' => 'ajax/mostrar_pagina_pagament_grup_automatic.php'], 'GET'));
 $denial = ob_get_clean();

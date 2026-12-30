@@ -1,3 +1,7 @@
+## [DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01](DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01.md)
+
+30/12 · Meriem demana paritat visual de recuperació històrica PAY per CURS/PACK/GRUP/REGAL. Causa: el panell OTP no tenia el contenidor canònic `.form-dades`; reutilització de títols i CSS existents, sense dades abans del grant ni canvis de seguretat, flags, cobrament o fiscalitat. Node i contracte HTML/CSS estàtic PASS; PHP i navegador DEV pendents, cap desplegament.
+
 ## 2026-12-30 · DEC-INTRA-CONSULTA-FACTURES-VISTA-INFORMATIVA-2026-12-30-01
 
 [Correctiva de paritat i evidència DEV](DEC-INTRA-CONSULTA-FACTURES-VISTA-INFORMATIVA-2026-12-30-01.md). Meriem demana solucionar el bloqueig: TEL històric real ja retornat per WEB/GESTIÓ; el visor original era informatiu abans de generació. Vista de dades HTML explícitament no fiscal, no PDF ni escriptures si generació no acreditada; copia emesa i ACL/gates intactes. Node/PHP WASM PASS; candidat DEV NV, UC080 pin divergent. Cap flag.
