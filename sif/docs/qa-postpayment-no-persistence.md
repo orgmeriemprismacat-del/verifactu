@@ -1,4 +1,4 @@
-# QA postpagament DEV sense persistència — R2
+# QA postpagament DEV sense persistència — R3
 
 Executor manual i puntual, no és un worker ni un cron recurrent. No és una
 confirmació bancària. Els tres fitxers `scripts/qa-*20261230.*` es despleguen
@@ -9,17 +9,18 @@ també `src/Database/ConnectionFactory.php`.
    CLI, sense arguments. La configuració de DEV existent ha de tenir SMTP
    autoritzat, una bústia QA vàlida, AEAT i QR explícitament a `0`. No canvieu
    cap flag per forçar la prova.
-2. El resultat privat es desa a `private/qa-postpayment-20261230-r2/`:
+2. El resultat privat es desa a `private/qa-postpayment-20261230-r3/`:
    `resultat.json`, els tres PDFs marcats SENSE VALIDESA, HTML/text dels correus,
-   i captura de confirmació local. La R1 resta intacta. Si la R1 té cap intent
-   SMTP ambigu, no executeu R2 abans de revisar la bústia i els diaris. En la
-   prova del 30/12/2026 R1, tots els enviaments es van quedar NOT_ATTEMPTED.
-3. La R2 usa el perfil datat original de `WEB DEV.params` mitjançant una connexió
+   i captura de confirmació local. Les revisions R1/R2 resten intactes. Si qualsevol revisió anterior té un
+   intent SMTP ambigu, no executeu R3 abans de revisar la bústia i els diaris.
+   Els informes R1 i R2 aportats van deixar els sis intents NOT_ATTEMPTED.
+3. La R3 usa el perfil datat original de `WEB DEV.params` mitjançant una connexió
    independent no persistent, verificació de l'esquema i sessió de només lectura
-   (mateixa frontera del cron de correu manual). No obre cap PDO SIF, no altera
+   (mateixa frontera del cron de correu manual). L'entrada CLI es valida a partir
+   del fitxer PHP que crida directament el lector (no del launcher Comvive). No obre cap PDO SIF, no altera
    dades a WEB, no crea outbox ni invoca Redsys/AEAT. No hi ha credencial de
    fallback ni salt de destinatari. El compte QA existent rep com a màxim sis
-   correus amb prefix `[QA-POSTPAYMENT-20261230-R2]`: tres confirmacions i tres
+   correus amb prefix `[QA-POSTPAYMENT-20261230-R3]`: tres confirmacions i tres
    còpies QA de resguard, amb PDF adjunt. No hi ha BCC real.
 4. Cada enviament queda anotat abans de començar i després de l'acceptació
    SMTP. No es pot reexecutar la mateixa revisió quan existeix el directori.
@@ -30,6 +31,10 @@ també `src/Database/ConnectionFactory.php`.
 
 ## Diagnòstics
 
+`QA_SMTP_WEB_READER_CONTEXT` (crida fora del fitxer QA),
+`QA_SMTP_WEB_READER_CLI_REQUIRED`, `QA_SMTP_WEB_READER_ENVIRONMENT`,
+`QA_SMTP_WEB_READER_MAIL_POLICY`, `QA_SMTP_WEB_READER_ROLE`,
+`QA_SMTP_TRANSITIONAL_REQUIRED`,
 `QA_SMTP_WEB_READER_CONFIG` (configuració o credencials incompletes),
 `QA_SMTP_WEB_CONNECTION_FAILED` (connexió), `QA_SMTP_WEB_DATABASE_MISMATCH`
 (esquema), `QA_SMTP_WEB_READ_ONLY_FAILED` (sessió no verificada),
@@ -46,6 +51,9 @@ Des de l'arrel del repositori:
 
 - `php sif/tests/run-qa-postpayment-no-persistence.php`: planificació fiscal
   i HTML real, motor PDF de prova, les tres plantilles i límit de l'entrada QA.
+- `php sif/tests/run-qa-postpayment-entrypoint-no-db.php`: prova del fitxer
+  invocador canònic amb llançador extern; altres orígens es rebutgen abans
+  d’obrir cap connexió.
 - `node sif/tests/run-qa-postpayment-confirmation.mjs`: executa els quatre
   JavaScript reals amb DOM i respostes fictícies, sense peticions de xarxa.
   Per actualitzar la captura, reviseu els textos abans d'emprar `--update-fixture`.
