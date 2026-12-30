@@ -47,7 +47,25 @@ foreach(['status'=>'SPECIALIST_OUTCOME_UNCERTAIN','command_id'=>$r,'can_repeat'=
 }
 ck($calls===[[$id,$f]]);
 $source=file_get_contents(dirname(__DIR__).'/src/Service/Fac044UsocEntityInvoice.php');
-ck(str_contains($source,"$". "action==='recover_usoc_entity_invoice'")&&str_contains($source,"ManualWorkspaceInvoiceMail::continueCommitted("));
+ck(str_contains($source,"'recover_usoc_entity_invoice','recover_usoc_student_invoice'")&&str_contains($source,"ManualWorkspaceInvoiceMail::continueCommitted("));
+$studentId=Owner::commandId($r,'actor',42,true);
+ck($studentId!==$id&&$studentId===Owner::commandId($r,'actor',42,true));
+$bank=['mode'=>'TRANSFER','amount'=>'10.00','date'=>'2026-01-02','bank'=>'BBVA','reference'=>'ACTUAL-RECEIPT-REFERENCE'];
+$student=array_replace($p,['action'=>'preview_usoc_student_invoice','collection'=>$bank]);
+ck(Owner::handles($student['action'])&&Owner::command($student)[4]===$bank);
+reject(fn()=>Owner::command(array_replace($student,['collection'=>['mode'=>'NONE']])));
+reject(fn()=>Owner::command(array_replace($student,['collection'=>$bank+['uuid_payment'=>$r]])));
+reject(fn()=>Owner::command(array_replace($student,['collection'=>array_replace($bank,['amount'=>'0.00'])])));
+reject(fn()=>Owner::command($p+['collection'=>$bank]));
+$studentAck=array_replace($issued,['command_id'=>$studentId,'uuid_payment'=>$r,'total'=>'10.00',
+    'student_balance'=>['paid'=>'10.00','pending'=>'5.00'],'web_projection_status'=>'PENDING']);
+$ack=Owner::issuedReceipt($studentAck,$r,$studentId,null,true);
+ck($ack['uuid_payment']===$r&&$ack['web_projection_status']==='PENDING'&&$ack['student_balance']['pending']==='5.00');
+ck(Owner::issuedReceipt(array_replace($studentAck,['web_projection_status'=>'PROJECTED']),$r,$studentId,null,true)['web_projection_status']==='PROJECTED');
+reject(fn()=>Owner::issuedReceipt($studentAck,$r,$studentId));
+reject(fn()=>Owner::issuedReceipt(array_replace($studentAck,['uuid_payment'=>null]),$r,$studentId,null,true));
+reject(fn()=>Owner::issuedReceipt(array_replace($studentAck,['student_balance'=>['paid'=>'9.00','pending'=>'6.00']]),$r,$studentId,null,true));
+reject(fn()=>Owner::issuedReceipt(array_replace($studentAck,['web_projection_status'=>'GUESSED']),$r,$studentId,null,true));
 $mailOwner=file_get_contents(dirname(__DIR__).'/src/Service/ManualWorkspaceInvoiceMail.php');
 ck(str_contains($mailOwner,"if(!self::enabled())return 'PENDING_DISABLED'")&&str_contains($mailOwner,"?'RESERVED':'PENDING_RECOVERY'"));
 // Local contract fixture: native PDO calls and lock ordering, never a
@@ -120,7 +138,7 @@ try{
     catch(RuntimeException $e){ck($e->getMessage()==='fixture read failure'&&!$db->held);}
 }finally{$scope->setValue(null,null);$write->setValue(null,false);}
 ck(!$runtime::active(null,true));
-ck(substr_count($source,'ManualLinkedRuntime::fac044EntityIssue(')===3
+ck(substr_count($source,'ManualLinkedRuntime::fac044EntityIssue(')===4
     &&str_contains($source,"$". "undispatched?'REVIEW_REQUIRED':'OUTCOME_UNCERTAIN'"));
 $runtimeSource=file_get_contents(dirname(__DIR__).'/src/Service/ManualLinkedRuntime.php');
 $facScope=substr($runtimeSource,strpos($runtimeSource,'public static function fac044EntityIssue'),strpos($runtimeSource,'/** Must be called only after verification')-strpos($runtimeSource,'public static function fac044EntityIssue'));

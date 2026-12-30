@@ -260,8 +260,8 @@ final class IntranetEnrollmentWalletReader
         return $out;
     }
 
-    /** No generic F1 writer: the signed FAC044 route delegates to UC086
-     * with the same original fiscal recipient, native roles and mail choice. */
+    /** The signed FAC044 route delegates to the original USOC student bank
+     * installment or entity issuer with native roles and mail choice. */
     public static function usocEntityInvoice(Usuari $user,int $id,string $dni,string $action,array $input):array
     {
         require_once __DIR__.'/IntranetStudentConsultationAccess.php';
@@ -278,15 +278,29 @@ final class IntranetEnrollmentWalletReader
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         $cmd=['action'=>match($action){
             'usoc_entity_invoice_preview'=>'preview_usoc_entity_invoice','usoc_entity_invoice_confirm'=>'confirm_usoc_entity_invoice',
-            'usoc_entity_invoice_recover'=>'recover_usoc_entity_invoice',default=>throw new RuntimeException('Consulta invàlida.',422)},
+            'usoc_entity_invoice_recover'=>'recover_usoc_entity_invoice',
+            'usoc_student_invoice_preview'=>'preview_usoc_student_invoice','usoc_student_invoice_confirm'=>'confirm_usoc_student_invoice',
+            'usoc_student_invoice_recover'=>'recover_usoc_student_invoice',default=>throw new RuntimeException('Consulta invàlida.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'request_id'=>$input['request_id']];
-        if($action!=='usoc_entity_invoice_recover'){
+        $student=str_starts_with($action,'usoc_student_invoice_');
+        $recover=str_ends_with($action,'_recover');$confirm=str_ends_with($action,'_confirm');$preview=str_ends_with($action,'_preview');
+        if(!$recover){
             $b=$input['billing']??null;$keys=['name','nif','address','cp','city','province','country','email'];
             if(!is_array($b)||count($b)!==count($keys)||array_diff(array_keys($b),$keys)!==[])throw new RuntimeException('Dades fiscals invàlides.',422);
             foreach($b as $v)if(!is_string($v)||strlen($v)>760)throw new RuntimeException('Dades fiscals invàlides.',422);
             $cmd['billing']=$b;
+            if($student){
+                $c=$input['collection']??null;$keys=['mode','amount','date','bank','reference'];
+                if(!is_array($c)||count($c)!==count($keys)||array_diff(array_keys($c),$keys)!==[]||($c['mode']??null)!=='TRANSFER'
+                    ||!in_array($c['bank']??null,['BBVA','CAIXA'],true)||!is_string($c['amount']??null)
+                    ||!preg_match('/^(0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D',$c['amount'])
+                    ||!is_string($c['date']??null)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$c['date'])
+                    ||!is_string($c['reference']??null)||trim($c['reference'])===''||strlen($c['reference'])>120)
+                    throw new RuntimeException('Justificant bancari invàlid.',422);
+                $cmd['collection']=$c;
+            }
         }
-        if($action==='usoc_entity_invoice_confirm'){
+        if($confirm){
             $d=$input['delivery']??null;
             if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token'])
                 ||!is_array($d)||count($d)!==2||!in_array($d['destination']??null,['GESTIO','CONTACT'],true)
@@ -299,10 +313,10 @@ final class IntranetEnrollmentWalletReader
         $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Factura USOC no acreditada.',409);};
         $valid(($r['ok']??null)===true&&($r['request_id']??null)===$input['request_id']
             &&in_array($r['status']??null,['READY_FOR_REVIEW','ISSUED','OUTCOME_UNCERTAIN','REVIEW_REQUIRED'],true)
-            &&(($r['status']??null)!=='REVIEW_REQUIRED'||$action==='usoc_entity_invoice_recover'));
+            &&(($r['status']??null)!=='REVIEW_REQUIRED'||$recover));
         $out=['ok'=>true,'id'=>$id,'status'=>$r['status'],'request_id'=>$r['request_id']];
         if($r['status']==='READY_FOR_REVIEW'){
-            $valid($action==='usoc_entity_invoice_preview'&&is_string($r['review_token']??null)&&preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])
+            $valid($preview&&is_string($r['review_token']??null)&&preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])
                 &&is_string($r['total']??null)&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$r['total'])
                 &&is_bool($r['execution_available']??null)&&is_array($r['delivery']??null)&&is_array($r['billing']??null));
             $delivery=[];
@@ -321,6 +335,15 @@ final class IntranetEnrollmentWalletReader
             $mail=$r['mail_reservation']??'NOT_CHECKED';
             $valid(in_array($mail,['NOT_CHECKED','RESERVED','PENDING_DISABLED','PENDING_RECOVERY','NOT_REQUESTED'],true));
             $out+=['uuid_factura'=>$r['uuid_factura'],'num_visible'=>$r['num_visible'],'total'=>$r['total'],'mail_reservation'=>$mail];
+            if($student){
+                $balance=$r['student_balance']??null;
+                $valid(is_string($r['uuid_payment']??null)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['uuid_payment'])
+                    &&is_array($balance)&&count($balance)===2&&isset($balance['paid'],$balance['pending'])
+                    &&is_string($balance['paid'])&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$balance['paid'])
+                    &&is_string($balance['pending'])&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$balance['pending'])
+                    &&in_array($r['web_projection_status']??null,['PROJECTED','PENDING'],true));
+                $out+=['uuid_payment'=>$r['uuid_payment'],'student_balance'=>$balance,'web_projection_status'=>$r['web_projection_status']];
+            }
         }
         return $out;
     }

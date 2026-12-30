@@ -1,0 +1,30 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const js=read('intranet/public/js/alumnes-mostrar-alumne.js');
+const transport=js.slice(js.indexOf('    function errorMessage('),js.indexOf('    function readList('));
+const ctx=vm.createContext({api:'/ajax/alumnes/consulta.php',csrf:'test',$:{ajax:o=>o}});
+vm.runInContext(transport+'\nthis.read=read;',ctx);
+assert.equal(ctx.read('usoc_student_invoice_preview',{id:'42'}).dataType,'json');
+assert.equal(ctx.read('usoc_entity_invoice_preview',{id:'42'}).dataType,'json');
+const ajax=read('intranet/app/ajax/alumnes/consulta.php');
+const owner=read('sif/src/Service/Fac044UsocEntityInvoice.php');
+const pending=read('sif/public/api/payments/pending-refunds.php');
+const native=read('sif/src/Service/ManualWorkspaceSpecialistCommand.php');
+const intra=read('intranet/app/IntranetEnrollmentWalletReader.php');
+for(const stage of ['preview','confirm','recover']){
+ assert.ok(ajax.includes('usoc_student_invoice_'+stage)&&intra.includes('usoc_student_invoice_'+stage));
+ assert.ok(owner.includes(stage+'_usoc_student_invoice'));
+}
+assert.ok(owner.includes("USOC_STUDENT_BANK_F1")&&owner.includes("USOC_ENTITY_F1"));
+assert.ok(owner.includes("$collection['mode']==='TRANSFER'"));
+assert.ok(owner.includes('ManualLinkedSettlementPolicy::request('));
+assert.ok(owner.includes('$native->recoverGiftSummary(')&&native.includes("ManualUsocStudentInstallment::observe("));
+assert.ok(pending.includes('Fac044UsocEntityInvoice::handles('));
+assert.equal((pending.match(/!\$walletMulti && !\$usocInvoice/g)||[]).length,2);
+assert.ok(pending.includes('$owner->usocEntityInvoice($db,$identity,$cmd)'));
+assert.ok(intra.includes("IntranetStudentConsultationAccess::requireEditPermission($user)")&&intra.includes("PendingRefundInbox::writable($actor,$roles)"));
+assert.ok(js.includes("studentMode?'usoc_student_invoice_':'usoc_entity_invoice_'")&&js.includes("No és un traspàs entre inscripcions"));
+assert.ok(js.includes("receipt.projection==='PROJECTED'")&&js.includes("Actualització WEB pendent"));
+console.log('FAC044 USOC student bank: live transport helper, independent command, native ACL/owners, two transaction guards and separate WEB ACK contracts PASS');
