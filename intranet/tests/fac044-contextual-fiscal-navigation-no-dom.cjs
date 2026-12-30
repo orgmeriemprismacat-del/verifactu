@@ -24,6 +24,12 @@ assert.equal(nativeRectificationNumber(reply()),number);
 const fresh=reply();delete fresh.review_stored;assert.equal(nativeRectificationNumber(fresh),number);
 const required=reply();required.review.native_fiscal_check='REQUIRED';assert.equal(nativeRectificationNumber(required),number);
 const auto=reply();auto.review.native_fiscal_check='AUTO';auto.draft={choice:'REFUND_TOTAL',paid:18000,refund:18000,keep:0,hold:0};assert.equal(nativeRectificationNumber(auto),null);
+const manualShape=reply();manualShape.draft=auto.draft;manualShape.review.native_fiscal_check='REQUIRED';
+manualShape.review.fiscal_auto_document='MANUAL_REVIEW';
+assert.equal(nativeRectificationNumber(manualShape),number);
+manualShape.review.native_fiscal_check='SCOPE';manualShape.review.fiscal_auto_document='UNVERIFIED';
+assert.equal(nativeRectificationNumber(manualShape),null);
+
 for(const modify of [
     r=>r.fiscal_intent_locked=true, r=>r.approval_enabled=false, r=>r.ticket='', r=>r.withdrawal_reference='invalid', r=>r.phase='APPROVED',
     r=>r.review.pay_clear=false, r=>r.review.issues.push('INCOMPLETE'),

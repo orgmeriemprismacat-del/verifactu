@@ -53,6 +53,18 @@ assert.match(rejectedText,/No s’ha emès cap rectificativa/);
 assert.doesNotMatch(rejectedText,/En confirmar la decisió econòmica, el SIF comprovarà si pot emetre/);
 assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,fiscal_auto_preflight:{ready:true}}}).ticket,reply.ticket);
 assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,fiscal_auto_preflight:null}}),null);
+for(const [state,check,expected] of [
+    ['MANUAL_REVIEW','REQUIRED',/no està dins l’abast de la rectificació automàtica/],
+    ['UNVERIFIED','SCOPE',/No s’ha pogut verificar la factura original/],
+]){
+    const rejected={...autoPartial,review:{...autoPartial.review,native_fiscal_check:check,fiscal_auto_document:state}};
+    assert.equal(a.signedApplication(rejected),null);
+    const diagnostic=new Element();a.showReview(diagnostic,rejected.review,true,rejected.draft);
+    const message=diagnostic.children[0].children.map(x=>x.textContent).join(' ');
+    assert.match(message,expected);
+    assert.doesNotMatch(message,/En confirmar la decisió econòmica, el SIF comprovarà si pot emetre/);
+}
+
 
 const instalmentDraft={...partialDraft.draft,paid:6000,refund:2000,keep:4000};
 const instalment={...autoPartial,draft:instalmentDraft,review:{...autoPartial.review,

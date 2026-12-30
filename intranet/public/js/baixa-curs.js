@@ -156,8 +156,12 @@
                 : native?.classificationRequired
                     ? 'Conservar els diners sense rectificativa exigeix una classificació fiscal acreditada sense efecte fiscal.'
                     : native?.rectificationRequired
-                ? 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
-                : 'Cal validar si correspon emetre una rectificativa.',
+                ? (review.fiscal_auto_document==='MANUAL_REVIEW'
+                    ? 'La factura original no està dins l’abast de la rectificació automàtica de baixa. Revisa-la des de Facturació i, si escau, emet la rectificativa corresponent. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
+                    : 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.')
+                : review.fiscal_auto_document==='UNVERIFIED'
+                    ? 'No s’ha pogut verificar la factura original per a la rectificació automàtica. Revisa els documents i recupera la preparació. No s’ha emès cap rectificativa.'
+                    : 'Cal validar si correspon emetre una rectificativa.',
             RECTIFIED:native?.fiscalConflict==='AMOUNT'
                 ? 'La rectificativa existent no allibera l’import a retornar o reservar de la proposta. Revisa la cobertura fiscal i recupera la mateixa preparació. No emetis una segona rectificativa sense revisar l’original.'
                 : native?.fiscalConflict==='RETENTION'
@@ -182,7 +186,9 @@
                         : native.rectificationRequired
                         ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
                         : native.fiscalConflict
-                            ? 'La decisió econòmica directa encara no es pot aplicar: revisa la rectificativa existent.'
+                            ? (review.fiscal_auto_document==='UNVERIFIED'
+                                ? 'La decisió econòmica directa encara no es pot aplicar: revisa la factura original.'
+                                : 'La decisió econòmica directa encara no es pot aplicar: revisa la rectificativa existent.')
                             : 'Gestió o Secretaria pot aplicar la decisió des d’aquesta pantalla. PAY verificarà la factura, el cobrament, el saldo i els permisos vigents. No cal una autorització externa per al recorregut ordinari.')
                     : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
         };

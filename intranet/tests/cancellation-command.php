@@ -417,3 +417,16 @@ foreach(['REQUIRED','CLASSIFICATION','DOCUMENTED','SCOPE'] as $check){
     verify2008(IntranetCancellationCommand::withFiscalAuthority($manual,['fiscal_auto_preflight'=>$payCode])===$manual);
 }
 echo "PASS AL012 authority preflight DTO and fail-closed display\n";
+
+$manual=IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_document'=>'MANUAL_REVIEW','fiscal_auto_preflight'=>'READY']);
+verify2008($manual['native_fiscal_check']==='REQUIRED'&&$manual['fiscal_auto_document']==='MANUAL_REVIEW'
+    &&!isset($manual['fiscal_auto_preflight']));
+foreach(['UNVERIFIED','private unknown',null] as $invalid){
+    $notReady=IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_document'=>$invalid,'fiscal_auto_preflight'=>'READY']);
+    verify2008($notReady['native_fiscal_check']==='SCOPE'&&$notReady['fiscal_auto_document']==='UNVERIFIED'
+        &&!isset($notReady['fiscal_auto_preflight']));
+}
+verify2008(IntranetCancellationCommand::withFiscalAuthority($autoReview,['fiscal_auto_document'=>'READY','fiscal_auto_preflight'=>$payCode])===$blocked);
+verify2008(IntranetCancellationCommand::withFiscalAuthority(['native_fiscal_check'=>'DOCUMENTED'],
+    ['fiscal_auto_document'=>'MANUAL_REVIEW'])===['native_fiscal_check'=>'DOCUMENTED']);
+echo "PASS AL012 document eligibility DTO with manual and unverified paths\n";
