@@ -29,12 +29,6 @@ namespace Prisma\Sif\Service {
             return self::$cases[$id]??null;
         }
     }
-    final class RefundRegistrationSourceResolver {
-        public static function cents(string $amount):int {
-            if (!preg_match('/^[0-9]+\.[0-9]{2}$/D',$amount)) throw new \DomainException('Invalid fixture amount');
-            return (int)str_replace('.','',$amount);
-        }
-    }
     final class RefundRegistrationSettlementProof {
         public static function assertMatches(?array $row,string $case,string $payment,int $cents,?int $version):void {
             if (!$row||$row['case_id']!==$case||$row['uuid_payment']!==$payment
@@ -49,6 +43,7 @@ namespace {
     use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as Projection;
     use Prisma\Sif\Service\RefundRegistrationJournal as Journal;
     require dirname(__DIR__).'/src/Service/PendingRefundCases.php';
+    require dirname(__DIR__).'/src/Service/RefundRegistrationSourceResolver.php';
     final class ReuseStatement extends PDOStatement {
         public function __construct(private mixed $value,private array $expected) {}
         public function execute(?array $params=null):bool {
@@ -103,7 +98,7 @@ namespace {
     $manifest=['kind'=>'REFUND','refund_case_id'=>$reg,'operation'=>$op,'movements'=>[$move],
         'rows'=>[['enrollment_id'=>42,'idpag'=>43,'before_cents'=>5000,'after_cents'=>2000]]];
     $journal=['case_id'=>$reg,'state'=>'COMPLETED','input'=>['decision_ref'=>'FAC044:'.$id],
-        'reservation_proof'=>['case_id'=>$id,'version'=>1],'result'=>['uuid_payment'=>$payment],'evidence'=>['amount'=>'30.00']];
+        'reservation_proof'=>['case_id'=>$id,'version'=>1],'result'=>['uuid_payment'=>$payment],'evidence'=>['amount'=>'30.00','allocations'=>[['amount'=>'30.00','source_enrollment_id'=>42]]]];
     $db=new ReusePdo($id);$cases=new Cases($db);
     $read=new ReflectionMethod(Cases::class,'verifiedReuseConsumption');
     $reset=static function()use($db,$settlement,$reg,$op,$plan,$id,$handoff,$manifest,$journal):void {

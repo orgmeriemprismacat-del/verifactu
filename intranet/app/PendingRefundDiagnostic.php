@@ -16,6 +16,9 @@ final class PendingRefundDiagnostic
                 default => 'ACL',
             };
         }
+        if ($stage === 'COMMAND' && $message === 'FAC044_WITHDRAWAL_ACADEMIC_PENDING') {
+            return 'WITHDRAWAL_ACADEMIC_PENDING';
+        }
         if ($stage === 'QUEUE') {
             if (is_string($message) && preg_match('/^FAC044_SIF_HTTP_[2-5][0-9]{2}(?:_INVALID_RESPONSE)?$/D', $message)) {
                 return substr($message, 7);

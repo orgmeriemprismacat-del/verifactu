@@ -305,6 +305,7 @@ final class PendingRefundCases
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $scope=self::directReservedScope($rows[0],$lots,$id,$version,$origin);
+        EnrollmentCancellationReservation::assertAcademicReady($this->db,$rows[0],[$origin]);
         if ($scope['prior_transferred_cents']>0) {
             $proof=$this->reservedTransferProof($id,$version,true);
             self::requireValid(isset($proof['reservation']) && $scope['own']===$proof['reservation']['after']
@@ -3393,7 +3394,22 @@ final class PendingRefundCases
         self::requireValid($action==='change_pending'||$changeDiscount===null);
         $changeAllocation=$action==='change_pending'?self::pendingChangeAllocation($changeDiscount):null;
         $decision=in_array($action,['retain','authorize','authorize_partial','split','change_pending','cancel_return'],true);
+        $changesState=in_array($action,['start','incident','resolve'],true)||$decision;
         $lockedIds=($decision||$action==='resolve')?$this->lockEnrollments($id):[];
+        // Starting or reporting an incident changes the state expected by
+        // UC006 before its ACK. Only native BAIXA cases acquire this extra
+        // FLOW lock; keep the existing incident path of other FAC044 owners.
+        if (in_array($action,['start','incident'],true)) {
+            $scope=$this->query('SELECT DISTINCT c.origin_key,l.enrollment_id FROM pending_refund_case c
+                JOIN pending_refund_lot l ON l.case_id=c.case_id JOIN pending_refund_access a ON a.case_id=c.case_id
+                WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1',[$id,$actor])->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($scope as $origin) {
+                if (hash_equals(hash('sha256','BAIXA:'.$origin['enrollment_id'].':'.$id,true),$origin['origin_key'])) {
+                    $lockedIds=$this->lockEnrollments($id);
+                    break;
+                }
+            }
+        }
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
             [$id,$actor])->fetch(PDO::FETCH_ASSOC);
@@ -3435,6 +3451,7 @@ final class PendingRefundCases
             }
             return;
         }
+        if ($changesState) EnrollmentCancellationReservation::assertAcademicReady($this->db,$r,$lockedIds);
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
         self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true && ($display['uc004_entity_account']??false)!==true);
         if(isset($display['original_tpv_scope'])) {

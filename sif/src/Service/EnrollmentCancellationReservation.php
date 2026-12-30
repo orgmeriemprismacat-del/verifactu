@@ -80,6 +80,55 @@ final class EnrollmentCancellationReservation
         return true;
     }
 
+    public const ACADEMIC_PENDING='FAC044_WITHDRAWAL_ACADEMIC_PENDING';
+
+    /**
+     * FAC044 may inspect a native UC006 reserve before the WEB/Moodle ACK,
+     * but must not change its initial state or consume its lots until then.
+     * The UC006 academic handoff still checks that entire live reserve.
+     * Caller owns the existing FLOW and FAC044 row locks. Only the exact
+     * native BAIXA origin is subject to this gate, not specialist producers.
+     * Existing completed debits and their recovery must not call this gate.
+     */
+    public static function assertAcademicReady(PDO $db,array $reservation,array $enrollments):void
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Reservation verification requires a transaction');
+        $uuid=$reservation['case_id']??null;
+        $key=$reservation['origin_key']??null;
+        if (!is_string($uuid)||!is_string($key)) return;
+        $native=null;
+        foreach ($enrollments as $id) {
+            if ($id>0&&hash_equals(hash('sha256','BAIXA:'.$id.':'.$uuid,true),$key)) {
+                $native=(int)$id;
+                break;
+            }
+        }
+        if ($native===null) return;
+        $conflict=static function (): never {
+            throw \Prisma\Sif\Exception\SifException::conflict(self::ACADEMIC_PENDING);
+        };
+        $q=$db->prepare('SELECT * FROM enrollment_cancellation_case WHERE UUID_CASE=? FOR UPDATE');
+        $q->execute([$uuid]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $case=$rows[0]??[];
+        if (count($rows)!==1 || count($enrollments)!==1
+            || (int)($case['ENROLLMENT_ID']??0)!==$native
+            || ($case['UUID_CASE']??null)!==$uuid
+            || !preg_match('/^CANCEL-[a-f0-9]{32}$/D',(string)($case['REQUEST_ID']??''))
+            || !in_array($case['STATE']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)) $conflict();
+        $decision=json_decode((string)($case['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)($case['RESULT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $academic=$result['academic']??[];
+        if (!is_array($decision) || !is_array($result)
+            || ($decision['mode']??null)!=='INTRA_2008'
+            || ($result['reservation_id']??null)!==$uuid
+            || ($academic['result']??null)!=='SUCCEEDED'
+            || !in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            || !in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
+            || !CourseReceiptOwnershipJournal::uuid($academic['uuid_academic_event']??null)
+            || !self::traceMatches($db,$case,$decision,$result)) $conflict();
+    }
+
     /** A canonical UC005 difference names the original fiscal document, not
      * an enrollment. It grants no ownership. Keep legacy enrollment lines
      * strictly exclusive; accept only the single exact original-linked line
