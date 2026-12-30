@@ -278,6 +278,28 @@ final class Fac044IndividualCancellationRectification
                     self::need(Fac044NativeDisposition::receiptScope($scope,$id)&&$scope['uuid_factura']===$uuid
                         &&$raw['ledger_cents']===$paid&&array_sum($raw['eligible_lots'])===$paid
                         &&$authority->refundGrants($operator,false)!==[]);
+                    // An empty active reservation does not prove that the
+                    // original receipt is free of a closed direct FAC044 case.
+                    // Check the actual refund owner before any fiscal commit.
+                    try {
+                        (new PendingRefundCases($sif))->assertIndividualCancellationReceiptAvailable($id,$raw,$scope);
+                    } catch (\DomainException $failure) {
+                        throw new \DomainException($failure->getMessage()==='Existing FAC044 receipt case requires review'
+                            ?'FAC044_OPERATOR_RECEIPT_OCCUPIED':'FAC044_OPERATOR_FUNDS_REVIEW',0,$failure);
+                    }
+                    // V5 must be able to record the real source identity and
+                    // receipt. The WEB source digest does not include every
+                    // mail/display field (e.g. NOM/COGNOMS). Reuse its actual
+                    // locked builder now, then again with the issued document
+                    // during reservation. Never insert a provisional V5 case.
+                    try {
+                        $candidates=EnrollmentCancellationApprovalProducer::directCandidates($sif,$scope,$raw);
+                        $packet=EnrollmentCancellationApprovalContext::packet($request,$operator,$id,$draft,
+                            $snap,$case['SNAPSHOT_HASH'],$candidates,[],$scope);
+                        EnrollmentCancellationApprovalProducer::display($sif,$web,$draft,$snap,$packet);
+                    } catch (\DomainException $failure) {
+                        throw new \DomainException('FAC044_OPERATOR_REFUND_DISPLAY_REVIEW',0,$failure);
+                    }
                     (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
                     $fiscal=Fac044NativeDisposition::fiscalForEnrollment($sif,$uuid,$id);
                     self::need($fiscal['rectification']===null&&$fiscal['total_cents']===$total);
