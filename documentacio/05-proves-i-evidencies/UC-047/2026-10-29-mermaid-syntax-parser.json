@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-29",
+  "case_id": "UC-047",
+  "scope": "Mermaid grammar parse of six current UML code blocks, no SVG render",
+  "baseline_main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "branch": "docs/uc047-auditoria-consolidacio-20261029",
+  "source_path": "documentacio/04-casos-us/UC-047/28-uml-operatiu-vigent-2026-10-29.md",
+  "source_git_blob_sha": "1d91888f508e60bdabac559570ddf2e6978e46f3",
+  "mermaid_runtime": "locally installed Gradio frontend bundle mermaid.core-nQedeAL4.js",
+  "node_version": "v22.16.0",
+  "parser": "mermaid.parse(...,{suppressErrors:false})",
+  "local_browser_render": false,
+  "external_diagram_services_used": false,
+  "limited_dom_environment": true,
+  "sanitizer_handling": "For local grammar parsing only, temporary replacement of DOMPurify hook/sanitize functions with no-op in runtime asset; original library restored and SHA256 checked. Not a security/sanitization or render test.",
+  "source_comparison": "All six test strings have identical UTF-16 character length and FNV1a-32 checksum to the six Mermaid fenced blocks of the referenced Git blob; direct byte-level source hashing in the GitHub connector is not claimed.",
+  "results": [
+    {
+      "name": "usecases",
+      "diagram": "flowchart-v2",
+      "length": 734,
+      "fnv1a32": "6a45f59d",
+      "passed": true
+    },
+    {
+      "name": "activity",
+      "diagram": "flowchart-v2",
+      "length": 1442,
+      "fnv1a32": "0a399a8c",
+      "passed": true
+    },
+    {
+      "name": "sequence",
+      "diagram": "sequence",
+      "length": 1476,
+      "fnv1a32": "46552982",
+      "passed": true
+    },
+    {
+      "name": "states",
+      "diagram": "stateDiagram",
+      "length": 461,
+      "fnv1a32": "35c25188",
+      "passed": true
+    },
+    {
+      "name": "components",
+      "diagram": "flowchart-v2",
+      "length": 962,
+      "fnv1a32": "a3caf957",
+      "passed": true
+    },
+    {
+      "name": "logical_er",
+      "diagram": "er",
+      "length": 1151,
+      "fnv1a32": "85ef9cc8",
+      "passed": true
+    }
+  ],
+  "pass": 6,
+  "fail": 0,
+  "historical_fixes": [
+    "Mermaid sequence messages containing semicolons were parsed as instruction separators; replaced by wording without semicolons.",
+    "Component owners, journal inspect semantics, recovery retry guarantees reconciled with PHP sources before parsing."
+  ],
+  "outstanding": [
+    "GitHub SVG/render visual inspection with actual Mermaid renderer",
+    "Functional/MySQL8/HTTP/Redsys/DEV-PRE acceptance remains separate and not executed"
+  ],
+  "code_or_sql_modified": false,
+  "main_merged": false
+}
