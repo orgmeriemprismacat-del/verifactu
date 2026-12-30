@@ -376,7 +376,7 @@ final class SharedInstallmentCommercialCoverageRepository
             }
         }
         return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial,
-            'recipient_identity'=>$identity,'recipient_binding'=>$binding]+($scoped?['recipient_scoped_direct'=>true]:[]);
+            'recipient_identity'=>$identity,'recipient_binding'=>$binding]+($scoped?['recipient_scoped_direct'=>true,'participants'=>$scope['participants']]:[]);
     }
 
     /** Pure boundary after the original native journal and materializations
@@ -455,3 +455,4 @@ final class SharedInstallmentCommercialCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

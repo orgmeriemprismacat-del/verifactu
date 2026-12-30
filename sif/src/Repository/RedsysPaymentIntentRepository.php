@@ -95,6 +95,34 @@ final class RedsysPaymentIntentRepository
         }
     }
 
+    /** A validated receipt from ANY balance state must be settled first.
+     * Call under the same commercial transaction that serializes checkout.
+     */
+    public function hasUnsettledValidatedByIdpag(\PDO $db, string $sourceType, int $idpag): bool
+    {
+        if (!$db->inTransaction() || $idpag <= 0 || !in_array($sourceType, ['PACK', 'GRUP'], true)) {
+            throw SifException::conflict('Shared receipt lookup requires a locked payment obligation');
+        }
+        $stmt = $this->required($db,
+            "SELECT 1 FROM redsys_payment_intent i
+             JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             LEFT JOIN payment_transaction p ON p.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = ? AND i.IDPAG = ? AND n.STATUS = 'VALIDATED'
+               AND (p.UUID_PAYMENT IS NULL OR NOT (p.ESTAT <=> 'CONFIRMED')
+                    OR NOT (p.TIPUS_MOVIMENT <=> 'CHARGE') OR NOT (p.METODE <=> 'REDSYS')
+                    OR NOT (p.IDPAG <=> i.IDPAG) OR NOT (p.IMPORT <=> i.EXPECTED_AMOUNT))
+             LIMIT 1 FOR UPDATE", [$sourceType, $idpag]);
+        try {
+            $value = $stmt->fetchColumn();
+            if ($value === false && !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw SifException::unavailable('Shared validated receipt lookup unavailable');
+            }
+            return $value !== false;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Shared validated receipt lookup unavailable');
+        }
+    }
+
     public function hasValidatedNotificationForSource(
         \PDO $db,
         string $sourceType,
@@ -216,3 +244,4 @@ final class RedsysPaymentIntentRepository
         }
     }
 }
+

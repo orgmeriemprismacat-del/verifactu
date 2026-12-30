@@ -137,11 +137,13 @@ final class SharedSifReceiptRoutePreparationService
     ): array {
         $uuidOperation = (string) ($fiscal['uuid_operation'] ?? '');
         $operationStmt = $db->prepare(
-            'SELECT SOURCE_TYPE, SOURCE_ID
+            'SELECT SOURCE_TYPE, SOURCE_ID, CLASSIFICATION_REASON
              FROM commercial_operation
              WHERE UUID_OPERATION = ? FOR UPDATE'
         );
-        $operationStmt->execute([$uuidOperation]);
+        if ($operationStmt === false || $operationStmt->execute([$uuidOperation]) !== true) {
+            throw SifException::unavailable('Shared receipt operation lookup unavailable');
+        }
         $operation = $operationStmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($operation)
             || !in_array((string) ($operation['SOURCE_TYPE'] ?? ''), ['PACK_PAYMENT', 'GRUP_INVOICE'], true)
@@ -156,8 +158,15 @@ final class SharedSifReceiptRoutePreparationService
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'
              ORDER BY PARTY_KEY FOR UPDATE"
         );
-        $payerStmt->execute([$uuidOperation]);
+        if ($payerStmt === false || $payerStmt->execute([$uuidOperation]) !== true) {
+            throw SifException::unavailable('Shared receipt fiscal party lookup unavailable');
+        }
         $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($payers === [] && SharedCheckoutFiscalRecipientPreflightGuard::scopedDirectGroupIdpag($operation) === $idpag) {
+            $locked = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db, $uuidOperation, $idpag);
+            return self::scopedGroupParticipants($locked, $fiscal);
+        }
         // Different PAYER rows are not merged merely because their NIFs match.
         if (count($payers) !== 1) {
             throw SifException::conflict('Shared fiscal operation requires precisely one billing PAYER');
@@ -191,6 +200,29 @@ final class SharedSifReceiptRoutePreparationService
         return [$scope['participants'], $scope['recipient_key']];
     }
 
+    /** Consume the exact scope already validated by the native coverage owner. */
+    public static function scopedGroupParticipants(array $locked, array $fiscal): array
+    {
+        $participants = $locked['participants'] ?? null;
+        $recipient = $locked['recipient_key'] ?? null;
+        if (($locked['recipient_scoped_direct'] ?? null) !== true
+            || ($locked['fiscal'] ?? null) !== $fiscal
+            || ($fiscal['source_type'] ?? null) !== 'GRUP'
+            || !is_string($recipient) || $recipient !== ($fiscal['recipient_key'] ?? null)
+            || !is_array($participants) || count($participants) < 2) {
+            throw SifException::conflict('Locked recipient-scoped GRUP coverage differs from receipt');
+        }
+        $seen = [];
+        foreach ($participants as $participant) {
+            $id = $participant['id_insc'] ?? null;
+            if (!is_int($id) || $id <= 0 || isset($seen[$id]) || ($participant['recipient_key'] ?? null) !== $recipient) {
+                throw SifException::conflict('Invalid recipient-scoped GRUP participant');
+            }
+            $seen[$id] = true;
+        }
+        return [$participants, $recipient];
+    }
+
     private function money(mixed $value): string
     {
         if (!is_string($value)
@@ -202,4 +234,5 @@ final class SharedSifReceiptRoutePreparationService
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
 
