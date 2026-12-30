@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-FAC044-RETEST-DEV-2026-12-30-01
+
+[Retest DEV i correcció de FAC044/AL012](DEC-FAC044-RETEST-DEV-2026-12-30-01.md). Autorització Meriem per corregir i integrar respectant V5.3 i el circuit natiu. Observació física: quatre expedients QA només consulta, factura A2026/2947 contextual llegible, PDF bloquejat per pin de sessió, baixa 125458 recuperada encara en revisió amb 180 EUR pendents i només arrel a la instantània. Millora del peu, formulari, consulta després de resposta incerta i missatge fiscal de baixa individual; no s'emeten documents ni es relaxen controls. 9 suites Node PASS; visual nou i E2E postdesplegament NV, cap flag, cron o DDL. Els 15 expedients no acreditats.
+
 ## 2026-12-30 · Gestió de diners (AL-025) · Represa de REGAL
 
 Seguiment tècnic dels acords FAC044 / REGAL del 27/12 i de DEC-FAC044-ESSENTIAL-DEMO-2026-12-29. En resposta incerta, conservar la referència, l’edició o matrícula i l’abast revisat; permetre només la recuperació del circuit original. Una fase Moodle pendent acreditada per PAY conserva el destí i la referència. Només l’ACK amb el mateix abast i destí tanca la pantalla. Sense repetir la confirmació ni convertir el dret acadèmic en diners. No és una nova regla fiscal ni una ampliació de permisos. Proves PHP/Chromium locals, DEV de la correcció pendent; sense flags ni desplegament.
