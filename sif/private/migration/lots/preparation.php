@@ -87,7 +87,7 @@ final class MigrationPreparation
             'SELECT `ANY`,MES,CURS,CAST(COUNT(*) AS CHAR) AS n,MAX(`DATA FIN`) AS `end` FROM cursos WHERE '.$where.' GROUP BY `ANY`,MES,CURS',$args),['ANY','MES','CURS']);
         [$where,$args]=MigrationLiveAnalysis::filter(['ID_INSC'],$keys);$snap=[];
         foreach(['course_enrollment_pricing_snapshot','usoc_affiliate_enrollment_price_snapshot'] as $t)
-            foreach(MigrationAnalysisDb::query($db['web_dev'],'SELECT ID_INSC,COUNT(*) n FROM '.MigrationLiveAnalysis::id($t).' WHERE '.$where.' GROUP BY ID_INSC',$args) as $v)
+            if($structures[$t]??false)foreach(MigrationAnalysisDb::query($db['web_dev'],'SELECT ID_INSC,COUNT(*) n FROM '.MigrationLiveAnalysis::id($t).' WHERE '.$where.' GROUP BY ID_INSC',$args) as $v)
                 $snap[(string)$v['ID_INSC']]=($snap[(string)$v['ID_INSC']]??0)+(int)$v['n'];
         $special=[];
         foreach(['course_enrollment_temporal_snapshot','course_enrollment_stacked_coupon_snapshot','usoc_enrollment_contract_quote'] as $t){
@@ -125,13 +125,13 @@ final class MigrationPreparation
         }
         return $out;
     }
-    public static function fiscal(array $db,array $page):array{
+    public static function fiscal(array $db,array $page,bool $bridgeReadable=true):array{
         if(!$page)return [];
         $keys=array_map(fn($r)=>[(string)$r['id']],$page);
         [$where,$args]=MigrationLiveAnalysis::filter(['SOURCE_ID'],$keys);
         $claims=MigrationAnalysisDb::query($db['sif_dev'],"SELECT h.SOURCE_ID,h.UUID_FACTURA,f.ESTAT_FACTURA,f.ESTAT_AEAT,f.SOURCE_CHANNEL FROM historical_invoice_legacy_coverage h LEFT JOIN factura f ON f.UUID_FACTURA=h.UUID_FACTURA WHERE h.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND h.".$where,$args);
         $by=[];$uuids=[];foreach($claims as $c){$by[(string)$c['SOURCE_ID']][]=$c;if($c['UUID_FACTURA']!==null)$uuids[$c['UUID_FACTURA']]=true;}
-        $bridges=[];foreach(array_chunk(array_keys($uuids),500) as $chunk){
+        $bridges=[];if($bridgeReadable)foreach(array_chunk(array_keys($uuids),500) as $chunk){
             [$w,$a]=MigrationLiveAnalysis::filter(['SIF_UUID_FACTURA'],array_map(fn($u)=>[$u],$chunk));
             foreach(MigrationAnalysisDb::query($db['web_dev'],'SELECT SIF_UUID_FACTURA,COUNT(*) n FROM fact_rels WHERE '.$w.' GROUP BY SIF_UUID_FACTURA',$a) as $row)$bridges[$row['SIF_UUID_FACTURA']]=(int)$row['n'];
         }
@@ -139,6 +139,7 @@ final class MigrationPreparation
         foreach($page as $r){$c=$by[(string)$r['id']]??[];$v=$c[0]??[];
             if(!$c)$status='INVOICE_AND_BRIDGE_REVIEW';
             elseif(count($c)!==1||$v['ESTAT_FACTURA']!=='HISTORICAL'||$v['ESTAT_AEAT']!=='NO_VERIFACTU'||$v['SOURCE_CHANNEL']!=='MIGRACIO')$status='COVERAGE_REVIEW';
+            elseif(!$bridgeReadable)$status='BRIDGE_STRUCTURE_REVIEW';
             else{$n=$bridges[$v['UUID_FACTURA']]??0;$status=match($n){0=>'BRIDGE_REVIEW',1=>'COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED',default=>'MULTIPLE_BRIDGES_REVIEW'};}
             // Production is always unknown here; do not claim DEV coverage for PROD.
             $out[]=['id'=>(string)$r['id'],'source_digest'=>$r['__digest'],'dev'=>$status,'prod'=>'INSPECT_ORIGINAL_EVIDENCE'];

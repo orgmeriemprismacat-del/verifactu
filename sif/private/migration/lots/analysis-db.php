@@ -13,13 +13,15 @@ final class MigrationAnalysisDb
         $q=$d->prepare($sql);$q->execute($args);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();return $rows;
     }
     public static function bundle(string $prefix):array{return ['dsn'=>(string)getenv($prefix.'DSN'),'user'=>(string)getenv($prefix.'USER'),'password'=>(string)getenv($prefix.'PASSWORD')];}
-    public static function connect(array $b,string $schema,string $ca=''):PDO{
+    public static function connect(array $b,string $schema,string $ca='',bool $productionObservation=false):PDO{
+        MigrationLiveAnalysis::check(!$productionObservation||in_array($schema,['web','web_prisma','factures'],true),'DSN_INVALID');
+        $strict=$schema==='gestio'||$productionObservation;
         // Same DSN validator as WEB migration; no options injected by private config.
-        $dsn=$schema==='gestio'?MigrationLiveAnalysis::sourceDsn($b):DevMigrationWebScope::dsn($b,$b,$schema);
+        $dsn=$strict?MigrationLiveAnalysis::sourceDsn($b,$schema):DevMigrationWebScope::dsn($b,$b,$schema);
         $o=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false,
             PDO::ATTR_EMULATE_PREPARES=>false,PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false,
             PDO::ATTR_TIMEOUT=>3,PDO::ATTR_STRINGIFY_FETCHES=>true];
-        if($schema==='gestio'){
+        if($strict){
             preg_match('/(?:^|;)\s*host\s*=\s*([^;]+)/i',substr($dsn,6),$m);$host=trim($m[1]??'');
             if(!in_array(strtolower($host),['localhost','127.0.0.1','::1'],true)){
                 // A remote source always uses certificate verification. Use an
@@ -33,7 +35,7 @@ final class MigrationAnalysisDb
             }
         }
         $d=new PDO($dsn,$b['user'],$b['password'],$o);
-        if($schema==='gestio'&&isset($o[PDO::MYSQL_ATTR_SSL_CA])){
+        if($strict&&isset($o[PDO::MYSQL_ATTR_SSL_CA])){
             $row=$d->query("SHOW SESSION STATUS LIKE 'Ssl_cipher'")->fetch(PDO::FETCH_NUM);
             MigrationLiveAnalysis::check(is_array($row)&&!empty($row[1]),'SOURCE_TLS');
         }
@@ -83,8 +85,8 @@ final class MigrationAnalysisDb
         // No commit or write path; the connection is disposed at the end of the cron.
         return $pin;
     }
-    public static function prepareRead(PDO $d,string $schema):string{
-        MigrationLiveAnalysis::check(in_array($schema,MigrationLiveAnalysis::SCHEMAS,true),'DSN_INVALID');
+    public static function prepareRead(PDO $d,string $schema,bool $productionObservation=false):string{
+        MigrationLiveAnalysis::check($productionObservation?in_array($schema,['web','web_prisma','factures'],true):in_array($schema,MigrationLiveAnalysis::SCHEMAS,true),'DSN_INVALID');
         MigrationLiveAnalysis::check($d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true),'READ_ONLY_FAILED');
         // Explicit read-only and bounded server execution, MySQL or MariaDB.
         MigrationLiveAnalysis::check($d->exec('SET SESSION TRANSACTION READ ONLY')!==false,'READ_ONLY_FAILED');
@@ -96,6 +98,14 @@ final class MigrationAnalysisDb
         catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;MigrationLiveAnalysis::check($d->exec('SET SESSION max_statement_time=2.5')!==false,'READ_ONLY_FAILED');}
         $identity=self::query($d,'SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account');
         return hash('sha256',json_encode($identity,JSON_THROW_ON_ERROR));
+    }
+    /** Only for the separate private production census, never an application factory. */
+    public static function productionRead(array $bundle,string $schema,string $ca=''):array{
+        $d=self::connect($bundle,$schema,$ca,true);
+        $pin=self::prepareRead($d,$schema,true);
+        MigrationLiveAnalysis::check($d->exec('START TRANSACTION READ ONLY')!==false&&$d->inTransaction(),'READ_ONLY_FAILED');
+        self::$sourceTransactions??=new WeakMap();self::$sourceTransactions[$d]=true;
+        return [$d,$pin];
     }
     public static function inventory(array $db):array{
         $out=[];foreach($db as $name=>$d){$out[$name]=[];

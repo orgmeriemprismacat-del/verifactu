@@ -8,8 +8,13 @@ function prodHash(mixed $v):string {
     return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
 function prodPin(string $schema,array $actual,array $pin):void {
+    // Logical role remains web. An alternative physical schema is valid only
+    // when the private production pin explicitly binds it. The same pin is
+    // required in the backup receipt and hashed approval; no default switch.
+    $physical=$pin['schema']??$schema;
     guard(in_array($schema,['gestio','web','factures','intranet_prisma'],true)
-        &&$actual['db']===$schema&&$actual['server']===$pin['server']
+        &&in_array($physical,$schema==='web'?['web','web_prisma']:[$schema],true)
+        &&$actual['db']===$physical&&$actual['server']===$pin['server']
         &&$actual['account']===$pin['account']&&$actual['account']!==''
         &&preg_match('/^[a-f0-9-]{36}$/D',$actual['server'])
         &&$actual['cs']==='utf8mb4'&&$actual['fk']&&$actual['uq']

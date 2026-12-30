@@ -15,6 +15,11 @@ foreach(['gestio_dev','web_dev','sif_dev','intra_dev','web_pre','test'] as $bad)
     blocked(fn()=>prodPin($bad,$actual+['db'=>$bad],$p));
     blocked(fn()=>prodPin('web',$actual+['db'=>$bad],$p));
 }
+blocked(fn()=>prodPin('web',$actual+['db'=>'web_prisma'],$p));
+prodPin('web',$actual+['db'=>'web_prisma'],['schema'=>'web_prisma']+$p);
+blocked(fn()=>prodPin('web',$actual+['db'=>'web'],['schema'=>'web_prisma']+$p));
+blocked(fn()=>prodPin('web',$actual+['db'=>'web_dev'],['schema'=>'web_dev']+$p));
+blocked(fn()=>prodPin('factures',$actual+['db'=>'web_prisma'],['schema'=>'web_prisma']+$p));
 blocked(fn()=>prodPin('web',$actual+['db'=>'web'],['account'=>'other']+$p));
 blocked(fn()=>prodPin('web',$actual+['db'=>'web'],['server'=>'other']+$p));
 guard(disposition('x',null,null)==='INSERT'&&disposition('x','a','a')==='UPDATE'&&disposition('x','x','x')==='SAME','IDEMPOTENCY');

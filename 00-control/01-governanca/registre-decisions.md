@@ -6758,3 +6758,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
 
 [Correcció de discrepàncies de Consulta alumne](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02.md): recuperació dels quatre editors, resum acreditat, preu i previsualització PAY, distinció de disponibilitat i consulta/recuperació d'expedients. Mode transitori, cap flag, cap simulació. Node --check PASS; DEV 401, FTP i verificació funcional pendents.
+
+
+### 31/12/2026 · DEC-MIG-CENS-PROD-CUA-MINIMA-2026-12-31-01
+
+**ACORDADA expressament per Meriem:** verificar destins PROD i reduir lots imprescindibles, sense flags ni migrar; comunica creació de `web_prisma` com a destí candidat. [Decisió i límits](DEC-MIG-CENS-PROD-CUA-MINIMA-2026-12-31-01.md). Cens privat READ ONLY PAY-DEV amb web/web_prisma i factures, mateix origen segellat; diferències i propietat observada, conflictes no aprovats, primera cua de saldos/edicions actives i altres P0 pendents, P2 només candidat a ajornament comercial. Àlies físic opcional del migrador inactiu lligat al pin i rebut de còpia; runtime PROD intacte. PHP WASM lint/contractes/arrencada PASS; MySQL/hosting, pins independents, esquema, còpies/retorn, tall i aprovació pendents. NO_GO. No es declara que el termini sigui garantit ni s'ha executat cap migració.
