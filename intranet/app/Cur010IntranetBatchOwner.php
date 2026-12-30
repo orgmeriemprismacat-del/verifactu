@@ -229,9 +229,14 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
      * Transport, SQL, ACL, lease and root-identity failures stop the request. */
     public static function isolatableChildRead(Throwable $e):bool
     {
-        if ($e instanceof Cur010RootPayFailure)
-            return $e->payHttp===409 && in_array($e->payAction,['ordinary','ordinary_batch','specialist_facts','specialist_batch'],true)
+        if ($e instanceof Cur010RootPayFailure) {
+            if ($e->payHttp!==409) return false;
+            if (in_array($e->getMessage(),['CUR010_NATIVE_SOURCE_REVIEW','CUR010_NATIVE_APPROVAL_REVIEW',
+                'CUR010_NATIVE_ACADEMIC_REVIEW','CUR010_NATIVE_SCOPE_REVIEW','CUR010_NATIVE_ACK_REVIEW'],true))
+                return in_array($e->payAction,['specialist_facts','specialist_batch'],true);
+            return in_array($e->payAction,['ordinary','ordinary_batch','specialist_facts','specialist_batch'],true)
                 && in_array($e->getMessage(),['CUR010_ECONOMIC_SCOPE','CUR010_FAC044_EVIDENCE_REVIEW','CUR010_CHILD_OWNER_UNAVAILABLE'],true);
+        }
         return $e instanceof IntranetCancellationValidation
             || ($e instanceof DomainException && in_array($e->getMessage(),[
                 'CUR010 original committed child differs','CUR010 FAC044 receipt differs from original UC006',

@@ -1,3 +1,7 @@
+## [DEC-CUR010-ESPECIALISTES-AULES-2026-12-30-01](DEC-CUR010-ESPECIALISTES-AULES-2026-12-30-01.md)
+
+Encàrrec de Meriem: recuperar circuit especialitzat, conciliar 125439 i corregir aules/honoraris, transitori sense activar flags. Correcció lectura JSON amb SHA original, errors semàntics locals diferenciats d’identitat/lease/DB, join rel_cuho ACTIU i perfil tutor; proves locals PHP/SQLite PASS. Conciliació material 125439, DEV/FTP/Moodle/SMTP NV (sessió caducada); conserva manifest original, admissió i tancament bloquejat si hi ha actius extres. Cap flag, SQL d’escriptura ni expedient creat.
+
 ## 2026-12-30 · UC107 / REGAL · Continuïtat transitoria DEV
 
 [DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04.md](DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04.md): catàleg amb col·lació comuna, claus REGAL v2 coherents WEB/PAY i retirada estrictament preefecte de claims nous CURS/USOC. PHP WASM i regressió PASS; DB/SMTP/TPV i conciliació de files històriques no verificats. Cap flag ni DDL.

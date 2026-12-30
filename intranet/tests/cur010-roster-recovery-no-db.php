@@ -56,3 +56,12 @@ foreach ([new PDOException('SQL error'),new RuntimeException('network',503),
     new Cur010RootPayFailure('CUR010_ROOT_IDENTITY_UNVERIFIED','ordinary',409),
     new Cur010RootPayFailure('CUR010_ECONOMIC_API_UNAVAILABLE','ordinary',409)] as $failure)
     rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead($failure),'systemic failure cannot be hidden');
+foreach (['CUR010_NATIVE_SOURCE_REVIEW','CUR010_NATIVE_APPROVAL_REVIEW','CUR010_NATIVE_ACADEMIC_REVIEW','CUR010_NATIVE_SCOPE_REVIEW','CUR010_NATIVE_ACK_REVIEW'] as $reason) {
+    rosterCheck(Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,'specialist_batch',409)),'retry individual specialist read: '.$reason);
+    rosterCheck(Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,'specialist_facts',409)),'isolate specialist evidence only: '.$reason);
+    foreach (['specialist_approve','specialist_fac044','ordinary_batch','edition_facts'] as $action)
+        rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,$action,409)),'never isolate other operation '.$action);
+    rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,'specialist_facts',503)),'no isolation for runtime failure');
+}
+foreach (['CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_BINDING_UNVERIFIED','CUR010_NATIVE_JOURNAL_UNAVAILABLE','CUR010_NATIVE_STEP_REVIEW'] as $reason)
+    rosterCheck(!Cur010IntranetBatchOwner::isolatableChildRead(new Cur010RootPayFailure($reason,'specialist_batch',409)),'retain systemic or mutation refusal '.$reason);

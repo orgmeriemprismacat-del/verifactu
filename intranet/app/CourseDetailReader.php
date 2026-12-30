@@ -5,6 +5,10 @@ declare(strict_types=1);
 final class CourseDetailReader
 {
     public const ROUTE='/curs/mostrar-curs/';
+    // ACTIU is the assignment (rel_cuho), not an honorarium field.
+    // Join the eligible tutor assignment as a unit so unrelated/inactive
+    // relationships cannot duplicate a room without a tutor.
+    public const ROOM_SQL='SELECT a.AULA,a.DATA_REVISIO,a.DATA_INFORME,a.OBS AS OBSERVACIONS,p.NOM,p.COGNOMS FROM aula a LEFT JOIN (rel_cuho r JOIN honoraris h ON h.ID=r.ID_HONO AND h.PERFIL=?) ON r.ID_CUHO=a.ID_CUHO AND r.ACTIU=1 LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR WHERE a.ID_AULA=? ORDER BY a.AULA,p.NOM,p.COGNOMS';
 
     public static function identity(array $query): array
     {
@@ -99,7 +103,7 @@ final class CourseDetailReader
         if ($edition!==null&&!self::matchesIdentity($edition,$key,false)) throw new RuntimeException('EDITION_ID_MISMATCH',409);
         if ($old!==null&&!self::matchesIdentity($old,$key,true)) throw new RuntimeException('EDITION_ID_MISMATCH',409);
         $rooms=$edition!==null && $edition['ID_AULA']!==null ? $source('ROOMS',$web,
-            'SELECT a.AULA,a.DATA_REVISIO,a.DATA_INFORME,a.OBS AS OBSERVACIONS,p.NOM,p.COGNOMS FROM aula a LEFT JOIN rel_cuho r ON r.ID_CUHO=a.ID_CUHO LEFT JOIN honoraris h ON h.ID=r.ID_HONO AND h.ACTIU=1 AND h.perfil=? LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR WHERE a.ID_AULA=? ORDER BY a.AULA,p.NOM,p.COGNOMS',['tutor',(string)$edition['ID_AULA']]):[];
+            self::ROOM_SQL,['tutor',(string)$edition['ID_AULA']]):[];
         $legacyRooms=$source('LEGACY_ROOMS',$web,'SELECT c.AULA,c.DATA_REVISIO,c.DATA_INFORME,c.OBSERVACIONS,p.NOM,p.COGNOMS FROM cursos c LEFT JOIN personal p ON p.DNI=c.DNI_TUTOR WHERE c.`ANY`=? AND c.MES=? AND BINARY c.CURS=BINARY ? ORDER BY c.AULA,p.NOM,p.COGNOMS',$key);
         $counts=$source('CENSUS',$web,"SELECT `INSC CURS` AS state,COUNT(*) AS total FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND NOT (`INSC CURS` <=> 'D') GROUP BY `INSC CURS` ORDER BY `INSC CURS`",$key);
         return ['identity'=>$key,'edition'=>$edition,'legacy'=>$old,'rooms'=>$rooms,'legacy_rooms'=>$legacyRooms,'counts'=>$counts,'unavailable'=>$unavailable];
