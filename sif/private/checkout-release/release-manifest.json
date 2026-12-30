@@ -3747,7 +3747,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "5e26359ae614d4e523126774e36c50fec489ebdee26d6850ad98b90ad85c03c2"
+      "sha256": "7633eb3763f38ae61c7f6d0d11c3270c4fe29bed1286eb765682391b9e047541"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",

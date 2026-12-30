@@ -26,11 +26,21 @@ final class GroupedPaymentAccessToken
         }
         foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','SIF_PAYMENT_ACCESS_OTP_ENABLED',
                   'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_PAYMENT_LINK_REVOCATION_ENABLED',
-                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED',
-                  'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'] as $name) {
+                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED'] as $name) {
             if (!in_array(getenv($name), [false,'','0'], true)) {
                 throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
             }
+        }
+        // The DEV projection fence protects economic writes. It is not the
+        // grouped OTP/token cutover. The shared fence is already qualified
+        // only by the CURS cutover + confirmed drain; do not make a read-only
+        // grouped locator impossible in that combination. PAY still verifies
+        // actual family, original payer/takeover, generation and source blocks.
+        $fence = getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV');
+        if (!in_array($fence, [false,'','0','1'], true)
+            || ($fence === '1' && (getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') !== '1'
+                || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1'))) {
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
         }
         return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:grouped-invitation:'.$source);
     }
@@ -311,3 +321,4 @@ final class GroupedPaymentAccessToken
         return $raw;
     }
 }
+
