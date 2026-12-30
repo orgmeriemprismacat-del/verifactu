@@ -39,3 +39,22 @@ WHERE TABLE_SCHEMA IN ('web_dev','intra_dev')
 ```
 
 Seguir només el procediment UC071 del [DDL INTRA](../../../intranet/database/migrations/2026_12_28_course_change_notice_intra_dev.sql) i [còpia manual](../../../intranet/database/maintenance/2026_12_28_course_change_notice_copy_dev.sql), amb backup, escriptors/workers aturats, concordança de l'host, esquema i contingut exactes, zero diferències, arxiu de la font WEB sense DROP. No executar el bloc de condicions, altres UC, grants generals o flags. Si hi ha conflicte, aturar i reconciliar; no regenerar o perdre resguards antics. Necessari accés de manteniment autoritzat o execució supervisada de la responsable; la pujada de fitxers no aplica DDL. Repetir preflight després del tall i validar execució autoritzada de totes les fronteres. NO GO terminal fins a prova positiva; PRE/PROD NV.
+
+## Reprova DEV posterior al manteniment comunicat
+
+La responsable comunica absència inicial del diari d'avisos a INTRA i que la font WEB no té registres; es facilita el DDL canònic i l'arxiu reversible de la font antiga. No tenim confirmació directa dels SQL executats ni de les metadades. Nova sessió DEV autenticada, asset V9.32: MICRO→MED febrer 2027, origen 56 € a pagar, 10 € pagats WEB i 46 € pendents, oferta destí real i Primer canvi seleccionats. Nou resultat: «No es pot consultar l’estat dels canvis en curs. Només es permet la previsualització», «Històric de canvis i baixes · Pendent de verificar», «Cal verificar l’import de les despeses de gestió anteriors abans de continuar»; Continuar desactivat. No es pot arribar a la revisió ni comprovar si els errors NOTICE_WEB_SOURCE i NOTICE_2 · 1146 s'han resolt. Cap efecte real.
+
+Contrast codi main `f7a8aff9a8d5da0eb3551672808be339c7114440`: sense modificacions del runtime UC071 respecte `5317b5b5f2f29476249e478f0b92bcf129d2efbd`. `IntranetCourseChangeProgress::read` comprova diari acadèmic WEB i cancel·lació, retorna UNAVAILABLE si no veu taula o consulta falla. `IntranetCourseChangeFeeHistory::read` valida origen, parella de diaris acadèmics WEB InnoDB i cadena exacta abans d'un zero acreditat. No depenen de la font WEB d'avisos. La coincidència de bloquejos justifica inspecció de metadades, però no acredita que s'hagi mogut cap taula per error ni que falti un grant concret.
+
+Diagnòstic manual no executat, només lectura, des del compte existent de manteniment:
+
+```sql
+SELECT TABLE_SCHEMA, TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA IN ('web_dev','intra_dev')
+  AND (TABLE_NAME LIKE '%intra_course_change%'
+       OR TABLE_NAME LIKE '%intra_course_cancellation_2008%')
+ORDER BY TABLE_SCHEMA,TABLE_NAME;
+```
+
+Esperat: WEB conté `intra_course_change_2007`, `intra_course_change_request_2007`, `intra_course_cancellation_2008` originals InnoDB; INTRA conté `intra_course_change_notice_2007` InnoDB, i el nom actiu de l'avís absent a WEB. Si metadades concorden, contrastar camps i errors SQL reals amb el compte WEB efectiu; si no, recuperar originals amb còpia de seguretat i reconciliació en finestra coordinada. No generar diaris acadèmics buits per avançar, no retornar zero davant historial no verificat. Cap canvi de runtime, dades, flags, permisos ni altres UC. NO GO.
