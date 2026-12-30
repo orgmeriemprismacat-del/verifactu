@@ -359,3 +359,12 @@ test('the academic modal never labels a historical enrollment with the latest pr
  const page=read('app/pages/alumnes-mostrar-alumne.php');
  assert.equal((page.match(/-info-modal-anchor-20261230/g)||[]).length,2);
 });
+
+
+test('invoice consultation keeps the selected enrollment reference, not the latest profile or fiscal recipient',()=>{
+ const js=read('public/js/alumnes-mostrar-alumne.js');
+ const start=js.indexOf('function openEnrollmentInvoices(');
+ const part=js.slice(start,js.indexOf("$('#prisma-academic-title').text('Consulta factures')",start));
+ assert.match(part,/\$\('#prisma-academic-context'\)\.text\('Matrícula '\+id\)\.attr\('title','Matrícula '\+id\)/);
+ assert.doesNotMatch(part,/setEnrollmentModalContext\(id\)|#nom-cercat|#cognoms-cercat/);
+});
