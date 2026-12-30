@@ -2549,7 +2549,7 @@
         var recover=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>');
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>');
         var output=$('<div class="mt-2"></div>');
-        var fixed=false,completed=false,correctAmounts=false,projectionPending=false,confirmedAmounts=null;
+        var fixed=false,completed=false,correctAmounts=false,projectionPending=false,confirmedAmounts=null,confirmedFiscal=null;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
         function originCents(raw){
@@ -2638,7 +2638,7 @@
                 status.addClass('text-break').text('Traspàs conjunt conciliat. Referència · '+r.request_id);
                 $('<button type="button" class="btn btn-outline-primary btn-sm">Nou traspàs conjunt</button>').appendTo(output).on('click',function(){
                     if(!current()||busy||mutationBusy()||!completed)return;
-                    completed=false;fixed=false;projectionPending=false;confirmedAmounts=null;rows.empty();ref.val('');output.empty();status.empty();
+                    completed=false;fixed=false;projectionPending=false;confirmedAmounts=null;confirmedFiscal=null;rows.empty();ref.val('');output.empty();status.empty();
                     row();row();disable();rows.find('input').first().trigger('focus');
                 });
                 refreshWalletAfterEffect(view);return true;
@@ -2666,7 +2666,17 @@
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Revisió fiscal · Sense moviment de diners · ':'')+p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures');
                 output.append($('<p></p>').text('Import conjunt: '+euro.format(p.cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)));
-                var matches=true,approvedAmounts={},sum=0;
+                var matches=true,approvedAmounts={},sum=0,fiscalAmounts=null,fiscalTotal=0;
+                // Older PAY versions do not give a split. Keep the fiscal
+                // confirmation generic rather than mislabeling the total.
+                var hasFiscalSplit=fiscal&&(Object.prototype.hasOwnProperty.call(p,'fiscal_by_origin')||
+                    Object.prototype.hasOwnProperty.call(p,'fiscal_invoice_count'));
+                if(hasFiscalSplit){
+                    if(!p.fiscal_by_origin||Object.keys(p.fiscal_by_origin).length!==c.origins.length||
+                        !Number.isSafeInteger(p.fiscal_invoice_count)||p.fiscal_invoice_count<1||
+                        !Number.isSafeInteger(p.invoice_count)||p.fiscal_invoice_count>p.invoice_count){output.empty();return false;}
+                    fiscalAmounts={};
+                }
                 c.origins.forEach(function(o,i){
                     var entered=rows.children().eq(i).find('[data-origin-field="amount"]').val().trim();
                     var approved=p.amount_by_origin && p.amount_by_origin[o.id];
@@ -2675,18 +2685,41 @@
                         matches=false;return;
                     }
                     approvedAmounts[o.id]=approved;sum+=approved;
+                    if(fiscalAmounts!==null){
+                        var fiscalCents=p.fiscal_by_origin[o.id];
+                        if(fiscalCents!==0&&fiscalCents!==approved){delete approvedAmounts[o.id];return;}
+                        fiscalAmounts[o.id]=fiscalCents;fiscalTotal+=fiscalCents;
+                    }
                     var different=(entered!=='' && originCents(entered)!==approved)||
                         (confirmedAmounts!==null&&confirmedAmounts[o.id]!==approved);
                     if(different)matches=false;
                     $('<p class="small mb-1"></p>').toggleClass('text-danger',different)
-                        .text('Matrícula '+o.id+' · Import autoritzat '+balanceCurrency(approved)+' · Romanent '+balanceCurrency(retained))
+                        .text('Matrícula '+o.id+' · Import autoritzat '+balanceCurrency(approved)+' · Romanent '+balanceCurrency(retained)+
+                            (fiscalAmounts===null?'':fiscalAmounts[o.id]>0?' · Preparació fiscal':' · Cobertura fiscal existent'))
                         .appendTo(output);
                 });
                 var exact=p.amount_by_origin&&p.retained_by_origin&&
                     Object.keys(p.amount_by_origin).length===c.origins.length&&Object.keys(p.retained_by_origin).length===c.origins.length&&
                     Object.keys(approvedAmounts).length===c.origins.length&&Number.isSafeInteger(p.cents)&&p.cents>0&&sum===p.cents&&
                     Number.isSafeInteger(p.target_after_cents)&&p.target_after_cents>=sum&&p.target_after_cents<=999999999999;
+                if(fiscalAmounts!==null){
+                    var fiscalOrigins=Object.values(fiscalAmounts).filter(function(n){return n>0;}).length;
+                    exact=exact&&fiscalTotal>0&&fiscalTotal<=sum&&fiscalOrigins>0&&p.fiscal_invoice_count>=fiscalOrigins&&
+                        p.invoice_count-p.fiscal_invoice_count>=c.origins.length-fiscalOrigins&&
+                        (fiscalOrigins<c.origins.length||p.invoice_count===p.fiscal_invoice_count);
+                }
                 if(!exact){output.empty();correctAmounts=false;return false;}
+                if(fiscal&&confirmedFiscal!==null&&(fiscalAmounts===null||
+                    c.origins.some(function(o){return confirmedFiscal.amounts[o.id]!==fiscalAmounts[o.id];})||
+                    confirmedFiscal.count!==p.fiscal_invoice_count)){
+                    output.empty();correctAmounts=false;
+                    status.text('L’abast fiscal de la referència original ha canviat. Recupera el traspàs original; no confirmis una nova emissió.');
+                    return true;
+                }
+                if(fiscalAmounts!==null){
+                    output.append($('<p class="small mb-1"></p>').text('Preparació fiscal: '+balanceCurrency(fiscalTotal)+' · '+p.fiscal_invoice_count+
+                        ' factures del pla · Cobertura fiscal existent: '+balanceCurrency(sum-fiscalTotal)));
+                }
                 correctAmounts=fixed&&!confirmedAmounts&&!matches;
                 if(!matches){
                     if(confirmedAmounts!==null){
@@ -2696,8 +2729,12 @@
                     status.text('El repartiment no coincideix amb els imports autoritzats. Revisa cada origen abans de continuar.');
                     return true;
                 }
-                output.append($('<button type="button" class="btn btn-primary btn-sm"></button>').text(fiscal?'Confirma les rectificatives i les noves factures':'Confirma el traspàs conjunt').on('click',function(){
-                    if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal conjunta per '+euro.format(p.cents/100)+' sense moure diners?':'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?'))return;
+                output.append($('<button type="button" class="btn btn-primary btn-sm"></button>').text(fiscal?'Confirma la preparació fiscal':'Confirma el traspàs conjunt').on('click',function(){
+                    var prompt=fiscal?(fiscalAmounts===null?'Confirma la preparació fiscal dels orígens autoritzats, sense moure diners?':
+                        'Confirma la preparació fiscal de '+euro.format(fiscalTotal/100)+' del lot conjunt, sense moure diners?'):
+                        'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?';
+                    if(!current()||busy||mutationBusy()||!window.confirm(prompt))return;
+                    if(fiscalAmounts!==null&&confirmedFiscal===null)confirmedFiscal={amounts:Object.assign({},fiscalAmounts),count:p.fiscal_invoice_count};
                     // Pin the exact signed allocation, including when the
                     // operator opened a previously signed request with blank
                     // amount fields. A lost response must not change it.

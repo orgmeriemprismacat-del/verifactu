@@ -116,15 +116,15 @@ reject(fn()=>$approve($collision));
 $collision=$mixed;$collision['children'][44]['schema']=Handoff::APPROVAL;reject(fn()=>Batch::batchClaims($collision));
 $boundFree=$mixed['children'][44]+['batch_sha256'=>Binding::digest($mixed)];
 $withOutputs=$freeScope;$withOutputs['terms']['destination_capacity']+=[$f1=>1100,$f2=>900];
-Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1100,$f2=>900]);ck(true);
-reject(fn()=>Producer::assertFreeSiblingScope($free,$withOutputs,[$f1=>1100,$f2=>900]));
-reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1100]));
-reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[$f1=>1101,$f2=>900]));
-reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$withOutputs,[u(92)=>1000,$f1=>1100,$f2=>900]));
+Producer::assertExistingSiblingScope($boundFree,$withOutputs,[$f1=>1100,$f2=>900]);ck(true);
+reject(fn()=>Producer::assertExistingSiblingScope($free,$withOutputs,[$f1=>1100,$f2=>900]));
+reject(fn()=>Producer::assertExistingSiblingScope($boundFree,$withOutputs,[$f1=>1100]));
+reject(fn()=>Producer::assertExistingSiblingScope($boundFree,$withOutputs,[$f1=>1101,$f2=>900]));
+reject(fn()=>Producer::assertExistingSiblingScope($boundFree,$withOutputs,[u(92)=>1000,$f1=>1100,$f2=>900]));
 $changed=$withOutputs;$changed['terms']['destination_capacity'][u(92)]=999;
-reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
+reject(fn()=>Producer::assertExistingSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
 $changed=$withOutputs;$changed['baseline'][43]['before_cents']=1;
-reject(fn()=>Producer::assertFreeSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
+reject(fn()=>Producer::assertExistingSiblingScope($boundFree,$changed,[$f1=>1100,$f2=>900]));
 $sourceScope=$scope;
 foreach($sourceScope['attributions'] as $lot=>&$at){
  $at['uuid_payment']=($lot===$l1?u(71):u(72));$at['line_id']=($lot===$l1?1:2);$at['remaining_cents']=2000;
@@ -141,6 +141,42 @@ reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$scopes,[u(92)=>10
 reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$scopes,[$o1=>1100]));
 $changed=$scopes;$changed[44]['attributions'][u(85)]['remaining_cents']=699;
 reject(fn()=>Batch::mixedExistingDocuments($mixed['children'],$changed,[]));
+
+// A V2 sibling already has real correction and replacement identities.
+// The V3 slot remains a separate fiscal action; no new V2 document.
+$mixedV2=$mixed;$old=$free;$old['schema']=Handoff::APPROVAL;
+$old['fiscal_documents']=['corrections'=>[u(87)=>['rectification_invoice_uuid'=>u(94),'classification_event_uuid'=>u(95)]]];
+$oldScope=$freeScope;$oldScope['terms']['destination_capacity'][u(92)]=700;
+$old['scope_sha256']=Binding::digest($oldScope);$mixedV2['children'][44]=$old;
+$mixedV2=$approve($mixedV2);ck(Batch::native($mixedV2));
+$old=$mixedV2['children'][44];
+$oldBound=$old+['batch_sha256'=>Binding::digest($mixedV2)];
+$oldFacts=Handoff::partition($old,$oldScope);
+ck($oldFacts['original_cents']===[u(87)=>700]&&$oldFacts['replacement_cents']===[u(92)=>700]);
+$oldWithOutputs=$oldScope;$oldWithOutputs['terms']['destination_capacity']+=[$f1=>1100,$f2=>900];
+Producer::assertExistingSiblingScope($oldBound,$oldWithOutputs,[$f1=>1100,$f2=>900]);ck(true);
+reject(fn()=>Producer::assertExistingSiblingScope($old,$oldWithOutputs,[$f1=>1100,$f2=>900]));
+reject(fn()=>Producer::assertExistingSiblingScope($oldBound,$oldWithOutputs,[$f1=>1100]));
+$changed=$oldWithOutputs;$changed['attributions'][u(85)]['uuid_payment']=u(97);
+reject(fn()=>Producer::assertExistingSiblingScope($oldBound,$changed,[$f1=>1100,$f2=>900]));
+$changed=$oldWithOutputs;$changed['baseline'][43]['shared_family']=['owner'=>'USOC'];
+reject(fn()=>Producer::assertExistingSiblingScope($oldBound,$changed,[$f1=>1100,$f2=>900]));
+$collision=$mixedV2;$collision['children'][44]['fiscal_documents']['corrections']=[u(87)=>['rectification_invoice_uuid'=>$s1,'classification_event_uuid'=>u(95)]];
+reject(fn()=>$approve($collision));
+$collision=$mixedV2;$collision['children'][44]['fiscal_documents']['corrections']=[u(87)=>['rectification_invoice_uuid'=>u(94),'classification_event_uuid'=>u(12)]];
+reject(fn()=>$approve($collision));
+$collision=$mixedV2;$collision['children'][44]['fiscal_documents']['corrections']=[$o1=>['rectification_invoice_uuid'=>u(94),'classification_event_uuid'=>u(95)]];
+reject(fn()=>$approve($collision));
+$collision=$mixedV2;$collision['children'][44]['destinations']=[u(85)=>u(94)];
+reject(fn()=>$approve($collision));
+$v2Scopes=[42=>$sourceScope,44=>$oldScope];
+ck(Batch::mixedExistingDocuments($mixedV2['children'],$v2Scopes,[$f1=>1100,$f2=>900])===[u(92)]);
+reject(fn()=>Batch::mixedExistingDocuments($mixedV2['children'],$v2Scopes,[u(94)=>1100]));
+reject(fn()=>Batch::mixedExistingDocuments($mixedV2['children'],$v2Scopes,[u(95)=>1100]));
+$changed=$v2Scopes;$changed[42]['attributions'][$l1]['current_invoice_uuid']=u(94);
+$changed[42]['attributions'][$l1]['uuid_factura']=u(94);
+reject(fn()=>Batch::mixedExistingDocuments($mixedV2['children'],$changed,[]));
+
 
 if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $db=new class('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]) extends PDO{
@@ -189,6 +225,65 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  Producer::readyBatch($db,$mixed,$state,[42=>$body,44=>[]],$audit);
  foreach($state['children']+['parent'=>$mixed] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===8);
+ $db->rollBack();
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+
+
+ // Prepared V2 keeps its exact existing correction claim across independent
+ // V3 commits. Check JSON object reordering, missing or tampered claims,
+ // independent retries, and fail-before-writing any READY event.
+ $db->beginTransaction();
+ $state=['journal'=>[],'children'=>$mixedV2['children'],'checks'=>[]];
+ foreach($state['children'] as $id=>$item){
+    $state['children'][$id]['batch_sha256']=Binding::digest($mixedV2);
+    $state['checks'][$id]=['checkpoint'=>[],'partition'=>$id===42?$p:['originals'=>[u(87)=>700],'slots'=>[]]];
+ }
+ $invalid=$state;$invalid['checks'][44]['partition']['originals'][u(87)]=701;
+ reject(fn()=>Producer::prepareBatch($db,$mixedV2,$invalid,$audit));
+ Producer::prepareBatch($db,$mixedV2,$state,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===6);
+ $state['journal']=Producer::checkpoint($db,$mixedV2);
+ $v2=$state['children'][44];$v2part=$state['checks'][44]['partition'];
+ $j2=Producer::checkpoint($db,$v2);
+ Producer::assertPreparedPartition($db,$v2,$v2part,$j2);ck(true);
+ Producer::assertReservation($db,u(87),$v2['request_id']);ck(true);
+ reject(fn()=>Producer::assertReservation($db,u(87),u(19)));
+ reject(fn()=>Producer::assertNoPreparation($db,$old['request_id']));
+ reject(fn()=>Producer::checkpoint($db,$old));
+ $q=$db->prepare("SELECT ID,CHANGESET_JSON FROM sif_audit_event WHERE CORRELATION_ID=? AND ACTION='FAC044_FISCAL_RESERVE'");
+ $q->execute(['FAC044|FISCAL|'.$v2['request_id']]);$reserve=$q->fetch(PDO::FETCH_ASSOC);
+ $reservation=json_decode($reserve['CHANGESET_JSON'],true);
+ $putClaim=$db->prepare('UPDATE sif_audit_event SET CHANGESET_JSON=?,AFTER_HASH=? WHERE ID=?');
+ $putClaim->execute([json_encode(array_reverse($reservation,true)),Binding::digest($reservation),$reserve['ID']]);
+ $q=$db->prepare("SELECT ID,CHANGESET_JSON FROM sif_audit_event WHERE CORRELATION_ID=? AND ACTION='FAC044_FISCAL_PREPARED'");
+ $q->execute(['FAC044|FISCAL|'.$v2['request_id']]);$prepared=$q->fetch(PDO::FETCH_ASSOC);
+ $b=json_decode($prepared['CHANGESET_JSON'],true);$b['partition']=array_reverse($b['partition'],true);
+ $putClaim->execute([json_encode(array_reverse($b,true)),Binding::digest($b),$prepared['ID']]);
+ $j2=Producer::checkpoint($db,$v2);Producer::assertPreparedPartition($db,$v2,$v2part,$j2);ck(true);
+ Producer::prepareBatch($db,$mixedV2,$state,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===6);
+ $db->exec('SAVEPOINT missing_claim');
+ $db->prepare('DELETE FROM sif_audit_event WHERE ID=?')->execute([$reserve['ID']]);
+ reject(fn()=>Producer::assertPreparedPartition($db,$v2,$v2part,$j2));
+ reject(fn()=>Producer::prepareBatch($db,$mixedV2,$state,$audit));
+ reject(fn()=>Producer::readyBatch($db,$mixedV2,$state,[42=>$body,44=>[]],$audit));
+ ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_FISCAL_READY'")->fetchColumn()===0);
+ $db->exec('ROLLBACK TO SAVEPOINT missing_claim');$db->exec('RELEASE SAVEPOINT missing_claim');
+ $db->exec('SAVEPOINT changed_claim');
+ $wrong=$reservation;$wrong['cents']=699;
+ $putClaim->execute([json_encode($wrong),Binding::digest($wrong),$reserve['ID']]);
+ reject(fn()=>Producer::assertPreparedPartition($db,$v2,$v2part,$j2));
+ reject(fn()=>Producer::readyBatch($db,$mixedV2,$state,[42=>$body,44=>[]],$audit));
+ $db->exec('ROLLBACK TO SAVEPOINT changed_claim');$db->exec('RELEASE SAVEPOINT changed_claim');
+ $db->exec('SAVEPOINT wrong_cause');
+ $db->prepare('UPDATE sif_audit_event SET CAUSATION_ID=? WHERE ID=?')->execute([u(19),$reserve['ID']]);
+ reject(fn()=>Producer::assertPreparedPartition($db,$v2,$v2part,$j2));
+ $db->exec('ROLLBACK TO SAVEPOINT wrong_cause');$db->exec('RELEASE SAVEPOINT wrong_cause');
+ reject(fn()=>Producer::readyBatch($db,$mixedV2,$state,[42=>$body,44=>['map'=>[u(92)=>u(88)]]],$audit));
+ ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_FISCAL_READY'")->fetchColumn()===0);
+ Producer::readyBatch($db,$mixedV2,$state,[42=>$body,44=>[]],$audit);
+ foreach($state['children']+['parent'=>$mixedV2] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===9);
  $db->rollBack();
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
 
