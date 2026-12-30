@@ -75,6 +75,9 @@ namespace Prisma\Sif\Service {
                     'line_id'=>9,'remaining_cents'=>$lots[self::LOT2],'root_movement_uuid'=>self::LOT2];
             }
             $source=$read($db,$id,$roots,null);
+            // The producer now checks exact physical receipt attribution
+            // before inserting a case, including previously exhausted holds.
+            $source+=['receipt_attributions_by_lot'=>$roots];
             if (isset($source['verified_lots'])) {
                 return $source+['ledger_cents'=>9000,'receipts_verified'=>true,
                     'owner_verified'=>count($source['verified_lots'])===count($lots) && !in_array(false,$source['verified_lots'],true),
@@ -117,7 +120,9 @@ namespace {
     $db->exec('CREATE TABLE pending_refund_case(case_id PRIMARY KEY,origin_key UNIQUE,input_hash,display_json,state,requested_cents,authorized_cents,reserved_cents,confirmed_cents INTEGER DEFAULT 0);
         CREATE TABLE pending_refund_lot(case_id,enrollment_id INTEGER,lot_uuid,reserved_cents INTEGER);
         CREATE TABLE pending_refund_access(case_id,actor_id,can_manage,can_decide);
-        CREATE TABLE pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)');
+        CREATE TABLE pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json);
+        CREATE TABLE notification_outbox(UUID_NOTIFICATION,IDEMPOTENCY_KEY UNIQUE,TEMPLATE_CODE,TEMPLATE_VERSION,
+            RECIPIENT_TYPE,RECIPIENT_HASH,PAYLOAD_JSON,UUID_FACTURA,UUID_PAYMENT,STATUS,CORRELATION_ID,CANCEL_REASON)');
     require __DIR__.'/../src/Domain/UuidGenerator.php';
     require __DIR__.'/../src/Repository/EnrollmentCancellationCaseRepository.php';
     $producer=new EnrollmentCancellationReservation($db,
