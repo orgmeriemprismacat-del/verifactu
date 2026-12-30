@@ -237,7 +237,17 @@ try {
     while (ob_get_level() > $summaryOutputLevel) {
         ob_end_clean();
     }
-    error_log('UC118 group preview failed; type=' . get_class($error));
+    $trace = bin2hex(random_bytes(6));
+    $publicStage = in_array($summaryStage, [
+        'REQUEST_FIELDS', 'GROUP_SESSION', 'UC118_PRICE_AND_CONTACT',
+        'COMMERCIAL_CONTEXT', 'UC091_AUTHORITATIVE_QUOTE',
+        'ACADEMIC_EDITION', 'ACADEMIC_SUMMARY_HTML', 'GET_QUOTE_TOKENS',
+    ], true) ? $summaryStage : 'UNKNOWN';
+    error_log('UC118_GROUP_SUMMARY_FAILURE trace=' . $trace .
+        ' stage=' . $publicStage . ' exception=' . get_class($error));
+    header('X-Prisma-Group-Error: UC118_GROUP_SUMMARY_FAILURE');
+    header('X-Prisma-Group-Stage: ' . $publicStage);
+    header('X-Prisma-Group-Trace: ' . $trace);
     http_response_code(503);
     echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
 }

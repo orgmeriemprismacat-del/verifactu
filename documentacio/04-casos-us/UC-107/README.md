@@ -1,3 +1,7 @@
+## Seguiment DEV 30/12/2026 · Resum GRUP i desplegament CURS
+
+[DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md): tres participants de prova, HTTP 503 abans de POST; compatibilitat read-only i recuperació del resum sense perdre grup. CURS logs encara antics, cal verificar FTP/OPcache; no es confirma matrícula o pagament. Cap flag.
+
 ## Seguiment 2026-12-30 · Reproves reals DEV i regressió REGAL
 
 Vegeu [DEC-UC017-BUYER-FORM-2026-12-30-01](../../../00-control/01-governanca/DEC-UC017-BUYER-FORM-2026-12-30-01.md): CURS normal i fraccionat 503, PACK resultat no confirmat; REGAL fals error en HTML comprador corregit al codi. No s'acredita matrícula/pagament ni resolució dels intents històrics; no es modifiquen flags.

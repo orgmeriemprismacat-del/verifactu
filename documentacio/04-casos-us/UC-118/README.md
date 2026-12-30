@@ -1,3 +1,7 @@
+## Seguiment DEV 30/12/2026 · Resum GRUP i desplegament CURS
+
+[DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md): tres participants de prova, HTTP 503 abans de POST; compatibilitat read-only i recuperació del resum sense perdre grup. CURS logs encara antics, cal verificar FTP/OPcache; no es confirma matrícula o pagament. Cap flag.
+
 # UC-118 — Alta pública WEB de grup, reconciliació main
 
 **Data de revisió:** 27/10/2026. **Abast:** un curs i una edició. **Estat codi:** DESENVOLUPAMENT COMPLET EN CANDIDATA SELECTIVA. **Validació funcional/d'entorn:** AJORNADA, [issue #1368](https://github.com/orgmeriemprismacat-del/verifactu/issues/1368). **Desplegament/flags:** NO.

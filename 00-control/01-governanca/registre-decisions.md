@@ -1,3 +1,7 @@
+## [DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01](DEC-UC118-READONLY-SUMMARY-DEV-2026-12-30-01.md)
+
+Reprova real GRUP: tres participants QA, GET resum 503. Handoff UC091 compatible amb sessió lectura dedicada, recuperació frontend segura i trace 503; PHP WASM + JS VM PASS, mirall/manifest. CURS logs mostren diagnòstic antic, desplegament efectiu pendent; Carnet Jove rebutjat per identitat sintètica no acreditada. No flags ni alta/càrrec nou.
+
 ## [DEC-CUR010-QA-RESERVA-125439-2026-12-30-01](DEC-CUR010-QA-RESERVA-125439-2026-12-30-01.md)
 
 Retirada puntual de fixture FAC044 autoritzada per Meriem, preservant cobrament i factura, preflight guardat i traçabilitat. Codi de lectura especialitzada tipificat, aula/honoraris separats. 7 lints i 6 suites offline PASS. SQL físic, baixes/cens LOGO i verificació DEV pendents; cap flag activat.

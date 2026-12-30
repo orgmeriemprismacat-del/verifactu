@@ -30,7 +30,7 @@ final class Uc118Uc091GroupHandoff
     }
 
     /** Authoritative WEB database read, always before any SMTP or reservation. */
-    public static function readCurrentQuote(mysqli $db, array $context): array
+    public static function readCurrentQuote(mysqli|WebReadOnlySession $db, array $context): array
     {
         self::assertContext($context);
         $quote = Uc091GroupTierQuoteReader::preview(
