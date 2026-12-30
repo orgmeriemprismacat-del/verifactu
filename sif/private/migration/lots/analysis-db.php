@@ -12,7 +12,7 @@ final class MigrationAnalysisDb
     public static function bundle(string $prefix):array{return ['dsn'=>(string)getenv($prefix.'DSN'),'user'=>(string)getenv($prefix.'USER'),'password'=>(string)getenv($prefix.'PASSWORD')];}
     public static function connect(array $b,string $schema,string $ca=''):PDO{
         // Same DSN validator as WEB migration; no options injected by private config.
-        $dsn=DevMigrationWebScope::dsn($b,$b,$schema);
+        $dsn=$schema==='gestio'?MigrationLiveAnalysis::sourceDsn($b):DevMigrationWebScope::dsn($b,$b,$schema);
         $o=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false,
             PDO::ATTR_EMULATE_PREPARES=>false,PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false,
             PDO::ATTR_TIMEOUT=>3,PDO::ATTR_STRINGIFY_FETCHES=>true];
@@ -41,33 +41,37 @@ final class MigrationAnalysisDb
         MigrationLiveAnalysis::check(($cfg['env']??null)==='development'&&!Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()
             &&!Prisma\Sif\Service\FiscalRuntimeFlags::qrEnabled()&&getenv('SIF_AEAT_PRODUCTION_ENABLED')!=='1','DEV_ONLY');
         SifDatabaseCredentialBoundary::assertSafe($cfg);
-        $source=$c['source']??[];
-        MigrationLiveAnalysis::check(is_array($source)&&!empty($source['dsn'])&&!empty($source['user'])&&!empty($source['password']),'SOURCE_CONFIG');
         $history=self::bundle('SIF_LEGACY_HISTORY_DB_');$web=$cfg['legacy_db']??[];$sif=$cfg['db']??[];
-        // No DEV identity or credentials reused for production source.
-        foreach([$history,$web,$sif] as $dev)MigrationLiveAnalysis::check(($source['user']??null)!==($dev['user']??null),'SOURCE_IDENTITY');
         $db=[];
-        $db['gestio']=self::connect($source,'gestio',(string)($c['source_ca']??''));
-        MigrationLiveAnalysis::sourceGrants($db['gestio']->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN));
+        if(MigrationLiveAnalysis::sourceMode($c)==='direct'){
+            $source=$c['source']??[];
+            MigrationLiveAnalysis::check(is_array($source)&&!empty($source['dsn'])&&!empty($source['user'])&&!empty($source['password']),'SOURCE_CONFIG');
+            // Direct DEV remains restricted to an independent SELECT-only account.
+            foreach([$history,$web,$sif] as $dev)MigrationLiveAnalysis::check(($source['user']??null)!==($dev['user']??null),'SOURCE_IDENTITY');
+            $db['gestio']=self::connect($source,'gestio',(string)($c['source_ca']??''));
+            MigrationLiveAnalysis::sourceGrants($db['gestio']->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN));
+        }
         $db['web_dev']=DevMigrationWebScope::open($cfg,$web);
         $db['gestio_dev']=self::connect($history,'gestio_dev');
         DevMigrationWebScope::dsn($sif,$sif,'sif_dev');
         $db['sif_dev']=Prisma\Sif\Database\ConnectionFactory::make($cfg);
         $pins=[];
-        foreach($db as $schema=>$d){
-            $d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
-            // Explicit read-only and bounded server execution, MySQL or MariaDB.
-            $d->exec('SET SESSION TRANSACTION READ ONLY');
-            try{$ro=$d->query('SELECT @@session.transaction_read_only')->fetchColumn();}
-            catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$ro=$d->query('SELECT @@session.tx_read_only')->fetchColumn();}
-            MigrationLiveAnalysis::check(in_array($ro,[1,'1'],true)&&$d->query('SELECT DATABASE()')->fetchColumn()===$schema,'READ_ONLY_FAILED');
-            $d->exec('SET NAMES utf8mb4');
-            try{$d->exec('SET SESSION MAX_EXECUTION_TIME=2500');}
-            catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$d->exec('SET SESSION max_statement_time=2.5');}
-            $identity=self::query($d,'SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account');
-            $pins[$schema]=hash('sha256',json_encode($identity,JSON_THROW_ON_ERROR));
-        }
+        foreach($db as $schema=>$d)$pins[$schema]=self::prepareRead($d,$schema);
         return [$db,$pins];
+    }
+    public static function prepareRead(PDO $d,string $schema):string{
+        MigrationLiveAnalysis::check(in_array($schema,MigrationLiveAnalysis::SCHEMAS,true),'DSN_INVALID');
+        $d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
+        // Explicit read-only and bounded server execution, MySQL or MariaDB.
+        $d->exec('SET SESSION TRANSACTION READ ONLY');
+        try{$ro=$d->query('SELECT @@session.transaction_read_only')->fetchColumn();}
+        catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$ro=$d->query('SELECT @@session.tx_read_only')->fetchColumn();}
+        MigrationLiveAnalysis::check(in_array($ro,[1,'1'],true)&&$d->query('SELECT DATABASE()')->fetchColumn()===$schema,'READ_ONLY_FAILED');
+        $d->exec('SET NAMES utf8mb4');
+        try{$d->exec('SET SESSION MAX_EXECUTION_TIME=2500');}
+        catch(PDOException $e){if((int)($e->errorInfo[1]??0)!==1193)throw $e;$d->exec('SET SESSION max_statement_time=2.5');}
+        $identity=self::query($d,'SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account');
+        return hash('sha256',json_encode($identity,JSON_THROW_ON_ERROR));
     }
     public static function inventory(array $db):array{
         $out=[];foreach($db as $name=>$d){$out[$name]=[];
@@ -142,7 +146,7 @@ final class MigrationAnalysisDb
         }
     }
     public static function error(Throwable $e):string{
-        $allowed=['COLUMNS','PRIMARY_KEY','NULL_KEY','DUPLICATE_KEY','DIGEST','SOURCE_GRANTS','SOURCE_CONFIG','SOURCE_IDENTITY','SOURCE_TLS','SOURCE_TLS_CA','CONFIG_MISMATCH','DSN_INVALID','DEV_ONLY','DEV_SCOPE','READ_ONLY_FAILED','PIN_CHANGED','CONFIG','PATH','STATE_WRITE','STATE_INVALID'];
+        $allowed=['COLUMNS','PRIMARY_KEY','NULL_KEY','DUPLICATE_KEY','DIGEST','SOURCE_GRANTS','SOURCE_CONFIG','SOURCE_IDENTITY','SOURCE_TLS','SOURCE_TLS_CA','CONFIG_MISMATCH','DSN_INVALID','DEV_ONLY','DEV_SCOPE','READ_ONLY_FAILED','PIN_CHANGED','CONFIG','PATH','STATE_WRITE','STATE_INVALID','SOURCE_CREDENTIALS_ON_DEV','SOURCE_MANIFEST','SOURCE_HASH','SOURCE_ROW','SOURCE_COUNT','SOURCE_DRIFT','SOURCE_INCOMPLETE','SOURCE_ROLE'];
         if($e instanceof DomainException&&in_array($e->getMessage(),$allowed,true))return $e->getMessage();
         if($e instanceof PDOException){$n=(int)($e->errorInfo[1]??0);return match($n){1044,1045,1142,1143,1227=>'ACCESS_DENIED',1146=>'TABLE_NOT_FOUND',1054=>'COLUMNS',1205,1317,1969,3024=>'TIMEOUT',default=>'DB_ERROR'};}
         return 'ANALYSIS_ERROR';
@@ -153,6 +157,18 @@ final class MigrationAnalysisDb
             'tables'=>$tables,'index'=>0,'reverse'=>false,'cursor'=>null,'phase'=>'scan',
             'fiscal'=>array_fill_keys(['checked','covered','uncovered','review','no_bridge','bridge_review','bridge_present','error'],0),
             'projections'=>array_fill_keys(['checked','unresolved','no_price','price_present','review','idpag_overlap','family_overlap','error'],0)];
+    }
+    public static function sourceControls(array &$state,array $db,string $t,array $page,array $other,array &$row):void{
+        if($t==='factures'&&!$state['fiscal']['error']){
+            try{$f=$state['fiscal'];self::fiscal($db,$page,$f);$state['fiscal']=$f;}
+            catch(Throwable $e){$state['fiscal']['error']=self::error($e);}
+        }
+        if($t==='inscripcions'&&!$state['projections']['error']){
+            try{$p=$state['projections'];self::projections($db['web_dev'],$page,$other,$p);self::overlap($db['web_dev'],$page,$other,$p);$state['projections']=$p;}
+            catch(Throwable $e){$state['projections']['error']=self::error($e);}
+        }
+        if(in_array($t,['factures','inscripcions'],true))$row['recent_dated']=($row['recent_dated']??0)+array_sum(array_map(fn($r)=>(int)($r['__recent']??0),$page));
+        if($t==='factures')$row['paid_dated']=($row['paid_dated']??0)+array_sum(array_map(fn($r)=>(int)($r['__paid']??0),$page));
     }
     public static function advance(array &$state,array $db,array $map,int $limit):void{
         $t=array_keys($map)[$state['index']]??null;
@@ -165,16 +181,7 @@ final class MigrationAnalysisDb
             $a=$db[$rev?$dest:'gestio'];$b=$db[$rev?'gestio':$dest];
             $page=self::page($a,$t,$m,$state['cursor'],$limit,$rev);$other=self::matching($b,$t,$m,$page,$rev);
             $counts=MigrationLiveAnalysis::tally($page,$other,$m['pk'],$rev);
-            if(!$rev&&$t==='factures'&&!$state['fiscal']['error']){
-                try{$f=$state['fiscal'];self::fiscal($db,$page,$f);$state['fiscal']=$f;}
-                catch(Throwable $e){$state['fiscal']['error']=self::error($e);}
-            }
-            if(!$rev&&$t==='inscripcions'&&!$state['projections']['error']){
-                try{$p=$state['projections'];self::projections($db['web_dev'],$page,$other,$p);self::overlap($db['web_dev'],$page,$other,$p);$state['projections']=$p;}
-                catch(Throwable $e){$state['projections']['error']=self::error($e);}
-            }
-            if(!$rev&&in_array($t,['factures','inscripcions'],true))$row['recent_dated']=($row['recent_dated']??0)+array_sum(array_map(fn($r)=>(int)($r['__recent']??0),$page));
-            if(!$rev&&$t==='factures')$row['paid_dated']=($row['paid_dated']??0)+array_sum(array_map(fn($r)=>(int)($r['__paid']??0),$page));
+            if(!$rev)self::sourceControls($state,$db,$t,$page,$other,$row);
             MigrationLiveAnalysis::add($row,$counts,$rev,microtime(true)-$start);
             if(count($page)===$limit){$last=end($page);$state['cursor']=json_decode(MigrationLiveAnalysis::key($last,$m['pk']),true,16,JSON_THROW_ON_ERROR);return;}
             $state['cursor']=null;if(!$rev){$state['reverse']=true;return;}
