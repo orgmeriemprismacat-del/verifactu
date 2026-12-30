@@ -83,13 +83,17 @@ function lotCheckRead(PDO $db,string $schema): void
     $db->query($sql)->closeCursor();
 }
 
-function lotDevConnectionCheck(array $c,array $server): array
+function lotDevConnectionCheck(array $c,array $server,array $formSession=[]): array
 {
     $result=array_fill_keys(['sif_dev','web_dev','gestio_dev'],['read'=>'NO_VERIFICAT']);
     $result['web_dev']['policy']='NO_VERIFICAT';
     if(($c['scope']??null)!=='DEV'||($c['environment']??null)!=='development'||
         !empty($c['permit'])||($server['REQUEST_METHOD']??'')!=='GET'||
-        !lotAccess($c,$server,false)||getenv('SIF_ENV')!=='development')return $result;
+        getenv('SIF_ENV')!=='development')return $result;
+    $authenticated=($c['form_readonly']??false)===true
+        ? (function_exists('lotDevFormAuthorized')&&lotDevFormAuthorized($c,$server,$formSession,time()))
+        : lotAccess($c,$server,false);
+    if(!$authenticated)return $result;
     try{
         $root=realpath($c['config']['sif_root']);
         if(!$root||$root!==realpath(dirname(__DIR__,3))||
@@ -147,3 +151,4 @@ function lotDevConnectionCheck(array $c,array $server): array
     unset($status);
     return $result;
 }
+

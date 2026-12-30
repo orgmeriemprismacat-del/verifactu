@@ -72,6 +72,19 @@ Registre real de PAY-DEV 30/12/2026 19:49–19:51 CET: `MIGRATION_PANEL_AUTH_REJ
 
 Proves estàtiques de l'abast de la directiva i suites prèvies PHP WASM. Pendent validar l'override, transport real del hosting i accés autenticat. Continuació tècnica de DEC-MIG-LOTS-FTP-2026-12-30-01. No s'inicia cap migració.
 
+### Alternativa DEV amb formulari HTTPS només lectura
+
+El 30/12/2026 a les 19:57 CET Meriem confirma el mateix bucle i `BASIC_MISSING` després de #2927. Sense insistir en la configuració Apache, el panell permet una entrada separada **només diagnòstica DEV**. Reutilitza l'operador i la clau privada existents, sense contrasenyes al repositori i sense autoritzar cap operació de lots. El controlador selecciona la ruta de formulari només si el local.php privat declara la modalitat només lectura; valida DEV, host HTTPS exacte, cap query string, scope DEV, permit estrictament nul i cron buit, i surt abans del codi d'aplicació. POST únicament autenticar/tancar sessió amb Origin exacte i CSRF. Cookie de sessió Secure/HttpOnly/SameSite Strict, regeneració d'identificador després d'autenticar i tancar, caducitat absoluta de 15 minuts i vinculació a l'operador i clau actuals; no desa contrasenyes. Pausa per sessió després de cinc rebuigs (no és un limitador global). GET autenticat només consulta la funció diagnòstica existent, que verifica els mateixos tres destins i el control WEB independent. No invoca lotControl ni lotEngine. No s'afegeix cap flux de POST operatiu a local.php ni cap canvi a PROD/cron/WEB/INTRANET.
+
+**FTP exclusivament PAY-DEV, en ordre:**
+
+1. Pujar `private/migration/lots/form-readonly.php` i `private/migration/lots/connection-check.php`.
+2. Pujar `public/migracio.php`.
+3. Fer còpia privada de l'actual `private/migration/lots/local.php` fora del DocumentRoot. Descarregar `private/migration/lots/local.dev-readonly.example.php` i copiar-lo com a `private/migration/lots/local.php`; conservar exactament el valor privat anterior de `$clauDelPanell` si el runtime no té hash d'operador. Si té hash, aquest continua tenint prioritat. No copiar cap clau al GitHub o al xat.
+4. Obrir /migracio.php per HTTPS en incògnit. S'ha de mostrar el formulari d'accés (HTTP 200, no repte Basic); autenticar amb l'usuari configurat i la mateixa clau. Copiar les tres files de connexions. Si cal tornar enrere, restaurar el local.php anterior; el controlador conserva la via Basic original.
+
+La pàgina serveix per resoldre el bloqueig de WEB, no per previsualitzar, preparar o aplicar lots. El pla, pins i autorització continuen pendents; la modalitat no elimina les barreres i no activa flags de negoci. No és necessari modificar de nou .htaccess. Continuació tècnica de DEC-MIG-LOTS-FTP-2026-12-30-01. Evidència PHP 8.3 WASM: formulari anònim, intent incorrecte 401 sense repte Basic, login correcte 303/GET 200, rotació de sessió, logout 303, rebuig d'inventari 405, comprovacions pures de caducitat/clau/origen/CSRF/no permisos i regressió del Basic anterior. MySQL, sessions PHP-FPM i accés real de hosting pendents. No es declara resolució de WEB_DEV ni GO operatiu.
+
 ## Cron i temps
 
 El cron opcional executa el fitxer privat htdocs/private/migration/lots/cron.php amb PHP sense arguments. També s'admet una crida HTTPS POST buida a /migracio.php amb HTTP Basic exclusiu cron-migracio i secret independent de 20 caràcters o més verificat amb cron_hash. No es permet GET per executar, ni credencials a la URL. Si el proveïdor només permet GET anònim, fer servir el navegador. Cap cron queda creat ni programat. Sense ordre explícita el cron roman inactiu.
@@ -89,5 +102,6 @@ Per consultar durant un mes la intranet anterior, preparar un host restringit i 
 ## Eines de la separació inicial
 
 El copiador CLI d'octubre, el seu manifest JSON, dos diagnòstics SQL i la prova estàtica es conserven al nivell superior de [migration](../). El panell i el cron no els invoquen. No executar el copiador inicial per reprendre una migració incremental. La prova estàtica es pot verificar localment des de l'arrel del repositori amb `node sif/private/migration/tests/web_gestio_split_safety_test.cjs`. Aquestes eines auxiliars no són necessàries al servidor.
+
 
 
