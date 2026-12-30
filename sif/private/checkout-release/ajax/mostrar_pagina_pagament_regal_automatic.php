@@ -20,6 +20,11 @@ $connexio = null;
 
 try {
     $encr = trim(PayBrowserAccess::token('mostrar_pagina_pagament_regal_automatic.php'));
+    if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+        && !str_starts_with($encr, 'v2.')) {
+        http_response_code(403);
+        exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+    }
     if ($encr === '' || strlen($encr) > 2048) {
         throw new RuntimeException('INVALID_GIFT_PAYMENT_LINK');
     }
@@ -27,14 +32,14 @@ try {
     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
-    $cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+    $cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
     $stmt = $connexio->prepare($cnsParam);
     $tipusParam = 'keyEncriptar';
     $stmt->bind_param("s", $tipusParam);
-    $stmt->execute();
-    $stmt->bind_result($keyEncr);
-    if (!$stmt->fetch() || trim((string) $keyEncr) === '') {
+    if (!$stmt->execute() || !$stmt->store_result() || (int)$stmt->num_rows !== 1
+        || !$stmt->bind_result($keyEncr, $giftDatabase) || $stmt->fetch() !== true
+        || trim((string) $keyEncr) === '') {
         $connexio->closeStmt();
         throw new RuntimeException('GIFT_LINK_SECRET_NOT_CONFIGURED');
     }
@@ -43,7 +48,7 @@ try {
     $giftCode = GiftLegacyLinkToken::verify(
         $encr,
         (string) $keyEncr,
-        'payment'
+        'payment', (string)$giftDatabase
     );
 
     $cnsInsc = "SELECT ID FROM regal WHERE CODI=? LIMIT 2";
@@ -51,7 +56,7 @@ try {
     $stmt->bind_param("s", $giftCode);
     $stmt->execute();
     $stmt->store_result();
-    if ($stmt->num_rows() !== 1) {
+    if ($stmt->num_rows !== 1) {
         $connexio->closeStmt();
         throw new RuntimeException('GIFT_LINK_TARGET_NOT_UNIQUE');
     }

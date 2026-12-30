@@ -6,9 +6,10 @@ final class GiftLegacyLinkToken
     private const CIPHER = 'aes-256-gcm';
     private const TAG_BYTES = 16;
 
-    public static function issue(string $value, string $secret, string $purpose): string
+    public static function issue(string $value, string $secret, string $purpose, ?string $database = null): string
     {
         $value = trim($value);
+        $secret = self::resolveKey($secret, $database);
         self::assertInput($value, $secret, $purpose);
 
         $ivLength = openssl_cipher_iv_length(self::CIPHER);
@@ -36,12 +37,17 @@ final class GiftLegacyLinkToken
         return self::PREFIX . self::base64UrlEncode($iv . $tag . $ciphertext);
     }
 
-    public static function verify(string $token, string $secret, string $purpose): string
+    public static function verify(string $token, string $secret, string $purpose, ?string $database = null): string
     {
         $token = trim($token);
         if ($token === '') {
             throw new RuntimeException('UC017_GIFT_LINK_TOKEN_MISSING');
         }
+        // Only authenticated v2 tokens can use the scoped transitional key.
+        if (strlen($secret) < 16 && !str_starts_with($token, self::PREFIX)) {
+            throw new RuntimeException('UC017_GIFT_LINK_SECRET_INVALID');
+        }
+        $secret = self::resolveKey($secret, $database);
         self::assertSecretAndPurpose($secret, $purpose);
 
         if (str_starts_with($token, self::PREFIX)) {
@@ -117,6 +123,30 @@ final class GiftLegacyLinkToken
         }
 
         return $value;
+    }
+
+    /**
+     * Historical WEB DEV has a short shared key. Do not silently relax the
+     * production/native requirement or permit CBC with a short key.
+     * The selected database must come from the actual connection.
+     */
+    private static function resolveKey(string $secret, ?string $database): string
+    {
+        if (strlen($secret) >= 16) return $secret;
+        if (strlen($secret) < 6 || trim($secret) === '' || $database !== 'web_dev'
+            || getenv('SIF_ENV') !== 'development') {
+            throw new RuntimeException('UC017_GIFT_LINK_SECRET_INVALID');
+        }
+        foreach (['SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED',
+                  'SIF_PAYMENT_ACCESS_OTP_ENABLED', 'SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED',
+                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED',
+                  'SIF_PAYMENT_LINK_REVOCATION_ENABLED', 'SIF_REDSYS_GIFT_CUTOVER_ENABLED',
+                  'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'] as $name) {
+            if (!in_array(getenv($name), [false, '', '0'], true)) {
+                throw new RuntimeException('UC017_GIFT_LINK_SECRET_INVALID');
+            }
+        }
+        return hash_hkdf('sha256', $secret, 32, 'prisma:development:web_dev:UC017:gift-link:v2');
     }
 
     private static function assertInput(string $value, string $secret, string $purpose): void

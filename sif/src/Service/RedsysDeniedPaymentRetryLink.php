@@ -165,6 +165,7 @@ final class RedsysDeniedPaymentRetryLink
                 return null;
             }
         }
+        $schema=$web->query('SELECT DATABASE()')->fetchColumn();
         $key=$this->paymentKey($web);
         $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
         $public=realpath(dirname(__DIR__,2).'/public');
@@ -176,7 +177,7 @@ final class RedsysDeniedPaymentRetryLink
         require_once $codec;
         $cache='REGAL|'.getenv('SIF_ENV').'|'.$source.'|'.$bank['DS_ORDER'].'|'.hash('sha256',$key).'|'.hash('sha256',trim($g['CODI']));
         if(!isset(self::$withinWorker[$cache])){
-            $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment');
+            $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment',is_string($schema)?$schema:null);
             if(!preg_match('/^v2\.[A-Za-z0-9_-]{20,1000}$/D',$token)) throw SifException::unavailable('Gift retry capability invalid');
             $host=RedsysDeniedPaymentNoticePolicy::giftPayHost();
             if ($host === null) throw SifException::forbidden('Gift retry environment unavailable');
@@ -200,7 +201,7 @@ final class RedsysDeniedPaymentRetryLink
         if (!is_array($rows) || count($rows) !== 1
             || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
             || !is_string($rows[0]['VALOR'] ?? null)
-            || strlen($rows[0]['VALOR']) < 8 || strlen($rows[0]['VALOR']) > 512) {
+            || strlen($rows[0]['VALOR']) < 6 || strlen($rows[0]['VALOR']) > 512) {
             throw SifException::conflict('WEB payment key missing or ambiguous');
         }
         return $rows[0]['VALOR'];

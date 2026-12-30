@@ -27,14 +27,14 @@ try {
     $connexio = new ConnexioBBDDSTMT('READ_ONLY');
     $connexio->connectarBD();
 
-    $cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+    $cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
     $stmt = $connexio->prepare($cnsParam);
     $tipusParam = 'keyEncriptar';
     $stmt->bind_param("s", $tipusParam);
-    $stmt->execute();
-    $stmt->bind_result($keyEncr);
-    if (!$stmt->fetch() || trim((string) $keyEncr) === '') {
+    if (!$stmt->execute() || !$stmt->store_result() || (int)$stmt->num_rows !== 1
+        || !$stmt->bind_result($keyEncr, $giftDatabase) || $stmt->fetch() !== true
+        || trim((string) $keyEncr) === '') {
         $connexio->closeStmt();
         throw new RuntimeException('GIFT_LINK_SECRET_NOT_CONFIGURED');
     }
@@ -43,7 +43,7 @@ try {
     $giftIdRaw = GiftLegacyLinkToken::verify(
         $encr,
         (string) $keyEncr,
-        'confirmation'
+        'confirmation', (string)$giftDatabase
     );
     if (!ctype_digit($giftIdRaw) || (int) $giftIdRaw <= 0) {
         throw new RuntimeException('INVALID_GIFT_CONFIRMATION_ID');
@@ -55,7 +55,7 @@ try {
     $stmt->bind_param("i", $giftId);
     $stmt->execute();
     $stmt->store_result();
-    if ($stmt->num_rows() !== 1) {
+    if ($stmt->num_rows !== 1) {
         $connexio->closeStmt();
         throw new RuntimeException('GIFT_CONFIRMATION_TARGET_NOT_UNIQUE');
     }

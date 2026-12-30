@@ -347,6 +347,7 @@ try {
 		$uc107CheckingLink = false;
 	}
 	$uc107Attempt->start();
+	$uc107BeforeEffects = true;
 	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
 	$uc107Scope->noteIdpag((int) $idPag);
@@ -600,6 +601,7 @@ try {
 	$entitatBD = 'USOC';
 	$usocPaymentModel = 'ENTITY_FINANCING';
 
+	$uc107BeforeEffects = false;
 	$connexio->beginTransaction();
 	$usocTransaction = true;
 	$uc107Scope->assertOwned();
@@ -796,6 +798,17 @@ catch(Throwable $e) {
 			error_log('UC107_ROLLBACK_FAILED ' . get_class($rollbackFailure));
 		}
 	}
+    // A prior request, or any failure after the first possible side effect,
+    // remains fail-closed. Only this process may retire its untouched claim.
+    if (($uc107BeforeEffects ?? false) && isset($uc107Attempt) && $uc107Scope !== null) {
+        try {
+            if ($uc107Attempt->retireBeforeEffects()) {
+                $e = new RuntimeException('UC107_RECONCILED_REQUEST_RETIRED', 409, $e);
+            }
+        } catch (Throwable $retirementFailure) {
+            error_log('UC107_PRE_EFFECT_RETIREMENT_REFUSED ' . get_class($retirementFailure));
+        }
+    }
 	if ($uc107Scope !== null) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
@@ -844,6 +857,12 @@ catch(Throwable $e) {
 		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
+        if ($e->getMessage() === 'UC107_RECONCILED_REQUEST_RETIRED') {
+            http_response_code(409);
+            header('X-Prisma-Enrollment-Error: CURS_REQUEST_RETIRED');
+            echo 'Error: l’intent anterior s’ha tancat sense matrícula. Inicia una sol·licitud nova.';
+            return;
+        }
 		if (!empty($uc107CheckingLink) && (str_starts_with($e->getMessage(), 'COURSE_INVITATION_') || $e->getMessage() === 'WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE')) {
 			http_response_code(503);
 			header('X-Prisma-Enrollment-Error: ' . ($e->getMessage()==='WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE'

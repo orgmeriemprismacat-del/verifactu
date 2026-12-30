@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "0f2dcb8e1c7e2229ba9fd660e0898672698d81f653a30996d929c6e1fbbaa335"
+      "sha256": "97905f095f3a443f622c3ec269b3342c1adc4a929918c2dbce1c9a7c941f98b1"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -47,11 +47,11 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "8e88f77eba410e4ed126bae03ae566bd9a88fc21600316e4add79345e254fbed"
+      "sha256": "46316df00194748f2edb418cf47c2644df25ebf854a371c1b844608eed8c440e"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "1668889a340c197e597f740e75e0e56644012c471b23fb8f8ac2335bff824ed5"
+      "sha256": "bc47a1ef8a397324f53fa856a2262b899357c7cc00c39e63f9c02c0551eac461"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
@@ -83,7 +83,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_regal_pagament_automatic.php",
-      "sha256": "9bf39b28f60d3d88a05a56e2f61e5a3660b2e1f6457902ebbe4b41274d98968b"
+      "sha256": "bf65b732e89ea6a68312b15e973999f869cefd1081e978158e19f495c90e9e54"
     },
     {
       "path": "ajax/mostrar_confirmacio_taller_automatic.php",
@@ -111,7 +111,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
-      "sha256": "557305d6984388728c90944e33d9d70c032d85b3a4f27bef2706de7c6eb8d999"
+      "sha256": "89d5746fa4e5fd5c2f91aa51626b6029b7ff35b98eaa944a11cdedafde207760"
     },
     {
       "path": "ajax/uc107ConfirmationRecoveryInternal.php",
@@ -691,7 +691,7 @@
     },
     {
       "path": "GiftLegacyLinkToken.php",
-      "sha256": "20fc1c5ff098c6a8b8a15bbc61ffcda50c79623e4426870086fad7e7d2440890"
+      "sha256": "506d4b197201027a22c99933524a6ea9002166309ac16c5c76491612829cf8fe"
     },
     {
       "path": "GroupCheckoutToken.php",
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "inc/Uc107EnrollmentReceipt.php",
-      "sha256": "b3f43d882d6ca3be7288f9ccdf2dc1f28d6ab7c4b6910a0b808f1f450b2204b3"
+      "sha256": "9e59ac21f8bdef58968793515700d6631a0e73724e6c1ea128d393586cc48106"
     },
     {
       "path": "inc/Uc107EnrollmentWriteScope.php",
@@ -3911,7 +3911,7 @@
     },
     {
       "path": "inc/GiftCourseCatalog.php",
-      "sha256": "f2124b6c2eb364344c9f34baaccf2780d198317897cf862e77cf2995c47b5fff"
+      "sha256": "7a1476f85e5119287e685c2fc3b692683ac22659c39b2153c6a74a5934ee4a4e"
     },
     {
       "path": "inc/PostalAddressValidation.php",
