@@ -8,7 +8,9 @@ declare(strict_types=1);
 final class Uc107CourseFailureDiagnostic
 {
     private const STAGES = [
-        'BEFORE_UC107', 'UC107_LOCK_AND_RECEIPT', 'UC107_CLAIM_AND_RESERVATION',
+        'BEFORE_UC107', 'REQUEST_AUTHORIZATION', 'DOCUMENT_INPUT', 'DISCOUNT_ADMISSION',
+        'POSTAL_INPUT', 'FORM_PREPARATION', 'WEB_WRITER_CONFIG', 'WEB_WRITER_CONNECT',
+        'DOCUMENT_SCHEMA_PREFLIGHT', 'POSTAL_SCHEMA_PREFLIGHT', 'COURSE_INFO_SELECT', 'UC107_LOCK_AND_RECEIPT', 'UC107_CLAIM_AND_RESERVATION',
         'UC107_START_RECEIPT', 'UC106_JOURNAL_START', 'IDPAG_ALLOCATION',
         'UC106_JOURNAL_IDPAG', 'UC107_RECEIPT_IDPAG', 'IDPAG_RESERVED', 'PAYMENT_LINK_PREFLIGHT', 'SMTP_PREFLIGHT',
         'COURSE_ALERT_SELECT', 'SMTP_CREDENTIALS', 'SMTP_CREDENTIALS_COPY',
@@ -26,7 +28,7 @@ final class Uc107CourseFailureDiagnostic
         'POSTCOMMIT_SMTP_STUDENT', 'CLOSE_AFTER_COMMIT',
     ];
 
-    /** @return array{code:string,status:int,stage:string,reference:string,errno:int,sqlstate:string,exception:string,committed:bool} */
+    /** @return array{code:string,status:int,stage:string,reference:string,errno:int,sqlstate:string,exception:string,committed:bool,reason:string,source:string,caller:string} */
     public static function inspect(Throwable $failure, string $stage, bool $attempted, bool $committed): array
     {
         $safeStage = in_array($stage, self::STAGES, true) ? $stage : 'UNKNOWN';
@@ -39,14 +41,17 @@ final class Uc107CourseFailureDiagnostic
         }
         return [
             'code' => $code,
-            'status' => in_array($code, ['CURS_PAYMENT_LINK_UNAVAILABLE','CURS_SMTP_CONFIG_UNAVAILABLE'], true) ? 503 : ($attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
-                ? (int) $failure->getCode() : 503)),
+            'status' => $code === 'CURS_FORM_INVALID' ? 422 : (in_array($code, ['CURS_PAYMENT_LINK_UNAVAILABLE','CURS_SMTP_CONFIG_UNAVAILABLE','CURS_WEB_WRITER_UNAVAILABLE','CURS_DOCUMENT_SCHEMA_REQUIRED','CURS_ADDRESS_SCHEMA_REQUIRED','CURS_COURSE_METADATA_UNAVAILABLE'], true) ? 503 : ($attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
+                ? (int) $failure->getCode() : 503))),
             'stage' => $safeStage,
             'reference' => bin2hex(random_bytes(8)),
             'errno' => $sqlFailure !== null ? (int) $sqlFailure->getCode() : 0,
             'sqlstate' => $state,
             'exception' => get_class($failure),
             'committed' => $committed,
+            'reason' => self::safeReason($failure),
+            'source' => self::safeLocation($failure->getFile(), $failure->getLine()),
+            'caller' => self::safeCaller($failure),
         ];
     }
 
@@ -58,7 +63,10 @@ final class Uc107CourseFailureDiagnostic
             . ' exception=' . $diagnostic['exception']
             . ' committed=' . ($diagnostic['committed'] ? '1' : '0')
             . ' mysql_errno=' . $diagnostic['errno']
-            . ' sqlstate=' . $diagnostic['sqlstate']);
+            . ' sqlstate=' . $diagnostic['sqlstate']
+            . ' reason=' . ($diagnostic['reason'] ?? 'UNCLASSIFIED')
+            . ' source=' . ($diagnostic['source'] ?? 'UNKNOWN')
+            . ' caller=' . ($diagnostic['caller'] ?? 'UNKNOWN'));
     }
 
     public static function headers(array $diagnostic): void
@@ -90,6 +98,11 @@ final class Uc107CourseFailureDiagnostic
     private static function publicMessage(string $code): string
     {
         return match ($code) {
+            'CURS_REQUEST_AUTHORIZATION' => 'No s’ha pogut validar la petició. Recarrega el formulari abans de tornar-ho a provar.',
+            'CURS_FORM_INVALID' => 'Revisa les dades obligatòries del formulari. No s’ha creat cap matrícula.',
+            'CURS_WEB_WRITER_UNAVAILABLE' => 'No s’ha pogut connectar al servei d’inscripcions. No s’ha creat cap matrícula en aquest intent.',
+            'CURS_DOCUMENT_SCHEMA_REQUIRED', 'CURS_ADDRESS_SCHEMA_REQUIRED' => 'El servei d’inscripcions necessita una comprovació tècnica de les dades. No s’ha creat cap matrícula.',
+            'CURS_COURSE_METADATA_UNAVAILABLE' => 'No s’ha pogut confirmar la informació del curs. No s’ha creat cap matrícula.',
             'CURS_SMTP_CONFIG_UNAVAILABLE' => 'No s’ha pogut preparar el correu d’inscripció. No s’ha creat cap matrícula en aquest intent.',
             'CURS_PAYMENT_LINK_UNAVAILABLE' => 'No s’ha pogut preparar l’enllaç de pagament. No s’ha creat cap matrícula en aquest intent.',
             'CURS_REQUEST_RETIRED' => 'L’intent anterior s’ha tancat sense matrícula. Inicia una sol·licitud nova.',
@@ -101,6 +114,53 @@ final class Uc107CourseFailureDiagnostic
                 'No s’ha pogut verificar una notificació. La sol·licitud necessita revisió abans de continuar.',
             default => 'No s’ha pogut confirmar la inscripció. Conserva aquesta pantalla i consulta Secretaria abans de repetir-la.',
         };
+    }
+
+    /** Exact allowlist: never serialize arbitrary exception text or stack arguments. */
+    private static function safeReason(Throwable $failure): string
+    {
+        return match ($failure->getMessage()) {
+            'No hi ha orígens web configurats' => 'WEB_ORIGINS_NOT_CONFIGURED',
+            'Origen de petició no autoritzat' => 'WEB_ORIGIN_NOT_ALLOWED',
+            'Petició AJAX requerida' => 'WEB_AJAX_REQUIRED',
+            'WEB_DATABASE_CONFIGURATION_INVALID' => 'WEB_DATABASE_CONFIGURATION_INVALID',
+            'Dedicated WEB writer unavailable or privileges not verified' => 'DEDICATED_WEB_WRITER_REFUSED',
+            'Dedicated WEB configuration changed' => 'DEDICATED_WEB_CONFIGURATION_CHANGED',
+            'Legacy economic or unqualified SQL blocked; use the authorized SIF operation' => 'LEGACY_WRITER_GUARD_REFUSED',
+            'WEB_DB_CHARSET_UTF8MB4_FAILED' => 'WEB_DB_CHARSET_UTF8MB4_FAILED',
+            'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE' => 'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE',
+            'UC087_WEB_SCHEMA_MIGRATION_REQUIRED' => 'UC087_WEB_SCHEMA_MIGRATION_REQUIRED',
+            'ADDRESS_SCHEMA_UNAVAILABLE' => 'ADDRESS_SCHEMA_UNAVAILABLE',
+            'ADDRESS_SCHEMA_MIGRATION_REQUIRED' => 'ADDRESS_SCHEMA_MIGRATION_REQUIRED',
+            'COURSE_INFO_RESULT_BUFFER_FAILED' => 'COURSE_INFO_RESULT_BUFFER_FAILED',
+            'COURSE_INFO_NOT_UNIQUE_OR_INVALID' => 'COURSE_INFO_NOT_UNIQUE_OR_INVALID',
+            'COURSE_INVITATION_KEY_INVALID' => 'COURSE_INVITATION_KEY_INVALID',
+            default => 'UNCLASSIFIED',
+        };
+    }
+
+    private static function safeLocation(string $path, int $line): string
+    {
+        $file = basename($path);
+        if (!in_array($file, [
+            'enviarInscripcio.php','ConnexioBBDD_PreparedStatment.php',
+            'WebDatabaseConfig.php','TransitionalDedicatedWebWriter.php','TransitionalLegacyWriterGuard.php',
+            'Uc087EnrollmentSchemaGuard.php','PostalAddressValidation.php','PublicWebMutationAuthorization.php',
+            'Uc087EnrollmentDocumentInput.php','Text.php','Numero.php','Template.php',
+            'Uc107EnrollmentReceipt.php','Uc107EnrollmentWriteScope.php',
+            'Uc107MysqliEnrollmentMutexStore.php','CourseCheckoutToken.php',
+        ], true)) return 'UNKNOWN';
+        return $file . ':' . max(0, $line);
+    }
+
+    private static function safeCaller(Throwable $failure): string
+    {
+        foreach ($failure->getTrace() as $frame) {
+            if (!isset($frame['file'], $frame['line'])) continue;
+            $location = self::safeLocation((string) $frame['file'], (int) $frame['line']);
+            if ($location !== 'UNKNOWN') return $location;
+        }
+        return 'UNKNOWN';
     }
 
     private static function findSqlException(Throwable $failure): ?Throwable
@@ -123,6 +183,18 @@ final class Uc107CourseFailureDiagnostic
         ], true)) return 'CURS_POSTCOMMIT_UNCERTAIN';
 
         $message = $failure->getMessage(); // compared with fixed, non-PII literal codes only
+        if (!$attempted) {
+            $reason = self::safeReason($failure);
+            if ($stage === 'REQUEST_AUTHORIZATION' || in_array($reason, ['WEB_ORIGINS_NOT_CONFIGURED','WEB_ORIGIN_NOT_ALLOWED','WEB_AJAX_REQUIRED'], true)) return 'CURS_REQUEST_AUTHORIZATION';
+            if ($stage === 'DOCUMENT_SCHEMA_PREFLIGHT' || in_array($reason, ['UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE','UC087_WEB_SCHEMA_MIGRATION_REQUIRED'], true)) return 'CURS_DOCUMENT_SCHEMA_REQUIRED';
+            if ($stage === 'POSTAL_SCHEMA_PREFLIGHT' || in_array($reason, ['ADDRESS_SCHEMA_UNAVAILABLE','ADDRESS_SCHEMA_MIGRATION_REQUIRED'], true)) return 'CURS_ADDRESS_SCHEMA_REQUIRED';
+            if (in_array($stage, ['WEB_WRITER_CONFIG','WEB_WRITER_CONNECT'], true) || in_array($reason, [
+                'WEB_DATABASE_CONFIGURATION_INVALID','DEDICATED_WEB_WRITER_REFUSED','DEDICATED_WEB_CONFIGURATION_CHANGED',
+                'LEGACY_WRITER_GUARD_REFUSED','WEB_DB_CHARSET_UTF8MB4_FAILED',
+            ], true)) return 'CURS_WEB_WRITER_UNAVAILABLE';
+            if ($stage === 'COURSE_INFO_SELECT' || in_array($reason, ['COURSE_INFO_RESULT_BUFFER_FAILED','COURSE_INFO_NOT_UNIQUE_OR_INVALID'], true)) return 'CURS_COURSE_METADATA_UNAVAILABLE';
+            if ($stage === 'FORM_PREPARATION' && in_array((int) $failure->getCode(), [1008,1010], true)) return 'CURS_FORM_INVALID';
+        }
         if ($stage === 'SMTP_PREFLIGHT' && ($message === 'WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE' || $sqlFailure !== null)) return 'CURS_SMTP_CONFIG_UNAVAILABLE';
         if ($stage === 'PAYMENT_LINK_PREFLIGHT' && in_array($message, [
             'COURSE_INVITATION_KEY_INVALID', 'COURSE_INVITATION_UNAVAILABLE',

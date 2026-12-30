@@ -65,6 +65,8 @@ final class Uc087EnrollmentSchemaGuard
      */
     public static function assertColumns(array $columns): void
     {
+        // MySQL column identifiers are case-insensitive, unlike PHP array keys.
+        $columns = array_change_key_case($columns, CASE_UPPER);
         $id = $columns['DNI'] ?? null;
         $type = $columns['TIPUS_DOCUMENT'] ?? null;
         $issuer = $columns['PAIS_EMISSOR_DOCUMENT'] ?? null;

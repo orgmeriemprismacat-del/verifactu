@@ -27,6 +27,14 @@ $cases = [
     [new RuntimeException('unknown'), 'UNKNOWN_FROM_FORM_abc', true, false, 'CURS_INTERNAL_FAILURE', 409],
     [new RuntimeException('auth', 403), 'BEFORE_UC107', false, false, 'CURS_PREPARATION_FAILURE', 403],
     [new RuntimeException('server'), 'BEFORE_UC107', false, false, 'CURS_PREPARATION_FAILURE', 503],
+    [new RuntimeException('Origen de petició no autoritzat', 403), 'REQUEST_AUTHORIZATION', false, false, 'CURS_REQUEST_AUTHORIZATION', 403],
+    [new RuntimeException('Dedicated WEB writer unavailable or privileges not verified', 503), 'WEB_WRITER_CONFIG', false, false, 'CURS_WEB_WRITER_UNAVAILABLE', 503],
+    [new RuntimeException('UC087_WEB_SCHEMA_MIGRATION_REQUIRED'), 'DOCUMENT_SCHEMA_PREFLIGHT', false, false, 'CURS_DOCUMENT_SCHEMA_REQUIRED', 503],
+    [new RuntimeException('ADDRESS_SCHEMA_MIGRATION_REQUIRED', 503), 'POSTAL_SCHEMA_PREFLIGHT', false, false, 'CURS_ADDRESS_SCHEMA_REQUIRED', 503],
+    [new RuntimeException('COURSE_INFO_NOT_UNIQUE_OR_INVALID'), 'COURSE_INFO_SELECT', false, false, 'CURS_COURSE_METADATA_UNAVAILABLE', 503],
+    [new Exception('', 1008), 'FORM_PREPARATION', false, false, 'CURS_FORM_INVALID', 422],
+    [new RuntimeException('UC087_WEB_SCHEMA_MIGRATION_REQUIRED'), 'BEFORE_UC107', false, false, 'CURS_DOCUMENT_SCHEMA_REQUIRED', 503],
+    [new RuntimeException('ADDRESS_SCHEMA_MIGRATION_REQUIRED', 503), 'BEFORE_UC107', false, false, 'CURS_ADDRESS_SCHEMA_REQUIRED', 503],
 ];
 
 $assertions = 0;
@@ -71,4 +79,25 @@ if (str_contains($body, 'secret') || str_contains($body, 'PII')
 }
 $assertions += 3;
 
+$unknown = Uc107CourseFailureDiagnostic::inspect(new RuntimeException('password=secret; identity=PII'), 'WEB_WRITER_CONNECT', false, false);
+if ($unknown['reason'] !== 'UNCLASSIFIED' || str_contains(json_encode($unknown), 'secret') || str_contains(json_encode($unknown), 'PII')) {
+    throw new RuntimeException('Diagnostic leaked arbitrary exception data');
+}
+$assertions += 3;
+require_once __DIR__ . '/../app/inc/Uc087EnrollmentSchemaGuard.php';
+$columns = [
+    'dni'=>['type'=>'varchar','length'=>30,'nullable'=>'NO','extra'=>''],
+    'tipus_document'=>['type'=>'varchar','length'=>24,'nullable'=>'YES','extra'=>''],
+    'pais_emissor_document'=>['type'=>'char','length'=>2,'nullable'=>'YES','extra'=>''],
+];
+Uc087EnrollmentSchemaGuard::assertColumns($columns);
+$assertions++;
+$columns['dni']['length']=9;
+try {
+    Uc087EnrollmentSchemaGuard::assertColumns($columns);
+    throw new LogicException('Truncated schema accepted');
+} catch (RuntimeException $error) {
+    if ($error->getMessage() !== 'UC087_WEB_SCHEMA_MIGRATION_REQUIRED') throw $error;
+}
+$assertions++;
 echo "UC107 CURS typed failure diagnostics PASS ({$assertions} checks; no DB/HTTP)\n";
