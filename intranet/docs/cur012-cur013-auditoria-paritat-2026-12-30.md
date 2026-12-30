@@ -25,3 +25,7 @@ Base de revisió: main c18c843dcbb163ec4551b253e64f85eb129d4661. Font original i
 ## Desplegament
 
 Pujar conjuntament app/IntranetPendingNoticeQaState.php (nou), app/PendingNoticeQa.php, app/IntranetPendingNoticeCourseReader.php, app/IntranetDevAccess.php i public/js/intra-pending-notice-list.js. No eliminar private/cur012 o private/cur013; no modificar fitxers històrics de respostes. Aquestes correccions noves estan provades localment; encara no publicades al hosting.
+
+## Recuperació de l'enregistrament de resposta (30/12/2026)
+
+[Decisió i dossier d'implementació/FTP](cur012-respostes-2026-12-30.md): aprovada l'alta/edició de la resposta independent de WEB OBSERVACIONS i l'acusament més resguard QA. CUR013 consumeix l'indicador resultant sense mostrar text; diagnòstic d'històric preservat. Proves locals PASS; DEV verificat amb asset 20261230d (versió anterior), nova FTP/SMTP encara NV. Cap flag ni SMTP real executat en aquesta revisió.

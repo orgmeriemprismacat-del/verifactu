@@ -17,6 +17,8 @@ try {
     $preview = getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1';
     require_once $root . '/app/PendingNoticeQa.php';
     $qaStatus = $preview ? PendingNoticeQa::availability($user) : '';
+    require_once $root . '/app/PendingCourseNoticeHistory.php';
+    $canResponse = $preview && $qaStatus === '' && PendingCourseNoticeHistory::storageAvailable();
     $csrf = IntranetPendingNoticeAccess::token();
     $canEditObservations = false;
     try {
@@ -41,7 +43,7 @@ try {
     $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     // Rendering never mutates data. Observation edits use a separate guarded POST.
     $content = <<<'HTML'
-<section class="card card-blau mt-4" id="intra-pending-notice" data-qa="__QA__" data-preview="__PREVIEW__" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__">
+<section class="card card-blau mt-4" id="intra-pending-notice" data-qa="__QA__" data-preview="__PREVIEW__" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__" data-can-response="__CAN_RESPONSE__">
   <div class="card-body px-3 px-md-4">
     <section aria-labelledby="notice-course-list-title">
       <h3 id="notice-course-list-title" class="h6 mb-3">Cursos pendents de confirmar</h3>
@@ -54,6 +56,23 @@ try {
         <form method="dialog" class="intra-notice-actions mt-3">
           <button value="close" class="btn btn-outline-secondary" autofocus>Tanca</button>
           <button type="button" class="btn btn-primary" data-confirm>Confirma i envia a proves</button>
+        </form>
+      </dialog>
+      <dialog id="cur012-response" aria-labelledby="cur012-response-title">
+        <h3 id="cur012-response-title" class="h5">Enregistrar resposta de l’alumne</h3>
+        <p data-recipient></p>
+        <label for="cur012-response-text">Resposta d’interès pel curs</label>
+        <textarea id="cur012-response-text" class="form-control" rows="4" maxlength="16384" required></textarea>
+        <div data-response-preview hidden>
+          <p>Assumpte: <strong data-subject></strong></p>
+          <pre class="intra-notice-mail-text" data-body></pre>
+          <p>Es desarà la resposta i s’enviaran el correu de confirmació i el resguard només a la bústia de proves.</p>
+        </div>
+        <output role="status" aria-live="polite"></output>
+        <form method="dialog" class="intra-notice-actions mt-3">
+          <button value="close" class="btn btn-outline-secondary">Tanca</button>
+          <button type="button" class="btn btn-outline-primary" data-preview-response>Previsualitzar correu</button>
+          <button type="button" class="btn btn-primary" data-save-response hidden>Desar i enviar a proves</button>
         </form>
       </dialog>
       <div class="intra-notice-editions mb-3">
@@ -88,7 +107,7 @@ try {
       <div class="table-responsive mt-3" id="intra-pending-notice-table-wrap" hidden>
         <table class="table table-striped table-hover align-middle">
           <caption>Imports segons les inscripcions del WEB. Els casos especials requereixen revisió.</caption>
-          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Inscripció</th><th scope="col">Observacions</th><th scope="col">Avís anterior</th><th scope="col">Pagament</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
+          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Inscripció</th><th scope="col">Observacions</th><th scope="col">Resposta de l’alumne</th><th scope="col">Avís anterior</th><th scope="col">Pagament</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
           <tbody id="intra-pending-notice-tbody"></tbody>
         </table>
       </div>
@@ -126,8 +145,8 @@ try {
 </section>
 HTML;
     $content = str_replace(
-        ['__QA__','__QA_REASON__','__PREVIEW__', '__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__'],
-        [$preview && $qaStatus === '' ? '1' : '0', htmlspecialchars($qaStatus, ENT_QUOTES, 'UTF-8'), $preview ? '1' : '0', $safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0'],
+        ['__QA__','__QA_REASON__','__PREVIEW__', '__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__', '__CAN_RESPONSE__'],
+        [$preview && $qaStatus === '' ? '1' : '0', htmlspecialchars($qaStatus, ENT_QUOTES, 'UTF-8'), $preview ? '1' : '0', $safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0', $canResponse ? '1' : '0'],
         $content
     );
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;

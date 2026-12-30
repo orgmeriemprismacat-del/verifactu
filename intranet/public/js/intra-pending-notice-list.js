@@ -16,6 +16,7 @@
     const qaEnabled = panel.dataset.qa === '1';
     const canPrepare = panel.getAttribute('data-can-prepare') === '1';
     const canEditObservations = panel.getAttribute('data-can-edit-observations') === '1';
+    const canResponse = panel.dataset.canResponse === '1';
     const draftBox = document.getElementById('intra-pending-notice-drafts-output');
     const singleForm = document.getElementById('intra-pending-notice-form');
     const editions = document.getElementById('pending-notice-edition');
@@ -180,6 +181,112 @@
             }
         });
     }
+    function responseLabel(state) {
+        return {NONE:'Sense resposta',LEGACY:'Resposta històrica',PENDING:'Resposta desada · Correu i resguard pendents',
+            NOTICE_PENDING:'Resguard acceptat · Correu pendent',SENT:'Resposta desada · Correu i resguard acceptats a proves',
+            REVIEW:'Resposta desada · Cal revisar el correu'}[state] || 'Historial no disponible';
+    }
+    function responseCell(tr, entry) {
+        const cell = td(tr, null);
+        cell.className = 'notice-response-cell';
+        const text = child('div', entry.response?.text || '—');
+        const label = child('div', responseLabel(entry.response?.state), 'small');
+        cell.append(text,label);
+        if (!canResponse || !/^[a-f0-9]{64}$/.test(entry.response?.version || '')
+            || entry.response.state === 'REVIEW') return;
+        const button = child('button','Enregistrar resposta','btn btn-sm btn-outline-primary');
+        button.type = 'button';
+        cell.append(button);
+        function update() {
+            text.textContent = entry.response?.text || '—';
+            label.textContent = responseLabel(entry.response?.state);
+            button.hidden = !entry.response || entry.response.state === 'REVIEW';
+            button.textContent = ['PENDING','NOTICE_PENDING'].includes(entry.response?.state)
+                ? 'Completar correus' : entry.response?.text ? 'Editar resposta' : 'Enregistrar resposta';
+        }
+        update();
+        button.addEventListener('click', () => {
+            const dialog = document.getElementById('cur012-response');
+            const editor = dialog.querySelector('textarea');
+            const review = dialog.querySelector('[data-response-preview]');
+            const preview = dialog.querySelector('[data-preview-response]');
+            const save = dialog.querySelector('[data-save-response]');
+            const close = dialog.querySelector('[value=close]');
+            const output = dialog.querySelector('output');
+            let token = null, sending = false, snapshot = null;
+            editor.value = entry.response.text;
+            editor.disabled = ['PENDING','NOTICE_PENDING'].includes(entry.response.state);
+            dialog.querySelector('[data-recipient]').textContent = entry.nom + ' ' + (entry.cognoms || '') + ' · Matrícula ' + entry.id_insc;
+            review.hidden = save.hidden = true;
+            preview.hidden = false;
+            preview.disabled = save.disabled = close.disabled = false;
+            output.textContent = '';
+            const invalidate = () => { token = null; snapshot = null; review.hidden = save.hidden = true; };
+            editor.oninput = invalidate;
+            dialog.oncancel = event => { if (sending) event.preventDefault(); };
+            async function post(action) {
+                const input = {action,id_insc:entry.id_insc,curs:entry.curs,any:entry.any,mes:entry.mes,
+                    version:entry.response.version,response:editor.value};
+                if (action === 'commit') input.token = token;
+                const res = await fetch('/ajax/avisos-cursos-pendents-resposta.php', {
+                    method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error',
+                    headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                    body:JSON.stringify(input)
+                });
+                const data = await res.json();
+                if (!res.ok || data.ok !== true || data.id_insc !== entry.id_insc) {
+                    throw new Error(res.status === 409
+                        ? 'La resposta, les dades o la previsualització han canviat. Torna a consultar la matrícula.'
+                        : 'No s’ha pogut confirmar l’operació. Torna a consultar la matrícula abans de repetir-la.');
+                }
+                return data;
+            }
+            preview.onclick = async () => {
+                if (sending) return;
+                invalidate();
+                if (!editor.value.trim()) { output.textContent='Introdueix la resposta de l’alumne.'; return; }
+                if (['NONE','LEGACY','SENT'].includes(entry.response.state) && editor.value === entry.response.text) {
+                    output.textContent='La resposta no ha canviat.'; return;
+                }
+                sending = true; preview.disabled = close.disabled = editor.disabled = true;
+                output.textContent = 'Preparant el correu…';
+                try {
+                    const data = await post('preview');
+                    if (!/^[a-f0-9]{48}$/.test(data.token) || typeof data.subject !== 'string'
+                        || typeof data.body_text !== 'string' || data.saved !== false || data.email_sent !== false) throw new Error('Previsualització no verificada.');
+                    token = data.token; snapshot = editor.value;
+                    dialog.querySelector('[data-subject]').textContent = data.subject;
+                    dialog.querySelector('[data-body]').textContent = data.body_text;
+                    review.hidden = save.hidden = false; output.textContent = '';
+                } catch (error) { output.textContent = error.message; }
+                finally {
+                    sending = false; preview.disabled = close.disabled = false;
+                    editor.disabled = ['PENDING','NOTICE_PENDING'].includes(entry.response.state);
+                }
+            };
+            save.onclick = async () => {
+                if (sending || !token || snapshot !== editor.value) return;
+                sending = true; save.disabled = preview.disabled = close.disabled = editor.disabled = true;
+                output.textContent = 'Desant la resposta i enviant a proves…';
+                try {
+                    const data = await post('commit');
+                    if (data.saved !== true || !data.response || data.response.text !== snapshot
+                        || !/^[a-f0-9]{64}$/.test(data.response.version)
+                        || !['PENDING','NOTICE_PENDING','SENT','REVIEW'].includes(data.response.state)) throw new Error('Resultat no verificat. Torna a consultar.');
+                    entry.response = data.response;
+                    update(); invalidate();
+                    preview.hidden = true;
+                    output.textContent = responseLabel(data.response.state);
+                    if (data.response.state !== 'SENT') output.textContent += '. Torna a consultar abans de continuar.';
+                } catch (error) {
+                    // Unknown result: never blindly replay. Refresh before retry.
+                    invalidate(); preview.hidden = true; output.textContent = error.message;
+                    button.disabled = true;
+                } finally { sending = false; close.disabled = false; }
+            };
+            dialog.showModal();
+        });
+    }
     function rowNode(entry) {
         const tr = child('tr');
         tr.dataset.enrollment = entry.id_insc;
@@ -211,6 +318,7 @@
         td(tr, [entry.curs || '', entry.mes || '', entry.any || ''].filter(Boolean).join(' / '));
         td(tr, entry.data_insc || '—');
         observationCell(tr, entry);
+        responseCell(tr, entry);
         const webStatus = entry.notice_state === 'SENT' ? 'AVISAT/DA'
             : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar');
         const noticeCell = td(tr, webStatus);

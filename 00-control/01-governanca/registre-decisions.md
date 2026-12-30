@@ -6586,3 +6586,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 
 **30/12 · Seguiment AL012, correcció tècnica dels refusos fiscals:** [precomprovació dels propietaris UC074/UC005](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--precomprovació-i-refusos-dels-mateixos-propietaris-fiscals). Sense canvi de regla fiscal, flags o ACL: distingir configuració/permís/gate existent i comprovar-lo abans de congelar una proposta fiscal nova. Absència d'efecte i conciliació de casos iniciats preservades. Pendent validació fiscal; DEV de v34 NV.
+
+### 30/12/2026 · DEC-CUR012-RESPOSTES-2026-12-30-01
+
+**ACORDADA per Meriem:** recuperar la resposta específica original, correu i resguard. [Decisió](DEC-CUR012-RESPOSTES-2026-12-30-01.md) i [dossier](../../intranet/docs/cur012-respostes-2026-12-30.md). SUPERADA PARCIALMENT la limitació de lectura històrica de DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01; resolta la decisió pendent de #2873. Journal privat versionat, independent de WEB, ACL i gates QA existents; no natural, DDL, canvi de flag o marca. PHP WASM i Chromium PASS; DEV encara desplega 20261230d, FTP/SMTP del nou circuit NV.

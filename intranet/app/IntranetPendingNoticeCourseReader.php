@@ -5,6 +5,7 @@ require_once __DIR__ . '/ConnexioWeb.php';
 require_once __DIR__ . '/IntranetNoticeEconomicPolicy.php';
 require_once __DIR__ . '/IntranetPendingNoticeObservationPolicy.php';
 require_once __DIR__ . '/IntranetPendingNoticeQaState.php';
+require_once __DIR__ . '/PendingCourseNoticeHistory.php';
 
 /**
  * Exact legacy course-reminder audience: curs.ESTAT = 'P' and
@@ -241,6 +242,25 @@ final class IntranetPendingNoticeCourseReader
             $db->closeStmt();
             $hasMore = count($rows) > 30;
             $rows = array_slice($rows, 0, 30);
+            // Read the original/private response separately from WEB OBSERVACIONS.
+            // One snapshot per exact edition, no creation or data mutation on READ.
+            $responseGroups=[];
+            foreach ($rows as $item) {
+                $edition=['ANY'=>$item['any'],'MES'=>$item['mes'],'CURS'=>$item['curs']];
+                $key=serialize($edition);
+                $responseGroups[$key]['edition']=$edition;
+                $responseGroups[$key]['ids'][]=$item['id_insc'];
+            }
+            $responseViews=[];
+            foreach ($responseGroups as $key=>$group) {
+                $responseViews[$key]=PendingCourseNoticeHistory::views($group['edition'],$group['ids']);
+            }
+            foreach ($rows as &$item) {
+                $key=serialize(['ANY'=>$item['any'],'MES'=>$item['mes'],'CURS'=>$item['curs']]);
+                $item['response']=$responseViews[$key][$item['id_insc']]??null;
+            }
+            unset($item);
+
             return [
                 'entries' => $rows,
                 'has_more' => $hasMore,

@@ -9,7 +9,7 @@ require_once __DIR__.'/MailConfig.php';
 /** Manual QA of the exact CUR012 preview. Never consumes the real queue or changes WEB. */
 final class PendingNoticeQa
 {
-    private static function authorize(Usuari $user): void
+    public static function authorize(Usuari $user): void
     {
         if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
             require_once __DIR__.'/IntranetRbacAuthorization.php';
