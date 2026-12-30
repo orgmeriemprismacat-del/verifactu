@@ -1528,14 +1528,14 @@
             currentDni===student && academicDetailVersion===version && panel[0].isConnected;}
         function date(value){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value);return m?m[3]+'/'+m[2]+'/'+m[1]:value;}
         function openCopy(row, preview, button, download, pdfReady) {
-            if (!current() || (preview?button:download).prop('disabled') || (!preview&&!pdfReady)) return;
+            if (!current() || (!preview&&(!row.copy_available||!pdfReady||!download)) || (preview?button:download).prop('disabled')) return;
             releaseEnrollmentInvoicePreview();
             var controller=new window.AbortController(), timedOut=false;
             enrollmentInvoicePdfRequest=controller;
             controller.signal.addEventListener('abort',function(){
                 if (!timedOut && current()) status.text('Consulta de la còpia WEB cancel·lada.');
             },{once:true});
-            button.prop('disabled',true);download.prop('disabled',true);
+            button.prop('disabled',true);if (download) download.prop('disabled',true);
             status.text(preview?'Carregant la còpia històrica WEB…':'Preparant el PDF històric WEB…');
             var timeout=window.setTimeout(function(){timedOut=true;controller.abort();},40000);
             var failure='No s’ha pogut obrir la còpia WEB. Torna-ho a provar.';
@@ -1576,25 +1576,25 @@
                 if (preview) {
                     enrollmentInvoicePreview=$('<section class="v12-invoice-preview"></section>').appendTo(content);
                     var head=$('<div class="v12-invoice-preview-head"></div>').appendTo(enrollmentInvoicePreview);
-                    head.append($('<h4 class="h6"></h4>').text('Còpia WEB · '+row.reference));
+                    head.append($('<h4 class="h6"></h4>').text((row.copy_available?'Còpia WEB · ':'Dades històriques WEB · ')+row.reference));
                     var close=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
                         .on('click',function(){releaseEnrollmentInvoicePreview();button[0].focus();});
                     head.append(close);
                     // Sandboxed HTML cannot access the parent, run script, submit or navigate.
-                    enrollmentInvoicePreview.append($('<iframe title="Visor de còpia de factura històrica" class="v12-invoice-frame" sandbox="" referrerpolicy="no-referrer"></iframe>').attr('srcdoc',documentData));
+                    enrollmentInvoicePreview.append($(row.copy_available?'<iframe title="Visor de còpia de factura històrica" class="v12-invoice-frame" sandbox="" referrerpolicy="no-referrer"></iframe>':'<iframe title="Visor de dades històriques" class="v12-invoice-frame" sandbox="" referrerpolicy="no-referrer"></iframe>').attr('srcdoc',documentData));
                 } else {
                     var url=window.URL.createObjectURL(documentData);
                     var link=document.createElement('a');link.href=url;link.download='factura-historica-'+row.id+'.pdf';
                     document.body.appendChild(link);link.click();link.remove();
                     window.setTimeout(function(){window.URL.revokeObjectURL(url);},15000);
                 }
-                status.text('Còpia de la factura original WEB, sense nova emissió.');
+                status.text(row.copy_available?'Còpia de la factura original WEB, sense nova emissió.':'Vista informativa de les dades WEB. No consta una factura emesa; no es pot descarregar com a factura.');
             }).catch(function(){
                 if (current() && enrollmentInvoicePdfRequest===controller) status.text(timedOut?'El servei WEB no ha respost dins del termini.':failure);
             }).finally(function(){
                 window.clearTimeout(timeout);
                 if (enrollmentInvoicePdfRequest===controller) enrollmentInvoicePdfRequest=null;
-                if (current()) {button.prop('disabled',false);download.prop('disabled',!pdfReady);}
+                if (current()) {button.prop('disabled',false);if (download) download.prop('disabled',!pdfReady);}
             });
         }
         function load(){
@@ -1607,7 +1607,7 @@
                     !['NO_REFERENCE','MISSING_ROWS','LINKED'].includes(result.status) ||
                     !['READY','VENDOR_MISSING','LOGO_MISSING','PHP_EXTENSIONS_MISSING'].includes(result.pdf_readiness) || !Array.isArray(result.documents) || !result.documents.every(function(row){return row &&
                         Number.isInteger(row.id) && row.id>0 && row.id<=2147483647 && typeof row.reference==='string' &&
-                        typeof row.date==='string' && typeof row.total==='string' && typeof row.rectificative==='boolean' && typeof row.copy_available==='boolean';})) {
+                        typeof row.date==='string' && typeof row.total==='string' && typeof row.rectificative==='boolean' && typeof row.copy_available==='boolean' && (row.preview_available===undefined || typeof row.preview_available==='boolean') && (!row.copy_available || row.preview_available!==false);})) {
                     status.text('Resposta WEB no acreditada.');return;
                 }
                 if (!result.documents.length) {
@@ -1625,14 +1625,16 @@
                 result.documents.forEach(function(row){
                     var item=$('<li></li>').appendTo(list), detail=$('<div class="v12-invoice-detail"></div>').appendTo(item);
                     detail.append($('<strong class="v12-invoice-reference"></strong>').text((row.reference||'Sense número de factura')+(row.rectificative?' · Rectificativa':'')));
-                    detail.append($('<div class="v12-invoice-meta"></div>').text(date(row.date)+' · '+(row.copy_available?'Històrica WEB · Còpia':'No consta emesa o completa')));
+                    detail.append($('<div class="v12-invoice-meta"></div>').text(date(row.date)+' · '+(row.copy_available?'Històrica WEB · Còpia':row.preview_available===true?'Històrica WEB · Generació no acreditada':'No consta emesa o completa')));
                     if (/^-?\d+(?:[.,]\d+)?$/.test(row.total)) detail.append($('<div class="v12-invoice-total"></div>').text('Total factura: '+row.total.replace('.',',')+' €'));
-                    if (row.copy_available) {
-                        var view=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Veure factura</button>');
-                        var download=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Descarregar PDF</button>');
+                    if (row.copy_available || row.preview_available===true) {
+                        var view=row.copy_available?$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Veure factura</button>'):$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Veure dades</button>');
+                        var download=row.copy_available?$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Descarregar PDF</button>'):null;
                         view.on('click',function(){openCopy(row,true,view,download,pdfReady);});
-                        download.prop('disabled',!pdfReady).on('click',function(){openCopy(row,false,view,download,pdfReady);});
-                        item.append($('<div class="v12-invoice-actions"></div>').append(view,download));
+                        if (download) download.prop('disabled',!pdfReady).on('click',function(){openCopy(row,false,view,download,pdfReady);});
+                        var actions=$('<div class="v12-invoice-actions"></div>').append(view);
+                        if (download) actions.append(download);
+                        item.append(actions);
                     }
                 });
             }).fail(function(xhr,reason){if (current() && reason!=='abort') status.text(errorMessage(xhr,'No s’ha pogut consultar l’històric WEB.'));})

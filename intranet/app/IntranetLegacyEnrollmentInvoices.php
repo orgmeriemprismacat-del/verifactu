@@ -18,7 +18,7 @@ final class IntranetLegacyInvoiceGroupUnavailable extends RuntimeException
  * Read-only: never issues, updates generada or creates a SIF relation. */
 final class IntranetLegacyEnrollmentInvoices
 {
-    public static function read(Usuari $user, int $id, string $dni, ?int $documentId = null): array
+    public static function read(Usuari $user, int $id, string $dni, ?int $documentId = null, bool $preview = false): array
     {
         require_once __DIR__.'/LegacyInvoiceReadAuthorization.php';
         require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
@@ -27,7 +27,7 @@ final class IntranetLegacyEnrollmentInvoices
         ['group'=>$group,'rows'=>$rows]=self::readGroupRows($id,$dni,$documentId);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         if ($documentId !== null) {
-            if (count($rows)!==1 || !self::issued($rows[0])) throw new RuntimeException('Còpia WEB no disponible per a aquesta matrícula.',404);
+            if (count($rows)!==1 || !($preview?self::previewable($rows[0]):self::issued($rows[0]))) throw new RuntimeException('Còpia WEB no disponible per a aquesta matrícula.',404);
             // Preserve the original group in the document snapshot, including
             // the controller's post-render equality check.
             return ['LEGACY_GROUP'=>(string)$group]+$rows[0];
@@ -123,7 +123,13 @@ final class IntranetLegacyEnrollmentInvoices
     {
         $generated = trim((string)($row['generada']??''));
         return $generated!=='' && $generated!=='0' && !str_starts_with($generated,'0000-00-00')
-            && trim((string)($row['num']??''))!=='' && preg_match('/^\d{4}-\d{2}-\d{2}(?:[ T].*)?$/D',(string)($row['data']??''))===1
+            && self::previewable($row);
+    }
+
+    /** A numbered, dated legacy record is consultable, not proof of issuance. */
+    private static function previewable(array $row): bool
+    {
+        return trim((string)($row['num']??''))!=='' && preg_match('/^\d{4}-\d{2}-\d{2}(?:[ T].*)?$/D',(string)($row['data']??''))===1
             && !str_starts_with((string)$row['data'],'0000-00-00')
             && preg_match('/^-?[0-9]+(?:[.,][0-9]+)?$/D',(string)($row['import']??''))===1;
     }
@@ -136,16 +142,20 @@ final class IntranetLegacyEnrollmentInvoices
             $id=filter_var($row['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
             if ($id===false || isset($documents[$id])) throw new RuntimeException('Grup WEB ambigu.',409);
             $documents[$id]=['id'=>$id,'reference'=>(string)($row['num']??''),'date'=>(string)($row['data']??''),
-                'total'=>(string)($row['import']??''),'rectificative'=>($row['tipus']??null)==='R','copy_available'=>self::issued($row)];
+                'total'=>(string)($row['import']??''),'rectificative'=>($row['tipus']??null)==='R','copy_available'=>self::issued($row),'preview_available'=>self::previewable($row)];
         }
         return array_values($documents);
     }
 
     /** Faithful readable copy of the original persisted data and original issuer/template.
-     * A blank or incomplete issued marker never turns a draft into an invoice. */
+     * A blank issued marker allows only explicitly labelled informational HTML; never a fiscal copy. */
     public static function html(array $row, string $logo = '', bool $preview = false): string
     {
-        if (!self::issued($row)) throw new RuntimeException('No consta una factura emesa.',409);
+        $issued=self::issued($row);
+        if (!$issued && !($preview && self::previewable($row))) throw new RuntimeException('No consta una factura emesa.',409);
+        $label=$issued?'ÉS CÒPIA':'VISTA INFORMATIVA — NO ÉS UNA FACTURA EMESA';
+        $dateLabel=$issued?'Data d’emissió: ':'Data registrada: ';
+        $notice=$issued?'':'<p class="copy" role="note">No consta la generació original. Dades històriques de consulta; sense validesa com a factura ni còpia fiscal.</p>';
         $e=static fn($value): string => htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $v=static fn(string $key): string => $e($row[$key]??'');
         $date=substr((string)$row['data'],0,10);
@@ -159,8 +169,8 @@ final class IntranetLegacyEnrollmentInvoices
             table{width:100%;border-collapse:collapse}td,th{padding:10px;vertical-align:top}
             .border,th{border:1px solid #486aa9}.copy{color:#486aa9;font-weight:bold}
             .concept{height:240px;white-space:pre-wrap}.footer{color:#486aa9;text-align:center;font-size:10px;margin-top:35px}
-            </style></head><body>'.$brand.'<table style="margin-top:24px"><tr>
-            <td style="width:40%"><span class="copy">ÉS CÒPIA</span><br>Número factura: '.$v('num').'<br>Data d’emissió: '.$e($date).'</td>
+            </style></head><body>'.$brand.$notice.'<table style="margin-top:24px"><tr>
+            <td style="width:40%"><span class="copy">'.$e($label).'</span><br>Número factura: '.$v('num').'<br>'.$e($dateLabel).$e($date).'</td>
             <td class="border"><strong>'.$v('rao').'</strong><br>'.$v('cif').'<br>'.$v('adreca').'<br>'.$v('cp').' '.$v('poblacio').'</td></tr></table>
             <table style="margin-top:23px"><tr><th style="width:80%">CONCEPTE</th><th>IMPORT</th></tr>
             <tr><td class="border concept">'.nl2br($v('concepte1')).'<br><br>'.nl2br($v('concepte2')).'</td>
@@ -202,6 +212,7 @@ final class IntranetLegacyEnrollmentInvoices
 
     public static function pdf(array $row): string
     {
+        if (!self::issued($row)) throw new RuntimeException('No consta una factura emesa.',409);
         if (self::pdfReadiness()!=='READY')
             throw new RuntimeException('Motor PDF històric WEB no disponible.',503);
         require_once dirname(__DIR__).'/vendor/autoload.php';
