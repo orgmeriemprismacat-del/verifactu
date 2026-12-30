@@ -6635,3 +6635,6 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · Reprova i correctiva CURS/agrupades DEV
 
 [DEC-WEB-PAY-MAILCONFIG-2026-12-30-01](DEC-WEB-PAY-MAILCONFIG-2026-12-30-01.md): evidència HTTP real CURS commit=1, MySQL 2014 en INSERT auxiliar; PACK preflight d'enllaç sense COMMIT; GRUP 503, recuperació no concloent. Correcció de cicle de cursors CURS i lectura FEUSOC abans d'efectes, diagnòstic tancat PACK/GRUP sense alterar gates ni criptografia. Proves locals PASS; FTP, lliurament a QA i confirmació de pagaments reals pendents. No esborrar matrícula ni repetir intents incerts.
+
+
+**Verificació addicional DEC-WEB-PAY-MAILCONFIG-2026-12-30-01:** INTRANET DEV confirma la matrícula sintètica 125471 i IDPAG 3000064, 70 EUR pendents, sense factura ni pagament; no repetir. REGAL 60 EUR, previsualització PASS, submissió incerta ref 2f571860e3562f27. Afegit preflight SMTP DEV i font/SQLSTATE segurs, sense canvi de gates ni transport. 4 PHP parse, 7 casos preflight i verificació mirall PASS; causa hosting REGAL i pagaments reals no acreditats. No reintentar ni esborrar dades incertes.
