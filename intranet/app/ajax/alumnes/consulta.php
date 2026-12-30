@@ -656,10 +656,13 @@ try {
             || getenv('INTRA_COURSE_TERMS_DEV')==='1');
         if ($generalAudit || $paymentAudit) {
             require_once $root.'/app/IntranetConsultaInformacioEdit.php';
-            $secretKey=$generalAudit?'INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET':'INTRA_PAYMENT_AUDIT_SECRET';
-            if (strlen((string)getenv($secretKey))<32
-                || ($generalAudit && !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt'))) {
+            if ($generalAudit && (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
+                || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt'))) {
                 throw new IntranetConsultaInfoEditUnavailable('AUDIT_SECRET',new RuntimeException('Auditoria no disponible',503));
+            }
+            if ($paymentAudit) {
+                require_once $root.'/app/IntranetPaymentNoteAudit.php';
+                IntranetPaymentNoteAudit::assertConfigured();
             }
             $journal=IntranetStudentAuditJournal::open();
             $journal->desconectarBD();
@@ -822,6 +825,14 @@ try {
         return;
     }
 } catch (Throwable $error) {
+    if (in_array($action??null,['personal_fields','personal_save'],true)
+        && class_exists(IntranetStudentPersonalEditor::class,false)
+        && $error instanceof RuntimeException && $error->getCode()===409
+        && $error->getMessage()==='Legacy economic or unqualified SQL blocked; use the authorized SIF operation') {
+        // Keep the denial, but distinguish this from a changed enrollment.
+        require_once $root.'/app/IntranetConsultaInformacioEdit.php';
+        $error=IntranetConsultaInfoEditUnavailable::wrap('WRITER_CONFIG',$error);
+    }
     $status = (int) $error->getCode();
     if ($error instanceof mysqli_sql_exception || !in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) $status = 503;
     // For UC071, distinguish PHP runtime/deployment errors without logging the
@@ -861,6 +872,11 @@ try {
         $journalError=$error instanceof IntranetStudentAuditJournalUnavailable?$error:null;
         if ($error instanceof IntranetConsultaInfoEditUnavailable) {
             $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
+            if ($error->stage==='PAYMENT_AUDIT_SECRET') {
+                $message.=' Comprova INTRA_PAYMENT_AUDIT_SECRET (clau d’evidència, no és una credencial MySQL).';
+            } elseif ($error->stage==='WRITER_SCOPE') {
+                $message.=' La connexió WEB no està qualificada per a aquest editor. No s’ha saltat la protecció fiscal.';
+            }
             if ($error->getPrevious() instanceof IntranetStudentAuditJournalUnavailable) $journalError=$error->getPrevious();
         } elseif ($journalError!==null) {
             $message='Edició temporalment no disponible. Comprovació: AUDIT_JOURNAL_'.$journalError->stage.'. Referència: '.$reference;

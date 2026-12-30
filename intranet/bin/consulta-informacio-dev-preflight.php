@@ -21,6 +21,7 @@ function consultaInfoProbe(string $name,callable $test): void
         ++$failures;
         // Private CLI diagnostics only: show the fixed stage, never credentials.
         $auditStage=$error instanceof IntranetStudentAuditJournalUnavailable?' stage='.$error->stage:'';
+        if ($error instanceof IntranetConsultaInfoEditUnavailable) $auditStage=' stage='.$error->stage;
         if ($error instanceof Uc001ReadGateFailure) $auditStage=' stage='.$error->reason;
         echo $name.' FAIL class='.get_class($error).$auditStage
             .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
@@ -92,7 +93,8 @@ if ($personalAudit) {
 }
 if ($paymentAudit) {
     consultaInfoProbe('PAYMENT_AUDIT_REQUIREMENTS',static function():void {
-        if (strlen((string)getenv('INTRA_PAYMENT_AUDIT_SECRET'))<32) throw new RuntimeException('audit');
+        require_once __DIR__.'/../app/IntranetPaymentNoteAudit.php';
+        IntranetPaymentNoteAudit::assertConfigured();
     });
 }
 if ($personalAudit || $paymentAudit) {

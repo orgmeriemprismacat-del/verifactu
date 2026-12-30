@@ -12,14 +12,24 @@ final class IntranetConsultaInfoEditUnavailable extends RuntimeException
     public readonly string $stage;
     public function __construct(string $stage,Throwable $previous)
     {
-        $this->stage=in_array($stage,['AUDIT_SECRET','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','AUDIT_JOURNAL',
+        $this->stage=in_array($stage,['AUDIT_SECRET','PAYMENT_AUDIT_SECRET','WRITER_SCOPE','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','AUDIT_JOURNAL',
             'AUDIT_JOURNAL_ENVIRONMENT','AUDIT_JOURNAL_CONFIG_MISSING','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT',
             'AUDIT_JOURNAL_CONNECTION','AUDIT_JOURNAL_SESSION','AUDIT_JOURNAL_TABLE_ENGINE','AUDIT_JOURNAL_SCHEMA_SELECT',
             'AUDIT_JOURNAL_SCHEMA_INSERT','AUDIT_JOURNAL_SCHEMA_UPDATE','AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
         parent::__construct('Edició de matrícula no disponible',503,$previous);
     }
+    /** The generic legacy tripwire's 409 is a configuration denial for these
+     * known admin writers, not an optimistic-concurrency conflict. No change
+     * to the shared guard or the authorization it enforces. */
+    public static function legacyWriterDenied(Throwable $error): bool
+    {
+        return $error instanceof RuntimeException && $error->getCode()===409
+            && $error->getMessage()==='Legacy economic or unqualified SQL blocked; use the authorized SIF operation';
+    }
     public static function wrap(string $stage,Throwable $error):Throwable
     {
+        if (in_array($stage,['WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION'],true)
+            && self::legacyWriterDenied($error)) return new self('WRITER_SCOPE',$error);
         if ($error instanceof self || (!($error instanceof mysqli_sql_exception) && in_array($error->getCode(),[401,403,404,409,422],true))) return $error;
         if ($error instanceof IntranetStudentAuditJournalUnavailable) $stage='AUDIT_JOURNAL_'.$error->stage;
         return new self($stage,$error);

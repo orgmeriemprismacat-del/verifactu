@@ -245,7 +245,21 @@ final class IntranetStudentPersonalEditor
 
     public static function save(string $scope, int $id, string $dni, array $changes): void
     {
+        self::savePrepared($scope,$id,$dni,$changes,null);
+    }
+
+    /** Payment journal inserts its durable intent after the exact statement
+     * has passed configuration, SQL scope and binding, before its execution.
+     * The statement and connection are never exposed to the callback. */
+    public static function saveAuditedPayment(int $id,string $dni,array $changes,callable $beforeWrite): void
+    {
+        self::savePrepared('payment',$id,$dni,$changes,$beforeWrite);
+    }
+
+    private static function savePrepared(string $scope, int $id, string $dni, array $changes,?callable $beforeWrite): void
+    {
         $plan = self::plan($scope, $id, $dni, $changes);
+        require_once __DIR__.'/LegacyConnexioWeb.php';
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
@@ -258,7 +272,10 @@ final class IntranetStudentPersonalEditor
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Edició no disponible', 503);
             try {
                 $params = $plan['params'];
-                if (!$stmt->bind_param($plan['types'], ...$params) || !$stmt->execute()) {
+                if (!$stmt->bind_param($plan['types'], ...$params))
+                    throw new RuntimeException('No s’han pogut preparar les dades',503);
+                if ($beforeWrite!==null) $beforeWrite();
+                if (!$stmt->execute()) {
                     throw new RuntimeException('No s’han pogut desar les dades', 503);
                 }
                 if ($stmt->affected_rows !== 1) {
