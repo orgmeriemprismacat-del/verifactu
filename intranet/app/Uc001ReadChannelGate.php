@@ -36,10 +36,29 @@ final class Uc001ReadChannelGate
             if (!is_file($file) || !is_readable($file) || !is_string($bytes=@file_get_contents($file))) {
                 throw new Uc001ReadGateFailure('READ_GATE_'.$scope.'_FILE','Frontera de sessio pendent d aprovacio');
             }
-            if (!hash_equals($approved, sha1('blob ' . strlen($bytes) . "\0" . $bytes))) {
+            if (!hash_equals($approved, self::blobHash($bytes))) {
+                // Check normalization only for diagnostics, NEVER admission.
+                // Keep the failure exact even when the approved bytes would
+                // match an FTP text-mode transfer or a UTF-8 BOM.
+                error_log('INTRA_READ_PIN_MISMATCH scope='.$scope.' reason='.self::mismatchKind($approved,$bytes));
                 throw new Uc001ReadGateFailure('READ_GATE_'.$scope.'_MISMATCH','Versio de sessio no aprovada');
             }
         }
+    }
+
+    private static function blobHash(string $bytes): string
+    {
+        return sha1('blob ' . strlen($bytes) . "\0" . $bytes);
+    }
+
+    private static function mismatchKind(string $approved,string $bytes): string
+    {
+        $withoutBom=str_starts_with($bytes,"\xEF\xBB\xBF")?substr($bytes,3):$bytes;
+        $lf=str_replace("\r\n","\n",$withoutBom);
+        foreach (array_unique([$withoutBom,$lf,str_replace("\n","\r\n",$lf)]) as $candidate) {
+            if ($candidate!==$bytes && hash_equals($approved,self::blobHash($candidate))) return 'FTP_TEXT_TRANSFORM';
+        }
+        return 'DIFFERENT_BYTES_OR_PIN';
     }
 
     public static function assertSifTarget(string $url, string $signedPath): void

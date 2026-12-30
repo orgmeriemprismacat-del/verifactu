@@ -26,6 +26,12 @@ assert.equal(sum(group(7),7),6500);
 assert.equal(sum(group(2),2),35500);
 assert.equal(sum(group(6),6),42000);
 assert.equal(group(6).length,10);
+assert.equal(caseAmountLabel(cases[4],0),'Pendent de revisió');
+assert.equal(caseAmountLabel({...cases[4],unallocated_receipt:true},0),eur(0));
+assert.equal(caseAmountLabel({...cases[4],usoc_entity_account:true},0),eur(0));
+assert.equal(caseAmountLabel({...cases[4],uc004_entity_account:true},0),eur(0));
+assert.equal(caseAmountLabel(cases[2],10000),eur(10000));
+assert.equal(canDecide(cases[4]),false);
 assert.equal(sum(group(4),4),10000);
 for (const c of cases.slice(7)) {
  assert.ok(group(6).includes(c)&&!group(4).includes(c)&&!group(7).includes(c));
@@ -55,6 +61,9 @@ assert.ok(cases[0].search.includes('tpv91'));
 assert.equal(cases[0].edition,'12/2026');
 draw();
 assert.ok(dom.cards.innerHTML.includes('refund-summary-card'));
+assert.match(dom.cards.innerHTML,/1 en revisió fiscal sense import acreditat/);
+assert.ok(dom.rows.innerHTML.includes('<b>Pendent de revisió</b>'));
+assert.match(dom.foot.textContent,/no s’inclouen en l’import/);
 assert.doesNotMatch(dom.count.textContent,/només consulta/);
 // The open list distinguishes read-only cases without excluding them or
 // changing their amounts. A settled case needs no read-only badge.

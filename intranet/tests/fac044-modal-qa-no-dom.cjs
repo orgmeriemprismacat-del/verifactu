@@ -18,7 +18,7 @@ const requests=[];
 let responses=[];
 const context={
     $:id=>nodes[id], esc:v=>String(v), eur:n=>String(n), madridDay:()=> '2026-12-27',
-    editable:true, staleCases:new Set(), canSettle:c=>c.g<2&&c.due>0, glyph:{},
+    editable:true, staleCases:new Set(), canSettle:c=>c.g<2&&c.due>0, glyph:{},projectionLabels:{},
     fetch:async(url,options)=>{
         requests.push({url,options,body:JSON.parse(options.body)});
         const result=responses.shift();
@@ -26,10 +26,12 @@ const context={
     }
 };
 vm.runInNewContext(source.slice(source.indexOf('const returnStage='),source.indexOf('const badge ='))+
+    source.slice(source.indexOf('const unresolvedFiscalAmount'),source.indexOf('const amountFor'))+
     source.slice(source.indexOf('const canLink='),source.indexOf('function bindReceipt('))+
     source.slice(source.indexOf('function bindPayment('),source.indexOf('const token='))+
+    source.slice(source.indexOf('function facts('),source.indexOf('function pendingCourseChangeLink('))+
     source.slice(source.indexOf('function invoiceScope('),source.indexOf('function bindInvoiceDocuments('))+
-    ';globalThis.api={isRedsysCharge,canLink,payment,bindPayment,workflowAccessNotice,invoiceScope,findCaseInvoice};',context);
+    ';globalThis.api={isRedsysCharge,canLink,payment,bindPayment,workflowAccessNotice,invoiceScope,findCaseInvoice,facts};',context);
 const a=context.api;
 (async()=>{
     for(const method of ['REDSYS','Redsys','redsys',' REDSYS ']) assert.equal(a.isRedsysCharge({method}),true);
@@ -62,6 +64,12 @@ const a=context.api;
     assert.match(a.payment(readOnly),/id="bank" disabled/);
     assert.match(a.payment(readOnly),/Seleccionar fitxer/);
     a.bindPayment(readOnly);
+    const fiscal={...row,state:'FISCAL_REVIEW',g:2,requested_cents:0,authorized_cents:0,confirmed_cents:0,reserved_cents:0,due:0,undecided:0,charges:[],history:[],origin:'Anul·lació de curs',fiscal_status:'PENDING_REVIEW'};
+    assert.match(a.facts(fiscal),/Cap retorn autoritzat · import pendent de revisió fiscal i econòmica/);
+    assert.doesNotMatch(a.facts(fiscal),/Sense import a retornar/);
+    assert.match(a.payment(fiscal),/Sense reserva acreditada · pendent de revisió/);
+    assert.doesNotMatch(a.payment(fiscal),/id="proof"/);
+    assert.match(a.facts({...fiscal,usoc_entity_account:true}),/Cap import autoritzat en aquest estat/);
     const decision={...readOnly,state:'DECISION_REQUIRED',g:2,due:0,origin:'Anul·lació de curs'};
     assert.match(a.workflowAccessNotice(decision),/No es poden registrar decisions/);
     nodes.inbox.dataset.reconcile='0';
