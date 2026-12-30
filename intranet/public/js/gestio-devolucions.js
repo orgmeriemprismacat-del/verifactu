@@ -943,6 +943,13 @@ function releaseCaseInvoicePdf() {
         caseInvoicePdfUrl=null;
     }
 }
+// Entry into the established independent manual workspace, not a document
+// channel fallback: its own authenticated page and API recheck access.
+function caseInvoiceAccountingUrl(inv, development) {
+    return development==='1' && invoiceUuid(inv?.uuid_factura)
+        ? '/facturacio/factures/crear-factura-manual/#invoice='+encodeURIComponent(inv.uuid_factura)
+        : null;
+}
 function bindInvoiceDocuments(c) {
     const target=$('invoiceResult');
     if(!target) return;
@@ -961,6 +968,7 @@ function bindInvoiceDocuments(c) {
             const view=await findCaseInvoice(c,f);
             if(!current(n)) return;
             const inv=view.invoice;
+            const accountingUrl=caseInvoiceAccountingUrl(inv,$('inbox').dataset.manualInvoiceView);
             const docs=view.documents.filter(d=>d?.UUID_FACTURA===inv.uuid_factura && d.TIPUS==='PDF' && ['READY','ARCHIVED'].includes(d.ESTAT)
                 && /^[1-9][0-9]{0,9}$/.test(String(d.ID)) && Number(d.ID)<=2147483647);
             const pdfs=[...new Set(docs.map(d=>Number(d.ID)))];
@@ -970,6 +978,7 @@ function bindInvoiceDocuments(c) {
                 (view.contextual?'<p class="hint">Es mostren només les línies directes d’aquesta matrícula; el total fiscal correspon a la factura completa.</p>':'')+
                 (rows?'<table><thead><tr><th>Concepte</th><th>Detall</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
                 ($('inbox').dataset.invoices==='1'?'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/uuid/'+inv.uuid_factura+'">Obrir el visor complet</a>':'')+
+                (accountingUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(accountingUrl)+'">Obrir a Facturació</a>':'')+
                 ($('inbox').dataset.invoiceDocument==='1'&&pdfs.length===1?'<button type="button" id="caseInvoicePdf">Veure PDF</button><div id="caseInvoicePreview" hidden></div>':
                     '<p class="hint">'+($('inbox').dataset.invoiceDocument==='1'?'PDF autoritzat no disponible o pendent de verificar.':'Canal de PDF no disponible ('+esc(invoiceReadinessMessage($('inbox').dataset.invoiceDocumentReason))+').')+'</p>')+
                 '<p id="caseInvoiceStatus" role="status"></p>';

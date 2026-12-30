@@ -261,6 +261,13 @@ final class IntranetCancellationCommand
         if (!empty($row['FRACCIONAT']) || !empty($row['FRACCIO'])) $issues[]='INSTALMENTS';
         $documents=[];
         $roots=0;
+        $fiscalRoots=$snapshot['fiscal_roots']??[];
+        // Canonical rectificatives cite the original invoice, not the
+        // enrollment directly. Distinguish that fiscal link from an attributed
+        // payment/member scope; PAY still verifies UC074/UC005 before reserve.
+        $exclusiveRoot=is_array($fiscalRoots)&&count($fiscalRoots)===1
+            &&($fiscalRoots[0]['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            ?$fiscalRoots[0]:null;
         foreach (($snapshot['invoices']??[]) as $doc) {
             $role=$doc['fiscal_role']??null;
             $total=$doc['total']??null;
@@ -277,8 +284,20 @@ final class IntranetCancellationCommand
                 // SIF already projects the member amount, including rectifications.
                 $document['scope']='member';
             } elseif ($scope!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT') {
-                $document['scope']='unattributed';
-                $issues[]='SHARED';
+                $links=$doc['rectifies']??[];
+                $rootLinks=$exclusiveRoot['rectifications']??[];
+                $linked=$role==='RECTIFICATIVE'&&is_array($exclusiveRoot)&&is_array($links)&&is_array($rootLinks)&&count($links)===1&&count($rootLinks)===1
+                    &&($links[0]['UUID_FACTURA_RECTIFICADA']??null)===($exclusiveRoot['uuid_factura']??null)
+                    &&is_string($doc['uuid_factura']??null)&&($links[0]['UUID_FACTURA_RECTIFICATIVA']??null)===$doc['uuid_factura']
+                    &&($links[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES'&&$links[0]===$rootLinks[0]
+                    &&($doc['net_paid']??null)==='0.00'&&($doc['estat_factura']??null)==='ISSUED'
+                    &&($doc['rectifications']??[])===[]&&str_starts_with($total,'-');
+                if($linked){
+                    $document['scope']='linked';
+                }else{
+                    $document['scope']='unattributed';
+                    $issues[]='SHARED';
+                }
             }
             $documents[]=$document;
         }

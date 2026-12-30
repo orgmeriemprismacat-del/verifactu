@@ -49,6 +49,17 @@ try {
     $invoiceEntry=$invoiceQuery && Uc007InvoiceEntryPageTag::pageReady();
     $invoiceDocumentReason=Uc007InvoiceEntryPageTag::documentReadiness();
     $invoiceDocument=($invoiceQuery||$invoiceContext) && $invoiceDocumentReason==='READY';
+    // Explicit navigation only; the destination still checks its own edit ACL
+    // and independently authorizes every document/read. Never relax UC080.
+    $manualInvoiceView=false;
+    if (!$post && getenv('SIF_ENV')==='development') {
+        try {
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/facturacio/factures/crear-factura-manual/');
+            $manualInvoiceView=true;
+        } catch (Throwable) {
+            // The invoice action remains available even without this other route.
+        }
+    }
     $write=PendingRefundInbox::writable($actor,$roles);
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
@@ -307,7 +318,7 @@ ob_start();
 ?>
 <div id="refund-workspace">
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-query-reason="<?= htmlspecialchars($invoiceQueryReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-context="<?= (int)$invoiceContext ?>" data-invoice-context-reason="<?= htmlspecialchars($invoiceContextReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-csrf="<?= htmlspecialchars($invoiceCsrf,ENT_QUOTES,'UTF-8') ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-invoice-document-reason="<?= htmlspecialchars($invoiceDocumentReason,ENT_QUOTES,'UTF-8') ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-manual-invoice-view="<?= (int)$manualInvoiceView ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-query-reason="<?= htmlspecialchars($invoiceQueryReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-context="<?= (int)$invoiceContext ?>" data-invoice-context-reason="<?= htmlspecialchars($invoiceContextReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-csrf="<?= htmlspecialchars($invoiceCsrf,ENT_QUOTES,'UTF-8') ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-invoice-document-reason="<?= htmlspecialchars($invoiceDocumentReason,ENT_QUOTES,'UTF-8') ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="refund-summary" id="cards"></div>
 <?php if ($write): ?>
 <details class="refund-tool" id="refund-operator">

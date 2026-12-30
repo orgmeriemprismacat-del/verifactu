@@ -49,6 +49,19 @@
         }
         return {rectificationRequired,fiscalConflict};
     }
+    // The operator navigates to the independent fiscal owner, selecting the
+    // original explicitly. This never approves or dispatches a rectification.
+    function nativeRectificationNumber(reply) {
+        if (reply?.phase!=='REVIEW' || reply.review_stored!==true || reply.approval_enabled!==true
+            || reply.fiscal_intent_locked===true || !payLinkClear(reply.review)
+            || (reply.review.native_fiscal_check!=null && reply.review.native_fiscal_check!=='REQUIRED')
+            || !nativeFiscalReview(reply.review,reply.draft)?.rectificationRequired
+            || !reply.review.issues.includes('CLASSIFY')
+            || reply.review.issues.some(issue=>['INCOMPLETE','SHARED','MULTIPLE','EXCESS','PAID_WITHOUT_INVOICE'].includes(issue))) return null;
+        const original=reply.review.documents.find(doc=>doc?.role==='ROOT');
+        return typeof original?.number==='string' && /^[A-Za-z0-9][A-Za-z0-9./_-]{0,39}$/.test(original.number)
+            ? original.number : null;
+    }
     function signedApplication(reply) {
         if (reply?.ok!==true || reply.phase!=='REVIEW' || reply.approval_enabled!==true
             || typeof reply.ticket!=='string' || !/^[a-f0-9]{64}$/.test(reply.ticket)
@@ -82,6 +95,7 @@
         const cents=fiscalCents(doc?.total);
         if (!['ROOT','RECTIFICATIVE'].includes(doc?.role) || typeof doc.number!=='string' || !doc.number.trim()) return null;
         const scope=doc.scope==='member'?'Part de la matrícula · '
+            :doc.scope==='linked'?'Vinculada a la factura original · '
             :doc.scope==='unattributed'?'Total del document sense atribució individual · ':'';
         return (doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+scope
             +(cents===null?'Import no acreditat':euro(cents));
@@ -684,6 +698,15 @@
                         action.className = 'btn btn-outline-secondary me-2';
                         action.dataset.baixaReview = view;
                         action.textContent = label;
+                        result.append(action);
+                    }
+                    const originalNumber=nativeRectificationNumber(reply);
+                    if (originalNumber && !pendingApplication) {
+                        const action=document.createElement('a');
+                        action.className='btn btn-primary me-2';
+                        action.href='/facturacio/factures/crear-factura-manual/#rectify='+encodeURIComponent(originalNumber);
+                        action.target='_blank';action.rel='noopener noreferrer';
+                        action.textContent='Preparar rectificativa · '+originalNumber;
                         result.append(action);
                     }
                     const application=pendingApplication ? null : signedApplication(reply);

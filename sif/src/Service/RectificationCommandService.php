@@ -151,6 +151,19 @@ final class RectificationCommandService
                         );
                     }
 
+                    // The ordinary direct amount workspace covers one issued
+                    // F1 and a single difference. The link for this issue is
+                    // already inside the transaction; any other link wins and
+                    // rolls this attempt back. Allow exact idempotent recovery.
+                    if(($prepared['classification']['reason_code']??null)==='ORDINARY_AMOUNT_CORRECTION'){
+                        $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                            WHERE UUID_FACTURA_RECTIFICADA=? AND UUID_FACTURA_RECTIFICATIVA<>? LIMIT 1 FOR UPDATE');
+                        $q->execute([$lockedOriginal['UUID_FACTURA'],$issued['uuid_factura']]);
+                        if($q->fetchColumn()!==false||(!($issued['idempotency_reused']??false)
+                            &&($lockedOriginal['ESTAT_FACTURA']??null)!=='ISSUED'))
+                            throw SifException::conflict('UC074_ORDINARY_SCOPE_REVIEW');
+                    }
+
                     $lockedInput = $normalizedInput;
                     $lockedInput['type'] = $prepared['classification']['invoice_type'];
 

@@ -88,6 +88,8 @@ final class FiscalCorrectionClassifier
             $record = $this->originalFiscalRecord($db, $uuidFactura, true);
             $this->sourceGuard->assertUsable($invoice, $record);
             $this->typeCompatibility->assertCompatible($invoice, $classification['invoice_type']);
+            if(($classification['reason_code']??null)==='ORDINARY_AMOUNT_CORRECTION')
+                $this->assertOrdinaryCorrection($db,$invoice,$record,$correction,$classification['invoice_type']);
             if(!GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null))
                 $correction=SpecialistRecipientRectificationLines::forCorrection($invoice,json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$this->aeatSnapshot($record),$correction);
             $payload = $this->rectificationBuilder->forOriginalInvoice(
@@ -170,6 +172,8 @@ final class FiscalCorrectionClassifier
                 $classification['invoice_type']
             );
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
+            if(($classification['reason_code']??null)==='ORDINARY_AMOUNT_CORRECTION')
+                $this->assertOrdinaryCorrection($db,$invoice,$originalFiscalRecord,$correction,$classification['invoice_type']);
             if(($classification['reason_code']??null)==='SPECIALIST_LINE_CORRECTION'&&!isset($correction['specialist_line_scope'])){
                 $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
                 $q->execute([$uuidFactura]);
@@ -958,6 +962,114 @@ final class FiscalCorrectionClassifier
         });
     }
 
+    /** Entire ordinary exempt course invoice only. This is a fiscal scope,
+     * not a receipt or a member-money attribution. Never infer a mixed base
+     * from the total; a single positive enrollment and its negative discounts
+     * must reconcile exactly with the issued document. */
+    public static function ordinaryDirectTotal(array $invoice,array $lines,array $aeat):?int
+    {
+        if(($invoice['TIPUS_FACTURA']??null)!=='F1'||($invoice['ESTAT_FACTURA']??null)!=='ISSUED'
+            ||in_array($invoice['SOURCE_CHANNEL']??null,['MIGRACIO','MIGRATION',null],true)
+            ||($invoice['IVA_REGIM']??null)!=='EXEMPT'||count($lines)<1||count($lines)>31
+            ||!is_array($aeat['record']['Desglose']['DetalleDesglose']??null)
+            ||count($aeat['record']['Desglose']['DetalleDesglose'])!==1)return null;
+        try{
+            $total=\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL']??null);
+            if($total<=0||\Prisma\Sif\Domain\DecimalAmount::cents($invoice['IVA_PCT']??null)!==0
+                ||\Prisma\Sif\Domain\DecimalAmount::cents($invoice['IVA_IMPORT']??null)!==0)return null;
+            $sum=0;$enrollment=null;$positive=0;
+            foreach($lines as $l){
+                $c=\Prisma\Sif\Domain\DecimalAmount::cents($l['TOTAL']??null);
+                $kind=$l['SOURCE_TYPE']??null;$id=$l['SOURCE_ID']??null;
+                if($c>0){
+                    if($kind!=='INSCRIPCIO'||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$id)||++$positive!==1)return null;
+                    $enrollment=(string)$id;
+                }
+                $sum+=$c;
+            }
+            if($positive!==1||$sum!==$total)return null;
+            foreach($lines as $l){
+                $c=\Prisma\Sif\Domain\DecimalAmount::cents($l['TOTAL']);
+                if($c>0)continue;
+                $kind=$l['SOURCE_TYPE']??null;$id=$l['SOURCE_ID']??null;
+                if($c>=0||!($kind==='INSCRIPCIO'&&(string)$id===$enrollment
+                    ||in_array($kind,['DESCOMPTE','DISCOUNT',null,''],true)&&($id===null||(string)$id===$enrollment)))return null;
+            }
+            return $total;
+        }catch(\InvalidArgumentException){return null;}
+    }
+
+    private function ordinaryScope(\PDO $db,array $invoice,array $aeat):?int
+    {
+        $uuid=$invoice['UUID_FACTURA'];
+        $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 32 FOR UPDATE');
+        $q->execute([$uuid]);$lines=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $total=self::ordinaryDirectTotal($invoice,$lines,$aeat);
+        if($total===null)return null;
+        // An existing rectification is recovered through the normal owner,
+        // never proposed again via this first-rectification convenience path.
+        $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
+        $q->execute([$uuid]);
+        return $q->fetchColumn()===false?$total:null;
+    }
+
+    private function assertOrdinaryCorrection(\PDO $db,array $invoice,array $record,array $correction,string $type):void
+    {
+        $uuid=$invoice['UUID_FACTURA'];$total=$this->ordinaryScope($db,$invoice,$this->aeatSnapshot($record));
+        $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $delta=\Prisma\Sif\Domain\DecimalAmount::cents($correction['amount']??null);
+        if($total===null||$delta>=0||-$delta>$total||($correction['reason']??null)!=='ORDINARY_AMOUNT_CORRECTION'
+            ||($correction['mode']??null)!=='DIFERENCIES'
+            ||($correction['reference']??null)!=='UC074-ORDINARY:'.hash('sha256',$uuid.'|'.\Prisma\Sif\Domain\DecimalAmount::format($delta).'|'.$type)
+            ||array_diff(array_keys($correction),['amount','mode','reason','concept','reference'])
+            ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null
+            ||GroupedUc004Coverage::isShared($db,$uuid,true)||SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice))
+            throw SifException::conflict('UC074_ORDINARY_SCOPE_REVIEW');
+    }
+
+    private function proposeOrdinaryAmount(\PDO $db,array $actor,string $uuid,array $invoice,array $scope,
+        string $mode,string $type,string $facts,bool $previewOnly):array
+    {
+        if(!array_is_list($scope)||count($scope)!==1||!is_array($scope[0]??null)||count($scope[0])!==2
+            ||($scope[0]['invoice_total']??null)!==true||!is_string($scope[0]['final_amount']??null)
+            ||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$scope[0]['final_amount'])!==1||$mode!=='DIFERENCIES')
+            throw SifException::validation('Invalid ordinary amount correction');
+        $record=$this->originalFiscalRecord($db,$uuid,true);
+        $this->sourceGuard->assertUsable($invoice,$record);
+        $this->typeCompatibility->assertCompatible($invoice,$type);
+        $aeat=$this->aeatSnapshot($record);
+        $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $total=$this->ordinaryScope($db,$invoice,$aeat);
+        if($total===null||SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice))
+            throw SifException::conflict('UC074_ORDINARY_SCOPE_REVIEW');
+        $final=\Prisma\Sif\Domain\DecimalAmount::cents($scope[0]['final_amount']);
+        if($final<0||$final>=$total)throw SifException::validation('Final amount must reduce the ordinary invoice');
+        $amount=\Prisma\Sif\Domain\DecimalAmount::format($final-$total);
+        $correction=self::normalizeCorrection(['amount'=>$amount,'mode'=>$mode,'reason'=>'ORDINARY_AMOUNT_CORRECTION',
+            'concept'=>'Rectificació d’import de la factura original',
+            'reference'=>'UC074-ORDINARY:'.hash('sha256',$uuid.'|'.$amount.'|'.$type)]);
+        $classification=$this->classification(['reason_code'=>'ORDINARY_AMOUNT_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
+        $this->assertOrdinaryCorrection($db,$invoice,$record,$correction,$classification['invoice_type']);
+        $payload=(new InvoicePayloadValidator())->validate($this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$aeat));
+        $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+            'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts)];
+        if($previewOnly)return $result;
+        $existing=$this->proposalStatus($actor,$uuid);
+        if(($existing['state']??null)==='PROPOSED'&&($existing['facts']??null)===trim($facts)
+            &&GroupedUc004Coverage::sameCorrection($existing['correction']??null,$correction))
+            return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$existing['proposal_uuid'],'expires_at'=>$existing['expires_at']]);
+        $expires=time()+900;
+        $event=$this->auditEvents->append($db,[
+            'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],'action'=>'FISCAL_CORRECTION_PROPOSED',
+            'result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>$this->sourceEnvironment,
+            'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
+            'reason_code'=>'ORDINARY_AMOUNT_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
+                'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
+                'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','num_visible_rectificada']))],
+        ]);
+        return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
+    }
+
     public function groupedMembers(array $actor,string $uuid):array
     {
         $this->assertActor($actor);
@@ -973,7 +1085,12 @@ final class FiscalCorrectionClassifier
                 $record=$this->originalFiscalRecord($db,$uuid,true);
                 $this->sourceGuard->assertUsable($invoice,$record);
                 $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);$aeat=$this->aeatSnapshot($record);
-                if(!SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice))return ['ok'=>true,'members'=>[],'modes'=>[]];
+                if(!SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice)){
+                    $total=$this->ordinaryScope($db,$invoice,$aeat);
+                    return ['ok'=>true,'scope_kind'=>'INVOICE_TOTAL','members'=>$total===null?[]:[[
+                        'current_amount'=>\Prisma\Sif\Domain\DecimalAmount::format($total)]],
+                        'modes'=>$total===null?[]:['DIFERENCIES']];
+                }
                 $state=SpecialistRectificationHistory::state($db,$invoice,$frozen,$aeat,true);
                 $members=SpecialistRectificationHistory::members($invoice,$frozen,$aeat,$state);
                 return ['ok'=>true,'members'=>$members,'modes'=>$members===[]?[]:['DIFERENCIES','SUBSTITUCIO'],'scope_kind'=>'FISCAL_LINES'];
@@ -1042,6 +1159,7 @@ final class FiscalCorrectionClassifier
             }
             if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
                 if($binding!==null)throw SifException::conflict('Cancellation requires its native grouped owner');
+                if(isset($scope[0]['invoice_total']))return $this->proposeOrdinaryAmount($db,$actor,$uuid,$invoice,$scope,$mode,$type,$facts,$previewOnly);
                 return $this->proposeSpecialistLineCorrection($db,$actor,$uuid,$invoice,$scope,$mode,$type,$facts,$previewOnly);
             }
             $record=$this->originalFiscalRecord($db,$uuid,true);
