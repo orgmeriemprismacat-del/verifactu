@@ -21,7 +21,7 @@ try {
     }
     $identity = InvoiceTreatmentReviewRuntime::authorize(false);
     if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
-        foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
+        foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js', 'js/prisma-fiscal-province.js'] as $asset) {
             if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) < 1) {
                 throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
             }
@@ -60,7 +60,8 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
-    <script src="/js/invoice-fiscal-case.js?v=3" defer></script>
+    <script src="/js/prisma-fiscal-province.js?v=20261230" defer></script>
+    <script src="/js/invoice-fiscal-case.js?v=4" defer></script>
 <?php endif; ?>
 <?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
 <?php endif; ?>

@@ -335,19 +335,19 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "75623f8f57450a1c0a42270a931dc2bed38795e3ee7d9b8545d3fbda347d1b92"
+      "sha256": "b9a1ffcfa38174973e97df19085ba28c7559aa1c908f5769da5fe6fc445d27c5"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "91f18e668f3b18bca43da431b729cac57d5e9403873967cea452887045dabe10"
+      "sha256": "758c09f600537af312c7dc97eadd4d7a0ceed949bebe55629c2a0d2a234fb7fe"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "1b035fb7856a1319a6f467598861160e9fe73b506fd1a892573dc970f285f3ba"
+      "sha256": "8f5b0ca2f1853e9ef93a288358cd8a1d4757c13900ec96fdcd63cc05f1a51c9d"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "8fb1d251596f47a87f72c334556bb32d9935b9f9d50587266efaadb4a1eba318"
+      "sha256": "77d51fbad313de38fe03561a7a33e5cc949f1880e09ad53fad1451cbf54aac8f"
     },
     {
       "path": "pagina_contacte.php",
@@ -3511,7 +3511,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "6129f5ffd382dca23b7740f70c8234ae51dbbb18afa47446f5ad7add2994ffd7"
+      "sha256": "616cef3ec30a8bdbeba4cb3e8d8bff69c7987db0e2e7b21a300884a7193cdb8d"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3819,11 +3819,11 @@
     },
     {
       "path": "js1619773569/pay-billing-confirmation-shell.js",
-      "sha256": "1a6934d0687830504fdaf1b338fe38948c3f2e0dbb7186cbe945ed0c04c0c578"
+      "sha256": "91f28bb42804ace74d2dfe828ba4a454e8dddae7e0661149d6d7679faa3fa4d6"
     },
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",
-      "sha256": "b7021160465f8a675f04b058b4ab8ea5dbf7031f9bcea7f2da4725a46caa4849"
+      "sha256": "d3b29d0406df34d60b759b0c702f7614233417a16374d4430692dfc47ebb3ad2"
     },
     {
       "path": "inc/Uc020bDeniedWebOfferGuard.php",
@@ -3964,6 +3964,14 @@
     {
       "path": "inc/WebReadOnlySession.php",
       "sha256": "c4060fe007fdba325940a39469b369e97d74e275f618403b945c8d37d78c8497"
+    },
+    {
+      "path": "inc/FiscalProvinceProposal.php",
+      "sha256": "36179598b7848c5f812ea68aa57b41530ba0d2e1fdfbf932bee7de2438454b69"
+    },
+    {
+      "path": "js1619773569/prisma-fiscal-province.js",
+      "sha256": "41b241f682cf63c57f787b0e28342b0122ca3e71fc2b03f5291ac97d6f8fd67f"
     }
   ]
 }

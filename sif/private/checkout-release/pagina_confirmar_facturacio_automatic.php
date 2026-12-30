@@ -4,6 +4,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/FiscalProvinceProposal.php');
 require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 require_once PrismaWebLayout::path('CourseCheckoutPostGuard.php');
 require_once PrismaWebLayout::path('inc/CourseBillingConfirmation.php');
@@ -367,6 +368,12 @@ try {
         exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o escriu a suport.informatic@prisma.cat i indica la referència ' . $traceId . '.');
     }
 }
+// Only the editable, unsigned draft is prefilled; never change a review or replay.
+$billingProvinceSuggested = '';
+if (!$reviewScreen) {
+    $billingProvinceSuggested = FiscalProvinceProposal::missing($billing);
+    $billing = FiscalProvinceProposal::editableDraft($billing);
+}
 // Guidance only, never a substitute for CourseBillingConfirmation::normalize().
 // Pre-existing WEB data may contain a one-character address or no province;
 // warn before the first review rather than making the buyer discover a 422.
@@ -539,7 +546,8 @@ if (!$reviewScreen && $billingError === null) {
     }
   </style>
   <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
-<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
+<script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109-province-20261230"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
@@ -650,7 +658,7 @@ if (!$reviewScreen && $billingError === null) {
         </div>
       </form>
 <?php else: ?>
-      <form autocomplete="off" id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+      <form autocomplete="off" id="billing-edit-form" data-province-suggested="<?= billingEscape($billingProvinceSuggested) ?>" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
 <?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>

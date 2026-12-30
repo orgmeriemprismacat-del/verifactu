@@ -3,6 +3,10 @@
 
     const endpoint = '/ajax/alumnes/usocFinancament.php';
     let canManage = false;
+    if (typeof window !== 'undefined' && window.PrismaFiscalProvince) {
+        const controls=['cp','country','province'].map(key=>document.getElementById('usoc-billing-'+key));
+        if (controls.every(Boolean)) window.PrismaFiscalProvince.bind(...controls);
+    }
 
     function csrfToken() {
         const meta = document.querySelector('meta[name="csrf-token-usoc-financament"]');

@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {sourcePath} = require('./support/source-tree.cjs');
 const root = path.resolve(__dirname, '../..');
+const provinceApi = require(sourcePath(path.join(root,'web/js1619773569/prisma-fiscal-province.js')));
 const script = fs.readFileSync(sourcePath(path.join(root,
   'web/js1619773569/pay-billing-confirmation-shell.js')), 'utf8');
 const mirror = fs.readFileSync(path.join(root,
@@ -37,7 +38,7 @@ function scenario(cp,country,province) {
     getAttribute(){return '0';},addEventListener(){}};
   const document = {body:{dataset:{prismaShell:'fallback'}},
     getElementById(id){return id === 'billing-edit-form' ? form : null;}};
-  vm.runInNewContext(script,{document,window:{history:{length:0}}},{timeout:1000});
+  vm.runInNewContext(script,{document,window:{history:{length:0},PrismaFiscalProvince:provinceApi}},{timeout:1000});
   const type = (el,value) => {el.value=value;assert.equal(typeof el.listeners.input,'function');el.listeners.input();};
   return {postal,nation,region,rendered,warning,notice,summary,editor,type};
 }

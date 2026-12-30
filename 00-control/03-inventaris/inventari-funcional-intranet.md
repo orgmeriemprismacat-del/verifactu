@@ -469,3 +469,6 @@ i [contracte FTP](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITU
 > **28/12/2026 · FAC-001/008/010/011/036:** [DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01](../01-governanca/DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01.md). Nova vista de compra/revisió/correu; cerca de TPV anterior i recomprovació sense saltar UC112. Sense DDL, flag o desplegament; 15 suites Node PASS; DEV pendent.
 
 **Seguiment FAC-036 (28/12/2026):** [enllaç de targeta i verificació OTP al checkout privat PAY](../01-governanca/DEC-INTRA-FAC036-PAY-INVITACIO-OTP-2026-12-28-01.md). Mirall WEB/PAY sincronitzat, redirecció de vista després d’OTP, còpia de l’enllaç original i errors d’enviament explícits. Sense flags ni DDL; proves locals sense BD PASS, verificació SMTP/HTTP real a DEV pendent.
+
+
+**Seguiment FAC-036 / FAC-037 (30/12/2026):** [proposta comuna de província fiscal](../01-governanca/DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01.md) per factures manuals independents/vinculades, grups, TPV, factura abans de pagar i nous receptors en correcció/USOC. Es conserva dada expressa i es proposa només al draft amb país ES i CP vàlid. Proves de helper i shell sense BD PASS; FTP i E2E DEV pendents; cap flag activat, cap DDL.

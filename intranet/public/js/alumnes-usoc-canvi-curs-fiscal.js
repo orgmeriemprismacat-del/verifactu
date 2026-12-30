@@ -9,6 +9,9 @@
     const summary = get('usoc-fiscal-summary');
     const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
     const billingKeys = ['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'];
+    const provinceFields=['cp','country','province'].map(key=>get('usoc-fiscal-billing-'+key));
+    const provinceBinding = typeof window !== 'undefined' && provinceFields.every(Boolean)
+        ? window.PrismaFiscalProvince?.bind(...provinceFields) : null;
     const storageKey = 'uc013-fiscal-recovery';
     let busy = false, current = null, pending = {};
     const identity = () => ({ id_insc: get('usoc-id-insc').value.trim(), idpag: get('usoc-idpag').value.trim(), request_id: reference.value.trim() });
@@ -31,6 +34,7 @@
             if (get('usoc-fiscal-notify')) get('usoc-fiscal-notify').checked = false;
             for (const role of roles) { for (const name of ['type', 'legal', 'facts', 'approval']) field(role, name).value = ''; field(role, 'ack').checked = false; }
             for (const key of billingKeys) get('usoc-fiscal-billing-' + key).value = '';
+            provinceBinding?.reset();
             message.textContent = 'La selecció ha canviat. Carrega la proposta o consulta l’estat.';
         }
         refresh();

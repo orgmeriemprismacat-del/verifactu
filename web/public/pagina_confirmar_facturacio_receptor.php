@@ -4,6 +4,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/FiscalProvinceProposal.php');
 require_once PrismaWebLayout::path('inc/RecipientScopedCheckout.php');
 require_once PrismaWebLayout::path('inc/RecipientScopedBillingConfirmation.php');
 require_once PrismaWebLayout::path('inc/RecipientScopedReturnContext.php');
@@ -260,6 +261,12 @@ $recipientFiscalSummaryAvailable = count($billingProposals) === 1
 $recipientCollapsedByDefault = $recipientFiscalSummaryAvailable && !$terminalError
     && !$confirmed && !$noBalance && $errorMessage === null
     && !($confirmationAttempt ?? false) && !($editAttempt ?? false);
+// Only the editable, unsigned draft is prefilled; never change a review or replay.
+$billingProvinceSuggested = '';
+if (!$confirmed && !$terminalError && !$noBalance) {
+    $billingProvinceSuggested = FiscalProvinceProposal::missing($billing);
+    $billing = FiscalProvinceProposal::editableDraft($billing);
+}
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 
@@ -447,8 +454,9 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
-<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117"></script>
+<script defer src="/js1619773569/prisma-fiscal-province.js?ver=20261230"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116-province-20261230"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117-province-20261230"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -576,7 +584,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <form autocomplete="off" id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
+      <form autocomplete="off" id="recipient-billing-entry-form" data-province-suggested="<?= $escape($billingProvinceSuggested) ?>" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">

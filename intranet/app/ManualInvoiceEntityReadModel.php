@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/FiscalProvinceProposal.php';
 
 require_once __DIR__ . '/Uc023BillingEntityReadModel.php';
 require_once __DIR__ . '/ManualInvoiceEntitySnapshot.php';
@@ -73,6 +74,8 @@ final class ManualInvoiceEntityReadModel
             'ADRECA'=>$old['address'],'CP'=>$old['cp'],'POBLACIO'=>$old['city']
         ],$fiscal);
         $proposal['billing']=$billing;
+        // Keep the revision and persisted billing byte-for-byte unchanged.
+        $proposal['province_suggestion']=FiscalProvinceProposal::missing($billing);
         $proposal['contact']=$contact;
         $proposal['contacts']=$contact===null?[]:[$contact+['primary'=>true]];
         $proposal['additional_contacts_available']=false;
