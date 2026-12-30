@@ -44,6 +44,7 @@ final class CourseReceiptCoveragePlanner
         $coverage = [];
         $invoiceByUuid = [];
         $closedHistoricalCents = 0;
+        $closedHistorical = [];
 
         foreach ($rows as $row) {
             if ($row['ESTAT_FACTURA'] === 'HISTORICAL' && $courseChange === null
@@ -52,6 +53,7 @@ final class CourseReceiptCoveragePlanner
                 // Fully settled historical F1: coverage only, never a
                 // recipient constraint for a distinct new receipt.
                 $closedHistoricalCents += $old['total'];
+                $closedHistorical[(string)$row['UUID_FACTURA']] = true;
                 continue;
             }
             if ((string) $row['TIPUS_SERIE'] !== 'A'
@@ -145,6 +147,16 @@ final class CourseReceiptCoveragePlanner
                 'allocated_before' => $this->money($paid),
             ];
             $invoiceByUuid[(string) $row['UUID_FACTURA']] = $row;
+        }
+
+        if ($courseChange === null) {
+            // Some already attributed historical imports have no physical
+            // ORIGIN relation. Re-read only exact original fiscal-lot proof,
+            // without making the immutable historical F1 a payable invoice.
+            foreach (HistoricalClosedCourseCoverage::readDetachedForEnrollment($db,$idInsc,$idpag) as $uuid=>$old) {
+                if (isset($invoiceByUuid[$uuid]) || isset($closedHistorical[$uuid])) throw SifException::conflict('Duplicate historical origin coverage');
+                $closedHistoricalCents += $old['total'];
+            }
         }
 
         if ($courseChange !== null && !isset($invoiceByUuid[$courseChange['invoice_uuid']])) {

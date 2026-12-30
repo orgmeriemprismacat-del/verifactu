@@ -19,6 +19,35 @@ final class HistoricalClosedCourseCoverage
         return getenv('SIF_ENV') === 'development' && ManualLinkedRuntime::fenceEnabled();
     }
 
+    /**
+     * Historic imports may have retained the original fiscal lot and the
+     * historical document claim, but no fact_rels INSCRIPCIO origin row.
+     * Discover only immutable existing direct lots. read() proves the
+     * alternative exact import identity before returning any covered cents.
+     * Never write an origin, receipt or historical invoice.
+     * @return array<string,array{total:int,billing:array,receipts:array<string,int>}>
+     */
+    public static function readDetachedForEnrollment(PDO $db, int $idInsc, int $idpag): array
+    {
+        if (!self::enabled()) return [];
+        if ($idInsc < 1 || $idpag < 1 || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') self::reject();
+        $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
+        $rows = self::rows($db, "SELECT m.UUID_FACTURA FROM enrollment_fund_movement m
+            JOIN factura f ON f.UUID_FACTURA=m.UUID_FACTURA
+            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+              AND f.ESTAT_FACTURA='HISTORICAL'
+              AND NOT EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.RELATION_TYPE='ORIGIN' AND r.SOURCE_ID=?)
+            ORDER BY m.UUID_FACTURA LIMIT 201".$suffix, [$idInsc,(string)$idInsc], 200);
+        $proofs = [];
+        foreach ($rows as $row) {
+            $uuid = (string)($row['UUID_FACTURA'] ?? '');
+            if (isset($proofs[$uuid])) self::reject(); // observed detached form has exactly one original lot
+            $proofs[$uuid] = self::read($db,$uuid,$idInsc,$idpag);
+        }
+        return $proofs;
+    }
+
     /** @return array{total:int,billing:array,receipts:array<string,int>} */
     public static function read(PDO $db, string $uuid, int $idInsc, int $idpag): array
     {
@@ -52,10 +81,21 @@ final class HistoricalClosedCourseCoverage
                 $legacy = (int)$r['SOURCE_ID'];
             } else self::reject();
         }
-        if (!$origin || $legacy === null || count($relations) !== 2) self::reject();
-        $claims = self::rows($db, "SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM historical_invoice_legacy_coverage WHERE UUID_FACTURA=? OR (SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?)" . $suffix, [$uuid,$legacy], 1);
+        $detached = !$origin && count($relations) === 1;
+        if ($legacy === null || (!$detached && (!$origin || count($relations) !== 2))) self::reject();
+        $claims = self::rows($db, "SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA,IDEMPOTENCY_KEY FROM historical_invoice_legacy_coverage WHERE UUID_FACTURA=? OR (SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?)" . $suffix, [$uuid,$legacy], 1);
         if (count($claims) !== 1 || $claims[0]['SOURCE_TYPE'] !== 'HISTORIC_WEB_FACTURES'
             || (string)$claims[0]['SOURCE_ID'] !== (string)$legacy || $claims[0]['UUID_FACTURA'] !== $uuid) self::reject();
+
+        // Only the two concretely observed detached import formats are
+        // eligible. The invoice and its unique original-document claim must
+        // carry the identical original idempotency key.
+        if ($detached) {
+            $key = 'HISTORIC|LEGACY:ASSO:'.$legacy;
+            if (($f['IDEMPOTENCY_KEY'] ?? null) !== $key || ($claims[0]['IDEMPOTENCY_KEY'] ?? null) !== $key) self::reject();
+            $links = self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?".$suffix, [(string)$legacy], 2);
+            if (count($links)!==1 || ($links[0]['UUID_FACTURA']??null)!==$uuid) self::reject();
+        }
 
         // V3 migration retains each explicit original line. More than one
         // positive line can still belong to ONE commercial enrollment. Require
@@ -72,13 +112,14 @@ final class HistoricalClosedCourseCoverage
             $lineTotals[$lineId] = $amount;
             $linePaid[$lineId] = 0;
         }
-        if (array_sum($lineTotals) !== $total) self::reject();
+        if (array_sum($lineTotals) !== $total || ($detached && count($lines)!==1)) self::reject();
 
         // A confirmed receipt may have several append-only allocation rows.
         // Lock each physical payment only once, then reconcile ALL of its
         // allocations below. A JOIN per allocation would repeat the cash
         // amount and incorrectly reject an otherwise fully funded invoice.
         $payments = self::rows($db, 'SELECT p.* FROM payment_transaction p WHERE EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.UUID_FACTURA=? AND pa.UUID_PAYMENT=p.UUID_PAYMENT)' . $suffix, [$uuid], 200);
+        if ($detached && count($payments)!==1) self::reject();
         $paid = 0; $receipts = [];
         foreach ($payments as $p) {
             $payment = (string)($p['UUID_PAYMENT'] ?? '');
@@ -99,8 +140,8 @@ final class HistoricalClosedCourseCoverage
                 $assigned += $portion;
                 if ($assigned > $amount) self::reject();
             }
-            if ($assigned !== $amount) self::reject();
-            $lots = self::rows($db, 'SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
+            if ($assigned !== $amount || ($detached && count($alloc)!==1)) self::reject();
+            $lots = self::rows($db, 'SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY,IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
             $lotTotal = 0; $seenLots = [];
             foreach ($lots as $lot) {
                 $lineId = (string)($lot['ID_FACTURA_LINIA'] ?? '');
@@ -116,13 +157,14 @@ final class HistoricalClosedCourseCoverage
                 if ($linePaid[$lineId] > $lineTotals[$lineId]) self::reject();
                 $lotTotal += $lotAmount;
             }
-            if ($lotTotal !== $amount) self::reject();
+            if ($lotTotal !== $amount || ($detached && count($lots)!==1)) self::reject();
             $ref = (string)($p['METODE'] === 'REDSYS' ? $p['DS_ORDER'] : $p['REFERENCIA_BANCARIA']);
             $keys = $p['METODE'] === 'REDSYS' ? ['DS_ORDER|'.$ref,'DS_ORDER|'.$ref] : ['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref];
             $claims = self::rows($db, 'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?)' . $suffix, $keys, 2);
             if ($ref === '' || $claims === []) self::reject();
             foreach ($claims as $claim) if ($claim['UUID_PAYMENT'] !== $payment) self::reject();
             if ($p['METODE'] === 'REDSYS' && self::rows($db, 'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER=? LIMIT 1' . $suffix, [$ref], 1) !== []) self::reject();
+            if ($detached) self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix);
             $paid += $amount;
             $receipts[$payment] = $amount;
             if ($paid > $total) self::reject();
@@ -192,6 +234,31 @@ final class HistoricalClosedCourseCoverage
             if ($proved > $opening) return false;
         }
         return $proved === $opening;
+    }
+
+    /**
+     * A direct immutable lot is explicit attribution, not an inference from
+     * WEB.PAGAMENT. Require the exact persisted importer keys, not a prefix,
+     * identical amount/date-independent document and receipt identity,
+     * and a unique receipt order. Other detached histories remain REVIEW.
+     */
+    private static function assertDetachedImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix): void
+    {
+        $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
+        $order = (string)($payment['DS_ORDER'] ?? '');
+        if (($payment['METODE'] ?? null) !== 'REDSYS'
+            || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)
+            || !preg_match('/^[0-9]{1,40}$/D',$order) || trim($order,'0')===''
+            || !preg_match('/^[a-f0-9]{64}$/D',(string)($payment['PAYLOAD_HASH']??''))) self::reject();
+        $old = ($payment['SOURCE_CHANNEL']??null)==='MIGRACIO'
+            && ($payment['IDEMPOTENCY_KEY']??null)==='HISTORIC_TPV|DS_ORDER:'.$order
+            && ($lot['IDEMPOTENCY_KEY']??null)==='FUND|HISTORIC|PAY:'.$uuid.'|LINE:'.$lot['ID_FACTURA_LINIA'].'|INSC:'.$idInsc;
+        $c51 = ($payment['SOURCE_CHANNEL']??null)==='MIGRATION'
+            && ($payment['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK|GESTIO:'.$legacy.'|ORDER:'.$order
+            && ($lot['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK_FUND|GESTIO:'.$legacy.'|ORDER:'.$order;
+        if (!$old && !$c51) self::reject();
+        $orders = self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=?'.$suffix,[$order],2);
+        if (count($orders)!==1 || ($orders[0]['UUID_PAYMENT']??null)!==$uuid) self::reject();
     }
 
     private static function isMigratedReceiptChannel(mixed $channel): bool
