@@ -1025,10 +1025,12 @@ final class DebtClaimLifecycleService
         foreach ($roles as $role) {
             $value = strtoupper(trim((string) $role));
             if ($value !== '') {
-                $result[$value] = true;
+                $result[$value] = $value;
             }
         }
-        $result = array_keys($result);
+        // Numeric legacy role keys become integers in PHP arrays; preserve
+        // the string value for the strict primaryRole() audit contract.
+        $result = array_values($result);
         sort($result, SORT_STRING);
         return $result;
     }

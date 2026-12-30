@@ -217,16 +217,16 @@ final class DebtClaimTransitionalInvitation
         $source=new DebtClaimReminderSource($db,$web,$policy,[],static fn()=>ConnectionFactory::makeLegacyIntranet($config));
         $event=$cases->findEventByUuid($db,$eventId);
         $case=$event?$cases->findByUuid($db,(string)$event['UUID_CASE']):null;
-        if (!$case || $case['SOURCE_TYPE']!=='LEGACY_INSCRIPTION') throw new DomainException('Notice unavailable');
+        if (!$case || $case['SOURCE_TYPE']!=='LEGACY_INSCRIPTION') throw new \DomainException('Notice unavailable');
         return $source->withScope((string)$case['SOURCE_ID'],static function()use($db,$web,$cases,$source,$eventId,$case):array {
             $event=$cases->findEventByUuid($db,$eventId);
             $current=$cases->findByUuid($db,(string)$case['UUID_CASE']);
             if (!$event||!$current||$event['UUID_CASE']!==$current['UUID_CASE']||$current['STATE']!=='OPEN'
                 || $event['STAGE']!=='DEFAULTER'||$event['RESULT']!=='APPLIED'||$event['EVENT_TYPE']!=='NOTICE')
-                throw new DomainException('Notice unavailable');
+                throw new \DomainException('Notice unavailable');
             $proof=json_decode((string)$event['RESULT_JSON'],true,16,JSON_THROW_ON_ERROR);
             if (($proof['delivery_mode']??null)!=='QA_ONLY'||($proof['delivery_status']??null)!=='SENT')
-                throw new DomainException('Notice not accepted');
+                throw new \DomainException('Notice not accepted');
             $q=$db->prepare("SELECT n.UUID_NOTIFICATION,a.UUID_DELIVERY_ATTEMPT,a.PROVIDER_REF
                 FROM notification_outbox n JOIN notification_delivery_attempt a ON a.UUID_NOTIFICATION=n.UUID_NOTIFICATION
                 WHERE n.IDEMPOTENCY_KEY=? AND n.TEMPLATE_CODE='UC012_DEBT_CLAIM_DEFAULTER' AND n.STATUS='SENT'
@@ -236,12 +236,12 @@ final class DebtClaimTransitionalInvitation
             if (count($rows)!==1 || !str_starts_with((string)$rows[0]['PROVIDER_REF'],'QA:')
                 || ($proof['uuid_notification']??null)!==$rows[0]['UUID_NOTIFICATION']
                 || ($proof['uuid_delivery_attempt']??null)!==$rows[0]['UUID_DELIVERY_ATTEMPT'])
-                throw new DomainException('Notice acceptance unavailable');
+                throw new \DomainException('Notice acceptance unavailable');
             // Re-run the same source proof (including current responsible person,
             // amount, history and original checkout gates) on every opening.
             [$facts,$url]=$source->read($current,$event,true);
             if (($facts['transitional_invitation']??null)!==true || $url!==self::url($eventId))
-                throw new DomainException('Notice scope changed');
+                throw new \DomainException('Notice scope changed');
             $snapshot=json_decode((string)$event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
             $kind=$facts['shared_source']??'CURS';
             return ['source'=>$kind,'idpag'=>(int)$snapshot['source_idpag'],'event'=>$eventId,

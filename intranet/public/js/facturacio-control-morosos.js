@@ -57,14 +57,16 @@
         const json = await res.json();
         if (!json || typeof json !== 'object') throw Error('Resposta no confirmada');
         if (!res.ok || json.ok !== true) {
-            if (res.status===503 && body.action==='preview') {
-                const error=Error('Servei de reclamacions temporalment no disponible.'+(typeof json.reference==='string' && /^[a-f0-9]{16}$/.test(json.reference)?' Ref. '+json.reference:'')); error.code='SERVICE_UNAVAILABLE'; error.reference=json.reference; throw error;
-            }
-            const diagnostic = typeof json.reference==='string' && /^[a-f0-9]{16}$/.test(json.reference) ? ' Ref. '+json.reference : '';
-            const error = Error((json.status === 'RECONCILIATION_REQUIRED'
+            const error=Error(json.status==='RECONCILIATION_REQUIRED'
                 ? 'Cobrament a revisar: conciliació pendent. No el tornis a registrar.'
-                : 'Operació no confirmada. Revisa l’estat o el permís abans de repetir.')+diagnostic);
-            error.reference=json.reference;
+                : res.status===403?'No s’ha autoritzat aquesta operació.'
+                : res.status===401?'Cal tornar a validar la sessió o l’autenticació.'
+                : res.status===503?'Servei de reclamacions temporalment no disponible.'
+                : 'Operació no confirmada. Revisa l’estat o el permís abans de repetir.');
+            error.code=res.status===503?'SERVICE_UNAVAILABLE':res.status===403?'ACCESS_DENIED':res.status===401?'AUTHENTICATION_REQUIRED':'UNCONFIRMED';
+            Object.assign(error,batchApi?.diagnostic({stage:json.stage,http:res.status,reference:json.reference}));
+            const diagnostic=batchApi?.diagnosticText(error);
+            if(diagnostic) error.message+=' · '+diagnostic;
             throw error;
         }
         return json;
@@ -172,7 +174,7 @@
             :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':'Cal revisar el resultat')
             :noticeStatus(item.reason);
         li.textContent='ID '+item.id+' · '+phase+': '+label+
-            (typeof item.reference==='string' && /^[a-f0-9]{16}$/.test(item.reference)?' · Ref. '+item.reference:'')+(item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
+            (batchApi.diagnosticText(item)?' · '+batchApi.diagnosticText(item):'')+(item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
             (item.state==='ambiguous'?' · Resultat no confirmat; revisió necessària.':'');
         section.querySelector('.morosos-batch-results').append(li);
         const row=[...section.querySelectorAll('tr[data-inscription]')].find(tr=>tr.dataset.inscription===String(item.id));
@@ -321,6 +323,8 @@
         } finally { loading=false; syncBusy(); }
     }
     const explanations={
+        ACCESS_DENIED:'No es pot autoritzar la reclamació. Comprova els permisos vigents de Control morosos.',
+        AUTHENTICATION_REQUIRED:'No s’ha pogut autenticar la petició de reclamació.',
         SERVICE_UNAVAILABLE:'Servei de reclamacions temporalment no disponible. No s’ha preparat cap avís per aquesta inscripció.',
         SHARED_SCOPE_REVIEW:'Àmbit compartit no verificat: revisa el pagador, l’enllaç vigent i els saldos al circuit de pagaments compartits.',
         PAYER_CHANGED:'Identitat del reclamant o pagador ha canviat: requereix revisió.',
@@ -359,7 +363,7 @@
             prepare.disabled=root.dataset.write!=='1'||!batchApi||data.can_prepare!==true;
             form.hidden=root.dataset.write!=='1'||root.dataset.payment!=='1'||data.can_register!==true;
         } catch(e) {
-            if (token===selection) summary.textContent='No s’ha pogut verificar la reclamació. El deute comercial continua visible; no es pot preparar cap reclamació.';
+            if (token===selection) summary.textContent='No s’ha pogut verificar la reclamació. No es pot preparar cap reclamació. '+e.message;
         } finally { if(token===selection) get('morosos-verify-one').disabled=false; }
     }
     async function mutate(action,extra={}) {

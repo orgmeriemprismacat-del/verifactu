@@ -128,3 +128,20 @@ test('a complete 100-record page verifies and prepares each selected ID without 
     });
     assert.equal(previews,100);assert.equal(preparations,100);assert.equal(result.summary.confirmed.length,100);
 });
+
+test('403 preserves safe PAY stage and reference; stops remaining previews',async()=>{
+    let calls=0;
+    const result=await batch.verify(selection,async()=>{
+        calls++;
+        const error=Error('No autoritzat');
+        Object.assign(error,{code:'ACCESS_DENIED',http:403,stage:'FAC028_ACL',reference:'0123456789abcdef'});
+        throw error;
+    });
+    assert.equal(calls,1);
+    assert.deepEqual(result.results.map(r=>r.reason),['ACCESS_DENIED','ACCESS_DENIED','ACCESS_DENIED']);
+    assert.equal(result.results[0].stage,'FAC028_ACL');
+    assert.equal(result.results[0].reference,'0123456789abcdef');
+    assert.match(batch.diagnosticText(result.results[0]),/Permisos actuals.*HTTP 403.*0123456789abcdef/);
+    assert.equal(batch.diagnosticText({stage:'SELECT password',reference:'private email',http:200}),'');
+    assert.equal(result.summary.confirmed.length,0);
+});

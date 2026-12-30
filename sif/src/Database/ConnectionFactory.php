@@ -119,6 +119,23 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** FAC028's exact signed route ACL uses the existing INTRA owner only
+     * as a disposable read-only observer. No payment-projection qualification
+     * is inferred from this connection; all source/write gates remain. */
+    public static function makeFac028AuthorizationReader(array $config,array $actor): \PDO
+    {
+        if (($config['shared_dev_owner']??null)!=='FAC028' || !self::sharedDevOwner($config)
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || ($actor['source_channel']??null)!=='INTERNAL_API'
+            || !is_string($actor['request_id']??null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$actor['request_id'])!==1)
+            throw \Prisma\Sif\Exception\SifException::unavailable('FAC028_AUTHORIZATION_CONNECTION_CONTEXT');
+        $db=self::makeSharedDevSession($config,'legacy_intranet_db','intra_dev');
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'intranet');
+        self::requireStudentReadOnlySession($db);
+        return $db;
+    }
+
     /** A signed manual-workspace observation is not a payment writer.
      * Enforce the existing central DEV credential/schema boundary and a
      * verified read-only session even while the writer fence is qualifying.
