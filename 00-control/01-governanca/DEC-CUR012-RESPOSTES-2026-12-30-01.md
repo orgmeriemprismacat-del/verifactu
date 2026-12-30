@@ -13,3 +13,5 @@
 - No s'actualitzen inscripcions, pagaments, OBSERVACIONS, correu_pendent_inici ni correu_pendent_inici_gen. No s'intervé en la cua real ni en email natural.
 
 **Traçabilitat i acceptació:** [dossier i fitxers FTP](../../intranet/docs/cur012-respostes-2026-12-30.md); CUR-012, CUR-013, #2873. Implementació i proves locals; validació física del circuit nou pendent de FTP i recepció QA. No declarar GO operatiu.
+
+**Actualització d'evidència 30/12/2026:** [acceptació DEV real després de FTP](../../intranet/docs/cur012-respostes-2026-12-30.md): versió nova disponible, desament i persistència, parell acceptat SMTP QA i canvi CUR013 verificats. Recepció a la bústia i fitxers històrics antics encara NV; cap canvi de decisió ni gates.
