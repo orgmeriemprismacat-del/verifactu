@@ -265,7 +265,7 @@ signedGet('fieldset').insertAdjacentHTML('beforeend','<input name="prisma-baixa"
 const applicationTicket='e'.repeat(64);
 let resumedTicket=applicationTicket;
 let rectificationPresent=false;
-let autoPresent=false, fiscalLocked=false, authorityPreflight=null;
+let autoPresent=false, fiscalLocked=false, authorityPreflight=null, documentPreflight=null;
 const sent=[];
 w.PrismaBaixa.init(signedHost,(action,payload)=>{
     sent.push(action);
@@ -276,7 +276,9 @@ w.PrismaBaixa.init(signedHost,(action,payload)=>{
                 draft:{...recoveryDraft,paid:9000,refund:9000,choice:'REFUND_TOTAL'},
                 review:{issues:[rectificationPresent?'RECTIFIED':'CLASSIFY','APPROVAL'],
                     documents:[{role:'ROOT',number:'F-1',total:'90.00'},...(rectificationPresent?[{role:'RECTIFICATIVE',number:'R-1',total:'-90.00'}]:[])],
-                    pay_clear:true,refund:9000,keep:0,hold:0, ...(autoPresent?{native_fiscal_check:rectificationPresent?'DOCUMENTED':'AUTO'}:{}),
+                    pay_clear:true,refund:9000,keep:0,hold:0, ...(autoPresent?{native_fiscal_check:rectificationPresent?'DOCUMENTED':
+                        documentPreflight==='MANUAL_REVIEW'?'REQUIRED':documentPreflight==='UNVERIFIED'?'SCOPE':'AUTO'}:{}),
+                    ...(documentPreflight!==null?{fiscal_auto_document:documentPreflight}:{}),
                     ...(authorityPreflight!==null?{fiscal_auto_preflight:authorityPreflight}:{})}});
             return this;
         },
@@ -328,6 +330,22 @@ assert.deepEqual(sent.slice(sentBefore),['resume']);
 authorityPreflight={ready:true};
 signedGet('[data-resume]').click();
 console.log('OK automatic rectification capability block and recovery DOM');
+const beforeShape=sent.length;
+documentPreflight='MANUAL_REVIEW';authorityPreflight=null;
+signedGet('[data-resume]').click();
+assert.equal(signedGet('[data-baixa-apply]'),null);
+assert.match(signedGet('[data-result]').textContent,/no està dins l’abast de la rectificació automàtica/);
+assert.equal(signedGet('[data-result] a[href*="#rectify="]').getAttribute('href'),'/facturacio/factures/crear-factura-manual/#rectify=F-1');
+assert(!signedGet('[data-prepare]').hidden && !signedGet('fieldset').disabled);
+documentPreflight='UNVERIFIED';
+signedGet('[data-resume]').click();
+assert.equal(signedGet('[data-baixa-apply]'),null);
+assert.equal(signedGet('[data-result] a[href*="#rectify="]'),null);
+assert.match(signedGet('[data-result]').textContent,/No s’ha pogut verificar la factura original/);
+documentPreflight=null;authorityPreflight={ready:true};
+signedGet('[data-resume]').click();
+assert.deepEqual(sent.slice(beforeShape),['resume','resume','resume']);
+console.log('OK document preflight manual navigation, unverified scope and recovery DOM');
 assert.match(signedGet('[data-tax]').textContent,/Rectificativa prevista.*-90,00/);
 assert.match(signedGet('[data-baixa-apply]').textContent,/Confirma la decisió i emet/);
 signedGet('[data-baixa-apply]').click();

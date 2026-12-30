@@ -227,7 +227,14 @@ final class IntranetCancellationCommand
      * using new-issue capability. Absence preserves rolling deployment. */
     public static function withFiscalAuthority(array $review,array $pay):array
     {
-        if(($review['native_fiscal_check']??null)!=='AUTO'||!array_key_exists('fiscal_auto_preflight',$pay))return $review;
+        if(($review['native_fiscal_check']??null)!=='AUTO')return $review;
+        if(array_key_exists('fiscal_auto_document',$pay)&&$pay['fiscal_auto_document']!=='READY'){
+            $manual=$pay['fiscal_auto_document']==='MANUAL_REVIEW';
+            $review['native_fiscal_check']=$manual?'REQUIRED':'SCOPE';
+            $review['fiscal_auto_document']=$manual?'MANUAL_REVIEW':'UNVERIFIED';
+            return $review;
+        }
+        if(!array_key_exists('fiscal_auto_preflight',$pay))return $review;
         $reason=$pay['fiscal_auto_preflight'];
         if($reason==='READY'){
             $review['fiscal_auto_preflight']=['ready'=>true];

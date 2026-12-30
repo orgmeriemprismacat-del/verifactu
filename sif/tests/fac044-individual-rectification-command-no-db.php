@@ -102,4 +102,45 @@ foreach(['AL012_FISCAL_UC074_ROLES_CONFIG','AL012_FISCAL_UC005_ROLES_CONFIG'] as
     check(Individual::authorityFailure(new RuntimeException($reason,503))===null);
 }
 check(Individual::authorityFailure(new RuntimeException('private sql/password'))===null);
+// The current main permits narrowly scoped UC005 reuse in DEV. Distinguish
+// actual UC005 gates and roles from an explicit UC074 denial.
+$shared=$authorityConfig;$shared['env']='development';$shared['fiscal_correction']['write_roles']=[];
+check(Individual::authorityPreflight($shared,$operator)==='READY');
+foreach([
+    ['rectification','write_roles',[],'AL012_FISCAL_UC005_ROLES_CONFIG'],
+    ['rectification','write_roles',['OTHER'],'AL012_FISCAL_UC005_PERMISSION'],
+    ['rectification','enabled',false,'AL012_FISCAL_UC005_GATE'],
+    ['fiscal_correction','enabled',false,'AL012_FISCAL_UC074_GATE'],
+    ['fiscal_correction','workflow_enabled',false,'AL012_FISCAL_UC074_GATE'],
+    ['fiscal_correction','write_roles',['OTHER'],'AL012_FISCAL_UC074_PERMISSION'],
+] as [$key,$field,$value,$expected]){
+    $cfg=$shared;$cfg[$key][$field]=$value;
+    check(Individual::authorityPreflight($cfg,$operator)===$expected);
+}
+check(Individual::authorityPreflight(array_replace($shared,['env'=>'preproduction']),$operator)==='AL012_FISCAL_UC074_ROLES_CONFIG');
+
 echo "PASS AL012 live authority preflight, exact refusal transport and reconciliation gate distinction\n";
+
+// The check shares the real fiscal row contract used at confirmation.
+// These are synthetic inputs only; no document has been read or emitted.
+$invoice=['TIPUS_FACTURA'=>'F1','ESTAT_FACTURA'=>'ISSUED','SOURCE_CHANNEL'=>'WEB',
+    'IVA_REGIM'=>'EXEMPT','IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00','TOTAL'=>'180.00'];
+$line=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'123','TOTAL'=>'180.00'];
+check(Individual::documentShape($invoice,[$line],123,18000)==='READY');
+foreach([
+    ['TIPUS_FACTURA'=>'F2'],['SOURCE_CHANNEL'=>'MIGRACIO'],['IVA_REGIM'=>'GENERAL'],
+    ['IVA_PCT'=>'21.00'],['IVA_IMPORT'=>'37.80'],
+] as $change) check(Individual::documentShape(array_replace($invoice,$change),[$line],123,18000)==='MANUAL_REVIEW');
+check(Individual::documentShape($invoice,[$line,$line],123,18000)==='MANUAL_REVIEW');
+check(Individual::documentShape($invoice,[array_replace($line,['SOURCE_ID'=>'124'])],123,18000)==='MANUAL_REVIEW');
+check(Individual::documentShape($invoice,[array_replace($line,['SOURCE_TYPE'=>'ENTITAT'])],123,18000)==='MANUAL_REVIEW');
+foreach([
+    ['ESTAT_FACTURA'=>'RECTIFIED'],['TOTAL'=>'179.99'],['IVA_PCT'=>null],
+    ['IVA_IMPORT'=>'invalid'],['SOURCE_CHANNEL'=>null],
+] as $change) check(Individual::documentShape(array_replace($invoice,$change),[$line],123,18000)==='UNVERIFIED');
+check(Individual::documentShape(null,[$line],123,18000)==='UNVERIFIED');
+check(Individual::documentShape($invoice,[],123,18000)==='UNVERIFIED');
+check(Individual::documentShape($invoice,[array_replace($line,['TOTAL'=>'179.99'])],123,18000)==='UNVERIFIED');
+check(Individual::documentShape(array_replace($invoice,['TOTAL'=>'60.00']),
+    [array_replace($line,['TOTAL'=>'60.00'])],123,6000)==='READY');
+echo "PASS $n AL012 ordinary-document preflight and locked issue eligibility contracts\n";

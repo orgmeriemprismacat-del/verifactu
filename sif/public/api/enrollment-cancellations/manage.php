@@ -242,6 +242,8 @@ try {
             &&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$preview['request_id']??'')
             &&!\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked($db,(string)$actor['actor_id'],$preview['request_id'])) {
             $preview['fiscal_auto_preflight']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::authorityPreflight($config,$actor);
+            $document=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::documentPreflight($db,$preview['snapshot']);
+            if($document!==null)$preview['fiscal_auto_document']=$document;
         }
         JsonResponse::send($preview);
         return;
@@ -323,8 +325,11 @@ try {
             && $case['REASON_CODE']==='ADMIN_CANCELLATION' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$case['REQUEST_ID'])) {
             $response['fiscal_intent_locked']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked(
                 $db,(string)$actor['actor_id'],$case['REQUEST_ID']);
-            if(!$response['fiscal_intent_locked'])
+            if(!$response['fiscal_intent_locked']){
                 $response['fiscal_auto_preflight']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::authorityPreflight($config,$actor);
+                $document=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::documentPreflight($db,$response['snapshot']??[]);
+                if($document!==null)$response['fiscal_auto_document']=$document;
+            }
         }
         if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {

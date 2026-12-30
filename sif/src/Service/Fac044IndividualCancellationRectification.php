@@ -8,6 +8,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
 use Prisma\Sif\Repository\FiscalCorrectionCaseRepository;
+use Prisma\Sif\Repository\InvoiceReadRepository;
 
 /**
  * AL012 ordinary confirmed refund (DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01).
@@ -102,12 +103,22 @@ final class Fac044IndividualCancellationRectification
      * only an unexecuted proposal needs the live UC005 issue gate here. */
     private static function fiscalAuthority(array $config,array $actor,bool $requireIssueGate):array
     {
+        // The approved DEV-only UC005 role reuse can itself reject a gate
+        // or a role. Preserve its real owner in the AL012 diagnostic.
+        if(($config['fiscal_correction']['enabled']??false)!==true
+            ||($config['fiscal_correction']['workflow_enabled']??false)!==true)
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_GATE');
+        $shared=($config['env']??null)==='development'&&(array)($config['fiscal_correction']['write_roles']??[])===[];
+        if($shared&&($config['rectification']['enabled']??false)!==true)
+            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC005_GATE');
         try {
             $fiscalActor=InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
         } catch (\Prisma\Sif\Exception\SifException $failure) {
             if($failure->getCode()!==403)throw $failure;
-            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_PERMISSION');
+            throw \Prisma\Sif\Exception\SifException::forbidden($shared?'AL012_FISCAL_UC005_PERMISSION':'AL012_FISCAL_UC074_PERMISSION');
         } catch (\RuntimeException $failure) {
+            if($shared&&$failure->getMessage()==='Rectification internal write roles are not configured')
+                throw \Prisma\Sif\Exception\SifException::unavailable('AL012_FISCAL_UC005_ROLES_CONFIG');
             if(!in_array($failure->getMessage(),['Fiscal correction classification write roles are not configured',
                 'Fiscal correction classification role exceeds audit storage limit'],true))throw $failure;
             throw \Prisma\Sif\Exception\SifException::unavailable('AL012_FISCAL_UC074_ROLES_CONFIG');
@@ -121,9 +132,6 @@ final class Fac044IndividualCancellationRectification
             if($failure->getMessage()!=='Rectification internal write roles are not configured')throw $failure;
             throw \Prisma\Sif\Exception\SifException::unavailable('AL012_FISCAL_UC005_ROLES_CONFIG');
         }
-        if(($config['fiscal_correction']['enabled']??false)!==true
-            ||($config['fiscal_correction']['workflow_enabled']??false)!==true)
-            throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_GATE');
         if($requireIssueGate&&($config['rectification']['enabled']??false)!==true)
             throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC005_GATE');
         return $fiscalActor;
@@ -139,6 +147,54 @@ final class Fac044IndividualCancellationRectification
             if($reason===null)throw $failure;
             return $reason;
         }
+    }
+
+    /** Only an original ordinary, single-line exempt invoice can enter
+     * the automatic AL012 issue path. Keep this check identical for
+     * presentation and confirmation; the remaining ownership, scope and
+     * balance guards are independently repeated under the UC006 lock. */
+    public static function documentShape(?array $doc,array $lines,int $id,int $expected):string
+    {
+        if($doc===null||$id<=0||$expected<=0||($doc['ESTAT_FACTURA']??null)!=='ISSUED'
+            ||!is_string($doc['TIPUS_FACTURA']??null)||!is_string($doc['SOURCE_CHANNEL']??null)
+            ||$doc['SOURCE_CHANNEL']===''||!is_string($doc['IVA_REGIM']??null))return 'UNVERIFIED';
+        try{
+            if(DecimalAmount::cents($doc['TOTAL']??null)!==$expected)return 'UNVERIFIED';
+            $vat=DecimalAmount::cents($doc['IVA_IMPORT']??null);
+            $rate=DecimalAmount::cents($doc['IVA_PCT']??null);
+            if($lines===[])return 'UNVERIFIED';
+            if($doc['TIPUS_FACTURA']!=='F1'||$doc['SOURCE_CHANNEL']==='MIGRACIO'
+                ||$doc['IVA_REGIM']!=='EXEMPT'||$vat!==0||$rate!==0||count($lines)!==1)return 'MANUAL_REVIEW';
+            $line=$lines[0];
+            if(($line['SOURCE_TYPE']??null)!=='INSCRIPCIO'||(string)($line['SOURCE_ID']??'')!==(string)$id)
+                return 'MANUAL_REVIEW';
+            return DecimalAmount::cents($line['TOTAL']??null)===$expected?'READY':'UNVERIFIED';
+        }catch(\InvalidArgumentException){return 'UNVERIFIED';}
+    }
+
+    /** Read actual SIF rows, not a guessed invoice type from amounts in the
+     * cancellation summary. No snapshot/hash change, issue or fiscal grant.
+     * Status on an old preparation may be stale: never certify changed rows. */
+    public static function documentPreflight(PDO $sif,array $snapshot):?string
+    {
+        $root=$snapshot['fiscal_roots'][0]??[];
+        if(($snapshot['invoice_count']??null)!==1
+            ||($snapshot['related_invoice_count']??null)!==1
+            ||($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            ||($root['rectifications']??null)!==[]
+            ||($root['estat_factura']??null)!=='ISSUED')return null;
+        $uuid=$root['uuid_factura']??null;$id=$snapshot['enrollment_id']??null;
+        if(!CourseReceiptOwnershipJournal::uuid($uuid)||!is_int($id))return 'UNVERIFIED';
+        try{
+            $expected=DecimalAmount::cents($root['total']??null);
+            if($expected<=0||($snapshot['fund_source']??null)!=='ENROLLMENT_FUND_LEDGER'
+                ||($snapshot['fund_attribution_review_required']??null)!==false
+                ||DecimalAmount::cents($root['net_paid']??null)!==$expected
+                ||DecimalAmount::cents($snapshot['available_funds']??null)!==$expected
+                ||DecimalAmount::cents($snapshot['net_paid_allocated']??null)!==$expected)return null;
+        }catch(\InvalidArgumentException){return 'UNVERIFIED';}
+        $reader=new InvoiceReadRepository();
+        return self::documentShape($reader->findByUuid($sif,$uuid),$reader->findLines($sif,$uuid),$id,$expected);
     }
 
     /** Recheck under UC006's own lock, not just before the fiscal commit. */
@@ -225,10 +281,9 @@ final class Fac044IndividualCancellationRectification
                     (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
                     $fiscal=Fac044NativeDisposition::fiscalForEnrollment($sif,$uuid,$id);
                     self::need($fiscal['rectification']===null&&$fiscal['total_cents']===$total);
-                    $q=$sif->prepare('SELECT IVA_REGIM,IVA_PCT,IVA_IMPORT FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
-                    $q->execute([$uuid]);$r=$q->fetch(PDO::FETCH_ASSOC);
-                    self::need(is_array($r)&&$r['IVA_REGIM']==='EXEMPT'
-                        &&DecimalAmount::cents($r['IVA_PCT'])===0&&DecimalAmount::cents($r['IVA_IMPORT'])===0);
+                    // fiscalForEnrollment has already locked this root and its line.
+                    $reader=new InvoiceReadRepository();
+                    self::need(self::documentShape($reader->findByUuid($sif,$uuid),$reader->findLines($sif,$uuid),$id,$total)==='READY');
                     return ['input'=>$input,'existing'=>null];
                 });
             };

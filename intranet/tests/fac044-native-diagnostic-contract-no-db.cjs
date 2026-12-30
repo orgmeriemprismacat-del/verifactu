@@ -42,4 +42,11 @@ assert.match(auto,/\$fiscalActor=self::fiscalAuthority\(\$config,\$actor,\$unexe
 assert.match(intra,/self::withFiscalAuthority\(\$response\['review'\],\$case\)/);
 assert.match(intra,/self::withFiscalAuthority\(\$review,\$preview\)/);
 assert.match(intra,/\(\$reply\['_http_status'\]\?\?null\)===\$diagnostic\[0\]/);
+assert.match(auto,/function documentPreflight\(PDO \$sif,array \$snapshot\)/);
+assert.match(auto,/self::documentShape\(\$reader->findByUuid/);
+assert.match(auto,/self::documentShape\(\$reader->findByUuid\(\$sif,\$uuid\),\$reader->findLines\(\$sif,\$uuid\),\$id,\$total\)==='READY'/);
+assert.match(pay,/\$preview\['fiscal_auto_document'\]=\$document/);
+assert.match(pay,/if\(!\$response\['fiscal_intent_locked'\]\)\{[\s\S]*?\$response\['fiscal_auto_document'\]=\$document/);
+assert.match(intra,/\$review\['native_fiscal_check'\]=\$manual\?'REQUIRED':'SCOPE'/);
+assert.match(browser,/review.fiscal_auto_document==='MANUAL_REVIEW'/);
 console.log('PASS FAC044 closed native diagnostics, fiscal prerequisites and recovery transport (static)');
