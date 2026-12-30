@@ -254,7 +254,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false, bool $tpvAnalyzer = false, bool $uc004Page = false, bool $pendingRefundPage = false, bool $finalClaims = false, bool $noticePage = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false, bool $tpvAnalyzer = false, bool $uc004Page = false, bool $pendingRefundPage = false, bool $finalClaims = false, bool $noticePage = false, ?string $allNoticeCsrf = null): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -296,6 +296,7 @@ final class IntranetDevAccess
             $courseDetailPage => 'Consulta del curs',
             $courseStatusPage => 'Estat dels cursos',
             $courseOutcomePage => 'Curs superat / no superat',
+            $allNoticeCsrf !== null => 'Avís cursos pendents (tots)',
             $noticePage => 'Avís de cursos pendents',
             $duplicatesPage => 'Duplicats',
             $studentCountPage => 'Nombre d’alumnes',
@@ -328,7 +329,10 @@ final class IntranetDevAccess
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
-            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css?v=20261229"><script defer src="/js/intra-pending-notice.js?v=20261229"></script><script defer src="/js/intra-pending-notice-list.js?v=20261230"></script>' : '')
+            . ($allNoticeCsrf !== null ? '<meta name="avis-csrf" content="' . self::escape($allNoticeCsrf) . '">'
+                . '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?v=20261230c">'
+                . '<script defer src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?v=20261230c"></script>' : '')
+            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css?v=20261230b"><script defer src="/js/intra-pending-notice.js?v=20261229"></script><script defer src="/js/intra-pending-notice-list.js?v=20261230b"></script>' : '')
             . ($duplicatesPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-duplicats.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/cursos-previ-inici-cursos-duplicats.css'), 0, 12) . '">' : '')
             . ($educationReports ? '<link rel="stylesheet" href="/css/cursos-ultimes-tasques-fer-informes-educacio.css?v='
                 . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/cursos-ultimes-tasques-fer-informes-educacio.css'), 0, 12) . '">'
@@ -414,11 +418,11 @@ final class IntranetDevAccess
         self::page($body, portal: true, studentCountPage: true);
     }
 
-    /** CUR-012: authenticated notice list and guarded actions. */
-    public static function renderNoticePortal(string $body): never
+    /** CUR-012/013: authenticated notice list and guarded actions. */
+    public static function renderNoticePortal(string $body, ?string $allNoticeCsrf = null): never
     {
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-        self::page($body, true, noticePage: true);
+        self::page($body, true, noticePage: $allNoticeCsrf === null, allNoticeCsrf: $allNoticeCsrf);
     }
 
     /** CUR-011: caller has checked the exact route READ permission. */

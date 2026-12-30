@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../app/PendingCourseNotices.php';
-require_once __DIR__.'/../app/PendingCourseDelivery.php';
 
 // Test without mysqlnd/get_result, with the same bound result contract as mysqli.
 final class ConnexioWeb

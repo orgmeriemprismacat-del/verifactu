@@ -183,6 +183,7 @@ SQL;
         $mark = null;
         try {
             if (!$qa && $type === 'students') {
+                require_once __DIR__.'/LegacyConnexioWeb.php';
                 $writer = new LegacyConnexioWeb();
                 $writer->connectarBD();
                 $mark = $writer->prepare(self::MARK);

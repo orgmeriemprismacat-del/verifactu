@@ -1,7 +1,3 @@
-### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
-
-La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria, correccions i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, validació del hosting pendent.
-
 ## 2026-12-30 · DEC-FAC044-RETEST-DEV-2026-12-30-01
 
 [Retest DEV i correcció de FAC044/AL012](DEC-FAC044-RETEST-DEV-2026-12-30-01.md). Autorització Meriem per corregir i integrar respectant V5.3 i el circuit natiu. Observació física: quatre expedients QA només consulta, factura A2026/2947 contextual llegible, PDF bloquejat per pin de sessió, baixa 125458 recuperada encara en revisió amb 180 EUR pendents i només arrel a la instantània. Millora del peu, formulari, consulta després de resposta incerta i missatge fiscal de baixa individual; no s'emeten documents ni es relaxen controls. 9 suites Node PASS; visual nou i E2E postdesplegament NV, cap flag, cron o DDL. Els 15 expedients no acreditats.
@@ -6411,3 +6407,11 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 ### 29/12/2026 · DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01
 [Baixa individual especialitzada PACK/GRUP/USOC](DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01.md): transport HMAC i ACL original, lease individual sense marcador CUR010, exclusió de tota la família, connexions centrals DEV i prova real FAC044 preservada; 29 assercions PHP i lint 12 fitxers. DEV 125448 llegida abans del canvi, sense mutació; FTP, acreditacions i execució NV. Cap flag ni usuari nou.
+
+### 30/12/2026 · DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01
+
+[Recuperació del cens i consulta exacta](DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01.md): LOGO ref. 1cd8694fc0821fe0; fets de l’arrel preservats, diferència per ID, conciliació només de fills originals verificats i tancament/avisos bloquejats amb excedents actius. CUR-002 lectura sense mysqlnd, fonts parcials i cens sense D. Proves locals; tractament dels excedents, FTP/DEV/MySQL/Moodle/SMTP NV. Sense flags ni SQL.
+
+### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
+
+La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, hosting pendent.

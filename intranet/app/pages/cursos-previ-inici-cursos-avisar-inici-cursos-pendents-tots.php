@@ -13,8 +13,7 @@ try {
         throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
     }
     $sectionPhase = 'DEPENDENCIES';
-    require_once dirname(__DIR__) . '/Intranet.php';
-    require_once dirname(__DIR__) . '/Date.php';
+    require_once dirname(__DIR__) . '/ConnexioWeb.php';
     require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
     require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
     $sectionPhase = 'SESSION';
@@ -35,7 +34,7 @@ try {
         $host = $_SERVER['HTTP_HOST'] ?? '';
         if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.preg_replace('/:443$/D','',$host)
             || empty($_SESSION['cur013_key'])) throw new RuntimeException('CUR013_ORIGIN',403);
-        $sectionPhase = 'CUR013_DELIVERY';
+        $sectionPhase = 'DELIVERY';
         try {
             $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key']);
         } catch (InvalidArgumentException $invalid) {
@@ -54,7 +53,7 @@ try {
     } catch (Throwable $editError) {
         if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
     }
-    $sectionPhase = 'CUR013_READ';
+    $sectionPhase = 'NOTICE_CHANNEL';
     $channel = $sectionCanEdit ? PendingCourseDelivery::channel() : '';
     $reason = !$sectionCanEdit ? 'Cal permís d’edició per enviar correus.' :
         (!$channel && getenv('SIF_ENV')==='development' ? PendingCourseDelivery::unavailableReason() : '');
@@ -64,8 +63,9 @@ try {
     }
     $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
     try {
+        $sectionPhase = 'NOTICE_READ';
         $groups = PendingCourseNotices::read(new ConnexioWeb());
-        $sectionPhase = 'CUR013_VIEW';
+        $sectionPhase = 'NOTICE_RENDER';
         $fragment = PendingCourseNotices::render($groups,$channel,$_SESSION['cur013_key'],$reason);
     } catch (Throwable $readError) {
         while (ob_get_level() > $sectionBufferLevel + 1) ob_end_clean();
@@ -76,9 +76,15 @@ try {
             .'No s’ha pogut recuperar el llistat de cursos pendents. No es pot enviar cap avís.'
             .' <span>Referència '.$ref.'</span> <a href="">Torna-ho a provar</a></div></section>';
     }
-    $sectionPhase = 'CUR013_SHELL';
+    $sectionPhase = 'NOTICE_PORTAL';
     require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
     $sectionShell = IntranetDevSectionLayout::render($user, $route, $fragment);
+    if (getenv('SIF_ENV') === 'development') {
+        if ($sectionShell === null) throw new RuntimeException('CUR013_PORTAL_REQUIRED', 403);
+        require_once dirname(__DIR__) . '/IntranetDevAccess.php';
+        while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
+        IntranetDevAccess::renderNoticePortal($sectionShell, $csrf);
+    }
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
 
     while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
