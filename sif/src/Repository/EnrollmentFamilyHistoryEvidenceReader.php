@@ -329,19 +329,20 @@ final class EnrollmentFamilyHistoryEvidenceReader
         // PACK's commercial party can be a third-party payer. Its frozen
         // enrollment snapshot is mandatory. For GRUP it corroborates the
         // separate commercial participants, when bank intents exist.
-        $intents=self::rows($sif,"SELECT SOURCE_TYPE,SOURCE_ID,SNAPSHOT_JSON FROM redsys_payment_intent
-            WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') ORDER BY UUID_INTENT LIMIT 101",[$idpag]);
-        // Legacy PACK/GRUP authorizations cannot be matched to a scoped
-        // no-PAYER origin by inference. The native INVOICE_COLLECTION path
-        // remains independently verified by the shared custody owner.
-        if($scoped&&$intents!==[])throw new \DomainException('Scoped group bank origin requires reconciliation');
+        $intents=self::rows($sif,"SELECT ".($scoped?'*':'SOURCE_TYPE,SOURCE_ID,SNAPSHOT_JSON')." FROM redsys_payment_intent
+            WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') ORDER BY UUID_INTENT LIMIT 101".($scoped?' FOR UPDATE':''),[$idpag]);
+        // Only a definitive signed refusal of the original UC088 request
+        // can coexist with this unpaid native F1. Legacy, open, expired,
+        // approved, or otherwise uncertain orders still require reconciliation.
         if($kind==='P'&&$intents===[])self::assertManualPack($sif,$uuid,$idpag,$members);
         if (count($intents)>self::MAX_INTENTS)
             throw new \DomainException('Missing bounded original snapshot');
         foreach ($intents as $intent) {
             $s=json_decode((string)$intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+            if($scoped&&!(new SharedRecipientScopeRepository())->isFinalScopedDeclineForInvoice($sif,$uuid,$idpag,$intent))
+                throw new \DomainException('Scoped group bank origin requires reconciliation');
             if ($intent['SOURCE_TYPE']!==($kind==='G'?'GRUP':'PACK')
-                || ($kind==='G' && preg_match('/^'.preg_quote($prefix,'/').'\|PAID_BEFORE:[0-9]+$/D',(string)$intent['SOURCE_ID'])!==1)
+                || ($kind==='G' && ($scoped?$intent['SOURCE_ID']!==(string)$idpag:preg_match('/^'.preg_quote($prefix,'/').'\|PAID_BEFORE:[0-9]+$/D',(string)$intent['SOURCE_ID'])!==1))
                 || ($kind==='P' && self::id($intent['SOURCE_ID'])!==$pack)
                 || ($s['operation']['uuid']??null)!==$uuid || self::id($s['payment']['idpag']??null)!==$idpag
                 || !is_array($s['items']??null) || count($s['items'])!==count($ids)) {
@@ -358,7 +359,7 @@ final class EnrollmentFamilyHistoryEvidenceReader
                 }
                 $seen[$id]=true;
             }
-            if ($kind==='G') {
+            if ($kind==='G'&&!$scoped) {
                 $dni=$s['responsible']['DNI']??null;
                 if (!is_string($dni) || trim($dni)==='' || ($responsibleDni!==null && $responsibleDni!==$dni))
                     throw new \DomainException('Conflicting group responsible');

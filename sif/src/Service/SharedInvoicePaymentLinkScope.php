@@ -114,7 +114,7 @@ final class SharedInvoicePaymentLinkScope
             $links=InvoicePaymentLinkService::rows($db,"SELECT UUID_FACTURA FROM invoice_payment_link WHERE UUID_FACTURA IN ($marks) FOR UPDATE",$issuedIds);
             foreach($links as $link)if($link['UUID_FACTURA']!==$invoice)throw SifException::conflict('Shared family has another invoice-link owner');
         }
-        $previous=self::priorReceipts($db,$issuedIds,$identity,$scope);
+        $previous=self::priorReceipts($db,$issuedIds,$identity,$scope,($f['recipient_scoped_direct']??false)===true);
         $review=$previous['review'];
         $coverage=(new SharedReceiptFundCoverageRepository())->lockForSettlement($db,$op,$targets,$paidByInvoice);
         // The newly admitted UC088 group may materialize all participants
@@ -162,7 +162,7 @@ final class SharedInvoicePaymentLinkScope
 
     /** Verify every existing native receipt and its original immutable owner.
      * A pending, retired or contradictory bank order is never inferred unpaid. */
-    private static function priorReceipts(PDO $db,array $invoices,array $identity,array $scope):array
+    private static function priorReceipts(PDO $db,array $invoices,array $identity,array $scope,bool $scoped=false):array
     {
         $op=$identity['uuid_operation'];$idpag=$identity['shared_idpag'];$ids=$identity['ids'];
         $marks=implode(',',array_fill(0,count($ids),'?'));
@@ -263,7 +263,13 @@ final class SharedInvoicePaymentLinkScope
         if(count($intents)>200)throw SifException::conflict('Shared bank attempt scope exceeds supported size');
         foreach($intents as $i){
             $order=$i['DS_ORDER'];$uuid=$orders[$order]??null;
-            if($uuid===null){$review=true;continue;}
+            if($uuid===null){
+                // The exact scoped GRUP reader has already proved its original
+                // members; repeat the bank proof under this custody read. A
+                // signed final refusal is NOT a previous receipt/allocation.
+                if($scoped&&$identity['kind']==='GRUP'&&(new \Prisma\Sif\Repository\SharedRecipientScopeRepository())->isFinalScopedDeclineForInvoice($db,$op,$idpag,$i))continue;
+                $review=true;continue;
+            }
             $job=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? FOR UPDATE',[$i['UUID_INTENT']]);
             if(!$job||$job['UUID_PAYMENT']!==$uuid||!in_array($job['UUID_FACTURA'],$allocatedInvoices[$uuid],true))
                 throw SifException::conflict('Shared bank receipt is not terminal');
