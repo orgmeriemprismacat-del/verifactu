@@ -222,6 +222,26 @@ $writer->desconectarBD();
 $check($journal(2)===$before,'qualified open and close do not write');
 $reject(fn()=>$writer->probe(),503,'closed session cannot read');
 
+// Disposable service only: emulate a hosting default with strict mode
+// missing. The owner hardens only its private session, retaining other modes.
+$originalMode=$admin->query('SELECT @@GLOBAL.sql_mode')->fetch_row()[0];
+try {
+    $admin->query("SET GLOBAL sql_mode='NO_ENGINE_SUBSTITUTION'");
+    $writer=$service::openJournalWriter();
+    try {
+        $writer->probe();
+        $connection=(new ReflectionProperty($writer,'db'))->getValue($writer);
+        $mode=explode(',',(string)$connection->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]);
+        $check(in_array('STRICT_TRANS_TABLES',$mode,true)&&in_array('NO_ENGINE_SUBSTITUTION',$mode,true),
+            'non-strict hosting default hardened only in private session');
+        $check($admin->query('SELECT @@GLOBAL.sql_mode')->fetch_row()[0]==='NO_ENGINE_SUBSTITUTION',
+            'runtime did not alter global mode');
+    } finally { $writer->desconectarBD(); }
+} finally {
+    $admin->query("SET GLOBAL sql_mode='".$admin->real_escape_string($originalMode)."'");
+}
+$check($journal(2)===$before,'session qualification does not modify enrollment');
+
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
 $writer=$service::openJournalWriter();
 try {

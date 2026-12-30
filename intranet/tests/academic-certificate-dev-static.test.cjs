@@ -173,6 +173,7 @@ check(devWriter.includes("IntranetAcademicCertificateService::journalUpdateSql('
     'actual exact native SELECT and CAS verified without test writes');
 check(devWriter.includes('CURRENT_USER()') && devWriter.includes('@@autocommit') &&
     devWriter.includes('transaction_read_only') && devWriter.includes('STRICT_TRANS_TABLES') &&
+    devWriter.includes('SET SESSION sql_mode=CONCAT_WS') && !devWriter.includes('SET GLOBAL') &&
     devWriter.includes("($row[0]??null)!=='web_dev'") && devWriter.includes("getenv('SIF_ENV')!=='development'"),
     'strict read-write DEV session, exact authorized schema and principal');
 check(service.includes('$db->appendJournal($type,$after,$id,$dni,$original,$identitySnapshot,') &&

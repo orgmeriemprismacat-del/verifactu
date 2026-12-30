@@ -40,20 +40,23 @@ final class IntranetCertificateDevWebWriter
         $db=IntranetMysqliConnection::open($s['host'],$s['user'],$s['password'],$s['name'],$s['port'],'utf8mb4');
         try {
             // Hosted MySQL/MariaDB may expose the old tx_read_only spelling.
-            try { $r=$db->query(self::SESSION); }
-            catch (mysqli_sql_exception $e) {
+            $sql=self::SESSION;
+            try { $row=self::sessionRow($db,$sql); }
+            catch (Throwable $e) {
                 if ((int)$e->getCode() !== 1193) throw $e;
-                $r=$db->query(str_replace('transaction_read_only','tx_read_only',self::SESSION));
+                $sql=str_replace('transaction_read_only','tx_read_only',self::SESSION);
+                $row=self::sessionRow($db,$sql);
             }
-            if ($r===false && (int)$db->errno===1193) $r=$db->query(str_replace('transaction_read_only','tx_read_only',self::SESSION));
-            if (!$r instanceof mysqli_result) self::deny();
-            try { $row=$r->fetch_row()??[]; } finally { $r->free(); }
-            $principal=(string)($row[4]??'');
-            $at=strrpos($principal,'@');
-            if (getenv('SIF_ENV')!=='development'||($row[0]??null)!=='web_dev'
-                ||(string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0'
-                ||!array_intersect(['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'],explode(',',(string)($row[3]??'')))
-                ||$at===false||substr($principal,0,$at)!==$s['user']) self::deny();
+            self::assertSession($row,$s['user']);
+            // Preserve all existing modes; harden this private session only
+            // if the hosting default is not strict. Never set GLOBAL or
+            // convert a read-only session to a writer.
+            if (!self::strict($row)) {
+                if ($db->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_TRANS_TABLES')")!==true) self::deny();
+                $row=self::sessionRow($db,$sql);
+                self::assertSession($row,$s['user']);
+                if (!self::strict($row)) self::deny();
+            }
 
             require_once __DIR__.'/IntranetAcademicCertificateService.php';
             $this->anchor=IntranetAcademicIdentityProjection::readable()
@@ -80,6 +83,27 @@ final class IntranetCertificateDevWebWriter
             $this->statements=[];
             throw $e;
         }
+    }
+
+    private static function sessionRow(mysqli $db,string $sql): array
+    {
+        $r=$db->query($sql);
+        if (!$r instanceof mysqli_result) throw new RuntimeException('CERTIFICATE_DEV_WEB_SCOPE',(int)$db->errno);
+        try { return $r->fetch_row()??[]; } finally { $r->free(); }
+    }
+
+    private static function assertSession(array $row,string $user): void
+    {
+        $principal=(string)($row[4]??'');
+        $at=strrpos($principal,'@');
+        if (getenv('SIF_ENV')!=='development'||($row[0]??null)!=='web_dev'
+            ||(string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0'
+            ||$at===false||substr($principal,0,$at)!==$user) self::deny();
+    }
+
+    private static function strict(array $row): bool
+    {
+        return (bool)array_intersect(['STRICT_ALL_TABLES','STRICT_TRANS_TABLES'],explode(',',(string)($row[3]??'')));
     }
 
     private function session(): mysqli
