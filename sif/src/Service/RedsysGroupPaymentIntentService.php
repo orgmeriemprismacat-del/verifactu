@@ -354,6 +354,7 @@ final class RedsysGroupPaymentIntentService
 
             // Balance may have changed through a manual or historic receipt.
             // Inspect the entire IDPAG, not just this PAID_BEFORE state.
+            $this->intents->assertRetiredSharedOrdersStillUnpaid($sifDb, 'GRUP', $idpag);
             if ($this->intentRecords->hasUnsettledValidatedByIdpag($sifDb, 'GRUP', $idpag)) {
                 throw SifException::conflict('Earlier group Redsys callback must settle before another receipt');
             }
@@ -836,4 +837,5 @@ final class RedsysGroupPaymentIntentService
         return true;
     }
 }
+
 
