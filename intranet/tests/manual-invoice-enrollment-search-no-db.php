@@ -108,3 +108,62 @@ check($reader->search('IDPAG','105')['scopes']===[],'overpayment not silently cl
 ManualInvoiceEnrollmentSelection::remember($session,'actor-a',[]);
 reject(fn()=>ManualInvoiceEnrollmentSelection::resolve($session,'actor-a',$search,$scope['key']),'search replaced');
 echo "Manual enrollment search/selection: PASS\n";
+
+// Three filters share the same scope reader/selection boundary. The fixture
+// deliberately returns every matched root; final scope eligibility must
+// still be enforced even when query results contain an ineligible row.
+$members=[row(10,'I',210),row(11,'I',211,'30.00'),row(12,'I',212,'95.00'),row(13,'I',213,'100.00'),row(14,'I',214)];
+$members[4]['A_PAGAR']='0.00';$roots=$members;
+$keys=static fn(array $result):array=>array_column($result['scopes'],'key');
+foreach(['ALL'=>['I:10','I:11','I:12'],'PENDING'=>['I:10','I:11'],'EXISTING'=>['I:11','I:12']] as $filter=>$expected){
+    $queries=[];
+    $result=$reader->searchFiltered('NAME','Mostra',$filter);
+    check($keys($result)===$expected,'exact filter set '.$filter);
+    check($result['requires_review']===1,'overpayment requires review '.$filter);
+    $discovery=array_values(array_filter($queries,static fn($q)=>str_contains($q[0],'ORDER BY i.COGNOMS')));
+    check(count($discovery)===1,'one bounded discovery query '.$filter);
+    check(str_contains($discovery[0][0],'LIMIT 51'),'candidate cap retained');
+    if($filter==='ALL'){
+        check(str_contains($discovery[0][0],'i.A_PAGAR>i.PAGAMENT) OR i.PAGAMENT>0'),'combined root predicate');
+        check(str_contains($discovery[0][0],'m.A_PAGAR>m.PAGAMENT) OR m.PAGAMENT>0'),'combined family predicate');
+    }
+    foreach($result['scopes'] as $candidate){
+        $historical=$filter==='EXISTING'||$candidate['pending']==='0.00';
+        check(($candidate['historical_search']??false)===$historical,'historical-only classification '.$filter.' '.$candidate['key']);
+        check($candidate['can_issue_invoice']===false&&$candidate['can_register_payment']===false,'discovery not authority');
+        $search=ManualInvoiceEnrollmentSelection::remember($session,'actor-a',[$candidate]);
+        $selection=ManualInvoiceEnrollmentSelection::resolve($session,'actor-a',$search,$candidate['key']);
+        check(($selection['historical_search']??false)===$historical,'server-bound original route');
+        check($reader->select($selection)===$candidate,'scope classification survives revalidation');
+    }
+}
+$members=[row(21,'G',222,'95.00'),row(22,'G',222,'0.00')];$roots=$members;
+foreach(['ALL','PENDING','EXISTING'] as $filter){
+    $result=$reader->searchFiltered('IDPAG','222',$filter);
+    check($keys($result)===['G:222'],'shared operation deduplicated '.$filter);
+    check($result['scopes'][0]['paid']==='95.00'&&$result['scopes'][0]['pending']==='95.00','whole-group monetary filter');
+    check(($result['scopes'][0]['historical_search']??false)===($filter==='EXISTING'),'shared scope preserves correct terminal');
+}
+$body=['action'=>'SEARCH_ENROLLMENTS','criterion'=>'NAME','term'=>'Mostra'];
+foreach(['ALL','PENDING','EXISTING'] as $filter)
+    check(ManualInvoiceEnrollmentReadModel::filterForRequest($body+['filter'=>$filter])===$filter,'valid request filter');
+check(ManualInvoiceEnrollmentReadModel::filterForRequest($body)==='ALL','old normal payload compatible');
+check(ManualInvoiceEnrollmentReadModel::filterForRequest(array_replace($body,['action'=>'SEARCH_HISTORICAL_ENROLLMENTS']))==='EXISTING','old historical payload compatible');
+foreach(['INVALID',null,false,[],1] as $filter)
+    reject(fn()=>ManualInvoiceEnrollmentReadModel::filterForRequest($body+['filter'=>$filter]),'invalid filter');
+reject(fn()=>ManualInvoiceEnrollmentReadModel::filterForRequest($body+['filter'=>'ALL','extra'=>true]),'unexpected field');
+foreach(['REGALA','INVOICE'] as $exact){
+    $exactBody=array_replace($body,['criterion'=>$exact]);
+    reject(fn()=>ManualInvoiceEnrollmentReadModel::filterForRequest($exactBody+['filter'=>'PENDING']),'exact lookup incompatible filter');
+    check(ManualInvoiceEnrollmentReadModel::filterForRequest($exactBody+['filter'=>'ALL'])==='ALL','exact lookup unchanged');
+}
+foreach([['0.00','90.00'],['30.00','60.00'],['90.00','0.00']] as [$paid,$pending]){
+    $item=['paid'=>$paid,'pending'=>$pending];
+    check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter($item,'ALL')===true,'all specialist');
+    check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter($item,'EXISTING')===($paid!=='0.00'),'specialist existing');
+    check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter($item,'PENDING')===($pending!=='0.00'),'specialist pending');
+}
+check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter(['pending'=>null],'PENDING')===null,'unknown is not pending');
+check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter(['paid'=>'?'],'EXISTING')===null,'unknown is not paid');
+check(ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter([], 'ALL')===true,'unknown review visible in all');
+echo "PASS all/pending/existing search, complete families, session routes, exact criteria and specialist filters\n";

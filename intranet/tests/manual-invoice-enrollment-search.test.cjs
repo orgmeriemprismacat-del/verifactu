@@ -10,6 +10,16 @@ const endpoint=read('intranet/app/ajax/facturacio/facturaManual.php');
 const readModel=read('intranet/app/ManualInvoiceEnrollmentReadModel.php');
 const journal=read('intranet/app/ManualInvoiceEnrollmentSelection.php');
 for(const c of ['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL'])assert.match(html,new RegExp('value="'+c+'"'));
+const form=html.split('id="manual-enrollment-search-form"')[1].split('</form>')[0];
+assert.equal((form.match(/type="submit"/g)||[]).length,1,'one search button');
+assert.match(form,/id="manual-enrollment-filter"/);
+assert.match(form,/value="ALL" selected>Totes les inscripcions/);
+assert.match(form,/value="PENDING">Amb pagaments pendents/);
+assert.match(form,/value="EXISTING">Amb cobraments existents/);
+assert.doesNotMatch(form,/manual-enrollment-historical-btn/);
+assert.match(js,/enrollmentFilter.addEventListener\('change',clearEnrollmentSearch\)/);
+assert.match(js,/searchEnrollments\(enrollmentFilter.value\)/);
+assert.match(css,/manual-enrollment-filter-field\[hidden\]/);
 const section=endpoint.split("} elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)")[1].split("} elseif ($action==='SEARCH_ENTITY')")[0];
 assert.match(section,/ManualInvoiceEnrollmentSelection::remember/);
 assert.match(section,/new ConnexioWeb\(\)/);
@@ -22,6 +32,12 @@ assert.match(js,/SEARCH_TPV_HANDOFF/);
 assert.match(js,/selectEnrollment\(data.suggested_scope_key,true,true\)/);
 assert.match(js,/select.value='TPV';sync\(\);reference.value=tpvHandoff.order/);
 assert.match(section,/SEARCH_HISTORICAL_ENROLLMENTS/);
+assert.match(section,/ManualInvoiceEnrollmentReadModel::filterForRequest\(\$input\)/);
+assert.match(section,/->searchFiltered\(\$criterion,\$term,\$filter/);
+assert.match(section,/matchesSpecialistFilter\(\$item,\$filter\)/);
+assert.match(section,/if\(\$matches===null\)\{\$read\['requires_review'\]\+\+;continue;\}/);
+assert.match(section,/\$selection\['historical_search'\]/);
+assert.match(js,/callApi\('SEARCH_ENROLLMENTS',\{criterion,term,filter\}\)/);
 assert.match(readModel,/\$historical\?'m\.PAGAMENT>0'/);
 assert.match(js,/SEARCH_HISTORICAL_ENROLLMENTS/);
 assert.match(section,/ManualInvoiceEnrollmentSelection::resolve/);
@@ -89,7 +105,7 @@ console.log('manual invoice original pricing boundary checks: PASS');
     let suggested='I:12';
     const context={linked,issueRecoveryPending:false,issueDispatched:false,issueParked:false,linkedDispatching:false,tpvHandoff:null,suggestedTpvOrder:null,tpvHandoffHint:null,
         enrollmentCriterion:new Element(),enrollmentTerm:new Element(),enrollmentStatus:new Element(),
-        enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentHistoricalButton:new Element(),enrollmentSearchId:null,enrollmentList:list,
+        enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentFilter:new Element(),enrollmentFilterField:new Element(),enrollmentSearchId:null,enrollmentList:list,
         document:{getElementById:get},node:(tag,text)=>new Element(text),
         clearEnrollmentSearch:()=>{context.enrollmentGeneration++;list.children=[];},
         projectedTotals:()=>new Element(),
@@ -101,7 +117,7 @@ console.log('manual invoice original pricing boundary checks: PASS');
     const badgeEnd=js.indexOf('  function confirmedScope(',badgeStart);
     assert.ok(badgeStart>=0&&badgeEnd>badgeStart);
     vm.runInContext(js.slice(badgeStart,badgeEnd)+js.slice(start,end),context);
-    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    await context.searchEnrollments('ALL','0123456789abcdef0123456789abcdef');
     assert.equal(calls[0][0],'SEARCH_TPV_HANDOFF');
     assert.equal(Object.keys(calls[0][1]).join(','),'handoff');
     assert.equal(context.enrollmentCriterion.value,'DNI');
@@ -112,19 +128,46 @@ console.log('manual invoice original pricing boundary checks: PASS');
     assert.equal(selected.length,1);
     assert.equal(selected[0].join(','),'I:12,true,true');
     suggested=null;
-    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    await context.searchEnrollments('ALL','0123456789abcdef0123456789abcdef');
     assert.equal(selected.length,1,'ambiguous or missing suggestion never auto-selects');
     assert.equal(list.children.length,1,'candidate remains selectable');
+    context.enrollmentTerm.value='Fixture';
+    for(const filter of ['ALL','PENDING','EXISTING']){
+        context.enrollmentFilter.value=filter;
+        await context.searchEnrollments(filter);
+        assert.equal(calls.at(-1)[0],'SEARCH_ENROLLMENTS');
+        assert.equal(calls.at(-1)[1].filter,filter);
+        assert.equal(calls.at(-1)[1].criterion,'DNI');
+        assert.equal(context.enrollmentFilter.value,filter);
+        assert.equal(list.children.length,1);
+    }
+    context.enrollmentCriterion.value='INVOICE';
+    context.enrollmentTerm.value='A2026/2967';
+    await context.searchEnrollments('EXISTING');
+    assert.equal(calls.at(-1)[1].filter,'ALL','exact lookup cannot inherit monetary filter');
+    assert.equal(context.enrollmentFilter.value,'ALL');
+    context.enrollmentCriterion.value='DNI';
+    context.enrollmentTerm.value='Fixture';
+    const originalApi=context.callApi;
+    let resolve;
+    context.callApi=()=>new Promise(r=>resolve=r);
+    const oldSearch=context.searchEnrollments('PENDING');
+    context.enrollmentFilter.value='EXISTING';
+    context.clearEnrollmentSearch();
+    resolve({status:'ENROLLMENT_CANDIDATES_READ_ONLY',scopes:[scope],search_id:'old'});
+    await oldSearch;
+    assert.equal(list.children.length,0,'changed filter invalidates stale response');
+    context.callApi=originalApi;
     context.issueDispatched=true;context.issueParked=true;
     context.enrollmentTerm.value='Fixture';
-    await context.searchEnrollments(false);
+    await context.searchEnrollments('ALL');
     assert.equal(calls.at(-1)[0],'SEARCH_ENROLLMENTS','parked case permits a read-only search');
     assert.equal(list.children.length,1);
     const actions=list.children[0].children[0].children[1];
     assert.equal(actions.children[0].hidden,true,'no operation selection while parked');
     assert.equal(actions.children[0].disabled,true);
     const before=calls.length;
-    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    await context.searchEnrollments('ALL','0123456789abcdef0123456789abcdef');
     assert.equal(calls.length,before,'parked case cannot begin a handoff');
-    console.log('PASS manual TPV handoff search and preload; ambiguity does not select; parked search read-only');
+    console.log('PASS three filters, exact lookup, stale search invalidated, TPV handoff and parked read-only');
 })().catch(error=>{console.error(error);process.exitCode=1;});

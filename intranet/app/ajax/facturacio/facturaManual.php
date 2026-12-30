@@ -808,8 +808,7 @@ try {
         }
         if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)) {
             ManualInvoiceEnrollmentSelection::clear($_SESSION);
-            if($handoff===null&&array_keys($input)!==['action','criterion','term'])
-                throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
+            $filter=$handoff===null?ManualInvoiceEnrollmentReadModel::filterForRequest($input):'ALL';
             ManualInvoiceEnrollmentReadModel::validateSearch($handoff!==null?'DNI':$input['criterion'],$handoff['holder']??$input['term']);
         } else {
             if(array_keys($input)!==match($action){
@@ -867,25 +866,13 @@ try {
                         static fn(string $uuid):array=>$client->viewInvoice($actor,$roles,$uuid));
                 }
                 $stage='AJAX_SEARCH_WEB';
-                $historical=$action==='SEARCH_HISTORICAL_ENROLLMENTS';
-                $read=$reader->search($criterion,$term,$criterion==='INVOICE'?false:$historical,
-                    $invoice['uuid']===null?[]:$invoice['ids']);
-                $historicalLimited=false;
-                if($handoff!==null)$read=IntranetTpvManualHandoff::mergeSearches($read,$reader->search('DNI',$term,true));
-                elseif(!$historical&&$criterion!=='INVOICE'&&$criterion!=='REGALA'){
-                    try {
-                        $paid=$reader->search($criterion,$term,true);
-                        $keys=array_fill_keys(array_column($read['scopes'],'key'),true);
-                        foreach($paid['scopes'] as $candidate)if(!isset($keys[$candidate['key']])){
-                            if(count($read['scopes'])>=50){$historicalLimited=true;break;}
-                            $read['scopes'][]=$candidate;$keys[$candidate['key']]=true;
-                        }
-                        $read['requires_review']+=$paid['requires_review'];
-                    } catch(InvalidArgumentException $error) {
-                        if($error->getCode()!==422)throw $error;
-                        $historicalLimited=true;
-                    }
-                }
+                // The exact receipt handoff keeps its existing two-read
+                // merge/ambiguity contract. All other searches use one explicit
+                // bounded filter (with the original full-scope recheck).
+                $read=$handoff!==null
+                    ?IntranetTpvManualHandoff::mergeSearches($reader->search('DNI',$term),$reader->search('DNI',$term,true))
+                    :$reader->searchFiltered($criterion,$term,$filter,
+                        $invoice['uuid']===null?[]:$invoice['ids']);
                 if($criterion==='INVOICE'){
                     foreach($read['scopes'] as &$candidate)$candidate['invoice_lookup_uuid']=$invoice['uuid'];
                     unset($candidate);
@@ -900,8 +887,14 @@ try {
                             if(($item['can_issue_invoice']??null)!==false||($item['can_register_payment']??null)!==false
                                 ||!in_array(['kind'=>$item['kind']??null,'id'=>$item['id']??null],$candidates,true))
                                 throw new RuntimeException('Resposta especialista no confirmada',409);
-                            // Unknown amounts remain reviewable, never marked paid/unpaid.
-                            if($handoff===null&&$item['pending']!==null&&($historical?$item['paid']==='0.00':$item['pending']==='0.00')&&$criterion!=='INVOICE'&&$criterion!=='REGALA')continue;
+                            // Apply the same explicit filter to specialists.
+                            // Unknown amounts are reported for review, not
+                            // classified as a confirmed payment/balance.
+                            if($handoff===null&&$criterion!=='INVOICE'&&$criterion!=='REGALA'){
+                                $matches=ManualInvoiceEnrollmentReadModel::matchesSpecialistFilter($item,$filter);
+                                if($matches===null){$read['requires_review']++;continue;}
+                                if(!$matches)continue;
+                            }
                             $source=$item['kind']==='REGAL'?'REGAL':'INSCRIPCIO';
                             $visible=$client->searchInvoices($actor,$roles,['source_type'=>$source,'source_ids'=>[$item['id']]],50);
                             $item['invoices']=ManualInvoiceRectificationSearch::project($visible)['items'];
@@ -923,7 +916,7 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review'],
-                    'historical_search_limited'=>$historicalLimited,
+                    'historical_search_limited'=>false,
                     'invoices'=>$invoice['invoices'],'specialists'=>$specialists,'specialist_unavailable'=>$specialistUnavailable];
                 if($handoff!==null){
                     $response['tpv_handoff']=$handoff;

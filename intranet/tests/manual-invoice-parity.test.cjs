@@ -6,7 +6,8 @@ const php=read('sif/src/Service/ManualIndependentTpvService.php');
 const html=read('intranet/app/pages/facturacio-crear-factura-manual.php');
 assert.match(html,/Número de factura <input id="manual-tpv-invoice"/);
 assert.match(html,/id="manual-tpv-collection-start" disabled/);
-assert.match(html,/id="manual-enrollment-historical-btn"/);
+assert.match(html,/id="manual-enrollment-filter"/);
+assert.doesNotMatch(html,/id="manual-enrollment-historical-btn"/);
 for(const f of ['intranet/app/ajax/facturacio/facturaManual.php','sif/public/api/factures/manual-workspace.php']){
  const source=read(f);
  assert.match(source,/'TPV_COLLECTION_LOOKUP'=>\['action','invoice_number'\]/);

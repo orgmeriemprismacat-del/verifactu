@@ -6432,3 +6432,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01
 
 [Relectura independent i reconciliació del rebut acadèmic](./DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01.md): fallada semàntica de fill no oculta rebuts germans; només ACK original amb readback WEB complet i independent PAY; dates històriques a mitjanit; cap replay, flags, SQL ni mutació DEV. Proves locals, DEV/FTP/Moodle/SMTP NV.
+
+### 30/12/2026 · DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01
+
+**Acord exprés de Meriem:** cerca única FAC-036 amb Totes (per defecte), Pendents i Existents; filtre validat servidor i consulta unificada, mateix àmbit comercial, selecció històrica i ACL/gates. SUPERADA PARCIALMENT la presentació de cerca històrica separada de DEC-INTRA-MANUAL-PARITAT-2026-12-28-01. [Decisió, contracte, proves i FTP](DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01.md). 8 Node i 3 PHP WASM sense BD PASS, 4 lints PHP i JS syntax PASS, MySQL/HTTP/visual/FTP NV; cap flag ni canvi fiscal.
