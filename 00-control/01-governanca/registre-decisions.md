@@ -6643,3 +6643,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 ### 30/12/2026 · DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01
 [Continuïtat dels participants GRUP](./DEC-UC118-GROUP-DRAFT-CONTINUITY-2026-12-30-01.md): encàrrec de Meriem; draft UC118 separat de la clau legacy, persistència de sessió abans de l'ACK i protecció de recompte regressiu. Reproducció DEV anterior 3→0; causa exacta de hosting NV. Proves de sessió PHP WASM i regressions JS PASS; FTP i nova prova DEV pendents. Cap canvi comercial, fiscal, DDL, flag o cobrament.
+
+
+### 30/12/2026 · DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01
+[ACK de participants, canal i document GRUP](./DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01.md): encàrrec de Meriem; llista/recompte retornats després de persistir, sense segona lectura de formulari, canal i Altres restaurats, etiqueta de document real. Proves locals de 5/10 PASS; relectura DEV anterior bloquejada, nova candidata FTP i verificació HTTP pendents. Cap flag ni canvi fiscal/comercial.

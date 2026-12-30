@@ -36,3 +36,8 @@ Les tarifes amb scope `CURS/MES` ambigües es rebutgen, sense inventar precedèn
 Quan la responsable ordeni reprendre la validació: `node scripts/uc118-uc091-native-gate.cjs` i totes les proves MySQL8 de concurrència i dues connexions, HTTP GET→POST/CSRF, reintents/timeout, SMTP, WEB→PAY→SIF/Redsys i fiscalitat AEAT. Confirmar permisos i secret HMAC privat, aplicar només migracions aprovades i provar l'entorn. La [issue #1368](https://github.com/orgmeriemprismacat-del/verifactu/issues/1368) continua oberta independentment d'una fusió de codi.
 
 **Cap aplicació de DDL, FTP, canvi de flags, SMTP real, banc, factura, AEAT o desplegament.** El desenvolupament complet significa fonts preparades en una candidata reconciliada, no un GO operacional.
+
+
+## 30/12/2026 · Continuïtat d'edició del grup
+
+[DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01](../../../00-control/01-governanca/DEC-UC118-GROUP-PARTICIPANT-VIEW-2026-12-30-01.md): ACK amb vista i recompte persistits, restauració del canal/Altres i etiqueta documental. Sense flags ni canvi de tarifes. Proves locals 5 i 10; hosting de la nova release pendent.
