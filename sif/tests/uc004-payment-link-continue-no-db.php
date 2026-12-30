@@ -66,6 +66,38 @@ $trace=[];$n=0;
 $changed=function(callable $f)use(&$trace,&$n,$scope):array{$trace[]='scope';$s=$scope;if(++$n===1)$s['pending_cents']=9000;return $f($s,static fn()=>null);};
 check($route->invoke(null,$invoice,$targets,$changed,$sync,$publish)===['state'=>'ACTIVE']&&$trace===['scope','sync','scope','publish'],'non-original economic scope retains normal projection and validation');
 
+// Homogeneous native PACK/GRUP, one shared IDPAG, one F1, one
+// physical course line split into its signed member amounts.
+$sharedTargets=$targets;$sharedTargets['M:24']['idpag']=101;
+$identity=['kind'=>'GRUP','uuid_operation'=>'operation-fixture','shared_idpag'=>101,'ids'=>[12,24]];
+$sharedScope=['uuid_factura'=>$invoice,'kind'=>'GRUP','uuid_operation'=>'operation-fixture','shared_idpag'=>101,
+    'shared_native'=>true,'replacement_preflight_ready'=>true,'bank_review_required'=>false,'pending_cents'=>10000,
+    'recipient_key'=>'fixture','issue_order'=>5,'members'=>[
+        ['id_insc'=>12,'idpag'=>101,'line_id'=>15,'pending_cents'=>4000,'bank_review_required'=>false],
+        ['id_insc'=>24,'idpag'=>101,'line_id'=>15,'pending_cents'=>6000,'bank_review_required'=>false]],
+    'shared_invoices'=>[['uuid_factura'=>$invoice,'covered_amount'=>'100.00','allocated_before'=>'0.00','issue_order'=>5,'recipient_key'=>'fixture']],
+    'shared_lines'=>[
+        ['uuid_factura'=>$invoice,'invoice_line_id'=>15,'id_insc'=>12,'total'=>'40.00','line_total'=>'100.00','paid_before'=>'0.00'],
+        ['uuid_factura'=>$invoice,'invoice_line_id'=>15,'id_insc'=>24,'total'=>'60.00','line_total'=>'100.00','paid_before'=>'0.00']]];
+check(Link::hasCurrentSharedOriginalProjection($invoice,$sharedTargets,$identity,$sharedScope),'exact native group original may reuse ACK');
+check(Link::hasCurrentSharedOriginalProjection($invoice,$sharedTargets,array_replace($identity,['kind'=>'PACK']),array_replace($sharedScope,['kind'=>'PACK'])),'exact native pack original may reuse ACK');
+foreach(['bank_review_required'=>true,'shared_native'=>false,'partial_coverage'=>true,'installment_excluded'=>true,'shared_prior_receipts'=>['foreign'],
+    'pending_cents'=>9000,'shared_idpag'=>999,'uuid_operation'=>'foreign','shared_invoices'=>[]] as $field=>$bad)
+    check(!Link::hasCurrentSharedOriginalProjection($invoice,$sharedTargets,$identity,array_replace($sharedScope,[$field=>$bad])),'shared rejects '.$field.' drift');
+check(!Link::sharedOriginalTargets($targets,$identity),'different IDPAG is not a shared original');
+$wrong=$sharedScope;$wrong['shared_lines'][0]['total']='39.00';
+conflict(fn()=>Link::hasCurrentSharedOriginalProjection($invoice,$sharedTargets,$identity,$wrong),'shared frozen physical line must conserve amount');
+$trace=[];
+$lockedShared=function(callable $f)use(&$trace,$sharedScope):array{$trace[]='scope';return $f($sharedScope,static fn()=>null);};
+$proof=fn(array $s):bool=>Link::hasCurrentSharedOriginalProjection($invoice,$sharedTargets,$identity,$s);
+check($route->invoke(null,$invoice,$sharedTargets,$lockedShared,$sync,$publish,$proof)===['state'=>'ACTIVE']&&$trace===['scope','publish'],'shared ACK proof publishes without redundant projection');
+$trace=[];
+$missingProof=static function():bool{throw SifException::conflict('UC004 specialist WEB projection needs recovery');};
+check($route->invoke(null,$invoice,$sharedTargets,$lockedShared,$sync,$publish,$missingProof)===['state'=>'ACTIVE']&&$trace===['scope','sync','scope','publish'],'shared ACK missing invokes canonical sync only once');
+$trace=[];
+conflict(fn()=>$route->invoke(null,$invoice,$sharedTargets,$lockedShared,$sync,$uncertain,$proof),'shared uncertain publication cannot retry');
+check($trace===['scope','publish'],'shared custody is never replayed');
+
 // Diagnostics must carry the actual fixed caller and phase but no exception
 // text, token, UUID, or arbitrary payload fields, even in the private report.
 $d=Diagnostic::failure('MAIL_PUBLISH',SifException::conflict('SENSITIVE_TOKEN_AND_ADDRESS'));

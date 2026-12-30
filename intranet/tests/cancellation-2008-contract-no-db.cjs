@@ -81,8 +81,12 @@ const signed = context.window.PrismaBaixa.signedApplication;
 const pending = {ok:true,phase:'REVIEW',approval_enabled:true,ticket:'a'.repeat(64),
     withdrawal_reference:'CANCEL-'+'b'.repeat(32),
     draft:{choice:'REFUND_PARTIAL',paid:9000,refund:3000,keep:6000,hold:0},
-    review:{pay_clear:true,issues:['APPROVAL'],documents:[{role:'ROOT'}]}};
+    review:{pay_clear:true,issues:['APPROVAL'],documents:[{role:'ROOT'},{role:'RECTIFICATIVE'}]}};
 assert.deepEqual({...signed(pending)},{ticket:pending.ticket});
+const rootOnly={...pending.review,documents:[{role:'ROOT'}]};
+assert.equal(signed({...pending,review:rootOnly}),null);
+assert.equal(signed({...pending,review:rootOnly,draft:{choice:'REVIEW',paid:9000,refund:0,keep:0,hold:9000}}),null);
+assert.deepEqual({...signed({...pending,review:rootOnly,draft:{choice:'KEEP',paid:9000,refund:0,keep:9000,hold:0}})},{ticket:pending.ticket});
 for (const patch of [{phase:'APPROVED'},{approval_enabled:false},{ticket:'bad'},
     {draft:{...pending.draft,keep:0}},{review:{...pending.review,documents:[]}},
     ...[undefined,false,null,1,'true'].map(pay_clear=>({review:{...pending.review,pay_clear}})),

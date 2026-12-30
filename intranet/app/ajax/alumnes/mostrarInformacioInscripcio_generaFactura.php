@@ -114,6 +114,20 @@ try {
         ];
     }
 
+    // WEB invoice references are a legacy hint, not fiscal ownership. A
+    // missing or unverifiable PAY response must not offer an already claimed
+    // enrollment. Send only the authenticated query's candidate IDs.
+    if ($rows !== []) {
+        require_once dirname(__DIR__, 2) . '/SifInternalApiClient.php';
+        $stmt->close();
+        $connection->desconectarBD();
+        $connection = null;
+        $actor = SifInvoiceBeforePaymentAccess::devActor($user);
+        $covered = SifInternalApiClient::forUc004()->uc004SearchCoverage(
+            $actor['actor_id'], $actor['roles'], array_column($rows, 'id')
+        );
+        $rows = array_values(array_filter($rows, static fn(array $row):bool => !in_array($row['id'],$covered,true)));
+    }
     echo SifUc004InscriptionSearchHtml::render($rows);
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();

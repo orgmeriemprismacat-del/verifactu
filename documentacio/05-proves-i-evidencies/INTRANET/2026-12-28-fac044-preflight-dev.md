@@ -107,3 +107,11 @@ En editar es conserva la factura de l’última consulta com a històric i es re
 Proves locals PHP 8.3 WASM, DOM i Chromium amb el formulari PHP i el shell a 1280, 740, 390 i 320 px sense desbordament. PASS de les 45 combinacions, comunicacions, recuperació, transport, permisos i propietaris de cobrament. La prova comuna consulta-alumne-dev-seguretat.test.cjs falla a la línia 111 per la comprovació literal del lector de Campus. Fora de l’abast d’aquest canvi.
 
 DEV ha retornat DEV_ACCESS_CSRF_REQUIRED en reprendre l’accés. Pendent repetir la consulta PAY de la preparació existent després del desplegament. Sense confirmació de baixa, transferència, enviament ni modificació de flags.
+
+### 30/12/2026 · AL-012 · Reserva coneguda després de la revisió
+
+Reconciliada la intervenció amb #2801 (DEC-FAC044-RETEST-DEV-2026-12-30-01) i main. Si la consulta de Gestió de devolucions detecta una reserva de la mateixa matrícula mentre es mostra la decisió econòmica, s’invalida aquella acció fins a recuperar la preparació. Una fase APPROVED pot continuar la baixa acadèmica segons la comprovació vigent, amb la reserva ja acreditada. El resultat favorable de consulta del bloqueig CURS apareix encara que restin comprovacions fiscals; no acredita l’autorització de cobrament. El full de Consulta alumne només canvia la versió de l'script de baixa, v26, perquè no es reutilitzi la còpia anterior.
+
+Les proves locals combinades amb #2801 inclouen el requisit de rectificativa en el recorregut natiu, conservació íntegra, devolució parcial, recuperació amb reserva concurrent, 45 modes, les comunicacions, l'ACK acadèmic, recuperació de Moodle i propietaris dels rebuts. Chromium a 1280, 740, 390 i 320 px: colors #486aa9/#f0f8ff i desbordament horitzontal absent. La prova comuna de Campus queda fora d’abast.
+
+Evidència DEV documentada a #2801: la preparació de 180 EUR continua en revisió fiscal (CLASSIFY/APPROVAL). No s'ha acreditat la resolució fiscal, reserva ni baixa efectiva. En aquest torn la sessió continua a la pantalla de login; no s'han verificat físicament els canvis v26 ni executat cap moviment, enviament o baixa. Desplegar la pàgina i JS de la mateixa revisió abans del retest. Cap canvi de flags ni connexions.

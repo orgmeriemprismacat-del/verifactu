@@ -122,3 +122,20 @@ test('checkout reads the persisted root using exact UUID equality across collati
     assert.match(status,/invoice_payment_link_publication_enabled'\] = InvoicePaymentLinkRuntime::enabled\(\)/);
     assert.doesNotMatch(status,/publishAfterIssue|InvoicePaymentLinkToken::sign/);
 });
+
+test('same-label billing entities remain distinct without changing their IDs',()=>{
+    const options=ctx.uc004EntityOptions([{id:9,label:'Entitat A'},{id:22,label:'Entitat A'},{id:3,label:'Entitat B'}]);
+    assert.deepEqual(JSON.parse(JSON.stringify(options)),[{id:9,label:'Entitat A · Ref. 9'},{id:22,label:'Entitat A · Ref. 22'},{id:3,label:'Entitat B'}]);
+});
+test('unpublished link distinguishes pending from explicitly disabled and unknown',()=>{
+    const response={invoice_payment_link:{state:'NOT_CREATED'},payment_status:'PENDING'};
+    assert.equal(ctx.uc004ResultLinkState({...response,invoice_payment_link_publication_enabled:true}),'AWAITING_PUBLICATION');
+    assert.equal(ctx.uc004ResultLinkState({...response,invoice_payment_link_publication_enabled:false}),'PUBLICATION_DISABLED');
+    assert.equal(ctx.uc004ResultLinkState(response),'NOT_CREATED');
+    assert.equal(ctx.uc004ResultLinkState({...response,invoice_payment_link:{state:'ACTIVE'}}),'ACTIVE');
+});
+test('search clears previous candidates before requesting authoritative results',()=>{
+    assert.match(src,/\$\('#resultats-cerca'\)\.off\(\)\.empty\(\)\.attr\('aria-busy', 'true'\)/);
+    const proxy=fs.readFileSync(path.join(__dirname,'../app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php'),'utf8');
+    assert.match(proxy,/devUser\(true\)[\s\S]*uc004SearchCoverage\([\s\S]*array_column\(\$rows, 'id'\)[\s\S]*array_filter[\s\S]*SifUc004InscriptionSearchHtml::render/);
+});
