@@ -14,12 +14,16 @@ final class WebDatabaseConfig
     public static function read(): array
     {
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
-        $name = trim((string) getenv('WEB_DB_NAME'));
+        // The WEB-only loader may have verified blanks masked by PHP-FPM.
+        // PAY's flat checkout retains its original independent process config.
+        $dbValue = static fn(string $key): string|false => class_exists('WebRuntimeSecrets', false) && method_exists('WebRuntimeSecrets', 'databaseValue')
+            ? WebRuntimeSecrets::databaseValue($key) : getenv($key);
+        $name = trim((string) $dbValue('WEB_DB_NAME'));
         $expected = ['development' => ['web_dev'], 'preproduction' => ['web_pre'], 'production' => ['gestio', 'web']];
-        $host = trim((string) getenv('WEB_DB_HOST'));
-        $user = trim((string) getenv('WEB_DB_USER'));
-        $password = getenv('WEB_DB_PASSWORD');
-        $port = getenv('WEB_DB_PORT');
+        $host = trim((string) $dbValue('WEB_DB_HOST'));
+        $user = trim((string) $dbValue('WEB_DB_USER'));
+        $password = $dbValue('WEB_DB_PASSWORD');
+        $port = $dbValue('WEB_DB_PORT');
         if ($port === false || $port === '') $port = '3306';
         $allowed = isset($expected[$environment]) && in_array($name, $expected[$environment], true);
         if ($environment === 'test') {
@@ -51,7 +55,7 @@ final class WebDatabaseConfig
             // loader state are logged, never the environment or credential values.
             error_log('WEB_DATABASE_CONFIGURATION_INVALID fields='.implode(',', $invalid)
                 .' ini_loaded='.(getenv('WEB_RUNTIME_SECRETS_LOADED') === '1' ? '1' : '0')
-                .' build=WEB-DB-CONFIG-20261230-01');
+                .' build=WEB-DB-CONFIG-20261230-02');
             if (PHP_SAPI !== 'cli' && !headers_sent()) http_response_code(503);
             throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
         }

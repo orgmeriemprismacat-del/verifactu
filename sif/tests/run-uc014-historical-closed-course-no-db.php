@@ -32,7 +32,7 @@ final class HistoricalFixtureDb extends PDO {
             'payments'=>[['UUID_PAYMENT'=>$payment,'IMPORT'=>'30.00','IMPORT_ASSIGNAT'=>'30.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT',
                 'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','SOURCE_CHANNEL'=>'MIGRATION','IDPAG'=>'501','METODE'=>'REDSYS','DS_ORDER'=>'000000000123','REFERENCIA_BANCARIA'=>null]],
             'allocation'=>[['UUID_FACTURA'=>$uuid]],
-            'lots'=>[['UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
+            'lots'=>[['UUID_MOVEMENT'=>'root-1','UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
             'receipt_claim'=>[['UUID_PAYMENT'=>$payment]],'intent'=>[],
         ];
     }
@@ -77,6 +77,36 @@ $current['nif']='00000000T';
 $deny(fn()=>G::assertSameBilling($history['billing'],$current),'changed recipient');
 H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
 $check(true,'migrated Redsys exact bank claim without intent');
+$opening=['opening_legacy_paid'=>'30.00','paid_before'=>'30.00','sif_confirmed_before'=>'0.00'];
+$prior=$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null,'DATA_MOVIMENT'=>'2026-10-01 11:15:00'];
+$check(H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[$prior]),'reconciled initial historic opening counted once');
+$check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-01 12:00:00',[$prior]),'same day not sufficient proof');
+$check(!H::provesFrozenOpening($db,101,501,3000,3000,2999,$opening,'2026-10-03 12:00:00',[$prior]),'projection mismatch remains review');
+$check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,array_replace($opening,['sif_confirmed_before'=>'10.00']),'2026-10-03 12:00:00',[$prior]),'mixed opening remains review');
+$check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[$prior,$prior]),'duplicate opening receipt is never counted');
+$check(!H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[]),'no opening proof remains review');
+$db->fixture['receipt_claim']=[];
+$deny(fn()=>H::provesFrozenOpening($db,101,501,3000,3000,3000,$opening,'2026-10-03 12:00:00',[$prior]),'unclaimed opening remains review');
+$db=$make();
+$db=$make();$db->fixture['invoice'][0]['BILLING_PROVINCIA']=null;
+$hist=H::read($db,$uuid,101,501);
+$check($hist['billing']['province']==='Barcelona' && $db->fixture['invoice'][0]['BILLING_PROVINCIA']===null,'V3 omitted province, comparison from same historical CP only');
+$changed=$hist['billing'];$changed['province']='Girona';
+$deny(fn()=>G::assertSameBilling($hist['billing'],$changed),'CP-derived expected province mismatch');
+$db->fixture['invoice'][0]['BILLING_CP']='00000';
+$deny(fn()=>H::read($db,$uuid,101,501),'unknown historic CP');
+$db=$make();$db->fixture['lines'][0]['TOTAL']='20.00';
+$db->fixture['lines'][]=['ID'=>43,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','TOTAL'=>'10.00'];
+$db->fixture['lots'][0]['IMPORT']='20.00';
+$db->fixture['lots'][]=array_replace($db->fixture['lots'][0],['UUID_MOVEMENT'=>'root-2','ID_FACTURA_LINIA'=>43,'IMPORT'=>'10.00']);
+$check(H::read($db,$uuid,101,501)['total']===3000,'multiple historical lines for one exact enrollment');
+$db->fixture['lots'][0]['IMPORT']='21.00';$db->fixture['lots'][1]['IMPORT']='9.00';
+$deny(fn()=>H::read($db,$uuid,101,501),'individual historical line overfunded despite correct aggregate');
+$db->fixture['lots'][0]['IMPORT']='20.00';$db->fixture['lots'][1]['IMPORT']='10.00';$db->fixture['lots'][1]['UUID_MOVEMENT']='root-1';
+$deny(fn()=>H::read($db,$uuid,101,501),'same lot twice');
+$db->fixture['lots'][1]['UUID_MOVEMENT']='root-2';$db->fixture['lines'][1]['SOURCE_ID']='124';
+$deny(fn()=>H::read($db,$uuid,101,501),'line belongs to another original invoice');
+$db=$make();
 $plan=(new R())->plan('90.00','30.00','25.00',[],501,'new-order','ON_RECEIPT',3000);
 $check($plan['new_invoice_amount']==='25.00'&&$plan['invoice_allocations']===[]&&$plan['pending_payment_after']==='35.00','second installment');
 $plan=(new R())->plan('90.00','55.00','35.00',[['uuid_factura'=>$new,'issue_order'=>1,'covered_amount'=>'25.00','allocated_before'=>'25.00']],501,'last-order','ON_RECEIPT',3000);
