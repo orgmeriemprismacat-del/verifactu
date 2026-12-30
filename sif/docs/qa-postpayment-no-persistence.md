@@ -1,0 +1,55 @@
+# QA postpagament DEV sense persistència — R2
+
+Executor manual i puntual, no és un worker ni un cron recurrent. No és una
+confirmació bancària. Els tres fitxers `scripts/qa-*20261230.*` es despleguen
+només a `htdocs/scripts/` de PAY-DEV (mai al DocumentRoot públic). Actualitzeu
+també `src/Database/ConnectionFactory.php`.
+
+1. Executeu `qa-postpayment-no-persist-20261230.php` una sola vegada per PHP
+   CLI, sense arguments. La configuració de DEV existent ha de tenir SMTP
+   autoritzat, una bústia QA vàlida, AEAT i QR explícitament a `0`. No canvieu
+   cap flag per forçar la prova.
+2. El resultat privat es desa a `private/qa-postpayment-20261230-r2/`:
+   `resultat.json`, els tres PDFs marcats SENSE VALIDESA, HTML/text dels correus,
+   i captura de confirmació local. La R1 resta intacta. Si la R1 té cap intent
+   SMTP ambigu, no executeu R2 abans de revisar la bústia i els diaris. En la
+   prova del 30/12/2026 R1, tots els enviaments es van quedar NOT_ATTEMPTED.
+3. La R2 usa el perfil datat original de `WEB DEV.params` mitjançant una connexió
+   independent no persistent, verificació de l'esquema i sessió de només lectura
+   (mateixa frontera del cron de correu manual). No obre cap PDO SIF, no altera
+   dades a WEB, no crea outbox ni invoca Redsys/AEAT. No hi ha credencial de
+   fallback ni salt de destinatari. El compte QA existent rep com a màxim sis
+   correus amb prefix `[QA-POSTPAYMENT-20261230-R2]`: tres confirmacions i tres
+   còpies QA de resguard, amb PDF adjunt. No hi ha BCC real.
+4. Cada enviament queda anotat abans de començar i després de l'acceptació
+   SMTP. No es pot reexecutar la mateixa revisió quan existeix el directori.
+   No suprimiu els diaris per reintentar un lliurament incert. Un resultat
+   `ACCEPTED_NOT_MAILBOX_PROOF` requereix comprovar la recepció a la bústia QA.
+5. Retireu la tasca puntual. Poseu les evidències a disposició de la revisió
+   privada; no pugeu PDF, correus, credencials o dades de DEV al repositori.
+
+## Diagnòstics
+
+`QA_SMTP_WEB_READER_CONFIG` (configuració o credencials incompletes),
+`QA_SMTP_WEB_CONNECTION_FAILED` (connexió), `QA_SMTP_WEB_DATABASE_MISMATCH`
+(esquema), `QA_SMTP_WEB_READ_ONLY_FAILED` (sessió no verificada),
+`QA_SMTP_PROFILE_MISSING_OR_MULTIPLE` (registre datat absent o múltiple),
+`QA_SMTP_PROFILE_FORMAT_INVALID`, `QA_SMTP_PROFILE_FIELDS_INVALID`,
+`QA_SMTP_PROFILE_SOURCE_READ_FAILED`, `QA_SMTP_TRANSPORT_CONFIG_INVALID`,
+`QA_SMTP_PHPMAILER_UNAVAILABLE` i `QA_SMTP_TLS_UNAVAILABLE` no inclouen
+credencials ni detalls de la consulta. La prova s'atura abans de l'SMTP si
+falla qualsevol precondició. No forceu la resolució de bloquejos.
+
+## Regressions locals
+
+Des de l'arrel del repositori:
+
+- `php sif/tests/run-qa-postpayment-no-persistence.php`: planificació fiscal
+  i HTML real, motor PDF de prova, les tres plantilles i límit de l'entrada QA.
+- `node sif/tests/run-qa-postpayment-confirmation.mjs`: executa els quatre
+  JavaScript reals amb DOM i respostes fictícies, sense peticions de xarxa.
+  Per actualitzar la captura, reviseu els textos abans d'emprar `--update-fixture`.
+
+No prova persistència, numeració/hash fiscals, commit, worker ni enviament
+bancari. El PDF real i l'acceptació SMTP es validen únicament al servidor;
+la recepció final es valida a la bústia de proves.
