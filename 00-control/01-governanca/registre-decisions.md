@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-UC088-PAY-DEV-READER-2026-12-30-01
+
+[Correctiva WEB lector UC088 PACK/GRUP](./DEC-UC088-PAY-DEV-READER-2026-12-30-01.md). IDPAG 3000069, HTTP 503 i OTHER_519b83550dda coincideixen amb WEB_GRANT_BOUNDARY. Es reutilitza el lector PAY DEV READ ONLY sota la mateixa autorització HMAC/OTP, sense canviar el control general ni els grants; si UC130 exigeix locks conserva el lector estricte. 3 lints/72 casos focals PHP WASM + bootstrap PASS. FTP, MySQL, confirmació HTTP i arribada a Redsys NV; cap pagament, flag ni nova inscripció. 
+
 ## 2026-12-30 · DEC-UC015-UC017-ACO-RECUPERACIO-2026-12-30-01
 
 [Recuperació de prova ACO i diagnòstic PACK/REGAL](DEC-UC015-UC017-ACO-RECUPERACIO-2026-12-30-01.md). Meriem autoritza recuperar ACO i demana desbloqueig PACK/REGAL sense activar flags ni repetir/eliminar intents. ACO actiu amb arrel PREPARED i marca d'admissió; no es pressuposa absència d'efectes. PACK classifica l'exclusió acadèmica pre-receipt i conserva RID; REGAL diagnòstic de bits sense modificar gate. Node focal i regressions PASS. Recuperació efectiva ACO, conciliació REGAL, PHP/MySQL, FTP i HTTP DEV pendents; cap dada ni flag modificats. NO GO.

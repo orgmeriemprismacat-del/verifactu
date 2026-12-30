@@ -9,6 +9,12 @@ use Prisma\Sif\Http\RecipientScopedCheckoutEndpoint as Endpoint;
 
 $cases = [
     'Recipient-scoped checkout is not enabled in this environment' => 'FEATURE_DISABLED',
+    'Transitional database privilege boundary not verified' => 'WEB_GRANT_BOUNDARY',
+    'Cross-channel fence not qualified; retry original operation' => 'FENCE_NOT_QUALIFIED',
+    'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+    'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+    'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+    'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
     'Legacy pack inscriptions not found for IDPAG' => 'PACK_INSCRIPTIONS_MISSING',
     'Legacy pack inscription has no complete commercial snapshot' => 'PACK_SNAPSHOT_INCOMPLETE',
     'Pack commercial snapshot amounts are inconsistent' => 'PACK_SNAPSHOT_AMOUNTS',
