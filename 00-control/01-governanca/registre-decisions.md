@@ -6564,6 +6564,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 **30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.
 
 
+### 30/12/2026 · DEC-INTRA-UC071-NOTICE-OWNER-2026-12-30-01
+
+[Acord Meriem: WEB utilitza el compte INTRA existent per al diari INTRA](DEC-INTRA-UC071-NOTICE-OWNER-2026-12-30-01.md). SUPERADA PARCIALMENT l'obligació de compte/transacció cross-schema per a UC071 INTRA impagat; 13 DML WEB + 2 INTRA, preflight per propietari, resguard INTRA prèviament compromès i bloquejat durant CAS ACK WEB, sense dues escriptures/commits distribuïts. Via COURSE_CHANGE_SIF i altres propietaris intactes. Node PASS, PHP/MySQL/HTTP DEV NV. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-notice-owner-v930.md).
+
 ### 30/12/2026 · Evidència DEV V9.29 UC071 (NOTICE_2 · 1142)
 
 [Reprova real i resolució operativa proposada](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-v929-notice-permission.md). V9.29 servida; selecció dinàmica, 72 € pendents, gestió 0 i revisió operatives. Confirmació desactivada: MySQL denega el probe UPDATE del diari INTRA al principal WEB existent. No s'ha confirmat, escrit ni enviat res. Pendent contrastar permisos mínims del compte existent; si no es poden assignar, decisió explícita necessària abans de canviar l'atomicitat de DEC-INTRA-TABLE-OWNERSHIP i DEC-INTRA-UC071-WEB-REUSE. Cap grant, flag, canvi de propietat o desplegament executat. AL-010/AL-011: PARCIAL, NO GO execució.

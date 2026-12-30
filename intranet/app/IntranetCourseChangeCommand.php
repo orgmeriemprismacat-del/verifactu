@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/IntranetCourseChangeWebScope.php';
+require_once __DIR__.'/IntranetCourseChangeNoticeOwner.php';
 
 require_once __DIR__.'/LegacyConnexioWeb.php';
 require_once __DIR__.'/IntranetStudentConsultationAccess.php';
@@ -84,13 +85,11 @@ final class IntranetCourseChangeCommand
                 self::check(($engines[$table]??null)==='InnoDB','Diari del canvi no disponible.');
             }
             $stage='NOTICE_JOURNAL';
-            $notice=self::one($db,"SELECT ENGINE FROM information_schema.tables
-                WHERE TABLE_SCHEMA='intra_dev' AND TABLE_NAME='intra_course_change_notice_2007'
-                AND NOT EXISTS (SELECT 1 FROM information_schema.tables
-                    WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='intra_course_change_notice_2007')",[]);
-            self::check(($notice['ENGINE']??null)==='InnoDB','Diari dels avisos no disponible.');
-            $probe=$db->query('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 LIMIT 0');
-            $probe->free();
+            // No INTRA statement is qualified on the WEB account. Validate
+            // both owners before any academic or economic effect.
+            IntranetCourseChangeNoticeOwner::assertWebCutover($db);
+            $notice=IntranetCourseChangeNoticeOwner::open();
+            $notice=null;
             $stage='WRITER_SQL_MODE';
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
@@ -111,6 +110,8 @@ final class IntranetCourseChangeCommand
             try {
                 return 'QUALIFIED';
             } finally { $web->desconectarBD(); }
+        } catch (IntranetCourseChangeWebQualificationFailure $error) {
+            return $error->stage;
         } catch (Throwable $error) {
             return $stage;
         }
@@ -249,8 +250,7 @@ final class IntranetCourseChangeCommand
                     try {$ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);}
                     catch (JsonException) {$ack=null;}
                     if (is_array($ack)&&is_string($ack['event']??null)) {
-                        $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
+                        $receipt=IntranetCourseChangeNoticeOwner::receipt(IntranetCourseChangeNoticeOwner::open(),$ack['event']);
                         $verified=$receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt);
                     }
                 }
@@ -267,8 +267,7 @@ final class IntranetCourseChangeCommand
                     catch (JsonException) {$ack=null;}
                     $event=IntranetCourseChangeUnpaidCompletion::event($request['operation_key']);
                     if (is_array($ack)&&($ack['event']??null)===$event) {
-                        $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$event]);
+                        $receipt=IntranetCourseChangeNoticeOwner::receipt(IntranetCourseChangeNoticeOwner::open(),$event);
                         $verified=$receipt!==null&&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt);
                     }
                 }
@@ -817,6 +816,8 @@ final class IntranetCourseChangeCommand
                         return ($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED';
                     };
                     $db=IntranetCourseChangeUnpaidNoticeRuntime::open($web,$id,$server,$connection);
+                    $notice=IntranetCourseChangeNoticeOwner::open();
+                    IntranetCourseChangeNoticeOwner::assertWebCutover($db);
                     $lock=static fn()=>IntranetCourseChangeUnpaidNoticeRuntime::assertLock($db,$id,$server,$connection);
                     $smtp=null;
                     $openSmtp=static function()use(&$smtp,$db,$user,$lock):IntranetCourseChangeSmtp {
@@ -824,7 +825,7 @@ final class IntranetCourseChangeCommand
                         return $smtp??=IntranetCourseChangeSmtp::open($db,$user);
                     };
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
-                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,
+                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$notice,$request,
                             static function()use($db,$id,$server,$connection,$read):array {
                                 IntranetCourseChangeUnpaidNoticeRuntime::assertOwner($db,$id,$server,$connection);
                                 return $read();

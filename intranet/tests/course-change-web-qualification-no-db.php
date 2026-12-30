@@ -41,5 +41,17 @@ try {
         ccCheck(IntranetCourseChangeWebScope::probeStage($probe,0)==='WRITER_'.$owner.'_PREFLIGHT','unknown');
     }
     ccCheck(IntranetCourseChangeWebScope::probeStage('unknown',1142)==='WRITER_SESSION_PROBE','invalid probe');
+    $web=IntranetCourseChangeWebScope::ownerStatements(false);
+    $intra=IntranetCourseChangeWebScope::ownerStatements(true);
+    ccCheck(count($web)===13&&count($intra)===2&&array_keys($intra)===['NOTICE_2','NOTICE_1'],'owner partitions');
+    ccCheck(array_intersect_key($web,$intra)===[],'no statement can be qualified by both');
+    $row=['intra_dev','1','0','STRICT_TRANS_TABLES','intrauser@localhost'];
+    $run->invoke(null,static fn($sql)=>$row,static function(){throw new LogicException('unsafe set');},'intrauser','intra_dev');
+    ccReject(static fn()=>$run->invoke(null,static fn($sql)=>$row,static function(){},'intrauser'),'WRITER_SESSION_IDENTITY');
+    ccReject(static fn()=>$run->invoke(null,static fn($sql)=>$base,static function(){},'webuser','intra_dev'),'WRITER_SESSION_IDENTITY');
+    require_once __DIR__.'/../app/IntranetCourseChangeNoticeOwner.php';
+    ccCheck(IntranetCourseChangeNoticeOwner::dsn('mysql:host=localhost;dbname=intra_dev')==='mysql:host=localhost;port=3306;dbname=intra_dev;charset=utf8mb4','existing canonical DSN');
+    foreach(['mysql:host=a;dbname=web_dev','mysql:host=a;dbname=intra_pre','mysql:host=a;dbname=intra_dev;unix_socket=/tmp/mysql.sock','mysql:host=a;dbname=intra_dev;dbname=intra_dev','mysql:host=a;dbname=intra_dev;port=0'] as $dsn)
+        ccReject(static fn()=>IntranetCourseChangeNoticeOwner::dsn($dsn),'WRITER_NOTICE_PROFILE');
     echo "PASS UC071 session qualification, legacy alias, strict mode, fail-closed stage mapping (no database)\n";
 } finally {putenv($old===false?'SIF_ENV':'SIF_ENV='.$old);}

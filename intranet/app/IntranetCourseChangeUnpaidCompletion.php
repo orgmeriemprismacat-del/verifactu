@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/IntranetCourseChangeWebScope.php';
 
 require_once __DIR__.'/IntranetCourseChangeNotice.php';
+require_once __DIR__.'/IntranetCourseChangeNoticeOwner.php';
 
 /** The unpaid course-change terminal owns only WEB and communication
  * checkpoints. It never writes payment, fiscal document or refund data. */
@@ -215,23 +216,26 @@ final class IntranetCourseChangeUnpaidCompletion
     /** Reconcile only positive complete transport proof. New destination
      * payments cannot invalidate an earlier batch, but may never authorize an
      * additional delivery. A partial batch still requires strict live scope. */
-    private static function closeAccepted(PDO $db,array $request,Closure $readApproval,?array $delivery=null):?array
+    private static function closeAccepted(PDO $db,PDO $notice,array $request,Closure $readApproval,?array $delivery=null):?array
     {
-        $db->beginTransaction();
+        self::check($db!==$notice&&!$db->inTransaction()&&!$notice->inTransaction());
+        IntranetCourseChangeNoticeOwner::assertWebCutover($db);
+        IntranetCourseChangeNotice::assertStorage($notice,true);
+        self::check($db->beginTransaction());
         try {
-            IntranetCourseChangeNotice::assertStorage($db);
             $c=self::context($db,$request,$readApproval(),true,true);
             $event=$c['event'];
-            $q=$db->prepare('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007
-                WHERE event_id=? FOR UPDATE');
-            self::check($q->execute([$event]));
-            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-            self::check(count($rows)<=1);
-            if (!$rows) {
+            // The notice CAS always committed before transport/closure. Lock
+            // that already durable row on its real owner through the WEB ACK
+            // commit. This transaction only reads; its rollback cannot erase
+            // the receipt that justifies COMPLETE.
+            self::check($notice->beginTransaction());
+            $r=IntranetCourseChangeNoticeOwner::receipt($notice,$event,true);
+            if ($r===null) {
                 self::check($delivery===null);
                 $db->rollBack();return null;
             }
-            $r=$rows[0];$scope=IntranetCourseChangeNotice::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
+            $scope=IntranetCourseChangeNotice::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
             self::check(($r['scope_sha256']??null)===$scope);
             $progress=json_decode((string)$r['progress'],true,8,JSON_THROW_ON_ERROR);
             self::check(is_array($progress));
@@ -248,38 +252,41 @@ final class IntranetCourseChangeUnpaidCompletion
             $q=$db->prepare(IntranetCourseChangeWebScope::mutation("UPDATE intra_course_change_2007 SET phase='COMPLETE',unpaid_notice_ack=?
                 WHERE source_id=? AND target_id=? AND phase='UNPAID_MOODLE_ACKNOWLEDGED' AND unpaid_notice_ack IS NULL"));
             self::check($q->execute([json_encode($proof,JSON_THROW_ON_ERROR),$c['origin'],$c['destination']])&&$q->rowCount()===1);
-            self::check($db->commit());
+            self::check($notice->inTransaction()&&$db->commit());
             return ['status'=>'COMPLETE','target_id'=>$c['destination']];
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
             throw $e;
+        } finally {
+            // Release the read lock, never commit an INTRA mutation here.
+            if($notice->inTransaction()) $notice->rollBack();
         }
     }
 
     /** The caller holds the actual unpaid all-channel fence and command
      * lock through delivery and closure. An original full receipt is closed
      * without resolving a capability or invoking the transport again. */
-    public static function finish(PDO $db,array $request,Closure $readApproval,Closure $readFields,
+    public static function finish(PDO $db,PDO $notice,array $request,Closure $readApproval,Closure $readFields,
         Closure $resolvePay,Closure $transport,?Closure $lookup=null,?Closure $recheckMoodle=null):array
     {
         self::check(getenv('SIF_ENV')==='development'&&!$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             &&$db->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
-        $closed=self::closeAccepted($db,$request,$readApproval);
+        $closed=self::closeAccepted($db,$notice,$request,$readApproval);
         if ($closed!==null) return $closed;
         if ($recheckMoodle!==null) self::check($recheckMoodle()===true);
         $c=self::context($db,$request,$readApproval(),false);
         $event=$c['event'];$d=json_decode((string)$request['reviewed_input'],true,16,JSON_THROW_ON_ERROR)['draft'];
-        $result=IntranetCourseChangeNotice::deliver($db,$event,
+        $result=IntranetCourseChangeNotice::deliver($notice,$event,
             static fn(string $id):array=>self::context($db,$request,$readApproval(),false),
             static function(string $id)use($readFields,$c,$request,$d):array {
                 $v=$readFields($c,$request);self::check(is_array($v)&&($v['kind']??null)===$d['kind']
                     &&($v['send_student']??null)===!$d['skip']);
                 return $v;
-            },$resolvePay,$transport,$lookup);
+            },$resolvePay,$transport,$lookup,true);
         self::check(in_array($result['status']??null,['TRANSPORT_ACCEPTED','NO_NOTICES'],true)
             &&($result['event']??null)===$event&&self::sha($result['manifest']??null)&&is_int($result['count']??null));
-        $closed=self::closeAccepted($db,$request,$readApproval,$result);
+        $closed=self::closeAccepted($db,$notice,$request,$readApproval,$result);
         self::check($closed!==null);
         return $closed;
     }
