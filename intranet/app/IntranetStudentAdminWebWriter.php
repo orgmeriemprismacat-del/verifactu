@@ -33,7 +33,7 @@ final class IntranetStudentAdminWebWriter
             'general','enrollment'=>getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1',
             'payment'=>getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'||getenv('INTRA_COURSE_TERMS_DEV')==='1',
             default=>false,
-        }) self::deny('WRITER_SCOPE');
+        }) self::deny('WRITER_GATE');
     }
 
     public static function columns(string $scope): array
@@ -116,11 +116,11 @@ final class IntranetStudentAdminWebWriter
                 if ((int)$e->getCode()!==1193) throw $e;
                 $dsn=(string)getenv('SIF_LEGACY_DB_DSN');$p=[];
                 foreach(explode(';',substr($dsn,6)) as $part){$kv=explode('=',$part,2);if(count($kv)===2)$p[trim($kv[0])]=trim($kv[1]);}
-                if (($p['host']??null)!==$settings['host']||(string)($p['port']??'3306')!==(string)$settings['port']) self::deny('WRITER_SESSION');
+                if (($p['host']??null)!==$settings['host']||(string)($p['port']??'3306')!==(string)$settings['port']) self::deny('WRITER_SERVER');
                 $sql='SELECT DATABASE(),@@hostname,@@port,@@server_id';
                 $a=self::row($db,$sql);$b=self::row($source,$sql);
             }
-            if (($a[0]??null)!=='web_dev'||!is_string($a[1]??null)||$a[1]===''||$a!==$b) self::deny('WRITER_SESSION');
+            if (($a[0]??null)!=='web_dev'||!is_string($a[1]??null)||$a[1]===''||$a!==$b) self::deny('WRITER_SERVER');
         } finally {if ($reader!==null) $reader->desconectarBD();}
     }
 
@@ -139,36 +139,69 @@ final class IntranetStudentAdminWebWriter
                 $row=self::session($db,$sql,$s['user']);
                 if (!in_array('STRICT_ALL_TABLES',explode(',',(string)$row[3]),true)) self::deny($stage);
             }
-            self::sameServer($db,$s,$source);return $db;
+            $stage='WRITER_SERVER';self::sameServer($db,$s,$source);return $db;
         } catch(Throwable $e){if ($db instanceof mysqli)$db->close();if($e instanceof IntranetConsultaInfoEditUnavailable)throw $e;self::deny($stage,$e);}
+    }
+
+    /** Preserve driver code even with mysqli reporting disabled. No SQL or values in logs. */
+    private static function driverFailure(string $stage,mysqli|mysqli_stmt $driver): never
+    {
+        self::deny($stage,new RuntimeException('WEB driver failure',(int)$driver->errno));
     }
 
     /** Native EXPLAIN with the real statement's parameters, never DML. */
     private static function explain(mysqli $db,string $sql,string $types,array $params): void
     {
+        $stage='WRITER_EXPLAIN_PREPARE';
         try {
             $stmt=$db->prepare('EXPLAIN '.$sql);
-            if (!$stmt instanceof mysqli_stmt) self::deny('WRITER_SCOPE');
+            if (!$stmt instanceof mysqli_stmt) self::driverFailure($stage,$db);
             try {
-                if (!$stmt->bind_param($types,...$params)||!$stmt->execute()||!$stmt->store_result()||$stmt->num_rows<1) self::deny('WRITER_SCOPE');
+                $stage='WRITER_EXPLAIN_BIND';
+                if (!$stmt->bind_param($types,...$params)) self::driverFailure($stage,$stmt);
+                $stage='WRITER_EXPLAIN_EXECUTE';
+                if (!$stmt->execute()) self::driverFailure($stage,$stmt);
+                $stage='WRITER_EXPLAIN_RESULT';
+                if (!$stmt->store_result()||$stmt->num_rows<1) self::driverFailure($stage,$stmt);
             } finally {$stmt->close();}
-        } catch(Throwable $e){if($e instanceof IntranetConsultaInfoEditUnavailable)throw $e;self::deny('WRITER_SCOPE',$e);}
+        } catch(Throwable $e){if($e instanceof IntranetConsultaInfoEditUnavailable)throw $e;self::deny($stage,$e);}
+    }
+
+    /** Pure non-mutating readiness plan. EXPLAIN the exact CAS shape with
+     * verified current bytes, not NULL fabricated for every NOT NULL field.
+     * Only the fixed administrative columns may enter this probe. */
+    public static function probePlan(string $scope,int $id,string $dni,array $fields): ?array
+    {
+        $columns=self::columns($scope);$sets=[];$cas=[];$values=[];$seen=[];
+        foreach($fields as $field){
+            $key=$field['key']??null;
+            if (($field['editable']??false)!==true || !is_string($key)||!isset($columns[$key])) continue;
+            if (isset($seen[$key])||!array_key_exists('value',$field)
+                ||($field['value']!==null&&!is_string($field['value']))) self::deny('WRITER_SCOPE');
+            $seen[$key]=true;
+            $column='i.`'.$columns[$key].'`';
+            $sets[]=$column.' = ?';
+            $cas[]='(BINARY CONVERT('.$column.' USING utf8mb4) <=> BINARY ?)';
+            $values[]=$field['value'];
+        }
+        if ($sets===[]) return null;
+        $sql='UPDATE inscripcions i'.($scope==='general'?' LEFT JOIN inscripcions newer ON newer.DNI = i.DNI AND (newer.DATA_INSC > i.DATA_INSC OR (newer.DATA_INSC = i.DATA_INSC AND newer.ID > i.ID))':'')
+            .' SET '.implode(', ',$sets).' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'.($scope==='general'?' AND newer.ID IS NULL':'')
+            .' AND '.implode(' AND ',$cas);
+        $types=str_repeat('s',count($sets)).'is'.str_repeat('s',count($sets));
+        $plan=['sql'=>$sql,'types'=>$types,'params'=>array_merge($values,[$id,$dni],$values)];
+        self::assertPlan($scope,$id,$dni,$plan);
+        return $plan;
     }
 
     /** Check all writable columns offered by the authenticated snapshot. No
      * test mutation, no intent, and no credentials supplied by the caller. */
     public static function probe(string $scope,int $id,string $dni,array $fields,?mysqli $source=null): void
     {
-        $columns=self::columns($scope);$sets=[];
-        foreach($fields as $field){
-            $key=$field['key']??null;
-            if (($field['editable']??false)===true && is_string($key)&&isset($columns[$key])) $sets[]='i.`'.$columns[$key].'` = ?';
-        }
-        if ($sets===[]) return;
-        $sql='UPDATE inscripcions i'.($scope==='general'?' LEFT JOIN inscripcions newer ON newer.DNI = i.DNI AND (newer.DATA_INSC > i.DATA_INSC OR (newer.DATA_INSC = i.DATA_INSC AND newer.ID > i.ID))':'')
-            .' SET '.implode(', ',$sets).' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'.($scope==='general'?' AND newer.ID IS NULL':'');
+        $plan=self::probePlan($scope,$id,$dni,$fields);
+        if ($plan===null) return;
         $db=self::open($scope,$source);
-        try {self::explain($db,$sql,str_repeat('s',count($sets)).'is',array_merge(array_fill(0,count($sets),null),[$id,$dni]));}
+        try {self::explain($db,$plan['sql'],$plan['types'],$plan['params']);}
         finally {$db->close();}
     }
 
@@ -194,17 +227,22 @@ final class IntranetStudentAdminWebWriter
         self::assertPlan($scope,$id,$dni,$plan);$db=self::open($scope,$source);
         try {
             self::explain($db,$plan['sql'],$plan['types'],$plan['params']);
-            $stmt=$db->prepare($plan['sql']);
-            if (!$stmt instanceof mysqli_stmt) self::deny('WRITER_SCOPE');
+            try { $stmt=$db->prepare($plan['sql']); }
+            catch(Throwable $e) { self::deny('WRITER_DML_PREPARE',$e); }
+            if (!$stmt instanceof mysqli_stmt) self::driverFailure('WRITER_DML_PREPARE',$db);
             try {
                 $params=$plan['params'];
-                if (!$stmt->bind_param($plan['types'],...$params)) self::deny('WRITER_SCOPE');
+                try { $bound=$stmt->bind_param($plan['types'],...$params); }
+                catch(Throwable $e) { self::deny('WRITER_DML_BIND',$e); }
+                if (!$bound) self::driverFailure('WRITER_DML_BIND',$stmt);
                 // Caller holds the enrollment lock on this separate INTRA
                 // connection. No successful DML without a durable UNKNOWN.
                 $journal->insert($kind,$request,$actor,$id,$scope,$fields,$nonce,$cipher,$digest);
-                if (!$stmt->execute()) throw new RuntimeException('Resultat no verificat',503);
+                try { $executed=$stmt->execute(); }
+                catch(Throwable $e) { self::deny('WRITER_DML_UNKNOWN',$e); }
+                if (!$executed) self::driverFailure('WRITER_DML_UNKNOWN',$stmt);
                 $affected=$stmt->affected_rows;
-                if (!in_array($affected,[0,1],true)) throw new RuntimeException('Resultat no verificat',503);
+                if (!in_array($affected,[0,1],true)) self::deny('WRITER_DML_UNKNOWN');
                 return $affected;
             } finally {$stmt->close();}
         } finally {$db->close();}

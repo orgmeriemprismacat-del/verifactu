@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/IntranetMysqliConnection.php';
 
 /**
  * Bounded non-fiscal enrollment editor. The original form updated all fields
@@ -182,7 +183,15 @@ final class IntranetStudentPersonalEditor
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) {
                 throw new RuntimeException('Edició no disponible',503);
             }
-            $stmt = $db->prepareIndependent(self::snapshotSql($scope));
+            // All three audited scopes read on the exact same explicit DEV
+            // boundary as the enrollment modal. Do not rely on a legacy
+            // writer or on an older connector's statement helper.
+            if (getenv('SIF_ENV')==='development') {
+                IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
+                $stmt=$db->connexio->prepare(self::snapshotSql($scope));
+            } else {
+                $stmt=$db->prepareIndependent(self::snapshotSql($scope));
+            }
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Edició no disponible', 503);
             try {
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
