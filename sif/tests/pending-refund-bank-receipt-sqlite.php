@@ -23,7 +23,19 @@ final class BankFixture extends PDO {
     }
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
         if ($query==='SELECT DATABASE()') return parent::query("SELECT '".$this->schema."'");
-        return $fetchMode===null?parent::query($query):parent::query($query,$fetchMode,...$args);
+        // The production reader discovers the optional fiscal-link view in
+        // MySQL metadata. Report the actual isolated SQLite tables/views
+        // using its native catalogue; do not pretend a migration exists or
+        // bypass an incomplete schema. All business rows use the real reader.
+        $metadata=preg_replace([
+            '/^SELECT TABLE_NAME FROM information_schema\.TABLES\s+WHERE\s+TABLE_SCHEMA=DATABASE\(\)\s+AND TABLE_NAME /',
+            '/^SELECT TABLE_NAME FROM information_schema\.VIEWS\s+WHERE\s+TABLE_SCHEMA=DATABASE\(\)\s+AND TABLE_NAME /',
+        ],[
+            "SELECT name AS TABLE_NAME FROM sqlite_master WHERE type IN ('table','view') AND name ",
+            "SELECT name AS TABLE_NAME FROM sqlite_master WHERE type='view' AND name ",
+        ],$query);
+        if (!is_string($metadata)) throw new LogicException('Invalid fixture metadata query');
+        return $fetchMode===null?parent::query($metadata):parent::query($metadata,$fetchMode,...$args);
     }
 }
 function check(bool $valid):void {if (!$valid) throw new RuntimeException('Unexpected FAC044 bank evidence result');}
@@ -41,13 +53,38 @@ function signDoc(string $purpose,array $doc,OpenSSLAsymmetricKey $key):array {
 }
 putenv('SIF_ENV=development');
 $s=new BankFixture('sif_dev');$w=new BankFixture('web_dev');
+// Test both catalogue outcomes against the canonical fiscal-link reader.
+$links=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::class;
+check($links::source($s)==='enrollment_fund_movement');
+$s->exec('CREATE TABLE historical_fund_fiscal_link(test_id INTEGER)');
+try {
+    $links::source($s);
+    throw new RuntimeException('Partial fiscal-link migration accepted');
+} catch (\Prisma\Sif\Exception\SifException $error) {
+    check($error->getCode()===503 && $error->getMessage()==='Incomplete historical fiscal link schema');
+}
+$s->exec('DROP TABLE historical_fund_fiscal_link');
+check($links::source($s)==='enrollment_fund_movement');
+
+$lots=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::class;
+check(!$lots::installed($s));
+$s->exec('CREATE VIEW enrollment_fund_movement_logical_lot AS SELECT 1 AS test_id');
+try {
+    $lots::installed($s);
+    throw new RuntimeException('Partial logical fiscal lot migration accepted');
+} catch (\Prisma\Sif\Exception\SifException $error) {
+    check($error->getCode()===503 && $error->getMessage()==='Incomplete logical fiscal lot schema');
+}
+$s->exec('DROP VIEW enrollment_fund_movement_logical_lot');
+check(!$lots::installed($s));
+
 $s->exec('CREATE TABLE payment_transaction(UUID_PAYMENT TEXT PRIMARY KEY,TIPUS_MOVIMENT TEXT,ESTAT TEXT,
     METODE TEXT,IMPORT TEXT,DATA_MOVIMENT TEXT,PROVIDER_REF TEXT,DS_ORDER TEXT,IDPAG INTEGER,
     REFERENCIA_BANCARIA TEXT,BANK_NAME TEXT,SOURCE_CHANNEL TEXT)');
 $s->exec('CREATE TABLE payment_external_receipt_claim(RECEIPT_KEY TEXT PRIMARY KEY,UUID_PAYMENT TEXT)');
 $s->exec('CREATE TABLE enrollment_fund_movement(ID INTEGER PRIMARY KEY,UUID_MOVEMENT TEXT,IDEMPOTENCY_KEY TEXT,
     MOVEMENT_TYPE TEXT,ORDRE TEXT,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER,
-    ID_INSC_DESTI INTEGER,IMPORT TEXT,CURRENCY TEXT,CORRELATION_ID TEXT)');
+    ID_INSC_ORIGEN INTEGER,ID_INSC_DESTI INTEGER,IMPORT TEXT,CURRENCY TEXT,CORRELATION_ID TEXT)');
 $s->exec('CREATE TABLE payment_allocation(ID INTEGER PRIMARY KEY,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,
     IMPORT_ASSIGNAT TEXT,TIPUS_ASSIGNACIO TEXT)');
 $w->exec('CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,TIPUS_INSC TEXT,PAGAMENT TEXT,A_PAGAR TEXT,`INSC CURS` TEXT)');
