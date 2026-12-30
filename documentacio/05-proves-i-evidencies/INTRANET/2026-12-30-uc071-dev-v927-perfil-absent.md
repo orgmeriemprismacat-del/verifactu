@@ -1,0 +1,17 @@
+# UC071 — Smoke real DEV V9.27 i diagnòstic de perfil WEB · 30/12/2026
+
+**Abast:** AL-010/AL-011. Evidència de lectura i revisió, no d'execució. DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01; #2799 per al diagnòstic del parell de credencials. Contrast de main f45c00ed00db. No nova decisió funcional, fiscal ni d'accés.
+
+## Observat en INTRANET DEV autenticada
+
+- La pàgina de Consulta alumne carrega `alumnes-canvi-curs.js?ver=9.27-uc071` (abans 9.26).
+- Modal UC071: capçalera computada rgb(72,106,169) = #486aa9; creu amb nom accessible Tanca i secundari Cancel·lar rgb(240,248,255) = #f0f8ff; Continuar blau. Icones presents en Inscripció d'origen, Nova inscripció, Dades del canvi, Import de la nova inscripció, Facturació i cobraments, Efectes del canvi i Previsualització dels correus. No banda genèrica de mode transitori en el formulari. El text d'origen Moodle diferencia grup WEB de comprovació Moodle.
+- CNV individual de 40 h, març 2027, pendent d'alta: 80 € a pagar, 0 € pagats, cap coincidència de forma de pagament acreditada. Selecció any 2027 → abril → GEST; 15 cursos oferts per a abril. Edició GEST de 30 h, dates 05/04–27/04/2027. Tipus 4 (despeses segons hores d'origen): tarifa alumne 60 € + 20 € gestió = total 80 €; pendent curs 60 €, gestió 20 €, total PAY previst 80 €. El total coincideix amb l'origen malgrat baixar el preu del curs. Sense cap ajust manual. La revisió del servidor conserva els imports i el motiu; es mostra el correu QA en iframe de previsualització, no s'envia.
+- TUT individual 30 h anteriorment revisat, 60 € pagats, TPV acreditat: avui té una baixa en tràmit. El modal protegeix la matrícula i no presenta Continuar. No s'ha alterat l'expedient.
+- En la revisió definitiva del cas CNV → GEST: «Falten l’usuari i la contrasenya del perfil d’escriptura WEB de Canvi de curs. Revisa la configuració privada d’INTRANET DEV.» Botó Confirma el canvi · Pendent de validació deshabilitat. És el nou diagnòstic WRITER_PROFILE_MISSING de V9.27, no un error de tarifa ni de disseny.
+
+## Límits i següent pas
+
+S'ha confirmat la càrrega de l'asset i la previsualització real fins al bloqueig. No s'ha obtingut evidència de connexió d'escriptura ni del parell efectiu, de grants o del diari; el diagnòstic indica que el procés no disposa dels dos valors. Cal que el propietari de hosting configuri el parell dedicat en la font privada d'INTRANET DEV (`private/config/runtime-secrets.ini`, ruta efectiva via `INTRA_RUNTIME_SECRETS_FILE`, o ambdós valors d'entorn del procés), claus `SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER` i `SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD`. No compartir els valors, no copiar al repositori ni reutilitzar un altre escriptor. Després contrastar qualificació del perfil, grants mínims, diari i gates vigents; provar el flux amb matrícula de prova autoritzada. En cas de nova denegació, diagnosticar l'etapa real; no activar flags ni esquivar-la.
+
+**Estat:** desplegat asset V9.27; verificació parcial AL-010 (lectura/formulari, cas concret) i AL-011 (revisió i bloqueig segur). PHP CLI no disponible en l'entorn de treball; proves Node de V9.27 i fitxers compartits passades a la revisió immediatament anterior. No hi ha prova física de traspàs/cobrament, factures/rectificatives, Moodle, enviament, persistència/represa ni resultat final. Els casos elegibles 15/60 h encara pendents; no implica que fallin. Cap escriptura de negoci, desplegament, migració, flag, permís o credencial modificats en aquesta verificació. NO GO operatiu.
