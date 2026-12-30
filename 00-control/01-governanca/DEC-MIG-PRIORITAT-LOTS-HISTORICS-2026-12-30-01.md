@@ -1,0 +1,37 @@
+# DEC-MIG-PRIORITAT-LOTS-HISTORICS-2026-12-30-01 · Preparació amb font real, sense aplicació
+
+**ACORDADA expressament per Meriem, 30/12/2026:** «revisa quines projeccions històriques són imprescindibles i prepara els lots de DEV i producció amb les dades reals, excloent les proves. integra-ho amb el main, sense activar cap flag ni migrar encara.» Continuació de DEC-MIG-INCREMENTAL-DEV-2026-12-30-01, DEC-MIG-PROD-RETORN-2026-12-30-01, DEC-MIG-LOTS-FTP-2026-12-30-01 i DEC-MIG-FONT-DIRECTA-COMPTE-EXISTENT-PAY-DEV-2026-12-30-03. No se substitueix cap regla fiscal/comercial ni es deixa de migrar cap registre per aquesta classificació.
+
+## Evidència observacional i problema
+
+Informe privat facilitat per Meriem, run inventari-20261230-01, versió 20261230-03, acabat 30/12 a 22:58:13 CET: 75/75 taules i 1.122.382 lectures, 252 s de rellotge, 561.937 files font; 558.011 coincidents, 1.509 absents i 2.417 diferents; 17 exclusives de DEV dins mapa. 118.986 matrícules font, 117.614 coincidents sense les dues fotografies ordinàries, 1.372 a conciliar; 29 i 24 deteccions de possible col·lisió IDPAG/família; 64.674 factures font, 323 sense cobertura i 6 cobertes sense pont a DEV. NO_GO, línia base no verificada i destins PROD no inspeccionats. No es converteixen en autorització ni en una llista de proves. Els bolcats locals disponibles de l'octubre són DDL, no quatre fotografies de files verificades.
+
+## Revisió dels consumidors de main
+
+- CURS: `sif/src/Repository/LegacyCourseSnapshotRepository.php` carrega les fotografies promocionals segons els gates vigents; la promoció temporal 11–99 exigeix el lector temporal propi. Una matrícula ordinària no implica sempre que calgui crear una fotografia genèrica. `LegacyPrismaStudentPriceSnapshotResolver` exigeix prova original i concordança exacta, no inferir tarifa actual.
+- USOC: `UsocAffiliateDiscountSnapshotReader` requereix classificació AFFILIATE_DISCOUNT, identitat, edició, preu congelat i descompte exacte; `UsocWebEnrollmentClassificationReader` i `UsocApprovedContractQuoteReader` distingeixen ENTITY_FINANCING i les seves condicions aprovades. TIPUS_DESC=4 no decideix model ni quota.
+- PACK: `LegacyPackSnapshotRepository` reclama metadades completes, ordinals i imports originals. GRUP: `LegacyGroupSnapshotRepository` i `Uc091FrozenGroupQuoteReader` exigeixen família completa, pagador i quote/journal acreditats. No crear un quote, intent, acceptació, OTP, token, rebut ni journal retrospectivament a partir del preu.
+- `HistoricalPaymentAccess` utilitza A_PAGAR/PAGAMENT com a localitzador de saldo aparent i exigeix gates i abast. `HistoricalClosedCourseCoverage`, `HistoricalFractionDiagnostic`, `ManualInvoiceOriginalPricingReader` i `Uc023ManualCommercialSnapshotProducer` exigeixen evidència de cobertura/preus/procedència específica; cap suma WEB autoritza cobrament, traspàs, nova factura o devolució. DEC-FRAC-2026-10-11: deute no desapareix quan acaba el curs.
+- Consulta INTRANET conserva els camps llegats (inventari AL-001 i FAC-036/FAC-044; cap flux o ACL modificat). Històric fiscal, fons i relacions necessàries es mantenen; prioritzar la fotografia comercial no és ajornar el dret a consultar una factura ni el saldo acreditat.
+
+## Regla de preparació, no d'exclusió
+
+P0 = deute aparent, edició encara oberta/futura, import o clau ambigües, baixa, estat/producte/descompte desconegut, família absent o incoherent. P2 = candidat a ajornar **només la revisió comercial/fotografia**: edició única acabada abans del dia de la captura, import net i pagament llegat exactes i iguals, estat conegut, clau de pagament vàlida, absència de marques de risc detectades. Si un membre és P0, tota la família IDPAG és P0; IDPAG zero no agrupa. Una matrícula P0 no equival a INSERT, una P2 no acredita tancament fiscal ni elimina la possibilitat de baixa/retorn/compensació. P2 resta al manifest i la seva exclusió d'un tall **encara requereix l'acceptació funcional** i validació de cobertura independent. No acceptació de preus, titularitats o regles fiscals noves.
+
+Es comprova la presència (no validesa) de les dues fotografies ordinàries i, quan correspon, temporal, quote GRUP i contracte USOC. La quote USOC és alternativa al descompte ordinari, no un requisit universal. Es mostren estructures addicionals (incloent stacked i idpag_sequence); no es provisionen ni es confonen amb proves.
+
+## Implementació i FTP
+
+Tres fitxers runtime sota `sif/private/migration/lots/`: `preparation.php`, `preparation-cron.php`, `analysis-view.php`. Cron només CLI, sense arguments, amb l'existent analysis.local.php privat 0600, mateix run complet i pins del primer inventari, verificació DEV, flags AEAT/QR existents intactes, catàleg SELECT tancat, TLS de la font remota i transacció READ ONLY. Es reté el risc residual del compte escriptor existent. Cap canvi a les credencials, al motor d'aplicació, al seu format o als permisos.
+
+Es rellegeixen les 75 rutes per clau, amb dependències, i es creen pàgines privades amb rang i digest de la font; candidats DEV només de diferències/absents de GESTIO, mai iterant claus exclusives DEV; no s'aproven ni es reescriuen conflictes. WEB productiu: rangs de les 62 taules font, ordre de dependència, proposta de request WEB, cap fila/digest de DEV com a font productiva. SIF productiu: tots els documents originals com a candidats a inspecció separada; DEV es distingeix presència/absència/incidència de cobertura i ponts. Cap inferència de moviments econòmics. Les pàgines no contenen noms, correus, NIF (excepte si formen part d'una clau llegada), o contingut de documents; les claus/digests continuen sent dades privades. Els grups es consoliden per particions deterministes, no es divideix un IDPAG entre lots, es valida cardinalitat i hash de pàgines i lots. Fitxers atòmics, directori 0700, fitxers 0600, lock i cursor recuperable. La font MyISAM en lectura viva **no és un snapshot congelat**. Repetir amb un run nou abans del tall si canvia la font; verificar tot el rang i destí al preview real.
+
+L'únic fitxer a compartir és l'agregat `htdocs/private/migration-data/preparation-live/report.json`. Els candidats `<run>/page-*.json` i `<run>/groups-*.json` NO són plan.jsonl DEV ni manifests DOCUMENTS PROD; estan explícitament sense aprovació. Cap clau o fitxer de dades es publica al panell ni a Git. El mecanisme de lots executable existent encara exigeix quatre fotografies, prova individual, pins de PROD, còpies/retorn verificats, tall, preview i autorització separada. No s'executen lots, DDL, flags, workers, SMTP o Redsys/AEAT.
+
+L'estimació P0 és només sensibilitat (comptadors de revisió, no files aptes per escriure), amb i sense la hipòtesi de preus P0 absents en PROD. No inclou la càrrega fiscal productiva completa, gestió productiva, temps reals de còpies, conciliació humana o escriptura no mesurada. NO GO.
+
+## Estats
+
+- DOCUMENTAT/IMPLEMENTAT: preparació d'inventaris de lots i classificació sense escriptor.
+- PROVAT: PHP 8.3 WASM, sintaxi i contractes de prioritat, exclusions, agrupació entre pàgines, hash, estat NO_GO i regressió d'inventari; adaptació temporal del guard CLI a la biblioteca de prova CGI, no a la versió distribuïda.
+- VERIFICAT / DESPLEGAT: **pendent** cron i MySQL PAY-DEV de la nova versió, classificació amb dades reals, comprovació PROD, línia base, prova de restauració i autorització. Sense impacte funcional INTRANET (només planificador privat, cap canvi d'UX, codi de circuit o ACL). No és una decisió fiscal.

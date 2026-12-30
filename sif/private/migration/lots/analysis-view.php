@@ -49,6 +49,38 @@ function lotLiveAnalysisView():void{
 <p>Escenaris de sensibilitat, no rendiments observats d'escriptura. Cada columna inclou marge <?=$report['margin_percent']?>% i reserva de retorn <?=$report['reserve_minutes']?> min; la columna conjunta compta la reserva i el temps fix una sola vegada, no inclou SIF PROD ni la gestió de producció. <?php if($report['fixed_minutes']===null):?>No inclouen còpies, canvi, comprovació funcional ni revisió humana (temps fix pendent).<?php else:?>Inclouen <?=$report['fixed_minutes']?> min de temps fix declarat.<?php endif;?></p>
 <p>Pressupost DEV amb rendiments de clon declarats: <strong><?=lotDevFormEscape(lotAnalysisTime($report['measured_minutes']))?></strong>. <?php if($report['measured_minutes']!==null):?>Marge restant fins a 23:59: <?=1439-$report['measured_minutes']?> minuts, abans d'incidències no resoltes.<?php endif;?></p>
 <?php endif;?>
+<?php lotPreparationSummary((string)$report['run']); ?>
 <p><strong>NO GO:</strong> manca la línia base validada, la conciliació d'inscripcions i documents, els destins productius i els temps reals de còpies, comprovació, escriptura i retorn. No és un pla executable ni una certificació de l'horari.</p>
+<?php
+}
+
+
+/** Aggregate report only. Candidate pages and keys are intentionally never served by HTTP. */
+function lotPreparationSummary(string $analysisRun):void{
+    $base=dirname(__DIR__,2).'/migration-data/preparation-live';
+    $path=$base.'/report.json';$r=null;
+    if(is_file($path)&&!is_link($base)&&!is_link($path)&&filesize($path)<1048576){
+        try{$r=json_decode(file_get_contents($path),true,64,JSON_THROW_ON_ERROR);}catch(Throwable){}
+    }
+    ?>
+<h4>Preparació de lots i prioritats històriques</h4>
+<?php if(!is_array($r)||($r['format']??null)!=='OBSERVATIONAL_CANDIDATES_NOT_EXECUTABLE'||($r['run']??null)!==$analysisRun):?>
+<p>Pendent. Després de completar l'inventari, executeu <code>preparation-cron.php</code> (cron privat PAY-DEV, sense arguments). No s'aplica cap lot.</p>
+<?php return;endif;
+    $finished=($r['phase']??null)==='finished';
+    $error=$base.'/error.json';
+    if(is_file($error)&&!is_link($error)&&filesize($error)<4096):?><p role="alert">Darrera preparació aturada. Reviseu l'error privat per FTP; l'informe anterior pot estar desactualitzat.</p><?php endif;?>
+<p><strong><?=$finished?'PREPARACIÓ OBSERVACIONAL COMPLETA':'PREPARACIÓ EN CURS'?></strong> · <?= (int)$r['done_tables']?> taules · <?= (int)$r['page_lots']?> pàgines font · <?= (int)$r['group_lots']?> lots de famílies.</p>
+<p>DEV: <?= (int)$r['dev_candidate_rows']?> registres candidats a conciliació. WEB PROD: <?= (int)$r['prod_web_source_rows']?> registres de GESTIO, mai de DEV. SIF PROD encara no inspeccionat.</p>
+<?php if($finished):$p=$r['price'];?>
+<table><tr><th>Prioritat de revisió de preus</th><th>Famílies</th><th>Matrícules</th><th>DEV sense presència acreditada</th></tr>
+<?php foreach(['P0_REVIEW_OR_OPEN'=>'P0 · deute, edició activa o discrepància','P2_CLOSED_SETTLED_CANDIDATE'=>'P2 · tancament comercial aparent, revisió ajornable'] as $key=>$label):?>
+<tr><td><?=lotDevFormEscape($label)?></td><td><?=(int)$p[$key]['groups']?></td><td><?=(int)$p[$key]['members']?></td><td><?=(int)$p[$key]['dev_pending_members']?></td></tr>
+<?php endforeach;?></table>
+<p>Una matrícula P0 no equival a un INSERT de fotografia. Cal acreditar els preus originals i les famílies senceres; P2 no dispensa de conservar factures, cobraments, devolucions o saldos. No hi ha autorització, ni línia base o tall congelat validats.</p>
+<?php foreach($r['web_dev_structures'] as $name=>$exists):if(!$exists):?>
+<p>Estructura no observada a WEB DEV: <?=lotDevFormEscape($name)?>. Només cal provisionar-la si és exigida pel circuit; no s'executa DDL.</p>
+<?php endif;endforeach;endif;?>
+<p>Informe agregat privat: <code>private/migration-data/preparation-live/report.json</code>. No transferiu els lots amb claus de negoci a GitHub ni a la web pública. <strong>NO GO · no executable.</strong></p>
 <?php
 }
