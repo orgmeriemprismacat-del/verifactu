@@ -74,8 +74,16 @@ final class PendingNoticeQa
         }
         $body=IntranetPendingCourseMailComposer::signedHtml($body,$signature);
         $key=IntranetPendingNoticeQaState::key($draft);
+        $state=IntranetPendingNoticeQaState::read($draft,dirname($dir));
+        if ($state==='SENT') return 'duplicate';
+        if ($state==='REVIEW') return 'review';
+        if ($state==='UNAVAILABLE') return 'storage';
+        if ($state==='NOT_SENT' && !IntranetPendingNoticeQaState::beginCopyFirst($dir,$key)) return 'storage';
         $sent=false;
-        foreach (['notice'=>'Alumne','copy'=>'Resguard de Secretaria'] as $part=>$label) {
+        foreach (['copy'=>'Resguard de Secretaria','notice'=>'Alumne'] as $part=>$label) {
+            // A confirmed older reservation is never rebuilt or resent.
+            $claim="$dir/$key.$part.state";
+            if (!is_link($claim) && is_file($claim) && @file_get_contents($claim,false,null,0,5)==='sent') continue;
             try {
                 $mail=$newMailer();
                 $mail->CharSet='UTF-8';
@@ -118,7 +126,8 @@ final class PendingNoticeQa
             if (!self::matches($preview,$input['batch'],$id,$draft)) throw new RuntimeException('STALE',409);
             $signature=IntranetPendingCourseMailComposer::signatureFor($user);
             if (!session_write_close()) throw new RuntimeException('SESSION',503);
-            echo json_encode(['status'=>self::send($draft,$signature)],JSON_THROW_ON_ERROR);
+            $status=self::send($draft,$signature);
+            echo json_encode(['status'=>$status,'qa_notice_state'=>IntranetPendingNoticeQaState::read($draft)],JSON_THROW_ON_ERROR);
         } catch (Throwable $e) {
             $code=(int)$e->getCode();
             http_response_code(in_array($code,[401,403,404,405,409,422],true)?$code:503);

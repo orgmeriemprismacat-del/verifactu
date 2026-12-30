@@ -54,7 +54,7 @@ final class PendingCourseNoticeHistory
         return $raw;
     }
 
-    private static function historical(array $edition,string $private,?string &$status=null): array
+    private static function historical(array $edition,string $private,?string &$status=null,bool $latest=true): array
     {
         $dir=self::directory($private,'fitxers');
         // The archived files use two-digit months. Some database drivers
@@ -79,9 +79,10 @@ final class PendingCourseNoticeHistory
             if (count($parts)!==2 || !self::validId($parts[0])) {
                 throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
             }
-            // The original selected the first matching record.
+            // CUR012 displays the last matching note; CUR013 historically reads the first.
             $decoded=self::decodeHistoricalText($parts[1]);
-            $result[(int)$parts[0]] ??= $decoded;
+            if ($latest) $result[(int)$parts[0]]=$decoded;
+            else $result[(int)$parts[0]] ??= $decoded;
         }
         return $result;
     }
@@ -215,7 +216,7 @@ final class PendingCourseNoticeHistory
         catch (Throwable) { return $result('invalid_edition'); }
         try {
             $private=self::base($private); $status=null;
-            $historical=self::historical($edition,$private,$status);
+            $historical=self::historical($edition,$private,$status,false);
             $responses=array_map(static fn(string $text):bool=>$text!=='',$historical);
             $events=self::journal(self::journalPath($edition,$private));
             foreach ($events as $event) $responses[(int)$event['id']]=true;

@@ -64,23 +64,33 @@ try {
     };
     $pair=static fn(callable $make)=>$method->invoke(null,$message,$directory,'qa@prisma.cat','secretaria@prisma.cat','','Secretaria',$make);
     verify012($pair(static function() use ($factory,&$mails) {
-        if (count($mails)===1) throw new RuntimeException('fixture copy unavailable');
+        if (count($mails)===1) throw new RuntimeException('fixture notice unavailable');
         return $factory();
-    })==='copy_blocked');
-    verify012(IntranetPendingNoticeQaState::read($message,$private)==='COPY_PENDING');
-    verify012($mails[0]->calls===1 && str_contains($mails[0]->Subject,'Alumne'));
-    verify012($pair($factory)==='sent' && $mails[1]->calls===0 && $mails[2]->calls===1);
-    verify012(str_contains($mails[2]->Subject,'Resguard') && $mails[2]->address==='qa@prisma.cat' && str_contains($mails[2]->Body,'avis-legal') && str_contains($mails[0]->Body,'<p>Prova</p>'));
+    })==='mailer');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='NOTICE_PENDING');
+    verify012($mails[0]->calls===1 && str_contains($mails[0]->Subject,'Resguard'));
+    verify012($pair($factory)==='sent' && count($mails)===2 && $mails[1]->calls===1);
+    verify012(str_contains($mails[1]->Subject,'Alumne') && $mails[1]->address==='qa@prisma.cat'
+        && str_contains($mails[1]->Body,'avis-legal') && str_contains($mails[0]->Body,'<p>Prova</p>'));
     verify012(IntranetPendingNoticeQaState::read($message,$private)==='SENT');
     verify012($pair($factory)==='duplicate' && array_sum(array_column($mails,'calls'))===2);
     $key=IntranetPendingNoticeQaState::key($message);
+    // Legacy notice-first claims are completed by sending only the missing copy.
+    unlink($directory.'/'.$key.'.copy-first');
+    unlink($directory.'/'.$key.'.copy.state');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='COPY_PENDING');
+    verify012($pair($factory)==='sent' && count($mails)===3 && str_contains($mails[2]->Subject,'Resguard'));
     file_put_contents($directory.'/'.$key.'.copy.state','');
-    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW' && $pair($factory)==='review');
     unlink($directory.'/'.$key.'.notice.state');
     file_put_contents($directory.'/'.$key.'.copy.state','sent');
-    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW' && $pair($factory)==='review');
+    // A copy blocked before SMTP must never attempt the student.
+    unlink($directory.'/'.$key.'.copy.state');
+    verify012($pair(static fn()=>throw new RuntimeException('fixture copy unavailable'))==='copy_blocked');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='NOT_SENT' && count($mails)===3);
 } finally {
-    foreach (glob($directory.'/*.state') as $path) unlink($path);
+    foreach (glob($directory.'/*') as $path) unlink($path);
     rmdir($directory);
     verify012(IntranetPendingNoticeQaState::read($message,$private)==='NOT_SENT');
     rmdir($private);

@@ -12,18 +12,18 @@ mkdir($root,0700);
 $edition=['ANY'=>'2099','MES'=>'01','CURS'=>'ABC'];
 $file=$root.'/fitxers/observacions-cursos-pendents-2099-01-ABC.txt';
 $alias=$root.'/fitxers/observacions-cursos-pendents-2099-1-ABC.txt';
-$data="19_###_Confirmaci\xF3 d\x92inter\xE8s\r\n_||_20_###_Resposta UTF-8: català_||_19_###_Segona_||_21_###__||_";
+$data="19_###_Confirmaci\xF3 d\x92inter\xE8s\r\n_||_20_###_Resposta UTF-8: català_||_19_###_Segona_||_21_###__||_23_###__||_23_###_Nova_||_24_###_Confirmaci\xF3 d\x92inter\xE8s\r\n_||_";
 try {
     historyAssert(PendingCourseNoticeHistory::inspect($edition,$root)['status']==='directory_missing','missing directory');
     mkdir($root.'/fitxers',0700);
     historyAssert(PendingCourseNoticeHistory::inspect($edition,$root)['status']==='file_missing','missing edition');
     file_put_contents($file,$data);
-    $views=PendingCourseNoticeHistory::views($edition,[19,20,21,22],$root);
-    historyAssert($views[19]['text']==="Confirmació d’interès\r\n" && $views[19]['state']==='LEGACY'
+    $views=PendingCourseNoticeHistory::views($edition,[19,20,21,22,23,24],$root);
+    historyAssert($views[19]['text']==='Segona' && $views[24]['text']==="Confirmació d’interès\r\n" && $views[23]['text']==='Nova' && $views[19]['state']==='LEGACY'
         && $views[20]['text']==='Resposta UTF-8: català' && $views[21]['text']==='' && $views[22]['state']==='NONE',
-        'CUR012 mixed historic notes, first match and blank');
+        'CUR012 mixed historic notes, last match and blank');
     $inspect=PendingCourseNoticeHistory::inspect($edition,$root);
-    historyAssert($inspect===['status'=>'valid','responses'=>[19=>true,20=>true,21=>false]],
+    historyAssert($inspect===['status'=>'valid','responses'=>[19=>true,20=>true,21=>false,23=>false,24=>true]],
         'CUR013 only exact boolean indicators');
     historyAssert(IntranetPendingCourseMailComposer::generalVariant('students',['PAGAMENT'=>'0','ENTITAT'=>'','legacy_response'=>$inspect['responses'][19]])==='two',
         'historic reply selects two alternatives');

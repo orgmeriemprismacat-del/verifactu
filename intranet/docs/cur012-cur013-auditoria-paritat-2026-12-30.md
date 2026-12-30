@@ -29,3 +29,20 @@ Pujar conjuntament app/IntranetPendingNoticeQaState.php (nou), app/PendingNotice
 ## Recuperació de l'enregistrament de resposta (30/12/2026)
 
 [Decisió i dossier d'implementació/FTP](cur012-respostes-2026-12-30.md): aprovada l'alta/edició de la resposta independent de WEB OBSERVACIONS i l'acusament més resguard QA. CUR013 consumeix l'indicador resultant sense mostrar text; diagnòstic d'històric preservat. Proves locals PASS; DEV verificat amb asset 20261230d (versió anterior), nova FTP/SMTP encara NV. Cap flag ni SMTP real executat en aquesta revisió.
+
+## 30/12/2026 · Correcció de les cinc diferències
+
+[DEC-CUR012-CUR013-PARITAT-2026-12-30-02](../../00-control/01-governanca/DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md): CUR012 última nota (CUR013 primera), resguard abans d'alumne amb continuació segura de parells anteriors, cursor de cognoms/nom/ID, edicions P sense matriculats i avís de data vençuda sense compromís temporal fals. La versió anterior de CUR013 no es modifica; es conserva el compositor general i signatura. No s'alteren CSS, estructura, flags, ACL, CSRF, canal de correu o marques de WEB. El marcador privat `.copy-first` és nou i persistirà amb la resta de reserves; no eliminar-lo ni crear-lo manualment. Els arxius d'observacions i el journal no es migren.
+
+**FTP INTRANET DEV (7 fitxers, conservar private/ intacte):**
+- app/PendingCourseNoticeHistory.php
+- app/IntranetPendingNoticeCourseReader.php
+- app/IntranetPendingCourseMailComposer.php
+- app/IntranetPendingNoticeQaState.php
+- app/PendingNoticeQa.php
+- app/IntranetDevAccess.php
+- public/js/intra-pending-notice-list.js (versió 20261230j)
+
+**Acceptació DEV després de FTP:** refrescar sessió/pàgina i comprovar asset nou; comparar l'ordre i edicions buides; revisar nota múltiple i classificació sense modificar l'històric; previsualitzar una matrícula elegible amb data vençuda; autoritzar únicament una nova prova QA de parell no enviat i verificar resguard, avís i bústia, sense duplicar reserves ni modificar WEB. CUR013: revalidar lectura, selecció de tutor, variants i missatges originals amb el compositor desplegat. SMTP real i recepció física amb aquesta versió NV fins a confirmació del hosting. No activar flags.
+
+**Proves locals d'aquesta correcció:** 15 suites PHP 8.3 WASM, anàlisi sintàctica PHP i JS; Chromium CUR012 (390/1280, inclosa recuperació de les dues direccions), CUR013 (375/1280, alumnes i tutors i dos POST sintètics) i resposta (390/1280): PASS. Cap SMTP real, MySQL o FTP executat amb aquesta versió.

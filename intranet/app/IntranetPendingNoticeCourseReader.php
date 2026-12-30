@@ -96,14 +96,13 @@ final class IntranetPendingNoticeCourseReader
         try {
             $db->connectarBD();
             $sql = "SELECT CURS, NOM_CURS, COALESCE(`ANY`, ''), COALESCE(MES, ''), DATAI FROM curs
-                 WHERE ESTAT='P' AND CURS NOT LIKE '%0%'
-                 AND EXISTS (SELECT 1 FROM inscripcions i WHERE i.CURS=curs.CURS AND i.`ANY`=curs.`ANY` AND i.MES=curs.MES AND i.`INSC CURS`='0')";
+                 WHERE ESTAT='P' AND CURS NOT LIKE '%0%'";
             if ($after !== null) {
-                $sql .= " AND (COALESCE(`ANY`, '') < ?
-                    OR (COALESCE(`ANY`, '') = ? AND COALESCE(MES, '') < ?)
+                $sql .= " AND (COALESCE(`ANY`, '') > ?
+                    OR (COALESCE(`ANY`, '') = ? AND COALESCE(MES, '') > ?)
                     OR (COALESCE(`ANY`, '') = ? AND COALESCE(MES, '') = ? AND CURS > ?))";
             }
-            $sql .= " ORDER BY COALESCE(`ANY`, '') DESC, COALESCE(MES, '') DESC, CURS ASC LIMIT 61";
+            $sql .= " ORDER BY COALESCE(`ANY`, '') ASC, COALESCE(MES, '') ASC, CURS ASC LIMIT 61";
             $stmt = $db->prepare($sql);
             if ($after !== null) {
                 $yearAfter = $after['any'];
@@ -150,17 +149,40 @@ final class IntranetPendingNoticeCourseReader
                 . 'FROM inscripcions i INNER JOIN curs c '
                 . 'ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES '
                 . "WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%' "
-                . "AND i.`INSC CURS`='0' AND i.CURS=? AND i.`ANY`=? AND i.ID>?";
+                . "AND i.`INSC CURS`='0' AND i.CURS=? AND i.`ANY`=?";
             if ($filter['mes'] !== '') $sql .= ' AND i.MES=?';
-            $sql .= ' ORDER BY i.ID ASC LIMIT 31';
 
-            $stmt = $db->prepare($sql);
             $curs = $filter['curs'];
             $any = $filter['any'];
             $after = $filter['after'];
             $mes = $filter['mes'];
-            if ($mes === '') $stmt->bind_param('sii', $curs, $any, $after);
-            else $stmt->bind_param('siis', $curs, $any, $after, $mes);
+            // Keep the existing ID-only transport cursor, but derive its sort
+            // key from the exact eligible scope using the database collation.
+            if ($after > 0) {
+                $cursorSql = "SELECT COALESCE(i.COGNOMS,''),COALESCE(i.NOM,'') FROM inscripcions i JOIN curs c "
+                    . "ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES "
+                    . "WHERE i.ID=? AND i.CURS=? AND i.`ANY`=? AND i.`INSC CURS`='0' AND c.ESTAT='P' AND c.CURS NOT LIKE '%0%'";
+                if ($mes !== '') $cursorSql .= ' AND i.MES=?';
+                $cursorStmt = $db->prepare($cursorSql);
+                if ($mes === '') $cursorStmt->bind_param('isi',$after,$curs,$any);
+                else $cursorStmt->bind_param('isis',$after,$curs,$any,$mes);
+                if (!$cursorStmt->execute()) throw new RuntimeException('NOTICE_LIST_WEB_UNAVAILABLE',503);
+                $cursorStmt->bind_result($surnameAfter,$nameAfter);
+                if ($cursorStmt->fetch() !== true) throw new RuntimeException('NOTICE_LIST_CURSOR_STALE',409);
+                // mysqli bound fields are cleared on a subsequent fetch.
+                $surnameKey=(string)$surnameAfter; $nameKey=(string)$nameAfter;
+                if ($cursorStmt->fetch() !== null) throw new RuntimeException('NOTICE_LIST_CURSOR_STALE',409);
+                $db->closeStmt();
+                $sql .= " AND (COALESCE(i.COGNOMS,'')>? OR (COALESCE(i.COGNOMS,'')=? AND COALESCE(i.NOM,'')>?)"
+                    . " OR (COALESCE(i.COGNOMS,'')=? AND COALESCE(i.NOM,'')=? AND i.ID>?))";
+            }
+            $sql .= " ORDER BY COALESCE(i.COGNOMS,'') ASC, COALESCE(i.NOM,'') ASC, i.ID ASC LIMIT 31";
+            $stmt = $db->prepare($sql);
+            if ($after > 0) {
+                if ($mes === '') $stmt->bind_param('sisssssi',$curs,$any,$surnameKey,$surnameKey,$nameKey,$surnameKey,$nameKey,$after);
+                else $stmt->bind_param('sissssssi',$curs,$any,$mes,$surnameKey,$surnameKey,$nameKey,$surnameKey,$nameKey,$after);
+            } elseif ($mes === '') $stmt->bind_param('si',$curs,$any);
+            else $stmt->bind_param('sis',$curs,$any,$mes);
             if (!$stmt->execute()) throw new RuntimeException('NOTICE_LIST_WEB_UNAVAILABLE', 503);
             $stmt->bind_result($id, $name, $surname, $email, $course, $year,
                 $month, $amountDue, $paid, $idpag, $kind, $academic,

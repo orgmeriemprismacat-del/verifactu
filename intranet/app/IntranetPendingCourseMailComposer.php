@@ -64,9 +64,7 @@ final class IntranetPendingCourseMailComposer
         $offset = in_array((int) $start->format('N'), [1, 2], true) ? 4 : 2;
         $opening = $start->modify('-' . $offset . ' days');
         $today = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone);
-        if ($opening->format('Y-m-d') < $today->format('Y-m-d')) {
-            throw new RuntimeException('PENDING_COURSE_MAIL_OPENING_DATE_PASSED', 409);
-        }
+        $openingPassed = $opening->format('Y-m-d') < $today->format('Y-m-d');
         $startLong = self::dateLong($start);
         $weekdayOpen = self::DAYS[(int) $opening->format('N')];
         $esc = static fn(string $value): string => htmlspecialchars(
@@ -80,10 +78,11 @@ final class IntranetPendingCourseMailComposer
         $titleSafe = $esc($title);
         // Composed from original sendMsgAvisCursosPendents() language; malformed
         // historical HTML and relative "demà" wording are normalized so that
-        // the prepared draft cannot promise an already-passed opening date.
+        // retain the action for pending editions even after the opening date, without promising a past date.
         $message = '<p>Benvolgut/da ' . $nameSafe . ',</p>'
-            . '<p>Aquest ' . $weekdayOpen
-            . ' tenim previst obrir l’apartat general dels cursos que comencen ' . self::article($start)
+            . ($openingPassed
+                ? '<p>El dia ' . $esc(self::dateLong($opening)) . ' teníem previst obrir l’apartat general dels cursos amb inici previst ' . self::article($start)
+                : '<p>Aquest ' . $weekdayOpen . ' tenim previst obrir l’apartat general dels cursos que comencen ' . self::article($start))
             . '<strong>' . $esc($startLong) . '</strong>.</p>'
             . '<p>Atès el baix nombre de participants en l’edició del curs '
             . '<strong style="color:#496baa">' . $titleSafe . '</strong> a què t’has matriculat, '
@@ -94,9 +93,11 @@ final class IntranetPendingCourseMailComposer
             . self::mailLink($recipient) . ' '
             . 'per demanar-te que ens confirmis si estàs interessat/da a fer el curs, '
             . 'per tal de tenir-te en compte a l’hora de formar el grup.</strong></p>'
-            . '<p>Esperem que ' . ($today->modify('+1 day')->format('Y-m-d') < $opening->format('Y-m-d')
-                ? 'entre demà i ' . $weekdayOpen : 'com a màxim el dia ' . $esc(self::dateLong($opening)))
-            . ' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu via correu electrònic.</p>';
+            . ($openingPassed
+                ? '<p>Tan aviat com tinguem una decisió, t’informarem per correu electrònic de si el curs tira endavant.</p>'
+                : '<p>Esperem que ' . ($today->modify('+1 day')->format('Y-m-d') < $opening->format('Y-m-d')
+                    ? 'entre demà i ' . $weekdayOpen : 'com a màxim el dia ' . $esc(self::dateLong($opening)))
+                    . ' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu via correu electrònic.</p>');
 
         // This is an ORIGINAL-course-reminder body and does not include
         // payment methods, links, the footer, or an SMTP delivery claim.

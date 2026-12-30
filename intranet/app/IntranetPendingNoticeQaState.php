@@ -23,9 +23,23 @@ final class IntranetPendingNoticeQaState
         $key = self::key($draft);
         $notice = self::claim($dir.'/'.$key.'.notice.state');
         $copy = self::claim($dir.'/'.$key.'.copy.state');
-        if ($notice==='review' || $copy==='review' || ($copy==='sent' && $notice!=='sent')) return 'REVIEW';
+        $marker=$dir.'/'.$key.'.copy-first';
+        clearstatcache(true,$marker);
+        $ordered=is_file($marker) && !is_link($marker) && @filesize($marker)===0;
+        if (is_link($marker) || (file_exists($marker) && !$ordered) || $notice==='review' || $copy==='review') return 'REVIEW';
+        if ($copy==='sent' && $notice!=='sent') return $ordered ? 'NOTICE_PENDING' : 'REVIEW';
         if ($notice==='sent') return $copy==='sent' ? 'SENT' : 'COPY_PENDING';
         return 'NOT_SENT';
+    }
+
+    /** Record the new order before any SMTP, without reinterpreting legacy claims. */
+    public static function beginCopyFirst(string $dir,string $key): bool
+    {
+        $path=$dir.'/'.$key.'.copy-first';
+        $handle=@fopen($path,'xb');
+        if ($handle!==false) fclose($handle);
+        clearstatcache(true,$path);
+        return is_file($path) && !is_link($path) && @filesize($path)===0;
     }
 
     private static function claim(string $path): string

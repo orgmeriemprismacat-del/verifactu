@@ -50,7 +50,9 @@ $mustFail(['CORREU'=>'bad@example.org' . "\r\n" . 'Bcc:other@example.org'],'mail
 $mustFail(['CORREU'=>'not-an-email'],'invalid recipient');
 $mustFail(['NOM_CURS'=>'Hello' . "\r\n" . 'BCC:other@example.org'],'subject header injection');
 $mustFail(['DATAI'=>'2026-02-30'],'invalid calendar date');
-$mustFail(['DATAI'=>'2026-11-01'],'past opening date');
+$past=IntranetPendingCourseMailComposer::composeIndividual(array_replace($base,['DATAI'=>'2026-11-01']),$now);
+$check(str_contains($past['body_html'],'teníem previst') && str_contains($past['body_html'],'Tan aviat com tinguem una decisió')
+    && !str_contains($past['body_html'],'entre demà') && !str_contains($past['body_html'],'com a màxim el dia'),'past opening eligible without false future promise');
 $mustFail(['CURS'=>'ABC0'],'original course-code exclusion');
 $mustFail(['ANY'=>'1999'],'year outside course scope');
 $mustFail(['MES'=>'13'],'invalid edition month');

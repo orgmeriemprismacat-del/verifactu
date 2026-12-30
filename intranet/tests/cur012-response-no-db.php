@@ -49,7 +49,7 @@ $old='19_###_Històric_||_19_###_Segon històric_||_';
 file_put_contents($legacy,$old);
 $view=static fn()=>PendingCourseNoticeHistory::views($row,[19],$private)[19];
 $first=$view();
-responseCheck($first['text']==='Històric' && $first['state']==='LEGACY' && !file_exists($private.'/cur012-responses'),'historic first match and no writes on read');
+responseCheck($first['text']==='Segon històric' && $first['state']==='LEGACY' && !file_exists($private.'/cur012-responses'),'historic last match and no writes on read');
 responseCheck(PendingCourseNoticeHistory::responses($row,$private)===[19=>true],'CUR013 historic boolean');
 $draft['body_html']=IntranetPendingCourseMailComposer::signedHtml($draft['body_html'],['Prova Secretaria','Secretaria']);
 $hash=hash('sha256',serialize($draft));
