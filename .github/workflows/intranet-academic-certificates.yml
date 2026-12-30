@@ -11,6 +11,7 @@ on:
       - "intranet/public/js/alumnes-mostrar-alumne.js"
       - "intranet/public/css/alumnes-mostrar-alumne.css"
       - "intranet/tests/*certificate*"
+      - "intranet/tests/consulta-alumne-async-race.test.cjs"
       - "web/database/bootstrap/web_dev_2026-10-10.sql"
       - ".github/workflows/intranet-academic-certificates.yml"
   workflow_dispatch:
@@ -82,6 +83,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Certificate navigation and download locking
+        run: node intranet/tests/consulta-alumne-async-race.test.cjs --certificate-focus
       - name: Desktop and narrow certificate viewer
         run: node intranet/tests/academic-certificate-viewer-browser.test.cjs
   consulta-shared-navigation:
