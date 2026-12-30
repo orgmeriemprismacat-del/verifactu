@@ -1,3 +1,7 @@
+## 2026-12-30 · Gestió de diners (AL-025) · Represa de REGAL
+
+Seguiment tècnic dels acords FAC044 / REGAL del 27/12 i de DEC-FAC044-ESSENTIAL-DEMO-2026-12-29. En resposta incerta, conservar la referència, l’edició o matrícula i l’abast revisat; permetre només la recuperació del circuit original. Una fase Moodle pendent acreditada per PAY conserva el destí i la referència. Només l’ACK amb el mateix abast i destí tanca la pantalla. Sense repetir la confirmació ni convertir el dret acadèmic en diners. No és una nova regla fiscal ni una ampliació de permisos. Proves PHP/Chromium locals, DEV de la correcció pendent; sense flags ni desplegament.
+
 ## [DEC-UC107-ENLLAC-DEV-2026-12-30-01](DEC-UC107-ENLLAC-DEV-2026-12-30-01.md)
 
 Meriem demana recuperar inscripcions i enllaços WEB DEV i conciliar intents bloquejats sense activar flags. Prevalidació CURS i USOC, enllaç signat transitori i conciliació individual amb evidència. Desplegament i prova real pendents.

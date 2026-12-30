@@ -44,3 +44,51 @@ foreach ([$direct,array_replace($direct,['direction'=>'IN']),$batch] as $cmd) {
     checkProjection(IntranetEnrollmentWalletReader::projectConfirmedTransfer($cmd,$pending,static fn()=>throw new RuntimeException('timeout',503))===$pending);
 }
 echo "OK WEB projection for confirmed IN/OUT/multi only, exact reference and ACK, no retries\n";
+
+// REGAL: resume only the durable academic stage, never its original
+// confirmation. The native Moodle and PAY callbacks are isolated here.
+$gift=['action'=>'confirm_gift_course_change','selected'=>['id'=>42,'dni'=>'TEST'],
+    'edition'=>['2027','03','TEST'],'request_id'=>$uuid,'review_token'=>str_repeat('a',64),'academic_plan'=>[]];
+$stage=['ok'=>true,'status'=>'MOODLE_PENDING','request_id'=>$uuid,'destination'=>43,
+    'monetary_effect'=>false,'fiscal_effect'=>false,'scope_hash'=>str_repeat('b',64)];
+foreach(['stage_hash','source_user_hash','source_snapshot_hash','academic_plan_hash'] as $k)$stage[$k]=str_repeat('c',64);
+$giftAck=array_replace($stage,['status'=>'ACKNOWLEDGED']);
+foreach([$gift,array_diff_key(array_replace($gift,['action'=>'recover_gift_course_change']),['review_token'=>true,'academic_plan'=>true])] as $command){
+    $finishCalls=$recoverCalls=0;
+    $finish=static function(array $proof)use(&$finishCalls,$stage):void {
+        checkProjection($proof===$stage);$finishCalls++;
+    };
+    $recover=static function(array $query)use(&$recoverCalls,$command,$giftAck):array{
+        checkProjection($query===array_diff_key(array_replace($command,['action'=>'recover_gift_course_change']),['review_token'=>true,'academic_plan'=>true]));
+        $recoverCalls++;
+        return $giftAck;
+    };
+    checkProjection(IntranetEnrollmentWalletReader::continueGiftCourse($command,$stage,$finish,$recover)===$giftAck);
+    checkProjection($finishCalls===1&&$recoverCalls===1);
+    checkProjection(IntranetEnrollmentWalletReader::continueGiftCourse($command,$giftAck,$finish,$recover)===$giftAck);
+    checkProjection(IntranetEnrollmentWalletReader::continueGiftCourse($command,$stage,
+        static fn()=>throw new RuntimeException('Moodle unavailable',503),$recover)===$stage);
+    checkProjection($finishCalls===1&&$recoverCalls===1);
+    checkProjection(IntranetEnrollmentWalletReader::continueGiftCourse($command,$stage,$finish,
+        static fn()=>throw new RuntimeException('PAY timeout',503))===$stage);
+    foreach([$stage,[],array_replace($giftAck,['request_id'=>'different']),array_replace($giftAck,['destination'=>44]),
+             array_replace($giftAck,['scope_hash'=>str_repeat('e',64)]),array_replace($giftAck,['monetary_effect'=>true])] as $bad){
+        checkProjection(IntranetEnrollmentWalletReader::continueGiftCourse($command,$stage,$finish,static fn()=>$bad)===$stage);
+    }
+    foreach([array_replace($stage,['destination'=>42]),array_replace($stage,['stage_hash'=>'bad']),
+          array_replace($stage,['request_id'=>'different']),array_replace($stage,['fiscal_effect'=>true])] as $bad){
+        try {
+            IntranetEnrollmentWalletReader::continueGiftCourse($command,$bad,
+                static fn()=>throw new LogicException('Invalid receipt used'),$recover);
+            throw new LogicException('Invalid receipt accepted');
+        }catch(RuntimeException $e){checkProjection($e->getCode()===409);}
+    }
+}
+foreach(['preview_gift_course_change','draft_gift_course_change'] as $action){
+    try{
+        IntranetEnrollmentWalletReader::continueGiftCourse(array_replace($gift,['action'=>$action]),$stage,
+            static fn()=>throw new LogicException('Read action executed Moodle'),static fn()=>$giftAck);
+        throw new LogicException('Read action accepted pending stage');
+    }catch(RuntimeException $e){checkProjection($e->getCode()===409);}
+}
+echo "OK REGAL durable Moodle continuation, exact scope and destination, no replay of confirmation\n";

@@ -464,6 +464,43 @@ final class IntranetEnrollmentWalletReader
         return $out;
     }
 
+    /** A durable REGAL stage can require the original, native Moodle job
+     * and a subsequent PAY acknowledgement. Preserve its reference even
+     * if either service fails. Never repeat the original confirmation. */
+    public static function continueGiftCourse(array $cmd,array $receipt,callable $finish,callable $recover):array
+    {
+        if(($receipt['ok']??null)!==true||($receipt['status']??null)!=='MOODLE_PENDING')return $receipt;
+        $id=$cmd['selected']['id']??null;
+        $scope=$receipt['scope_hash']??null;
+        $destination=$receipt['destination']??null;
+        $matches=static fn(array $r):bool=>($r['ok']??null)===true
+            &&($r['request_id']??null)===($cmd['request_id']??null)
+            &&($r['monetary_effect']??null)===false&&($r['fiscal_effect']??null)===false
+            &&($r['scope_hash']??null)===$scope&&($r['destination']??null)===$destination;
+        if(!in_array($cmd['action']??null,['confirm_gift_course_change','recover_gift_course_change'],true)
+            ||!is_string($cmd['request_id']??null)||!is_int($id)
+            ||!is_int($destination)||$destination<1||$destination===$id
+            ||!$matches($receipt)||!is_string($scope)||!preg_match('/^[a-f0-9]{64}$/D',$scope))
+            throw new RuntimeException('Resposta Moodle no autoritzada.',409);
+        foreach(['stage_hash','source_user_hash','source_snapshot_hash','academic_plan_hash'] as $key){
+            if(!is_string($receipt[$key]??null)||!preg_match('/^[a-f0-9]{64}$/D',$receipt[$key]))
+                throw new RuntimeException('Resposta Moodle no acreditada.',409);
+        }
+        try {
+            $finish($receipt);
+            $query=$cmd;
+            unset($query['academic_plan'],$query['review_token']);
+            $query['action']='recover_gift_course_change';
+            $reply=$recover($query);
+            if($matches($reply)&&($reply['status']??null)==='ACKNOWLEDGED')return $reply;
+        }catch(RuntimeException $error){
+            // No claim that Moodle is unfinished or that the right has moved.
+            // Retain the durable stage; the operator may recover the same scope.
+            error_log('INTRA_GIFT_COURSE_CONTINUATION_UNCONFIRMED code='.(int)$error->getCode());
+        }
+        return $receipt;
+    }
+
     public static function giftCourseChange(Usuari $user,int $id,string $dni,string $action,array $input):array
     {
         require_once __DIR__.'/IntranetStudentConsultationAccess.php';
@@ -496,19 +533,14 @@ final class IntranetEnrollmentWalletReader
         if($action!=='gift_course_recover')$cmd['academic_plan']=IntranetGiftCourseChangeMoodle::plan($id,$dni);
         $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
-        if(($r['ok']??null)===true&&($r['status']??null)==='MOODLE_PENDING'){
-            if(!in_array($action,['gift_course_confirm','gift_course_recover'],true))
-                throw new RuntimeException('Resposta Moodle no autoritzada.',409);
-            IntranetGiftCourseChangeMoodle::finish($id,$dni,$actor,$input['request_id'],$r);
-            unset($cmd['academic_plan'],$cmd['review_token']);
-            $cmd['action']='recover_gift_course_change';
-            $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
-        }
+        $r=self::continueGiftCourse($cmd,$r,
+            static fn(array $receipt)=>IntranetGiftCourseChangeMoodle::finish($id,$dni,$actor,$input['request_id'],$receipt),
+            static fn(array $query):array=>PendingRefundInbox::dispatch($actor,$grants,$query));
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         if(($r['ok']??null)!==true||($r['request_id']??null)!==$input['request_id']
             ||($r['monetary_effect']??null)!==false||($r['fiscal_effect']??null)!==false
             ||!is_string($r['scope_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['scope_hash'])
-            ||!in_array($r['status']??null,['DRAFT','READY','ACKNOWLEDGED'],true))
+            ||!in_array($r['status']??null,['DRAFT','READY','MOODLE_PENDING','ACKNOWLEDGED'],true))
             throw new RuntimeException('Traspàs de dret no acreditat.',409);
         $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status'],'scope_hash'=>$r['scope_hash']];
         if($r['status']==='DRAFT'){
@@ -521,7 +553,7 @@ final class IntranetEnrollmentWalletReader
                 throw new RuntimeException('Resposta no acreditada.',409);
             $out['review_token']=$r['review_token'];
         }
-        if($r['status']==='ACKNOWLEDGED'){
+        if(in_array($r['status'],['MOODLE_PENDING','ACKNOWLEDGED'],true)){
             if(!is_int($r['destination']??null)||$r['destination']<1||$r['destination']===$id)throw new RuntimeException('Destí no acreditat.',409);
             IntranetEnrollmentEconomicHistory::assertEnrollment($r['destination'],$dni);
             $out['destination']=$r['destination'];

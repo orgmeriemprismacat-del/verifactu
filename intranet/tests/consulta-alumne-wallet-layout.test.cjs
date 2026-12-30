@@ -296,6 +296,85 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await decision.locator('button').count(),0);
   await card.locator('[data-wallet-action=HISTORY]').click();
   assert.equal(await decision.count(),0);
+  // The actual REGAL UI must retain the original edition/reference after an
+  // uncertain confirm, and only the owning recovery is then enabled.
+  await page.addScriptTag({content:part('mountGiftRightTransfer','mountFreeWalletTransfer')});
+  await page.evaluate(()=>{
+    canEdit=true;
+    window.confirm=()=>true;
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY',
+      scope_hash:'a'.repeat(64),review_token:'b'.repeat(64)});
+    window.giftCalls=[];
+    window.giftMode='timeout';
+    window.write=(action,data)=>{
+      giftCalls.push({action,data});
+      if(giftMode==='timeout')return $.Deferred().reject({status:503});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:giftMode==='pending'?'MOODLE_PENDING':'ACKNOWLEDGED',
+        scope_hash:(giftMode==='wrongScope'?'e':'a').repeat(64),destination:giftMode==='wrongDestination'?44:43});
+    };
+    mountGiftRightTransfer($('.v3-money'),$('.v12-wallet-detail'));
+  });
+  const gift=card.locator('.v12-gift-right'),stage=gift.locator('details');
+  const giftRef='11111111-2222-4333-8444-555555555555';
+  await gift.locator('select').selectOption('43');
+  await gift.getByLabel('Referència del dret REGAL').fill(giftRef);
+  await gift.getByText('Revisa l’autorització',{exact:true}).first().click();
+  await stage.locator('summary').click();
+  await stage.getByLabel('Any de destí').fill('2027');
+  await stage.getByLabel('Mes de destí').fill('03');
+  await stage.getByLabel('Codi del curs de destí').fill('TEST');
+  await stage.getByLabel('Referència del canvi REGAL').fill(giftRef);
+  await stage.getByText('Revisa l’autorització',{exact:true}).click();
+  await gift.getByText('Confirma el traspàs del dret',{exact:true}).click();
+  assert.match(await gift.innerText(),/Resultat incert/);
+  assert.ok(await gift.locator('select').isDisabled());
+  assert.ok(await gift.getByLabel('Referència del dret REGAL').isDisabled());
+  assert.ok(await stage.getByText('Recupera el canvi',{exact:true}).isDisabled());
+  const rightRecovery=gift.getByText('Recupera la referència original',{exact:true});
+  assert.ok(await rightRecovery.isEnabled());
+  assert.equal(await stage.getByText('Confirma el canvi de curs REGAL',{exact:true}).count(),0);
+  await page.evaluate(()=>giftMode='wrongScope');
+  await rightRecovery.click();
+  assert.match(await gift.innerText(),/Resposta no acreditada/);
+  assert.ok(await rightRecovery.isEnabled());
+  await page.evaluate(()=>giftMode='ack');
+  await rightRecovery.click();
+  assert.match(await gift.innerText(),/Dret de REGAL traslladat i conciliat/);
+  assert.ok(await rightRecovery.isDisabled());
+  assert.deepEqual(await page.evaluate(()=>giftCalls.map(x=>[x.action,x.data.request_id,x.data.counterpart])),
+    [['gift_right_confirm',giftRef,'43'],['gift_right_recover',giftRef,'43'],['gift_right_recover',giftRef,'43']]);
+
+  await page.evaluate(()=>{
+    $('.v12-gift-right').remove();giftCalls=[];giftMode='pending';
+    mountGiftRightTransfer($('.v3-money'),$('.v12-wallet-detail'));
+  });
+  await stage.locator('summary').click();
+  await stage.getByLabel('Any de destí').fill('2027');
+  await stage.getByLabel('Mes de destí').fill('03');
+  await stage.getByLabel('Codi del curs de destí').fill('TEST');
+  await stage.getByLabel('Referència del canvi REGAL').fill(giftRef);
+  await stage.getByText('Revisa l’autorització',{exact:true}).click();
+  await stage.getByText('Confirma el canvi de curs REGAL',{exact:true}).click();
+  assert.match(await stage.innerText(),/pendent de conciliació de Moodle i SIF/);
+  assert.ok(await stage.getByLabel('Any de destí').isDisabled());
+  assert.ok(await stage.getByLabel('Referència del canvi REGAL').isDisabled());
+  assert.ok(await rightRecovery.isDisabled());
+  const stageRecovery=stage.getByText('Recupera el canvi',{exact:true});
+  assert.ok(await stageRecovery.isEnabled());
+  await page.evaluate(()=>giftMode='wrongDestination');
+  await stageRecovery.click();
+  assert.match(await stage.innerText(),/Destí no acreditat/);
+  assert.ok(await stageRecovery.isEnabled());
+  await page.evaluate(()=>giftMode='ack');
+  await stageRecovery.click();
+  assert.match(await stage.innerText(),/Nova matrícula: 43/);
+  assert.ok(await stageRecovery.isDisabled());
+  assert.deepEqual(await page.evaluate(()=>giftCalls.map(x=>[x.action,x.data.request_id,x.data.year,x.data.month,x.data.course])),
+    [['gift_course_confirm',giftRef,'2027','03','TEST'],['gift_course_recover',giftRef,'2027','03','TEST'],['gift_course_recover',giftRef,'2027','03','TEST']]);
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await gift.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
   assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}
