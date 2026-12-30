@@ -15,6 +15,28 @@ use Prisma\Sif\Exception\SifException;
  */
 final class SharedReceiptFundCoverageRepository
 {
+    /** Check ALL existing fiscal invoices before returning a bank order,
+     * exactly as settlement does (including fully paid previous invoices).
+     * A new F1 does not yet exist and will be checked by the worker.
+     */
+    public function assertPriorCoverageForCheckout(\PDO $db, string $uuidOperation, array $fiscal): void
+    {
+        if (!$db->inTransaction() || ($fiscal['uuid_operation'] ?? null) !== $uuidOperation
+            || !is_array($fiscal['issued_coverage'] ?? null)) {
+            throw SifException::conflict('Shared checkout fund preflight requires locked fiscal routing');
+        }
+        $targets = [];
+        $paid = [];
+        foreach ($fiscal['issued_coverage'] as $invoice) {
+            $uuid = strtolower((string) $invoice['uuid_factura']);
+            $targets[] = ['uuid_factura' => $uuid];
+            $paid[$uuid] = $invoice['allocated_before'];
+        }
+        if ($targets !== []) {
+            $this->lockForSettlement($db, $uuidOperation, $targets, $paid);
+        }
+    }
+
     /**
      * @param list<array{uuid_factura:string,amount:string}> $targetInvoices
      * @param array<string,string> $paidBeforeByInvoice
@@ -219,4 +241,5 @@ final class SharedReceiptFundCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
 
