@@ -25,9 +25,23 @@ foreach([
     array_replace($partial,['choice'=>'REFUND_TOTAL']),
     array_replace($partial,['refund'=>'6000']),
 ] as $intent)check(Individual::amount($intent,18000,18000)===null);
-check(Individual::amount($partial,18001,18000)===null);
+check(Individual::amount($partial,18001,18000)===6000);
+check(Individual::amount($partial,17999,18000)===null);
 check(Individual::amount($partial,18000,18001)===null);
 check(Individual::amount($partial,18000,6000)===null);
+// V4 instalment: 180 course price, paid and invoiced 60; only the billed amount
+// can be corrected automatically. A pre-issued invoice for the whole course
+// stays in the already classified manual path.
+$instalment=['choice'=>'REFUND_PARTIAL','paid'=>6000,'refund'=>2000,'keep'=>4000,'hold'=>0];
+$instalmentFull=['choice'=>'REFUND_TOTAL','paid'=>6000,'refund'=>6000,'keep'=>0,'hold'=>0];
+check(Individual::amount($instalment,18000,6000)===2000);
+check(Individual::amount($instalmentFull,18000,6000)===6000);
+check(Individual::amount($instalment,18000,18000)===null);
+check(Individual::amount($instalmentFull,18000,18000)===null);
+check(Individual::amount($instalment,18000,10000)===null);
+check(Individual::amount($instalment,18000,5999)===null);
+check(Individual::amount($instalment,5999,6000)===null);
+check(Individual::amount(array_replace($instalment,['hold'=>1]),18000,6000)===null);
 check(Individual::amount(['choice'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0],18000,18000)===null);
 $draft=['source'=>['price_cents'=>18000],'intent'=>$partial,'input_hash'=>str_repeat('b',64),'source_hash'=>str_repeat('c',64)];
 $input=Individual::correctionRequest($request,$uuid,$draft,18000);
@@ -46,6 +60,16 @@ check(!Individual::sameIntent($case,Individual::correctionRequest($request,$uuid
 $other='a0000000-0000-4000-8000-000000000002';
 check(!Individual::sameIntent($case,Individual::correctionRequest($request,$other,$draft,18000)));
 check($input['operation_request_id']===Individual::correctionRequest($request,$other,$draft,18000)['operation_request_id']);
+$instDraft=array_replace($draft,['intent'=>$instalment]);
+$instInput=Individual::correctionRequest($request,$uuid,$instDraft,6000);
+check($instInput['details']['correction']['amount']==='-20.00');
+check(Individual::correctionRequest($request,$uuid,array_replace($instDraft,['intent'=>$instalmentFull]),6000)['details']['correction']['amount']==='-60.00');
+check(Producer::operatorRectificationBalance(['total'=>'60.00','estat_factura'=>'RECTIFIED'],
+    ['TOTAL'=>'-20.00','ESTAT_FACTURA'=>'ISSUED'],6000,18000,4000)
+    ===['reduction'=>2000,'protected'=>4000]);
+check(Producer::operatorRectificationBalance(['total'=>'60.00','estat_factura'=>'RECTIFIED'],
+    ['TOTAL'=>'-60.00','ESTAT_FACTURA'=>'ISSUED'],6000,18000,0)
+    ===['reduction'=>6000,'protected'=>0]);
 check(Producer::operatorRectificationBalance(['total'=>'180.00','estat_factura'=>'RECTIFIED'],
     ['TOTAL'=>$input['details']['correction']['amount'],'ESTAT_FACTURA'=>'ISSUED'],18000,18000,12000)
     ===['reduction'=>6000,'protected'=>12000]);

@@ -134,7 +134,14 @@
             OWNER:'Cal comprovar la procedència del cobrament. Un rebut directe confirmat no requereix un certificat personal.',
             BALANCE:'Els fons atribuïts pel SIF no coincideixen amb el pagament de WEB o no s’han pogut verificar.',
             LOTS:'Cal conciliar els cobraments amb els lots del SIF.',
-            INSTALMENTS:'Cal revisar les fraccions i el deute pendent.',
+            INSTALMENTS:Number.isSafeInteger(review.outstanding_cents)&&review.outstanding_cents>0
+                ? 'Preu WEB pendent de pagar: '+euro(review.outstanding_cents)+'. '
+                    +(review.invoiced_outstanding_cents===0
+                        ? 'La factura només cobreix el pagament rebut. La rectificació no inclou cap import no facturat.'
+                        : Number.isSafeInteger(review.invoiced_outstanding_cents)&&review.invoiced_outstanding_cents>0
+                            ? 'Import ja facturat però no cobrat: '+euro(review.invoiced_outstanding_cents)+'. Cal resoldre el tractament del pendent amb Facturació abans de tramitar la decisió.'
+                            : 'Cal revisar les fraccions i la cobertura fiscal existent.')
+                : 'Cal revisar les fraccions i el deute pendent.',
             INCOMPLETE:'Cal contrastar les referències de WEB amb la documentació del SIF.',
             SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
             MULTIPLE:'Cal revisar cada factura original per separat.',
