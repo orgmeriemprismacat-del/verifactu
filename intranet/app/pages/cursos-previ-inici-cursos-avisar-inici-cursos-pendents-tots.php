@@ -82,7 +82,7 @@ try {
                 .'<output role="status" data-qa-result="entity" aria-live="polite"></output></div>'
                 .'<div class="notice-actions"><button type="button" data-qa-variant="response">Prova resposta prèvia</button>'
                 .'<output role="status" data-qa-result="response" aria-live="polite"></output></div></section>'
-                .'<script defer src="/js/cur013-qa-variants.js?v=20261230a"></script>';
+                .'<script defer src="/js/cur013-qa-variants.js?v=20261230b"></script>';
         }
     } catch (Throwable $readError) {
         while (ob_get_level() > $sectionBufferLevel + 1) ob_end_clean();
