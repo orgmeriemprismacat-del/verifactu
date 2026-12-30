@@ -9,7 +9,13 @@ const browser=read('../public/js/baixa-curs.js');
 const fixedCodes=s=>[...new Set([...s.matchAll(/'(FAC044_OPERATOR_[A-Z_]+)'/g)].map(m=>m[1]))].sort();
 const auto=read('../../sif/src/Service/Fac044IndividualCancellationRectification.php');
 const codes=fixedCodes(producer+auto);
-assert.equal(codes.length,10);
+assert.deepEqual(codes,[
+    'FAC044_OPERATOR_AUTO_RECTIFICATION_CHANGED','FAC044_OPERATOR_AUTO_RECTIFICATION_REVIEW',
+    'FAC044_OPERATOR_CLASSIFICATION_REQUIRED','FAC044_OPERATOR_FISCAL_AMOUNT','FAC044_OPERATOR_FISCAL_SCOPE',
+    'FAC044_OPERATOR_FUNDS_REVIEW','FAC044_OPERATOR_RECEIPT_OCCUPIED','FAC044_OPERATOR_RECEIPT_SCOPE',
+    'FAC044_OPERATOR_RECTIFICATION_REQUIRED','FAC044_OPERATOR_REFUND_DISPLAY_REVIEW',
+    'FAC044_OPERATOR_RETENTION_MISMATCH','FAC044_OPERATOR_SNAPSHOT_CHANGED'
+]);
 const payBranch=pay.slice(pay.indexOf("} elseif (($action??null)==='apply_operator'"),pay.indexOf("} elseif(($action??null)==='apply_operator_course'"));
 assert.deepEqual(fixedCodes(payBranch),codes);
 assert.match(payBranch,/\$exception instanceof \\DomainException/);

@@ -176,6 +176,8 @@ final class PendingRefundInbox
                 &&in_array($response['error_code']??null,['FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE',
                     'FAC044_OPERATOR_BALANCE_REVIEW','FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED',
                     'FAC044_OPERATOR_FENCE_UNAVAILABLE','FAC044_OPERATOR_REVIEW'],true))return $response;
+            if ($status===409 && ($response['error_code']??null)==='FAC044_WITHDRAWAL_ACADEMIC_PENDING')
+                throw new RuntimeException('FAC044_WITHDRAWAL_ACADEMIC_PENDING',409);
             $code=is_int($status) && $status>=200 && $status<=599 ? 'FAC044_SIF_HTTP_'.$status : 'FAC044_SIF_RESPONSE';
             // This read-only operation can report the actual access denial.
             // Keep the conservative historical error contract for mutations.

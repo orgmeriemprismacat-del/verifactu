@@ -24,7 +24,8 @@ function consultaInfoProbe(string $name,callable $test): void
         if ($error instanceof IntranetConsultaInfoEditUnavailable) $auditStage=' stage='.$error->stage;
         if ($error instanceof Uc001ReadGateFailure) $auditStage=' stage='.$error->reason;
         echo $name.' FAIL class='.get_class($error).$auditStage
-            .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
+            .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'')
+            .(method_exists(IntranetConsultaInfoEditUnavailable::class,'diagnostic')?' '.IntranetConsultaInfoEditUnavailable::diagnostic($error):'').PHP_EOL;
         if ($error instanceof IntranetStudentAuditJournalUnavailable && $error->stage==='CONFIG_MISSING') {
             foreach ($error->missingSettings??[] as $key)
                 echo 'EDITOR_INTRA_AUDIT_CONFIG missing_setting='.$key.PHP_EOL;
@@ -98,6 +99,17 @@ if ($paymentAudit) {
     });
 }
 if ($personalAudit || $paymentAudit) {
+    consultaInfoProbe('EDITOR_WEB_DEPENDENCIES',static function():void {
+        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+        if (!method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings')) {
+            echo 'EDITOR_WEB_DEPENDENCY missing_method=TransitionalDedicatedWebWriter::studentAdminDevSettings'.PHP_EOL;
+            throw new RuntimeException('Intranet WEB writer dependency not deployed',503);
+        }
+        if (!method_exists(IntranetStudentAdminWebWriter::class,'probe')) {
+            echo 'EDITOR_WEB_DEPENDENCY missing_method=IntranetStudentAdminWebWriter::probe'.PHP_EOL;
+            throw new RuntimeException('Intranet student editor dependency not deployed',503);
+        }
+    });
     consultaInfoProbe('EDITOR_INTRA_AUDIT_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetStudentAuditJournal.php';
         $db=IntranetStudentAuditJournal::open();
@@ -117,11 +129,11 @@ if ($personalAudit || $paymentAudit) {
 }
 if ($personalAudit) {
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
-        require_once __DIR__.'/../app/LegacyConnexioWeb.php';
-        $db=new LegacyConnexioWeb();
+        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+        $db=new ConnexioWeb();
         try {
             $db->connectarBD();
-            if ($db->nomBD!=='web_dev') throw new RuntimeException('database');
+            IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
             $columns=$db->connexio->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
                 AND TABLE_NAME='inscripcions' AND COLUMN_NAME IN ('OBSERVACIONS_HUMANES','correu_curs_superat')");
             if (!$columns) throw new RuntimeException('schema');
@@ -133,10 +145,30 @@ if ($personalAudit) {
             $stmt=$db->connexio->prepare(IntranetConsultaInformacioEdit::exactSql($notes,$mail));
             if (!$stmt) throw new RuntimeException('base fields');
             $stmt->close();
-        } finally {if ($db->connexio instanceof mysqli) $db->desconectarBD();}
+            // No student row is read: use representative parameters only for
+            // native EXPLAIN. The actual editor still probes its real snapshot.
+            $postal=true;
+            try {IntranetConsultaInformacioPostalPolicy::assertSchema($db->connexio,'inscripcions');}
+            catch(RuntimeException $e){if($e->getMessage()!=='ADDRESS_SCHEMA_MIGRATION_REQUIRED') throw $e;$postal=false;}
+            $fields=[];
+            foreach(IntranetStudentAdminWebWriter::columns('enrollment') as $key=>$column) {
+                if (($key==='observacions_humanes'&&!$notes)||($key==='obs_cert'&&!$mail)||($key==='pais_domicili'&&!$postal)) continue;
+                $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'Preflight'};
+                $fields[]=['key'=>$key,'value'=>$value,'editable'=>true];
+            }
+            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio);
+        } finally {$db->desconectarBD();}
     });
 } else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
-if (!$paymentAudit) echo "PAYMENT_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
+if ($paymentAudit) {
+    consultaInfoProbe('PAYMENT_WEB_SCHEMA',static function():void {
+        require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
+        $fields=[];
+        foreach(IntranetStudentAdminWebWriter::columns('payment') as $key=>$column)
+            $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
+        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields);
+    });
+} else echo "PAYMENT_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
     require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);
