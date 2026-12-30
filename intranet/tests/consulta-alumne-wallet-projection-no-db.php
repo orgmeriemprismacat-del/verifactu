@@ -53,7 +53,13 @@ checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown([], $amount
 checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown($fiscal,$amounts,2)===$fiscal);
 $all=['fiscal_by_origin'=>$amounts,'fiscal_invoice_count'=>2];
 checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown($all,$amounts,2)===$all);
+$jointFiscal=$all+['fiscal_joint_original_count'=>1];
+checkProjection(IntranetEnrollmentWalletReader::multiFiscalBreakdown($jointFiscal,$amounts,2)===$jointFiscal);
 foreach([
+    ['fiscal_joint_original_count'=>1],
+    $all+['fiscal_joint_original_count'=>2],
+    $all+['fiscal_joint_original_count'=>'1'],
+    $fiscal+['fiscal_joint_original_count'=>1],
     ['fiscal_by_origin'=>[43=>0,44=>2002]],
     ['fiscal_invoice_count'=>1],
     array_replace($fiscal,['fiscal_by_origin'=>[43=>0,44=>2001]]),

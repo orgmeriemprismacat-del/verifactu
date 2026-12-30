@@ -487,6 +487,46 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await review.click();
   assert.equal(await confirmFiscal.count(),1);
   assert.equal(await page.evaluate(()=>fiscalWrites.length),1);
+  // A joint V3 review is distinct from mixed fiscal coverage, and a
+  // lost response cannot be retried with a different native plan.
+  await page.evaluate(()=>{
+    $('.v12-specialist-money').remove();
+    mountMultiOriginWallet($('.v3-money'),$('.v12-wallet-detail'));
+    window.fiscalSplit={43:1001,44:2002};window.fiscalCount=2;window.fiscalJoint=1;
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'FISCAL_REVIEW',
+      review_token:'a'.repeat(64),preview:{origin_count:2,invoice_count:2,lot_count:2,cents:3003,target_after_cents:4003,
+        amount_by_origin:{43:1001,44:2002},retained_by_origin:{43:0,44:25},
+        fiscal_by_origin:fiscalSplit,fiscal_invoice_count:fiscalCount,...(fiscalJoint?{fiscal_joint_original_count:fiscalJoint}:{})}});
+  });
+  for(const [i,id] of ['44','43'].entries()){
+    await origins.nth(i).locator('[data-origin-field=id]').fill(id);
+    await origins.nth(i).locator('[data-origin-field=dni]').fill('TEST'+id);
+  }
+  await multi.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555558');
+  await review.click();
+  assert.match(await multi.innerText(),/Una rectificativa conjunta per a la factura d’origen compartida i 2 factures de destí/);
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await multi.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientWidth>0));
+  }
+
+  await page.evaluate(()=>{fiscalJoint=2;});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),0);
+  await page.evaluate(()=>{fiscalJoint=1;fiscalSplit={43:0,44:2002};fiscalCount=1;});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),0);
+  await page.evaluate(()=>{fiscalSplit={43:1001,44:2002};fiscalCount=2;});
+  await review.click();
+  await confirmFiscal.click();
+  assert.match(await multi.innerText(),/Resultat incert/);
+  await page.evaluate(()=>{fiscalJoint=0;});
+  await review.click();
+  assert.match(await multi.innerText(),/abast fiscal de la referència original ha canviat/i);
+  assert.equal(await confirmFiscal.count(),0);
+  await page.evaluate(()=>{fiscalJoint=1;});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),1);
   await page.evaluate(()=>{$('.v12-specialist-money').remove();window.write=nativeOriginalWrite;window.confirm=()=>true;});
   await page.addScriptTag({content:part('mountWalletDecision','mountWalletIntake')+part('mountWalletIntake','moneyView')});
   await page.evaluate(()=>{

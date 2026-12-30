@@ -281,17 +281,18 @@ final class StudentWalletFiscalHandoff
         self::need(false);return [];
     }
 
-    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null,array $batchSet=[]):array
+    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null,array $batchSet=[],array $pendingJointMembers=[]):array
     {
+        self::need($pendingJointMembers===[]||($rectification===null&&$batchSet===[]&&count($pendingJointMembers)>=2&&count($pendingJointMembers)<=10));
         $joint=count($batchSet)>1&&count(array_unique($batchSet))===1;
-        $jointMembers=$joint?array_keys($batchSet):[];
+        $jointMembers=$joint?array_keys($batchSet):$pendingJointMembers;
         $member=$a['origin'];$baseline=$scope['baseline'][$member];
         $selected=[];$arrival=null;$sum=0;
         foreach($a['parts'] as $lot=>$n){
             $root=$scope['attributions'][$lot];
             if($root['current_invoice_uuid']!==$doc)continue;
             self::assertSourceLot($lot,$root,$member,$n);
-            if($batchSet!==[])self::need($lot===$root['root_movement_uuid']&&!isset($root['incoming_transfer_uuid']));
+            if($batchSet!==[]||$jointMembers!==[])self::need($lot===$root['root_movement_uuid']&&!isset($root['incoming_transfer_uuid']));
             $sum+=$n;
             if(isset($root['incoming_transfer_uuid'])){
                 StudentWalletFamilyEvidence::assertFiscalArrival($db,$lot,$root,$member);
@@ -304,7 +305,7 @@ final class StudentWalletFiscalHandoff
             }
         }
         self::need($sum===$delta&&$sum>0);
-        if($proof===null){self::need($batchSet===[]);self::memberDocument($db,$doc,$member,$baseline);return [];}
+        if($proof===null){self::need($batchSet===[]&&$jointMembers===[]);self::memberDocument($db,$doc,$member,$baseline);return [];}
         if(($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'){
             $members=GroupedUc004Coverage::readAll($db,$doc,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$doc,$members,true);
@@ -482,9 +483,10 @@ final class StudentWalletFiscalHandoff
             self::need($batchSet===[]||$isScoped);
             $joint=count($batchSet)>1&&count(array_unique($batchSet))===1;
             $fiscalDelta=$joint?-DecimalAmount::cents($docs[$r]['TOTAL']):$n;
+            $claimRequest=$joint?StudentWalletMultiOriginTransfer::childRequest($parent['request_id'],array_key_last($batchSet)):$a['request_id'];
             foreach($p['pairs'][$o] as $t){
                 self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$fiscalDelta,$p['replacement_cents'][$t]);
-                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$a['request_id'],$isScoped);
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$claimRequest,$isScoped);
             }
             $rows=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
                 WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 501 FOR UPDATE',[$o]);

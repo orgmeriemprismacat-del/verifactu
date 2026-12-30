@@ -178,6 +178,82 @@ $changed[42]['attributions'][$l1]['uuid_factura']=u(94);
 reject(fn()=>Batch::mixedExistingDocuments($mixedV2['children'],$changed,[]));
 
 
+// Signed joint V3: same native case, exact two-member scope, dedicated
+// destination F1s and one aggregate reservation on the canonical child.
+$joint=$batch;
+$joint['children'][42]['parts']=[$l1=>1100];
+$joint['children'][42]['destinations']=[$l1=>$s1];
+$joint['children'][42]['fiscal_issue_plan']['corrections']=[$o1=>$a['fiscal_issue_plan']['corrections'][$o1]];
+$joint['children'][42]['fiscal_issue_plan']['replacements']=[$s1=>$payload('11.00')];
+$joint['children'][44]['fiscal_issue_plan']['corrections']=$joint['children'][42]['fiscal_issue_plan']['corrections'];
+$family=['owner'=>'PACK','members'=>[42=>'2026:12:AAA',44=>'2026:12:BBB']];
+$jointBaseline=[42=>['idpag'=>11,'before_cents'=>5000,'shared_family'=>$family],
+ 43=>['idpag'=>22,'before_cents'=>0],44=>['idpag'=>11,'before_cents'=>700,'shared_family'=>$family]];
+$jointScopes=[42=>['parts'=>[$l1=>1100],'reserved_lots'=>[],'baseline'=>array_intersect_key($jointBaseline,[42=>true,43=>true]),
+ 'attributions'=>[$l1=>$scope['attributions'][$l1]+['remaining_cents'=>5000,'line_id'=>501]],'terms'=>['destination_capacity'=>[]]],
+ 44=>['parts'=>[u(85)=>700],'reserved_lots'=>[],'baseline'=>array_intersect_key($jointBaseline,[44=>true,43=>true]),
+ 'attributions'=>[u(85)=>['current_invoice_uuid'=>$o1,'uuid_factura'=>$o1,'root_movement_uuid'=>u(85),'root_enrollment_id'=>44,'remaining_cents'=>700,'line_id'=>501]],
+ 'terms'=>['destination_capacity'=>[]]]];
+foreach($joint['children'] as $id=>&$child)$child['scope_sha256']=Binding::digest($jointScopes[$id]);unset($child);
+$joint=$approve($joint);$group=Batch::nativeJointPlan($joint);ck($group['member_cents']===[42=>1100,44=>700]&&$group['original']===$o1);
+ck(Batch::assertNativeJointScopes($joint,$jointBaseline,$jointScopes,[])===$group);
+// Native UC004 planner produces the multi-member reduction (not a
+// fabricated monetary allocation). Different member reductions with the
+// same gross R must still be rejected by the FAC044 signed vector.
+$nativeMembers=[42=>['ID'=>501,'TOTAL'=>'50.00'],44=>['ID'=>501,'TOTAL'=>'20.00'],46=>['ID'=>501,'TOTAL'=>'15.00']];
+$nativeBefore=[42=>'50.00',44=>'20.00',46=>'15.00'];
+$tax=['total'=>'-18.00','iva_regim'=>'EXEMPT','iva_import'=>'0.00','exemption_reason'=>'E1'];
+$rectPayload=['rectification'=>['mode'=>'DIFERENCIES'],'totals'=>$tax,'lines'=>[$tax]];
+$nativeProof=\Prisma\Sif\Service\GroupedUc004Coverage::correctionPlan($o1,$nativeBefore,
+ [['id_insc'=>42,'final_amount'=>'39.00'],['id_insc'=>44,'final_amount'=>'13.00']],$rectPayload);
+ck(Handoff::assertGroupedReduction($o1,42,$nativeMembers,$nativeBefore,$nativeProof,[501=>1100],1100,[42,44])===$group['member_cents']);
+ck(Handoff::assertGroupedReduction($o1,44,$nativeMembers,$nativeBefore,$nativeProof,[501=>700],700,[42,44])===$group['member_cents']);
+$wrongNative=\Prisma\Sif\Service\GroupedUc004Coverage::correctionPlan($o1,$nativeBefore,
+ [['id_insc'=>42,'final_amount'=>'40.00'],['id_insc'=>44,'final_amount'=>'12.00']],$rectPayload);
+reject(fn()=>Handoff::assertGroupedReduction($o1,42,$nativeMembers,$nativeBefore,$wrongNative,[501=>1100],1100,[42,44]));
+$wrongNative=\Prisma\Sif\Service\GroupedUc004Coverage::correctionPlan($o1,$nativeBefore,
+ [['id_insc'=>42,'final_amount'=>'39.00'],['id_insc'=>46,'final_amount'=>'8.00']],$rectPayload);
+reject(fn()=>Handoff::assertGroupedReduction($o1,42,$nativeMembers,$nativeBefore,$wrongNative,[501=>1100],1100,[42,44]));
+
+$stateJoint=['journal'=>[],'children'=>$joint['children'],'checks'=>[]];
+foreach($stateJoint['children'] as $id=>&$child){
+ $child['batch_sha256']=Binding::digest($joint);
+ $part=Producer::partition($child,$jointScopes[$id]);
+ $stateJoint['checks'][$id]=['checkpoint'=>[],'partition'=>Producer::reservationPartition($child,$part,$group),'scoped_originals'=>[$o1]];
+}unset($child);
+ck($stateJoint['checks'][42]['partition']['originals']===[]);
+ck($stateJoint['checks'][44]['partition']['originals']===[$o1=>1800]);
+ck($group['owner_request']===$stateJoint['children'][44]['request_id']);
+$alter=$joint;$alter['children'][44]['fiscal_issue_plan']['corrections'][$o1]['proposal_fingerprint']=str_repeat('f',64);
+reject(fn()=>$approve($alter));
+$alter=$joint;$alter['children'][44]['fiscal_issue_plan']['corrections'][$o1]['case_uuid']=u(89);
+reject(fn()=>$approve($alter));
+$alter=$joint;$alter['children'][44]['destinations']=[u(85)=>$s1];$alter['children'][44]['fiscal_issue_plan']['replacements']=[$s1=>$payload('7.00')];
+reject(fn()=>$approve($alter));
+$alter=$jointBaseline;$alter[44]['idpag']=33;
+reject(fn()=>Batch::assertNativeJointScopes($joint,$alter,$jointScopes,[]));
+$alter=$jointBaseline;$alter[43]['shared_family']=['owner'=>'GRUP','members'=>[43=>'2026:12:XX',45=>'2026:12:YY']];
+reject(fn()=>Batch::assertNativeJointScopes($joint,$alter,$jointScopes,[]));
+$alter=$jointScopes;$alter[44]['attributions'][u(85)]['incoming_transfer_uuid']=u(85);
+reject(fn()=>Batch::assertNativeJointScopes($joint,$jointBaseline,$alter,[]));
+$alter=$jointScopes;$alter[44]['attributions'][u(85)]['remaining_cents']=699;
+reject(fn()=>Batch::assertNativeJointScopes($joint,$jointBaseline,$alter,[]));
+reject(fn()=>Batch::assertNativeJointScopes($joint,$jointBaseline,$jointScopes,[$o1=>1100]));
+$alter=$group;$alter['member_cents'][42]=1099;
+reject(fn()=>Producer::reservationPartition($stateJoint['children'][42],Producer::partition($stateJoint['children'][42],$jointScopes[42]),$alter));
+$alter=$group;$alter['owner_request']=$stateJoint['children'][42]['request_id'];
+reject(fn()=>Producer::reservationPartition($stateJoint['children'][42],Producer::partition($stateJoint['children'][42],$jointScopes[42]),$alter));
+$jointDocs=[42=>['map'=>[$s1=>$f1],'documents'=>['corrections'=>[$o1=>['rectification_invoice_uuid'=>$r1,'classification_event_uuid'=>u(14)]]]],
+ 44=>['map'=>[u(86)=>$f2],'documents'=>['corrections'=>[$o1=>['rectification_invoice_uuid'=>$r1,'classification_event_uuid'=>u(14)]]]]];
+foreach($jointDocs as $id=>$out)$stateJoint['checks'][$id]['native_rectifications']=$out['documents']['corrections'];
+Producer::assertJointReadyDocuments($joint,$stateJoint,$jointDocs);ck(true);
+$alter=$jointDocs;$alter[44]['documents']['corrections'][$o1]['rectification_invoice_uuid']=$r2;
+reject(fn()=>Producer::assertJointReadyDocuments($joint,$stateJoint,$alter));
+$alter=$jointDocs;$alter[44]['map'][u(86)]=$f1;
+reject(fn()=>Producer::assertJointReadyDocuments($joint,$stateJoint,$alter));
+$alter=$jointDocs;$alter[44]['map'][u(86)]=$r1;
+reject(fn()=>Producer::assertJointReadyDocuments($joint,$stateJoint,$alter));
+
 if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $db=new class('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]) extends PDO{
   public function prepare(string $sql,array $opts=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$sql),$opts);}
@@ -284,6 +360,36 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  Producer::readyBatch($db,$mixedV2,$state,[42=>$body,44=>[]],$audit);
  foreach($state['children']+['parent'=>$mixedV2] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===9);
+ $db->rollBack();
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+
+ // Across lost responses there is exactly ONE active fiscal original
+ // reservation (full 18 EUR), with both children separately PREPARED.
+ $db->beginTransaction();
+ $wrong=$stateJoint;$wrong['checks'][42]['partition']['originals']=[$o1=>1100];
+ reject(fn()=>Producer::prepareBatch($db,$joint,$wrong,$audit));
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
+ Producer::prepareBatch($db,$joint,$stateJoint,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===4);
+ $claim=json_decode($db->query("SELECT CHANGESET_JSON FROM sif_audit_event WHERE ACTION='FAC044_FISCAL_RESERVE'")->fetchColumn(),true);
+ ck($claim['cents']===1800&&$claim['request']===$group['owner_request']);
+ $stateJoint['journal']=Producer::checkpoint($db,$joint);
+ Producer::prepareBatch($db,$joint,$stateJoint,$audit);
+ Producer::assertReservation($db,$o1,$group['owner_request']);ck(true);
+ reject(fn()=>Producer::assertReservation($db,$o1,$stateJoint['children'][42]['request_id']));
+ reject(fn()=>Producer::assertReservation($db,$o1,null));
+ reject(fn()=>Producer::checkpoint($db,$joint['children'][42]));
+ $db->exec('SAVEPOINT missing_joint_claim');
+ $db->exec("DELETE FROM sif_audit_event WHERE ACTION='FAC044_FISCAL_RESERVE'");
+ reject(fn()=>Producer::prepareBatch($db,$joint,$stateJoint,$audit));
+ reject(fn()=>Producer::readyBatch($db,$joint,$stateJoint,$jointDocs,$audit));
+ ck((int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FAC044_FISCAL_READY'")->fetchColumn()===0);
+ $db->exec('ROLLBACK TO SAVEPOINT missing_joint_claim');$db->exec('RELEASE SAVEPOINT missing_joint_claim');
+ $changed=$jointDocs;$changed[44]['documents']['corrections'][$o1]['classification_event_uuid']=u(77);
+ reject(fn()=>Producer::readyBatch($db,$joint,$stateJoint,$changed,$audit));
+ Producer::readyBatch($db,$joint,$stateJoint,$jointDocs,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===7);
+ foreach($stateJoint['children']+['parent'=>$joint] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
  $db->rollBack();
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
 

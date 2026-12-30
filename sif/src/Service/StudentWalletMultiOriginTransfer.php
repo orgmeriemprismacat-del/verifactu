@@ -325,14 +325,72 @@ final class StudentWalletMultiOriginTransfer
         return in_array(StudentWalletFiscalProducer::APPROVAL,array_column($a['children'],'schema'),true);
     }
 
+    /** Bounded native V3 joint emission: ALL children authorize the same
+     * single original and the very same UC074 case/fingerprint. No mixed
+     * modes or partially duplicated fiscal cases can enter this variant. */
+    public static function nativeJointPlan(array $parent):array
+    {
+        $children=$parent['children'];$common=null;$members=[];
+        if(count($children)<2||count($children)>10)return [];
+        foreach($children as $id=>$a){
+            if($a['schema']!==StudentWalletFiscalProducer::APPROVAL)return [];
+            $p=StudentWalletFiscalProducer::plan($a);
+            if(count($p['corrections'])!==1)return [];
+            if($common===null)$common=$p['corrections'];
+            elseif(self::sha($common)!==self::sha($p['corrections']))return [];
+            self::need(is_int($id)&&$a['origin']===$id&&$id!==$parent['destination']
+                &&$a['destination']===$parent['destination']&&$a['actor_id']===$parent['actor_id']
+                &&$a['request_id']===self::childRequest($parent['request_id'],$id));
+            $n=array_sum($a['parts']);self::need(is_int($n)&&$n>0&&$n<=999999999999-array_sum($members));
+            $members[$id]=$n;
+        }
+        ksort($members,SORT_NUMERIC);$doc=array_key_first($common);
+        return ['parent_request'=>$parent['request_id'],'owner_request'=>self::childRequest($parent['request_id'],array_key_last($members)),
+            'original'=>$doc,'case'=>$common[$doc],'member_cents'=>$members];
+    }
+
+    /** Verify all actual direct source roots and the complete common owner
+     * before reserving or issuing. The native proof subsequently binds line
+     * or member reductions to this exact vector, not merely its total. */
+    public static function assertNativeJointScopes(array $parent,array $baseline,array $scopes,array $outputs):array
+    {
+        $joint=self::nativeJointPlan($parent);if($joint===[])return [];
+        $children=$parent['children'];$doc=$joint['original'];$first=array_key_first($joint['member_cents']);
+        self::need(!isset($baseline[$parent['destination']]['shared_family'])&&!isset($outputs[$doc])
+            &&array_keys($children)===array_keys($scopes));
+        $roots=[];
+        foreach($children as $id=>$a){
+            self::need(self::sameSourceFamily($baseline,$first,$id)
+                &&isset($baseline[$id]['shared_family']['members'][$id])
+                &&($scopes[$id]['baseline']??null)===self::pair($baseline,$id,$parent['destination']));
+            $part=StudentWalletFiscalProducer::partition($a,$scopes[$id]);
+            self::need($part['originals']===[$doc=>$joint['member_cents'][$id]]);
+            foreach($scopes[$id]['attributions'] as $lot=>$r){
+                self::need(isset($a['parts'][$lot])&&$lot===($r['root_movement_uuid']??null)
+                    &&!isset($r['incoming_transfer_uuid'])&&!isset($roots[$lot])
+                    &&($r['root_enrollment_id']??null)===$id&&($r['uuid_factura']??null)===$doc
+                    &&($r['current_invoice_uuid']??null)===$doc&&is_int($r['remaining_cents']??null)
+                    &&$r['remaining_cents']>=$a['parts'][$lot]);
+                $roots[$lot]=true;
+            }
+        }
+        foreach($outputs as $invoice=>$n)self::need(!isset($roots[$invoice])&&$invoice!==$joint['case']['case_uuid']);
+        return $joint;
+    }
+
     public static function batchClaims(array $parent):void
     {
+        $joint=self::nativeJointPlan($parent);
         $claims=[];$lots=0;$slots=0;
         foreach($parent['children'] as $a){
             if($a['schema']===StudentWalletFiscalProducer::APPROVAL){
                 $p=StudentWalletFiscalProducer::plan($a);
                 $groups=[array_keys($a['parts']),array_keys($p['corrections']),array_column($p['corrections'],'case_uuid'),
                     array_keys($p['replacements'])];
+                // Common original/case are reserved only once by the
+                // deterministic owner; no collision with any lot or F1 slot.
+                if($joint!==[]&&$a['request_id']!==$joint['owner_request'])
+                    $groups=[array_keys($a['parts']),array_keys($p['replacements'])];
                 $slots+=count($p['replacements']);
             }else{
                 // Existing coverage is independently signed. V2 adds the
@@ -484,6 +542,7 @@ final class StudentWalletMultiOriginTransfer
             $resolved['children'][$id]=$child;
         }
         ksort($scopes,SORT_NUMERIC);
+        $joint=self::assertNativeJointScopes($parent,$baseline,$scopes,$amounts);
         $existingSiblings=$mixed?self::mixedExistingDocuments($children,$scopes,$amounts):[];
         $invoices+=count($existingSiblings);
         if($mixed)self::assertMixedBilling($sif,$target,$baseline[$target],$existingSiblings,
@@ -497,13 +556,14 @@ final class StudentWalletMultiOriginTransfer
                 &&$scope['terms']['destination_capacity']===$common['destination_capacity']);
             if(isset($preexisting[$id]))continue;
             $siblings=array_diff_key($amounts,array_flip($maps[$id]));
-            $checks[$id]=StudentWalletFiscalProducer::inspect($sif,$child,$scope,$base,$identity,$siblings,$existingSiblings);
+            $checks[$id]=StudentWalletFiscalProducer::inspect($sif,$child,$scope,$base,$identity,$siblings,$existingSiblings,$joint);
             $j=$checks[$id]['checkpoint'];
             self::need(array_keys($j)===array_keys($journal));
             if($ready||$issued!==null){
                 $body=$ready?$j['FAC044_FISCAL_READY']['body']:$issued[$id];
                 self::need(is_array($body['map']??null)
-                    &&self::sha(['map'=>$body['map']])===self::sha(['map'=>$maps[$id]]));
+                    &&self::sha(['map'=>$body['map']])===self::sha(['map'=>$maps[$id]])
+                    &&self::sha($body['documents']['corrections']??[])===self::sha($checks[$id]['native_rectifications']));
                 $resolved['children'][$id]=StudentWalletFiscalProducer::resolved($child,$scope,$body,$siblings);
             }
         }
@@ -514,7 +574,8 @@ final class StudentWalletMultiOriginTransfer
         foreach($children as $id=>$a)$fiscalByOrigin[$id]=isset($preexisting[$id])?0:$taken[$id];
         return $state+['preview'=>['cents'=>$total,'amount_by_origin'=>$taken,'retained_by_origin'=>$retained,'target_after_cents'=>$after,
             'invoice_count'=>$invoices,'lot_count'=>$lots,'origin_count'=>count($children),
-            'fiscal_by_origin'=>$fiscalByOrigin,'fiscal_invoice_count'=>$invoices-count($existingSiblings)],
+            'fiscal_by_origin'=>$fiscalByOrigin,'fiscal_invoice_count'=>$invoices-count($existingSiblings)]
+            +($joint===[]?[]:['fiscal_joint_original_count'=>1]),
             'review_token'=>self::sha(['phase'=>'MULTI_FISCAL','approval'=>$digest,'baseline'=>$baseline])];
     }
 
