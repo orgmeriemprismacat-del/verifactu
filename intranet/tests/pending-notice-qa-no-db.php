@@ -45,13 +45,16 @@ $fake->address='student@example.org';
 verify012(MailConfig::sendCur012Qa($fake,'qa@prisma.cat')==='blocked');
 $fake->address='qa@prisma.cat';
 // Isolate state files and use the real pair orchestration with a fake transport.
-$directory=sys_get_temp_dir().'/cur012-pair-'.bin2hex(random_bytes(8));
+$private=sys_get_temp_dir().'/cur012-pair-'.bin2hex(random_bytes(8));
+$directory=$private.'/cur012';
+mkdir($private,0700);
 mkdir($directory,0700);
 try {
     $method=new ReflectionMethod(PendingNoticeQa::class,'deliverPair');
     $message=['recipient'=>'qa@prisma.cat','course'=>'ABC','edition_year'=>2027,'edition_month'=>'01',
         'subject'=>'Curs de prova','body_text'=>'Prova','body_html'=>'<p>Prova</p>',
         'payment'=>['requires_staff_review'=>false,'append_payment_instructions'=>false]]+$draft;
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='NOT_SENT');
     $mails=[];
     $factory=static function() use (&$mails) {
         $mailer=new Cur012FakeMailer();
@@ -64,14 +67,25 @@ try {
         if (count($mails)===1) throw new RuntimeException('fixture copy unavailable');
         return $factory();
     })==='copy_blocked');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='COPY_PENDING');
     verify012($mails[0]->calls===1 && str_contains($mails[0]->Subject,'Alumne'));
     verify012($pair($factory)==='sent' && $mails[1]->calls===0 && $mails[2]->calls===1);
     verify012(str_contains($mails[2]->Subject,'Resguard') && $mails[2]->address==='qa@prisma.cat' && str_contains($mails[2]->Body,'avis-legal') && str_contains($mails[0]->Body,'<p>Prova</p>'));
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='SENT');
     verify012($pair($factory)==='duplicate' && array_sum(array_column($mails,'calls'))===2);
+    $key=IntranetPendingNoticeQaState::key($message);
+    file_put_contents($directory.'/'.$key.'.copy.state','');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW');
+    unlink($directory.'/'.$key.'.notice.state');
+    file_put_contents($directory.'/'.$key.'.copy.state','sent');
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='REVIEW');
 } finally {
     foreach (glob($directory.'/*.state') as $path) unlink($path);
     rmdir($directory);
+    verify012(IntranetPendingNoticeQaState::read($message,$private)==='NOT_SENT');
+    rmdir($private);
 }
 putenv('SIF_ENV=production');
 verify012(MailConfig::sendCur012Qa($fake,'qa@prisma.cat')==='blocked' && $fake->calls===1);
 echo "CUR012 QA preview + transport PASS\n";
+

@@ -18,7 +18,7 @@ const d=r.postDataJSON(); requests.push(d);
 if(postpone && d.action==='preview')await new Promise(resolve=>{resume=resolve});
 let json={ok:true,email_sent:false,mutation_performed:false,has_more:false,next_after:null};
 if(d.action==='editions')json.editions=['11','12'].map(mes=>({curs:'AB-C',any:'2026',mes,title:'Prova'}));
-else if(d.action==='list')json={...json,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',entries:[1,2].map(n=>({id_insc:Number(d.mes)*10+n,nom:'<img src=x>',correu:'a@example.org',notice_eligible:n===1,notice_state:n===1?'NOT_SENT':'SENT',payment_state:'UNPAID',amount_due:'15.00',default_notice_selection:true,mes:d.mes,curs:d.curs,any:d.any}))};
+else if(d.action==='list')json={...json,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',entries:[1,2].map(n=>({id_insc:Number(d.mes)*10+n,nom:'<img src=x>',correu:'a@example.org',notice_eligible:n===1,notice_state:n===1?'NOT_SENT':'SENT',payment_state:'UNPAID',amount_due:'15.00',recorded_payment:'0.00',qa_notice_state:'NOT_SENT',default_notice_selection:true,mes:d.mes,curs:d.curs,any:d.any}))};
 else if(d.action==='preview')json={...json,batch:'a'.repeat(48),drafts:[{id_insc:d.ids[0],recipient:'a@example.org',body_text:'Prova avís'}],blocked:[]};
 else if(d.action==='prepare')json={ok:true,prepared:[],held:[],emails_sent_by_request:0,smtp_enabled:false};
 else if(d.action==='send_qa')json={status:'sent'};
@@ -38,6 +38,7 @@ const edition=page.locator('#pending-notice-edition'),drafts=page.locator('#intr
 await edition.selectOption({index:1});
 await page.getByText('111',{exact:true}).waitFor();
 assert.equal(await page.locator('img').count(),0);
+assert.equal(await page.getByText('0.00 €',{exact:false}).count(),2);
 assert.equal(await drafts.isVisible(),preview==='1');
 if(preview==='1'){
 assert.equal(await page.locator('input:checked').count(),1);
@@ -55,6 +56,7 @@ await page.getByText('Envia a la bústia de proves',{exact:true}).click();
 assert.deepEqual(requests.map(r=>r.action),['editions','list','preview']);
 await page.locator('#cur012-confirm [data-confirm]').click();
 await page.locator('#cur012-confirm output').getByText(/acceptats/).waitFor();
+await page.locator('tr[data-enrollment="111"] .notice-qa-status').getByText('Enviat a proves').waitFor();
 assert.deepEqual(requests.at(-1),{action:'send_qa',id:111,batch:'a'.repeat(48)});
 await page.locator('#cur012-confirm [value=close]').click();
 await page.locator('#intra-pending-notice-prepare').click();
@@ -96,5 +98,36 @@ assert.deepEqual(errors,[]);
 console.log('PASS',preview,requests.map(r=>r.action));
 await page.close();
 }
+// QA-only: a previously accepted pair and an uncertain claim are not
+// selectable, while a confirmed notice with a missing copy can be completed.
+const qaPage=await browser.newPage({viewport:{width:1280,height:800}});
+await qaPage.route('https://test.invalid/**',async route=>{
+ const req=route.request();
+ if(req.method()==='GET')return route.fulfill({contentType:'text/html; charset=utf-8',body:source.replace('__QA__','1').replace('__PREVIEW__','1').replace('__CAN_PREPARE__','0').replace('__YEAR__','2026').replace('__CSRF__','a'.repeat(64))});
+ const d=req.postDataJSON();
+ if(d.action==='editions')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,has_more:false,next_after:null,editions:[{curs:'AB-C',any:'2026',mes:'12',title:'Prova'}]}});
+ if(d.action==='list')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',has_more:false,next_after:null,entries:['SENT','COPY_PENDING','REVIEW'].map((state,i)=>({id_insc:201+i,nom:'Prova',correu:'a@example.org',notice_eligible:true,notice_state:'NOT_SENT',payment_state:'UNPAID',amount_due:'15.00',recorded_payment:'0.00',qa_notice_state:state,default_notice_selection:true,mes:'12',curs:'AB-C',any:'2026'}))}});
+ if(d.action==='preview')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,batch:'a'.repeat(48),drafts:[{id_insc:d.ids[0],recipient:'a@example.org',body_text:'Prova avís'}],blocked:[]}});
+ if(d.action==='send_qa'){assert.equal(d.id,202);return route.fulfill({json:{status:'sent'}});}
+ throw Error('Unexpected request');
+});
+await qaPage.goto('https://test.invalid/');
+await qaPage.addStyleTag({path:root+'public/css/intra-pending-notice.css'});
+for(let name of ['intra-pending-notice','intra-pending-notice-list'])await qaPage.addScriptTag({path:root+'public/js/'+name+'.js'});
+await qaPage.locator('#pending-notice-edition').selectOption({index:1});
+await qaPage.getByText('Resguard pendent',{exact:false}).waitFor();
+assert.equal(await qaPage.locator('tbody input:disabled').count(),2);
+assert.equal(await qaPage.locator('tbody input:checked').count(),1);
+await qaPage.locator('#intra-pending-notice-drafts').click();
+await qaPage.getByText('Prova avís',{exact:true}).waitFor();
+await qaPage.getByText('Envia a la bústia de proves',{exact:true}).click();
+await qaPage.locator('#cur012-confirm [data-confirm]').click();
+await qaPage.locator('#cur012-confirm output').getByText(/acceptats/).waitFor();
+assert.equal(await qaPage.locator('tbody input:disabled').count(),3);
+assert.equal(await qaPage.locator('tbody input:checked').count(),0);
+assert.equal(await qaPage.locator('tbody .notice-qa-status').getByText('Enviat a proves',{exact:true}).count(),2);
+await qaPage.close();
+console.log('PASS QA-only: existing pairs, incomplete copy, uncertain claim');
 }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})
+

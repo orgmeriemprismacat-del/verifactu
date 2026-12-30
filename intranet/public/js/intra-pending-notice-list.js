@@ -13,6 +13,7 @@
     const prepare = document.getElementById('intra-pending-notice-prepare');
     const queueStatus = document.getElementById('intra-pending-notice-queue-status');
     const previewEnabled = panel.dataset.preview === '1';
+    const qaEnabled = panel.dataset.qa === '1';
     const canPrepare = panel.getAttribute('data-can-prepare') === '1';
     const canEditObservations = panel.getAttribute('data-can-edit-observations') === '1';
     const draftBox = document.getElementById('intra-pending-notice-drafts-output');
@@ -95,8 +96,16 @@
             default: return 'Cal revisió';
         }
     }
+    function qaReview(entry) {
+        return ['SENT','REVIEW','UNAVAILABLE'].includes(entry.qa_notice_state);
+    }
+    function qaLabel(state) {
+        return {SENT:'Enviat a proves',COPY_PENDING:'Avís de prova enviat · Resguard pendent',
+            REVIEW:'Cal revisar l’enviament de proves',UNAVAILABLE:'Registre de proves no disponible'}[state] || '';
+    }
     function canSelect(entry) {
         return previewEnabled && entry && entry.notice_eligible === true
+            && (!qaEnabled || canPrepare || !qaReview(entry))
             && ['UNPAID','PARTIAL','PAID','NO_PAYMENT_REQUIRED','REVIEW'].includes(entry.payment_state)
             && typeof entry.correu === 'string'
             && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.correu)
@@ -173,6 +182,7 @@
     }
     function rowNode(entry) {
         const tr = child('tr');
+        tr.dataset.enrollment = entry.id_insc;
         const selectCell = td(tr, null);
         const check = child('input');
         check.type = 'checkbox';
@@ -201,9 +211,15 @@
         td(tr, [entry.curs || '', entry.mes || '', entry.any || ''].filter(Boolean).join(' / '));
         td(tr, entry.data_insc || '—');
         observationCell(tr, entry);
-        td(tr, entry.notice_state === 'SENT' ? 'AVISAT/DA'
-            : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar'));
-        td(tr, presentState(entry));
+        const webStatus = entry.notice_state === 'SENT' ? 'AVISAT/DA'
+            : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar');
+        const noticeCell = td(tr, webStatus);
+        const qaStatus = child('div', qaLabel(entry.qa_notice_state), 'small notice-qa-status');
+        qaStatus.hidden = !qaStatus.textContent;
+        noticeCell.appendChild(qaStatus);
+        const paymentCell = td(tr, typeof entry.recorded_payment === 'string'
+            && /^-?[0-9]{1,9}(?:\.[0-9]{1,2})?$/.test(entry.recorded_payment) ? entry.recorded_payment + ' €' : '—');
+        paymentCell.appendChild(child('div', presentState(entry), 'small'));
         td(tr, entry.amount_due === null ? 'Revisar' : entry.amount_due + ' €');
         const action = td(tr, null);
         const button = child('button', 'Consultar', 'btn btn-sm btn-outline-primary');
@@ -217,7 +233,7 @@
         if (previewEnabled && !canSelect(entry)) {
             tr.title = entry.already_notified === true
                 ? 'Avís ja enviat segons el WEB: no repetir'
-                : (entry.notice_state === 'REVIEW'
+                : (qaEnabled && qaReview(entry) ? qaLabel(entry.qa_notice_state) : entry.notice_state === 'REVIEW'
                     ? 'Estat de notificació no reconegut'
                     : 'Falta una adreça de correu electrònic vàlida');
         }
@@ -467,14 +483,39 @@
         }
     });
 
+    function refreshQaRow(id,state) {
+        const entry = selected.get(id);
+        const row = tbody.querySelector('tr[data-enrollment="' + id + '"]');
+        if (!entry || !row) return;
+        entry.qa_notice_state = state;
+        const badge = row.querySelector('.notice-qa-status');
+        if (badge) { badge.textContent = qaLabel(state); badge.hidden = !badge.textContent; }
+        if (!canPrepare && qaReview(entry)) {
+            const check = row.querySelector('input[type=checkbox]');
+            if (check) { check.checked = false; check.disabled = true; }
+            selected.delete(id);
+            previews.disabled = !selected.size;
+            previews.textContent = 'Previsualitzar avisos seleccionats (' + selected.size + ')';
+            const available = tbody.querySelectorAll('input[type=checkbox]:enabled');
+            selectionTools.hidden = !available.length;
+            selectionTools.querySelector('[data-select]').disabled = selected.size >= Math.min(30,available.length);
+            selectionTools.querySelector('[data-clear]').disabled = !selected.size;
+            selectionTools.querySelector('output').textContent = selected.size + ' de ' + available.length + ' seleccionats';
+        }
+    }
+
     function offerTest(data) {
-        if (panel.dataset.qa !== '1' || !data.drafts.length || !/^[a-f0-9]{48}$/.test(data.batch)) return;
+        if (!qaEnabled || !data.drafts.length || !/^[a-f0-9]{48}$/.test(data.batch)) return;
         const dialog = document.getElementById('cur012-confirm');
         const open = child('button','Envia a la bústia de proves','btn btn-primary');
         const confirm = dialog.querySelector('[data-confirm]');
         const close = dialog.querySelector('[value=close]');
         const progress = dialog.querySelector('output');
-        const ids = data.drafts.map(item => item.id_insc);
+        const ids = data.drafts.filter(item => {
+            const entry = selected.get(item.id_insc);
+            return entry && !qaReview(entry);
+        }).map(item => item.id_insc);
+        if (!ids.length) return;
         draftBox.appendChild(open);
         open.onclick = () => {
             progress.textContent = '';
@@ -499,6 +540,7 @@
                 review:'Resultat incert. Revisa l’SMTP abans de continuar.',
                 copy_review:'Avís acceptat. Cal revisar el resguard.',
                 copy_blocked:'Avís acceptat. Resguard bloquejat.',
+                copy_storage:'Avís acceptat. No s’ha pogut reservar el resguard.',
                 blocked:'Revisa els permisos i la configuració de correu de DEV.'
             };
             const lines = [];
@@ -513,8 +555,13 @@
                     const result = await response.json();
                     if (!Object.hasOwn(messages,result.status) || (!response.ok && ['sent','duplicate'].includes(result.status))) throw new Error();
                     lines.push(id + ' · ' + messages[result.status]);
+                    const state = ['sent','duplicate'].includes(result.status) ? 'SENT'
+                        : ['copy_blocked','copy_storage'].includes(result.status) ? 'COPY_PENDING'
+                        : ['review','copy_review'].includes(result.status) ? 'REVIEW' : null;
+                    if (state) refreshQaRow(id,state);
                     if (!['sent','duplicate'].includes(result.status)) break;
                 } catch {
+                    refreshQaRow(id,'REVIEW');
                     lines.push(id + ' · Resposta incerta. Comprova l’última tramesa.');
                     break;
                 }
@@ -635,3 +682,4 @@
         }
     });
 }());
+

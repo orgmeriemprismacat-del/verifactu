@@ -32,3 +32,7 @@ Per a les dues pantalles cal el canal existent de MailConfig amb SIF_NOTIFICATIO
 ## Recuperació de correus originals (30/12/2026)
 
 DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01: assumpte i HTML original, destacats, data d'obertura, signatura de l'operadora (MailSMTPComvive::signatura) i resguard de Secretaria. En QA cada correu té prefix identificable i tant To/Reply-To QA; es mantenen les reserves anteriors i les anotacions DEV de pagament sense enllaços. La previsualització continua textual i incorpora la signatura. La cua no s'activa ni s'envia en natural. Pujar conjuntament app/IntranetPendingCourseMailComposer.php, app/PendingNoticeQa.php i app/ajax/avisos-cursos-pendents-esborrany.php amb la resta del canvi CUR-013. Conservar private/cur012. Prova real pendent després de pujar aquesta versió.
+
+## Contrast de paritat visual i funcional
+
+[Auditoria 30/12](cur012-cur013-auditoria-paritat-2026-12-30.md): GET, llistat i previsualització amb signatura verificats a DEV. Import WEB i estat persistent de prova restaurats a codi, sense fer marques reals de correu. El registre de resposta específica i el correu «Resposta enregistrada» original no es recuperen amb l'escriptor d'OBSERVACIONS actual; PENDENT DE DECISIÓ. Nova versió pendent de FTP i SMTP real.
