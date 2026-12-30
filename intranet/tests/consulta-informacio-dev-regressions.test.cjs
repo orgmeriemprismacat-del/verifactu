@@ -59,8 +59,12 @@ test('failed modal read releases navigation, keeps the reference and permits a f
  assert.deepEqual(run('',true,'enrollment','timeout'),['clear','S’ha esgotat el temps d’espera. Torna a prémer «Editar».','focus']);
  assert.deepEqual(run('late',false),[]);
  assert.deepEqual(run('abort',true,'enrollment','abort'),[]);
- assert.deepEqual(run('payment',true,'payment'),['other']);
- assert.ok(source.includes("enrollment.children('.info-edit-failure').remove()"));
+ assert.deepEqual(run('payment',true,'payment'),['clear','payment Pots tornar-ho a provar amb «Editar».','focus']);
+ assert.deepEqual(run('',true,'payment','timeout'),['clear','S’ha esgotat el temps d’espera. Torna a prémer «Editar».','focus']);
+ assert.deepEqual(run('late payment',false,'payment'),[]);
+ assert.deepEqual(run('abort payment',true,'payment','abort'),[]);
+ assert.deepEqual(run('general',true,'general'),['other']);
+ assert.ok(source.includes("enrollment.add(payment).children('.info-edit-failure').remove()"));
  assert.ok(source.includes("section.children('.info-edit-failure').remove()"));
  assert.ok(!handler.includes('write('));
 });
@@ -114,32 +118,106 @@ test('private preflight reports only the journal independence stage and conflict
  assert.ok(!preflight.includes("echo $auditPassword") && !preflight.includes("echo $auditUser"));
 });
 
-test('only enrollment snapshot reads gain a 25 second limit',()=>{
+test('modal enrollment and payment snapshot reads have a 25 second limit',()=>{
  const source=read('public/js/alumnes-mostrar-alumne.js');
  const fn=source.slice(source.indexOf('function read(action,'),source.indexOf('function readList('));
  const request=require('node:vm').runInNewContext('('+fn+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
  for(const scope of ['general','payment','enrollment']){
    const opts=request('personal_fields',{scope});
-   assert.equal(opts.timeout,scope==='enrollment'?25000:0);
+   assert.equal(opts.timeout,scope==='general'?0:25000);
    assert.equal(opts.method,'POST');
  }
  assert.equal(request('enrollment_academic',{}).timeout,25000);
  assert.equal(request('personal_fields',{scope:'enrollment'},true).timeout,18000);
 });
 
-test('invalid enrollment snapshots exit before any control is created',()=>{
+test('invalid modal snapshots exit before any control is created',()=>{
  const source=read('public/js/alumnes-mostrar-alumne.js');
  const start=source.indexOf('.done(function (response)',source.indexOf("personalReadRequest = read('personal_fields'"));
  const end=source.indexOf('var unavailable = 0;',start);
  assert.ok(start>0 && end>start);
- const validate=require('node:vm').runInNewContext('('+source.slice(start+6,end)+'return true;})',{
-    scope:'enrollment',id:'17',context:{},personalContextCurrent:()=>true,
-    editorReadFailed:(_,status)=>assert.equal(status,'invalid')
- });
- const row={ok:true,scope:'enrollment',id:'17',fields:[{key:'obs_cert'}]};
- for(const malformed of [null,{...row,id:'18'},{...row,fields:[null]},{...row,fields:[{key:'.x'}]},{...row,edit_token:'broken'}]){
-   assert.equal(validate(malformed),undefined);
+ for (const scope of ['enrollment','payment']) {
+   let invalid=0;
+   const validate=require('node:vm').runInNewContext('('+source.slice(start+6,end)+'return true;})',{
+      scope,id:'17',context:{},personalContextCurrent:()=>true,
+      editorReadFailed:(_,status)=>{assert.equal(status,'invalid');invalid++;}
+   });
+   const row={ok:true,scope,id:'17',fields:[{key:scope==='enrollment'?'obs_cert':'pag_observacions'}]};
+   const malformed=[null,{...row,id:'18'},{...row,fields:[null]},{...row,fields:[{key:'.x'}]},
+       {...row,fields:[row.fields[0],row.fields[0]]},{...row,ok:'true'}];
+   if (scope==='enrollment') malformed.push({...row,edit_token:'broken'});
+   for(const candidate of malformed) assert.equal(validate(candidate),undefined);
+   assert.equal(invalid,malformed.length);
+   assert.equal(validate(row),true);
+   if(scope==='enrollment') assert.equal(validate({...row,edit_token:'a'.repeat(64)}),true);
  }
- assert.equal(validate(row),true);
- assert.equal(validate({...row,edit_token:'a'.repeat(64)}),true);
+});
+
+test('Moodle retries retain disabled slots, never an old link, and distinguish a 409',()=>{
+ const source=read('public/js/alumnes-mostrar-alumne.js');
+ const start=source.indexOf('if (campus.length===1) {',source.indexOf('var campus=$body.find'));
+ const end=source.indexOf('var paymentContext =',start);
+ assert.ok(start>0 && end>start);
+ const fragment=source.slice(start,end);
+ let current=true, requests=[], nodes=[], busy=false, reloads=0;
+ const disabled={kind:'disabled',length:1,children(){return {length:4}},find(){return {length:0}},clone(){return {...this}}};
+ const campus={length:1,children(){return disabled},empty(){nodes=[];return this},
+   append(...items){nodes.push(...items);return this},attr(key,value){if(key==='aria-busy')busy=value==='true';return key==='data-campus-fingerprint'?'fingerprint':this;},
+   removeAttr(){busy=false;return this},html(html){nodes=[{kind:'html',html}];return this},
+   find(){return {length:nodes.some(n=>n.html?.includes('data-campus-retry'))?1:0,remove(){}}}};
+ const $=markup=>({kind:markup?.includes('v12-retry-campus')?'retry':'message',text(message){this.message=message;return this},
+   one(_,fn){this.click=fn;return this},appendTo(){nodes.push(this);return this}});
+ function readRequest(action,data,background){
+   assert.equal(action,'enrollment_campus');assert.equal(data.fingerprint,'fingerprint');assert.equal(background,true);
+   const request={done(fn){this.success=fn;return this},fail(fn){this.failure=fn;return this},always(fn){this.finish=fn;return this},
+     resolve(html){this.success(html);this.finish()},reject(status,reason='error'){this.failure({status},reason);this.finish()}};
+   requests.push(request);return request;
+ }
+ const vm=require('node:vm');
+ vm.runInNewContext(fragment,{campus,$,current:()=>current,read:readRequest,id:'17',dni:'TEST',campusRequest:null,
+   offerReload(region,tab,label){assert.equal(region,campus);assert.equal(label,'Actualitza la matrícula');reloads++;}});
+ assert.equal(busy,true);assert.equal(nodes[0].kind,'disabled');
+ const valid='<div data-info-campus-links="1"><a>Inscrits</a></div><p data-campus-retry="1">No disponible</p><!--info-campus-end-->';
+ requests[0].resolve(valid);
+ assert.equal(busy,false);assert.equal(nodes[0].kind,'html');
+ nodes.find(n=>n.kind==='retry').click();
+ assert.equal(nodes[0].kind,'disabled');assert.ok(!nodes.some(n=>n.kind==='html'));
+ requests[1].reject(503);
+ assert.equal(nodes[0].kind,'disabled');assert.equal(busy,false);
+ nodes.find(n=>n.kind==='retry').click();
+ requests[2].resolve('<html>Login</html>');
+ assert.equal(nodes[0].kind,'disabled');
+ nodes.find(n=>n.kind==='retry').click();
+ requests[3].reject(409);
+ assert.equal(nodes[0].kind,'disabled');assert.equal(reloads,1);
+ assert.ok(!nodes.some(n=>n.kind==='html'||n.kind==='retry'));
+ current=false;
+});
+
+test('missing or malformed information panels fail before the V3 controls are mounted',()=>{
+ const source=read('public/js/alumnes-mostrar-alumne.js');
+ const start=source.indexOf('function academicTabs(');
+ const end=source.indexOf('        // Keep the original field nodes',start);
+ const fn=require('node:vm').runInNewContext('('+source.slice(start,end)+'return true;})');
+ function groups(count1,count2,countOther=0){
+   return {length:count1+count2+countOther,filter(s){return {length:s.includes(',')?count1+count2:s.includes('"1"')?count1:count2}}};
+ }
+ function run(course,payment,nativeGroups,legacyBoundary=0,split=0){
+   const fields={filter(){return {length:legacyBoundary,0:{}}},index(){return split}};
+   const enrollment={length:1,find(selector){return selector==='.field-wrap'?fields:nativeGroups}};
+   return fn({find(selector){return selector==='#prisma-academic-course'?{length:course}:selector==='#prisma-academic-enrollment'?enrollment:{length:payment}}});
+ }
+ assert.equal(run(1,1,groups(4,4)),true);
+ assert.equal(run(1,1,groups(0,0),1,2),true);
+ for (const args of [[0,1,groups(4,4)],[1,2,groups(4,4)],[1,1,groups(4,0)],[1,1,groups(4,4,1)],[1,1,groups(0,0),1,0]])
+   assert.equal(run(...args),false);
+ assert.match(source,/if \(!academicTabs\(\$body, initial\)\) \{\s*showReadFailure\([^;]+;\s*return;/);
+});
+
+test('Gestió de diners keeps the corporate primary action and synchronized asset revisions',()=>{
+ const css=read('public/css/alumnes-mostrar-alumne.css');
+ const wallet=css.slice(css.indexOf('/* Gestió de diners is the primary action'),css.indexOf('/* Only the Consulta informació modal:'));
+ assert.match(wallet,/\.modal-content:has\(\.info-enrollment-tabs:not\(\.v3-off\)\) \.info-payment > \.v3-wallet \{\s*background:#486aa9!important;color:white!important/);
+ const page=read('app/pages/alumnes-mostrar-alumne.php');
+ assert.equal((page.match(/-info-payment-recovery-20261230"/g)||[]).length,2);
 });

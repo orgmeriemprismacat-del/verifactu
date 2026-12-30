@@ -114,7 +114,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((action === 'personal_fields' && data && data.scope === 'enrollment') || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((action === 'personal_fields' && data && ['enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -3207,9 +3207,12 @@
         var boundary = fields.filter(function () {
             return $(this).children('p').first().text().trim() === 'DATA INSC';
         });
-        if (course.length !== 1 || enrollment.length !== 1 || payment.length !== 1 || (!nativeGroups.length && boundary.length !== 1)) return;
+        if (course.length !== 1 || enrollment.length !== 1 || payment.length !== 1 || (!nativeGroups.length && boundary.length !== 1)) return false;
+        if (nativeGroups.length && (!nativeGroups.filter('[data-tab="1"]').length ||
+            !nativeGroups.filter('[data-tab="2"]').length ||
+            nativeGroups.filter('[data-tab="1"],[data-tab="2"]').length !== nativeGroups.length)) return false;
         var split = fields.index(boundary[0]);
-        if (!nativeGroups.length && split < 1) return;
+        if (!nativeGroups.length && split < 1) return false;
         // Keep the original field nodes and IDs for the bounded editors.
         // Add the grouped structure from Info alumne V3 without changing values.
         var groups = [];
@@ -3286,7 +3289,9 @@
                 personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
-            if (enrollment.attr('data-info-tab') !== String(index)) enrollment.children('.info-edit-failure').remove();
+            if (enrollment.attr('data-info-tab') !== String(index)) {
+                enrollment.add(payment).children('.info-edit-failure').remove();
+            }
             discount.toggleClass('v3-off', index !== 2);
             enrollment.attr('data-info-tab', String(index));
             course.toggleClass('v3-off', index !== 0);
@@ -3321,6 +3326,7 @@
         mountPayer(body, payment);
         mountReminder(payment);
         arrangeInfoPayment(payment);
+        return true;
     }
 
     function mountReminder(payment) {
@@ -3799,8 +3805,8 @@
         if (!section.length) return;
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
+        if (scope !== 'general') section.children('.info-edit-failure').remove();
         if (scope === 'enrollment') {
-            section.children('.info-edit-failure').remove();
             context.infoTab = section.attr('data-info-tab');
             if (context.infoTab !== '1' && context.infoTab !== '2') {
                 notice('Torna a obrir la informació de la matrícula abans d’editar-la.', true);
@@ -3822,16 +3828,17 @@
         personalStatus('Carregant les dades per editar…', false);
         function editorReadFailed(xhr, status) {
             if (status === 'abort' || !personalContextCurrent(context)) return;
-            var message = scope === 'enrollment' && status === 'timeout'
+            var message = status === 'timeout'
                 ? 'S’ha esgotat el temps d’espera. Torna a prémer «Editar».'
-                : errorMessage(xhr, 'No s’han pogut carregar les dades per editar.');
-            if (scope !== 'enrollment') {
+                : status === 'invalid' ? 'No s’han pogut verificar les dades de la matrícula. Torna a prémer «Editar».'
+                    : errorMessage(xhr, 'No s’han pogut carregar les dades per editar.');
+            if (scope === 'general') {
                 personalStatus(message, true);
                 return;
             }
             // Failed read: no draft exists. Restore navigation and the original Edit button.
             clearPersonalEditor();
-            var edit = section.find('.prisma-edit-enrollment');
+            var edit = section.find(scope === 'payment' ? '.prisma-edit-payment' : '.prisma-edit-enrollment');
             var failure = $('<p class="info-edit-failure text-danger small" role="alert" tabindex="-1"></p>');
             if (xhr && [502,503,504].indexOf(xhr.status) !== -1 && !/AUDIT_JOURNAL_CONFIG_(MISSING|NOT_INDEPENDENT)/.test(message)) {
                 message += ' Pots tornar-ho a provar amb «Editar».';
@@ -3842,12 +3849,16 @@
             .done(function (response) {
                 if (!personalContextCurrent(context)) return;
                 if (!response || !response.ok || response.id !== id || response.scope !== scope || !Array.isArray(response.fields)) {
-                    if (scope === 'enrollment') editorReadFailed(null, 'invalid');
+                    if (scope !== 'general') editorReadFailed(null, 'invalid');
                     else personalStatus('No s’han pogut verificar les dades de la matrícula.', true);
                     return;
                 }
-                if (scope === 'enrollment' && (response.ok !== true || response.fields.some(function (field) {
-                    return !field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(field.key);
+                var seenFieldKeys = new Set();
+                if (scope !== 'general' && (response.ok !== true || response.fields.some(function (field) {
+                    if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(field.key)
+                        || seenFieldKeys.has(field.key)) return true;
+                    seenFieldKeys.add(field.key);
+                    return false;
                 }))) {
                     editorReadFailed(null, 'invalid');
                     return;
@@ -4138,7 +4149,10 @@
                 $body.toggleClass('v12-kind-view',!!kindOnly);
                 showKindNavigation($body);
                 if (!kindOnly && !cancellationOnly) {
-                    academicTabs($body, initial);
+                    if (!academicTabs($body, initial)) {
+                        showReadFailure('No s’han pogut preparar les quatre pestanyes de la matrícula. Torna a provar-ho.');
+                        return;
+                    }
                     var current = function () {
                         return academicDetailActive && version === academicDetailVersion &&
                             navigation === navigationVersion && currentDni === dni && String(academicEnrollmentId) === String(id);
@@ -4156,9 +4170,20 @@
                     }
                     var campus=$body.find('[data-campus-fingerprint]');
                     if (campus.length===1) {
+                        // Retain only the four disabled controls supplied by the pending WEB fragment.
+                        // A failed refresh must neither hide the mock-up's access slots nor retain old links.
+                        var pendingCampusLinks=campus.children('[data-info-campus-links="1"]');
+                        var disabledCampusLinks=pendingCampusLinks.length===1 &&
+                            pendingCampusLinks.children().length===4 &&
+                            pendingCampusLinks.children('button:disabled').length===4 &&
+                            !pendingCampusLinks.find('a').length ? pendingCampusLinks.clone() : $();
+                        function resetCampusLinks(message) {
+                            campus.empty().append(disabledCampusLinks.clone(),
+                                $('<p role="status" class="small text-muted mb-0"></p>').text(message));
+                        }
                         function loadCampus() {
                             if (!current()) return;
-                            campus.find('.v12-retry-campus').remove();
+                            resetCampusLinks('Carregant els accessos de Moodle…');
                             campus.attr('aria-busy','true');
                             var req=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')},true);
                             campusRequest=req;
@@ -4168,7 +4193,7 @@
                                     .one('click',loadCampus).appendTo(campus);
                             }
                             function campusFailure() {
-                                campus.empty().append($('<p role="status"></p>').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.'));
+                                resetCampusLinks('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.');
                                 retry();
                             }
                             function validCampusResponse(html) {
@@ -4186,7 +4211,7 @@
                             }).fail(function (_, reason) {
                                 if (!current() || campusRequest!==req || reason==='abort') return;
                                 if (_ && _.status === 409) {
-                                    campus.empty().append($('<p role="status"></p>').text('La matrícula ha canviat. Actualitza les dades abans de consultar Moodle.'));
+                                    resetCampusLinks('La matrícula ha canviat. Actualitza les dades abans de consultar Moodle.');
                                     offerReload(campus, undefined, 'Actualitza la matrícula');
                                     return;
                                 }
