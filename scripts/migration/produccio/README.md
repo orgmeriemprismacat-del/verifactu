@@ -18,3 +18,7 @@ Amb authorization nul, el mode CLI preview comprova el lot, desfà la transacci�
 - Separar en lots independents preus, originals, rectificatives, ponts i moviments segons dependències ja confirmades. Una transacció per pàgina WEB o entrada documental. Una fallada pot deixar unitats anteriors confirmades. No repetir a cegues. Contrastar prisma_migration_v3, prisma_web_origin, cobertura, documents i moviments, regenerar preview i reprendre les unitats pendents. No hi ha transacció global entre esquemes. Les excepcions, registres sense prova, taules administratives, params i relacions ambigües queden fora de l'automatisme. Cap informe de lot certifica cobertura global.
 
 Les proves a tests/test.php només fan servir dades fictícies i funcions sense connexió. L'assaig integral amb còpies aïllades, permisos reals equivalents, comprovació d'esquema, rendiment i retorn resta pendent.
+
+## Alternativa FTP
+
+El requisit CLI anterior correspon a cli.php. El [controlador per lots](../lots/README.md) utilitza el mateix motor privat des del navegador o cron sense arguments. No exposar cli.php ni engine.php per HTTP.

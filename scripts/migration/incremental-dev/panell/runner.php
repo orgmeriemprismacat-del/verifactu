@@ -2,7 +2,7 @@
 declare(strict_types=1);
 use Prisma\Sif\Database\{ConnectionFactory,TransactionRunner};
 use Prisma\Sif\Service\FiscalRuntimeFlags;
-if(PHP_SAPI!=='cli')exit(1);
+if(PHP_SAPI!=='cli'&&!defined('PRISMA_BATCH_PRIVATE'))exit(1);
 umask(0077);
 require_once __DIR__.'/base.php';
 require_once __DIR__.'/rang.php';
@@ -120,7 +120,10 @@ function verifyProofs(array $j,string $directory):void{
     }
 }
 function runPanel(bool $apply):void{
-    $c=require __DIR__.'/local.php';
+    if(PHP_SAPI!=='cli')exit(1);
+    devBatch(require __DIR__.'/local.php',$apply);
+}
+function devBatch(array $c,bool $apply):array{
     $root=$c['sif_root'];require_once $root.'/src/autoload.php';
     $config=require $root.'/config/sif.php';
     guard(getenv('SIF_ENV')==='development'&&$config['env']==='development'&&!FiscalRuntimeFlags::aeatEnabled()&&!FiscalRuntimeFlags::qrEnabled(),'TRANSITIONAL_DEV_ONLY');
@@ -133,6 +136,7 @@ function runPanel(bool $apply):void{
     if($apply){
         guard(($c['apply_digest']??'')===$plan.':'.$start.':'.$limit&&is_file($receipt),'PREVIEW_REQUIRED');
         $prior=json_decode(file_get_contents($receipt),true,64,JSON_THROW_ON_ERROR);
+        if(isset($c['receipt']))guard(hash_equals($c['receipt'],hash('sha256',json_encode($prior,JSON_THROW_ON_ERROR))),'RECEIPT');
         guard($prior['ok']===true&&$prior['servers']===$c['servers']&&$prior['time']>=time()-3600,'STALE_PREVIEW');
     }
     $dbs=['sif_dev'=>ConnectionFactory::make($config)];
@@ -150,6 +154,8 @@ function runPanel(bool $apply):void{
     $report=['ok'=>false,'servers'=>$c['servers'],'time'=>time(),'results'=>[]];
     $file=$apply?__DIR__.'/apply-'.$plan.'-'.$start.'.json':$receipt;
     $baseline=safety($dbs['sif_dev']);
+    $report['safety']=$baseline;
+    if($apply)guard(($prior['safety']??null)===$baseline&&count($prior['results'])===count($selected),'DEV_PREVIEW_DRIFT');
     $save=static function()use(&$report,$file){
         guard(file_put_contents($file.'.tmp',json_encode($report,JSON_THROW_ON_ERROR),LOCK_EX)!==false&&rename($file.'.tmp',$file),'REPORT');
     };
@@ -175,4 +181,5 @@ function runPanel(bool $apply):void{
     }
     guard(count($report['results'])>0&&$baseline===safety($dbs['sif_dev']),'EMPTY_OR_CHANGED');
     $report['elapsed_ms']=round((hrtime(true)-$clock)/1e6,3);$report['next']=$i+1;$report['ok']=true;$save();
+    return $report;
 }
