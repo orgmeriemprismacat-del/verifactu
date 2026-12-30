@@ -1011,6 +1011,18 @@ class RegalCurs{
    	}
    	$connexio->closeStmt();
 
+      // Like CURS/PACK/GRUP, refuse invalid DEV delivery configuration before
+      // any reservation or mail. This does not select or enable a mode.
+      if (getenv('SIF_ENV') === 'development') {
+         $giftDevMode = strtolower(trim((string)getenv('WEB_DEV_SMTP_MODE')));
+         $giftDevInbox = trim((string)getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+         if (!in_array($giftDevMode, ['mock','sink','redirect'], true)
+             || ($giftDevMode === 'redirect' && (filter_var($giftDevInbox, FILTER_VALIDATE_EMAIL) === false
+                 || strpbrk($giftDevInbox, "\r\n") !== false))) {
+            throw new RuntimeException('GIFT_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+         }
+         unset($giftDevInbox);
+      }
       // Preserve the original Gestió SMTP profile; validate exactly one
       // active parameter before writing a reservation, as in PACK.
       $tipusParam = 'autentificacioInscripcio';
