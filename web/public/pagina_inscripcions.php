@@ -1,6 +1,17 @@
 <?php
-require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
- require_once PrismaWebLayout::path('inc/PrismaPayUrls.php'); ?>
+try {
+    require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
+    require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+    require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
+    WebDatabaseConfig::read();
+} catch (Throwable $error) {
+    http_response_code(503);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    error_log('WEB_COURSE_ENROLLMENT_CONFIGURATION_UNAVAILABLE type=' . get_class($error));
+    exit('<!doctype html><html lang="ca"><meta charset="utf-8"><title>Inscripció no disponible</title><p>No es pot consultar la inscripció en aquest moment. Torna-ho a provar més tard o contacta amb Secretaria.</p></html>');
+}
+?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
