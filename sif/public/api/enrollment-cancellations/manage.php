@@ -314,6 +314,11 @@ try {
         if ($courseScoped && (int)$case['ENROLLMENT_ID']!==$payload['id_insc'])
             throw SifException::conflict('CUR010_CHILD_BINDING_UNVERIFIED');
         $response=cancellationCaseResponse($case);
+        if ($individualPreparation && $case['STATE']==='DECISION_REQUIRED'
+            && $case['REASON_CODE']==='ADMIN_CANCELLATION' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$case['REQUEST_ID'])) {
+            $response['fiscal_intent_locked']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked(
+                $db,(string)$actor['actor_id'],$case['REQUEST_ID']);
+        }
         if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
             // The economic proof is immutable; live reservation amounts can
@@ -431,6 +436,8 @@ try {
             $producer=\Prisma\Sif\Service\EnrollmentCancellationApprovalProducer::class;
             $name=$authority->actorName($operator);
             if($courseCancellation) \Prisma\Sif\Service\Fac044MassCancellationRectification::run(
+                $db,$web,$config,$actor,$request,$id,$ticket,$authority,$cases,$snapshots,$validator);
+            else \Prisma\Sif\Service\Fac044IndividualCancellationRectification::run(
                 $db,$web,$config,$actor,$request,$id,$ticket,$authority,$cases,$snapshots,$validator);
             $applied=$makeExecutor()->applyTransitional($request,$operator,$name,$web,$id,
                 static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots,$courseCancellation),
@@ -575,7 +582,8 @@ try {
         && $exception instanceof \DomainException && in_array($exception->getMessage(),[
             'FAC044_OPERATOR_SNAPSHOT_CHANGED','FAC044_OPERATOR_FUNDS_REVIEW','FAC044_OPERATOR_RECEIPT_SCOPE',
             'FAC044_OPERATOR_RECTIFICATION_REQUIRED','FAC044_OPERATOR_FISCAL_SCOPE','FAC044_OPERATOR_FISCAL_AMOUNT',
-            'FAC044_OPERATOR_CLASSIFICATION_REQUIRED'],true)) {
+            'FAC044_OPERATOR_CLASSIFICATION_REQUIRED','FAC044_OPERATOR_AUTO_RECTIFICATION_REVIEW',
+            'FAC044_OPERATOR_AUTO_RECTIFICATION_CHANGED','FAC044_OPERATOR_RETENTION_MISMATCH'],true)) {
         // These are fixed precondition failures inside the original transaction,
         // not an authorization, a successful decision or permission to replay.
         $reason=$exception->getMessage();

@@ -278,8 +278,16 @@ final class EnrollmentCancellationApprovalProducer
             // The actually issued fiscal difference determines the remaining
             // obligation; the operator can retain more, never return beyond it.
             ['reduction'=>$reduction,'protected'=>$protected]=self::operatorRectificationBalance($root,$doc,$paid,$price,$keep);
+            // The new individual partial-return decision preserves precisely
+            // the retained part under the original invoice; do not silently
+            // convert it to a free balance. Historical applied cases and
+            // CUR010's full rectification remain unchanged.
+            if(!$courseCancellation&&$case['STATE']==='DECISION_REQUIRED'&&$intent['choice']==='REFUND_PARTIAL')
+                self::guard($protected===$keep,'FAC044_OPERATOR_RETENTION_MISMATCH');
             $action='RECTIFICATION_COMPLETED';
         }
+        if(!$courseCancellation) Fac044IndividualCancellationRectification::assertAppliedBinding(
+            $sif,$actor,$request,$draft,$root,$rectifying);
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
             'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>self::classificationEvent($sif,$original,$rectifying,$doc??null)];
         $candidates=$historical['candidates']??[];$parts=[];$left=$want;

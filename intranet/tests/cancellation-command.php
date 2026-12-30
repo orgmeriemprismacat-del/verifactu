@@ -152,6 +152,20 @@ $scoped=IntranetCancellationCommand::review(['FRACCIONAT'=>1]+$row,
     ['invoices'=>[$member,$credit]]+$live,$partial);
 verify2008($scoped['documents'][0]===['role'=>'ROOT','number'=>'F-1','total'=>'30.00','scope'=>'member']);
 verify2008(in_array('INSTALMENTS',$scoped['issues'],true) && !str_contains(json_encode($scoped),'250.00'));
+$link=['UUID_FACTURA_RECTIFICADA'=>'PrivateUUID','UUID_FACTURA_RECTIFICATIVA'=>'PrivateR','MODE_RECTIFICACIO'=>'DIFERENCIES'];
+$actualRoot=$invoice+['estat_factura'=>'ISSUED','net_paid'=>'90.00','rectifies'=>[],'rectifications'=>[]];
+$actual=['invoices'=>[$actualRoot],'fiscal_roots'=>[$actualRoot],'invoice_count'=>1,'related_invoice_count'=>1,
+    'fund_source'=>'ENROLLMENT_FUND_LEDGER','available_funds'=>'90.00','fund_attribution_review_required'=>false]+$snapshot;
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,9000)==='AUTO');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($actual,$partial,10000)==='REQUIRED');
+$issuedRoot=array_replace($actualRoot,['estat_factura'=>'RECTIFIED','rectifications'=>[$link]]);
+$issuedRect=array_replace($credit,['uuid_factura'=>'PrivateR','estat_factura'=>'ISSUED','net_paid'=>'0.00','rectifies'=>[$link],'rectifications'=>[]]);
+$issued=array_replace($actual,['invoices'=>[$issuedRoot,$issuedRect],'fiscal_roots'=>[$issuedRoot],'related_invoice_count'=>2]);
+verify2008(IntranetCancellationCommand::nativeFiscalCheck($issued,$partial,9000)==='DOCUMENTED');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['estat_factura'=>'DRAFT'])]]),$partial,9000)==='SCOPE');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['total'=>'-29.99'])]]),$partial,9000)==='AMOUNT');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['total'=>'-90.00'])]]),$partial,9000)==='RETENTION');
+verify2008(IntranetCancellationCommand::nativeFiscalCheck(array_replace($issued,['invoices'=>[$issuedRoot,array_replace($issuedRect,['rectifies'=>[array_replace($link,['MODE_RECTIFICACIO'=>'SUBSTITUCIO'])]])]]),$partial,9000)==='SCOPE');
 echo "OK limited invoice and economic projection\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');

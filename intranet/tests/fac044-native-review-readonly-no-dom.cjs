@@ -40,6 +40,16 @@ assert.equal(a.signedApplication(withRect(fullInvoicePartialPaid,'-60.00')),null
 assert.equal(a.signedApplication(withRect(fullInvoicePartialPaid,'-180.00')).ticket,reply.ticket);
 assert.equal(a.signedApplication(withRect(partialDraft,'-59.99')),null);
 assert.equal(a.signedApplication(withRect(partialDraft,'-60.00')).ticket,reply.ticket);
+const autoPartial={...partialDraft,review:{...partialDraft.review,native_fiscal_check:'AUTO',refund:6000,keep:12000,hold:0}};
+assert.equal(a.nativeFiscalReview(autoPartial.review,autoPartial.draft).autoRectification,true);
+assert.equal(a.signedApplication(autoPartial).ticket,reply.ticket);
+const autoMessage=new Element();a.showReview(autoMessage,autoPartial.review,true,autoPartial.draft);
+assert.match(autoMessage.children[0].children.map(x=>x.textContent).join(' '),/rectificativa de -60,00/);
+assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,pay_clear:false}}),null);
+for(const check of ['SCOPE','AMOUNT','REQUIRED','RETENTION'])
+    assert.equal(a.signedApplication({...autoPartial,review:{...autoPartial.review,native_fiscal_check:check}}),null);
+assert.equal(a.signedApplication({...reply,review:{...reply.review,native_fiscal_check:'AUTO'}}),null);
+
 for(const value of ['0.00','60.00','-180.01','malformed']) assert.equal(a.signedApplication(withRect(reply,value)),null);
 const twoDocs={...rectified,review:{...rectified.review,documents:[root,rect,{...rect,number:'R-2'}]}};
 assert.equal(a.signedApplication(twoDocs),null);
