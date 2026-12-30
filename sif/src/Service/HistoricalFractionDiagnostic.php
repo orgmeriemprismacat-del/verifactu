@@ -12,6 +12,7 @@ use Prisma\Sif\Exception\SifException;
 final class HistoricalFractionDiagnostic
 {
     private const LIMIT = 200;
+    public const BUILD = 'HIST-FRAC-DEV-20261230-R2';
 
     public static function idpag(mixed $value): int
     {
@@ -48,7 +49,7 @@ final class HistoricalFractionDiagnostic
                 'fraction_marker'=>(string)($row['FRACCIONAT']??'')==='1',
                 'web_invoice_reference_present'=>!in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true)];
         }
-        $report=['idpag'=>$idpag,'members'=>$members,'web_contract_cents'=>$webTotal,
+        $report=['build'=>self::BUILD,'idpag'=>$idpag,'members'=>$members,'web_contract_cents'=>$webTotal,
             'web_paid_cents'=>$webPaid,'status'=>'REVIEW_REQUIRED','read_only'=>true];
         if ($ids===[]) return $report+['reasons'=>['WEB_IDPAG_NOT_FOUND']];
         $ids=array_values($ids);
@@ -65,6 +66,7 @@ final class HistoricalFractionDiagnostic
                     AND r.RELATION_TYPE='ORIGIN' AND r.SOURCE_ID IN ($marks))
             ORDER BY p.UUID_PAYMENT LIMIT 201", [$idpag,...$ids,...$ids,...array_map('strval',$ids)]);
         $paymentRows=[]; $allOrders=[]; $reasons=[]; $confirmedExactIdpag=0; $directConfirmed=0;
+        $directByMember=array_fill_keys($ids,0);$confirmedOrders=[];
         foreach($payments as $p) {
             $uuid=$p['UUID_PAYMENT'];$order=$p['DS_ORDER'];
             $amount=self::cents($p['IMPORT']);
@@ -86,15 +88,21 @@ final class HistoricalFractionDiagnostic
             }
             foreach($lots as $lot){
                 if($lot['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION' && $lot['CURRENCY']==='EUR'
-                    && $lot['ID_INSC_ORIGEN']===null && in_array((int)$lot['ID_INSC_DESTI'],$ids,true))
-                    $memberDirect+=self::cents($lot['IMPORT']);
-                else ++$otherMovements;
+                    && $lot['ID_INSC_ORIGEN']===null && in_array((int)$lot['ID_INSC_DESTI'],$ids,true)) {
+                    $portion=self::cents($lot['IMPORT']);
+                    if($portion<=0) $reasons['NONPOSITIVE_DIRECT_FUND_MOVEMENT']=true;
+                    $memberDirect+=$portion;
+                    if($isCharge)$directByMember[(int)$lot['ID_INSC_DESTI']]+=$portion;
+                } else ++$otherMovements;
             }
             if($isCharge)$directConfirmed+=$memberDirect;
             if($isCharge&&$allocated!==$amount)$reasons['CONFIRMED_CHARGE_ALLOCATION_DIFFERS']=true;
             if($isCharge&&$memberDirect!==$amount)$reasons['CONFIRMED_CHARGE_MEMBER_FUNDS_DIFFER']=true;
             if($otherMovements>0||!$isCharge)$reasons['SPECIALIST_MOVEMENT_OR_UNCONFIRMED_RECEIPT']=true;
-            if(is_string($order)&&$order!=='')$allOrders[$order]=$order;
+            if(is_string($order)&&$order!==''){
+                $allOrders[$order]=$order;
+                if($isCharge && $p['METODE']==='REDSYS')$confirmedOrders[$order][]=$amount;
+            }
             $paymentRows[]=['receipt_fingerprint'=>self::fingerprint($uuid),'amount_cents'=>$amount,
                 'kind'=>self::label($p['TIPUS_MOVIMENT']),'status'=>self::label($p['ESTAT']),
                 'source'=>self::label($p['SOURCE_CHANNEL']),'method'=>self::label($p['METODE']),
@@ -115,14 +123,16 @@ final class HistoricalFractionDiagnostic
 
         // A notification can exist without a matching payment intent or
         // assigned CHARGE; surface its state but never treat it as confirmed.
-        $idpagNotes=self::rows($sif,'SELECT DS_ORDER,STATUS,SIGNATURE_VALID,IMPORT FROM redsys_notifications WHERE IDPAG=? LIMIT 201',[$idpag]);
+        $idpagNotes=self::rows($sif,'SELECT DS_ORDER,STATUS,SIGNATURE_VALID,IMPORT,RESPONSE_CODE FROM redsys_notifications WHERE IDPAG=? LIMIT 201',[$idpag]);
         $noteReport=[];
         foreach($idpagNotes as $n){
             $order=$n['DS_ORDER'];
             if(!is_string($order)||$order==='')throw SifException::conflict('Invalid bank notification order');
             $allOrders[$order]=$order;
             $noteReport[]=['order_fingerprint'=>self::fingerprint($order),'state'=>self::label($n['STATUS']),
-                'signature_valid'=>(string)$n['SIGNATURE_VALID']==='1','amount_cents'=>self::cents($n['IMPORT'])];
+                'signature_valid'=>(string)$n['SIGNATURE_VALID']==='1','amount_cents'=>self::cents($n['IMPORT']),
+                'approved_response'=>self::approvedResponse($n['RESPONSE_CODE'])];
+            self::inspectBankEvidence($order,$n,true,$confirmedOrders,$reasons);
         }
         if(count($allOrders)>self::LIMIT)throw SifException::unavailable('Diagnostic order limit exceeded');
 
@@ -140,26 +150,50 @@ final class HistoricalFractionDiagnostic
             $intentOrders[$order]=true;
             // Include the independently committed signed journal, not just
             // redsys_notifications. A missing notification is not nonpayment.
-            $notes=self::rows($sif,'SELECT STATUS,SIGNATURE_VALID FROM redsys_notifications WHERE DS_ORDER=? LIMIT 201',[$order]);
-            $signed=self::rows($sif,'SELECT STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 201',[$order]);
+            $notes=self::rows($sif,'SELECT STATUS,SIGNATURE_VALID,IMPORT,RESPONSE_CODE FROM redsys_notifications WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 201',[$order,$order]);
+            $signed=self::rows($sif,'SELECT STATUS,IMPORT,RESPONSE_CODE FROM redsys_signed_callback_evidence WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 201',[$order,$order]);
             $queue=self::rows($sif,'SELECT STATUS FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 201',[$i['UUID_INTENT']]);
+            foreach($notes as $n)self::inspectBankEvidence($order,$n,true,$confirmedOrders,$reasons);
+            foreach($signed as $e)self::inspectBankEvidence($order,$e,false,$confirmedOrders,$reasons);
+            if(in_array($i['STATUS'],['PENDING','REVIEW'],true) && !isset($confirmedOrders[$order]))
+                $reasons['BANK_INTENT_UNRESOLVED']=true;
+            foreach($queue as $q)if($q['STATUS']!=='PROCESSED' && $q['STATUS']!=='CANCELLED')
+                $reasons['BANK_QUEUE_NOT_PROCESSED']=true;
             $bank[]=['order_fingerprint'=>self::fingerprint($order),'source'=>self::label($i['SOURCE_TYPE']),
                 'intent_status'=>self::label($i['STATUS']), 'amount_cents'=>self::cents($i['EXPECTED_AMOUNT']),
                 'notification_states'=>array_map(static fn($n)=>['state'=>self::label($n['STATUS']),
-                    'signature_valid'=>(string)$n['SIGNATURE_VALID']==='1'],$notes),
+                    'signature_valid'=>(string)$n['SIGNATURE_VALID']==='1',
+                    'approved_response'=>self::approvedResponse($n['RESPONSE_CODE'])],$notes),
                 'signed_journal_states'=>array_map(static fn($r)=>self::label($r['STATUS']),$signed),
+                'signed_journal'=>array_map(static fn($r)=>['state'=>self::label($r['STATUS']),
+                    'approved_response'=>self::approvedResponse($r['RESPONSE_CODE']), 'amount_cents'=>self::cents($r['IMPORT'])],$signed),
                 'queue_states'=>array_map(static fn($r)=>self::label($r['STATUS']),$queue)];
         }
         $unmatchedOrders=[];
         foreach($allOrders as $order){
             if(isset($intentOrders[$order]))continue;
-            $signed=self::rows($sif,'SELECT STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 201',[$order]);
+            $signed=self::rows($sif,'SELECT STATUS,IMPORT,RESPONSE_CODE FROM redsys_signed_callback_evidence WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 201',[$order,$order]);
+            foreach($signed as $e)self::inspectBankEvidence($order,$e,false,$confirmedOrders,$reasons);
             $unmatchedOrders[]=['order_fingerprint'=>self::fingerprint($order),
-                'signed_journal_states'=>array_map(static fn($r)=>self::label($r['STATUS']),$signed)];
+                'signed_journal_states'=>array_map(static fn($r)=>self::label($r['STATUS']),$signed),
+                'signed_journal'=>array_map(static fn($r)=>['state'=>self::label($r['STATUS']),
+                    'approved_response'=>self::approvedResponse($r['RESPONSE_CODE']), 'amount_cents'=>self::cents($r['IMPORT'])],$signed)];
         }
-        if($noteReport!==[]&&$payments===[])$reasons['BANK_NOTIFICATION_WITHOUT_VISIBLE_RECEIPT']=true;
+        if($payments===[]&&array_filter($noteReport,static fn($n)=>$n['signature_valid']&&$n['approved_response']===true)!==[])
+            $reasons['BANK_NOTIFICATION_WITHOUT_VISIBLE_RECEIPT']=true;
         if($webPaid>0&&$payments===[])$reasons['WEB_PAID_WITHOUT_VISIBLE_SIF_RECEIPT']=true;
         if($webPaid!==$directConfirmed)$reasons['WEB_PAID_DIFFERS_FROM_DIRECT_CONFIRMED_FUNDS']=true;
+        // A shared family can balance globally while the same money is assigned
+        // to the wrong enrollment. Compare the complete WEB family member by
+        // member; matching sums are not authorisation to move or collect funds.
+        foreach($report['members'] as &$member){
+            $member['direct_confirmed_funds_cents']=$directByMember[$member['id_insc']];
+            $member['paid_matches_direct_funds']=$member['web_paid_cents']===$member['direct_confirmed_funds_cents'];
+            if(!$member['paid_matches_direct_funds'])$reasons['WEB_MEMBER_PAID_DIFFERS_FROM_DIRECT_FUNDS']=true;
+            if($member['web_paid_cents']<0||$member['contract_cents']<0||$member['web_paid_cents']>$member['contract_cents'])
+                $reasons['WEB_MEMBER_AMOUNTS_OUT_OF_RANGE']=true;
+        }
+        unset($member);
         if($webPaid>0&&$related===[])$reasons['WEB_PAID_WITHOUT_VISIBLE_FISCAL_ORIGIN']=true;
         // A report is NOT an eligibility decision, even if aggregates match.
         $report['status']=$reasons===[]?'NO_AGGREGATE_DISCREPANCY_NOT_CHECKOUT_APPROVAL':'REVIEW_REQUIRED';
@@ -167,6 +201,31 @@ final class HistoricalFractionDiagnostic
             'direct_confirmed_member_funds_cents'=>$directConfirmed,'receipts'=>$paymentRows,
             'fiscal_origins'=>$related,'bank_intents'=>$bank,'notifications_by_idpag'=>$noteReport,
             'orders_without_matched_intent'=>$unmatchedOrders,'reasons'=>array_keys($reasons)];
+    }
+
+    /** The signed journal also contains denials. Never equate CAPTURED with an
+     * authorised transaction. An approved response without the exact confirmed
+     * REDSYS CHARGE is a review reason, not a CHARGE or approval to recover it. */
+    private static function approvedResponse(mixed $code): ?bool
+    {
+        if ((!is_string($code)&&!is_int($code)) || !preg_match('/^[0-9]{1,4}$/D',(string)$code)) return null;
+        return (int)$code<=99;
+    }
+
+    private static function inspectBankEvidence(string $order,array $row,bool $notification,
+        array $confirmedOrders,array &$reasons):void
+    {
+        if($notification && (string)$row['SIGNATURE_VALID']!=='1'){
+            $reasons['BANK_NOTIFICATION_SIGNATURE_NOT_VALID']=true;return;
+        }
+        if(!$notification && $row['STATUS']==='REVIEW_REQUIRED')
+            $reasons['SIGNED_BANK_EVIDENCE_REVIEW_REQUIRED']=true;
+        $approved=self::approvedResponse($row['RESPONSE_CODE']);
+        if($approved===null){$reasons['BANK_RESPONSE_CODE_UNUSABLE']=true;return;}
+        if(!$approved) return;
+        $amount=self::cents($row['IMPORT']);
+        if($amount<=0 || ($confirmedOrders[$order]??[])!==[$amount])
+            $reasons['APPROVED_BANK_EVIDENCE_WITHOUT_EXACT_CONFIRMED_CHARGE']=true;
     }
 
     private static function database(PDO $db): string
