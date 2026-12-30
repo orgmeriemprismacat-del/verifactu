@@ -37,6 +37,8 @@ final class HistoricalFixtureDb extends PDO {
             'allocation'=>[['ID'=>1,'UUID_FACTURA'=>$uuid,'IMPORT_ASSIGNAT'=>'30.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']],
             'lots'=>[['UUID_MOVEMENT'=>'root-1','UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
             'receipt_claim'=>[['UUID_PAYMENT'=>$payment]],'intent'=>[],
+            'normalized_orders'=>[['UUID_PAYMENT'=>$payment]],'normalized_claims'=>[],
+            'notifications'=>[],'callback_evidence'=>[],
         ];
     }
     public function inTransaction():bool { return true; }
@@ -50,6 +52,7 @@ final class HistoricalFixtureDb extends PDO {
             str_contains($query,'SELECT m.UUID_FACTURA FROM enrollment_fund_movement m')=>'detached',
             str_contains($query,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES'")=>'unique_legacy',
             str_contains($query,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=')=>'unique_order',
+            str_contains($query,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER REGEXP')=>'normalized_orders',
             str_contains($query,'FROM factura WHERE')=>'invoice',
             str_contains($query,'FROM factura_registres')=>'regs',
             str_contains($query,'FROM factura_rectificacio')=>'rectifications',
@@ -59,11 +62,27 @@ final class HistoricalFixtureDb extends PDO {
             str_contains($query,'FROM payment_transaction p WHERE EXISTS')=>'payments',
             str_contains($query,'FROM payment_allocation WHERE')=>'allocation',
             str_contains($query,'FROM enrollment_fund_movement')=>'lots',
+            str_contains($query,'FROM payment_external_receipt_claim WHERE UUID_PAYMENT=')=>'normalized_claims',
             str_contains($query,'FROM payment_external_receipt_claim')=>'receipt_claim',
+            str_contains($query,'FROM redsys_notifications')=>'notifications',
+            str_contains($query,'FROM redsys_signed_callback_evidence')=>'callback_evidence',
             str_contains($query,'FROM redsys_payment_intent')=>'intent',
             default=>throw new LogicException('Unexpected fixture SQL: '.$query),
         };
         return new HistoricalFixtureStatement($this->fixture[$key]);
+    }
+}
+final class HistoricalSourceFixtureDb extends PDO {
+    public string $database='gestio_dev';
+    public array $source=[['legacy_id'=>'123','ds_order'=>'123','movement_date'=>'2022-01-01 10:00:00','amount'=>'30.00']];
+    public function __construct(){}
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        if($query==='SELECT DATABASE()') return new HistoricalFixtureStatement([[$this->database]]);
+        throw new LogicException('Unexpected history query');
+    }
+    public function prepare(string $query,array $options=[]):PDOStatement|false {
+        if(!str_contains($query,'FROM gestio_dev.factures g')||!str_contains($query,'NOT EXISTS')) throw new LogicException('Unexpected history SQL');
+        return new HistoricalFixtureStatement($this->source);
     }
 }
 foreach (['SIF_ENV=development','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1',
@@ -231,6 +250,38 @@ foreach(['MIGRACIO','MIGRATION'] as $channel){
 $db=$detached('MIGRACIO');$db->fixture['planner']=[['UUID_FACTURA'=>$uuid,'ESTAT_FACTURA'=>'HISTORICAL']];
 $deny(fn()=>(new P())->selectReceiptPlan($db,101,501,'duplicate-order',2500,9000,3000,$current),'detached discovery cannot double prior invoice');
 $check(str_contains($atomic,'HistoricalClosedCourseCoverage::readDetachedForEnrollment') && str_contains($atomic,'isset($covered[$uuid]) || isset($seenActual[$uuid])'),'atomic issuer also proves detached coverage and prevents duplicate');
+$claimCandidate=static function()use($detached):HistoricalFixtureDb {
+    $db=$detached('MIGRACIO');
+    array_unshift($db->fixture['relations'],['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101','RELATION_TYPE'=>'ORIGIN','IDPAG'=>'501']);
+    $db->fixture['payments'][0]['DATA_MOVIMENT']='2022-01-01 00:00:00';
+    $db->fixture['receipt_claim']=[];
+    return $db;
+};
+$db=$claimCandidate();$historyDb=new HistoricalSourceFixtureDb();
+$preview=H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501);
+$check($preview['legacy_id']===123 && $preview['amount_cents']===3000 && $preview['uuid_payment']===$payment && strlen($preview['sha256'])===64,'exact missing claim preview, no new receipt');
+$check(H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501)===$preview,'stable evidence approval digest');
+$deny(fn()=>H::read($db,$uuid,101,501),'live reader never accepts the preview as a claim');
+$db->fixture['receipt_claim']=[['UUID_PAYMENT'=>$payment]];
+$check(H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501)===null,'already claimed no repair');
+foreach(['amount'=>'29.99','ds_order'=>'124','movement_date'=>'2022-01-02 00:00:00','legacy_id'=>'124'] as $field=>$bad){
+    $db=$claimCandidate();$hist=new HistoricalSourceFixtureDb();$hist->source[0][$field]=$bad;
+    $deny(fn()=>H::previewMissingRedsysClaim($db,$hist,$uuid,101,501),'GESTIO mismatch '.$field);
+}
+foreach(['normalized_orders','normalized_claims','notifications','callback_evidence','intent','unique_legacy'] as $field){
+    $db=$claimCandidate();$db->fixture[$field][]=['UUID_PAYMENT'=>$new,'UUID_FACTURA'=>$new,'DS_ORDER'=>'000123'];
+    $deny(fn()=>H::previewMissingRedsysClaim($db,new HistoricalSourceFixtureDb(),$uuid,101,501),'conflicting actual evidence '.$field);
+}
+$db=$claimCandidate();$hist=new HistoricalSourceFixtureDb();$hist->source=[];
+$deny(fn()=>H::previewMissingRedsysClaim($db,$hist,$uuid,101,501),'original missing');
+$hist=new HistoricalSourceFixtureDb();$hist->source[]=$hist->source[0];
+$deny(fn()=>H::previewMissingRedsysClaim($db,$hist,$uuid,101,501),'original duplicate');
+$hist=new HistoricalSourceFixtureDb();$hist->database='gestio';
+$deny(fn()=>H::previewMissingRedsysClaim($db,$hist,$uuid,101,501),'historical repair refuses non-DEV source');
+$db=$detached('MIGRACIO');$db->fixture['receipt_claim']=[];
+$deny(fn()=>H::previewMissingRedsysClaim($db,new HistoricalSourceFixtureDb(),$uuid,101,501),'repair requires canonical origin');
+$script=file_get_contents(dirname(__DIR__).'/scripts/repair-historical-course-receipt-claim-dev.php');
+$check(is_string($script) && str_contains($script,'claimVerifiedExternalReceipts') && !str_contains($script,'->registerPayment(') && str_contains($script,'PREVIEW_CHANGED_UNDER_LOCK'),'repair is an index-only explicit maintenance owner');
 $db=$make();$db->database='factures';
 $deny(fn()=>H::read($db,$uuid,101,501),'wrong schema');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
@@ -238,3 +289,4 @@ $deny(fn()=>H::read($make(),$uuid,101,501),'unqualified mode');
 putenv('SIF_ENV=production');
 $deny(fn()=>H::read($make(),$uuid,101,501),'production excluded');
 echo "PASS $checks historical CURS assertions (fixture only, no MySQL or Redsys)\n";
+
