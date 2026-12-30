@@ -57,8 +57,18 @@ final class PendingCourseNoticeHistory
     private static function historical(array $edition,string $private,?string &$status=null): array
     {
         $dir=self::directory($private,'fitxers');
-        $path=$dir.'/observacions-cursos-pendents-'.implode('-',$edition).'.txt';
-        $raw=self::readFile($path,1048576);
+        // The archived files use two-digit months. Some database drivers
+        // return MES as an unpadded integer. Read only the two spellings of
+        // the same edition; do not change the existing journal identity.
+        [$year,$month,$code]=$edition;
+        $months=array_unique([str_pad($month,2,'0',STR_PAD_LEFT),(string)(int)$month]);
+        $raw=null;
+        foreach ($months as $spelling) {
+            $candidate=self::readFile($dir.'/observacions-cursos-pendents-'.$year.'-'.$spelling.'-'.$code.'.txt',1048576);
+            if ($candidate===null) continue;
+            if ($raw!==null && $raw!==$candidate) throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
+            $raw=$candidate;
+        }
         $status=$raw!==null?'valid':(is_dir($dir)?'file_missing':'directory_missing');
         if ($raw===null || $raw==='') return [];
         $entries=explode('_||_',$raw);
@@ -66,13 +76,42 @@ final class PendingCourseNoticeHistory
         $result=[];
         foreach ($entries as $entry) {
             $parts=explode('_###_',$entry,2);
-            if (count($parts)!==2 || !self::validId($parts[0]) || preg_match('//u',$parts[1])!==1) {
+            if (count($parts)!==2 || !self::validId($parts[0])) {
                 throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
             }
             // The original selected the first matching record.
-            $result[(int)$parts[0]] ??= $parts[1];
+            $decoded=self::decodeHistoricalText($parts[1]);
+            $result[(int)$parts[0]] ??= $decoded;
         }
         return $result;
+    }
+
+    /** Backups contain both UTF-8 and single-byte Latin/Windows-1252 notes,
+     * even within the same file. Decode each record for display only. Do not
+     * rewrite source bytes or substitute invalid/undefined control bytes. */
+    private static function decodeHistoricalText(string $text): string
+    {
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$text)!==0) {
+            throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
+        }
+        if (preg_match('//u',$text)===1) return $text;
+        if (preg_match('/[\x81\x8D\x8F\x90\x9D]/',$text)!==0) {
+            throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
+        }
+        // Map the defined Windows-1252 punctuation range explicitly. The
+        // remainder of the high bytes matches ISO-8859-1. No optional PHP
+        // extension or lossy replacement is required.
+        $special=[0x80=>0x20AC,0x82=>0x201A,0x83=>0x0192,0x84=>0x201E,0x85=>0x2026,0x86=>0x2020,0x87=>0x2021,
+            0x88=>0x02C6,0x89=>0x2030,0x8A=>0x0160,0x8B=>0x2039,0x8C=>0x0152,0x8E=>0x017D,
+            0x91=>0x2018,0x92=>0x2019,0x93=>0x201C,0x94=>0x201D,0x95=>0x2022,0x96=>0x2013,0x97=>0x2014,
+            0x98=>0x02DC,0x99=>0x2122,0x9A=>0x0161,0x9B=>0x203A,0x9C=>0x0153,0x9E=>0x017E,0x9F=>0x0178];
+        $decoded=preg_replace_callback('/[\x80-\xFF]/',static function(array $match) use ($special): string {
+            $byte=ord($match[0]); $cp=$special[$byte]??$byte;
+            if ($cp<0x800) return chr(0xC0|($cp>>6)).chr(0x80|($cp&0x3F));
+            return chr(0xE0|($cp>>12)).chr(0x80|(($cp>>6)&0x3F)).chr(0x80|($cp&0x3F));
+        },$text);
+        if (!is_string($decoded) || preg_match('//u',$decoded)!==1) throw new RuntimeException('RESPONSE_HISTORY_INVALID',503);
+        return $decoded;
     }
 
     private static function validId(mixed $id): bool

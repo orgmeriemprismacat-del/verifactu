@@ -46,3 +46,24 @@ Amb una matrícula específicament de proves, comprovar que el nou modal és dis
 - CUR013 en recarregar el mateix curs: `journal_directory_missing`, registre nou validat amb 1 matrícula/1 resposta. La variant passa d’`interest` a `two` i el modal amb només aquest destinatari mostra «Dues alternatives»; no s’ha confirmat cap enviament addicional de CUR013. Els fitxers històrics anteriors no estan localitzats en el directori privat: la prova acredita el registre nou, no la migració dels arxius antics.
 - Recepció física independent encara **NV**: la cerca per assumpte a la bústia Gmail connectada no retorna missatges i aquesta no és la bústia QA corporativa. No confondre acceptació SMTP amb lliurament a la safata. Pendent confirmació de la responsable de la recepció dels dos correus. No es repeteix el parell. Cas pagat i recuperació parcial acreditats per proves locals, no SMTP real d’aquestes variants en aquesta sessió.
 - Sense canvis de flags, credencials, DDL, dades fiscals, destinataris naturals, ni codi runtime. Només s’ha desat la nota QA en la matrícula de proves. No GO de PRE/PROD.
+
+## Revalidació DEV després d'afegir el directori històric · 30/12/2026
+
+La responsable ha afegit la carpeta privada d'històrics a DEV. Sessió autenticada, recàrrega real dels dos apartats, només lectura. SUPERADA l'absència del directori de la prova anterior:
+
+| Edició | CUR-013 (diagnòstic servidor) | CUR-012 (lectura matrícula) |
+| --- | --- | --- |
+| CEMI 11/2026 | valid, 1 matrícula/1 resposta | 3 matrícules, 1 amb text i estat Resposta històrica |
+| LING 11/2026 | valid, 1 matrícula/1 resposta | 3 matrícules, 1 amb text i estat Resposta històrica |
+| ART, GUST, HTP, TEA 11/2026 | file_missing (directori ja existeix) | No s'acredita existència d'arxius originals per a aquestes edicions |
+| LING 01/2027 | journal_file_missing, 1 matrícula/1 resposta, variants dues alternatives (1) i confirmació d'interès (2) | Registre QA anterior i estat de parell acceptat preservats a la prova prèvia |
+
+No s'ha creat cap arxiu buit per silenciar l'absència; una edició sense resposta històrica pot no haver generat fitxer. No s'ha reenviat cap correu, escrit cap observació ni modificat cap flag. La recepció física QA anterior continua NV.
+
+### Compatibilitat d'arxius antics (codi candidat)
+
+Còpia privada Drive inventariada: 151 fitxers amb noms únics, edicions 2022–abril 2025 (16/76/48/11 per any). No és una còpia actualitzada de 2026 ni s'ha transferit a DEV o a Git. Auditoria de bytes de 12 fitxers: delimitadors i estructura originals vàlids, 6 fitxers amb registres que no són UTF-8 però són compatibles amb ISO-8859-1/Windows-1252; un conté simultàniament registres UTF-8 i no UTF-8. Una mostra addicional de gener 2025 també no UTF-8. La lectura UTF-8 estricta existent fallava per a aquests casos.
+
+El lector compartit conserva UTF-8 vàlid, interpreta cada registre no UTF-8 amb Windows-1252 sense substitucions ni dependències PHP opcionals, i rebutja bytes de control/indefinits i estructura incompleta. Els bytes originals són immutables. Resolució limitada a les dues grafies de mes de la mateixa edició (01/1), amb conflicte si els dos fitxers difereixen. No es canvia la identitat del journal, la regla de primera coincidència, els gates ni la variant del correu. No s'acredita la codificació de tots els 151 fitxers.
+
+PHP 8.3 WASM: sintaxi del conjunt local i 15 suites sense BD PASS, inclosa nova cur012-cur013-historical-encoding-no-db.php: lectura mixta, primera coincidència, resposta buida, variant dues alternatives, aïllament per edició, àlies i conflicte, bytes immutables i journal prioritari, control binari i truncament. No s'han reproduït dades personals reals en tests. FTP pendent únicament de `intranet/app/PendingCourseNoticeHistory.php` per millorar compatibilitat antiga; els dos fitxers de novembre ja funcionen a DEV amb la versió desplegada anterior. Conservar private/fitxers i private/cur012-responses intactes. No cal DDL, flag ni reenviament.
