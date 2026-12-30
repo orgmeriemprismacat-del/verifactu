@@ -57,5 +57,8 @@ fixtureCheck((string)$first[0]['estat'] === '1' && (int)$first[0]['pendent'] ===
     (string)$first[1]['estat'] === '0' && (int)$first[1]['pendent'] === 1 &&
     (int)$first[1]['a_pagar'] === 60 && (int)$first[1]['pagament'] === 0,
     'enrolled/unpaid and WEB amounts');
+$row15 = array_column($small,null,'id')[15];
+fixtureCheck($row15['pagament'] === null && (int)$row15['pendent'] === 1,
+    'NULL WEB payment preserved and highlighted as pending');
 $db->close();
-echo "NOT VERIFIED: native MySQL/DEV; execute the SQL fixture in web_dev for 20 PASS rows\n";
+echo "NOT VERIFIED: native MySQL/DEV; execute the SQL fixture in web_dev for 21 PASS rows\n";

@@ -45,7 +45,11 @@ final class CourseDuplicateView
                 };
                 $date = (string)($r['date'] ?? '');
                 $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $date);
-                if ($parsed !== false && $parsed->format('Y-m-d H:i:s') === $date) $date = $parsed->format('d/m/Y H:i:s');
+                if ($parsed !== false && $parsed->format('Y-m-d H:i:s') === $date) {
+                    // Date::getDataFomatDDMMYYYY_HHMMSS() omitted midnight in the original.
+                    $date = $parsed->format('H:i:s') === '00:00:00'
+                        ? $parsed->format('d/m/Y') : $parsed->format('d/m/Y H:i:s');
+                }
                 $pending = (string)$r['pending'] === '1';
                 $html .= '<tr' . ($pending ? ' class="duplicate-pending"' : '') . '>';
                 foreach ([$r['year'],$r['month'],$r['course'],$r['dni'],$r['email'],$date] as $v) {
