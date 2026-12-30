@@ -372,16 +372,22 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   }
   await multi.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555556');
   await page.evaluate(()=>{
-    window.multiWrites=[];window.multiSplit={43:1001,44:2002};window.multiTotal=3003;
+    window.multiWrites=[];window.multiSplit={43:1001,44:2002};window.multiTotal=3003;window.sharedOriginals=1;
     window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'READY_FOR_REVIEW',
       review_token:'a'.repeat(64),preview:{origin_count:2,invoice_count:2,lot_count:2,cents:multiTotal,target_after_cents:4003,
-        amount_by_origin:multiSplit,retained_by_origin:{43:0,44:25}}});
+        amount_by_origin:multiSplit,retained_by_origin:{43:0,44:25},shared_fiscal_original_count:sharedOriginals}});
     window.write=(action,data)=>{
       multiWrites.push({action,data});
       return $.Deferred().reject({status:503});
     };
   });
   await review.click();
+  assert.match(await multi.innerText(),/1 factura d’origen compartida amb rectificatives diferenciades ja emeses/);
+  assert.match(await multi.innerText(),/2 factures de destí/);
+  for(const width of [1280,768,390,320]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await multi.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientWidth>0));
+  }
   await confirm.click();
   assert.match(await multi.innerText(),/Resultat incert/);
   assert.equal(await origins.nth(0).locator('[inputmode=decimal]').inputValue(),'20.02');
@@ -395,9 +401,22 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await review.click();
   assert.match(await multi.innerText(),/Resposta no acreditada/);
   assert.equal(await confirm.count(),0);
-  await page.evaluate(()=>{multiTotal=3003;});
+  await page.evaluate(()=>{multiTotal=3003;sharedOriginals=2;});
+  await review.click();
+  assert.match(await multi.innerText(),/Resposta no acreditada/);
+  assert.equal(await confirm.count(),0);
+  await page.evaluate(()=>{sharedOriginals=1;});
   await review.click();
   assert.equal(await confirm.count(),1);
+  // A changed but syntactically valid legacy response cannot resume this
+  // confirmed common-source scope after an uncertain monetary response.
+  await page.evaluate(()=>{
+    const prior=window.read;
+    window.read=(action,data)=>{const d=$.Deferred();prior(action,data).done(r=>{delete r.preview.shared_fiscal_original_count;d.resolve(r);});return d;};
+  });
+  await review.click();
+  assert.match(await multi.innerText(),/cobertura fiscal de la referència original ha canviat/i);
+  assert.equal(await confirm.count(),0);
   assert.equal(await page.evaluate(()=>multiWrites.length),1);
   await page.evaluate(()=>{
     window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});

@@ -73,6 +73,22 @@ echo "OK mixed fiscal preview split, exact amount and dedicated document counts,
 ";
 
 
+// New metadata may only describe existing V2 coverage.
+$shared=['shared_fiscal_original_count'=>1];
+checkProjection(IntranetEnrollmentWalletReader::multiSharedOriginals([], 'READY_FOR_REVIEW',2,2,2)===[]);
+checkProjection(IntranetEnrollmentWalletReader::multiSharedOriginals($shared,'READY_FOR_REVIEW',2,2,2)===$shared);
+foreach([
+    [$shared,'FISCAL_REVIEW',2,2,2],[$shared,'READY_FOR_REVIEW',1,2,2],
+    [$shared,'READY_FOR_REVIEW',2,1,2],[$shared,'READY_FOR_REVIEW',2,2,1],
+    [['shared_fiscal_original_count'=>0],'READY_FOR_REVIEW',2,2,2],
+    [['shared_fiscal_original_count'=>'1'],'READY_FOR_REVIEW',2,2,2],
+    [['shared_fiscal_original_count'=>2],'READY_FOR_REVIEW',2,2,2],
+] as $args){
+    try{IntranetEnrollmentWalletReader::multiSharedOriginals(...$args);throw new LogicException('Invalid shared coverage accepted');}
+    catch(RuntimeException $e){checkProjection($e->getCode()===409);}
+}
+echo "OK shared V2 coverage only for a valid monetary review\n";
+
 // REGAL: resume only the durable academic stage, never its original
 // confirmation. The native Moodle and PAY callbacks are isolated here.
 $gift=['action'=>'confirm_gift_course_change','selected'=>['id'=>42,'dni'=>'TEST'],

@@ -87,8 +87,8 @@ final class StudentWalletMultiOriginTransfer
     }
 
     /** A common issued invoice may cover separate direct member lines.
-     * Fiscal V2/V3, grouped lines and incoming compensations must not share
-     * an origin document without a coordinated fiscal owner. */
+     * A V2 batch may also share the original only with a complete native
+     * suffix of distinct member corrections (no new issuance). */
     private static function sameSourceFamily(array $baseline,int $first,int $other):bool
     {
         $a=$baseline[$first];$b=$baseline[$other];
@@ -97,12 +97,46 @@ final class StudentWalletMultiOriginTransfer
             &&$a['idpag']===$b['idpag']&&$a['shared_family']===$b['shared_family'];
     }
 
+    /** A shared original is authorized only by the exact signed V2 parent.
+     * Each child names a DIFFERENT native rectification and classification.
+     * V3 preparation never reserves/emits a shared original per child. */
+    public static function sharedCorrectionSet(?array $parent,array $child,string $doc,array $scope):array
+    {
+        if($parent===null)return [];
+        $children=$parent['children']??[];
+        $id=$child['origin'];
+        $owners=[];
+        foreach($children as $origin=>$a){
+            if($a['schema']===StudentWalletFiscalHandoff::APPROVAL&&isset($a['fiscal_documents']['corrections'][$doc]))
+                $owners[$origin]=$a['fiscal_documents']['corrections'][$doc];
+        }
+        if(count($owners)<2)return [];
+        self::need(count($children)>=2&&count($children)<=10
+            &&($children[$id]??null)===$child&&isset($owners[$id])
+            &&$parent['destination']===$child['destination']&&$parent['actor_id']===$child['actor_id']
+            &&!isset($scope['baseline'][$child['destination']]['shared_family']));
+        $family=$scope['baseline'][$id]['shared_family']??null;
+        self::need(is_array($family)&&in_array($family['owner']??null,['PACK','GRUP'],true));
+        $claims=[$doc=>true];$set=[];
+        foreach($children as $origin=>$a){
+            self::need($a['schema']===StudentWalletFiscalHandoff::APPROVAL
+                &&$a['origin']===$origin&&$a['destination']===$parent['destination']
+                &&$a['actor_id']===$parent['actor_id']&&$a['request_id']===self::childRequest($parent['request_id'],$origin));
+            if(!isset($owners[$origin]))continue;
+            self::need(isset($family['members'][$origin]));
+            $c=$owners[$origin];$r=$c['rectification_invoice_uuid'];$k=$c['classification_event_uuid'];
+            foreach([$r,$k] as $v){self::need(CourseReceiptOwnershipJournal::uuid($v)&&!isset($claims[$v]));$claims[$v]=true;}
+            $set[$origin]=$r;
+        }
+        ksort($set,SORT_NUMERIC);return $set;
+    }
+
     /** Both the fiscal capacity by invoice and the commercial obligation
      * must cover ALL sources, not merely each source in isolation. */
     public static function aggregate(array $fresh,array $baseline,int $target):array
     {
         self::need(count($fresh)>=2&&count($fresh)<=10&&count($baseline)===count($fresh)+1&&isset($baseline[$target]));
-        $total=0;$roots=[];$selectedLots=[];$sourceDocs=[];$sourceLines=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$taken=$retained=[];$lots=0;$children=0;
+        $total=0;$roots=[];$selectedLots=[];$sourceDocs=[];$sourceLines=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$taken=$retained=[];$lots=0;$children=0;$sharedFiscal=[];$fiscalClaims=[];
         foreach($fresh as $origin=>$f){
             $scope=$f['scope'];$p=$scope['parts'];$terms=$scope['terms'];
             $payload=$f['plan']['manifest']['payload'];
@@ -128,17 +162,33 @@ final class StudentWalletMultiOriginTransfer
                     : ($r['incoming_transfer_uuid']??null)===$lot);
                 self::need(!isset($roots[$root])||$roots[$root]===$identity);
                 $plain=!isset($f['fiscal_facts'])&&$lot===$root;
+                $set=$f['fiscal_facts']['batch_shared_originals'][$doc]??[];
+                $scoped=$lot===$root&&$set!==[]&&in_array($doc,$f['fiscal_facts']['scoped_originals']??[],true);
+                if($scoped){
+                    self::need(($set[$origin]??null)===($f['fiscal_facts']['corrections'][$doc]['rectification_invoice_uuid']??null)
+                        &&(!isset($sharedFiscal[$doc]['set'])||$sharedFiscal[$doc]['set']===$set));
+                    $sharedFiscal[$doc]['set']=$set;
+                    $sharedFiscal[$doc]['origins'][$origin]=$set[$origin];
+                }
                 $first=$sourceDocs[$doc]??null;
                 if($first!==null&&$first['origin']!==$origin){
-                    self::need($plain&&$first['plain']&&self::sameSourceFamily($baseline,$first['origin'],$origin)
+                    self::need((($plain&&$first['plain'])||($scoped&&$first['scoped']))
+                        &&self::sameSourceFamily($baseline,$first['origin'],$origin)
                         &&(!isset($sourceLines[$doc][$r['line_id']])||$sourceLines[$doc][$r['line_id']]===$origin));
                     $sourceDocs[$doc]['shared']=true;
                 }elseif($first!==null){
-                    self::need($plain||!($first['shared']??false));
+                    self::need(($plain||$scoped)||!($first['shared']??false));
                     $sourceDocs[$doc]['plain']=$first['plain']&&$plain;
-                }else $sourceDocs[$doc]=['origin'=>$origin,'plain'=>$plain];
+                    $sourceDocs[$doc]['scoped']=$first['scoped']&&$scoped;
+                }else $sourceDocs[$doc]=['origin'=>$origin,'plain'=>$plain,'scoped'=>$scoped];
                 $sourceLines[$doc][$r['line_id']]=$origin;
                 $roots[$root]=$identity;$selectedLots[$lot]=true;
+            }
+            foreach($f['fiscal_facts']['corrections']??[] as $o=>$c){
+                foreach([$c['rectification_invoice_uuid'],$c['classification_event_uuid']] as $claim){
+                    self::need(CourseReceiptOwnershipJournal::uuid($claim)&&!isset($fiscalClaims[$claim]));
+                    $fiscalClaims[$claim]=true;
+                }
             }
             $planned=0;$plannedLots=[];
             foreach(TransitionalEnrollmentMultiInvoiceScopePlan::contracts($f['plan']) as $contract)$children+=count($contract['children']);
@@ -163,14 +213,20 @@ final class StudentWalletMultiOriginTransfer
         }
         self::need($children<=256&&$lots<=256&&$total<=$price-$baseline[$target]['before_cents']);
         foreach($dest as $doc=>$n)self::need(!isset($sourceDocs[$doc])&&$n<=($capacity[$doc]??0));
+        self::need(array_intersect_key($fiscalClaims,$sourceDocs+$dest)===[]);
+        foreach($sharedFiscal as $doc=>$v){
+            ksort($v['origins'],SORT_NUMERIC);
+            self::need(($sourceDocs[$doc]['shared']??false)&&count($v['set'])>=2&&$v['origins']===$v['set']);
+        }
         ksort($retained,SORT_NUMERIC);ksort($taken,SORT_NUMERIC);
         return ['cents'=>$total,'amount_by_origin'=>$taken,'retained_by_origin'=>$retained,'target_after_cents'=>$baseline[$target]['before_cents']+$total,
-            'invoice_count'=>count($dest),'lot_count'=>$lots,'origin_count'=>count($fresh)];
+            'invoice_count'=>count($dest),'lot_count'=>$lots,'origin_count'=>count($fresh)]
+            +($sharedFiscal===[]?[]:['shared_fiscal_original_count'=>count($sharedFiscal)]);
     }
 
     public static function draft(PDO $sif,PDO $web,string $request,string $actor,array $amounts,int $target,array $baseline,array $cfg):array
     {
-        $drafts=[];$total=0;$lots=[];$documents=[];
+        $drafts=[];$total=0;$lots=[];$documents=[];$sharedFiscal=false;
         foreach($amounts as $id=>$amount){
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,true);
@@ -179,13 +235,16 @@ final class StudentWalletMultiOriginTransfer
                 $free=$drafts[$id]['schema']==='FAC044_FREE_SCOPED_REQUEST_V1';
                 $first=$documents[$doc]??null;
                 self::need(!isset($lots[$lot])&&($first===null||$first['origin']===$id
-                    ||($free&&$first['free']&&self::sameSourceFamily($baseline,$first['origin'],$id))));
+                    ||($free===$first['free']&&self::sameSourceFamily($baseline,$first['origin'],$id)
+                        &&($free||!isset($baseline[$target]['shared_family'])))));
+                if($first!==null&&$first['origin']!==$id&&!$free)$sharedFiscal=true;
                 $lots[$lot]=true;
                 if($first===null)$documents[$doc]=['origin'=>$id,'free'=>$free];
             }
             $total+=$amount;
         }
-        self::need(count($lots)<=256);
+        self::need(count($lots)<=256&&(!$sharedFiscal||count(array_filter($drafts,
+            static fn(array $d):bool=>$d['schema']===StudentWalletFiscalHandoff::REQUEST))===count($drafts)));
         $row=StudentWalletFamilyEvidence::lockedMember($web,$target,$baseline[$target]);
         self::need($total<=$row['price_cents']-$row['payment_cents']);
         return ['schema'=>'FAC044_MULTI_ORIGIN_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'destination'=>$target,

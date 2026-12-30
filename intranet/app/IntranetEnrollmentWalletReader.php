@@ -345,6 +345,18 @@ final class IntranetEnrollmentWalletReader
         return ['fiscal_by_origin'=>$split,'fiscal_invoice_count'=>$count];
     }
 
+    /** Shared origins are an already issued V2 handoff, not preparation.
+     * Each common original covers at least two distinct selected lots. */
+    public static function multiSharedOriginals(array $p,string $status,int $lots,int $invoices,int $origins):array
+    {
+        if(!array_key_exists('shared_fiscal_original_count',$p))return [];
+        $n=$p['shared_fiscal_original_count'];
+        if($status!=='READY_FOR_REVIEW'||!is_int($n)||$n<1||$n>intdiv($lots,2)
+            ||$origins<2||$invoices<$origins)
+            throw new RuntimeException('Documents fiscals compartits no acreditats.',409);
+        return ['shared_fiscal_original_count'=>$n];
+    }
+
     /** Each source must pass its own enrollment and actor ACL; no source is
      * implicitly authorized by the destination student's search. */
     public static function multiOrigin(Usuari $user,int $id,string $dni,string $action,array $input):array
@@ -434,6 +446,7 @@ final class IntranetEnrollmentWalletReader
             $valid(array_sum($p['amount_by_origin'])===$preview['cents']);
             $preview['amount_by_origin']=$p['amount_by_origin'];
             if($r['status']==='FISCAL_REVIEW')$preview+=self::multiFiscalBreakdown($p,$preview['amount_by_origin'],$preview['invoice_count']);
+            $preview+=self::multiSharedOriginals($p,$r['status'],$preview['lot_count'],$preview['invoice_count'],$preview['origin_count']);
             foreach($p['retained_by_origin'] as $n)$valid($money($n));
             $out+=['preview'=>$preview+['retained_by_origin'=>$p['retained_by_origin']],'review_token'=>$r['review_token']];
         }
