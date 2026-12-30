@@ -8,6 +8,40 @@ $check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException
 $reject=static function(Closure $f)use($check):void{
     try{$f();}catch(RuntimeException|DomainException|JsonException){$check(true);return;}throw new RuntimeException('Unsafe intent accepted');
 };
+// Isolated configuration tests: no database, no deployment, no actual credentials.
+require_once __DIR__.'/../app/IntranetRuntimeEnvironment.php';
+$u='SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER';$pwd='SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD';
+$originalEnv=[$u=>getenv($u),$pwd=>getenv($pwd),'SIF_ENV'=>getenv('SIF_ENV')];
+$loaded=new ReflectionProperty(IntranetRuntimeEnvironment::class,'loadedPath');
+$previousPath=$loaded->getValue();
+$tmp=tempnam(sys_get_temp_dir(),'uc071-config-');
+if ($tmp===false) throw new RuntimeException('Cannot create private config fixture');
+try {
+    putenv('SIF_ENV=development');
+    if (file_put_contents($tmp,"SIF_ENV=development\n{$u}=fixture_user\n{$pwd}=fixture_password\n")===false)
+        throw new RuntimeException('Cannot write private config fixture');
+    foreach ([
+        [false,false,'fixture_user','fixture_password','WRITER_PROFILE_UNAVAILABLE'],
+        ['process_user',false,'process_user',false,'WRITER_PROFILE_PASSWORD_MISSING'],
+        [false,'process_password',false,'process_password','WRITER_PROFILE_USER_MISSING'],
+        ['','', '', '', 'WRITER_PROFILE_MISSING'],
+        ['process_user','process_password','process_user','process_password','WRITER_PROFILE_UNAVAILABLE'],
+    ] as [$processUser,$processPassword,$expectedUser,$expectedPassword,$stage]) {
+        putenv($processUser===false?$u:$u.'='.$processUser);
+        putenv($processPassword===false?$pwd:$pwd.'='.$processPassword);
+        $loaded->setValue(null,null);
+        $check(IntranetRuntimeEnvironment::load($tmp));
+        $check(getenv($u)===$expectedUser&&getenv($pwd)===$expectedPassword);
+        $check(Command::writerProfileStage()===$stage);
+    }
+    putenv($u);putenv($pwd);
+    $check(Command::writerProfileStage()==='WRITER_PROFILE_MISSING');
+} finally {
+    $loaded->setValue(null,$previousPath);
+    foreach ($originalEnv as $key=>$value) putenv($value===false?$key:$key.'='.$value);
+    unlink($tmp);
+}
+
 $d=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
     'price'=>6000,'fee'=>0,'why'=>'','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,5000],'paid'=>3000];
 $input=['target'=>['year'=>'2027','month'=>'01','course'=>'B'],'draft'=>$d];
