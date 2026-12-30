@@ -61,7 +61,7 @@ SQL;
         }
     }
 
-    public static function read(ConnexioWeb $db, ?array $edition = null): array
+    public static function read(ConnexioWeb $db, ?array $edition = null, bool $inspectHistory = false): array
     {
         try {
             $db->connectarBD();
@@ -88,17 +88,22 @@ SQL;
                 $groups[$key]['tutors'][$row['DNI']] = $row;
             }
             foreach ($groups as &$group) {
-                $responses = null;
-                $loaded = false;
+                $inspection = $inspectHistory ? PendingCourseNoticeHistory::inspect($group['course']) : null;
                 foreach ($group['students'] as &$person) {
                     if ((float)$person['PAGAMENT']!=0 || trim((string)$person['ENTITAT'])!=='') continue;
-                    if (!$loaded) {
-                        $responses = PendingCourseNoticeHistory::responses($group['course']);
-                        $loaded = true;
-                    }
+                    $inspection ??= PendingCourseNoticeHistory::inspect($group['course']);
+                    $responses = $inspection['responses'];
                     $person['legacy_response'] = $responses===null ? null : ($responses[$person['ID']]??false);
                 }
                 unset($person);
+                if ($inspectHistory && $inspection !== null) {
+                    $responses = $inspection['responses'];
+                    $group['history'] = [
+                        'status'=>$inspection['status'],
+                        'records'=>$responses === null ? null : count($responses),
+                        'replies'=>$responses === null ? null : count(array_filter($responses)),
+                    ];
+                }
             }
             unset($group);
             return $groups;
@@ -138,6 +143,18 @@ SQL;
               <summary><strong><?= $escape($course['CURS'].' · '.$course['NOM_CURS']) ?></strong>
                 <span><?= $escape($course['MES'].' / '.$course['ANY']) ?> · Inici <?= self::date($course['DATAI']) ?></span>
               </summary>
+              <?php if (isset($group['history'])):
+                  $history = $group['history'];
+                  $historyMessage = match ($history['status']) {
+                      'valid' => 'Fitxer validat · '.$history['records'].' matrícules registrades · '.$history['replies'].' amb resposta.',
+                      'directory_missing' => 'Directori històric no localitzat. Cal contrastar els fitxers desplegats per FTP.',
+                      'file_missing' => 'Fitxer no localitzat per a aquesta edició. Cal contrastar-ho amb l’arxiu original.',
+                      'invalid' => 'Format d’observacions invàlid. Cal revisar el fitxer original.',
+                      'invalid_edition' => 'Identificador d’edició invàlid.',
+                      default => 'Font històrica inaccessible. Cal revisar els permisos i la ubicació.',
+                  }; ?>
+                <p<?= $history['status'] === 'valid' ? '' : ' class="notice-warning"' ?> data-history-status="<?= $escape($history['status']) ?>"><strong>Històric d’observacions:</strong> <?= $escape($historyMessage) ?></p>
+              <?php endif; ?>
               <?php if (!empty($group['review'])): ?><p class="notice-warning" role="alert">Cal revisar les dades d’aquesta edició abans d’enviar avisos. S’han detectat registres repetits o discrepants.</p><?php endif; ?>
               <?php if (!$group['students']): ?>
                 <p>No hi ha alumnes per avisar.</p>

@@ -176,10 +176,24 @@ FAKEPHP
     // Historical response changes invalidate the approved token; raw notes never enter mail.
     ConnexioWeb::$people[0]['ID']='500';
     ConnexioWeb::$people[0]['PAGAMENT']='0';
+    $inspect = static function(string $status, ?int $records, ?int $replies) use ($secret): void {
+        $groups=PendingCourseNotices::read(new ConnexioWeb(),null,true);
+        $group=reset($groups);
+        checkCur013($group['history']===['status'=>$status,'records'=>$records,'replies'=>$replies],'history summary '.$status);
+        $html=PendingCourseNotices::render($groups,'qa',$secret);
+        checkCur013(str_contains($html,'data-history-status="'.$status.'"') && !str_contains($html,'PRIVATE FIXTURE'),'safe history render '.$status);
+        $ordinary=PendingCourseNotices::read(new ConnexioWeb());
+        checkCur013(!isset(reset($ordinary)['history']),'no diagnostic on ordinary reader');
+    };
+    $inspect('directory_missing',0,0);
     mkdir($fixture.'/private/fitxers');
     $history=$fixture.'/private/fitxers/observacions-cursos-pendents-2099-02-ABC.txt';
+    $inspect('file_missing',0,0);
+    file_put_contents($history,'');
+    $inspect('valid',0,0);
     $unanswered=$input('students',500);
-    file_put_contents($history,'500_###_PRIVATE FIXTURE_||_');
+    file_put_contents($history,'500_###_PRIVATE FIXTURE_||_500_###__||_600_###__||_');
+    $inspect('valid',2,1);
     checkCur013(PendingCourseDelivery::dispatch($unanswered,$secret)==='stale','changed historical response');
     checkCur013(PendingCourseDelivery::dispatch($input('students',500),$secret)==='sent','unpaid responded');
     checkCur013(str_contains(PHPMailer::$attempts[8]['body'],'DUES possibilitats') && !str_contains(PHPMailer::$attempts[8]['body'],'PRIVATE FIXTURE'),'historical response not disclosed');
@@ -189,6 +203,23 @@ FAKEPHP
     ConnexioWeb::$people[0]['ID']='700';
     file_put_contents($history,'malformed');
     checkCur013(PendingCourseDelivery::dispatch($input('students',700),$secret)==='stale' && count(PHPMailer::$attempts)===11,'invalid history blocks affected recipient');
+    $inspect('invalid',null,null);
+    unlink($history);
+    if (function_exists('symlink') && @symlink($fixture.'/private/vendor/PHPMailerAutoload.php',$history)) {
+        $inspect('unavailable',null,null);
+        unlink($history);
+    }
+    checkCur013(PendingCourseNoticeHistory::inspect(['ANY'=>2099,'MES'=>'02','CURS'=>'../ABC'],$fixture.'/private')['status']==='invalid_edition','no path traversal');
+    // Entity-paid is the other original path to two alternatives, independent of history.
+    ConnexioWeb::$people[0]['ENTITAT']='Entitat de prova';
+    checkCur013(PendingCourseDelivery::dispatch($input('students',700),$secret)==='sent','entity variant');
+    checkCur013(count(PHPMailer::$attempts)===13 && PHPMailer::$attempts[11]['body']===PHPMailer::$attempts[12]['body']
+        && str_contains(PHPMailer::$attempts[12]['body'],'DUES possibilitats')
+        && !str_contains(PHPMailer::$attempts[12]['body'],'Recuperar el que has pagat.'),'entity notice and copy');
+    foreach (array_slice(PHPMailer::$attempts,7) as $mail) {
+        checkCur013($mail['to']===[['qa-fixture@prisma.cat','QA DEV']] && $mail['reply']===[['qa-fixture@prisma.cat','QA DEV']]
+            && str_contains($mail['body'],'avis-legal'),'all remaining variants retain QA envelope and legal signature');
+    }
     putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
     checkCur013(PendingCourseDelivery::dispatch($third,$secret)==='blocked','gate unchanged');
     echo "CUR013 dispatch integration PASS\n";
