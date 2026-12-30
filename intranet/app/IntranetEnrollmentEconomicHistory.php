@@ -101,20 +101,18 @@ final class IntranetEnrollmentEconomicHistory
      * regenerate a fiscal document or authorize PDF by the group reference. */
     public static function legacyInvoiceReference(int $id,string $dni): array
     {
-        require_once __DIR__.'/ConnexioWeb.php';
-        require_once __DIR__.'/IntranetStudentIdentityEditor.php';
-        $web=new ConnexioWeb();
+        require_once __DIR__.'/IntranetLegacyEnrollmentInvoices.php';
         try {
-            $web->connectarBD();
-            $rows=IntranetStudentIdentityEditor::rows($web->connexio,
-                'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP,f.num AS REFERENCE,f.data AS ISSUED_DATE,f.generada AS GENERATED
-                 FROM inscripcions i LEFT JOIN factures f ON f.factura_relacionada=i.FACTURA_RELACIONADA AND i.FACTURA_RELACIONADA>0
-                 WHERE i.ID=? AND BINARY i.DNI=BINARY ? ORDER BY f.id LIMIT 51','is',[$id,$dni]);
+            ['group'=>$group,'rows'=>$documents]=IntranetLegacyEnrollmentInvoices::readGroupRows($id,$dni);
+            $rows=array_map(static fn(array $row):array=>['LEGACY_GROUP'=>$group,'REFERENCE'=>$row['num']??null,
+                'ISSUED_DATE'=>$row['data']??null,'GENERATED'=>$row['generada']??null],$documents);
+            if (!$rows) $rows=[['LEGACY_GROUP'=>$group]];
             return self::projectLegacyReference($rows);
         } catch (Throwable $e) {
-            error_log('INTRA_CONTEXTUAL_LEGACY_INVOICE_REFERENCE_UNAVAILABLE class='.get_class($e));
+            error_log('INTRA_CONTEXTUAL_LEGACY_INVOICE_REFERENCE_UNAVAILABLE class='.get_class($e)
+                .($e instanceof IntranetLegacyInvoiceGroupUnavailable?' owner='.$e->owner.' mysql_errno='.$e->mysqlErrno:''));
             return ['status'=>'UNAVAILABLE','references'=>[]];
-        } finally { if ($web->connexio instanceof mysqli) $web->desconectarBD(); }
+        }
     }
 
     public static function projectLegacyReference(array $rows): array
@@ -350,7 +348,7 @@ final class IntranetEnrollmentEconomicHistory
             $doc=self::uuid($row['UUID_FACTURA']??null);
             if (!isset($exclusive[$doc??''])&&!isset($relatedPayments[$pay??''])) continue;
             if (isset($exclusive[$doc??''])) $reviewDocs[$doc]=true;
-            foreach ($paymentDocuments[$pay]??[] as $target=>$_) $reviewDocs[$target]=true;
+            foreach ($paymentDocuments[$pay??'']??[] as $target=>$_) $reviewDocs[$target]=true;
             $actions[]=['kind'=>'Conciliació','date'=>self::text($row['CREATED_AT']??null),
                 'action'=>self::text($row['ITEM_TYPE']??null),'state'=>self::text($row['RESOLUTION_STATUS']??null)];
         }
