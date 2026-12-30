@@ -19,6 +19,7 @@ require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
  * No lock or consent from the browser is accepted as economic evidence. */
 final class IntranetCourseChangeCommand
 {
+    private const NOTICE_QUALIFICATION_REVISION='9.32-uc071';
     private const TABLE='intra_course_change_request_2007';
     private const AMOUNTS=['price','fee','paid','due','refund','treatment','destination_paid',
         'reserved_at_origin','kept_at_destination','pending','excess','adjustment'];
@@ -87,13 +88,22 @@ final class IntranetCourseChangeCommand
             $stage='NOTICE_JOURNAL';
             // No INTRA statement is qualified on the WEB account. Validate
             // both owners before any academic or economic effect.
+            if(!defined(IntranetCourseChangeNoticeOwner::class.'::QUALIFICATION_REVISION')
+                ||constant(IntranetCourseChangeNoticeOwner::class.'::QUALIFICATION_REVISION')!==self::NOTICE_QUALIFICATION_REVISION)
+                throw new IntranetCourseChangeWebQualificationFailure('NOTICE_OWNER_RELEASE_MISMATCH','NOTICE_RELEASE',0);
             IntranetCourseChangeNoticeOwner::preflight($db);
             $stage='WRITER_SQL_MODE';
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
             self::check((int)($strict['ok']??0)===1);
             return $web;
-        } catch (Throwable $e) { $web->desconectarBD();throw $e; }
+        } catch (Throwable $e) {
+            // A disconnect error must not replace the owner's typed failure,
+            // and cannot turn an unsuccessful qualification into a success.
+            try{$web->desconectarBD();}
+            catch(Throwable $cleanup){error_log('INTRA_UC071_CONFIRM_CLEANUP');}
+            throw $e;
+        }
     }
 
     /** Read-only hosting diagnostic. Uses normal qualification; no DML or grants. */
@@ -467,7 +477,8 @@ final class IntranetCourseChangeCommand
 
     public static function projection(string $actor,int $id,string $dni):array
     {
-        $off=['enabled'=>false,'status'=>'UNAVAILABLE','can_resume'=>false];
+        $off=['enabled'=>false,'status'=>'UNAVAILABLE','can_resume'=>false,
+            'notice_qualification_revision'=>self::NOTICE_QUALIFICATION_REVISION];
         if (getenv('SIF_ENV')!=='development') return $off+['availability_code'=>'ENVIRONMENT_NOT_SUPPORTED'];
         if (!self::enabled()) return $off+['availability_code'=>'CONFIRMATION_DISABLED'];
         $stage='WRITER_OR_JOURNAL_UNAVAILABLE';
@@ -488,7 +499,8 @@ final class IntranetCourseChangeCommand
         try {
             $db=$web->connexio;
             return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor)
-                +['execution_provider_present'=>self::localProviderPresent()];
+                +['execution_provider_present'=>self::localProviderPresent(),
+                    'notice_qualification_revision'=>self::NOTICE_QUALIFICATION_REVISION];
         } catch (Throwable) { return $off+['availability_code'=>'REQUEST_STATE_UNAVAILABLE']; }
         finally { $web->desconectarBD(); }
     }

@@ -6574,6 +6574,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 **30/12 · Seguiment AL012 (correcció tècnica, sense nova regla fiscal):** [recuperació de proposta UC074 sense efecte](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--recuperació-tècnica-de-proposta-fiscal-sense-efecte). Revalidació de PROPOSED/REVIEW_REQUIRED sota mateixa identitat i intent, amb bloqueig, fingerprint i auditoria; no renovar casos confirmats/incerts/completats. QA local PASS; DEV NV i pendent validació fiscal; cap flag.
 
 
+### 30/12/2026 · UC071 V9.32: correcció de qualificació del diari INTRA
+
+[V9.32: qualificació real del diari d’avisos](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-v932-qualificacio-av-compatibilitat.md). Petició de Meriem de resoldre el bloqueig persistent. Es conserva DEC-INTRA-UC071-NOTICE-OWNER i tots els controls: EXPLAIN literal només després dialecte/pla buit de dos SQL INTRA, SELECT FOR UPDATE real amb rollback obligatori, marca de coherència PHP i errors de propietari no emmascarats. Cap DML de prova, grants, flag ni canvi d'imports; V9 intacta. Node PASS, PHP/DEV candidat NV. Causa física encara no confirmada, NO GO terminal.
+
 ### 30/12/2026 · Revalidació posterior UC071 V9.31 DEV
 
 [Revalidació V9.31 real i triatge PHP](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-uc071-dev-v930-diagnosi-v931.md). Etiqueta pública V9.31 ja observada; previsualització impagat 72→72 operativa, confirmació igualment desactivada amb NOTICE_JOURNAL genèric sense referència. PHP efectiu i causa no acreditats; contrast log privat de l'etapa, fitxers efectius i metadades de només lectura abans de qualsevol canvi. Sense nova decisió, codi, flags ni efectes. NO GO.

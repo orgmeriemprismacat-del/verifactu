@@ -102,7 +102,7 @@ const commandOwner=read('app/IntranetCourseChangeCommand.php');
 for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
     'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_USER_MISSING','WRITER_PROFILE_PASSWORD_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','WRITER_CONNECT_UNAVAILABLE','WRITER_SESSION_IDENTITY','WRITER_SESSION_STATE','WRITER_SESSION_PROBE',
     'WRITER_WEB_PERMISSION','WRITER_NOTICE_PROFILE','WRITER_NOTICE_CONNECT','WRITER_NOTICE_SESSION','WRITER_NOTICE_PERMISSION','WRITER_WEB_SCHEMA','WRITER_NOTICE_SCHEMA','WRITER_PROBE_UNSUPPORTED','WRITER_WEB_PREFLIGHT','WRITER_NOTICE_PREFLIGHT','JOURNAL_READ_UNAVAILABLE',
-    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','NOTICE_WEB_CHECK','NOTICE_WEB_SOURCE_ACTIVE','NOTICE_INTRA_CHECK','NOTICE_INTRA_TABLE','NOTICE_INTRA_ENGINE','NOTICE_INTRA_READ','NOTICE_LOCK_CHECK','WRITER_SQL_MODE']){
+    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','NOTICE_OWNER_RELEASE_MISMATCH','NOTICE_WEB_CHECK','NOTICE_WEB_SOURCE_ACTIVE','NOTICE_INTRA_CHECK','NOTICE_INTRA_TABLE','NOTICE_INTRA_ENGINE','NOTICE_INTRA_READ','NOTICE_LOCK_CHECK','WRITER_SQL_MODE']){
     assert(commandOwner.includes("'"+code+"'") || read('app/IntranetCourseChangeWebScope.php').includes("'"+code+"'") || read('app/IntranetCourseChangeNoticeOwner.php').includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
@@ -298,6 +298,22 @@ assert(reviewPanel.all().find(el=>el.label==='Confirma el canvi · Pendent de va
 reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
 confirmationOverride={enabled:true,status:'NONE',can_confirm:true};
 console.log('PASS UC071 both owner diagnostics, safe references and blocked confirmation');
+
+// A stale PHP owner is distinct from a physical permissions failure; the
+// revision is a finite status field, not a feature flag or authorization.
+for(const [state,message] of [
+    [{availability_code:'NOTICE_JOURNAL'},/versió PHP anterior a la de la pantalla/],
+    [{availability_code:'NOTICE_OWNER_RELEASE_MISMATCH',availability_probe:'NOTICE_RELEASE',notice_qualification_revision:'9.32-uc071'},/no corresponen a la mateixa versió.*UC071 · NOTICE_RELEASE/],
+    [{availability_code:'NOTICE_JOURNAL',notice_qualification_revision:'9.32-uc071'},/Cal verificar la disponibilitat i els permisos del diari/]
+]){
+    confirmationOverride={enabled:false,status:'UNAVAILABLE',can_resume:false,...state};
+    go.onclick();pending.shift()();
+    assert.match(reviewPanel.text,message);
+    assert(reviewPanel.all().find(el=>el.label==='Confirma el canvi · Pendent de validació').disabled);
+    assert.equal(commands.length,0);
+    reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
+}
+confirmationOverride={enabled:true,status:'NONE',can_confirm:true};
 
 
 // Identical tariffs/version cannot compensate for a different source or
@@ -737,7 +753,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.31-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.32-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
