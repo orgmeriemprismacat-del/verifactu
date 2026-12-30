@@ -56,6 +56,14 @@ Per evitar un altre cicle de cron, pujar conservant rutes `lots/connection-check
 
 Provat amb PHP 8.3 WASM: sintaxi, credencial divergent, DSN incorrecta, lectura de sessió simulada, errors censurats, protecció d'entorn i HTTP sintètic 404/401/200 DEV/PROD. MySQL real i login al hosting pendents. No és una migració ni resolució acreditada del rebuig de WEB. El pla, pins i permisos continuen sent prerequisits independents.
 
+### Si el navegador torna a demanar la contrasenya
+
+El panell utilitza HTTP Basic sobre HTTPS. En alguns desplegaments PHP-FPM rep la capçalera Authorization en lloc dels camps natius PHP_AUTH_USER/PW. La regla Apache específica de `migracio.php` conserva la capçalera Basic únicament per aquesta ruta física, en PAY DEV o PAY productiu i mètodes GET/POST HTTPS; el controlador la normalitza abans de llegir el `local.php` privat. Es rebutja una capçalera malformada o unes credencials contradictòries. No s'accepta cap credencial per URL, paràmetre o capçalera alternativa. Es conserva el mateix usuari, hash, longitud mínima, host, TLS, CSRF, permís privat i restriccions del cron. No es canvien flags, secrets, permisos o sessions de base de dades.
+
+Per corregir aquest transport a PAY-DEV, pujar `sif/public/.htaccess`, `sif/public/migracio.php` i `sif/private/migration/lots/bootstrap.php` conservant les seves rutes. Revisar diferències locals de .htaccess abans de reemplaçar-lo. No sobreescriure el `local.php`. Tancar la finestra emergent anterior i provar en una finestra privada amb l'usuari i la clau ja configurats. Si es repeteix el 401, cercar **MIGRATION_PANEL_AUTH_REJECTED code=...** al log PHP de PAY, sense compartir la clau. Els codis fixos distingeixen BASIC_MISSING (no rebuda), BASIC_MALFORMED, BASIC_CONFLICT, USER_REJECTED, PASSWORD_TOO_SHORT, PASSWORD_OR_HASH_REJECTED i ORIGIN_REJECTED; no revelen valors de credencials al log ni al client. Si el runtime conté SIF_MIGRATION_PANEL_PASSWORD_HASH, el local.php preparat per DEV prioritza aquest hash sobre la clau literal. No modificar-lo a cegues.
+
+Continuació tècnica de DEC-MIG-LOTS-FTP-2026-12-30-01. Evidència: PHP 8.3 WASM, transport natiu i HTTP_AUTHORIZATION/REDIRECT_HTTP_AUTHORIZATION amb plantilla privada DEV sintètica, HTTP 200 autenticat i 401 amb clau incorrecta, casos d'origen/format/contradicció i autenticació de cron separada. No s'ha reproduït el transport real Apache/PHP-FPM del hosting: l'arrel concreta del bucle continua pendent de validar després de l'FTP. No és una autorització de migració o canvi d'accés; sense impacte funcional WEB/INTRANET.
+
 ## Cron i temps
 
 El cron opcional executa el fitxer privat htdocs/private/migration/lots/cron.php amb PHP sense arguments. També s'admet una crida HTTPS POST buida a /migracio.php amb HTTP Basic exclusiu cron-migracio i secret independent de 20 caràcters o més verificat amb cron_hash. No es permet GET per executar, ni credencials a la URL. Si el proveïdor només permet GET anònim, fer servir el navegador. Cap cron queda creat ni programat. Sense ordre explícita el cron roman inactiu.
@@ -73,3 +81,4 @@ Per consultar durant un mes la intranet anterior, preparar un host restringit i 
 ## Eines de la separació inicial
 
 El copiador CLI d'octubre, el seu manifest JSON, dos diagnòstics SQL i la prova estàtica es conserven al nivell superior de [migration](../). El panell i el cron no els invoquen. No executar el copiador inicial per reprendre una migració incremental. La prova estàtica es pot verificar localment des de l'arrel del repositori amb `node sif/private/migration/tests/web_gestio_split_safety_test.cjs`. Aquestes eines auxiliars no són necessàries al servidor.
+

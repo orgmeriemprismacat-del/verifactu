@@ -38,6 +38,14 @@ RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|src(?:/|$)|database(?:/|$)|s
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md)(?:[./]|$) - [R=404,END,NC]
 RewriteRule ~ - [R=404,END]
 # Isolated PAY operator panel. Keep authentication in the physical PHP endpoint.
+# Preserve only the genuine Basic header for this HTTPS operator endpoint under PHP-FPM.
+# No global Authorization forwarding, URL credentials, or change to PHP's password checks.
+RewriteCond %{HTTP_HOST} ^pay(?:-dev)?\.prisma\.cat$ [NC]
+RewriteCond %{HTTPS} =on
+RewriteCond %{REQUEST_METHOD} ^(?:GET|POST)$
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{HTTP:Authorization} ^(Basic[[:space:]]+[A-Za-z0-9+/]+={0,2})$ [NC]
+RewriteRule ^migracio\.php$ - [E=HTTP_AUTHORIZATION:%1]
 RewriteCond %{HTTP_HOST} ^pay(?:-dev)?\.prisma\.cat$ [NC]
 RewriteCond %{HTTPS} =on
 RewriteCond %{REQUEST_METHOD} ^(?:GET|POST)$
@@ -86,4 +94,5 @@ RewriteRule ^factura/?$ api/invoice-payment/checkout.php [END]
 
 # Front controller PAY
 RewriteRule ^ pay-web.php [END]
+
 

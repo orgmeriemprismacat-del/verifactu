@@ -14,9 +14,12 @@ try{
         http_response_code(404);exit;
     }
     require $root.'/bootstrap.php';
+    // Normalize before local.php derives or loads the existing operator hash.
+    $_SERVER=lotNormalizeBasic($_SERVER);
     $c=lotConfig();
     $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';
     if(!lotAccess($c,$_SERVER,$cron)){
+        error_log('MIGRATION_PANEL_AUTH_REJECTED code='.lotAuthFailure($c,$_SERVER,$cron));
         if(($_SERVER['HTTPS']??'')==='on')header('WWW-Authenticate: Basic realm="Migracio privada"');
         http_response_code(401);exit;
     }
@@ -49,3 +52,4 @@ try{
     $s=lotControl($c,'status');
     require $root.'/view.php';
 }catch(Throwable){http_response_code(503);echo 'Accés o configuració no disponible.';}
+

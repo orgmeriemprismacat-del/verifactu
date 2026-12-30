@@ -14,6 +14,50 @@ expectLot(lotAccess($c,$server,false));
 foreach(['HTTPS'=>'off','HTTP_HOST'=>'pay.prisma.cat','PHP_AUTH_PW'=>'bad','QUERY_STRING'=>'a=1'] as $k=>$v)
     expectLot(!lotAccess($c,[$k=>$v]+$server,false));
 expectLot(!lotAccess($c,$server,true));
+// PHP-FPM native and forwarded Basic must identify the same authenticated operator.
+$origin=['HTTPS'=>'on','HTTP_HOST'=>'pay-dev.prisma.cat','REQUEST_METHOD'=>'GET'];
+$correct='Basic '.base64_encode('admin:'.str_repeat('x',24));
+$wrong='Basic '.base64_encode('admin:'.str_repeat('y',24));
+foreach([
+    ['PHP_AUTH_USER'=>'admin','PHP_AUTH_PW'=>str_repeat('x',24)],
+    ['HTTP_AUTHORIZATION'=>$correct],
+    ['REDIRECT_HTTP_AUTHORIZATION'=>$correct],
+    ['HTTP_AUTHORIZATION'=>$correct,'REDIRECT_HTTP_AUTHORIZATION'=>$correct],
+    ['HTTP_AUTHORIZATION'=>$correct,'PHP_AUTH_USER'=>'admin','PHP_AUTH_PW'=>str_repeat('x',24)],
+    ['HTTP_AUTHORIZATION'=>$correct,'PHP_AUTH_USER'=>'admin'],
+] as $headers){
+    expectLot(lotAccess($c,lotNormalizeBasic($headers+$origin),false));
+}
+foreach([
+    ['HTTP_AUTHORIZATION'=>$wrong],
+    ['HTTP_AUTHORIZATION'=>$correct,'REDIRECT_HTTP_AUTHORIZATION'=>$wrong],
+    ['HTTP_AUTHORIZATION'=>$correct,'PHP_AUTH_USER'=>'wrong'],
+    ['HTTP_AUTHORIZATION'=>$correct,'PHP_AUTH_PW'=>'wrong'],
+    ['HTTP_AUTHORIZATION'=>'Basic invalid!'],
+    ['HTTP_AUTHORIZATION'=>'Bearer '.str_repeat('x',24)],
+    ['HTTP_AUTHORIZATION'=>'Basic '.base64_encode('admin')],
+    ['HTTP_AUTHORIZATION'=>'Basic '.base64_encode("admin:".str_repeat('x',24)."\n")],
+    ['HTTP_AUTHORIZATION'=>$correct,'HTTP_HOST'=>'web-dev.prisma.cat'],
+    ['HTTP_AUTHORIZATION'=>$correct,'HTTPS'=>'off'],
+    ['HTTP_AUTHORIZATION'=>$correct,'QUERY_STRING'=>'password=dummy'],
+    ['HTTP_AUTHORIZATION'=>$correct,'REQUEST_METHOD'=>'PUT'],
+    ['HTTP_X_AUTHORIZATION'=>$correct],
+    ['PHP_AUTH_USER'=>'admin'],
+    [],
+] as $headers){
+    expectLot(!lotAccess($c,lotNormalizeBasic($headers+$origin),false));
+}
+expectLot(lotAuthFailure($c,lotNormalizeBasic($origin),false)==='BASIC_MISSING');
+expectLot(lotAuthFailure($c,lotNormalizeBasic(['HTTP_AUTHORIZATION'=>$wrong]+$origin),false)==='PASSWORD_OR_HASH_REJECTED');
+expectLot(lotAuthFailure($c,lotNormalizeBasic(['HTTP_AUTHORIZATION'=>$correct,'REDIRECT_HTTP_AUTHORIZATION'=>$wrong]+$origin),false)==='BASIC_CONFLICT');
+expectLot(lotAuthFailure($c,lotNormalizeBasic(['HTTP_AUTHORIZATION'=>'Basic invalid!']+$origin),false)==='BASIC_MALFORMED');
+expectLot(lotAuthFailure($c,lotNormalizeBasic(['HTTP_AUTHORIZATION'=>'Basic '.base64_encode('other:'.str_repeat('x',24))]+$origin),false)==='USER_REJECTED');
+// A forwarded cron credential still has to satisfy the independent hash and origin checks.
+$cron=$c+['cron_hash'=>password_hash(str_repeat('z',24),PASSWORD_BCRYPT,['cost'=>4])];
+$incoming=lotNormalizeBasic(['REQUEST_METHOD'=>'POST','HTTP_AUTHORIZATION'=>'Basic '.base64_encode('cron-migracio:'.str_repeat('z',24))]+$origin);
+expectLot(lotAccess($cron,$incoming,true)&&!lotAccess($cron,$incoming,false));
+echo "Basic input normalization OK\n";
+
 stopLot(fn()=>lotValidate(['scope'=>'WEB']+$c));
 stopLot(fn()=>lotValidate(['size'=>0]+$c));
 $groups=[['class'=>'A','n'=>3],['class'=>'B','n'=>1,'base'=>3]];
@@ -90,3 +134,4 @@ function lotViewTest(array $c,array $s):string{
 $html=lotViewTest($c,$s);
 expectLot(str_contains($html,'Comprovació WEB finalitzada')&&!str_contains($html,'value="arm"')&&!str_contains($html,'value="next"'));
 echo "HTML summary OK\n";
+
