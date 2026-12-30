@@ -40,14 +40,14 @@ $check($valid + ['email'=>'person@example.org'], false, 'additional input denied
 $code = file_get_contents(dirname(__DIR__) . '/app/IntranetPendingNoticeCourseReader.php');
 $gateway = file_get_contents(dirname(__DIR__) . '/app/ajax/avisos-cursos-pendents-llistat.php');
 if (!is_string($code) || !str_contains($code, 'LIMIT 31')
-    || !str_contains($code, 'ORDER BY i.ID ASC')
+    || !str_contains($code, "ORDER BY COALESCE(i.COGNOMS,'') ASC, COALESCE(i.NOM,'') ASC, i.ID ASC")
     || !str_contains($code, 'INNER JOIN curs c')
     || !str_contains($code, "c.ESTAT='P'")
     || !str_contains($code, "INSC CURS")
     || !str_contains($code, 'correu_pendent_inici')
     || !str_contains($code, 'pendingEditions(?array $after = null)')
-    || !str_contains($code, "bind_param('sii'")
-    || !str_contains($code, "bind_param('siis'")
+    || !str_contains($code, "bind_param('sisssssi'")
+    || !str_contains($code, "bind_param('sissssssi'")
     || !str_contains($code, 'IntranetNoticeEconomicPolicy::assess')
     || !is_string($gateway) || !str_contains($gateway, 'IntranetPendingNoticeAccess::assertPost')) {
     fwrite(STDERR, 'FAIL: static query/authorization boundary' . PHP_EOL);
@@ -93,6 +93,8 @@ foreach ([0,1,59,60,61] as $count) {
 }
 if (!str_contains($code, 'LIMIT 61')
     || !str_contains($code, "bind_param('ssssss'")
+    || !str_contains($code, "COALESCE(`ANY`, '') ASC, COALESCE(MES, '') ASC")
+    || str_contains($code, 'AND EXISTS (SELECT 1 FROM inscripcions i WHERE i.CURS=curs.CURS')
     || str_contains($code, 'NOTICE_EDITION_LIMIT_REQUIRES_PAGINATION')
     || !str_contains($gateway, 'IntranetPendingNoticeCourseReader::editionFilter')) {
     throw new RuntimeException('FAIL: edition keyset query contract');

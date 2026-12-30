@@ -6722,3 +6722,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### DEC-MIG-FONT-EXISTENT-FTP-2026-12-30-02 · Captura font amb compte existent
 
 **ACORDADA expressament per Meriem, 30/12/2026:** no es poden crear usuaris SELECT-only; adaptar la captura de gestio amb les credencials existents sense migrar ni activar flags. [Decisió i límits](DEC-MIG-FONT-EXISTENT-FTP-2026-12-30-02.md). Superació parcial de DEC-MIG-ANALISI-DIRECTA-PAY-DEV-2026-12-30-01: només la captura al PAY de producció admet el compte original; el mode directe a DEV conserva el lector estricte. Configuració credencials privada a producció, manifest/digests per FTP, import DEV sense secrets productius. NO GO operatiu; proves locals de contracte PASS, MySQL/CLI real pendent.
+
+### 30/12/2026 · DEC-CUR012-CUR013-PARITAT-2026-12-30-02
+
+**ACORDADA per Meriem:** corregir cinc diferències: última observació CUR012/primera CUR013, resguard primer, ordre, edicions buides, obertura passada. [Decisió](DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md) i [dossier](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md). SUPERADA PARCIALMENT la lectura de primera coincidència de DEC-CUR012-RESPOSTES-2026-12-30-01. Mode transitori, no canvis de flags/ACL/canals. 15 suites PHP WASM i Chromium dels dos espais i resposta PASS; FTP, MySQL i recepció real de la versió nova NV.

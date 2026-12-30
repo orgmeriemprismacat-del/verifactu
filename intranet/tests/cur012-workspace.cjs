@@ -106,9 +106,9 @@ await qaPage.route('https://test.invalid/**',async route=>{
  if(req.method()==='GET')return route.fulfill({contentType:'text/html; charset=utf-8',body:source.replace('__QA__','1').replace('__PREVIEW__','1').replace('__CAN_PREPARE__','0').replace('__YEAR__','2026').replace('__CSRF__','a'.repeat(64))});
  const d=req.postDataJSON();
  if(d.action==='editions')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,has_more:false,next_after:null,editions:[{curs:'AB-C',any:'2026',mes:'12',title:'Prova'}]}});
- if(d.action==='list')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',has_more:false,next_after:null,entries:['SENT','COPY_PENDING','REVIEW'].map((state,i)=>({id_insc:201+i,nom:'Prova',correu:'a@example.org',notice_eligible:true,notice_state:'NOT_SENT',payment_state:'UNPAID',amount_due:'15.00',recorded_payment:'0.00',qa_notice_state:state,default_notice_selection:true,mes:'12',curs:'AB-C',any:'2026'}))}});
- if(d.action==='preview')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,batch:'a'.repeat(48),drafts:[{id_insc:d.ids[0],recipient:'a@example.org',body_text:'Prova avís'}],blocked:[]}});
- if(d.action==='send_qa'){assert.equal(d.id,202);return route.fulfill({json:{status:'sent'}});}
+ if(d.action==='list')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',has_more:false,next_after:null,entries:['SENT','COPY_PENDING','REVIEW','NOTICE_PENDING'].map((state,i)=>({id_insc:201+i,nom:'Prova',correu:'a@example.org',notice_eligible:true,notice_state:'NOT_SENT',payment_state:'UNPAID',amount_due:'15.00',recorded_payment:'0.00',qa_notice_state:state,default_notice_selection:true,mes:'12',curs:'AB-C',any:'2026'}))}});
+ if(d.action==='preview')return route.fulfill({json:{ok:true,email_sent:false,mutation_performed:false,batch:'a'.repeat(48),drafts:d.ids.map(id=>({id_insc:id,recipient:'a@example.org',body_text:'Prova avís'})),blocked:[]}});
+ if(d.action==='send_qa'){assert([202,204].includes(d.id));return route.fulfill({json:{status:'sent',qa_notice_state:'SENT'}});}
  throw Error('Unexpected request');
 });
 await qaPage.goto('https://test.invalid/');
@@ -117,17 +117,18 @@ for(let name of ['intra-pending-notice','intra-pending-notice-list'])await qaPag
 await qaPage.locator('#pending-notice-edition').selectOption({index:1});
 await qaPage.getByText('Resguard pendent',{exact:false}).waitFor();
 assert.equal(await qaPage.locator('tbody input:disabled').count(),2);
-assert.equal(await qaPage.locator('tbody input:checked').count(),1);
+await qaPage.getByText('Avís pendent',{exact:false}).waitFor();
+assert.equal(await qaPage.locator('tbody input:checked').count(),2);
 await qaPage.locator('#intra-pending-notice-drafts').click();
-await qaPage.getByText('Prova avís',{exact:true}).waitFor();
+await qaPage.getByText('Prova avís',{exact:true}).first().waitFor();
 await qaPage.getByText('Envia a la bústia de proves',{exact:true}).click();
 await qaPage.locator('#cur012-confirm [data-confirm]').click();
 await qaPage.locator('#cur012-confirm output').getByText(/acceptats/).waitFor();
-assert.equal(await qaPage.locator('tbody input:disabled').count(),3);
+assert.equal(await qaPage.locator('tbody input:disabled').count(),4);
 assert.equal(await qaPage.locator('tbody input:checked').count(),0);
-assert.equal(await qaPage.locator('tbody .notice-qa-status').getByText('Enviat a proves',{exact:true}).count(),2);
+assert.equal(await qaPage.locator('tbody .notice-qa-status').getByText('Enviat a proves',{exact:true}).count(),3);
 await qaPage.close();
-console.log('PASS QA-only: existing pairs, incomplete copy, uncertain claim');
+console.log('PASS QA-only: existing pairs, both incomplete directions, uncertain claim');
 }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})
 

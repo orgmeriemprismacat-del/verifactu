@@ -17,3 +17,5 @@
 **Actualització d'evidència 30/12/2026:** [acceptació DEV real després de FTP](../../intranet/docs/cur012-respostes-2026-12-30.md): versió nova disponible, desament i persistència, parell acceptat SMTP QA i canvi CUR013 verificats. Recepció a la bústia i fitxers històrics antics encara NV; cap canvi de decisió ni gates.
 
 **Seguiment DEV 30/12/2026:** [revalidació del directori i lectura històrica](../../intranet/docs/cur012-respostes-2026-12-30.md): CEMI i LING de novembre PASS als dos apartats, fitxers restants NV; registre nou de gener preservat. Correcció tècnica del lector compartit per codificació mixta i grafies del mateix mes, sense modificar contracte, arxius, journal, gates ni flags. Proves locals PASS; FTP de la correcció pendent.
+
+**SUPERADA PARCIALMENT PER [DEC-CUR012-CUR013-PARITAT-2026-12-30-02](DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md):** la primera coincidència històrica correspon només a CUR013; CUR012 mostra i compara l'última, conforme a la cerca inversa original. Journal i resta del contracte intactes.

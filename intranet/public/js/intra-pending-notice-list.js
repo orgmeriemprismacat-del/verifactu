@@ -101,7 +101,7 @@
         return ['SENT','REVIEW','UNAVAILABLE'].includes(entry.qa_notice_state);
     }
     function qaLabel(state) {
-        return {SENT:'Enviat a proves',COPY_PENDING:'Avís de prova enviat · Resguard pendent',
+        return {SENT:'Enviat a proves',COPY_PENDING:'Avís de prova enviat · Resguard pendent',NOTICE_PENDING:'Resguard de prova enviat · Avís pendent',
             REVIEW:'Cal revisar l’enviament de proves',UNAVAILABLE:'Registre de proves no disponible'}[state] || '';
     }
     function canSelect(entry) {
@@ -646,9 +646,9 @@
                 mailer:'No s’ha pogut preparar el servei de correu.',
                 storage:'Revisa els permisos del directori privat cur012.',
                 review:'Resultat incert. Revisa l’SMTP abans de continuar.',
-                copy_review:'Avís acceptat. Cal revisar el resguard.',
-                copy_blocked:'Avís acceptat. Resguard bloquejat.',
-                copy_storage:'Avís acceptat. No s’ha pogut reservar el resguard.',
+                copy_review:'Cal revisar l’enviament del resguard.',
+                copy_blocked:'Resguard bloquejat.',
+                copy_storage:'No s’ha pogut reservar el resguard.',
                 blocked:'Revisa els permisos i la configuració de correu de DEV.'
             };
             const lines = [];
@@ -663,10 +663,12 @@
                     const result = await response.json();
                     if (!Object.hasOwn(messages,result.status) || (!response.ok && ['sent','duplicate'].includes(result.status))) throw new Error();
                     lines.push(id + ' · ' + messages[result.status]);
-                    const state = ['sent','duplicate'].includes(result.status) ? 'SENT'
-                        : ['copy_blocked','copy_storage'].includes(result.status) ? 'COPY_PENDING'
-                        : ['review','copy_review'].includes(result.status) ? 'REVIEW' : null;
-                    if (state) refreshQaRow(id,state);
+                    const state = result.qa_notice_state;
+                    if (['NOT_SENT','SENT','COPY_PENDING','NOTICE_PENDING','REVIEW','UNAVAILABLE'].includes(state)) {
+                        refreshQaRow(id,state);
+                        if (['COPY_PENDING','NOTICE_PENDING'].includes(state)) lines.push(qaLabel(state));
+                    } else if (['sent','duplicate'].includes(result.status)) refreshQaRow(id,'SENT');
+                    else if (['review','copy_review'].includes(result.status)) refreshQaRow(id,'REVIEW');
                     if (!['sent','duplicate'].includes(result.status)) break;
                 } catch {
                     refreshQaRow(id,'REVIEW');
