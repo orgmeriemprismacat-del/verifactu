@@ -1,3 +1,7 @@
+## [DEC-UC017-BUYER-FORM-2026-12-30-01](DEC-UC017-BUYER-FORM-2026-12-30-01.md)
+
+Reproves reals WEB DEV 30/12: CURS normal i fraccionat HTTP 503, PACK resultat incert; REGAL catàleg recuperat i GET comprador correcte però fals positiu de classe CSS error. Correcció estructural i recuperació del GET sense repetir compra, mirall/manifest; proves locals DOM PASS. DEV post-FTP, pagament i conciliació pendents; cap flag.
+
 ## [DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01](DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01.md)
 
 Seguiment UC004 A2026/2967: informe DEV 11:10 CET acredita marcadors de diagnòstic 2 però zero seleccionats; tres ajornats. Conservar última observació WAIT_SETTLEMENT amb hora pròpia entre execucions buides, sense canviar cua, gates ni política de publicació. 8 suites PHP WASM i 3 lints PASS; causa concreta i ACTIVE/SENT en DEV pendents. [Evidència i límits](DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01.md).
