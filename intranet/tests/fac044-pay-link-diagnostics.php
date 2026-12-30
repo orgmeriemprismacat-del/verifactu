@@ -26,6 +26,8 @@ $e=$failure(['_http_status'=>403,'diagnostic'=>"secret\nmalformed",'reference'=>
 verify($e->diagnostic==='ACL_FAILED' && $e->reference===null && $e->getCode()===409);
 $e=$failure(['_http_status'=>401,'error'=>['arbitrary']]);
 verify($e->diagnostic==='AUTH_FAILED' && $e->getCode()===409);
+$e=SifPaymentLinkAdminService::previewFailure(['_http_status'=>409,'diagnostic'=>'REQUEST_FAILED','reference'=>'0123456789abcdef'],true);
+verify($e->getCode()===409 && $e->diagnostic==='REQUEST_FAILED' && $e->reference==='0123456789abcdef');
 foreach ([401,403] as $status) {
     $e=SifPaymentLinkAdminService::previewFailure(['_http_status'=>$status],true);
     verify($e->getCode()===$status);

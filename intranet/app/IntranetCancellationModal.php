@@ -200,7 +200,7 @@ final class IntranetCancellationModal
         foreach ($metrics as $label=>$value) {
             $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && ($balance['paid_cents']??$paid)?'text-danger':'').'">'.self::h($value).'</b></div>';
         }
-        $out .= '</div><p class="pr-document">'.(!empty($p['FACTURA_RELACIONADA'])
+        $out .= '</div><p class="pr-document"'.(empty($p['FACTURA_RELACIONADA'])?' data-web-invoice-placeholder':'').'>'.(!empty($p['FACTURA_RELACIONADA'])
             ?'Referència WEB · '.self::h($p['FACTURA_RELACIONADA'])
             :(array_key_exists('FACTURA_RELACIONADA',$p)?'Sense referència de factura a WEB':'Referència de factura WEB no verificada')).'</p><div data-documents></div>';
         if ($balance!==null) {
