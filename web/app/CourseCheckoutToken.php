@@ -30,7 +30,13 @@ final class CourseCheckoutToken
             throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
         }
         if (self::invitationEnabled()) {
-            self::invitationMac('preflight');
+            // Distinguish invalid private signing configuration from policy denial.
+            // Never fall back to ct1 when native OTP is required.
+            try {
+                self::invitationMac('preflight');
+            } catch (RuntimeException $error) {
+                throw new RuntimeException('COURSE_INVITATION_SIGNING_SECRET_INVALID', 503, $error);
+            }
             return static fn(int $id): string => self::issueInvitation($id);
         }
         $key = self::transitionalKey($database, $master);
