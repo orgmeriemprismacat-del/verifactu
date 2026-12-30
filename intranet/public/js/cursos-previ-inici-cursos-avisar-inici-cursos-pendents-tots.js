@@ -6,6 +6,12 @@
     const date = root.querySelector('[type=date]');
     const hour = root.querySelector('select');
     const dialog = root.querySelector('dialog');
+    const send = dialog.querySelector('[data-send]');
+    const close = dialog.querySelector('form button');
+    const progress = dialog.querySelector('[data-progress]');
+    const channel = root.dataset.channel;
+    let busy = false;
+    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
     const editions = [...root.querySelectorAll('details')];
     const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g,' ').trim();
     search.addEventListener('input', () => {
@@ -22,18 +28,18 @@
         const review = edition.querySelector('[data-review]');
         if (!review) continue;
         const boxes = [...edition.querySelectorAll('[type=checkbox]')];
-        const selected = () => boxes.filter(box => box.checked);
+        const selected = () => boxes.filter(box => !box.disabled && box.checked);
         function update() {
             const total = selected().length;
             edition.querySelector('output').textContent = 'Destinataris seleccionats · ' + total;
             review.disabled = !total;
             edition.querySelector('[data-none]').disabled = !total;
-            edition.querySelector('[data-all]').disabled = total === boxes.length;
+            edition.querySelector('[data-all]').disabled = total === boxes.filter(box => !box.disabled).length;
         }
         edition.addEventListener('change', update);
         for (const button of edition.querySelectorAll('[data-all],[data-none]')) {
             button.addEventListener('click', () => {
-                for (const box of boxes) box.checked = button.hasAttribute('data-all');
+                for (const box of boxes) if (!box.disabled) box.checked = button.hasAttribute('data-all');
                 update();
             });
         }
@@ -41,13 +47,68 @@
             if (!date.reportValidity() || !hour.reportValidity()) return;
             const title = normalizeSpace(edition.querySelector('summary').textContent);
             const deadline = date.value.split('-').reverse().join('/') + ' a les ' + hour.value;
-            dialog.querySelector('p').textContent = title + ' · Decisió abans del ' + deadline + '. No s’enviarà cap correu.';
+            dialog.querySelector('p').textContent = title + ' · Decisió abans del ' + deadline + '. ' +
+                (channel === 'qa' ? 'Només a la bústia de proves.' : channel ? 'S’enviarà un correu individual a cada persona.' : 'Només consulta.');
             dialog.querySelector('ul').replaceChildren(...selected().map(box => {
                 const item = document.createElement('li');
                 const cells = box.closest('tr').cells;
                 item.textContent = [cells[0], cells[1], cells[2]].map(cell => cell.textContent).join(' · ');
                 return item;
             }));
+            progress.textContent = '';
+            if (send) {
+                send.hidden = false;
+                const recipients = selected();
+                const items = [...dialog.querySelectorAll('li')];
+                const {year, month, code} = edition.dataset;
+                const fields = {year, month, code, channel, date:date.value, hour:hour.value};
+                send.onclick = async () => {
+                    if (busy || send.hidden) return;
+                    busy = true;
+                    send.hidden = true;
+                    close.disabled = true;
+                    let done = 0;
+                    let note = '';
+                    try {
+                        for (const [index,box] of recipients.entries()) {
+                            progress.textContent = 'Enviant ' + (index + 1) + ' de ' + recipients.length + '…';
+                            const response = await fetch(location.pathname, {
+                                method:'POST', credentials:'same-origin', redirect:'error',
+                                headers:{'X-CSRF-Token':document.querySelector('meta[name="avis-csrf"]').content},
+                                body:new URLSearchParams({...fields,token:box.value})
+                            });
+                            if (!response.ok) throw new Error('HTTP');
+                            const {status} = await response.json();
+                            const messages = {
+                                sent: channel === 'qa' ? 'Enviat a proves' : 'Enviat',
+                                duplicate:'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
+                                review:'Cal revisar l’enviament. No el repeteixis.',
+                                blocked:'Enviament bloquejat. Revisa la configuració i els permisos.',
+                                deadline:'Tria una data i hora futures.'
+                            };
+                            if (!Object.hasOwn(messages,status)) throw new Error('RESPONSE');
+                            items[index].append(' — ' + messages[status]);
+                            if (status === 'sent') done++;
+                            if (['sent','duplicate','review','stale'].includes(status)) {
+                                box.disabled = true;
+                                box.checked = false;
+                                box.parentElement.replaceChildren(messages[status]);
+                            }
+                            if (['blocked','deadline','review'].includes(status)) {
+                                note = messages[status] + ' S’ha aturat el lot.';
+                                break;
+                            }
+                        }
+                    } catch {
+                        note = 'Lot interromput. Comprova l’últim enviament abans de continuar.';
+                    } finally {
+                        progress.textContent = 'Enviaments confirmats en aquest lot · ' + done + ' de ' + recipients.length + '. ' + note;
+                        busy = false;
+                        close.disabled = false;
+                        update();
+                    }
+                };
+            }
             dialog.showModal();
         });
         update();

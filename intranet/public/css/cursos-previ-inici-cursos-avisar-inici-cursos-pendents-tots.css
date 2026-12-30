@@ -20,3 +20,6 @@
 .cur013 dialog { margin:auto; max-width:min(38rem,92vw); max-height:80vh; color:inherit; padding:1.5rem; overflow-wrap:anywhere; }
 .cur013 dialog::backdrop { background:#132f4c80; }
 .cur013 dialog h2 { font-size:1.3rem; }
+.cur013 dialog button[data-send] { margin: .8rem 0; }
+.cur013 dialog form button { background: white; color:#195694; }
+.cur013 [data-progress] { font-weight:600; }

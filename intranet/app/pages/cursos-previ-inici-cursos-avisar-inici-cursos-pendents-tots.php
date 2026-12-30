@@ -7,8 +7,9 @@ ob_start();
 try {
     require_once dirname(__DIR__) . '/IntranetSectionLoadDiagnostic.php';
     $sectionPhase = 'METHOD';
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-        header('Allow: GET');
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if (!in_array($method, ['GET','POST'], true)) {
+        header('Allow: GET, POST');
         throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
     }
     $sectionPhase = 'DEPENDENCIES';
@@ -24,22 +25,41 @@ try {
     $route = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/';
     $sectionPhase = 'ACL';
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
-    $csrf = IntranetMutationCsrf::token('avis_inici_tots');
-    $sectionPhase = 'RENDER';
-    require_once dirname(__DIR__) . '/PendingCourseNotices.php';
     header('Cache-Control: private, no-store');
-    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()));
-    require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
-    $sectionShell = IntranetDevSectionLayout::render($user, $route, '' . $fragment);
-    $sectionCanEdit = false;
-    if ($sectionShell !== null) {
+    require_once dirname(__DIR__) . '/PendingCourseNotices.php';
+    require_once dirname(__DIR__) . '/PendingCourseDelivery.php';
+    require_once dirname(__DIR__) . '/MailConfig.php';
+    if ($method === 'POST') {
+        IntranetSectionAccess::authorize(true,$route,IntranetSectionAccess::WRITE);
+        IntranetMutationCsrf::assertValid('avis_inici_tots', $_SERVER);
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.preg_replace('/:443$/D','',$host)
+            || empty($_SESSION['cur013_key'])) throw new RuntimeException('CUR013_ORIGIN',403);
+        $sectionPhase = 'DELIVERY';
         try {
-            IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE);
-            $sectionCanEdit = true;
-        } catch (Throwable $editError) {
-            if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
+            $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key']);
+        } catch (InvalidArgumentException $invalid) {
+            $result = $invalid->getCode() === 422 ? 'deadline' : 'blocked';
         }
+        while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['status'=>$result], JSON_THROW_ON_ERROR);
+        exit;
     }
+    $csrf = IntranetMutationCsrf::token('avis_inici_tots');
+    $sectionCanEdit = false;
+    try {
+        IntranetSectionAccess::authorize(true,$route,IntranetSectionAccess::WRITE);
+        $sectionCanEdit = true;
+    } catch (Throwable $editError) {
+        if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
+    }
+    $sectionPhase = 'RENDER';
+    $channel = $sectionCanEdit ? PendingCourseDelivery::channel() : '';
+    $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
+    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()),$channel,$_SESSION['cur013_key']);
+    require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
+    $sectionShell = IntranetDevSectionLayout::render($user, $route, $fragment);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
 
     while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
@@ -91,8 +111,8 @@ try {
 			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
 		</div>
         <?php endif; ?>
-		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=2.0"/>
+		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=3.0"/>
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=2.0"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.0"></script>
     </body>
 </html>

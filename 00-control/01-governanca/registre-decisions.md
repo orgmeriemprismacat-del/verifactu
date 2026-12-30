@@ -1,3 +1,7 @@
+## [DEC-CUR013-AVISOS-2026-12-30-01](DEC-CUR013-AVISOS-2026-12-30-01.md)
+
+Acord de Meriem del 30/12 per completar i integrar els avisos de tots els cursos pendents a alumnes i tutors després de #2788. Mode transitori, cap flag activat. DEV només QA. Proves locals sintètiques, entorns i SMTP real pendents.
+
 ## 2026-12-29 · DEC-UC004-PUBLICACIO-CORREU-CONTINUITAT-2026-12-29-01
 
 Encàrrec de Meriem: factura original sense enllaç i primari pendent; publicació ordinària sobre el journal i l'ACK WEB ja acreditats sense escriptura redundant, recuperació de l'ACK amb revalidació, diagnòstic privat per WAIT_SETTLEMENT. Custòdia, cobertura i flags intactes, no reemissió ni canvis de dades directes. [Decisió, límits, proves i FTP](DEC-UC004-PUBLICACIO-CORREU-CONTINUITAT-2026-12-29-01.md). 34 + 60 comprovacions, tres suites PHP WASM i sis lints PASS; causa del 409 concret, HTTP/MySQL/SMTP DEV i FTP NV.

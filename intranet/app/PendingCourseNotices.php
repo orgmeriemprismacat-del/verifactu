@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-/** CUR-013. Prepare a local selection only. No mail or acknowledgement writes. */
+/** CUR-013. Read and render eligible recipients. */
 final class PendingCourseNotices
 {
     private const STUDENTS = <<<'SQL'
 SELECT c.ANY, c.MES, c.CURS, c.NOM_CURS, c.DATAI,
-       i.ID, i.NOM, i.COGNOMS, i.CORREU, i.DATA_INSC, i.correu_pendent_inici_gen AS avisat
+       i.PAGAMENT, i.ENTITAT, i.ID, i.NOM, i.COGNOMS, i.CORREU, i.DATA_INSC, i.correu_pendent_inici_gen AS avisat
 FROM curs c
 LEFT JOIN inscripcions i ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS AND i.`INSC CURS`='0'
 WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%'
@@ -23,14 +23,20 @@ WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%' AND a.AULA='A' AND h.PERFIL='tutor' 
 ORDER BY c.ANY, c.MES, c.CURS, p.COGNOMS, p.NOM
 SQL;
 
-    public static function read(ConnexioWeb $db): array
+    public static function read(ConnexioWeb $db, ?array $edition = null): array
     {
         $db->connectarBD();
         try {
             $groups = [];
             foreach ([self::STUDENTS, self::TUTORS] as $index => $sql) {
                 if ($index && !$groups) break;
+                if ($edition !== null) {
+                    $sql = str_replace('ORDER BY', 'AND c.ANY=? AND c.MES=? AND c.CURS=? ORDER BY', $sql);
+                }
                 $stmt = $db->prepare($sql);
+                if ($edition !== null && !$stmt->bind_param('sss', $edition[0], $edition[1], $edition[2])) {
+                    throw new RuntimeException('CUR013_SCOPE_FAILED', 503);
+                }
                 if (!$stmt->execute() || !($result = $stmt->get_result())) {
                     throw new RuntimeException('CUR013_READ_FAILED', 503);
                 }
@@ -59,13 +65,13 @@ SQL;
         return $stamp === false ? '—' : date($time ? 'd/m/Y H:i' : 'd/m/Y', $stamp);
     }
 
-    public static function render(array $groups): string
+    public static function render(array $groups, string $channel = '', string $secret = ''): string
     {
         if (!$groups) return '<p class="cur013">No hi ha cap curs pendent.</p>';
         $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         ob_start();
         ?>
-        <section class="cur013">
+        <section class="cur013" data-channel="<?= $escape($channel) ?>">
           <div class="notice-tools">
             <label>Cerca una edició<input type="search" placeholder="Codi, curs, any o mes"></label>
             <label>Data límit per decidir l’inici<input type="date" required></label>
@@ -73,11 +79,13 @@ SQL;
               <?php for ($h=8; $h<=18; ++$h): ?><option><?= sprintf('%02d:00', $h) ?></option><?php endfor; ?>
             </select></label>
           </div>
-          <p>Revisa els destinataris de cada edició. La selecció és temporal i no s’enviarà cap correu.</p>
+          <p>Revisa els destinataris de cada edició. <?php if ($channel === 'qa'): ?>Els correus només s’enviaran a la bústia de proves.
+              <?php elseif ($channel === 'natural'): ?>Cada persona rebrà un correu individual quan confirmis l’enviament.
+              <?php else: ?>Enviament no disponible amb els permisos o la configuració actuals.<?php endif; ?></p>
           <p role="status" data-count><?= count($groups) === 1 ? "1 edició" : count($groups)." edicions" ?></p>
           <?php foreach ($groups as $group):
               $course = $group['course']; ?>
-            <details open>
+            <details open data-year="<?= $escape($course['ANY']) ?>" data-month="<?= $escape($course['MES']) ?>" data-code="<?= $escape($course['CURS']) ?>">
               <summary><strong><?= $escape($course['CURS'].' · '.$course['NOM_CURS']) ?></strong>
                 <span><?= $escape($course['MES'].' / '.$course['ANY']) ?> · Inici <?= self::date($course['DATAI']) ?></span>
               </summary>
@@ -103,8 +111,9 @@ SQL;
                           <td><?= $escape($email ?: '—') ?></td>
                           <td><?= self::date($person['DATA_INSC'] ?? null, true) ?></td>
                           <td><?php if ($sent): ?>Ja avisat/da
+                              <?php elseif ($channel && ($previous = PendingCourseDelivery::previous($course,$type,$person))): ?><?= $escape($previous) ?>
                               <?php elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)): ?>Revisa el correu
-                              <?php else: ?><label><input type="checkbox" checked aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
+                              <?php else: ?><label><input type="checkbox" checked value="<?= $channel ? PendingCourseDelivery::token($course,$type,$person,$secret) : '' ?>" aria-label="Avisar <?= $escape($name) ?>"> Avisar</label>
                               <?php endif; ?></td>
                         </tr>
                     <?php endforeach; endforeach; ?>
@@ -120,6 +129,8 @@ SQL;
           <dialog aria-labelledby="notice-title">
             <h2 id="notice-title">Destinataris de l’avís</h2>
             <p></p><ul></ul>
+            <div role="status" data-progress></div>
+            <?php if ($channel): ?><button type="button" data-send><?= $channel === 'qa' ? 'Envia a la bústia de proves' : 'Confirma i envia els correus' ?></button><?php endif; ?>
             <form method="dialog"><button>Tanca</button></form>
           </dialog>
         </section>
