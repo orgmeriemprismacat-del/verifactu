@@ -13,6 +13,7 @@ final class HistoricalFixtureStatement extends PDOStatement {
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array { return $this->rows; }
     public function fetchColumn(int $column=0):mixed { return isset($this->rows[0]) ? array_values($this->rows[0])[$column] : false; }
     public function closeCursor():bool { return true; }
+    public function errorCode():?string { return '00000'; }
 }
 final class HistoricalFixtureDb extends PDO {
     public string $database='sif_dev';
@@ -29,9 +30,9 @@ final class HistoricalFixtureDb extends PDO {
                 ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','RELATION_TYPE'=>'HISTORIC_LINK','IDPAG'=>null]],
             'legacy_claim'=>[['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','UUID_FACTURA'=>$uuid]],
             'lines'=>[['ID'=>42,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','TOTAL'=>'30.00']],
-            'payments'=>[['UUID_PAYMENT'=>$payment,'IMPORT'=>'30.00','IMPORT_ASSIGNAT'=>'30.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT',
+            'payments'=>[['UUID_PAYMENT'=>$payment,'IMPORT'=>'30.00',
                 'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','SOURCE_CHANNEL'=>'MIGRATION','IDPAG'=>'501','METODE'=>'REDSYS','DS_ORDER'=>'000000000123','REFERENCIA_BANCARIA'=>null]],
-            'allocation'=>[['UUID_FACTURA'=>$uuid]],
+            'allocation'=>[['ID'=>1,'UUID_FACTURA'=>$uuid,'IMPORT_ASSIGNAT'=>'30.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']],
             'lots'=>[['UUID_MOVEMENT'=>'root-1','UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
             'receipt_claim'=>[['UUID_PAYMENT'=>$payment]],'intent'=>[],
         ];
@@ -49,7 +50,7 @@ final class HistoricalFixtureDb extends PDO {
             str_contains($query,'FROM fact_rels')=>'relations',
             str_contains($query,'FROM historical_invoice_legacy_coverage')=>'legacy_claim',
             str_contains($query,'FROM factura_linia')=>'lines',
-            str_contains($query,'FROM payment_allocation pa JOIN')=>'payments',
+            str_contains($query,'FROM payment_transaction p WHERE EXISTS')=>'payments',
             str_contains($query,'FROM payment_allocation WHERE')=>'allocation',
             str_contains($query,'FROM enrollment_fund_movement')=>'lots',
             str_contains($query,'FROM payment_external_receipt_claim')=>'receipt_claim',
@@ -100,6 +101,31 @@ $db->fixture['lines'][]=['ID'=>43,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE
 $db->fixture['lots'][0]['IMPORT']='20.00';
 $db->fixture['lots'][]=array_replace($db->fixture['lots'][0],['UUID_MOVEMENT'=>'root-2','ID_FACTURA_LINIA'=>43,'IMPORT'=>'10.00']);
 $check(H::read($db,$uuid,101,501)['total']===3000,'multiple historical lines for one exact enrollment');
+$db=$make();
+$db->fixture['allocation'][0]['IMPORT_ASSIGNAT']='10.00';
+$db->fixture['allocation'][]=['ID'=>2,'UUID_FACTURA'=>$uuid,'IMPORT_ASSIGNAT'=>'20.00','TIPUS_ASSIGNACIO'=>'INSTALLMENT_PAYMENT'];
+$split=H::read($db,$uuid,101,501);
+$check($split['total']===3000 && $split['receipts']===[$payment=>3000],'one historic CHARGE split over two append-only allocations counted once');
+H::assertMigratedRedsys($db,$db->fixture['payments'][0]+['SOURCE_TYPE'=>null,'SOURCE_ID'=>null],101,501);
+$check(true,'split migrated receipt accepted by checkout balance guard');
+$db->fixture['allocation'][1]['IMPORT_ASSIGNAT']='20.01';
+$deny(fn()=>H::read($db,$uuid,101,501),'overallocated historic CHARGE');
+$db->fixture['allocation'][1]['IMPORT_ASSIGNAT']='19.99';
+$deny(fn()=>H::read($db,$uuid,101,501),'underallocated historic CHARGE');
+$db->fixture['allocation'][1]['IMPORT_ASSIGNAT']='20.00';
+$db->fixture['allocation'][1]['ID']=1;
+$deny(fn()=>H::read($db,$uuid,101,501),'duplicate allocation identity');
+$db->fixture['allocation'][1]['ID']=2;
+$db->fixture['allocation'][1]['UUID_FACTURA']=$new;
+$deny(fn()=>H::read($db,$uuid,101,501),'allocation to another invoice still requires review');
+$db->fixture['allocation'][1]['UUID_FACTURA']=$uuid;
+$db->fixture['allocation'][1]['TIPUS_ASSIGNACIO']='REFUND';
+$deny(fn()=>H::read($db,$uuid,101,501),'negative/foreign allocation type not accepted');
+$db=$make();$db->fixture['lines'][0]['TOTAL']='20.00';
+$db->fixture['lines'][]=['ID'=>43,'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'123','TOTAL'=>'10.00'];
+$db->fixture['lots'][0]['IMPORT']='20.00';
+$db->fixture['lots'][]=array_replace($db->fixture['lots'][0],['UUID_MOVEMENT'=>'root-2','ID_FACTURA_LINIA'=>43,'IMPORT'=>'10.00']);
+
 $db->fixture['lots'][0]['IMPORT']='21.00';$db->fixture['lots'][1]['IMPORT']='9.00';
 $deny(fn()=>H::read($db,$uuid,101,501),'individual historical line overfunded despite correct aggregate');
 $db->fixture['lots'][0]['IMPORT']='20.00';$db->fixture['lots'][1]['IMPORT']='10.00';$db->fixture['lots'][1]['UUID_MOVEMENT']='root-1';
@@ -117,7 +143,7 @@ $deny(fn()=>(new R())->plan('90.00','30.00','61.00',[],501,'overcharge','ON_RECE
 foreach ([
  ['invoice','ESTAT_FACTURA','ISSUED'],['invoice','EMESA_ABANS_COBRAMENT',1],['invoice','ESTAT_COBRAMENT','PARTIALLY_PAID'],
  ['invoice','ESTAT_AEAT','PENDING'],['invoice','BILLING_PAIS','FR'],['relations','IDPAG','999'],
- ['payments','SOURCE_CHANNEL','REDSYS'],['payments','ESTAT','ERROR'],['payments','IMPORT_ASSIGNAT','29.99'],
+ ['payments','SOURCE_CHANNEL','REDSYS'],['payments','ESTAT','ERROR'],['allocation','IMPORT_ASSIGNAT','29.99'],
  ['lots','IMPORT','29.99'],['lots','ID_INSC_DESTI',999],['lots','ID_FACTURA_LINIA',99],['receipt_claim','UUID_PAYMENT',$new]
 ] as [$key,$field,$value]){
  $db=$make();$db->fixture[$key][0][$field]=$value;
