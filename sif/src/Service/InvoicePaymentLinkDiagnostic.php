@@ -11,22 +11,26 @@ final class InvoicePaymentLinkDiagnostic
 {
     private const STAGES=['ISSUE','RECOVER','READ_SCOPE','MAIL_OWNER','MAIL_PREFLIGHT','MAIL_PUBLISH','CHECKOUT','MAIL_WAIT','UNKNOWN'];
     private const STATES=['NOT_CREATED','NOT_CREATED_REVIEW','ACTIVE','ACTIVE_REVIEW','PENDING','PENDING_REVIEW',
-        'SETTLED','SETTLED_REVIEW','REVOKED','REVOKED_REVIEW','EXPIRED','EXPIRED_REVIEW','UNKNOWN','FOREIGN_ROOT','READ_ONLY'];
+        'SETTLED','SETTLED_REVIEW','REVOKED','REVOKED_REVIEW','EXPIRED','EXPIRED_REVIEW','UNKNOWN','FOREIGN_ROOT','READ_ONLY','DIAGNOSTIC_MISSING'];
 
     public static function failure(string $stage,\Throwable $e):array
     {
         $stage=in_array($stage,self::STAGES,true)?$stage:'UNKNOWN';
-        $file=basename($e->getFile());$line=$e->getLine();
-        if($e instanceof SifException&&$file==='SifException.php'){
-            foreach($e->getTrace() as $frame){
+        // Preserve the exact domain/SQL origin of deliberate wrapper
+        // exceptions, without exposing exception strings or arbitrary data.
+        $origin=$e;
+        for($i=0;$i<6&&$origin->getPrevious()!==null;++$i)$origin=$origin->getPrevious();
+        $file=basename($origin->getFile());$line=$origin->getLine();
+        if($origin instanceof SifException&&$file==='SifException.php'){
+            foreach($origin->getTrace() as $frame){
                 $candidate=basename((string)($frame['file']??''));
                 if($candidate!==''&&$candidate!=='SifException.php'&&preg_match('/^[A-Za-z0-9_-]+[.]php$/D',$candidate)===1){
                     $file=$candidate;$line=(int)($frame['line']??0);break;
                 }
             }
         }
-        $sqlstate=$e instanceof \PDOException?(string)($e->errorInfo[0]??''):'';
-        $errno=$e instanceof \PDOException?(int)($e->errorInfo[1]??0):0;
+        $sqlstate=$origin instanceof \PDOException?(string)($origin->errorInfo[0]??''):'';
+        $errno=$origin instanceof \PDOException?(int)($origin->errorInfo[1]??0):0;
         return ['stage'=>$stage,'code'=>(int)$e->getCode(),
             'source'=>preg_match('/^[A-Za-z0-9_-]{1,120}[.]php$/D',$file)?$file:'UNKNOWN',
             'line'=>max(0,$line),'sqlstate'=>preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)?$sqlstate:'NONE',
@@ -35,7 +39,7 @@ final class InvoicePaymentLinkDiagnostic
 
     public static function waiting(string $state):array
     {
-        return ['stage'=>'MAIL_WAIT','code'=>0,'source'=>'ManualWorkspaceInvoiceMail.php','line'=>0,
+        return ['stage'=>'MAIL_WAIT','code'=>0,'source'=>$state==='DIAGNOSTIC_MISSING'?'UNKNOWN':'ManualWorkspaceInvoiceMail.php','line'=>0,
             'sqlstate'=>'NONE','mysql_errno'=>0,'state'=>in_array($state,self::STATES,true)?$state:'UNKNOWN'];
     }
 
@@ -52,6 +56,24 @@ final class InvoicePaymentLinkDiagnostic
             ||($value['stage']==='MAIL_WAIT'?!in_array($value['state']??null,self::STATES,true):($value['state']??null)!==null))return null;
         return ['stage'=>$value['stage'],'code'=>$value['code'],'source'=>$value['source'],'line'=>$value['line'],
             'sqlstate'=>$value['sqlstate'],'mysql_errno'=>$value['mysql_errno'],'state'=>$value['state']??null];
+    }
+
+    /** Every deferred settlement must have one safe classification. Missing
+     * details can denote a mixed FTP release, but never invent the cause. */
+    public static function completeCounts(mixed $rows,int $waiting):array
+    {
+        if($waiting<1||$waiting>20)return [];
+        $out=self::sanitizeCounts($rows);
+        $sum=array_sum(array_column($out,'count'));
+        if($sum>$waiting){$sum=0;$out=[];}
+        if($sum<$waiting){
+            $missing=self::waiting('DIAGNOSTIC_MISSING');
+            foreach($out as $i=>$row){
+                if(array_diff_key($row,['count'=>true])===$missing){$out[$i]['count']+=$waiting-$sum;return $out;}
+            }
+            $out[]=$missing+['count'=>$waiting-$sum];
+        }
+        return $out;
     }
 
     /** Report only aggregated identical checks. Maximum batch = 20 in the

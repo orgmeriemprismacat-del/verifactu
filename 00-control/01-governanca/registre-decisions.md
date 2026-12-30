@@ -1,3 +1,7 @@
+## [DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md)
+
+Revisió UC004 a DEV: factura original emesa, primari pendent i enllaç absent. Correcció del lector de famílies UC088 scoped GRUP amb prova nativa exacta; continuïtat i diagnòstic segur complet de WAIT_SETTLEMENT. Disseny aprovat intacte, 7 suites PHP WASM i 9 lints PASS. Sense flags ni reemissió; FTP i verificació ACTIVE/SENT pendents. [Decisió i límits](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md).
+
 ## [DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03](DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md)
 
 Seguiment tècnic de l'encàrrec Meriem: CURS/USOC clau única abans del replay, PACK token abans del COMMIT i neteja sense ocultar l'ACK, GRUP paritat del token acadèmic gc2 a PAY; manifest actualitzat. Dues suites PHP WASM PASS, lints locals PASS; DEV real, SMTP, TPV, MySQL i conciliació dels intents anteriors pendents; cap flag activat.
