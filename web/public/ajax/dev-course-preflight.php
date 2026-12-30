@@ -30,11 +30,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>PrisMa · preflight DEV</title></head>'
         . '<body style="font:16px system-ui;max-width:46rem;margin:3rem auto;padding:1rem">'
         . '<h1>Comprovació DEV — WEB</h1>'
-        . '<p>Només lectura. No envia correus, no crea cobraments ni factures i no modifica cap taula.</p>'
+        . '<p>Només lectura. No envia correus, no crea cobraments ni factures i no modifica cap taula. La comprovació SMTP prova autenticació i l’adreçament sense transmetre cap missatge.</p>'
         . '<form method="post" autocomplete="off">'
         . '<label>Token temporal de preflight (configuració privada): '
         . '<input type="password" name="token" minlength="32" required autocomplete="off"></label>'
-        . '<button type="submit">Executar comprovacions</button></form>'
+        . '<button type="submit">Executar comprovacions</button> <button type="submit" name="action" value="smtp_probe">Comprovar SMTP sense enviar</button></form>'
         . '<p>El token no ha d\'anar mai a la URL ni al repositori; retira aquest endpoint en acabar.</p>'
         . '</body></html>';
     exit;
@@ -55,4 +55,8 @@ if (!is_string($provided) || strlen($provided) > 256
 unset($expected, $provided, $_POST['token']);
 header('Content-Type: application/json; charset=utf-8');
 define('PRISMA_DEV_PREFLIGHT_HTTP_VALIDATED', true);
+if (($_POST['action'] ?? '') === 'smtp_probe') {
+    require PrismaWebLayout::path('scripts/preflight-enrollment-smtp-dev.php');
+    exit;
+}
 require PrismaWebLayout::path('scripts/preflight-course-dev.php');

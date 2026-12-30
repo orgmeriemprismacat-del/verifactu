@@ -120,7 +120,12 @@ final class Uc106EnrollmentAttemptJournal implements Uc106EnrollmentAttemptJourn
         }
         if (!method_exists($mail, 'enviat') || $mail->enviat() !== true) {
             // Unknown/false SMTP result must not be presented as success.
-            throw new RuntimeException('UC106_SMTP_UNCONFIRMED');
+            $reason = method_exists($mail, 'obtenirMotiuError') ? $mail->obtenirMotiuError() : null;
+            $safeReasons = ['SMTP_AUTH_REFUSED','SMTP_ENVELOPE_SENDER_REFUSED','SMTP_RECIPIENT_REFUSED',
+                'SMTP_DATA_UNCONFIRMED','SMTP_CONNECT_OR_TLS_FAILED','SMTP_ADDRESS_INVALID',
+                'SMTP_MESSAGE_INVALID','SMTP_UNCONFIRMED'];
+            $detail = in_array($reason, $safeReasons, true) ? new RuntimeException($reason) : null;
+            throw new RuntimeException('UC106_SMTP_UNCONFIRMED', 0, $detail);
         }
     }
 

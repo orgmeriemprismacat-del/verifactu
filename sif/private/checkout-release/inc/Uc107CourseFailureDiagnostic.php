@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class Uc107CourseFailureDiagnostic
 {
-    public const BUILD = 'UC107-DIAG-20261230-03';
+    public const BUILD = 'UC107-DIAG-20261230-04';
     private const STAGES = [
         'BEFORE_UC107', 'REQUEST_AUTHORIZATION', 'DOCUMENT_INPUT', 'DISCOUNT_ADMISSION',
         'POSTAL_INPUT', 'FORM_PREPARATION', 'WEB_WRITER_CONFIG', 'WEB_WRITER_CONNECT',
@@ -113,6 +113,14 @@ final class Uc107CourseFailureDiagnostic
     /** Exact allowlist: never serialize arbitrary exception text or stack arguments. */
     private static function safeReason(Throwable $failure): string
     {
+        if ($failure->getMessage() === 'UC106_SMTP_UNCONFIRMED') {
+            $reason = $failure->getPrevious()?->getMessage();
+            return in_array($reason, [
+                'SMTP_AUTH_REFUSED','SMTP_ENVELOPE_SENDER_REFUSED','SMTP_RECIPIENT_REFUSED',
+                'SMTP_DATA_UNCONFIRMED','SMTP_CONNECT_OR_TLS_FAILED','SMTP_ADDRESS_INVALID',
+                'SMTP_MESSAGE_INVALID','SMTP_UNCONFIRMED',
+            ], true) ? $reason : 'SMTP_UNCONFIRMED';
+        }
         return match ($failure->getMessage()) {
             'No hi ha orígens web configurats' => 'WEB_ORIGINS_NOT_CONFIGURED',
             'Origen de petició no autoritzat' => 'WEB_ORIGIN_NOT_ALLOWED',
@@ -145,7 +153,7 @@ final class Uc107CourseFailureDiagnostic
             'WebDatabaseConfig.php','TransitionalDedicatedWebWriter.php','TransitionalLegacyWriterGuard.php','WebDevEnrollmentWriter.php',
             'Uc087EnrollmentSchemaGuard.php','PostalAddressValidation.php','PublicWebMutationAuthorization.php',
             'Uc087EnrollmentDocumentInput.php','Text.php','Numero.php','Template.php',
-            'Uc107EnrollmentReceipt.php','Uc107EnrollmentWriteScope.php',
+            'Uc107EnrollmentReceipt.php','Uc107EnrollmentWriteScope.php','Uc106EnrollmentAttemptJournal.php','MailSMTPComvive.php',
             'Uc107MysqliEnrollmentMutexStore.php','CourseCheckoutToken.php',
         ], true)) return 'UNKNOWN';
         return $file . ':' . max(0, $line);
