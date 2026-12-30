@@ -50,7 +50,11 @@ check($('.payer-v2-letter').length===1&&$('.payer-v2-letter').text().includes('P
 press('Accedeix al pagament →');check($('.payer-v2-pay').text().includes('TEST')&&!$('.payer-v2-pay').text().includes('intern')&&!$('.payer-confirm').length,'PAY read-only');
 check($('#prisma-academic-title').text()==='Vista del pagador'&&$('.payer-v2-pay').text().includes('Verifica el teu correu')&&$('.payer-v2-pay').text().includes('No s’ha emès cap OTP'),'PAY preview title and explicit non-execution');
 check($('.payer-v2-pay input,.payer-v2-pay button,.payer-v2-pay a').length===0,'no fake OTP or payment action');
+check($('.payer-v2-verification').text().includes('j•••@example.org')&&!$('.payer-v2-verification').text().includes('j@example.org'),'mask before verification');
+check($('.payer-v2-after-verification').text().includes('TEST'),'fiscal details separated from verification');
 press('← Tornar al gestor');press('Guardar i enviar');check(!confirmed,'early write');
+check(!$('.payer-v2-letter').text().includes('[ENLLAC_PAY]')&&!$('.payer-v2-letter').find('button,a').length,'no internal placeholder or live link in confirmation');
+check(!$('.payer-v2-review').text().includes('El contacte anterior perd'),'no invented previous access');
 check($('.payer-v2-review').text().includes('Escola normalitzada pel servidor')&&$('#prisma-academic-title').text()==='Confirmació del canvi'&&!$('.payer-v2 .v3-tabs').is(':visible'),'exact server draft and confirmation title');
 press('Confirmar i enviar');
 check(confirmed===1,'confirm');

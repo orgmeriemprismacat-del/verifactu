@@ -6,7 +6,7 @@
     if (root.document && !root.document.getElementById('prisma-payer-v2-style')) {
         const css=root.document.createElement('link');
         css.id='prisma-payer-v2-style'; css.rel='stylesheet';
-        css.href='/css/gestio-pagador-v2.css?v=20261230-1';
+        css.href='/css/gestio-pagador-v2.css?v=20261230-2';
         root.document.head.appendChild(css);
     }
     function validContext(data) {
@@ -711,22 +711,27 @@
                 if(interactive&&parts.length===2) {
                     letter.append(paragraph(parts[0]),button('Accedeix al pagament →',()=>draft(2,false),true)
                         .attr('aria-label','Veure la previsualització de PAY, sense iniciar cap pagament'),paragraph(parts[1]));
-                } else letter.append(paragraph(res.mail.text));
+                } else letter.append(paragraph(parts.join('Enllaç de pagament · disponible en el correu enviat')));
                 preview.append($('<p class="small text-muted text-center"></p>').text(
                     interactive?'Esborrany del correu · No s’envia cap correu.':'L’enllaç real es generarà al circuit autoritzat després de confirmar l’enviament.'));
             }
             function payPreview(res,p) {
-                const surface=$('<section class="v12-payer-card border rounded p-3 payer-v2-pay"></section>').appendTo(preview);
-                const header=$('<div class="v12-payer-context d-flex flex-wrap justify-content-between align-items-center gap-2"></div>').appendTo(surface);
-                header.append($('<h3 class="mb-0"></h3>').text('PrisMa'),$('<span></span>').text('Pagament del curs'));
+                const pay=$('<section class="payer-v2-pay"></section>').appendTo(preview);
+                const header=$('<div class="payer-v2-pay-header d-flex flex-wrap justify-content-between align-items-center gap-2"></div>').appendTo(pay);
+                header.append($('<strong></strong>').text('PrisMa'),$('<span></span>').text('Pagament del curs'));
+                const panel=$('<div class="v12-payer-card"></div>').appendTo(pay);
                 if(res.blocked) {
-                    surface.append($('<h3></h3>').text('Pagament en revisió'),
+                    panel.append($('<h3></h3>').text('Pagament en revisió'),
                         $('<p class="alert alert-warning small"></p>').text('Cal revisar les factures o la cobertura fiscal abans de confirmar el canvi.'));
                     return;
                 }
-                surface.append($('<h3></h3>').text('Verifica el teu correu'),
-                    $('<p></p>').text('PAY demanarà la verificació del correu autoritzat abans de continuar. El codi i el cobrament només es gestionen al PAY real amb l’enllaç vigent.'));
-                surface.append($('<hr>'),$('<h3></h3>').text(res.course));
+                const at=p.email.lastIndexOf('@');
+                const masked=at>0?p.email.slice(0,1)+'•••'+p.email.slice(at):'el correu autoritzat';
+                const verification=$('<div class="payer-v2-verification"></div>').appendTo(panel);
+                verification.append($('<h3></h3>').text('Verifica el teu correu'),
+                    $('<p></p>').text('PAY enviarà el codi de verificació a '+masked+'.'));
+                const surface=$('<div class="payer-v2-after-verification"></div>').appendTo(panel);
+                surface.append($('<hr>'),$('<small></small>').text('Després de verificar el correu'),$('<h3></h3>').text(res.course));
                 const period=[res.course_code,res.course_month,res.course_year].filter(v=>typeof v==='string'&&v).join(' · ');
                 if(period) surface.append($('<p class="small text-muted"></p>').text(period));
                 const figures=$('<div class="v12-payer-figures"></div>').appendTo(surface);
@@ -765,7 +770,9 @@
                         renderImpact(review,p,res);
                         line(review,'Motiu intern',res.reason);
                         line(review,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':(send?'Enviar una invitació sense invalidar els enllaços anteriors':'Mantenir l’enllaç'));
-                        review.append($('<p class="small alert alert-info mb-0"></p>').text('Es conserven els '+eur(res.paid)+' ja cobrats i les factures emeses. El contacte anterior perd l’accés.'));
+                        review.append($('<p class="small alert alert-info mb-0"></p>').text('Es conserven els '+eur(res.paid)+' ja cobrats i les factures emeses.'));
+                        if(res.contact_active===true && res.email && res.email.trim().toLowerCase()!==p.email.trim().toLowerCase())
+                            line(review,'Accés OTP','El correu anterior deixarà de tenir accés a aquesta matrícula.');
                         if(send) mailPreview(res,p,false);
                         else preview.append($('<p class="small text-muted"></p>').text('Sense enviar el correu.'));
                         if(!res.ticket || res.blocked || (Array.isArray(res.missing) && res.missing.length)) {
