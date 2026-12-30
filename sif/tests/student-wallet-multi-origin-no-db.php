@@ -23,7 +23,7 @@ foreach([array_replace($cmd,['origins'=>[$cmd['origins'][0]]]),array_replace($cm
     array_replace($cmd,['origins'=>[$cmd['origins'][0],['id'=>42,'dni'=>'SOURCE','amount_cents'=>'1000']]]),
     $cmd+['flag'=>true],array_replace($cmd,['action'=>'confirm_wallet_multi_origin'])] as $bad)reject(fn()=>Batch::command($bad));
 $baseline=[42=>['idpag'=>73,'before_cents'=>2000],43=>['idpag'=>74,'before_cents'=>500],44=>['idpag'=>75,'before_cents'=>2400]];
-function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,int $price=3000,?int $lot=null,?array $original=null):array{
+function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,int $price=3000,?int $lot=null,?array $original=null,?int $targetDoc=null,?array $targetCap=null):array{
     $lot=$lot??$root;
     $req=Batch::childRequest(u(1),$id);$part=[u($lot)=>$n];
     $a=[u($lot)=>['current_invoice_uuid'=>u($doc),'remaining_cents'=>3000,'root_movement_uuid'=>u($root)]
@@ -33,8 +33,8 @@ function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,i
         'source_enrollment_id'=>$id,'target_enrollment_id'=>43,'amount'=>sprintf('%d.%02d',intdiv($n,100),$n%100)]);
     $pair=[$id=>$baseline[$id],43=>$baseline[43]];ksort($pair,SORT_NUMERIC);
     return ['scope'=>['origin'=>$id,'destination'=>43,'baseline'=>$pair,'parts'=>$part,'attributions'=>$a,
-        'terms'=>['destination_capacity'=>[u(8)=>$cap],'destination'=>['price_cents'=>$price,'payment_cents'=>500]]],
-        'plan'=>Scope::prepare($p,$part,[u($lot)=>u(8)],$a)];
+        'terms'=>['destination_capacity'=>$targetCap??[u(8)=>$cap],'destination'=>['price_cents'=>$price,'payment_cents'=>500]]],
+        'plan'=>Scope::prepare($p,$part,[u($lot)=>u($targetDoc??8)],$a)];
 }
 $f=[42=>fresh(42,1000,$baseline,3,5),44=>fresh(44,1200,$baseline,4,6)];
 ck(Batch::aggregate($f,$baseline,43)===['cents'=>2200,'amount_by_origin'=>[42=>1000,44=>1200],'retained_by_origin'=>[42=>1000,44=>1200],
@@ -62,6 +62,18 @@ reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,3,6,2100,3
 
 reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,4,5)],$baseline,43));
 reject(fn()=>Batch::aggregate([42=>$f[42]+['fiscal_facts'=>[]],44=>$f[44]],$baseline,43));
+// A free child and a fiscal child can only share the commercial target,
+// not a fiscal invoice, and must see identical complete capacity.
+$cap=[u(8)=>1200,u(9)=>1100];
+$mixed=[42=>fresh(42,1000,$baseline,3,5,2300,3000,null,null,9,$cap)+['fiscal_facts'=>[]],
+    44=>fresh(44,1200,$baseline,4,6,2300,3000,null,null,8,$cap)];
+ck(Batch::aggregate($mixed,$baseline,43)===['cents'=>2200,'amount_by_origin'=>[42=>1000,44=>1200],
+    'retained_by_origin'=>[42=>1000,44=>1200],'target_after_cents'=>2700,'invoice_count'=>2,'lot_count'=>2,'origin_count'=>2]);
+$small=[u(8)=>1199,u(9)=>1100];
+reject(fn()=>Batch::aggregate([42=>fresh(42,1000,$baseline,3,5,2300,3000,null,null,9,$small)+['fiscal_facts'=>[]],
+    44=>fresh(44,1200,$baseline,4,6,2300,3000,null,null,8,$small)],$baseline,43));
+reject(fn()=>Batch::aggregate([42=>$mixed[42],44=>fresh(44,1200,$baseline,4,6,2300,3000,null,null,9,$cap)],$baseline,43));
+
 reject(fn()=>Batch::aggregate($f,array_replace($baseline,[44=>['idpag'=>75,'before_cents'=>2300]]),43));
 reject(fn()=>Batch::aggregate([42=>$f[42],44=>array_replace($f[44],['plan'=>$f[42]['plan']])],$baseline,43));
 $projection=Projection::plan('TRANSFER',[['movement_uuid'=>u(31),'origin'=>42,'destination'=>43,'cents'=>1000],

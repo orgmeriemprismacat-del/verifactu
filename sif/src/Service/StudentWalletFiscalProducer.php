@@ -185,14 +185,21 @@ final class StudentWalletFiscalProducer
     }
     /** Entire case set and replacement payloads validated before the first
      * irreversible effect, and again before each independently committed one. */
-    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[]):array
+    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[],array $existingSiblings=[]):array
     {
         self::need($db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);
         $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);$existing=self::existing($db,$a,$issuer);
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
         self::assertScope($a,self::withoutSiblings($scope,$siblings),$existing);
-        // No new billing over an existing destination F1; another producer owns that case.
-        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_merge(array_values($existing),array_keys($siblings)));
+        // No unrelated existing destination F1 may be adopted.
+        // Preexisting F1s are admissible only as separately validated V1
+        // siblings of this same signed batch (never inferred from capacity).
+        self::need($existingSiblings===[]||(CourseReceiptOwnershipJournal::sha($a['batch_sha256']??null)
+            &&!isset($scope['baseline'][$a['destination']]['shared_family'])&&array_is_list($existingSiblings)));
+        foreach($existingSiblings as $doc)self::need(self::uuid($doc));
+        $expected=array_merge(array_values($existing),array_keys($siblings),$existingSiblings);
+        self::need(count($expected)===count(array_unique($expected)));
+        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],$expected);
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
@@ -285,6 +292,18 @@ final class StudentWalletFiscalProducer
         return $resolved;
     }
 
+    /** Only the newly issued, exact V3 sibling outputs may be removed
+     * from the independently signed V1 capacity observation. All existing
+     * balances, roots, terms and signed destination invoices stay unchanged. */
+    public static function assertFreeSiblingScope(array $a,array $scope,array $outputs):void
+    {
+        self::need(($a['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1'
+            &&CourseReceiptOwnershipJournal::sha($a['batch_sha256']??null)
+            &&!isset($scope['baseline'][$a['destination']]['shared_family'])
+            &&array_intersect(array_values($a['destinations']),array_keys($outputs))===[]);
+        self::need(hash_equals($a['scope_sha256'],self::sha(self::withoutSiblings($scope,$outputs))));
+    }
+
     private static function withoutSiblings(array $scope,array $siblings):array
     {
         foreach($siblings as $doc=>$amount){
@@ -308,6 +327,11 @@ final class StudentWalletFiscalProducer
         $children=$parent['children'];$digest=self::sha($parent);
         foreach($children as $id=>$a)$children[$id]['batch_sha256']=$digest;
         self::need($children===$state['children']&&array_keys($children)===array_keys($state['checks']));
+        foreach($children as $id=>$a){
+            if($a['schema']===self::APPROVAL)continue;
+            self::need($a['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1'
+                &&$state['checks'][$id]['partition']===['originals'=>[],'slots'=>[]]);
+        }
     }
 
     public static function prepareBatch(PDO $db,array $parent,array $state,array $audit):void
@@ -326,6 +350,8 @@ final class StudentWalletFiscalProducer
         self::assertBatch($parent,$state);
         self::need(array_keys($documents)===array_keys($state['children'])
             &&self::checkpoint($db,$parent)===$state['journal']);
+        foreach($state['children'] as $id=>$a)
+            self::need(is_array($documents[$id])&&($a['schema']===self::APPROVAL||$documents[$id]===[]));
         foreach($state['children']+['parent'=>$parent] as $id=>$a){
             $j=self::checkpoint($db,$a);
             self::need(isset($j['FAC044_FISCAL_PREPARED'])&&!isset($j['FAC044_FISCAL_READY']));

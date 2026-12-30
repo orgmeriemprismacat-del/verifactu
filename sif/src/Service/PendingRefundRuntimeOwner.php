@@ -749,7 +749,8 @@ final class PendingRefundRuntimeOwner
                         };
                         $documents=[];
                         foreach($state['children'] as $id=>$a)
-                            $documents[$id]=StudentWalletFiscalProducer::execute($sif,$a,$this->base,$fiscalIdentity,$audit,$check);
+                            $documents[$id]=$a['schema']===StudentWalletFiscalProducer::APPROVAL
+                                ?StudentWalletFiscalProducer::execute($sif,$a,$this->base,$fiscalIdentity,$audit,$check):[];
                         $relock();
                         $verified=$inspect($documents);
                         StudentWalletFiscalProducer::readyBatch($sif,$signed,$verified,$documents,$audit);
