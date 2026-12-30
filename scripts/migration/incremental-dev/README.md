@@ -64,3 +64,7 @@ preparar.py afegeix periode/resum.csv, claus.jsonl, estructura.csv i cobertura.c
 El panell valida el hash en una sola lectura per rang, conserva en memòria les línies seleccionades i inclou elapsed_ms al rebut i el temps en mil·lisegons de cada operació. Per pressupostar un escenari local, usar python motor/temps.py proposta/index.csv mesures.json. El JSON requereix backup, exports, preparacio, validacio, canvi i retorn en minuts, marge_pct i mostres. Les claus de mostres són ROWS/nom_taula o el tipus de l'índex, com ara CHARGE. Cada mostra conté lot (nombre d'operacions homogènies), comprova_s, aplica_s i espera_s en segons per lot. Usar mesures completes del clon amb les pauses reals. L'eina arrodoneix el darrer lot a l'alça, rebutja mostres absents i indica els minuts lliures sobre 1.439. No pressuposta les incidències sense resoldre. Incloure-les en la preparació. No extrapolar un índex DEV a PROD.
 
 Proves complementàries amb python tests/seguretat.py. El test de pipeline comprova també el contrast de període i la pèrdua de cobertura. Els directoris de feina i justificants s'han de crear fora del repositori.
+
+## Lots per FTP
+
+El [panell privat de lots](../lots/README.md) pot executar i mesurar el pla verificat des del navegador o cron sense arguments. Es mantenen les entrades CLI i la preparació local del pla.

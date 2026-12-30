@@ -5201,6 +5201,14 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
 
+## 2026-12-30 · DEC-MIG-LOTS-FTP-2026-12-30-01
+
+**ACORDADA per Meriem el 30/12/2026** la preparació i integració de lots per navegador i estimació de temps en DEV i producció. L'allotjament permet FTP i crides cron sense arguments. Prioritat WEB i SIF, amb dos dies més de marge per INTRA i interès a consultar la vista anterior durant un mes.
+
+**Motiu i abast.** Evitar dependència d'una consola SSH. Controlador privat separat de les aplicacions, inventari i mostreig independents de l'aplicació, progrés compartit, execució explícita per navegador o cron i credencials per entorn. Es descarten entrades públiques sense autenticar i la connexió de producció a DEV. L'opció d'arxiu de consulta i la topologia de BD són propostes pendents. No s'autoritza cap migració, flag, cron, canvi d'accés o desplegament.
+
+**Traçabilitat.** [Controlador FTP i instruccions](../../scripts/migration/lots/README.md), DEC-MIG-PROD-RETORN-2026-12-30-01 i DEC-MIG-INCREMENTAL-DEV-2026-12-30-01. IMPLEMENTAT i PROVAT amb dades sintètiques. Pendent validació amb MySQL i allotjament.
+
 ## 2026-12-30 · DEC-MIG-PROD-RETORN-2026-12-30-01
 
 **APROVADA per Meriem el 30/12/2026** la preparació i integració del migrador de producció i el pla de retorn en mode transitori, amb continuïtat d'intranet-dev i sense traslladar proves. No s'autoritza cap execució, desplegament, canvi de flag o tall.

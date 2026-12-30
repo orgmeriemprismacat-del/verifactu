@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+define('PRISMA_BATCH_PRIVATE',true);
+require __DIR__.'/../bootstrap.php';
+function expectLot(bool $v):void{if(!$v)throw new Exception('Failed');}
+function stopLot(callable $f):void{
+    try{$f();}catch(DomainException){return;}
+    throw new Exception('Expected rejection');
+}
+$c=['environment'=>'development','scope'=>'DEV','run'=>'unit-123456789','size'=>2,'interval'=>60,'margin_percent'=>25,'reserve_minutes'=>30,
+    'user'=>'admin','password_hash'=>password_hash(str_repeat('x',24),PASSWORD_BCRYPT,['cost'=>4])];
+$server=['HTTPS'=>'on','HTTP_HOST'=>'pay-dev.prisma.cat','PHP_AUTH_USER'=>'admin','PHP_AUTH_PW'=>str_repeat('x',24)];
+expectLot(lotAccess($c,$server,false));
+foreach(['HTTPS'=>'off','HTTP_HOST'=>'pay.prisma.cat','PHP_AUTH_PW'=>'bad','QUERY_STRING'=>'a=1'] as $k=>$v)
+    expectLot(!lotAccess($c,[$k=>$v]+$server,false));
+expectLot(!lotAccess($c,$server,true));
+stopLot(fn()=>lotValidate(['scope'=>'WEB']+$c));
+stopLot(fn()=>lotValidate(['size'=>0]+$c));
+$groups=[['class'=>'A','n'=>3],['class'=>'B','n'=>1,'base'=>3]];
+$s=lotInit($c,$groups,'v1');
+expectLot($s['batches']===3&&$s['total']===4&&lotEta($c,$s)['minutes']===null);
+$c['samples']=['A'=>['preview'=>1,'apply'=>2],'B'=>['preview'=>4,'apply'=>5]];
+expectLot(lotEta($c,$s)['minutes']===38);
+$c['interval']=0;
+expectLot(lotEta($c,$s)['preview']===7&&lotEta($c,$s)['apply']===10);
+$writes=[];$reads=[];$persist=[];
+$mock=function($cfg,$cursor,$g,$write)use(&$writes,&$reads){
+    if($write)$writes[]=$g['start'];else $reads[]=$g['start'];
+    return ['n'=>$g['limit'],'after'=>['opaque'],'receipt'=>'r','time'=>time()];
+};
+$step=function($action,$confirmation='')use(&$c,&$s,&$persist,$mock){
+    lotStep($c,$s,$action,$confirmation,function($v)use(&$persist){$persist[]=$v['busy'];},$mock);
+};
+$step('cron');expectLot(!$writes&&!$reads);
+stopLot(fn()=>$step('next'));
+$step('preview');stopLot(fn()=>$step('arm','APLICAR development '.substr($s['plan'],0,12)));
+$step('survey');
+for($i=0;$i<4;$i++)$step('cron');
+expectLot(!$writes&&$reads===[0,0,2,3]&&$s['done']===0&&$s['survey']['done']===4&&!$s['auto']);
+$c['permit']=['environment'=>'production','plan'=>$s['plan'],'expires'=>time()+60];
+expectLot(!lotPermit($c,$s));
+$c['permit']['environment']='development';
+stopLot(fn()=>$step('arm','yes'));
+$confirm='APLICAR development '.substr($s['plan'],0,12);
+$step('arm',$confirm);$step('pause');$step('cron');expectLot(!$writes);
+$step('arm',$confirm);$step('cron');expectLot(!$writes);$step('pause');
+$step('armCron',$confirm);$s['until']=time()-1;
+$step('cron');expectLot(!$writes);
+$step('next');expectLot($writes===[0]&&$s['after']===['opaque']);
+$old=$c['permit']['expires'];$c['permit']['expires']=time()-1;
+stopLot(fn()=>$step('cron'));$c['permit']['expires']=$old+1;
+stopLot(fn()=>$step('cron'));$c['permit']['expires']=$old;
+$s['busy']='write';stopLot(fn()=>$step('next'));$s['busy']=false;
+for($i=0;$i<4;$i++)$step('cron');
+expectLot($writes===[0,2,3]&&$s['phase']==='finished'&&!$s['auto']&&$s['done']===4);
+expectLot(count(array_filter($persist,fn($v)=>$v==='write'))===3);
+$dir=sys_get_temp_dir().'/lot-'.bin2hex(random_bytes(6));
+mkdir($dir,0700);chmod($dir,0700);
+try{
+    $bytes=str_repeat(json_encode(['id'=>str_repeat('a',64),'kind'=>'INVOICE'])."\n",3);
+    file_put_contents($dir.'/plan',$bytes);
+    $c+=['state'=>$dir,'tables'=>[],'manifests'=>[],'config'=>['plan'=>$dir.'/plan','sha256'=>hash('sha256',$bytes)]];
+    $ticket=lotId([null,null]);
+    $state=lotControl($c,'inventory',$ticket);
+    expectLot($state['total']===3&&$state['batches']===2);
+    stopLot(fn()=>lotControl($c,'inventory',$ticket));
+    $ticket=lotId([$state['plan'],0]);
+    lotControl($c,'pause',$ticket);
+    stopLot(fn()=>lotControl($c,'preview',$ticket));
+    stopLot(fn()=>lotControl(['size'=>3]+$c,'pause',lotId([$state['plan'],1])));
+    file_put_contents($dir.'/plan',$bytes.$bytes);
+    stopLot(fn()=>lotDevGroups($c['config']));
+}finally{
+    foreach(glob($dir.'/*') as $file)unlink($file);
+    rmdir($dir);
+}
+echo "FTP controls OK\n";
+$c['environment']='production';$c['scope']='CHECK';$c['interval']=60;
+$s=lotInit($c,$groups,'v2');
+expectLot(lotEta($c,$s)['cron_floor']===120);
+stopLot(fn()=>$step('arm','APLICAR production '.substr($s['plan'],0,12)));
+$step('survey');
+$step('cron');$step('cron');$step('cron');
+expectLot($s['phase']==='finished'&&!$s['auto']&&$writes===[0,2,3]);
+echo "Read-only batches OK\n";
+function lotViewTest(array $c,array $s):string{
+    $csrf='token';$message='';$nonce='abc';
+    ob_start();require __DIR__.'/../view.php';return ob_get_clean();
+}
+$html=lotViewTest($c,$s);
+expectLot(str_contains($html,'Comprovació WEB finalitzada')&&!str_contains($html,'value="arm"')&&!str_contains($html,'value="next"'));
+echo "HTML summary OK\n";

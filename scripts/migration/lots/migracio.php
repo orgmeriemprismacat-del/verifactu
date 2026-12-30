@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+// Únic fitxer que es copia a htdocs/public/.
+ini_set('display_errors','0');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+$nonce=bin2hex(random_bytes(16));
+header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'unsafe-inline'");
+define('PRISMA_BATCH_PRIVATE',true);
+$root=dirname(__DIR__).'/private/migration/lots';
+try{
+    require $root.'/bootstrap.php';
+    $c=lotConfig();
+    $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';
+    if(!lotAccess($c,$_SERVER,$cron)){
+        if(($_SERVER['HTTPS']??'')==='on')header('WWW-Authenticate: Basic realm="Migracio privada"');
+        http_response_code(401);exit;
+    }
+    $method=$_SERVER['REQUEST_METHOD'];
+    if($cron){
+        lotAssert($method==='POST'&&!$_POST&&!isset($_SERVER['HTTP_ORIGIN'])&&!isset($_SERVER['HTTP_SEC_FETCH_SITE']),'CRON');
+        lotEngine($c);lotControl($c,'cron');echo 'OK';exit;
+    }
+    lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
+    session_name('__Host-PrismaLots');
+    session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']);
+    $csrf=$_SESSION['token']??=bin2hex(random_bytes(32));
+    $message=$_SESSION['message']??'';unset($_SESSION['message']);
+    if($method==='POST'){
+        lotAssert(($_SERVER['HTTP_ORIGIN']??'')==='https://'.$_SERVER['HTTP_HOST']
+            &&hash_equals($csrf,$_POST['token']??'')&&in_array($_POST['action']??'',[
+                'inventory','preview','sample','survey','arm','armCron','pause','next'],true),'POST');
+        session_write_close();
+        try{
+            lotEngine($c);
+            lotControl($c,$_POST['action'],$_POST['ticket']??'',$_POST['confirm']??'');
+        }catch(Throwable $e){
+            session_start();
+            $_SESSION['message']=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'BLOCKED';
+            session_write_close();
+        }
+        header('Location: ./migracio.php',true,303);exit;
+    }
+    session_write_close();
+    $s=lotControl($c,'status');
+    require $root.'/view.php';
+}catch(Throwable){http_response_code(503);echo 'Accés o configuració no disponible.';}
