@@ -344,6 +344,30 @@ check(actionStatus.text()==='','obsolete validation feedback cleared on edit');
 errorPress('Guardar');
 check(actionStatus.text()==='Completa les dades obligatòries.'&&errorCalls===1&&!errorPanel.find('.payer-confirm').length,'server validation next to Guardar');
 errorPanel.remove();
+// A server failure in the initial open must be visible and retryable; no
+// context, editor or operation is fabricated until the owner responds.
+const failedOpen=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let opening=0;
+PrismaPayerV2.mount($,failedOpen,failedOpen.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>{throw Error('read caused refresh');},
+ post:x=>{
+  check(x.op==='open','failed open must never trigger writes');
+  opening++;
+  if(opening===1) return $.Deferred().reject({status:503,
+      getResponseHeader:k=>k==='X-Intra-Payer-Stage'?'CONTACT_RESPONSE':null,
+      responseJSON:{message:'Consulta d’alumne temporalment no disponible. Referència: a1234567890bcdef'}}).promise();
+  return $.Deferred().resolve({...base,fiscal_documents:{state:'UNAVAILABLE',items:[],invoice_entry:false}}).promise();
+ }
+});
+check(failedOpen.find('.payer-v2-summary').text().includes('El servei del pagador de SIF no ha pogut completar la consulta.')&&
+    failedOpen.find('.payer-v2-summary').text().includes('a1234567890bcdef')&&!failedOpen.find('.payer-v2').length,
+    'fixed diagnostic visible without fabricating a payer');
+check(!failedOpen.find('.payer-v2-open').prop('disabled'),'retry remains enabled');
+failedOpen.find('.payer-v2-open').click();
+check(opening===2&&failedOpen.find('.payer-v2').length===1,'successful retry opens verified context');
+check(failedOpen.find('.payer-v2-fiscal').text().includes('Consulta documental SIF no disponible o no autoritzada.'),
+    'optional fiscal outage explicit; no fabricated empty documents');
+failedOpen.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
