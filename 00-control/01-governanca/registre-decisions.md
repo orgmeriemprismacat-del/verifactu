@@ -1,3 +1,7 @@
+## [DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01](DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01.md)
+
+Seguiment UC004 A2026/2967: informe DEV 11:10 CET acredita marcadors de diagnòstic 2 però zero seleccionats; tres ajornats. Conservar última observació WAIT_SETTLEMENT amb hora pròpia entre execucions buides, sense canviar cua, gates ni política de publicació. 8 suites PHP WASM i 3 lints PASS; causa concreta i ACTIVE/SENT en DEV pendents. [Evidència i límits](DEC-UC004-DIAGNOSTIC-CRON-HISTORIC-2026-12-30-01.md).
+
 ## 2026-12-30 · UC107 · CURS_PREPARATION_FAILURE abans de la matrícula
 
 [DEC-UC107-CURS-PREFLIGHT-DIAGNOSTIC-2026-12-30-05.md](DEC-UC107-CURS-PREFLIGHT-DIAGNOSTIC-2026-12-30-05.md): incidència DEV c8da010dc7612c5b sense efectes UC107. Separació de preflight, logs de llista tancada, compatibilitat de noms de columna i comprovació del resultat del curs. 106 comprovacions PHP WASM PASS; causa precisa i E2E al hosting pendents. Cap flag ni DDL.
