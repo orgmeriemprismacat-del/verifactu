@@ -1719,11 +1719,11 @@
     },
     {
       "path": "inc/WebDatabaseConfig.php",
-      "sha256": "591b29cf952c1c2852325859690dd8461e1743d5ad9d86c38903ff00f1c99c73"
+      "sha256": "8554185d7350e852ff9ad5a4407f3b410d9bae79bf8021944d253df13fdf6915"
     },
     {
       "path": "inc/WebRuntimeSecrets.php",
-      "sha256": "57b956907d52feeb0be27dc72eef37adb20e11bcf0229d771e05bbb51f0349f4"
+      "sha256": "fb920046f3a5d1fc25c8104333003afbf6a8f5321db89d04cbb896a604251a4d"
     },
     {
       "path": "inc/analitics.html",
