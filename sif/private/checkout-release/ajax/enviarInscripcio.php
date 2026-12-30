@@ -256,11 +256,14 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
-	if (!$stmt->store_result()) throw new RuntimeException('COURSE_ENCRYPTION_KEY_RESULT_BUFFER_FAILED');
-	$uc107KeyCount = $stmt->num_rows;
-	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
+	// Validate the academic/replay key before acquiring UC107 or reading prior receipts.
+	$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
+		|| !is_string($keyEncr) || trim($keyEncr) === '') {
+		$connexio->closeStmt();
+		throw new RuntimeException('COURSE_INVITATION_KEY_INVALID', 503);
+	}
 	$connexio->closeStmt();
 
 	$cipher = "AES-128-CBC";
@@ -775,7 +778,6 @@ try {
 	$uc107Signer = null;
 	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
 		$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
-		if ($uc107KeyCount !== 1) throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
 		$uc107PaymentBase = PrismaPayUrls::url('/pagament/#');
 		$uc107Signer = CourseCheckoutToken::enrollmentSigner($uc107Store->databaseScope(), (string)$keyEncr);
 	}

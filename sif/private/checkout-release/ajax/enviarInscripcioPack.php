@@ -703,6 +703,7 @@ try {
 	$uc107Batch->startReceipts($connexio->connexio, 'PACK', $requestId, $requestHash);
 	$uc107PackStage = 'ALLOCATE_IDPAG';
 	$idPag = $connexio->reserveIdPag();
+	$idPagReserved = true;
 	$uc107PackStage = 'RECORD_IDPAG';
 	$uc107Batch->recordIdpag((int) $idPag);
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
@@ -994,6 +995,9 @@ try {
 
 		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
+		// A confirmation encoder failure must roll back, not leave a committed PACK with an empty 200.
+		$uc107PackStage = 'CONFIRMATION_TOKEN';
+		$hashIdInserit = uc015PackConfirmationHash($idInserit, $keyEncr);
 		$uc107Batch->assertOwned();
 		// A network loss while COMMIT is in flight has an unknown outcome.
 		// Preserve an explicit REVIEW signal instead of inviting a new IDPAG.
@@ -1005,14 +1009,18 @@ try {
 		$uc107PackStage = 'ACK_RECEIPTS';
 		$uc107Batch->confirmPersisted((int) $idInserit);
 		$uc107Acknowledged = true;
-		$connexio->releaseNamedLock($packRequestLockName);
-		$packRequestLockReserved = false;
+		try {
+			$connexio->releaseNamedLock($packRequestLockName);
+			$packRequestLockReserved = false;
+		} catch (Throwable $unlockFailure) {
+			// The receipt is acknowledged: still return its confirmation; finally retries cleanup.
+			error_log('UC015_PACK_ACK_UNLOCK_FAILED');
+		}
 	}
 	else {
 		throw new Exception('',2915);
 	}
 
-    $hashIdInserit = uc015PackConfirmationHash($idInserit, $keyEncr);
 
     // A recovered/replayed PACK receipt must never issue a fresh-session grant.
     if ($uc107Acknowledged && $packEnrollmentCommitted) {
@@ -1192,6 +1200,11 @@ catch(Throwable $e) {
 		// Fail before IDPAG/UC107 SMTP. No legacy renderer or real-recipient fallback.
 		error_log('UC015_PACK_SMTP_PREFLIGHT_REFUSED tag=' . $uc107FailureTag);
 		if (isset($connexio)) {
+			if ($packRequestLockReserved) {
+				try { $connexio->releaseNamedLock($packRequestLockName); }
+				catch (Throwable $unlockFailure) { error_log('UC015_PACK_SMTP_PREFLIGHT_UNLOCK_FAILED'); }
+				$packRequestLockReserved = false;
+			}
 			try { $connexio->desconectarBD(); } catch (Throwable $closeError) {
 				error_log('UC015_PACK_SMTP_PREFLIGHT_CLOSE_FAILED');
 			}
@@ -1296,10 +1309,12 @@ finally {
 		catch (Throwable $cleanup) { error_log('UC107_PACK_UNLOCK_FAILED'); }
 	}
 	if ($packTransactionStarted && isset($connexio)) {
-		$connexio->rollbackTransaction();
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $cleanup) { error_log('UC015_PACK_FINAL_ROLLBACK_FAILED'); }
 	}
 	if ($packRequestLockReserved && isset($connexio)) {
-		$connexio->releaseNamedLock($packRequestLockName);
+		try { $connexio->releaseNamedLock($packRequestLockName); }
+		catch (Throwable $cleanup) { error_log('UC015_PACK_FINAL_UNLOCK_FAILED'); }
 	}
 }
 

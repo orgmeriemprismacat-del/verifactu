@@ -39,7 +39,12 @@ const texts=all(summary).map(x=>x.textContent);
 for(const expected of ['Resum de la factura','Esborrany sense número fiscal','Destinatari de prova','Formació','Detall de la línia','2','30.00 €','-10.00 €','50.00 €','TOTAL FACTURA'])assert.ok(texts.includes(expected),expected);
 assert.equal(all(summary).filter(x=>x.tag==='iframe').length,0);
 const missing=fiscalPaper({lines:[{concept:'Concepte',total:'2.00'}]},'Factura','2.00');
-assert.equal(all(missing).filter(x=>x.tag==='td'&&x.textContent==='—').length,2);
+// The concurrently integrated common review hides quantity/price columns
+// when the fiscal proposal has neither. Mixed rows must not invent values.
+assert.deepEqual(all(missing).filter(x=>x.tag==='th').map(x=>x.textContent),['Concepte','Import']);
+const mixed=fiscalPaper({lines:[{concept:'Amb dades',quantity:'1.00',unit_price:'3.00',total:'3.00'},{concept:'Sense dades',total:'2.00'}]},'Factura','5.00');
+assert.deepEqual(all(mixed).filter(x=>x.tag==='th').map(x=>x.textContent),['Concepte','Q.','Preu','Import']);
+assert.equal(all(mixed).filter(x=>x.tag==='td'&&x.textContent==='—').length,2);
 const actions=draftPdfActions('blob:isolated-view-test');
 const links=all(actions).filter(x=>x.tag==='a');
 assert.equal(links.length,2);

@@ -281,8 +281,9 @@
     if(!form.hidden)setWorkflowStage(newStep===6&&!issueDispatched?5:Math.max(2,newStep));
     back.hidden = newStep === 2 || issueDispatched;
     next.hidden = newStep === 6 || issueDispatched;
-    next.disabled=false;
-    next.textContent = newStep === 3 ? 'Previsualitzar →' : 'Continuar →';
+    next.disabled=newStep===4&&!document.getElementById('manual-confirm-draft')?.checked;
+    back.textContent=newStep===4?'← Editar dades fiscals':'Anterior';
+    next.textContent = newStep===3?'Previsualitzar →':newStep===4?'Continuar al correu →':'Continuar →';
     const returnSearch=document.getElementById('manual-return-search');
     returnSearch.hidden=form.hidden||issueDispatched;
     alertMessage('');
@@ -1265,21 +1266,10 @@
     if(draftPdfUrl){URL.revokeObjectURL(draftPdfUrl);draftPdfUrl=null;}
     // The compact summary is not a PDF, invoice or working QR. Load the
     // exact SIF document separately, as in the UC004 review.
-    const paper=document.getElementById('manual-preview');
-    const candidate=fiscalPaper(p,'Factura',p.totals.total);
-    paper.replaceChildren(...candidate.childNodes);
-    const warnings=document.getElementById('manual-preview-warnings-outside');
-    warnings.replaceChildren();
-    const list=document.createElement('ul');
-    for(const w of p.warnings)list.appendChild(node('li',w));
-    warnings.appendChild(list);
-    if(p.receipt?.notes){
-      warnings.append(node('strong','Observacions internes del cobrament'),node('p',p.receipt.notes,'manual-internal-notes'));
-    }
+    const review=renderFiscalReview(root.querySelector('[data-step="4"]'),p,p.totals.total,true);
+    review.approval.addEventListener('change',()=>{if(step===4)next.disabled=busy||!review.approval.checked;});
     const issuePreview=document.getElementById('manual-issue-preview');
-    issuePreview.replaceChildren(...Array.from(paper.childNodes).map(x=>x.cloneNode(true)));
-    document.getElementById('manual-preview-status').textContent=
-      'Previsualització calculada pel servidor. Cap factura ni pagament no s’ha generat.';
+    issuePreview.replaceChildren(...Array.from(review.paper.childNodes).map(x=>x.cloneNode(true)));
   }
 
   next.addEventListener('click', async () => {
@@ -1322,7 +1312,6 @@
         preview=result.preview;
         document.getElementById('manual-mail-destination').value='';
         sifPreview=null;issueCommand=null;
-        document.getElementById('manual-confirm-draft').checked=false;
         renderPreview(preview);
         showStep(4);
         const status=document.getElementById('manual-preview-status');
@@ -1345,7 +1334,7 @@
         }
 
       } catch(error) {alertMessage(error.message);}
-      finally {busy=false;next.disabled=false;}
+      finally {busy=false;next.disabled=step===4&&!document.getElementById('manual-confirm-draft')?.checked;}
       return;
     }
     if(step === 4 && preview) {
@@ -1661,7 +1650,7 @@
         }
         document.getElementById('manual-preview-status').textContent='Resum i PDF de mostra preparats pel SIF. No s’ha emès cap factura.';
       }catch(error){
-        const paper=fiscalPaper(preview,'Factura',preview.totals.total);
+        const paper=fiscalPaper(preview,'Factura ordinària',preview.totals.total);
         document.getElementById('manual-preview').querySelector('.manual-draft-pdf')?.remove();
         if(draftPdfUrl){URL.revokeObjectURL(draftPdfUrl);draftPdfUrl=null;}
         sample.replaceChildren(node('p','Mostra HTML orientativa: '+error.message,'manual-note'),...paper.childNodes);
@@ -2677,21 +2666,28 @@
     const key=String(value||'').toUpperCase();
     return node('span',linkedPaymentStatus(value),'manual-state-badge '+(key==='PAID'?'manual-state-confirmed':['PARTIAL','PENDING','UNPAID'].includes(key)?'manual-state-pending':'manual-state-neutral'));
   }
-  function separateFiscalReview(target,mail,current,stage){
+  function separateFiscalReview(target,mail,current,stage,approval=null,edit=null){
     const review=node('section',null,'manual-fiscal-review-stage');
     for(const child of [...target.childNodes])review.append(child);
     const forward=node('button','Continuar al correu →','manual-button');
     const backToReview=node('button','← Tornar a la revisió','manual-button manual-outline');
     forward.type=backToReview.type='button';
     function screen(showMail){
-      if(!current())return;
+      if(!current()||(showMail&&approval&&!approval.checked))return;
       review.hidden=showMail;mail.hidden=!showMail;
       stage(showMail?4:3);
       (showMail?mail:review).scrollIntoView?.({block:'start'});
     }
     forward.addEventListener('click',()=>screen(true));
     backToReview.addEventListener('click',()=>screen(false));
-    review.append(forward);mail.prepend(backToReview);mail.hidden=true;
+    if(approval){
+      const actions=node('div',null,'manual-actions manual-fiscal-review-actions');
+      if(edit)actions.append(edit);
+      actions.append(forward);review.append(actions);
+      const sync=()=>{forward.disabled=!approval.checked||!current();};
+      approval.addEventListener('change',sync);sync();
+    }else review.append(forward);
+    mail.prepend(backToReview);mail.hidden=true;
     target.append(review,mail);
     return mail;
   }
@@ -2942,7 +2938,7 @@
     return sample;
   }
   function fiscalPaper(data,title,total){
-    const paper=node('article',null,'manual-paper manual-linked-paper manual-review-summary');
+    const paper=node('article',null,'manual-paper manual-review-summary');
     paper.setAttribute('aria-label','Previsualització fiscal no emesa');
     const lines=Array.isArray(data.display_lines)&&data.display_lines.length?data.display_lines:(data.lines||[]);
     const billing=data.billing||{},t=data.totals||{};
@@ -2958,15 +2954,21 @@
     if(t.iva_regim)details.append(node('p','Règim IVA: '+t.iva_regim+(t.exemption_reason?' · '+t.exemption_reason:'')));
     identity.append(recipient,details);paper.append(identity);
     const table=node('table',null,'manual-preview-table'),thead=node('thead'),tr=node('tr');
-    for(const caption of ['Concepte','Q.','Preu','Import']){const th=node('th',caption);th.scope='col';tr.append(th);}
+    // Only show columns supplied by the fiscal proposal, never derive a unit
+    // price or quantity from a linked total (discounts/fractions may differ).
+    const hasValue=value=>value!==null&&value!==undefined&&value!=='';
+    const showQuantity=lines.some(line=>hasValue(line.quantity)),showPrice=lines.some(line=>hasValue(line.unit_price));
+    const captions=['Concepte',...(showQuantity?['Q.']:[]),...(showPrice?['Preu']:[]),'Import'];
+    for(const caption of captions){const th=node('th',caption);th.scope='col';tr.append(th);}
     thead.append(tr);table.append(thead);
     const body=node('tbody');
     for(const [i,line] of lines.entries()){
       const row=node('tr'),concept=node('td',line.concept||(i===0?data.product?.concept:line.discount_text)||'Línia '+(i+1),'manual-pdf-concept');
       if(line.detail)concept.append(node('div',line.detail,'manual-pdf-detail'));
-      row.append(concept,node('td',line.quantity==null?'—':String(line.quantity).replace(/\.00$/,'')),
-        node('td',line.unit_price==null?'—':euroText(line.unit_price)),
-        node('td',euroText(line.total),'manual-pdf-amount'));body.append(row);
+      row.append(concept);
+      if(showQuantity)row.append(node('td',hasValue(line.quantity)?String(line.quantity).replace(/\.00$/,''):'—'));
+      if(showPrice)row.append(node('td',hasValue(line.unit_price)?euroText(line.unit_price):'—'));
+      row.append(node('td',euroText(line.total),'manual-pdf-amount'));body.append(row);
     }
     table.append(body);const tableWrap=node('div',null,'manual-review-table-wrap');tableWrap.append(table);paper.append(tableWrap);
     const totals=node('dl',null,'manual-totals manual-pdf-totals manual-review-totals');
@@ -2991,6 +2993,36 @@
       }catch(error){paper.append(node('p','El PDF de mostra del SIF no està disponible. Torna a previsualitzar.','manual-alert'));}
     }
     return paper;
+  }
+  // One review component for ordinary independent and enrollment invoices.
+  // Owners supply the fiscal proposal; this component never recalculates it.
+  function renderFiscalReview(target,data,total,independent=false){
+    const paper=fiscalPaper(data,'Factura ordinària',total);
+    const heading=node('h3',"Previsualització abans d'emetre");
+    const status=node('div',paper.querySelector('.manual-draft-pdf')
+      ?'Resum i PDF de mostra preparats pel SIF. No s’ha emès cap factura.'
+      :'Previsualització calculada pel servidor. Cap factura ni pagament no s’ha generat.','manual-note manual-fiscal-review-status');
+    status.setAttribute('role','status');
+    const warnings=node('div',null,'manual-preview-warnings manual-fiscal-review-warnings');
+    warnings.setAttribute('role','note');
+    if(Array.isArray(data.warnings)&&data.warnings.length){
+      const list=node('ul');for(const warning of data.warnings)list.append(node('li',warning));warnings.append(list);
+    }
+    if(data.receipt?.notes)warnings.append(node('strong','Observacions internes del cobrament'),node('p',data.receipt.notes,'manual-internal-notes'));
+    warnings.hidden=!warnings.children.length;
+    const extras=node('div',null,'manual-fiscal-review-extras');
+    const note=node('p','El resum és orientatiu. Quan estigui disponible, obre o descarrega la mostra PDF del SIF per comprovar-ne la maquetació. El número fiscal i el QR només es generen després de l’emissió.','manual-note');
+    const approval=node('input');approval.type='checkbox';approval.required=true;approval.checked=false;
+    const label=node('label',null,'manual-check');
+    label.append(approval,document.createTextNode(" He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF."));
+    if(independent){
+      paper.id='manual-preview';status.id='manual-preview-status';warnings.id='manual-preview-warnings-outside';approval.id='manual-confirm-draft';
+    }
+    // Same inner structure and style regardless of the owner; the external
+    // workflow controls remain with their original state machines.
+    const content=node('div',null,'manual-fiscal-review-content');
+    content.append(heading,status,paper,warnings,extras,note,label);target.replaceChildren(content);
+    return {paper,status,approval,extras};
   }
   function appendUc023Fiscal(target,scope,collection,current,payerDocument=null,proposedAmount=null){
     const historicalFiscal=collection.mode==='EXISTING';
@@ -3074,7 +3106,7 @@
     const output=node('div',null,'manual-subsection');output.setAttribute('aria-live','polite');
     const sourceNotice=node('p',null,'manual-note');fiscal.append(sourceNotice);
     let revision=0,entityLoad=0,selectedEntity=null,loadingEntity=false,dispatched=false;
-    function invalidate(){revision++;output.replaceChildren();renderLinkedLines(provisionalLines);preview.disabled=mode.value==='SAVED_ENTITY'&&(!selectedEntity||loadingEntity);setWorkflowStage(3);}
+    function invalidate(){revision++;output.replaceChildren();previous.hidden=false;renderLinkedLines(provisionalLines);preview.disabled=mode.value==='SAVED_ENTITY'&&(!selectedEntity||loadingEntity);setWorkflowStage(3);}
     function fill(data){
       for(const [key,input] of Object.entries(customFields))input.value=String(data?.billing?.[key]??'');
       for(const [key,input] of Object.entries(personInputs))input.value=String(data?.contact?.[key]??'');
@@ -3153,11 +3185,10 @@
         if(data.status!==expectedStatus||data.simulation!==true||data.creates_invoice!==false
           ||data.creates_payment!==false||!Array.isArray(data.lines)||!data.billing)throw new Error('Previsualització fiscal no verificada.');
         renderLinkedLines(data.lines,true);
-        output.replaceChildren(fiscalPaper(data,'Factura positiva',data.total));
-        form.hidden=true;
+        const review=renderFiscalReview(output,data,data.total);
+        form.hidden=true;previous.hidden=true;
         const edit=node('button','← Editar dades fiscals','manual-button manual-outline');edit.type='button';
-        edit.addEventListener('click',()=>{if(!valid()||linkedDispatching)return;form.hidden=false;invalidate();});
-        output.prepend(edit);
+        edit.addEventListener('click',()=>{if(!valid()||linkedDispatching)return;form.hidden=false;invalidate();mode.focus({preventScroll:true});});
         markLinkedStage(output,3);
         if(historicalFiscal&&data.historical_routing){
           const route=data.historical_routing,summary=node('dl');
@@ -3165,10 +3196,10 @@
           if(route.already_assigned_amount&&route.already_assigned_amount!=='0.00')appendDefinition(summary,'Import ja assignat',route.already_assigned_amount+' €');
           appendDefinition(summary,'Assignació a factures existents',route.existing_amount+' €');
           appendDefinition(summary,'Nova factura (import descobert)',route.new_amount+' €');
-          output.append(summary,node('p','No es registrarà cap moviment bancari nou.','manual-note'));
-          if(data.tpv_handoff===true)output.append(node('p','Es completarà la vinculació de l’operació original de Redsys.','manual-note'));
+          review.extras.append(summary,node('p','No es registrarà cap moviment bancari nou.','manual-note'));
+          if(data.tpv_handoff===true)review.extras.append(node('p','Es completarà la vinculació de l’operació original de Redsys.','manual-note'));
         }
-        if(data.recipient_compatible===false)output.append(node('p','La factura anterior fixa un destinatari fiscal diferent. Per canviar-lo cal rectificar-la; no es pot emetre una segona factura amb aquestes dades.','manual-alert'));
+        if(data.recipient_compatible===false)review.extras.append(node('p','La factura anterior fixa un destinatari fiscal diferent. Per canviar-lo cal rectificar-la; no es pot emetre una segona factura amb aquestes dades.','manual-alert'));
         let delivery=null,mailConfirm=null,consent=null;
         let mailStage=null;
         if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
@@ -3192,14 +3223,18 @@
           recipient.addEventListener('change',showDraftMail);mail.append(labelled('Enviar factura a',recipient),sample);
           recipient.value=choices.CONTACT?'CONTACT':'GESTIO';mail.hidden=true;showDraftMail();
           mail.append(node('p','El número real s’assignarà en emetre. El destinatari quedarà reservat amb la comanda original.','manual-note'));
-          mailStage=separateFiscalReview(output,mail,()=>valid()&&!linkedDispatching,n=>markLinkedStage(output,n));
-        }else output.append(node('p','No s’ha pogut recuperar la plantilla del correu del SIF. Torna a previsualitzar la factura abans de continuar.','manual-alert'));
+          mailStage=separateFiscalReview(output,mail,()=>valid()&&!linkedDispatching,n=>markLinkedStage(output,n),review.approval,edit);
+        }else{
+          review.extras.append(node('p','No s’ha pogut recuperar la plantilla del correu del SIF. Torna a previsualitzar la factura abans de continuar.','manual-alert'));
+          const actions=node('div',null,'manual-actions manual-fiscal-review-actions');actions.append(edit);output.append(actions);
+        }
 
         const showResult=historicalFiscal?showHistoricalFiscalResult:shared?showSharedFiscalResult:noPayment?showUc004Result:showUc023Result;
         const uncertain=historicalFiscal?'HISTORICAL_FISCAL_OUTCOME_UNCERTAIN':shared?'SHARED_FISCAL_OUTCOME_UNCERTAIN':noPayment?'UC004_OUTCOME_UNCERTAIN':'UC023_OUTCOME_UNCERTAIN';
         if(validLinkedCommand(data.pending_command)){
           dispatched=true;previous.hidden=true;const item=node('div');output.replaceChildren(item);showResult(item,{command_id:data.pending_command,status:uncertain});
         }else if(validLinkedCommand(data.execution_command)){
+          if(!mailStage)return;
           const id=data.execution_command;const confirm=node('button',historicalFiscal?'Confirmar i emetre factura del cobrament existent':noPayment?'Confirmar i emetre factura pendent de cobrament':'Confirmar i emetre factura amb cobrament','manual-button');confirm.type='button';
           mailConfirm=confirm;confirm.disabled=true;
           const confirmPanel=node('section',null,'manual-confirm-card');
@@ -3212,9 +3247,9 @@
           consentLabel.append(consent,document.createTextNode(' Confirmo les dades, els imports i el destinatari del correu'+(collection.mode==='TRANSFER'?' i que he comprovat la transferència.':'.')));
           consent.addEventListener('change',()=>{confirm.disabled=!delivery||!consent.checked;});
           confirmPanel.append(node('h4','Confirmar operació'),facts,consentLabel,confirm);
-          (mailStage||output).append(confirmPanel);
+          mailStage.append(confirmPanel);
           confirm.addEventListener('click',async()=>{
-            if(!delivery||!consent?.checked||!valid()||linkedDispatching||!confirm.isConnected||mailStage?.hidden)return;
+            if(!delivery||!consent?.checked||!review.approval.checked||!valid()||linkedDispatching||!confirm.isConnected||!mailStage||mailStage.hidden)return;
             dispatched=true;previous.hidden=true;linkedDispatching=true;confirm.disabled=true;
             markLinkedStage(output,5);const item=node('div');output.replaceChildren(node('p','Enviant la comanda original…'),item);
             for(const input of form.querySelectorAll('input,select,button'))input.disabled=true;
@@ -3223,7 +3258,7 @@
             finally{linkedDispatching=false;loadLinkedHistory();}
           });
         }else output.append(node('p',historicalFiscal?'Mode transitori: emissió del cobrament existent desactivada. No es generarà cap moviment nou.':noPayment?'Mode transitori: factura pendent de cobrament; no es registra cap moviment. Emissió desactivada.':'Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
-      }catch(error){if(valid()){form.hidden=false;output.replaceChildren(node('p',error.message,'manual-alert'));}}
+      }catch(error){if(valid()){form.hidden=false;previous.hidden=false;setWorkflowStage(3);output.replaceChildren(node('p',error.message,'manual-alert'));}}
       finally{if(valid()&&!dispatched)preview.disabled=false;}
     });
   }

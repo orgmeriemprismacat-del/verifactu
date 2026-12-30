@@ -1,3 +1,7 @@
+## [DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03](DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md)
+
+Seguiment tècnic de l'encàrrec Meriem: CURS/USOC clau única abans del replay, PACK token abans del COMMIT i neteja sense ocultar l'ACK, GRUP paritat del token acadèmic gc2 a PAY; manifest actualitzat. Dues suites PHP WASM PASS, lints locals PASS; DEV real, SMTP, TPV, MySQL i conciliació dels intents anteriors pendents; cap flag activat.
+
 ## [DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md)
 
 Encàrrec de Meriem de corregir inscripcions i integrar a main sense activar flags. Prevalidació CURS/USOC/PACK/GRUP, correu, enllaços transitoris i pagaments pendents, còpies PAY i proves locals. Sense execució MySQL, SMTP, TPV o FTP. [Decisió i límits](DEC-UC107-REVISIO-ALTES-DEV-2026-12-30-02.md).
@@ -6432,6 +6436,10 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01
 
 [Relectura independent i reconciliació del rebut acadèmic](./DEC-CUR010-RELECTURA-REBUTS-I-ACK-2026-12-30-01.md): fallada semàntica de fill no oculta rebuts germans; només ACK original amb readback WEB complet i independent PAY; dates històriques a mitjanit; cap replay, flags, SQL ni mutació DEV. Proves locals, DEV/FTP/Moodle/SMTP NV.
+
+### 30/12/2026 · DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01
+
+[Resum fiscal i revisió comuna](DEC-INTRA-FAC036-REVISIO-COMUNA-2026-12-30-01.md): aprovació explícita de Meriem; component únic FAC-010/011/036, mateix estil i confirmació del pas 4 abans del correu, columnes només si acreditades, PDF i imports originals. Revisió obsoleta o correu no acreditat no permeten emetre. 8 suites Node PASS (Chromium SKIP), sintaxi JS PASS; PHP linter absent, només HTML modificat. Candidat main, FTP/DEV/MySQL/HTTP i paritat visual real NV. Cap flag, ACL, DDL, API ni escriptor modificat.
 
 ### 30/12/2026 · DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01
 
