@@ -85,7 +85,7 @@ final class HistoricalClosedCourseCoverage
             $amount = self::cents($p['IMPORT'] ?? null);
             if ($payment === '' || isset($receipts[$payment]) || $amount <= 0
                 || $p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED'
-                || $p['SOURCE_CHANNEL'] !== 'MIGRATION' || (string)$p['IDPAG'] !== (string)$idpag
+                || !self::isMigratedReceiptChannel($p['SOURCE_CHANNEL'] ?? null) || (string)$p['IDPAG'] !== (string)$idpag
                 || !in_array($p['METODE'], ['REDSYS','TRANSFERENCIA'], true)) self::reject();
             $alloc = self::rows($db, 'SELECT ID,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
             $assigned = 0; $seenAllocations = [];
@@ -130,23 +130,9 @@ final class HistoricalClosedCourseCoverage
         if ($paid !== $total || $linePaid !== $lineTotals) self::reject();
         $billing = ['name'=>$f['BILLING_NOM_RAO'],'nif'=>$f['BILLING_NIF_CIF'],'address'=>$f['BILLING_ADRECA'],
             'cp'=>$f['BILLING_CP'],'city'=>$f['BILLING_POBLACIO'],'province'=>$f['BILLING_PROVINCIA'],'country'=>$f['BILLING_PAIS']];
-        // Historical importer has no IDOtro category: do not infer foreign identity.
-        if ($billing['country'] !== 'ES') self::reject();
-        $billing = FiscalRecipientIdentificationBoundary::normalizeForCheckout($billing);
-        FiscalRecipientIdentificationBoundary::toAeatIdentifier($billing);
-        foreach (['name','address','cp','city'] as $field)
-            if (!is_string($billing[$field] ?? null) || trim($billing[$field]) === '') self::reject();
-        // V3's original WEB.factures export has CP/city but no province.
-        // Only derive an expected comparison value from the unchanged, valid
-        // historical CP using the SAME proposal as PAY's billing form. This
-        // is not a domicile proof or a correction of the immutable invoice.
-        if ($billing['province'] === null || (is_string($billing['province']) && trim($billing['province']) === '')) {
-            $catalog = dirname(__DIR__, 2).'/private/checkout-release/inc/FiscalProvinceProposal.php';
-            if (!is_file($catalog)) throw SifException::unavailable('Historical province comparison catalog unavailable');
-            require_once $catalog;
-            $billing['province'] = \FiscalProvinceProposal::missing($billing);
-        }
-        if (!is_string($billing['province']) || trim($billing['province']) === '') self::reject();
+        // This document is fully collected and never receives a new allocation.
+        // Preserve the original historic billing snapshot as read (not a fiscal
+        // checkout validator); new receipts validate only their own recipient.
         return ['total'=>$total,'billing'=>$billing,'receipts'=>$receipts];
     }
 
@@ -158,7 +144,7 @@ final class HistoricalClosedCourseCoverage
 
     private static function assertMigratedPayment(PDO $db, array $payment, int $idInsc, int $idpag): void
     {
-        if (!self::enabled() || ($payment['SOURCE_CHANNEL'] ?? null) !== 'MIGRATION'
+        if (!self::enabled() || !self::isMigratedReceiptChannel($payment['SOURCE_CHANNEL'] ?? null)
             || !in_array($payment['METODE'] ?? null, ['REDSYS','TRANSFERENCIA'], true)
             || ($payment['SOURCE_TYPE'] ?? null) !== null || ($payment['SOURCE_ID'] ?? null) !== null) self::reject();
         $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
@@ -194,7 +180,7 @@ final class HistoricalClosedCourseCoverage
         if ($firstDay === null) return false;
         $proved = 0; $seen = [];
         foreach ($payments as $payment) {
-            if (($payment['SOURCE_CHANNEL'] ?? null) !== 'MIGRATION') continue;
+            if (!self::isMigratedReceiptChannel($payment['SOURCE_CHANNEL'] ?? null)) continue;
             $day = self::dateOnly($payment['DATA_MOVIMENT'] ?? null);
             if ($day === null) return false;
             if ($day >= $firstDay) continue;
@@ -206,6 +192,14 @@ final class HistoricalClosedCourseCoverage
             if ($proved > $opening) return false;
         }
         return $proved === $opening;
+    }
+
+    private static function isMigratedReceiptChannel(mixed $channel): bool
+    {
+        // Both literal channels exist in the DEV historical imports. Neither
+        // is sufficient by itself: read() still proves the original F1,
+        // canonical enrollment, original claim, allocations and fund lots.
+        return in_array($channel, ['MIGRATION', 'MIGRACIO'], true);
     }
 
     private static function dateOnly(mixed $value): ?string
