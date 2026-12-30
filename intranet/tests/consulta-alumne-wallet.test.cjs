@@ -12,7 +12,7 @@ function node(key) {
     return {key,length:1,0:{isConnected:true},value:'',handlers:{},disabled:false,
         text(v){if(v===undefined)return this.value;this.value=v;return this;},
         insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;if(k==='hidden')this.hidden=v;return this;},
-        on(k,fn){this.handlers[k]=fn;return this;},remove(){this.removed=true;return this;}};
+        on(k,fn){this.handlers[k]=fn;return this;},trigger(k){this.lastEvent=k;return this;},remove(){this.removed=true;return this;}};
 }
 let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute:()=>n}));
 const metrics={length:tiles.length,text(v){tiles.forEach(x=>x.text(v));return this;},each(fn){tiles.forEach((x,i)=>fn.call(x,i));}};
@@ -52,6 +52,7 @@ const valid={ok:true,id:42,coverage:'SELECTED_ENROLLMENT_WALLET',read_only:true,
 requests[0].success({...valid,transfers:{incoming_cents:0,outgoing_cents:1200}});requests[0].finish();
 assert.match(incoming.value,/0,00/);assert.match(outgoing.value,/12,00/);assert.match(note.value,/12,00/);
 assert.match(tiles[0].value,/100,00/);assert.equal(tiles[1].value,'No acreditat');
+assert.equal(freeTransfer.lastEvent,'wallet:source-update');
 assert.match(tiles[3].value,/25,00/);assert.match(tiles[4].value,/0,00/);
 refresh.handlers.click();assert(tiles.every(x=>x.value==='—'));
 assert.equal(incoming.value,'—');assert.equal(outgoing.value,'—');assert.equal(note.value,'');

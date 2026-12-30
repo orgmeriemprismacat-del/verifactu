@@ -853,8 +853,17 @@
     }
     // Both the list and the modal must consume the same scoped response,
     // never parse formatted badges or assume that a shared IDPAG is credit.
-    function snapshotOtherWalletAmount(id,source) {
-        var snapshot=currentRowWalletSnapshot();
+    function compatibleOtherWalletSnapshot(id,body) {
+        var snapshot=currentRowWalletSnapshot(),proof=body&&body.data('v12-payment-proof');
+        // A more recent modal observation supersedes the older row list.
+        // Never suggest a monetary source when the destination's payment
+        // identity is no longer accredited by that same snapshot.
+        return snapshot&&!(body&&body.data('v12-payment-error'))&&!(proof&&(
+            proof.status==='CONFLICT'||(Object.prototype.hasOwnProperty.call(proof,'payment_scope_id')&&
+                (!Number.isSafeInteger(proof.payment_scope_id)||proof.payment_scope_id!==snapshot.scopes[String(id)]))))?snapshot:null;
+    }
+    function snapshotOtherWalletAmount(id,source,body) {
+        var snapshot=compatibleOtherWalletSnapshot(id,body);
         return snapshot?otherWalletSourceAmount(String(id),String(source),snapshot.available,snapshot.scopes):null;
     }
     function syncPaymentOtherWalletPill(body) {
@@ -926,15 +935,9 @@
     function syncOtherWalletLinks(section) {
         if (!section || !section.querySelectorAll) return;
         var destination=section.getAttribute('data-other-destination');
-        var modalBody=section.closest('.modal-body'), snapshot=currentRowWalletSnapshot();
-        var body=modalBody?$(modalBody):null, proof=body&&body.data('v12-payment-proof');
-        // If a newer independent read rejects the destination or reveals a
-        // different payment scope, the older list must not advertise funds.
-        var valid=snapshot&&!(body&&body.data('v12-payment-error'))&&!(proof&&(
-            proof.status==='CONFLICT'||(Object.prototype.hasOwnProperty.call(proof,'payment_scope_id')&&
-                (!Number.isSafeInteger(proof.payment_scope_id)||proof.payment_scope_id!==snapshot.scopes[destination]))));
+        var modalBody=section.closest('.modal-body'), body=modalBody?$(modalBody):null;
         section.querySelectorAll('[data-other-wallet]').forEach(function(label){
-            var value=valid?snapshotOtherWalletAmount(destination,label.getAttribute('data-other-wallet')):null;
+            var value=snapshotOtherWalletAmount(destination,label.getAttribute('data-other-wallet'),body);
             var text=Number.isSafeInteger(value)&&value>0?balanceCurrency(value)+' disponibles':'';
             label.textContent=text;
             var button=label.closest('button[data-other-enrollment]');
@@ -1955,6 +1958,7 @@
             view.find('.v12-reservation-note,.v12-wallet-remainder').text('');
             view.attr('data-wallet-free-cents','');
             if(view.attr('data-wallet-kind')!=='GIFT_ENTITLEMENT')view.attr('data-wallet-kind','PENDING');
+            view.find('.v12-free-transfer').trigger('wallet:source-update');
             var body=view.closest('.modal-body'), generation=refreshPaymentBalance(body);
             status.text('Comprovant els rebuts, les reserves i la conciliació SIF…');
             button.prop('disabled',true);
@@ -2028,7 +2032,10 @@
                 else unavailable();
             }).always(function(){
                 if(walletRequest===req) walletRequest=null;
-                if(current()) button.prop('disabled',false);
+                if(current()) {
+                    view.find('.v12-free-transfer').trigger('wallet:source-update');
+                    button.prop('disabled',false);
+                }
             });
         }
         if (!$('meta[name="prisma-economic-history"]').length || !$('meta[name="prisma-refund-summary"]').length) {
@@ -2227,11 +2234,12 @@
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
         var busy=false, fixed=false, completed=false, projectionPending=false, correctAmount=false;
+        var nativeReview=null, originalRecovery=null;
         var feedback=$('<p class="small v12-wallet-remainder" role="status"></p>');
         var full=$('<button type="button" class="btn btn-outline-primary btn-sm">Utilitza tot l’import disponible</button>');
         amount.closest('label').after(full,feedback);
         function sourceLimit(){
-            if(direction==='IN')return counterpart.val()?snapshotOtherWalletAmount(id,counterpart.val()):null;
+            if(direction==='IN')return counterpart.val()?snapshotOtherWalletAmount(id,counterpart.val(),view.closest('.modal-body')):null;
             return view.attr('data-wallet-kind')==='CALCULATED'?Number(view.attr('data-wallet-free-cents')):null;
         }
         function enteredCents(){
@@ -2266,24 +2274,33 @@
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         function call(action,data,done,mutate){
             if(!current()||busy||completed||mutationBusy())return;
-            busy=true;if(mutate){correctAmount=false;fixed=true;box.attr('data-preserve-request','1');}box.find('button,input,select').prop('disabled',true);
+            busy=true;if(mutate){
+                correctAmount=false;fixed=true;box.attr('data-preserve-request','1');
+                if(!originalRecovery){
+                    originalRecovery=Object.assign({},data);delete originalRecovery.review_token;delete originalRecovery.amount_cents;
+                }
+            }box.find('button,input,select').prop('disabled',true);
             var req=mutate?trackModalMutation(write(action,data)):read(action,data);
             req.done(function(r){
                 if(!current())return;
                 if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r)){
                     status.text('Resposta no acreditada. Revisa la mateixa referència abans de repetir.');
-                    if(mutate)recoveryButton(data);
+                    if(mutate||originalRecovery)recoveryButton(originalRecovery||data);
                 }
             }).fail(function(){
                 if(!current())return;
                 status.text(mutate?'Resultat incert. Recupera o revisa la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una proposta acreditada disponible per a aquesta selecció.');
-                if(mutate) recoveryButton(data);
+                if(mutate||originalRecovery) recoveryButton(originalRecovery||data);
             }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
                 if(completed||projectionPending)review.prop('disabled',true);
                 else if(fixed&&correctAmount)amount.prop('disabled',false);}});
         }
         function recoveryButton(data){
             box.attr('data-preserve-request','1');
+            if(!originalRecovery){
+                originalRecovery=Object.assign({},data);delete originalRecovery.review_token;delete originalRecovery.amount_cents;
+            }
+            data=originalRecovery;
             preview.empty().append($('<p class="small text-break"></p>').text('Referència · '+data.request_id));
             preview.append($('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>').on('click',function(){
                 var cmd=Object.assign({},data);delete cmd.review_token;delete cmd.amount_cents;
@@ -2303,6 +2320,7 @@
             }
             if(r.status==='ACKNOWLEDGED'){
                 box.removeAttr('data-preserve-request data-transfer-direction');
+                originalRecovery=null;nativeReview=null;
                 fixed=true;completed=true;preview.empty();
                 status.addClass('text-break').text('Traspàs conciliat i projecció WEB confirmada. Referència · '+data.request_id);
                 refreshWalletAfterEffect(view);return true;
@@ -2326,6 +2344,9 @@
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
                     $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
                         if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                        // Pin the original typed amount only for a native
+                        // read-only plan, not for a signed fiscal workflow.
+                        if(!fiscal&&data.amount_cents!==undefined)nativeReview=Object.assign({},data);
                         preview.empty();
                         call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
                     }));
@@ -2374,8 +2395,22 @@
             var other=counterpart.val(),ref=request.val().trim().toLowerCase();
             if(!seen.has(other)||other===id||!uuid.test(ref)){status.text('Selecciona una matrícula i una referència d’autorització vàlida.');return;}
             var data={id:id,dni:student,counterpart:other,direction:direction,request_id:ref};
+            var nativeRetry=fixed&&nativeReview!==null;
+            if(nativeRetry){
+                if(nativeReview.counterpart!==other||nativeReview.request_id!==ref||
+                    nativeReview.direction!==direction||nativeReview.amount_cents!==enteredCents())return;
+                data=Object.assign({},nativeReview);
+            }
             preview.empty();status.text('Verificant titularitat, saldo, lots i cobertura fiscal…');
-            call('wallet_transfer_preview',data,function(r){
+            // Draft is the native read-only comparison. The owner checks
+            // the request journal before building a new plan under FLOW.
+            // If the original scope no longer qualifies, keep the same
+            // recovery action; never switch to a different fiscal path.
+            call(nativeRetry?'wallet_transfer_draft':'wallet_transfer_preview',data,function(r){
+                if(nativeRetry&&!['READY_FOR_REVIEW','PROJECTION_PENDING','ACKNOWLEDGED'].includes(r.status)){
+                    status.text('El circuit original necessita revisió. Recupera la mateixa referència; no iniciïs un altre traspàs.');
+                    recoveryButton(originalRecovery||data);return true;
+                }
                 if(showResult(r,data))return true;
                 return renderTransferPreview(r,data);
             });
