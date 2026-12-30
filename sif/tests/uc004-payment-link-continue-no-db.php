@@ -118,4 +118,13 @@ check($report['status']==='BATCH_DEFERRED'&&$report['processed']===1&&$report['w
 check($report['link_waits']===[$d+['count'=>2]],'aggregate 409 diagnostics without invoice identity');
 $unsafe=[$d+['count'=>1,'private'=>'TOKEN'],array_replace($d,['source'=>'/private/token','count'=>1]),$d+['count'=>21]];
 check(Diagnostic::sanitizeCounts($unsafe)===[$d+['count'=>1]],'recorder output whitelist and bounded counts');
+$nested=Diagnostic::failure('MAIL_PUBLISH',new SifException('wrapper secret',409,new DomainException('private')));
+check($nested['code']===409&&$nested['source']===basename(__FILE__)&&!str_contains(json_encode($nested),'private'),'nested conflict keeps original safe source and status');
+$missing=Diagnostic::waiting('DIAGNOSTIC_MISSING');
+check(Diagnostic::completeCounts(null,3)===[$missing+['count'=>3]],'missing deployment evidence explicitly classified');
+check(Diagnostic::completeCounts([$d+['count'=>1,'secret'=>'private']],3)===[$d+['count'=>1],$missing+['count'=>2]],'partial diagnostics classified without payload');
+check(Diagnostic::completeCounts([$d+['count'=>4]],3)===[$missing+['count'=>3]],'inconsistent reported counts not trusted');
+check(Diagnostic::completeCounts([],0)===[],'no synthetic wait for completed batch');
+$report=Report::summarize([['status'=>'WAIT_SETTLEMENT','sent'=>false]],[],$codes,$codes);
+check($report['link_diagnostic_schema']===2&&$report['link_waits']===[$missing+['count'=>1]],'worker marks schema and preserves missing evidence');
 echo "UC004 existing publication continuation and private mail diagnostics: PASS\n";

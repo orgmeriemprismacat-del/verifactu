@@ -1,3 +1,7 @@
+## [DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md)
+
+Revisió UC004 a DEV: factura original emesa, primari pendent i enllaç absent. Correcció del lector de famílies UC088 scoped GRUP amb prova nativa exacta; continuïtat i diagnòstic segur complet de WAIT_SETTLEMENT. Disseny aprovat intacte, 7 suites PHP WASM i 9 lints PASS. Sense flags ni reemissió; FTP i verificació ACTIVE/SENT pendents. [Decisió i límits](DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01.md).
+
 ## [DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03](DEC-UC107-CONFIRMACIO-ATOMICITAT-2026-12-30-03.md)
 
 Seguiment tècnic de l'encàrrec Meriem: CURS/USOC clau única abans del replay, PACK token abans del COMMIT i neteja sense ocultar l'ACK, GRUP paritat del token acadèmic gc2 a PAY; manifest actualitzat. Dues suites PHP WASM PASS, lints locals PASS; DEV real, SMTP, TPV, MySQL i conciliació dels intents anteriors pendents; cap flag activat.
@@ -5188,6 +5192,10 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-02 · DEC-AEAT-PREFLIGHT-FLAG-2026-12-02-01 — Separació de preparació tècnica i activació fiscal
 
 **ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 03). El preflight CLI/API/Comvive/Intranet ha de distingir preparació tècnica d'enviament fiscal activat; es descarta tant mostrar fals GO amb flag 0 com ometre els diagnòstics tècnics durant la pausa. Contracte candidat [flags fiscals](../../sif/docs/fiscal-runtime-flags.md). Es mantenen la resta de gates, el QR independent i la decisió pendent sobre el backlog; els codis de sortida i aliases conservadors són una elecció tècnica de la implementació, pendent de revisió. No autoritza enviar, activar flags ni desplegar. Implementació candidata sobre #2000; proves i hosting pendents.
+
+## 2026-12-30 · DEC-MIG-INCREMENTAL-DEV-2026-12-30-01
+
+**ACORDADA per Meriem.** Revisar i integrar el migrador incremental de gestio a gestio_dev, web_dev i sif_dev en mode transitori, sense activar cap flag ni executar la migració. Conservar les correccions anteriors i les proves a DEV. L'eina privada i les proves són a [scripts/migration/incremental-dev](../../scripts/migration/incremental-dev/README.md). La finestra del 31/12 és un objectiu de planificació. [Aïllament i criteris de retorn](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-INCREMENTAL-2026-12-31.md). Es descarta copiar dades DEV a producció pel risc de barrejar proves i activitat real. Cap canvi de connexió, autorització d'escriptura, desplegament ni decisió fiscal nova. Canvi a producció pendent d'assaig i decisió explícita.
 
 ## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
 

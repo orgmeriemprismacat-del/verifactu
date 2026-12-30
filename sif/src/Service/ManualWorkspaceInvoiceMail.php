@@ -633,6 +633,7 @@ final class ManualWorkspaceInvoiceMail
         if(!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST','UC023','SHARED_FISCAL','HISTORICAL_FISCAL','COLLECTION','EXTERNAL_TPV_FIRST'],true)
             ||($mayPublish&&!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST'],true)))throw SifException::conflict('Invalid integrated payment mail owner');
         $invoice=$f['invoice']['uuid_factura'];
+        $publicationFailure=null;
         try{
             // Exact confirmed balance, no inferred bank payments. Do not send
             // collection instructions across later corrections or live orders.
@@ -657,7 +658,6 @@ final class ManualWorkspaceInvoiceMail
             $service=new InvoicePaymentLinkService();
             $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
             $directRecovery=$mode==='UC004_DIRECT'&&$mayPublish;
-            $publicationFailure=null;
             if($mayPublish&&($link['state']??null)==='NOT_CREATED'
                 &&(($link['eligible']??false)===true||$directRecovery)){
                 if(!$allowPublish)return self::waitForLink(InvoicePaymentLinkDiagnostic::waiting('READ_ONLY'));
@@ -698,7 +698,7 @@ final class ManualWorkspaceInvoiceMail
         }catch(SifException $e){
             if(in_array($e->getCode(),[404,409],true)){
                 if($mode==='UC004_DIRECT'&&$mayPublish&&InvoicePaymentLinkRuntime::enabled()){
-                    return self::waitForLink(InvoicePaymentLinkService::logFailure('MAIL_PREFLIGHT',$e));
+                    return self::waitForLink($publicationFailure??InvoicePaymentLinkService::logFailure('MAIL_PREFLIGHT',$e));
                 }
                 return $neutral;
             }

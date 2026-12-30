@@ -228,13 +228,13 @@ final class EnrollmentFamilyHistoryEvidenceReader
         }
     }
 
-    private static function readCanonical(PDO $web, PDO $sif, array $members, int $idpag, string $kind): array
+    private static function readCanonical(PDO $web, PDO $sif, array $members, int $idpag, string $kind, ?string $directUc004Invoice=null): array
     {
         // Look up BOTH types to detect IDPAG reuse/collision, not just the type
         // selected by the browser. The source contracts are those of
         // GroupInvoiceCommercialStager and PackPaymentCommercialStager.
         $prefix='IDPAG:'.$idpag;
-        $operations=self::rows($sif,"SELECT UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,OPERATION_TYPE,STATUS
+        $operations=self::rows($sif,"SELECT UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,OPERATION_TYPE,STATUS,CLASSIFICATION_REASON,CLASSIFICATION,SOURCE_CHANNEL,IDEMPOTENCY_KEY,UUID_FACTURA
             FROM commercial_operation WHERE (SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=?)
               OR (SOURCE_TYPE='PACK_PAYMENT' AND SOURCE_ID LIKE CONCAT(?, '|PACK:%')) LIMIT 2",[$prefix,$prefix]);
         if ($operations===[]) {
@@ -257,15 +257,38 @@ final class EnrollmentFamilyHistoryEvidenceReader
                 throw new \DomainException('Wrong pack origin');
             $pack=self::id($m[1]);
         }
-        if (!in_array($op['STATUS'],['READY_FOR_INVOICE','READY_FOR_PAYMENT','PAID','INVOICED','COMPLETED'],true))
+        $scoped=($op['CLASSIFICATION_REASON']??null)==='RECIPIENT_SCOPED_EDUCATIONAL_OBLIGATION';
+        // Only the locked invoice-link owner may use the native direct UC004
+        // proof. Administrative/legacy/manual callers retain their old gate.
+        if($scoped&&($kind!=='G'||$directUc004Invoice===null||!$sif->inTransaction()
+            ||getenv('SIF_ENV')!=='development'||!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
+            ||($op['UUID_FACTURA']??null)!==$directUc004Invoice||($op['SOURCE_CHANNEL']??null)!=='WEB'
+            ||($op['CLASSIFICATION']??null)!=='BILLABLE'||($op['IDEMPOTENCY_KEY']??null)!=='UC016|GROUP_INVOICE|'.$prefix))
+            throw new \DomainException('Scoped group requires original UC004 owner');
+        $statuses=['READY_FOR_INVOICE','READY_FOR_PAYMENT','PAID','INVOICED','COMPLETED'];
+        if($scoped)$statuses=array_merge($statuses,['CONFIRMED','PARTIALLY_PAID']);
+        if (!in_array($op['STATUS'],$statuses,true))
             throw new \DomainException('Commercial family not confirmed');
         $uuid=(string)$op['UUID_OPERATION'];
-        $lines=self::rows($sif,'SELECT UUID_LINE,LINE_TYPE,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,PARTICIPANT_PARTY_KEY,SNAPSHOT_JSON
+        $lines=self::rows($sif,'SELECT UUID_LINE,LINE_TYPE,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,PARTICIPANT_PARTY_KEY,SNAPSHOT_JSON,PRICE_RULE_VERSION,NET_AMOUNT
             FROM commercial_operation_line WHERE UUID_OPERATION=? ORDER BY ORDRE LIMIT 501',[$uuid]);
         $ids=self::lineIds($lines,$members,$idpag,$pack);
 
         $responsibleDni=null;
-        if ($kind==='G') {
+        if ($scoped) {
+            // UC088 stores enrollment-keyed participants with no personal NIF
+            // and no fictional PAYER. Prove the exact already-issued native
+            // fiscal root and the immutable family under the caller's FLOW.
+            $native=Uc004MultilineEconomicJournal::discover($sif,$directUc004Invoice);
+            if($native===null)throw new \DomainException('Scoped group requires original UC004 owner');
+            $account=(new Uc004MultilineEconomicJournal())->account($sif,$directUc004Invoice);
+            \Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($sif,$account,$uuid,'GRUP',$idpag);
+            $parties=self::rows($sif,"SELECT PARTY_KEY,PARTY_ROLE,NIF_CIF,NOM_RAO,LINE_AMOUNT,SNAPSHOT_JSON
+                FROM commercial_operation_party WHERE UUID_OPERATION=? AND PARTY_ROLE IN ('PARTICIPANT','PAYER')
+                ORDER BY PARTY_KEY LIMIT 502",[$uuid]);
+            $names=self::rows($web,'SELECT ID,NOM,COGNOMS FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501',[$idpag]);
+            self::assertScopedUc004Participants($account,$idpag,$ids,$lines,$parties,$names);
+        } elseif ($kind==='G') {
             // GRUP also supports manual/transfer receipts: its canonical
             // participants are separate from the fiscal recipient. Check each
             // exact line's participant and the original responsible party.
@@ -308,6 +331,10 @@ final class EnrollmentFamilyHistoryEvidenceReader
         // separate commercial participants, when bank intents exist.
         $intents=self::rows($sif,"SELECT SOURCE_TYPE,SOURCE_ID,SNAPSHOT_JSON FROM redsys_payment_intent
             WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') ORDER BY UUID_INTENT LIMIT 101",[$idpag]);
+        // Legacy PACK/GRUP authorizations cannot be matched to a scoped
+        // no-PAYER origin by inference. The native INVOICE_COLLECTION path
+        // remains independently verified by the shared custody owner.
+        if($scoped&&$intents!==[])throw new \DomainException('Scoped group bank origin requires reconciliation');
         if($kind==='P'&&$intents===[])self::assertManualPack($sif,$uuid,$idpag,$members);
         if (count($intents)>self::MAX_INTENTS)
             throw new \DomainException('Missing bounded original snapshot');
@@ -341,7 +368,7 @@ final class EnrollmentFamilyHistoryEvidenceReader
         $contactFingerprint=null;
         if ($kind==='G') {
             $contact=self::uniqueResponsible(self::rows($web,'SELECT NOM,COGNOMS,DNI,CORREU FROM respGrups WHERE IDPAG=? ORDER BY ID LIMIT 501',[$idpag]));
-            if ($contact['DNI']!==$responsibleDni)
+            if (!is_string($contact['DNI']??null)||trim($contact['DNI'])===''||(!$scoped&&$contact['DNI']!==$responsibleDni))
                 throw new \DomainException('Group responsible changed');
             $contactFingerprint=hash('sha256',json_encode(array_values($contact),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         } else {
@@ -363,7 +390,57 @@ final class EnrollmentFamilyHistoryEvidenceReader
             'contact_fingerprint'=>$contactFingerprint];
     }
 
-    public function read(PDO $web, PDO $sif, int $id): array
+    /** UC088 native participant proof; no invented PAYER or recipient/contact
+     * equality. The caller additionally verifies the fiscal recipient and
+     * every cent of the shared commercial/receipt scope. */
+    public static function assertScopedUc004Participants(array $account,int $idpag,array $ids,array $lines,array $parties,array $names):void
+    {
+        $targets=$account['targets']??[];
+        $memberIds=array_keys($ids);sort($memberIds,SORT_NUMERIC);
+        if($idpag<1||count($memberIds)<2||count($memberIds)>100||count($targets)!==count($ids)
+            ||count($lines)!==count($ids)||count($parties)!==count($ids)||count($names)!==count($ids)
+            ||array_filter($account['events']??[],static fn(array $e):bool=>($e['kind']??null)==='CORRECTION')!==[])
+            throw new \DomainException('Scoped group original member scope differs');
+        $nameMap=[];
+        foreach($names as $row){
+            $id=self::id($row['ID']??null);
+            if(!isset($ids[$id])||isset($nameMap[$id])||!array_key_exists('NOM',$row)||!array_key_exists('COGNOMS',$row)
+                ||(!is_string($row['NOM'])&&$row['NOM']!==null)||(!is_string($row['COGNOMS'])&&$row['COGNOMS']!==null))
+                throw new \DomainException('Scoped group participant identity differs');
+            $nameMap[$id]=trim((string)$row['NOM'].' '.(string)$row['COGNOMS'])?:'Inscripcio '.$id;
+        }
+        $byParty=[];
+        foreach($parties as $party){
+            $snap=json_decode((string)($party['SNAPSHOT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+            $id=self::id($snap['source_id']??null);
+            $key='enrollment:'.$id;
+            if(($snap['source_type']??null)!=='INSCRIPCIO'||!isset($ids[$id],$nameMap[$id])
+                ||isset($byParty[$key])||($party['PARTY_ROLE']??null)!=='PARTICIPANT'
+                ||($party['PARTY_KEY']??null)!==$key||!array_key_exists('NIF_CIF',$party)||$party['NIF_CIF']!==null
+                ||($party['NOM_RAO']??null)!==$nameMap[$id])
+                throw new \DomainException('Scoped group participant identity differs');
+            $byParty[$key]=$party;
+        }
+        $seen=[];
+        foreach($lines as $line){
+            $snap=json_decode((string)($line['SNAPSHOT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+            $id=self::id($snap['source_id']??null);$key='enrollment:'.$id;
+            $target=$targets['M:'.$id]??null;$party=$byParty[$key]??null;
+            if(!isset($ids[$id])||isset($seen[$id])||$ids[$id]!==($line['UUID_LINE']??null)
+                ||($snap['source_type']??null)!=='INSCRIPCIO'||self::id($snap['idpag']??null)!==$idpag
+                ||($line['PRICE_RULE_VERSION']??null)!=='UC088-SCOPED-V1'
+                ||($line['PARTICIPANT_PARTY_KEY']??null)!==$key||!is_array($party)
+                ||\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents($party['LINE_AMOUNT']??null)!==\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents($line['NET_AMOUNT']??null)
+                ||($target['kind']??null)!=='MEMBER'||($target['id_insc']??null)!==$id||($target['idpag']??null)!==$idpag
+                ||!is_int($target['total']??null)||$target['total']<=0
+                ||\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents($line['NET_AMOUNT']??null)!==$target['total'])
+                throw new \DomainException('Scoped group original member scope differs');
+            $seen[$id]=true;
+        }
+        if(count($seen)!==count($ids))throw new \DomainException('Scoped group original member scope differs');
+    }
+
+    public function read(PDO $web, PDO $sif, int $id, ?string $directUc004Invoice=null): array
     {
         $rows=self::webRows($web,$id);
         try {
@@ -371,10 +448,10 @@ final class EnrollmentFamilyHistoryEvidenceReader
             $root=$members[$id]??null;
             if ($root===null || !in_array($root['TIPUS_INSC'],['G','P'],true)) throw new \DomainException('Unknown root');
             $idpag=self::id($root['IDPAG']);
-            $canonical=self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC']);
+            $canonical=self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC'],$directUc004Invoice);
             // Observe repeatable evidence without promising a cross-DB lock.
             if (self::webRows($web,$id)!==$rows
-                || self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC'])!==$canonical
+                || self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC'],$directUc004Invoice)!==$canonical
                 || self::webRows($web,$id)!==$rows) throw new \DomainException('Family changed during read');
             if ($canonical['state']==='NO_CANONICAL') return ['state'=>'NO_CANONICAL','fingerprint'=>self::fingerprint($rows)];
             return ['state'=>'VERIFIED','fingerprint'=>self::fingerprint($rows),'origins'=>$canonical['origins'],
@@ -391,10 +468,14 @@ final class EnrollmentFamilyHistoryEvidenceReader
                 'Unverified course-change edge','Missing successor of changed enrollment','Unrelated or cyclic member'=>'CHANGE_GRAPH',
                 'Mixed family scope','Contradictory purchase scope','Invalid family row'=>'FAMILY_SCOPE',
                 'Group responsible changed','Conflicting group responsible'=>'GROUP_RESPONSIBLE',
+                'Scoped group requires original UC004 owner','Scoped group original member scope differs','Scoped group participant identity differs','Scoped group bank origin requires reconciliation'=>'SCOPED_GROUP',
                 'Family changed during read'=>'REVALIDATION',
                 default=>'CANONICAL_EVIDENCE',
             };
             error_log('SIF_STUDENT_FAMILY_EVIDENCE_REVIEW reason='.$reason);
+            // Preserve the actual controlled caller for the dedicated locked
+            // link owner; ordinary administrative reads still return REVIEW.
+            if($directUc004Invoice!==null)throw $error;
             return ['state'=>'REVIEW'];
         }
     }

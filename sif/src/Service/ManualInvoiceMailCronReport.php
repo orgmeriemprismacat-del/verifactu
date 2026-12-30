@@ -130,6 +130,7 @@ final class ManualInvoiceMailCronReport
             'wait_document'=>$waitDocument,'wait_settlement'=>$waitSettlement,'wait_preparation'=>$preparation,
             'already_terminal'=>$terminal,'pending'=>$pending,'deferred'=>$deferred,
             'eligible_due'=>$due,'gated_pending'=>$gated,'inflight'=>$inflight,'failed_existing'=>$failedExisting]
-            +($linkWaits===[]?[]:['link_waits'=>InvoicePaymentLinkDiagnostic::sanitizeCounts(array_values($linkWaits))]);
+            +['link_diagnostic_schema'=>2]
+            +($waitSettlement===0?[]:['link_waits'=>InvoicePaymentLinkDiagnostic::completeCounts(array_values($linkWaits),$waitSettlement)]);
     }
 }

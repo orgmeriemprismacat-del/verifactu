@@ -1,0 +1,27 @@
+-- SIF DEV. Els resultats són incidències per revisar, mai instruccions de correcció.
+SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.IMPORT,COUNT(a.ID) n,SUM(a.IMPORT_ASSIGNAT) assignat
+FROM sif_dev.payment_transaction p LEFT JOIN sif_dev.payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
+WHERE p.SOURCE_CHANNEL='MIGRATION' AND p.ESTAT='CONFIRMED'
+GROUP BY p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.IMPORT HAVING n=0 OR assignat<>p.IMPORT;
+SELECT p.UUID_PAYMENT,p.IMPORT,SUM(m.IMPORT) AS arrels
+FROM sif_dev.payment_transaction p LEFT JOIN sif_dev.enrollment_fund_movement m ON m.UUID_PAYMENT=p.UUID_PAYMENT AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+WHERE p.TIPUS_MOVIMENT='CHARGE' AND p.SOURCE_CHANNEL='MIGRATION' AND p.ESTAT='CONFIRMED'
+GROUP BY p.UUID_PAYMENT,p.IMPORT HAVING NOT(SUM(m.IMPORT)<=>p.IMPORT);
+SELECT v.UUID_SOURCE_MOVEMENT,SUM(v.IMPORT) gastat,MAX(m.IMPORT) disponible_inicial
+FROM sif_dev.enrollment_fund_movement_provenance v
+LEFT JOIN sif_dev.enrollment_fund_movement m ON m.UUID_MOVEMENT=v.UUID_SOURCE_MOVEMENT
+GROUP BY v.UUID_SOURCE_MOVEMENT HAVING disponible_inicial IS NULL OR gastat>disponible_inicial;
+SELECT m.UUID_MOVEMENT,m.MOVEMENT_TYPE,m.IMPORT,SUM(v.IMPORT) origen
+FROM sif_dev.enrollment_fund_movement m LEFT JOIN sif_dev.enrollment_fund_movement_provenance v ON v.UUID_MOVEMENT=m.UUID_MOVEMENT
+WHERE m.MOVEMENT_TYPE IN ('INTERNAL_TRANSFER','NON_RETURN_EXIT','CREDIT_CREATE','REFUND_EXIT')
+GROUP BY m.UUID_MOVEMENT,m.MOVEMENT_TYPE,m.IMPORT HAVING NOT (m.IMPORT<=>SUM(v.IMPORT));
+SELECT UUID_CREDIT FROM sif_dev.credit_balance WHERE IMPORT_DISPONIBLE<0 OR IMPORT_DISPONIBLE>IMPORT_ORIGINAL;
+SELECT l.ID FROM sif_dev.factura_linia l LEFT JOIN sif_dev.factura f ON f.UUID_FACTURA=l.UUID_FACTURA WHERE f.UUID_FACTURA IS NULL;
+SELECT f.UUID_FACTURA FROM sif_dev.factura f LEFT JOIN sif_dev.historical_invoice_legacy_coverage h ON h.UUID_FACTURA=f.UUID_FACTURA
+WHERE f.SOURCE_CHANNEL='MIGRACIO' AND f.ESTAT_FACTURA='HISTORICAL' AND h.UUID_FACTURA IS NULL;
+SELECT UUID_FACTURA FROM sif_dev.factura WHERE SOURCE_CHANNEL='MIGRACIO' AND ESTAT_AEAT<>'NO_VERIFACTU';
+SELECT COUNT(*) FROM sif_dev.fiscal_queue;
+SELECT COUNT(*) FROM sif_dev.factura_registres;
+SELECT COUNT(*) FROM sif_dev.notification_outbox;
+SELECT * FROM sif_dev.fiscal_sequence;
+SELECT * FROM sif_dev.fiscal_chain_state;

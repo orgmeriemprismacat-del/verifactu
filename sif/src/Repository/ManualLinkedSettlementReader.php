@@ -40,7 +40,7 @@ final class ManualLinkedSettlementReader
 
     /** Shared caller has acquired all expected FLOW locks in numeric order.
      * Re-observe the entire family under the same SIF transaction. */
-    public function readLockedShared(PDO $web,PDO $db,int $anchor,array $request,array $expectedIds):array
+    public function readLockedShared(PDO $web,PDO $db,int $anchor,array $request,array $expectedIds,?string $directUc004Invoice=null):array
     {
         if(!$db->inTransaction()||$expectedIds===[]||!in_array($anchor,$expectedIds,true))
             throw new DomainException('Shared read requires owning family transaction');
@@ -50,13 +50,13 @@ final class ManualLinkedSettlementReader
             $relations[]=['source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN'];
         }
         (new EnrollmentPaymentFlowLockRepository())->lockRelations($db,$relations);
-        $result=$this->observe($web,$db,$anchor,$request,true,true,true);
+        $result=$this->observe($web,$db,$anchor,$request,true,true,true,$directUc004Invoice);
         if(!in_array($result['scope']['kind'],['PACK','GRUP'],true)||$result['scope']['member_ids']!==$expectedIds)
             throw new DomainException('Shared family changed under FLOW');
         return $result;
     }
 
-    private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked,bool $shared=false):array
+    private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked,bool $shared=false,?string $directUc004Invoice=null):array
     {
         $this->diagnosticPhase='INPUT';
         $request=Policy::request($request);
@@ -74,7 +74,7 @@ final class ManualLinkedSettlementReader
         if($locked&&!$shared&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
         if($kind!=='CURS'){
             $this->diagnosticPhase='FAMILY';
-            $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor);
+            $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor,$directUc004Invoice);
             ManualInvoiceOriginalPricingReader::assertFamily($family,$members,$map);
         }
         $this->diagnosticPhase='WEB_AMOUNTS';
@@ -109,16 +109,16 @@ final class ManualLinkedSettlementReader
         try {
             $marks=implode(',',array_fill(0,count($ids),'?'));
             $this->diagnosticPhase='SIF_RELATION_GRAPH';
-            $related=self::rows($db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels
+            $related=self::rows($db,"SELECT DISTINCT BINARY UUID_FACTURA AS UUID_FACTURA FROM fact_rels
                 WHERE (UPPER(SOURCE_TYPE) IN ('INSCRIPCIO','ENROLLMENT','CURS','COURSE') AND SOURCE_ID IN ($marks))
                    OR IDPAG=?
-                UNION SELECT UUID_FACTURA FROM factura_linia WHERE UPPER(SOURCE_TYPE) IN ('INSCRIPCIO','ENROLLMENT','CURS','COURSE') AND SOURCE_ID IN ($marks)
-                UNION SELECT UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_ID IN ($marks) AND SOURCE_TYPE='INSCRIPCIO'
-                UNION SELECT UUID_FACTURA FROM commercial_course_invoice_coverage WHERE SOURCE_ID IN ($marks) AND SOURCE_TYPE='CURS'
-                UNION SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_FACTURA IS NOT NULL AND
+                UNION SELECT BINARY UUID_FACTURA AS UUID_FACTURA FROM factura_linia WHERE UPPER(SOURCE_TYPE) IN ('INSCRIPCIO','ENROLLMENT','CURS','COURSE') AND SOURCE_ID IN ($marks)
+                UNION SELECT BINARY UUID_FACTURA AS UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_ID IN ($marks) AND SOURCE_TYPE='INSCRIPCIO'
+                UNION SELECT BINARY UUID_FACTURA AS UUID_FACTURA FROM commercial_course_invoice_coverage WHERE SOURCE_ID IN ($marks) AND SOURCE_TYPE='CURS'
+                UNION SELECT BINARY UUID_FACTURA AS UUID_FACTURA FROM commercial_operation WHERE UUID_FACTURA IS NOT NULL AND
                 ((SOURCE_TYPE='CURS' AND SOURCE_ID IN ($marks)) OR (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
                   OR (SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=?) OR (SOURCE_TYPE='PACK_PAYMENT' AND SOURCE_ID LIKE CONCAT(?,'|PACK:%')))
-                UNION SELECT fl.UUID_FACTURA FROM commercial_operation co
+                UNION SELECT BINARY fl.UUID_FACTURA AS UUID_FACTURA FROM commercial_operation co
                   JOIN commercial_operation_line col ON col.UUID_OPERATION=co.UUID_OPERATION
                   JOIN operation_line_invoice_link oil ON oil.UUID_LINE=col.UUID_LINE
                   JOIN factura_linia fl ON fl.ID=oil.FACTURA_LINE_ID
@@ -166,7 +166,7 @@ final class ManualLinkedSettlementReader
             if(!$locked&&$db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
         }
         $this->diagnosticPhase='WEB_RECHECK';
-        if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor)!==$family)
+        if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor,$directUc004Invoice)!==$family)
             ||$readMembers()!==$members)throw new DomainException('Purchase changed during observation');
         return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan]
             +($includeCoverage?['verified_coverage'=>$coverage['invoices']??[],'related_invoice_ids'=>$invoiceIds]:[]);
@@ -222,8 +222,8 @@ final class ManualLinkedSettlementReader
         $this->diagnosticPhase='SIF_INVOICES';
         foreach($invoiceIds as $uuid){
             $f=self::rows($db,"SELECT ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,TOTAL,
-                (SELECT MIN(FISCAL_ORDER) FROM factura_registres WHERE UUID_FACTURA=f.UUID_FACTURA AND TIPUS_REGISTRE='ALTA') AS ISSUE_ORDER,
-                EXISTS(SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA OR UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA) AS RECTIFIED
+                (SELECT MIN(FISCAL_ORDER) FROM factura_registres WHERE BINARY UUID_FACTURA=BINARY f.UUID_FACTURA AND TIPUS_REGISTRE='ALTA') AS ISSUE_ORDER,
+                EXISTS(SELECT 1 FROM factura_rectificacio WHERE BINARY UUID_FACTURA_RECTIFICADA=BINARY f.UUID_FACTURA OR BINARY UUID_FACTURA_RECTIFICATIVA=BINARY f.UUID_FACTURA) AS RECTIFIED
                 FROM factura f WHERE UUID_FACTURA=?",[$uuid],1)[0]??null;
             if(!$f||$f['ESTAT_FACTURA']!=='ISSUED'||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'
                 ||(string)$f['RECTIFIED']!=='0'||(int)$f['ISSUE_ORDER']<1||!$this->exactInvoice($db,$uuid,$scope,$packId))return $review;
