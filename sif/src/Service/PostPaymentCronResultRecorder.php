@@ -212,10 +212,15 @@ final class PostPaymentCronResultRecorder
                 }
                 // The worker emits only bounded phase/classification counts,
                 // never per-invoice identifiers or exception text.
-                if(isset($payload['link_waits'])){
+                // A report from an older/mixed worker can omit link_waits.
+                // Keep the gap visible without inventing invoice-level cause.
+                $summary['worker_result']['link_diagnostic_schema']=2;
+                if(($payload['link_diagnostic_schema']??null)===2)
+                    $summary['worker_result']['link_worker_diagnostic_schema']=2;
+                $waiting=$summary['worker_result']['wait_settlement']??0;
+                if($waiting>0&&$waiting<=20){
                     require_once __DIR__.'/InvoicePaymentLinkDiagnostic.php';
-                    $waits=InvoicePaymentLinkDiagnostic::sanitizeCounts($payload['link_waits']);
-                    if($waits!==[])$summary['worker_result']['link_waits']=$waits;
+                    $summary['worker_result']['link_waits']=InvoicePaymentLinkDiagnostic::completeCounts($payload['link_waits']??null,$waiting);
                 }
             }
             if ($role === 'GIFT_SMTP_QA') {

@@ -78,8 +78,8 @@ final class SharedInvoicePaymentLinkScope
         $global=(new ManualSharedGlobalInvoiceScopeRepository())->discover($db,$op);
         if(!in_array($invoice,$global['invoices'],true)||$global['enrollment_ids']!==$ids||$global['commercial_enrollment_ids']!==$ids)
             throw SifException::conflict('Shared link requires one complete fiscal family');
-        try{$observed=(new ManualLinkedSettlementReader())->readLockedShared($web,$db,$ids[0],['mode'=>'NONE'],$ids);}
-        catch(\DomainException $e){throw SifException::conflict('Shared WEB scope requires reconciliation');}
+        try{$observed=(new ManualLinkedSettlementReader())->readLockedShared($web,$db,$ids[0],['mode'=>'NONE'],$ids,$invoice);}
+        catch(\DomainException|\JsonException $e){throw new SifException('Shared WEB scope requires reconciliation',409,$e);}
         $scope=$observed['scope'];
         $corrections=[];
         foreach($global['invoices'] as $root)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$root)!==null){

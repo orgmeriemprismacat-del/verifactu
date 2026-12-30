@@ -1,0 +1,17 @@
+# DEC-UC004-GRUP-UC088-CONTINUITAT-2026-12-30-01 — Continuïtat de la invitació UC004 i diagnòstic de la cua
+
+Data: 30/12/2026. Encàrrec de Meriem: acabar correcció, conservar disseny i funcionalitat aprovats, integrar a main en mode transitori sense activar flags ni reemetre factura. No és una nova regla fiscal ni un GO de desplegament.
+
+## Evidència
+- Retest autenticat DEV de la factura A2026/2967: emesa, PDF preparat, tramesa AEAT desactivada, correu primari a la cua, còpia acceptada pel servidor de correu, enllaç no publicat i actualització WEB inicial confirmada. Únic acte: actualització dels estats (lectura). No s'ha emès ni enviat cap factura nova.
+- Informe privat del cron 30/12 08:41 CET: SUCCEEDED / BATCH_DEFERRED, 3 seleccionats, 0 processats, 3 WAIT_SETTLEMENT; sense detall link_waits. L'operadora confirma que encara no ha pujat els quatre fitxers de diagnòstic de #2790. L'informe és agregat i no acredita la causa del 409 particular d'A2026/2967.
+- Defecte de codi verificat a main: SharedInvoicePaymentLinkScope exigeix EnrollmentFamilyHistoryEvidenceReader a través del lector compartit. Aquest últim exigeix PAYER i claus legacy-inscription, incompatibles amb SharedRecipientCommercialStager UC088, que registra participants enrollment:<id> sense NIF ni PAYER fictici. Pot produir 409 per origen compartit legítim.
+
+## Correcció i límits
+- Exclusivament per al propietari de l'enllaç UC004 natiu GRUP, sota transacció SIF i FLOW, DEV i fence actuals: identificar arrel exacta de l'operació WEB BILLABLE, journal natiu i materialització comercial original. Comprovar tots els participants i línies signades, membres, edició, IDPAG, imports exactes i unicitat; no inferir titular fiscal a partir del responsable WEB. La resta de lectors conserva la prova antiga. Les particions, correccions, entitats, intencions PACK/GRUP històriques incompatibles, divergències i abast incomplet es mantenen en revisió. El propietari compartit segueix verificant receptor fiscal, cobertura, deute i custòdia real; no modifica cap gate.
+- Correlació UUID exacta binària als UNION i subconsultes del graf fiscal per evitar mescles de col·lació; sense canvi d'esquema ni actualitzacions de registres.
+- Diagnòstic de publicació conserva el codi exterior i l'origen intern segur; no substituir el bloqueig MAIL_PUBLISH per un segon error de lectura. Informe amb versió 2 i recomptes complets de WAIT_SETTLEMENT, DIAGNOSTIC_MISSING si manca evidència. Sense missatges d'excepció, dades personals, SQL, tokens, identificadors o detalls de factura.
+- Correu primari només si invitació de pagament ACTIVE verificada segons els gates vigents; còpia arxiu independent. No reproduir SMTP ni reemetre document; no generar pagament. Disseny B aprovat, previsualització, estats, PDF, copy i avisos existents sense modificació visual.
+
+## Verificació
+PHP WASM: 9 lints PASS i 7 suites focals sense BD, incloses 23 línies PASS de regressió del grup UC088 i 58 de continuïtat del link/correu. Proves de divergència de participant, PAYER, membres, IDPAG, edició, imports, correccions, entity, diagnòstic absent o inconsistent, recuperació i custòdia. Les altres suites verificades: shared invoice link, frozen token/plan, linked-invoice mail, source-exclusion, cerca. Sense MySQL, SMTP, TPV o desplegament FTP en aquesta fase. Confirmació real de link ACTIVE i primari SENT d'A2026/2967 pendent de desplegament dels fitxers coordinats i nou retest. No s'ha activat cap flag, no s'ha accedit a phpMyAdmin ni s'ha canviat cap dada operativa.
