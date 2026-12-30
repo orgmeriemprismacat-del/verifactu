@@ -37,6 +37,11 @@ check($('.payer-v2-impact').text().includes('Es manté Centre inicial'),'current
 check(!$('label:contains("Facturar") input').prop('checked'),'no implicit fiscal proposal');
 release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
 debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
+check(!debt.prop('checked')&&!release.prop('checked'),'entity selection clears old assignment');
+release.click();press('+ Nova entitat');
+check(!release.prop('checked')&&!debt.prop('checked'),'new entity clears release');
+$('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
+debt.click();
 $('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
 stale=false;
