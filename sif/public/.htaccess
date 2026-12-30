@@ -22,6 +22,8 @@ Header always unset Expires
 Header always set Pragma "no-cache"
 Header always set Referrer-Policy "no-referrer"
 # Invoice checkout only: no external referrer; native POST must carry Origin.
+# Preserve the POST Origin for the migration form without sending cross-site referrers.
+Header always set Referrer-Policy "same-origin" "expr=%{REQUEST_URI} == '/migracio.php'"
 # Cover both the clean public path and the physical endpoint after rewrite.
 Header always set Referrer-Policy "same-origin" "expr=%{REQUEST_URI} =~ m#^/(factura/?|api/invoice-payment/checkout[.]php)$#"
 Header always set X-Content-Type-Options "nosniff"
@@ -35,6 +37,13 @@ Header always add Content-Security-Policy "default-src 'none'; script-src 'self'
 RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|src(?:/|$)|database(?:/|$)|scripts(?:/|$)|tests(?:/|$)|var(?:/|$)|vendor(?:/|$)) - [R=404,END,NC]
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md)(?:[./]|$) - [R=404,END,NC]
 RewriteRule ~ - [R=404,END]
+# Isolated PAY operator panel. Keep authentication in the physical PHP endpoint.
+RewriteCond %{HTTP_HOST} ^pay(?:-dev)?\.prisma\.cat$ [NC]
+RewriteCond %{HTTPS} =on
+RewriteCond %{REQUEST_METHOD} ^(?:GET|POST)$
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^migracio\.php$ - [END]
+RewriteRule ^migracio\.php(?:/|$) - [R=404,END,NC]
 # FAC-001 physical capability filename: no rewrite, no query, DEV HTTPS only.
 RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
 RewriteRule ^maintenance/historical-tpv-recovery-[a-f0-9]{64}\.php$ - [END]

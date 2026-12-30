@@ -1,12 +1,20 @@
 <?php
 if(!defined('PRISMA_BATCH_PRIVATE'))exit(1);
+// Copia privada local.php de cada PAY. Seleccionar explícitament l'entorn i emplenar la connexió.
+$environment='';
+$engine=match($environment){
+    'development'=>require dirname(__DIR__).'/incremental-dev/panell/local.example.php',
+    'production'=>require dirname(__DIR__).'/produccio/config.example.php',
+    default=>[],
+};
+// Afegir els paràmetres privats a $engine només en local.php.
 return [
-    'environment'=>'', // development o production
+    'environment'=>$environment, // development o production
     'user'=>'','password_hash'=>'', // operador exclusiu, password_hash
     'cron_hash'=>'', // només si s'utilitza cron HTTPS autenticat
-    'state'=>'', // ruta absoluta privada 0700, exclusiva de l'entorn
+    'state'=>dirname(__DIR__,2).'/migration-data/state', // ruta absoluta privada 0700, exclusiva de l'entorn
     'run'=>'', // identificador únic del tall i fase, mínim 12 caràcters
-    'config'=>[], // valors de la plantilla del motor, sense incloure'n el guard CLI
+    'config'=>$engine,
     'size'=>25,
     'scope'=>'', // DEV, WEB, DOCUMENTS o CHECK
     'tables'=>[], // WEB, en ordre de dependència o ['*'] per a totes

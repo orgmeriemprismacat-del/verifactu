@@ -1,7 +1,8 @@
 <?php
-if (PHP_SAPI !== 'cli') exit(1);
+if (PHP_SAPI !== 'cli'&&!defined('PRISMA_BATCH_PRIVATE')) exit(1);
+$pay=dirname(__DIR__,3);
 return [
-    'sif_root'=>'', 'private'=>'', 'vault'=>'',
+    'sif_root'=>$pay, 'private'=>$pay.'/private/migration-data', 'vault'=>$pay.'/private/documents',
     // Només els lectors de gestio i intranet_prisma i l'escriptor de web.
     // factures es resol mitjançant ConnectionFactory::make del PAY productiu.
     'connections'=>[],
