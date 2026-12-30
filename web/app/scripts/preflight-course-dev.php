@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 
 
 /**
@@ -21,10 +22,10 @@ $checks = [];
 $warnings = [];
 $tables = [];
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
-$dbName = trim((string) getenv('WEB_DB_NAME'));
+$dbName = trim((string) WebRuntimeSecrets::databaseValue('WEB_DB_NAME'));
 $checks['environment_is_dev'] = $environment === 'development';
 $checks['web_database_is_web_dev'] = $dbName === 'web_dev';
-$webDbPassword = getenv('WEB_DB_PASSWORD');
+$webDbPassword = WebRuntimeSecrets::databaseValue('WEB_DB_PASSWORD');
 $checks['web_dev_password_configured'] = is_string($webDbPassword) && $webDbPassword !== '';
 unset($webDbPassword);
 $checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;

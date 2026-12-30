@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/WebRuntimeSecrets.php';
 
 /**
  * Only invoked AFTER UC116 has positively acknowledged READY and content hash.
@@ -42,7 +43,7 @@ final class Uc020bDocumentReadyNotifier
     public static function dispatch(PDO $db, int $idInsc, string $requestHash): array
     {
         if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            || WebRuntimeSecrets::databaseValue('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') !== '1'
             || $idInsc <= 0 || preg_match('/^[a-f0-9]{64}$/D', $requestHash) !== 1) {

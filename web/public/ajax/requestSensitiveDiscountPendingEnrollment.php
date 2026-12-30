@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 
 
 /**
@@ -22,7 +23,7 @@ try {
     }
     $uc020bStage = 'DEV_GATE';
     if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+        || WebRuntimeSecrets::databaseValue('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
         || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1'
         || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
         throw new RuntimeException('UC020B_PENDING_DISABLED',503);

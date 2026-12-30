@@ -9,15 +9,20 @@ declare(strict_types=1);
 final class WebRuntimeSecrets
 {
     private static bool $attempted = false;
-    /** Only values verified against a complete, same-environment private bundle. */
-    private static array $verifiedDevBlankValues = [];
+    private static bool $loaded = false;
+    private static ?array $databaseBundle = null;
+    private const DB_KEYS = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD','WEB_DB_PORT'];
 
     public static function load(string $webRoot): bool
     {
+        // The flat PAY release has its own runtime; do not read a WEB INI there.
+        if (basename(dirname(__DIR__)) !== 'app') return false;
         if (self::$attempted) {
-            return getenv('WEB_RUNTIME_SECRETS_LOADED') === '1';
+            return self::$loaded;
         }
         self::$attempted = true;
+        self::$loaded = false;
+        self::$databaseBundle = null;
         $root = realpath($webRoot);
         if ($root === false || !is_dir($root . '/public')) {
             return false;
@@ -87,108 +92,159 @@ final class WebRuntimeSecrets
             throw new RuntimeException('Conflicting WEB database configuration.');
         }
 
-        // DEV hosting may expose empty FPM placeholders. A blank is not a
-        // credential. Repair only from the same complete private WEB bundle
-        // and never replace a non-empty password or import PAY/SIF.
-        $fill = [];
-        if ($environment === 'development' && in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
-            ['web-dev.prisma.cat', 'web-dev.prisma.cat:443'], true)) {
-            $fill = self::devDatabaseBlankFill($accepted);
+        // WEB DEV uses one complete private database bundle if the PHP/FastCGI
+        // environment is incomplete. Keep it in request-local memory: an SAPI
+        // may shadow putenv(), so raw getenv() is not the canonical connection.
+        $dev = $environment === 'development' && self::isWebDev();
+        $raw = $local = [];
+        if ($dev) {
+            foreach (self::DB_KEYS as $key) {
+                $raw[$key] = getenv($key);
+                $local[$key] = getenv($key, true);
+            }
+            self::$databaseBundle = self::selectDevDatabaseBundle($accepted, $raw, $local);
         }
 
-        // All other process-level values retain their original precedence.
+        // All other settings (in particular flags) retain old precedence.
+        // On DEV do not combine an incomplete private DB bundle with a partial
+        // process account. The selected complete bundle owns all DB fields.
         foreach ($accepted as $name => $value) {
-            if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')
-                || isset($fill[$name])) {
+            if ($dev && in_array($name, self::DB_KEYS, true)) continue;
+            if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')) {
                 if (!putenv($name . '=' . $value)) {
                     throw new RuntimeException('WEB private runtime configuration import failed.');
                 }
             }
         }
-        // FPM can shadow putenv with an empty SAPI variable. Keep only the
-        // validated blanks, and require the process-local value to match at read time.
-        foreach ($fill as $name => $_) self::$verifiedDevBlankValues[$name] = $accepted[$name];
-        putenv('WEB_RUNTIME_SECRETS_LOADED=1');
-        if ($fill !== []) {
-            // Some SAPIs can shadow putenv(); never claim the fill worked if
-            // the effective runtime value is still different.
-            $effective = true;
-            foreach ($fill as $name => $_) {
-                if (self::databaseValue($name) !== $accepted[$name]) $effective = false;
+        if (self::$databaseBundle !== null) {
+            // Compatibility for code outside the reviewed WEB consumers. If
+            // SAPI masks these variables the validated accessor still works.
+            foreach (self::$databaseBundle as $key => $value) {
+                if ($raw[$key] === false || self::blankDb($key, $raw[$key])) {
+                    // The bundle is already validated. Failure to publish a
+                    // compatibility environment value does not discard it.
+                    if (function_exists('putenv')) putenv($key . '=' . $value);
+                }
             }
-            error_log('WEB_RUNTIME_DB_CONFIG result='.($effective ? 'PRIVATE_BLANKS_FILLED' : 'PRIVATE_FILL_NOT_EFFECTIVE')
-                .' fields='.implode(',', array_keys($fill)).' build=WEB-DB-CONFIG-20261230-02');
+            $shadowed = [];
+            foreach (self::$databaseBundle as $key => $value) {
+                if (getenv($key) !== $value) $shadowed[] = $key;
+            }
+            error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_SELECTED'
+                .' env_shadowed='.($shadowed === [] ? '0' : '1')
+                .' fields='.($shadowed === [] ? 'NONE' : implode(',', $shadowed))
+                .' build=WEB-DB-CONFIG-20261230-02');
         }
+        self::$loaded = true;
+        putenv('WEB_RUNTIME_SECRETS_LOADED=1');
         return true;
     }
 
-    /** Read an effective DEV DB setting even if an empty FPM variable shadows putenv. */
-    public static function databaseValue(string $name): string|false
+    /** True only when this request actually parsed the private WEB INI. */
+    public static function loaded(): bool
     {
-        $value = getenv($name);
-        if (!isset(self::$verifiedDevBlankValues[$name])
-            || getenv('SIF_ENV') !== 'development'
-            || !in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
-                ['web-dev.prisma.cat', 'web-dev.prisma.cat:443'], true)) return $value;
-        $blank = $value === false || ($name === 'WEB_DB_PASSWORD' ? $value === '' : trim($value) === '');
-        $local = getenv($name, true);
-        // Do not repair a subsequent nonblank override, a changed local value,
-        // or an absent/unvalidated secret. Password bytes are never trimmed.
-        if ($blank && is_string($local) && hash_equals(self::$verifiedDevBlankValues[$name], $local)) return $local;
-        return $value;
+        return self::$loaded;
     }
 
-    /** @param array<string,string> $accepted @return array<string,true> */
-    private static function devDatabaseBlankFill(array $accepted): array
+    /** One source for the five WEB DB keys, not a general secret/flag loader. */
+    public static function databaseValue(string $name): string|false
     {
-        $required = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD'];
-        $keys = [...$required, 'WEB_DB_PORT'];
-        $fillable = $keys;
-        $blank = static function (string $name, string $value): bool {
-            return $name === 'WEB_DB_PASSWORD' ? $value === '' : trim($value) === '';
-        };
-        $empty = [];
-        foreach ($fillable as $name) {
-            $current = getenv($name);
-            if ($current !== false && $blank($name, $current)
-                && ($name !== 'WEB_DB_PORT' || isset($accepted[$name]) && !$blank($name, $accepted[$name]))) {
-                $empty[$name] = true;
-            }
+        if (!in_array($name, self::DB_KEYS, true)) {
+            throw new InvalidArgumentException('Unknown WEB database configuration key.');
         }
-        if ($empty === []) return [];
-
-        $complete = true;
-        foreach ($required as $name) {
-            if (!isset($accepted[$name]) || $blank($name, $accepted[$name])) $complete = false;
+        if (self::$databaseBundle === null) return getenv($name);
+        if (!self::isWebDev() || getenv('SIF_ENV') !== 'development') {
+            throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
         }
-        $filePort = $accepted['WEB_DB_PORT'] ?? '';
-        if (!$complete || trim($accepted['WEB_DB_NAME'] ?? '') !== 'web_dev'
-            || str_starts_with(strtolower(trim($accepted['WEB_DB_HOST'] ?? '')), 'p:')
-            || ($filePort !== '' && (!ctype_digit($filePort) || (int)$filePort < 1 || (int)$filePort > 65535))) {
-            error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_INCOMPLETE fields='.implode(',', array_keys($empty))
-                .' build=WEB-DB-CONFIG-20261230-02');
-            return [];
-        }
-
-        // Refuse rather than combine an alternate process host/account with
-        // private values. Passwords are compared byte-for-byte, never logged.
-        foreach ($keys as $name) {
-            $configured = $accepted[$name] ?? ($name === 'WEB_DB_PORT' ? '3306' : null);
-            if ($name === 'WEB_DB_PORT' && $configured === '') $configured = '3306';
-            // Check both SAPI and local process layers; an empty placeholder
-            // is not a usable credential, but any nonblank mismatch is a conflict.
-            foreach ([getenv($name), getenv($name, true)] as $current) {
-                if ($current === false || $blank($name, $current)) continue;
-                $same = is_string($configured) && ($name === 'WEB_DB_PASSWORD'
-                    ? hash_equals($configured, $current)
-                    : trim($configured) === trim($current));
-                if (!$same) {
-                    error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_CONFLICT field='.$name
+        // Preserve the writer's revalidation: a request cannot switch to a
+        // different host, account or schema after choosing its private bundle.
+        foreach (self::$databaseBundle as $key => $configured) {
+            foreach ([getenv($key), getenv($key, true)] as $present) {
+                if ($present === false || self::blankDb($key, $present)) continue;
+                if (!self::sameDb($key, $configured, $present)) {
+                    error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_CHANGED field='.$key
                         .' build=WEB-DB-CONFIG-20261230-02');
-                    throw new RuntimeException('Conflicting WEB private database configuration.');
+                    throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
                 }
             }
         }
-        return $empty;
+        return self::$databaseBundle[$name];
+    }
+
+    private static function isWebDev(): bool
+    {
+        return basename(dirname(__DIR__)) === 'app'
+            && in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
+                ['web-dev.prisma.cat', 'web-dev.prisma.cat:443'], true);
+    }
+
+    private static function blankDb(string $name, string $value): bool
+    {
+        return $name === 'WEB_DB_PASSWORD' ? $value === '' : trim($value) === '';
+    }
+
+    private static function sameDb(string $name, string $expected, string $actual): bool
+    {
+        return $name === 'WEB_DB_PASSWORD' ? hash_equals($expected, $actual) : trim($expected) === trim($actual);
+    }
+
+    /**
+     * Resolve an entire bundle, never a mixture of two accounts. Fixed field
+     * names only in diagnostics. Separate SAPI and local process views allow
+     * tests to exercise FastCGI masking without a MySQL server.
+     * @param array<string,string> $accepted
+     * @param array<string,string|false> $raw
+     * @param array<string,string|false> $local
+     * @return array<string,string>|null
+     */
+    private static function selectDevDatabaseBundle(array $accepted, array $raw, array $local): ?array
+    {
+        $required = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD'];
+        $missing = [];
+        foreach ($required as $key) {
+            if ($raw[$key] === false || self::blankDb($key, $raw[$key])) $missing[] = $key;
+        }
+        $portNeeded = ($raw['WEB_DB_PORT'] === false || self::blankDb('WEB_DB_PORT', $raw['WEB_DB_PORT']))
+            && isset($accepted['WEB_DB_PORT']) && trim($accepted['WEB_DB_PORT']) !== '';
+        if ($missing === [] && !$portNeeded) return null;
+
+        $privateMissing = [];
+        foreach ($required as $key) {
+            if (!isset($accepted[$key]) || self::blankDb($key, $accepted[$key])) $privateMissing[] = $key;
+        }
+        $port = $accepted['WEB_DB_PORT'] ?? '';
+        if ($port === '') $port = '3306';
+        if ($privateMissing !== [] || trim($accepted['WEB_DB_NAME'] ?? '') !== 'web_dev'
+            || str_starts_with(strtolower(trim($accepted['WEB_DB_HOST'] ?? '')), 'p:')
+            || !ctype_digit($port) || (int)$port < 1 || (int)$port > 65535) {
+            error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_INCOMPLETE'
+                .' fields='.($privateMissing === [] ? 'INVALID_SCOPE_OR_PORT' : implode(',', $privateMissing))
+                .' build=WEB-DB-CONFIG-20261230-02');
+            return null;
+        }
+        $bundle = [];
+        foreach ($required as $key) $bundle[$key] = $accepted[$key];
+        $bundle['WEB_DB_PORT'] = $port;
+
+        // A completely missing runtime identity (the reported DEV incident)
+        // is not a competing account. Keep rejecting a deliberately empty
+        // local password on a partially configured process account.
+        $identityMissing = count(array_intersect(['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER'], $missing)) === 3;
+        if (!$identityMissing && $local['WEB_DB_PASSWORD'] === '') {
+            error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_CONFLICT field=WEB_DB_PASSWORD'
+                .' build=WEB-DB-CONFIG-20261230-02');
+            throw new RuntimeException('Conflicting WEB private database configuration.', 503);
+        }
+        foreach ($bundle as $key => $configured) {
+            foreach ([$raw[$key], $local[$key]] as $present) {
+                if ($present === false || self::blankDb($key, $present)) continue;
+                if (!self::sameDb($key, $configured, $present)) {
+                    error_log('WEB_RUNTIME_DB_CONFIG result=PRIVATE_BUNDLE_CONFLICT field='.$key
+                        .' build=WEB-DB-CONFIG-20261230-02');
+                    throw new RuntimeException('Conflicting WEB private database configuration.', 503);
+                }
+            }
+        }
+        return $bundle;
     }
 }

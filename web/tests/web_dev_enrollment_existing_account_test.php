@@ -93,6 +93,33 @@ foreach($deny as [$p,$sql,$prepared])no(fn()=>WebDevEnrollmentWriter::assertSql(
 $original=new ReflectionClass(TransitionalDedicatedWebWriter::class);$scoped=new ReflectionClass(WebDevEnrollmentWriter::class);
 foreach($scoped->getConstant('PROFILES') as $p=>$v)ck($v===$original->getConstant('PROFILES')[$p],'same profile cols '.$p);
 ck(is_subclass_of(WebDevEnrollmentScopedMysqli::class,mysqli::class),'native mysqli contract');
+// Use the actual private WEB resolver with a whole missing runtime account.
+require_once __DIR__.'/../app/inc/WebDatabaseConfig.php';
+$root=sys_get_temp_dir().'/web-writer-private-'.bin2hex(random_bytes(6));
+mkdir($root.'/public',0700,true);mkdir($root.'/private/config',0700,true);
+$ini=$root.'/private/config/runtime-secrets.ini';
+try {
+    $_SERVER['HTTP_HOST']='web-dev.prisma.cat';
+    foreach ($env as $key=>$value) putenv("$key=$value");
+    foreach (['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD','WEB_DB_PORT'] as $name) putenv($name.'=');
+    foreach ($profiles as $p) {
+        putenv("SIF_TRANSITIONAL_{$p}_DEV_USER");putenv("SIF_TRANSITIONAL_{$p}_DEV_PASSWORD");
+    }
+    file_put_contents($ini,"SIF_ENV=development\nWEB_DB_NAME=web_dev\nWEB_DB_HOST=localhost\nWEB_DB_PORT=3306\nWEB_DB_USER=fixture_web\nWEB_DB_PASSWORD=fixture_secret\n");
+    ck(WebRuntimeSecrets::load($root),'complete private WEB bundle loaded');
+    // Simulate FastCGI returning blanks even after the PHP process imports the values.
+    foreach (['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD','WEB_DB_PORT'] as $name) putenv($name.'=');
+    ck(WebDatabaseConfig::read()===$b,'reader and constructor use the canonical private account');
+    foreach ($profiles as $p) {
+        ck(WebDevEnrollmentWriter::usesExisting($p,$b),'private bundle writer scope '.$p);
+        ck(WebDevEnrollmentWriter::settings($p,$b)===$b,'private bundle owner settings '.$p);
+    }
+    ck(!WebDevEnrollmentWriter::usesExisting('SENSITIVE_ENROLLMENT',$b),'sensitive owner stays excluded');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+    ck(!WebDevEnrollmentWriter::usesExisting('ENROLLMENT',$b),'shadowing does not turn on the fence');
+} finally {
+    unlink($ini);rmdir($root.'/private/config');rmdir($root.'/private');rmdir($root.'/public');rmdir($root);
+}
 $diagnostics = file_get_contents($diagnosticLog);
 ini_set('error_log', (string) $originalLog);
 unlink($diagnosticLog);

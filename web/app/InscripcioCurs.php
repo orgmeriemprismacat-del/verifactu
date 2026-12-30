@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('inc/Uc111EvidencePortalHandoff.php');
@@ -549,7 +550,7 @@ class InscripcioCurs {
       // The provisional UC020b enrollment is deliberately not a document
       // ingress. Do not collect a sensitive file that will not be transmitted.
       $uc020bPending = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-          && getenv('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+          && WebRuntimeSecrets::databaseValue('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
           && getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1';
       $uc020bEvidenceEnabled = $uc020bPending
           && getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') === '1'
@@ -1004,4 +1005,3 @@ class InscripcioCurs {
 
 }
 ?>
-

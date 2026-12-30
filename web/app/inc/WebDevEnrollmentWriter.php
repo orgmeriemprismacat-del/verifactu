@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/WebRuntimeSecrets.php';
 require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
 
 /** DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.
@@ -51,15 +52,15 @@ final class WebDevEnrollmentWriter
         if (getenv('SIF_ENV') !== 'development') return 'ENV_EXCLUDED';
         if (!in_array(strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))),
             ['web-dev.prisma.cat','web-dev.prisma.cat:443'], true)) return 'HOST_EXCLUDED';
-        if (($base['name'] ?? null) !== 'web_dev' || trim((string) getenv('WEB_DB_NAME')) !== 'web_dev'
+        if (($base['name'] ?? null) !== 'web_dev' || trim((string) WebRuntimeSecrets::databaseValue('WEB_DB_NAME')) !== 'web_dev'
             || !is_string($base['host'] ?? null) || trim($base['host']) === ''
             || str_starts_with(strtolower($base['host']), 'p:')
-            || $base['host'] !== trim((string) getenv('WEB_DB_HOST'))
+            || $base['host'] !== trim((string) WebRuntimeSecrets::databaseValue('WEB_DB_HOST'))
             || !is_string($base['user'] ?? null) || trim($base['user']) === ''
-            || $base['user'] !== trim((string) getenv('WEB_DB_USER'))
+            || $base['user'] !== trim((string) WebRuntimeSecrets::databaseValue('WEB_DB_USER'))
             || !is_string($base['password'] ?? null) || $base['password'] === ''
-            || $base['password'] !== getenv('WEB_DB_PASSWORD')) return 'BASE_MISMATCH';
-        $port = getenv('WEB_DB_PORT');
+            || $base['password'] !== WebRuntimeSecrets::databaseValue('WEB_DB_PASSWORD')) return 'BASE_MISMATCH';
+        $port = WebRuntimeSecrets::databaseValue('WEB_DB_PORT');
         if (($base['port'] ?? null) !== (int) (($port === false || $port === '') ? 3306 : $port)) return 'BASE_MISMATCH';
         $prefix = 'SIF_TRANSITIONAL_' . $profile . '_DEV';
         $user = getenv($prefix . '_USER'); $password = getenv($prefix . '_PASSWORD');
