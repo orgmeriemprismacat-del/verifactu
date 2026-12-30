@@ -6590,3 +6590,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-CUR012-RESPOSTES-2026-12-30-01
 
 **ACORDADA per Meriem:** recuperar la resposta específica original, correu i resguard. [Decisió](DEC-CUR012-RESPOSTES-2026-12-30-01.md) i [dossier](../../intranet/docs/cur012-respostes-2026-12-30.md). SUPERADA PARCIALMENT la limitació de lectura històrica de DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01; resolta la decisió pendent de #2873. Journal privat versionat, independent de WEB, ACL i gates QA existents; no natural, DDL, canvi de flag o marca. PHP WASM i Chromium PASS; DEV encara desplega 20261230d, FTP/SMTP del nou circuit NV.
+
+
+### 30/12/2026 · DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01
+
+**ACORDADA en l'abast rectificatiu DEV** per Meriem, que demana no duplicar `SIF_UC074_CLASSIFICATION_WRITE_ROLES` quan ja té el permís de rectificació. [Decisió](DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01.md). **SUPERADA PARCIALMENT PER** aquesta decisió DEC-UC074-APROVACIO-ROLS-2026-10-24-01 només en recorreguts rectificatius acotats DEV amb llista UC074 buida. Revalida el rol UC005 actual, conserva llista explícita, confirmació humana, gates i autoritats de la resta. 41 proves d'autorització i 7+12 suites regressió PASS; DEV després de desplegament NV, no GO ni flags.

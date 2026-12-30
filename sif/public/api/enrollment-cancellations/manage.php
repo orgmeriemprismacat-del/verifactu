@@ -274,7 +274,7 @@ try {
         if(getenv('SIF_ENV')!=='development')throw SifException::forbidden('Transitional grouped cancellation proposal unavailable');
         $fiscalConfig=$config['fiscal_correction']??[];
         if(($fiscalConfig['enabled']??false)!==true)throw SifException::forbidden('UC074 disabled');
-        $fiscalActor=(new \Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver((array)($fiscalConfig['write_roles']??[])))->resolve($actor);
+        $fiscalActor=\Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
         $write=!$payload['preview_only']&&\Prisma\Sif\Service\ManualWorkspaceRectificationGate::enabled($config);
         \Prisma\Sif\Service\ManualWorkspaceRectificationGate::assert($db,$config,$write?'propose_grouped_correction':'grouped_members');
         if($write)\Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$db,$actor,'RECTIFICATION',true);

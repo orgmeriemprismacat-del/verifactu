@@ -37,7 +37,6 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
         if (($fiscal['enabled'] ?? false) !== true || ($fiscal['workflow_enabled'] ?? false) !== true) {
             throw SifException::forbidden('UC-074 workflow execution is disabled');
         }
-        (new InternalFiscalCorrectionScopeResolver((array) ($fiscal['write_roles'] ?? [])))->resolve($actor);
         $decision = (string) $case['proposal']['decision'];
         $target = $case['proposal']['target_uc'] ?? null;
         $expected = ['RECTIFICATION' => 'UC-005', 'ANULACIO' => 'UC-075',
@@ -45,6 +44,13 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
         if (!isset($expected[$decision]) || $target !== $expected[$decision]
             || ($case['proposal']['available'] ?? null) !== true) {
             throw SifException::conflict('UC-074 proposal has no available canonical executor');
+        }
+        // Only a stored, validated RECTIFICATION → UC005 case can reuse its
+        // executor authorization; other UC074 decisions remain independent.
+        if ($decision === 'RECTIFICATION') {
+            InternalFiscalCorrectionScopeResolver::resolveForRectification($this->config, $actor);
+        } else {
+            (new InternalFiscalCorrectionScopeResolver((array) ($fiscal['write_roles'] ?? [])))->resolve($actor);
         }
         if ($decision === 'RECTIFICATION') {
             $settings = (array) ($this->config['rectification'] ?? []);
@@ -192,9 +198,7 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
 
     private function rectify(array $actor, array $case, array $plan): array
     {
-        $fiscalActor = (new InternalFiscalCorrectionScopeResolver(
-            (array) $this->config['fiscal_correction']['write_roles']
-        ))->resolve($actor);
+        $fiscalActor = InternalFiscalCorrectionScopeResolver::resolveForRectification($this->config, $actor);
         $correction = $this->blockPayment((array) ($plan['correction'] ?? []));
         if (($correction['reference'] ?? null) !== FiscalCorrectionCaseSource::rectificationReference($case['case_uuid'],$case['uuid_factura'],$correction)) {
             throw SifException::conflict('UC-074 rectification reference is not bound to its case');

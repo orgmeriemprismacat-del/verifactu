@@ -167,8 +167,8 @@ final class Fac044MassCancellationRectification
                 self::need(($fresh['state']??null)==='DECISION_REQUIRED');
                 return;
             }
-            $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
-            // Do not widen UC074 or UC005 permissions, even for an edition operator.
+            $fiscalActor=InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
+            // Native rectification still requires the live UC005 executor role.
             (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles']??[])))->resolve($actor);
             $runtime=FiscalCorrectionCaseRuntime::make($sif,$config,true);
             $proposal=$runtime->propose($fiscalActor,$input);

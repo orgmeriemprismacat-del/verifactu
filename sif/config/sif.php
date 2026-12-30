@@ -155,8 +155,9 @@ $configuration = [
             explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
     ],
-    // Independent UC-074 human fiscal classification approval; never implied
-    // by USOC manage or UC-005 invoice issue privileges.
+    // Independent UC-074 human fiscal classification approval. The DEV
+    // rectification-only consumers may reuse a live UC005 role when the
+    // separate list is empty; generic UC074 and other executors never do.
     'fiscal_correction' => [
         // Common case lifecycle; no environment activation implied.
         'workflow_enabled' => getenv('SIF_UC074_WORKFLOW_ENABLED') === '1',

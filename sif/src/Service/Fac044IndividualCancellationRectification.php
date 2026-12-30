@@ -103,7 +103,7 @@ final class Fac044IndividualCancellationRectification
     private static function fiscalAuthority(array $config,array $actor,bool $requireIssueGate):array
     {
         try {
-            $fiscalActor=(new InternalFiscalCorrectionScopeResolver((array)($config['fiscal_correction']['write_roles']??[])))->resolve($actor);
+            $fiscalActor=InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
         } catch (\Prisma\Sif\Exception\SifException $failure) {
             if($failure->getCode()!==403)throw $failure;
             throw \Prisma\Sif\Exception\SifException::forbidden('AL012_FISCAL_UC074_PERMISSION');
