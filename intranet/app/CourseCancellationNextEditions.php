@@ -57,6 +57,15 @@ final class CourseCancellationNextEditions
             ORDER BY c.`ANY`,c.MES LIMIT ?";
     }
 
+    /** DATE and legacy midnight DATETIME represent the same calendar day.
+     * Never truncate a non-midnight time or accept an invalid calendar. */
+    public static function calendarDay(mixed $v,string $reason='CUR010_ALTERNATIVE_DATE_REVIEW'):string
+    {
+        if (!is_string($v)||!preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})(?: 00:00:00)?$/D',$v,$p)
+            ||!checkdate((int)$p[2],(int)$p[3],(int)$p[1])) throw new DomainException($reason);
+        return substr($v,0,10);
+    }
+
     /** Same date-range labels as original __mostrarDatesIniciFi, using
      * Date's established Catalan articles, with strict calendar validation. */
     public static function labels(array $rows):array
@@ -64,11 +73,7 @@ final class CourseCancellationNextEditions
         require_once __DIR__.'/Date.php';
         $out=[];
         foreach ($rows as $row) {
-            $a=$row['DATAI']??null;$b=$row['DATAF']??null;
-            foreach ([$a,$b] as $v) {
-                if (!is_string($v) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',$v,$p)
-                    || !checkdate((int)$p[2],(int)$p[3],(int)$p[1])) throw new DomainException('CUR010_ALTERNATIVE_DATE_REVIEW');
-            }
+            $a=self::calendarDay($row['DATAI']??null);$b=self::calendarDay($row['DATAF']??null);
             if ($a>$b) throw new DomainException('CUR010_ALTERNATIVE_DATE_REVIEW');
             $i=new Date($a);$f=new Date($b);
             $start=$i->getAny()!==$f->getAny()?$i->getDataLlarga():

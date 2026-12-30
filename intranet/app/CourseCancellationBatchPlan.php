@@ -201,6 +201,7 @@ final class CourseCancellationBatchPlan
             }
             $todo[]=$id;
         }
+        if ($held!==[] && $laterPhase) return self::action('REVIEW_PHASE_HISTORY');
         if ($held!==[]) return self::action('CHILDREN_PENDING')+['pending'=>$held,'verified_enrollments'=>$todo];
         if ($drift) return self::action('REVIEW_ROSTER')+['verified_enrollments'=>$todo];
         if ($edition==='NOT_STARTED') return self::action('OWNER_FINALIZE_ACADEMIC_EDITION')+['verified_enrollments'=>$todo];

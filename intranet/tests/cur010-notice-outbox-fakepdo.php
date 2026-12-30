@@ -12,6 +12,11 @@ require __DIR__.'/../app/CourseCancellationNextEditions.php';
 $labels=CourseCancellationNextEditions::labels([['DATAI'=>'2026-12-01','DATAF'=>'2027-01-15'],['DATAI'=>'2027-01-02','DATAF'=>'2027-01-31']]);
 ck(count($labels)===2 && str_contains($labels[0],'2026') && str_contains($labels[0],'2027'));
 rejected(fn()=>CourseCancellationNextEditions::labels([['DATAI'=>'2026-02-30','DATAF'=>'2026-03-01']]));
+ck(CourseCancellationNextEditions::labels([['DATAI'=>'2026-12-01 00:00:00','DATAF'=>'2027-01-15 00:00:00'],['DATAI'=>'2027-01-02','DATAF'=>'2027-01-31 00:00:00']])===$labels);
+ck(CourseCancellationNextEditions::calendarDay('2027-01-11 00:00:00','CUR010_NOTICE_DATE_REVIEW')==='2027-01-11');
+foreach (['2027-01-11 12:00:00','2027-02-29 00:00:00',null,'0000-00-00'] as $date)
+    rejected(fn()=>CourseCancellationNextEditions::calendarDay($date));
+
 $t=['id'=>'TUTOR-1','name'=>'Tutor','surname'=>'Prova','corporate_email'=>'tutor@example.invalid','personal_email'=>'personal@example.invalid'];
 $scope=CourseCancellationNoticeHandoff::tutorScope([$t]);
 ck(count($scope)===1 && !str_contains(json_encode($scope),'@'));
@@ -260,6 +265,20 @@ try {$ed->run($dbLost,$wLost,$m,$yes,$stage,$read);ck(false);} catch (RuntimeExc
 ck($ed->facts($dbLost,$m)['edition_commit']==='UNKNOWN' && count($dbLost->events)===2 && $stages===$before+1);
 $dbLost->ownsLocks=true;
 ck($ed->run($dbLost,$wLost,$m,$yes,$stage,$read)['edition_commit']==='UNKNOWN' && $stages===$before+1);
+// The external owner can reconcile a lost ACK using the same persisted
+// PREPARE and a full independent WEB readback, not a second academic write.
+$prepared=$ed->facts($dbLost,$m);
+$ref=$prepared['edition_prepare_ref'];
+$snapshot=$read($wLost,$m);
+rejected(fn()=>$ed->acknowledgeExternal($dbLost,$m,'00000000-0000-0000-0000-000000000000',$snapshot,$yes,fn()=>$snapshot));
+rejected(fn()=>$ed->acknowledgeExternal($dbLost,$m,$ref,$snapshot,fn()=>false,fn()=>$snapshot));
+rejected(fn()=>$ed->acknowledgeExternal($dbLost,$m,$ref,$snapshot,$yes,fn()=>array_replace($snapshot,['legacy_tutor'=>'123'])));
+$unknownWeb->written=false;
+rejected(fn()=>$ed->acknowledgeExternal($unknownDb,$m,$ed->facts($unknownDb,$m)['edition_prepare_ref'],$snapshot,$yes,fn()=>$read($unknownWeb,$m)));
+ck(count($dbLost->events)===2 && count($unknownDb->events)===2);
+$recovered=$ed->acknowledgeExternal($dbLost,$m,$ref,$snapshot,$yes,fn()=>$snapshot);
+ck($recovered['edition_commit']==='COMMITTED' && count($dbLost->events)===3 && $stages===$before+1);
+ck($ed->acknowledgeExternal($dbLost,$m,$ref,$snapshot,$yes,fn()=>$snapshot)===$recovered && count($dbLost->events)===3);
 $edDb->events[2]['SNAPSHOT_AFTER_HASH']=str_repeat('f',64);
 rejected(fn()=>$ed->facts($edDb,$m));
 echo "PASS CUR010 edition COMMIT and uncertainty ($checks total checks; fake PDO, no WEB writes)\n";

@@ -189,6 +189,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $candidate=null;$key=null;$specialist=false;
             foreach ($candidates as $possible) {
                 $action=$possible['action']??'REVIEW';
+                if ($action==='OWNER_LOOKUP_CHILD'&&isset($facts['child_fact_diagnostics'][$possible['enrollment_id']])) continue;
                 if ($action==='SPECIALIST_REVIEW_REQUIRED') {$specialist=true;continue;}
                 if (!str_starts_with($action,'OWNER_'))
                     return self::progress($manifest,$facts,$action);
@@ -307,6 +308,11 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
             'summary'=>$facts===[]?null:self::summary($m,$facts),
             'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$facts===[]?null:$completed,'pending'=>$pending];
+        $reviews=$facts['child_fact_diagnostics']??[];
+        if ($reviews!==[]) {
+            $reply['child_fact_review_count']=count($reviews);
+            if (($m['actor']??null)==='meriem_developer') $reply['developer_diagnostic']=reset($reviews);
+        }
         $outside=$facts['roster_extra_pending']??[];
         if ($outside!==[]) {
             $reply['roster_extra_count']=count($outside);
