@@ -114,7 +114,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((action === 'personal_fields' && data && data.scope === 'enrollment') || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -3727,16 +3727,41 @@
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
             + (scope === 'general' ? saveAction + cancelAction : cancelAction + saveAction) + '</div>');
         personalStatus('Carregant les dades per editar…', false);
+        function editorReadFailed(xhr, status) {
+            if (status === 'abort' || !personalContextCurrent(context)) return;
+            var message = scope === 'enrollment' && status === 'timeout'
+                ? 'S’ha esgotat el temps d’espera. Torna a prémer «Editar».'
+                : errorMessage(xhr, 'No s’han pogut carregar les dades per editar.');
+            if (scope !== 'enrollment') {
+                personalStatus(message, true);
+                return;
+            }
+            // Failed read: no draft exists. Restore navigation and the original Edit button.
+            clearPersonalEditor();
+            var edit = section.find('.prisma-edit-enrollment');
+            var failure = $('<p class="info-edit-failure text-danger small" role="alert" tabindex="-1"></p>');
+            if (xhr && [502,503,504].indexOf(xhr.status) !== -1 && !/AUDIT_JOURNAL_CONFIG_(MISSING|NOT_INDEPENDENT)/.test(message)) {
+                message += ' Pots tornar-ho a provar amb «Editar».';
+            }
+            failure.text(message).insertAfter(edit).trigger('focus');
+        }
         personalReadRequest = read('personal_fields', {scope: scope, id: id, dni: context.dni})
             .done(function (response) {
                 if (!personalContextCurrent(context)) return;
                 if (!response || !response.ok || response.id !== id || response.scope !== scope || !Array.isArray(response.fields)) {
-                    personalStatus('No s’han pogut verificar les dades de la matrícula.', true);
+                    if (scope === 'enrollment') editorReadFailed(null, 'invalid');
+                    else personalStatus('No s’han pogut verificar les dades de la matrícula.', true);
+                    return;
+                }
+                if (scope === 'enrollment' && (response.ok !== true || response.fields.some(function (field) {
+                    return !field || typeof field.key !== 'string' || !/^[a-z][a-z0-9_]*$/.test(field.key);
+                }))) {
+                    editorReadFailed(null, 'invalid');
                     return;
                 }
                 if (scope === 'enrollment' && Object.prototype.hasOwnProperty.call(response, 'edit_token')) {
                     if (typeof response.edit_token !== 'string' || !/^[a-f0-9]{64}$/.test(response.edit_token)) {
-                        personalStatus('No s’ha pogut verificar l’edició auditada de la matrícula.', true);
+                        editorReadFailed(null, 'invalid');
                         return;
                     }
                     context.editToken = response.edit_token;
@@ -3823,22 +3848,7 @@
                 }
                 personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);
                 if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus');
-            }).fail(function (xhr, status) {
-                if (status === 'abort' || !personalContextCurrent(context)) return;
-                var message = errorMessage(xhr, 'No s’han pogut carregar les dades per editar.');
-                if (scope !== 'enrollment') {
-                    personalStatus(message, true);
-                    return;
-                }
-                // Failed GET: no draft exists. Restore navigation and the original Edit button.
-                clearPersonalEditor();
-                var edit = section.find('.prisma-edit-enrollment');
-                var failure = $('<p class="info-edit-failure text-danger small" role="alert" tabindex="-1"></p>');
-                if (xhr && [502,503,504].indexOf(xhr.status) !== -1 && !/AUDIT_JOURNAL_CONFIG_(MISSING|NOT_INDEPENDENT)/.test(message)) {
-                    message += ' Pots tornar-ho a provar amb «Editar».';
-                }
-                failure.text(message).insertAfter(edit).trigger('focus');
-            });
+            }).fail(editorReadFailed);
     }
     function savePersonalEdit() {
         var context = personalEditor;
