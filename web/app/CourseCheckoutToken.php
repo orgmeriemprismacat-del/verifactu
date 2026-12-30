@@ -15,6 +15,71 @@ final class CourseCheckoutToken
     private const MAX_TOKEN_LENGTH = 256;
     private const HMAC_CONTEXT = 'UC014|COURSE_CHECKOUT|';
 
+    /**
+     * Resolve the complete delivery mode BEFORE claiming a receipt. The
+     * returned signer only takes the newly reserved IDPAG. Never turn
+     * incomplete native configuration into a less protected invitation.
+     */
+    public static function enrollmentSigner(string $database, string $master): Closure
+    {
+        if (trim($master) === '' || strlen($master) > 4096) {
+            throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
+        }
+        if (self::invitationEnabled()) {
+            self::invitationMac('preflight');
+            return static fn(int $id): string => self::issueInvitation($id);
+        }
+        $key = self::transitionalKey($database, $master);
+        return static function (int $id) use ($key): string {
+            if ($id < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
+            $payload = 'ct1.' . $id;
+            return $payload . '.' . hash_hmac('sha256', $payload, $key);
+        };
+    }
+
+    /** DEV locator only. PAY still checks the current payer, source and balance. */
+    public static function verifyTransitional(string $token, string $database, string $master): int
+    {
+        if (!preg_match('/^ct1[.]([1-9][0-9]{0,18})[.]([a-f0-9]{64})$/D', $token, $m)
+            || (string)(int)$m[1] !== $m[1]) {
+            throw new RuntimeException('COURSE_INVITATION_INVALID', 403);
+        }
+        $key = self::transitionalKey($database, $master);
+        if (!hash_equals(hash_hmac('sha256', 'ct1.' . $m[1], $key), $m[2])) {
+            throw new RuntimeException('COURSE_INVITATION_INVALID', 403);
+        }
+        return (int)$m[1];
+    }
+
+    private static function transitionalKey(string $database, string $master): string
+    {
+        if (getenv('SIF_ENV') !== 'development' || $database !== 'web_dev'
+            || trim($master) === '' || strlen($master) > 4096) {
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
+        foreach (['SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED', 'SIF_PAYMENT_ACCESS_OTP_ENABLED',
+                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED'] as $name) {
+            if (!in_array(getenv($name), [false, '', '0'], true)) {
+                throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+            }
+        }
+        $enabled = static function (string $name): bool {
+            $value = getenv($name);
+            if (!in_array($value, [false, '', '0', '1'], true)) {
+                throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+            }
+            return $value === '1';
+        };
+        $cutover = $enabled('SIF_REDSYS_COURSE_CUTOVER_ENABLED');
+        $drained = $enabled('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED');
+        $fence = $enabled('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV');
+        $revocation = $enabled('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
+        if ($cutover !== $drained || (!$cutover && ($fence || $revocation))) {
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
+        return hash_hkdf('sha256', $master, 32, 'prisma:development:web_dev:UC107:course-link:ct1');
+    }
+
     public static function issue(int $idPag, int $enrollmentId): string
     {
         if ($idPag < 1 || $enrollmentId < 1) {

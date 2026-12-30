@@ -10,7 +10,7 @@ final class Uc107CourseFailureDiagnostic
     private const STAGES = [
         'BEFORE_UC107', 'UC107_LOCK_AND_RECEIPT', 'UC107_CLAIM_AND_RESERVATION',
         'UC107_START_RECEIPT', 'UC106_JOURNAL_START', 'IDPAG_ALLOCATION',
-        'UC106_JOURNAL_IDPAG', 'UC107_RECEIPT_IDPAG', 'IDPAG_RESERVED',
+        'UC106_JOURNAL_IDPAG', 'UC107_RECEIPT_IDPAG', 'IDPAG_RESERVED', 'PAYMENT_LINK_PREFLIGHT',
         'COURSE_ALERT_SELECT', 'SMTP_CREDENTIALS', 'SMTP_CREDENTIALS_COPY',
         'SMTP_CREDENTIALS_PRIMARY', 'PRECOMMIT_SMTP',
         'PRECOMMIT_SMTP_COPY', 'PRECOMMIT_SMTP_SECRETARIA',
@@ -39,8 +39,8 @@ final class Uc107CourseFailureDiagnostic
         }
         return [
             'code' => $code,
-            'status' => $attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
-                ? (int) $failure->getCode() : 503),
+            'status' => $code === 'CURS_PAYMENT_LINK_UNAVAILABLE' ? 503 : ($attempted ? 409 : (in_array((int) $failure->getCode(), [403, 404, 405, 422], true)
+                ? (int) $failure->getCode() : 503)),
             'stage' => $safeStage,
             'reference' => bin2hex(random_bytes(8)),
             'errno' => $sqlFailure !== null ? (int) $sqlFailure->getCode() : 0,
@@ -82,6 +82,8 @@ final class Uc107CourseFailureDiagnostic
     private static function publicMessage(string $code): string
     {
         return match ($code) {
+            'CURS_PAYMENT_LINK_UNAVAILABLE' => 'No s’ha pogut preparar l’enllaç de pagament. No s’ha creat cap matrícula en aquest intent.',
+            'CURS_REQUEST_RETIRED' => 'L’intent anterior s’ha tancat sense matrícula. Inicia una sol·licitud nova.',
             'CURS_PENDING_REVIEW' => 'Hi ha una sol·licitud pendent de revisió. Consulta Secretaria abans de repetir-la.',
             'CURS_ACADEMIC_CONFLICT' => 'La matrícula necessita una comprovació de Secretaria abans de continuar.',
             'CURS_POSTCOMMIT_UNCERTAIN', 'CURS_SQL_COMMIT', 'CURS_COMMIT_UNCERTAIN' =>
@@ -112,6 +114,10 @@ final class Uc107CourseFailureDiagnostic
         ], true)) return 'CURS_POSTCOMMIT_UNCERTAIN';
 
         $message = $failure->getMessage(); // compared with fixed, non-PII literal codes only
+        if ($stage === 'PAYMENT_LINK_PREFLIGHT' && in_array($message, [
+            'COURSE_INVITATION_KEY_INVALID', 'COURSE_INVITATION_UNAVAILABLE',
+        ], true)) return 'CURS_PAYMENT_LINK_UNAVAILABLE';
+        if ($message === 'UC107_RECONCILED_REQUEST_RETIRED') return 'CURS_REQUEST_RETIRED';
         if ($message === 'UC107_ATTEMPT_REVIEW_REQUIRED' || $message === 'UC107_BATCH_REVIEW_REQUIRED') {
             return 'CURS_PENDING_REVIEW';
         }

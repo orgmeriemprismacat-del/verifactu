@@ -1,3 +1,7 @@
+## [DEC-UC107-ENLLAC-DEV-2026-12-30-01](DEC-UC107-ENLLAC-DEV-2026-12-30-01.md)
+
+Meriem demana recuperar inscripcions i enllaços WEB DEV i conciliar intents bloquejats sense activar flags. Prevalidació CURS i USOC, enllaç signat transitori i conciliació individual amb evidència. Desplegament i prova real pendents.
+
 ## [DEC-CUR013-AVISOS-2026-12-30-01](DEC-CUR013-AVISOS-2026-12-30-01.md)
 
 Acord de Meriem del 30/12 per completar i integrar els avisos de tots els cursos pendents a alumnes i tutors després de #2788. Mode transitori, cap flag activat. DEV només QA. Proves locals sintètiques, entorns i SMTP real pendents.

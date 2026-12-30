@@ -258,6 +258,7 @@ try {
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
 	if (!$stmt->store_result()) throw new RuntimeException('COURSE_ENCRYPTION_KEY_RESULT_BUFFER_FAILED');
+	$uc107KeyCount = $stmt->num_rows;
 	$stmt->bind_result($keyEncr);
 	$stmt->fetch();
 	$connexio->closeStmt();
@@ -741,6 +742,13 @@ try {
 	}
 
 	$uc107Scope->assertOwned();
+	$uc107Signer = null;
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+		$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
+		if ($uc107KeyCount !== 1) throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
+		$uc107PaymentBase = PrismaPayUrls::url('/pagament/#');
+		$uc107Signer = CourseCheckoutToken::enrollmentSigner($uc107Store->databaseScope(), (string)$keyEncr);
+	}
 	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
 	$uc107SqlStage = 'UC106_JOURNAL_START';
@@ -754,10 +762,9 @@ try {
 	$uc107Attempt->recordIdpag((int) $idPag);
 	$uc107SqlStage = 'IDPAG_RESERVED';
 
-	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        if (!CourseCheckoutToken::invitationEnabled()) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
-        $urlIdPag = PrismaPayUrls::url('/pagament/#' . CourseCheckoutToken::issueInvitation((int) $idPag));
-    } else {
+	if ($uc107Signer !== null) {
+		$urlIdPag = $uc107PaymentBase . $uc107Signer((int)$idPag);
+	} else {
 		$ivlen = openssl_cipher_iv_length($cipher);
 		$iv = openssl_random_pseudo_bytes($ivlen);
 		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);

@@ -153,8 +153,11 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
+	if (!$stmt->store_result()) throw new RuntimeException('COURSE_ENCRYPTION_KEY_RESULT_BUFFER_FAILED');
+	$uc107KeyCount = $stmt->num_rows;
 	$stmt->bind_result($keyEncr);
 	$stmt->fetch();
+	$stmt->free_result();
 	$tipusParam = 'anticipi-preu-usoc';
 	$stmt->execute();
 	$stmt->bind_result($anticipiPreu);
@@ -304,6 +307,14 @@ try {
 	$textAlumne='';
 
 	$uc107Scope->assertOwned();
+	$uc107Signer = null;
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+		$uc107CheckingLink = true;
+		if ($uc107KeyCount !== 1) throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
+		$uc107PaymentBase = PrismaPayUrls::url('/pagament/#');
+		$uc107Signer = CourseCheckoutToken::enrollmentSigner($uc107Store->databaseScope(), (string)$keyEncr);
+		$uc107CheckingLink = false;
+	}
 	$uc107Attempt->start();
 	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
@@ -311,10 +322,9 @@ try {
 	$uc107Scope->assertOwned();
 	$uc107Attempt->recordIdpag((int) $idPag);
 
-	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        if (!CourseCheckoutToken::invitationEnabled()) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
-        $urlIdPag = PrismaPayUrls::url('/pagament/#' . CourseCheckoutToken::issueInvitation((int) $idPag));
-    } else {
+	if ($uc107Signer !== null) {
+		$urlIdPag = $uc107PaymentBase . $uc107Signer((int)$idPag);
+	} else {
 		$ivlen = openssl_cipher_iv_length($cipher);
 		$iv = openssl_random_pseudo_bytes($ivlen);
 		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
@@ -827,6 +837,12 @@ catch(Throwable $e) {
 		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
+		if (!empty($uc107CheckingLink) && str_starts_with($e->getMessage(), 'COURSE_INVITATION_')) {
+			http_response_code(503);
+			header('X-Prisma-Enrollment-Error: CURS_PAYMENT_LINK_UNAVAILABLE');
+			echo "Error: no s’ha pogut preparar l’enllaç de pagament. No s’ha creat cap matrícula.";
+			return;
+		}
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
 		return;

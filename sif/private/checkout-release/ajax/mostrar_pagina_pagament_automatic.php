@@ -87,17 +87,31 @@ try {
 		}
 		$originalIdPag = $claims['idpag'];
 	} else {
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+		$uc107Link = str_starts_with($accessToken, 'ct1.');
+		$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 		$stmt=$connexio->prepare($cnsParam);
 		$stmt->bind_param("s", $tipusParam);
 		$tipusParam = 'keyEncriptar';
 		$stmt->execute();
-		$stmt->bind_result($keyEncr);
+		if (!$stmt->store_result() || ($uc107Link && $stmt->num_rows !== 1)) {
+			throw new RuntimeException('COURSE_INVITATION_KEY_INVALID', 503);
+		}
+		$stmt->bind_result($keyEncr, $paymentDatabase);
 		$stmt->fetch();
 		$connexio->closeStmt();
 
-		$originalIdPag = LegacyPaymentToken::decode($accessToken, (string) $keyEncr);
+		if ($uc107Link) {
+			require_once PrismaWebLayout::path('CourseCheckoutToken.php');
+			if (!isset($GLOBALS['prisma_payer_admit'], $GLOBALS['prisma_payment_revocation_notice'])) {
+				throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE', 403);
+			}
+			$originalIdPag = CourseCheckoutToken::verifyTransitional(
+				$accessToken, (string)$paymentDatabase, (string)$keyEncr
+			);
+		} else {
+			$originalIdPag = LegacyPaymentToken::decode($accessToken, (string) $keyEncr);
+		}
 
 	}
 	// A denied USOC enrollment may only enter through the actor-bound,
@@ -162,12 +176,23 @@ try {
     }
 
 	$stage = 'PAYMENT_RENDER';
+	if (!empty($uc107Link)) {
+		if (!in_array($tipusInsc, [null, '', 'I', 'R'], true)) {
+			throw new RuntimeException('COURSE_INVITATION_SCOPE_INVALID', 403);
+		}
+		$notice = ($GLOBALS['prisma_payment_revocation_notice'])((int)$scopeEnrollmentId, (int)$originalIdPag);
+		if ($notice !== null) {
+			$connexio->desconectarBD();
+			echo $notice;
+			return;
+		}
+	}
 	if ( $tipusInsc == 'T' ) {
 		$pagamentInscripcio = new PagamentTallerAutomatic($originalIdPag);
 		$mostrar = $pagamentInscripcio->mostrar();
 	}
 	else {
-		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag);
+		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag, !empty($uc107Link) ? (int)$scopeEnrollmentId : null);
 		$mostrar = $pagamentInscripcio->mostrar();
 		// Public, non-personal release marker to distinguish stale PHP/Template.php
 		// from stale CSS/JS without exposing private paths or the payment token.

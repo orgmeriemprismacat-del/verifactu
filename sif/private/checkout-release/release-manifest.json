@@ -47,11 +47,11 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "ca34de006e4d7e624c1e2a2013038e76fc21ac2bade4d22d128df020b0074d8d"
+      "sha256": "408be2cf76c0083a55ebfd28860cc15dc956ea757490c90db7c72348408dfd90"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "e812818a13ef719a800a2a3295c67e0c1c9f03b15af17ff30dc0750b389dea22"
+      "sha256": "4c9c01db871403c9c0388f4f33a7d739f1a0b0eb39c8e04e8e60bd7e0a1f437b"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
@@ -103,7 +103,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "27a6ceb1b06c03977f2dca49088b15cb1da38c3f3bb6c20c4aac10402859dbdd"
+      "sha256": "372c7be7b3af9288ad024784e267979d07ba878ab1a59d8ce3ca19597f4a6e0d"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "b88884e7dd0ddcf75e754742216e3844b51cd3a89edfeb03a6b7e7cd8effdd37"
+      "sha256": "7dbe8a34032b69a90d639f08ce0746758b8b42a1caeded203469cf9fc6100887"
     },
     {
       "path": "Curs.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "481912a8625bdc3fc8eb0bd23a64c5f1c8bb523beb350869a98564e24f31ae7f"
+      "sha256": "cfad52b1bb51d93d0ae5144a86b5718a37e58f21b627e3add2cf4a594fcde6df"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",

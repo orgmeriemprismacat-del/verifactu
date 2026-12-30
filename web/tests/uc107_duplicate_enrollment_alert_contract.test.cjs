@@ -78,3 +78,40 @@ assert.ok(encoded.includes('&lt;img') && encoded.includes('&lt;script'));
 assert.ok(!encoded.includes('<img') && !encoded.includes('<script'));
 
 console.log('UC107 duplicate alert: academic predicate, exact PHP classifier, normal/pending UX, no false positives, HTML escaping PASS');
+
+const storage = new Map();
+const retired = 'a'.repeat(64), live = 'b'.repeat(64);
+const prefix = 'uc107:request:';
+storage.set(prefix + live, live);
+storage.set('unrelated', retired);
+storage.set(prefix + retired, retired);
+const session = {
+    get length() { return storage.size; },
+    key: i => [...storage.keys()][i],
+    getItem: k => storage.get(k),
+    removeItem: k => storage.delete(k)
+};
+const forget = new Function('sessionStorage', js.slice(js.indexOf('function uc107ForgetRetired('), start)
+    + '\nreturn uc107ForgetRetired;')(session);
+forget(retired);
+assert.deepEqual([...storage.keys()], [prefix + live, 'unrelated']);
+assert.match(format(xhr(409, 'CURS_REQUEST_RETIRED', '')), /tancat sense matrícula/);
+assert.match(format(xhr(503, 'CURS_PAYMENT_LINK_UNAVAILABLE', '')), /enllaç de pagament/);
+console.log('UC107 isolated retired capability and link diagnostics PASS');
+
+const privacy = source('../sif/private/checkout-release/js1619773569/pay-browser-privacy.js');
+const fragment = 'ct1.125.' + 'a'.repeat(64);
+let clean, submitted;
+const form = {appendChild(field) { this.field = field; }, submit() { submitted = this; }};
+require('node:vm').runInNewContext(privacy, {
+    URLSearchParams,
+    window: {location:{pathname:'/pagament/', search:'', hash:'#'+fragment},
+        history:{replaceState(a,b,url){ clean=url; }}},
+    document: {createElement: tag => tag==='form'?form:{}, documentElement:{appendChild(){}}}
+});
+assert.equal(clean, '/pagament/');
+assert.equal(submitted.action, '/pagament/');
+assert.equal(submitted.method, 'POST');
+assert.equal(submitted.field.name, 'accessToken');
+assert.equal(submitted.field.value, fragment);
+console.log('PAY fragment exchange PASS');
