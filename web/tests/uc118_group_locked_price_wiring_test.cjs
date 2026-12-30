@@ -294,7 +294,7 @@ const page4Ack = browser.slice(
   browser.indexOf('requestPagina4.fail(function')
 );
 assert.match(page4Ack, /recompteParticipantsGrup\(page, 'staged'\)/);
-assert.match(page4Ack, /if \(serverCount === null\)/);
+assert.match(page4Ack, /if \(serverCount === null \|\| serverCount < numAlumnesGrup\)/);
 assert.match(page4Ack, /numAlumnesGrup = serverCount/);
 assert.match(page4Ack, /grupParticipantsPerRevisar = false/);
 assert.match(group, /groupParticipantCountMarker\('staged'\)/);
