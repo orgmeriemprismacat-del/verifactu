@@ -5,10 +5,13 @@ if(PHP_SAPI!=='cli'||!defined('PRISMA_MIGRATION_ANALYSIS'))exit(1);
 return [
     // Identificador de la fotografia observacional. Canviar-lo per repetir-la.
     'run'=>'inventari-20261230-01',
-    // Compte dedicat EXISTENT de només SELECT sobre gestio. No reutilitzar cap
-    // escriptor ni una credencial DEV. No modificar els grants des d'aquí.
+    // Mode recomanat sense cap credencial de producció a DEV.
+    'source_mode'=>'import',
+    'source_run'=>'gestio-20261230-01',
+    // La font és private/migration-data/source-import/<source_run>/manifest.json.
+    // NO emplenar cap usuari o contrasenya de gestio en aquest mode.
+    // El mode 'direct' anterior només admet un compte independent SELECT-only.
     'source'=>['dsn'=>'','user'=>'','password'=>''],
-    // Si la connexió és remota, informar la CA de confiança i mantenir TLS verificat.
     'source_ca'=>'',
     'batch_rows'=>500,
     'budget_seconds'=>15,

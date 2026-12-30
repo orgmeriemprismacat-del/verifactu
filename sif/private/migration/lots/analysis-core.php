@@ -5,7 +5,8 @@ if(!defined('PRISMA_MIGRATION_ANALYSIS')&&!defined('PRISMA_BATCH_PRIVATE'))exit(
 
 final class MigrationLiveAnalysis
 {
-    const VERSION='20261230-01';
+    const VERSION='20261230-02';
+    const SOURCE_FORMAT='gestio-digest-v1';
     const SCHEMAS=['gestio','web_dev','gestio_dev','sif_dev'];
     const CLASSES=['rows','invoices','bridges','projections'];
     public static function check(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
@@ -25,8 +26,23 @@ final class MigrationLiveAnalysis
         }
         return $out;
     }
+    public static function validRun(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
+    public static function sourceMode(array $c):string{
+        $mode=$c['source_mode']??'direct';self::check(in_array($mode,['direct','import'],true),'CONFIG');return $mode;
+    }
+    public static function sourceDsn(array $b):string{
+        foreach(['dsn','user','password'] as $k)self::check(is_string($b[$k]??null)&&$b[$k]!=='','SOURCE_CONFIG');
+        self::check(!isset($b['options'])&&str_starts_with($b['dsn'],'mysql:'),'DSN_INVALID');$parts=[];
+        foreach(explode(';',substr($b['dsn'],6)) as $p){if($p==='')continue;
+            self::check(str_contains($p,'='),'DSN_INVALID');[$k,$v]=array_map('trim',explode('=',$p,2));
+            self::check(in_array($k,['host','port','dbname','charset'],true)&&!isset($parts[$k])&&$v!==''&&!preg_match('/[\x00-\x1f\x7f]/',$v),'DSN_INVALID');$parts[$k]=$v;}
+        $port=$parts['port']??'3306';self::check(($parts['dbname']??null)==='gestio'&&!empty($parts['host'])&&!str_starts_with(strtolower($parts['host']),'p:')&&($parts['charset']??'utf8mb4')==='utf8mb4'&&ctype_digit($port)&&(int)$port>=1&&(int)$port<=65535,'DSN_INVALID');
+        return $b['dsn'];
+    }
     public static function validate(array $c):void{
-        self::check(is_string($c['run']??null)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$c['run'])===1,'CONFIG');
+        self::check(self::validRun($c['run']??null),'CONFIG');
+        if(self::sourceMode($c)==='import'){self::check(self::validRun($c['source_run']??null),'CONFIG');
+            self::check(empty($c['source']['dsn'])&&empty($c['source']['user'])&&empty($c['source']['password']),'SOURCE_CREDENTIALS_ON_DEV');}
         foreach(['batch_rows'=>[1,500],'budget_seconds'=>[1,20],'reserve_minutes'=>[1,1439],'margin_percent'=>[0,200]] as $k=>[$min,$max])
             self::check(is_int($c[$k]??null)&&$c[$k]>=$min&&$c[$k]<=$max,'CONFIG');
         self::check(array_key_exists('fixed_minutes',$c)&&($c['fixed_minutes']===null||(is_int($c['fixed_minutes'])&&$c['fixed_minutes']>=0)),'CONFIG');
@@ -117,7 +133,7 @@ final class MigrationLiveAnalysis
             'combined_partial_minutes'=>$complete?self::deadline(array_replace($units,['rows'=>$units['rows']+$prod]),$rate,$c):null];
         $measured=$complete&&$c['fixed_minutes']!==null?self::deadline($units,$c['measured_rates'],$c):null;
         return ['version'=>self::VERSION,'run'=>$c['run'],'started'=>$state['started'],'updated'=>$state['observed_at']??gmdate('c'),
-            'phase'=>$state['phase'],'tables'=>$state['tables'],'done_tables'=>$done,'failed_tables'=>$bad,
+            'source_mode'=>$state['source_mode']??'direct','source_capture'=>$state['source_capture']??null,'phase'=>$state['phase'],'tables'=>$state['tables'],'done_tables'=>$done,'failed_tables'=>$bad,
             'seen'=>$seen,'scan_seconds'=>round($seconds,2),'approx_rows'=>$totalApprox,'approx_scan_remaining_seconds'=>$complete?0:$scanRemaining,'wall_elapsed_seconds'=>$elapsed,'approx_wall_remaining_seconds'=>$complete?0:$wallRemaining,
             'inventory'=>$state['inventory'],'fiscal'=>$f,'projections'=>$p,'units'=>$units,'review_rows'=>$review,
             'prod_web_source_rows'=>$prod,'scenarios'=>$scenarios,'measured_minutes'=>$measured,'fixed_minutes'=>$c['fixed_minutes'],
