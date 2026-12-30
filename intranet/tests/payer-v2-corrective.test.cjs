@@ -393,3 +393,35 @@ assert(css.includes('.payer-v2-fields > .col-sm-4')&&css.includes('grid-column:s
 assert(css.includes('.payer-v2-fields > label')&&css.includes('grid-column:span 6'));
 assert(js.includes("const actionFeedback=$(")&&js.includes("actionFeedback[0].scrollIntoView({block:'nearest'})"));
 console.log('PASS dedicated V2 field grid and action feedback');
+
+// AL-021: optional directory/template/fiscal loading cannot block the core
+// authenticated payer read. Diagnostics preserve the original HTTP failure.
+const coreRequirements=app.slice(0,app.indexOf('final class IntranetPayerV2'));
+for (const dependency of ['PayerV2Template.php','IntranetPayerDirectory.php','IntranetPayerFiscalContext.php'])
+    assert(!coreRequirements.includes(dependency));
+const optionalFiscal=app.slice(app.indexOf('private static function fiscalDocuments'),app.indexOf('private static function reportOpenStage'));
+assert(optionalFiscal.indexOf('try {')<optionalFiscal.indexOf("require_once __DIR__.'/IntranetPayerFiscalContext.php'"));
+assert(optionalFiscal.includes("'state'=>'UNAVAILABLE','items'=>[],'invoice_entry'=>false"));
+assert(app.includes("if ($op==='open') return $summary+['fiscal_documents'=>self::fiscalDocuments($user,$id,$dni)]"));
+assert(app.includes("if ($data['send']||$mode==='MAIL') require_once __DIR__.'/PayerV2Template.php'"));
+assert(app.includes('$stmt->store_result()') && app.includes('$stmt->num_rows') && app.includes('$stmt->errno!==0'));
+const dispatcher=app.slice(app.indexOf('public static function dispatch'),app.indexOf('private static function dispatchAuthorized'));
+assert(dispatcher.indexOf('assertSameOrigin()')<dispatcher.indexOf('self::dispatchAuthorized'));
+assert(dispatcher.indexOf('signedRolesFor($user)')<dispatcher.indexOf('self::dispatchAuthorized'));
+assert(dispatcher.includes("if ($op==='open') self::reportOpenStage($stage,$e);\n            throw $e;"));
+const stageResponse=(stage,status=503)=>({status,getResponseHeader:key=>key==='X-Intra-Payer-Stage'?stage:null,
+    responseJSON:{message:'Consulta d’alumne temporalment no disponible. Referència: a1234567890bcdef'}});
+for (const [stage,message] of [
+    ['WEB_SCOPE',/matrícula a WEB/],['WEB_AMOUNTS',/imports a WEB/],
+    ['ECONOMIC_EVIDENCE',/atribució econòmica a SIF/],['CONTACT_TRANSPORT',/connectar amb el servei/],
+    ['CONTACT_RESPONSE',/no ha pogut completar/],['CONTACT_CONTEXT',/resposta del gestor/]
+]) {
+    const actual=openFailure(stageResponse(stage));
+    assert.match(actual,message);
+    assert.match(actual,/Referència: a1234567890bcdef$/);
+    assert(app.includes("'"+stage+"'"));
+}
+assert.match(openFailure(stageResponse('CONTACT_TRANSPORT',403)),/permís/);
+assert.match(openFailure(stageResponse('Private SQL / DNI 12345678X')),/^No s’ha pogut consultar el pagador/);
+assert(!openFailure(stageResponse('Private SQL / DNI 12345678X')).includes('12345678X'));
+console.log('PASS isolated core read dependencies, buffered WEB reads and allowlisted open-stage diagnostics (unit/static)');

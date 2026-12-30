@@ -132,7 +132,20 @@
         if(status===409) return 'Matrícula, ordre de pagament o atribució econòmica no acreditats per al gestor. Revisa la matrícula.';
         const message=xhr && xhr.responseJSON && xhr.responseJSON.message;
         const ref=typeof message==='string' && /(?:^|\s)Referència: ([a-f0-9]{16})[.]?$/.exec(message);
-        return 'No s’ha pogut consultar el pagador. Torna-ho a provar.'+(ref?' Referència: '+ref[1]:'');
+        // The authorized payer server reports only fixed diagnostic stages.
+        // Never render an upstream message or an arbitrary response header.
+        const stage=xhr && status>=500 && typeof xhr.getResponseHeader==='function' ?
+            xhr.getResponseHeader('X-Intra-Payer-Stage') : null;
+        const stages=new Map([
+            ['WEB_SCOPE','No s’ha pogut verificar la matrícula a WEB.'],
+            ['WEB_AMOUNTS','No s’han pogut verificar els imports a WEB.'],
+            ['ECONOMIC_EVIDENCE','No s’ha pogut verificar l’atribució econòmica a SIF.'],
+            ['CONTACT_TRANSPORT','No s’ha pogut connectar amb el servei del pagador de SIF.'],
+            ['CONTACT_RESPONSE','El servei del pagador de SIF no ha pogut completar la consulta.'],
+            ['CONTACT_CONTEXT','La resposta del gestor del pagador no és vàlida.']
+        ]);
+        return (stages.get(stage)||'No s’ha pogut consultar el pagador.')+' Torna-ho a provar.'+
+            (ref?' Referència: '+ref[1]:'');
     }
     function mount($, body, payment, api) {
         const open = payment.find('.payer-v2-open');
