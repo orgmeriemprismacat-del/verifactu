@@ -1,0 +1,3 @@
+SELECT FACTURA_RELACIONADA,SIF_UUID_FACTURA,TIPUS_DOCUMENT,FORMA_PAGAMENT,SYNC_STATE FROM web_dev.fact_rels ORDER BY SIF_UUID_FACTURA;
+SELECT MAX(IDPAG) AS maxim_utilitzat,(SELECT MAX(LAST_IDPAG) FROM web_dev.idpag_sequence) AS reservat FROM web_dev.inscripcions;
+SELECT COUNT(*) AS matricules,COUNT(DISTINCT NULLIF(IDPAG,0)) AS grups FROM web_dev.inscripcions;

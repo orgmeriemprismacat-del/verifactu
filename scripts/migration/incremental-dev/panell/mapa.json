@@ -1,0 +1,1445 @@
+{
+  "acredit_cdd": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_CDD",
+      "NOM_CURT",
+      "COMENTARI",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "amigable": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NAME",
+      "TITLE",
+      "URL",
+      "TARGET",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "aobservacions": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "dni",
+      "observacio",
+      "data",
+      "qui",
+      "VISIBLE"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "articles": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITOL",
+      "AUTOR",
+      "URL_IMG",
+      "URL_ARTICLE",
+      "ALT",
+      "TITLE_URL"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "aula": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_AULA",
+      "AULA",
+      "ID_CUHO",
+      "CONFIRMAT",
+      "DATA_REVISIO",
+      "DATA_INFORME",
+      "DATA_CANVI_FORUM",
+      "DATA_BLOQUEIG",
+      "GTAF_AULA",
+      "DATA_RES",
+      "DATA_VALORACIO_AULA",
+      "OBS",
+      "AVISAR_TUTOR",
+      "ID_MOODLE",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "bestretes": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ID",
+      "CURS",
+      "AUTOR",
+      "DESCRIPCIO",
+      "QUANTITAT",
+      "DATA_PAG",
+      "PAGAT"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "calendaris": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "codi",
+      "text",
+      "data"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "calendari_moduls": {
+    "dest": "revisio",
+    "cols": [
+      "id",
+      "ID_CURS",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "canonica": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "LINK"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "cobraments": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ID",
+      "DNI_TUTOR",
+      "ROL",
+      "ANY",
+      "CURS",
+      "MES",
+      "DATES",
+      "ALUMNES",
+      "IMPORT",
+      "IRPF",
+      "APAGAR",
+      "GESTIONAT",
+      "PAGAT",
+      "BESTRETA",
+      "APAGAR_REAL",
+      "OBSERVACIONS"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "codis_errors_web": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI",
+      "NOM_ERROR",
+      "ORIGEN_ERROR"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "collaboradors": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "DNI",
+      "NOM",
+      "COGNOMS",
+      "MAIL_PRISMA",
+      "MAIL_PERSONAL",
+      "TLF_MBL",
+      "TLF_FIX",
+      "ADRECA",
+      "CP",
+      "POBLACIO",
+      "DESCRIPCIO",
+      "CURRICULUM",
+      "TITULACIO",
+      "ID_IMG_LARGE",
+      "ID_IMG_SMALL",
+      "IBAN",
+      "ESTAT",
+      "OBS_COBRAMENT",
+      "OBSERVACIONS",
+      "ID_URL"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "contacte": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ADRECA",
+      "CP",
+      "POBLE",
+      "FIX",
+      "MBL",
+      "EMAIL",
+      "HORARI",
+      "HESTIU",
+      "MAPA",
+      "ESTAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "contingut": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CONTINGUT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "curs": {
+    "dest": "web_dev",
+    "cols": [
+      "ID_CURS",
+      "ANY",
+      "MES",
+      "CURS",
+      "ID_AULA",
+      "NOM_CURS",
+      "DATAI",
+      "DATAF",
+      "DATA_QUAL",
+      "HORES",
+      "ID_PREU",
+      "CURS_ESCOLAR",
+      "GTAF",
+      "FISS",
+      "CDD",
+      "DATA_RESOL",
+      "DATA_BLOQUEIG",
+      "DATA_VALORACIO",
+      "DATA_VALORACIO_FISS",
+      "ESTAT",
+      "PUBLIC",
+      "OBSERVACIONS",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID_CURS"
+    ]
+  },
+  "cursives": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "PARAULA"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "cursos": {
+    "dest": "web_dev",
+    "cols": [
+      "id_Curs",
+      "ANY",
+      "MES",
+      "CURS",
+      "AULA",
+      "NOM CURS",
+      "OBERT AULES",
+      "DATA INICI",
+      "Data_llarga_Inici",
+      "DATA FIN",
+      "Data_llarga_Fin",
+      "data_qualificacions",
+      "HORES",
+      "PREU",
+      "ID_PREU",
+      "curs_escolar",
+      "Codi GTAF",
+      "FISS",
+      "Data Resol",
+      "Data_llarga_Resol",
+      "data_bloqueig",
+      "data_informe",
+      "data_revisio",
+      "data_valoracio",
+      "data_valoracio_fiss",
+      "DATA_CANVI_FORUM",
+      "codi_udg",
+      "avisar_tutor",
+      "DNI_TUTOR",
+      "id_cuho",
+      "confirmat",
+      "pagat",
+      "antibug",
+      "OBSERVACIONS"
+    ],
+    "pk": [
+      "id_Curs",
+      "ANY",
+      "MES",
+      "CURS"
+    ]
+  },
+  "dates_cobraments": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ID",
+      "HORES",
+      "1T",
+      "2T",
+      "3T",
+      "4T",
+      "curs_escolar"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "descomptes": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_PREU",
+      "TIPUS",
+      "DESCRIPCIO",
+      "MSG_INSC",
+      "MSG_INSC_MODAL",
+      "FINS_AL",
+      "MES",
+      "CURS",
+      "PERCENTATGE",
+      "PREU",
+      "ORDRE",
+      "DATAI",
+      "DATAF"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "descomptes_grup": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_PREU",
+      "NUM_ALUMN_MIN",
+      "NUM_ALUMN_MAX",
+      "MES",
+      "CURS",
+      "PREU",
+      "ORDRE",
+      "DATAI",
+      "DATAF"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "estat": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ID",
+      "DNI",
+      "SITUACIO",
+      "DATA",
+      "observacions"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "events": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "DATA",
+      "DESCR",
+      "DATAF",
+      "ESTAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "facts_rels": {
+    "dest": "revisio",
+    "cols": [
+      "ID",
+      "FACTURA_RELACIONADA",
+      "TIPUS",
+      "ANY",
+      "ORDRE",
+      "ENTITAT",
+      "FORMA_PAGAMENT",
+      "OBS",
+      "ESTAT",
+      "E_FACT"
+    ],
+    "pk": null
+  },
+  "factures": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "factura_relacionada",
+      "tipus",
+      "any",
+      "ordre",
+      "num",
+      "data",
+      "data_pagament",
+      "num_comanda",
+      "generada",
+      "rao",
+      "cif",
+      "adreca",
+      "cp",
+      "poblacio",
+      "concepte1",
+      "concepte2",
+      "import",
+      "entitat",
+      "forma_pagament",
+      "curs",
+      "hores",
+      "observacions",
+      "E_FACT"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "faq": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TIPUS",
+      "APARTAT",
+      "CURS",
+      "PREGUNTA",
+      "RESPOSTA",
+      "ORDRE"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "festius_dates": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "data",
+      "text",
+      "DATAI",
+      "DATAF",
+      "ID_FESTIU"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "festius_text": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ATENCIO",
+      "AGENDA"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "filtres": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_INFO",
+      "TIPUS",
+      "ID_TEMA",
+      "ID_NIVELL",
+      "ID_KEY",
+      "ID_REL",
+      "ID_PACK_REL",
+      "DATAI",
+      "DATAF",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "gtafs_subv": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ANY",
+      "MES",
+      "CURS",
+      "AULA",
+      "GTAF",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "head": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_OG",
+      "ID_TWITTER",
+      "ID_META",
+      "ID_URL",
+      "ID_CANONICA",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "honoraris": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "DNI_TUTOR",
+      "PREU_ALUMNE",
+      "IRPF",
+      "CURS",
+      "PERFIL",
+      "MINIM_ALUMNES",
+      "MINIM_COBRAR",
+      "ORDRE_CURS",
+      "ORDRE_TUTOR",
+      "ESTAT",
+      "DBAIXA",
+      "OBSERVACIONS",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "imatges": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ALT",
+      "URL",
+      "VERSIO"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "informacio": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI_CURS",
+      "TIPUS_CURS",
+      "SINCRON",
+      "TITOL",
+      "SHORT_DESC",
+      "PRESENTACIO",
+      "AUTORIA",
+      "DESTINATARIS",
+      "OBJECTIUS",
+      "PROGRAMA",
+      "VALORACIONS",
+      "ESTAT",
+      "ID_VIDEO",
+      "ID_ARTICLE",
+      "ID_IMG_LARGE",
+      "ID_IMG_SMALL",
+      "ID_IMG_PERFIL",
+      "ID_AMIGABLE",
+      "DERIVA",
+      "CURS_ORIG",
+      "ID_PERFILS_PENDENT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "informe_tutor": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "codic",
+      "guardat",
+      "finalitzat",
+      "radios",
+      "expectatives",
+      "mes_debat",
+      "menys_debat",
+      "observacions",
+      "dubtes",
+      "incidencies",
+      "enquesta",
+      "valoracions",
+      "millores",
+      "comentaris"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "info_pack": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_PACK",
+      "CODI",
+      "TITOL",
+      "SHORT_DESC",
+      "PRESENTACIO",
+      "AUTORIA",
+      "DESTINATARIS",
+      "PROGRAMA_MIN",
+      "VALORACIONS",
+      "ESTAT",
+      "ID_PREU",
+      "ETIQ_DESC",
+      "IDS_VIDEO",
+      "IDS_ARTICLE",
+      "ID_IMG_LARGE",
+      "ID_IMG_LARGE_MOB",
+      "ID_IMG_SMALL",
+      "ID_URL",
+      "DATA_CREATE",
+      "ETIQ_EDICIO",
+      "ETIQ_PERFIL",
+      "ETIQ_CDD",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "info_taller": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI_CURS",
+      "ANY",
+      "MES",
+      "HORES",
+      "ID_PREU",
+      "DATAI",
+      "CIUTAT",
+      "LLOC",
+      "COM_ARRIBAR",
+      "FRACC",
+      "ESTAT",
+      "ANTIBUG",
+      "LLOC2"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "inscripcions": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ANY",
+      "MES",
+      "CURS",
+      "GENERAT",
+      "CERTIFICAT",
+      "OBS CERT",
+      "Grup",
+      "DATA_INSC",
+      "NOM",
+      "COGNOMS",
+      "CORREU",
+      "DNI",
+      "ADRECA",
+      "Codi_Postal",
+      "Poblacio",
+      "PERFIL",
+      "Titulacio",
+      "TELEFON",
+      "A_PAGAR",
+      "FRACCIO",
+      "PAGAMENT",
+      "DATA PAG",
+      "IDPAG",
+      "FACTURA_RELACIONADA",
+      "ENTITAT",
+      "INSC CURS",
+      "INSC_MAILING",
+      "TIPUS_INSC",
+      "TIPUS_DESC",
+      "VALID_DESC",
+      "OBSERVACIONS",
+      "COMENTARIS",
+      "PERENNE",
+      "reclamat",
+      "data_reclamacio",
+      "pag_observacions",
+      "forma_pagament",
+      "enviat_correu_confirmacio",
+      "correu_pendent_inici",
+      "correu_pendent_inici_gen",
+      "correu_curs_superat",
+      "DATA_BAIXA",
+      "MOTIU_BAIXA",
+      "QUI_BAIXA",
+      "FRACCIONAT",
+      "usuari",
+      "antibug",
+      "correu_info_certificat",
+      "CONEGUT"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "inscripcions_reptes": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CURS",
+      "DATA_INSC",
+      "NOM",
+      "COGNOMS",
+      "CORREU",
+      "DNI",
+      "POBLACIO",
+      "INSC_CURS",
+      "OBSERVACIONS",
+      "COMENTARIS",
+      "CONEGUT",
+      "USUARI_MDL",
+      "ORIGINAL",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "intranet": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "Nom",
+      "usuari",
+      "contrasenya",
+      "rol",
+      "descripcio",
+      "user",
+      "altres"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "jornades": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI_CURS",
+      "ANY",
+      "MES",
+      "TITOL",
+      "SUBTITOL",
+      "HORES",
+      "ID_PREU",
+      "DATAI",
+      "DATAF",
+      "TEXT_DATA",
+      "CIUTAT",
+      "PRESENTACIO",
+      "DESTINATARIS",
+      "OBJECTIUS",
+      "PROGRAMA",
+      "NOM_PONENT",
+      "PONENTS",
+      "LLOC",
+      "COM_ARRIBAR",
+      "DESCOMPTE_TEMPS",
+      "FRAC",
+      "ID_IMG_LARGE",
+      "ID_IMG_SMALL",
+      "ID_VIDEO",
+      "ID_AMIGABLE",
+      "ESTAT",
+      "EXCLUSIVA",
+      "TEXT_EXCLUSIVA",
+      "DATA_QUAL",
+      "CURS_ESCOLAR",
+      "GTAF",
+      "FISS",
+      "DATA_RESOL",
+      "DATA_BLOQUEIG",
+      "DATA_VALORACIO",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "keywords": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_KEY",
+      "NOM",
+      "DATAI",
+      "DATAF",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "mailing": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "nom",
+      "mail",
+      "usuari"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "mailing_centres": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "mail"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "mailing_trobades": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ID",
+      "ID_TROBADA",
+      "EMAIL",
+      "ENVIAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "mesos": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "nom",
+      "num",
+      "minusc"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "meta": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITLE",
+      "AUTHOR",
+      "DESCRIPCIO"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "model_calendaris": {
+    "dest": "revisio",
+    "cols": [
+      "id",
+      "curs",
+      "contingut",
+      "dilluns",
+      "dimarts",
+      "dimecres",
+      "tasca"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "nivells": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_NIVELL",
+      "NOM",
+      "ORDRE",
+      "NOM_INFO"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "og": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITLE",
+      "SITE_NAME",
+      "DESCRIPTION",
+      "LOCALE",
+      "TYPE",
+      "ID_URL",
+      "ID_IMG",
+      "VIDEO"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "packs": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_PACK",
+      "ID_CURS",
+      "ESTAT",
+      "PUBLIC",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "pagina": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_CONTINGUT",
+      "ESTAT",
+      "MODIFICAT",
+      "ID_URL",
+      "ID_IMG",
+      "TITOL",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "params": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TIPUS",
+      "VALOR",
+      "DATAI",
+      "DATAF",
+      "COMENTARIS"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "perfils": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "codi",
+      "hores",
+      "codi_gtaf",
+      "curs_escolar",
+      "perfil",
+      "ID_PERFIL"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "perfils_list": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NOM",
+      "NDEPT",
+      "NCURT",
+      "NHORES"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "personal": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "DNI",
+      "NOM",
+      "COGNOMS",
+      "MAIL_PRISMA",
+      "MAIL_PERSONAL",
+      "TLF_MBL",
+      "TLF_FIX",
+      "ADRECA",
+      "CP",
+      "POBLACIO",
+      "DESCRIPCIO",
+      "CURRICULUM",
+      "TITULACIO",
+      "ID_IMG_LARGE",
+      "ID_IMG_SMALL",
+      "IBAN",
+      "ESTAT",
+      "OBS_COBRAMENT",
+      "OBSERVACIONS",
+      "ID_URL",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "poblacions": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "POBLE",
+      "CP",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "poblacions_antic": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "id_provincia",
+      "poblacio",
+      "poblacio_min",
+      "codi_postal",
+      "latitud",
+      "longitud"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "poblacions_validar": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "POBLE",
+      "CP",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "preu": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "IMPORT",
+      "DATAI",
+      "DATAF",
+      "COMENTARIS"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "promocions": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI_DESCOMPTE",
+      "DNI",
+      "MES",
+      "CURS",
+      "ACUM",
+      "TIPUS_CALC",
+      "PERCENTATGE",
+      "PREU",
+      "PREU_FIX",
+      "USED",
+      "DATAI",
+      "DATAF",
+      "COMENTARI",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "provincies": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "provincia",
+      "provincia_min",
+      "provincia_3CHAR"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "recent_titulat": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_INSC",
+      "VALIDAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "regal": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NOMC",
+      "NIFC",
+      "TELC",
+      "MAILC",
+      "CPC",
+      "ADRECAC",
+      "POBLEC",
+      "DATA",
+      "CCURS",
+      "NOM_CURS",
+      "IMPORT",
+      "DESTI",
+      "DEDICATORIA",
+      "ORIGEN",
+      "CODI",
+      "ESTIL",
+      "OBSERVACIONS",
+      "FACT_REL",
+      "USAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "rel_cuho": {
+    "dest": "web_dev",
+    "cols": [
+      "IDENT",
+      "id_cuho",
+      "id_hono",
+      "ACTIU"
+    ],
+    "pk": [
+      "IDENT"
+    ]
+  },
+  "reptes": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI_CURS",
+      "TITOL",
+      "SHORT_DESC",
+      "PRESENTACIO",
+      "ESTAT",
+      "ID_IMG_LARGE",
+      "ID_IMG_SMALL",
+      "ID_URL",
+      "CURS_ORIG",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "reptes_enquestes": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "USUARI",
+      "CODI_REPTE",
+      "UTILITAT",
+      "OPINIO",
+      "DATA",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "respGrups": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NOM",
+      "COGNOMS",
+      "DNI",
+      "TELEFON",
+      "CORREU",
+      "ADRECA",
+      "CODI_POSTAL",
+      "POBLACIO",
+      "IDPAG",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "revisio_tutor": {
+    "dest": "gestio_dev",
+    "cols": [
+      "id",
+      "codic",
+      "guardat",
+      "finalitzat",
+      "revisat",
+      "incidencies",
+      "incidencies_corregides",
+      "INC_GENERAL",
+      "INC_LECTURES",
+      "INC_MEDIATECA",
+      "INC_BIBLIO",
+      "INC_ALTRES"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "sessions_sincrones": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ANY",
+      "MES",
+      "CURS",
+      "NUM_SESSIO",
+      "DATA_SESSIO",
+      "ESTAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "sinonims": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "ID_KEY",
+      "NOM",
+      "DATAI",
+      "DATAF",
+      "ANTIGUB"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "slider": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITOL",
+      "DESTACATS",
+      "DESCRIPCIO",
+      "CLASS",
+      "BOTO",
+      "TEXT_BOTO",
+      "ID_IMG",
+      "ID_URL",
+      "CAMPANYA",
+      "ORDRE",
+      "DATAI",
+      "DATAF"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "sortejos": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "MAIL",
+      "CODI_PARTICIPACIO",
+      "DATA",
+      "NOM"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "suspesos": {
+    "dest": "gestio_dev",
+    "cols": [
+      "ids",
+      "codicurs",
+      "usuari",
+      "seguiment"
+    ],
+    "pk": [
+      "ids"
+    ]
+  },
+  "temes": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NOM",
+      "ORDRE",
+      "ESTAT"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "textos": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "NOM",
+      "DESCRIPCIO",
+      "DATAI",
+      "DATAF"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "tramitsDep": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "DATA_RESOL",
+      "TRAMIT",
+      "ESTAT",
+      "DESCRIPCIO",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "trobades": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITOL",
+      "DNI_PONENT",
+      "DATA_INICI",
+      "CODI_DESCOMPTE",
+      "CURS_DESCOMPTE",
+      "SHORT_DESC",
+      "DESCRIPCIO",
+      "OBJECTIUS",
+      "CURSOS_REL",
+      "ID_URL",
+      "ID_IMG",
+      "ID_VIDEO_DIRECTE",
+      "ID_VIDEOS",
+      "DOCUMENTS",
+      "ESTAT",
+      "MAILING_ENVIAT",
+      "ANTIBUG"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "twitter": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "TITLE",
+      "SITE",
+      "DESCRIPTION",
+      "CARD",
+      "ID_IMG",
+      "VIDEO"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "vals": {
+    "dest": "web_dev",
+    "cols": [
+      "id",
+      "codi",
+      "alumne",
+      "sollicitud",
+      "RECORDAT",
+      "data_enviament"
+    ],
+    "pk": [
+      "id"
+    ]
+  },
+  "videos": {
+    "dest": "web_dev",
+    "cols": [
+      "ID",
+      "CODI",
+      "DURADA",
+      "CARATULA"
+    ],
+    "pk": [
+      "ID"
+    ]
+  },
+  "xerrades": {
+    "dest": "revisio",
+    "pk": [
+      "ID"
+    ],
+    "cols": [
+      "ID",
+      "EMAIL",
+      "XERRADA"
+    ]
+  }
+}
