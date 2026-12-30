@@ -747,10 +747,7 @@ final class PendingRefundRuntimeOwner
                                 if(!$current['journal']||isset($current['money']))throw new \DomainException('Fiscal batch changed');
                             }finally{if($sif->inTransaction())$sif->rollBack();}
                         };
-                        $documents=[];
-                        foreach($state['children'] as $id=>$a)
-                            $documents[$id]=$a['schema']===StudentWalletFiscalProducer::APPROVAL
-                                ?StudentWalletFiscalProducer::execute($sif,$a,$this->base,$fiscalIdentity,$audit,$check):[];
+                        $documents=StudentWalletFiscalProducer::executeBatch($sif,$signed,$state,$this->base,$fiscalIdentity,$audit,$check);
                         $relock();
                         $verified=$inspect($documents);
                         StudentWalletFiscalProducer::readyBatch($sif,$signed,$verified,$documents,$audit);

@@ -329,7 +329,8 @@ final class IntranetEnrollmentWalletReader
      * amount from the total transfer; if supplied, require the exact split. */
     public static function multiFiscalBreakdown(array $preview,array $amounts,int $invoiceCount):array
     {
-        if(!array_key_exists('fiscal_by_origin',$preview)&&!array_key_exists('fiscal_invoice_count',$preview))return [];
+        if(!array_key_exists('fiscal_by_origin',$preview)&&!array_key_exists('fiscal_invoice_count',$preview)
+            &&!array_key_exists('fiscal_joint_original_count',$preview))return [];
         $split=$preview['fiscal_by_origin']??null;$count=$preview['fiscal_invoice_count']??null;
         $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Abast fiscal conjunt no acreditat.',409);};
         $valid(is_array($split)&&array_keys($split)===array_keys($amounts)
@@ -342,7 +343,12 @@ final class IntranetEnrollmentWalletReader
         // Every origin in this bounded producer requires at least one dedicated F1.
         $valid($positive>0&&$count>=$positive&&$invoiceCount-$count>=$existing
             &&($existing>0||$invoiceCount===$count));
-        return ['fiscal_by_origin'=>$split,'fiscal_invoice_count'=>$count];
+        $out=['fiscal_by_origin'=>$split,'fiscal_invoice_count'=>$count];
+        if(array_key_exists('fiscal_joint_original_count',$preview)){
+            $valid($preview['fiscal_joint_original_count']===1&&$positive>=2&&$existing===0);
+            $out['fiscal_joint_original_count']=1;
+        }
+        return $out;
     }
 
     /** Shared origins are an already issued V2 handoff, not preparation.
@@ -457,6 +463,7 @@ final class IntranetEnrollmentWalletReader
             $valid(array_sum($p['amount_by_origin'])===$preview['cents']);
             $preview['amount_by_origin']=$p['amount_by_origin'];
             if($r['status']==='FISCAL_REVIEW')$preview+=self::multiFiscalBreakdown($p,$preview['amount_by_origin'],$preview['invoice_count']);
+            else $valid(!array_key_exists('fiscal_joint_original_count',$p));
             $preview+=self::multiSharedOriginals($p,$r['status'],$preview['lot_count'],$preview['invoice_count'],$preview['origin_count']);
             foreach($p['retained_by_origin'] as $n)$valid($money($n));
             $out+=['preview'=>$preview+['retained_by_origin'=>$p['retained_by_origin']],'review_token'=>$r['review_token']];

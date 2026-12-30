@@ -2681,11 +2681,15 @@
                 }
                 status.text((fiscal?'Revisió fiscal · Sense moviment de diners · ':'')+p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
                 output.append($('<p></p>').text('Import conjunt: '+euro.format(p.cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)));
-                var matches=true,approvedAmounts={},sum=0,fiscalAmounts=null,fiscalTotal=0;
+                var matches=true,approvedAmounts={},sum=0,fiscalAmounts=null,fiscalTotal=0,fiscalJoint=0;
+                if(Object.prototype.hasOwnProperty.call(p,'fiscal_joint_original_count')){
+                    if(!fiscal||p.fiscal_joint_original_count!==1){output.empty();return false;}
+                    fiscalJoint=1;
+                }
                 // Older PAY versions do not give a split. Keep the fiscal
                 // confirmation generic rather than mislabeling the total.
                 var hasFiscalSplit=fiscal&&(Object.prototype.hasOwnProperty.call(p,'fiscal_by_origin')||
-                    Object.prototype.hasOwnProperty.call(p,'fiscal_invoice_count'));
+                    Object.prototype.hasOwnProperty.call(p,'fiscal_invoice_count')||fiscalJoint===1);
                 if(hasFiscalSplit){
                     if(!p.fiscal_by_origin||Object.keys(p.fiscal_by_origin).length!==c.origins.length||
                         !Number.isSafeInteger(p.fiscal_invoice_count)||p.fiscal_invoice_count<1||
@@ -2721,12 +2725,13 @@
                     var fiscalOrigins=Object.values(fiscalAmounts).filter(function(n){return n>0;}).length;
                     exact=exact&&fiscalTotal>0&&fiscalTotal<=sum&&fiscalOrigins>0&&p.fiscal_invoice_count>=fiscalOrigins&&
                         p.invoice_count-p.fiscal_invoice_count>=c.origins.length-fiscalOrigins&&
-                        (fiscalOrigins<c.origins.length||p.invoice_count===p.fiscal_invoice_count);
+                        (fiscalOrigins<c.origins.length||p.invoice_count===p.fiscal_invoice_count)&&
+                        (!fiscalJoint||(fiscalOrigins>=2&&fiscalOrigins===c.origins.length));
                 }
                 if(!exact){output.empty();correctAmounts=false;return false;}
                 if(fiscal&&confirmedFiscal!==null&&(fiscalAmounts===null||
                     c.origins.some(function(o){return confirmedFiscal.amounts[o.id]!==fiscalAmounts[o.id];})||
-                    confirmedFiscal.count!==p.fiscal_invoice_count)){
+                    confirmedFiscal.count!==p.fiscal_invoice_count||confirmedFiscal.joint!==fiscalJoint)){
                     output.empty();correctAmounts=false;
                     status.text('L’abast fiscal de la referència original ha canviat. Recupera el traspàs original; no confirmis una nova emissió.');
                     return true;
@@ -2734,6 +2739,12 @@
                 if(fiscalAmounts!==null){
                     output.append($('<p class="small mb-1"></p>').text('Preparació fiscal: '+balanceCurrency(fiscalTotal)+' · '+p.fiscal_invoice_count+
                         ' factures del pla · Cobertura fiscal existent: '+balanceCurrency(sum-fiscalTotal)));
+                }
+                if(fiscalJoint===1)output.append($('<p class="small mb-1"></p>').text(
+                    'Una rectificativa conjunta per a la factura d’origen compartida i '+p.fiscal_invoice_count+' factures de destí. Sense moviment de diners.'));
+                if(!fiscal&&confirmedFiscal!==null&&confirmedFiscal.joint===1&&jointOriginals!==1){
+                    output.empty();correctAmounts=false;
+                    status.text('La cobertura fiscal de la referència original ha canviat. Recupera el traspàs original.');return true;
                 }
                 if(sharedOriginals>0)output.append($('<p class="small mb-1"></p>').text(
                     'Cobertura acreditada: '+sharedOriginals+(sharedOriginals===1?' factura d’origen compartida':' factures d’origen compartides')+
@@ -2754,7 +2765,7 @@
                         'Confirma la preparació fiscal de '+euro.format(fiscalTotal/100)+' del lot conjunt, sense moure diners?'):
                         'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?';
                     if(!current()||busy||mutationBusy()||!window.confirm(prompt))return;
-                    if(fiscalAmounts!==null&&confirmedFiscal===null)confirmedFiscal={amounts:Object.assign({},fiscalAmounts),count:p.fiscal_invoice_count};
+                    if(fiscalAmounts!==null&&confirmedFiscal===null)confirmedFiscal={amounts:Object.assign({},fiscalAmounts),count:p.fiscal_invoice_count,joint:fiscalJoint};
                     if(!fiscal&&confirmedSharedOriginals===null)confirmedSharedOriginals={shared:sharedOriginals,joint:jointOriginals};
                     // Pin the exact signed allocation, including when the
                     // operator opened a previously signed request with blank

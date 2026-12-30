@@ -103,6 +103,29 @@ final class StudentWalletFiscalProducer
         }
         return $out;
     }
+    /** The signed joint plan belongs to the whole parent. Only the exact
+     * deterministic child reserves the entire original; every child seals
+     * the same plan and its own dedicated replacement partition. */
+    public static function reservationPartition(array $a,array $part,array $joint=[]):array
+    {
+        if($joint===[])return $part;
+        $id=$a['origin'];$doc=$joint['original'];$members=$joint['member_cents'];ksort($members,SORT_NUMERIC);
+        self::need(count($joint)===5&&count($members)>=2&&count($members)<=10
+            &&self::uuid($joint['parent_request'])&&self::uuid($doc)
+            &&CourseReceiptOwnershipJournal::sha($a['batch_sha256']??null)
+            &&$a['request_id']===StudentWalletMultiOriginTransfer::childRequest($joint['parent_request'],$id)
+            &&$joint['owner_request']===StudentWalletMultiOriginTransfer::childRequest($joint['parent_request'],array_key_last($members))
+            &&isset($members[$id])&&$members[$id]===array_sum($a['parts'])
+            &&$part['originals']===[$doc=>$members[$id]]
+            &&self::sha(self::plan($a)['corrections'])===self::sha([$doc=>$joint['case']]));
+        $total=0;foreach($members as $member=>$n){
+            self::need(is_int($member)&&$member>0&&is_int($n)&&$n>0&&$n<=999999999999-$total);
+            $total+=$n;
+        }
+        return ['originals'=>$a['request_id']===$joint['owner_request']?[$doc=>$total]:[],
+            'slots'=>$part['slots'],'joint'=>$joint];
+    }
+
     /** Reconcile the entire PREPARED reservation set against the current
      * verified partition before every native fiscal step and READY. Missing,
      * partial or substituted claims are not authority to issue or move money. */
@@ -214,11 +237,12 @@ final class StudentWalletFiscalProducer
     }
     /** Entire case set and replacement payloads validated before the first
      * irreversible effect, and again before each independently committed one. */
-    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[],array $existingSiblings=[]):array
+    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[],array $existingSiblings=[],array $joint=[]):array
     {
         self::need($db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);
         $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);
-        self::assertPreparedPartition($db,$a,$part,$j);
+        $reservation=self::reservationPartition($a,$part,$joint);
+        self::assertPreparedPartition($db,$a,$reservation,$j);
         $existing=self::existing($db,$a,$issuer);
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
         self::assertScope($a,self::withoutSiblings($scope,$siblings),$existing);
@@ -231,21 +255,24 @@ final class StudentWalletFiscalProducer
         $expected=array_merge(array_values($existing),array_keys($siblings),$existingSiblings);
         self::need(count($expected)===count(array_unique($expected)));
         StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],$expected);
-        $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];
+        $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];$nativeRectifications=[];
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
             $case=$repo->load($c['case_uuid']);$proposal=$case['proposal']??[];
+            $fiscalDelta=$joint===[]?$part['originals'][$o]:array_sum($joint['member_cents']);
+            $claimRequest=$joint===[]?$a['request_id']:$joint['owner_request'];
             self::need($doc['TIPUS_FACTURA']==='F1'&&in_array($doc['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
-                &&DecimalAmount::cents($doc['TOTAL'])>=$part['originals'][$o]
+                &&DecimalAmount::cents($doc['TOTAL'])>=$fiscalDelta
                 &&($case['uuid_factura']??null)===$o&&($case['actor_id']??null)===$a['actor_id']&&($case['environment']??null)==='DEVELOPMENT'
                 &&($case['proposal_fingerprint']??null)===$c['proposal_fingerprint']&&($proposal['decision']??null)==='RECTIFICATION'
                 &&($proposal['target_uc']??null)==='UC-005'&&($proposal['plan']['correction']['mode']??null)==='DIFERENCIES'
-                &&DecimalAmount::cents($proposal['plan']['invoice_payload']['totals']['total']??null)===-$part['originals'][$o]
+                &&DecimalAmount::cents($proposal['plan']['invoice_payload']['totals']['total']??null)===-$fiscalDelta
                 &&self::holder($proposal['plan']['invoice_payload']['billing']['nif']??null)===self::holder($doc['BILLING_NIF_CIF']));
             $proof=$proposal['plan']['invoice_payload']['grouped_uc004_correction']??$proposal['plan']['invoice_payload']['specialist_line_correction']??null;
             $isScoped=$proof!==null;
-            TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$a['request_id'],$isScoped);
+            self::need($joint===[]||$isScoped);
+            TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$claimRequest,$isScoped);
             if($isScoped)$scoped[]=$o;
             foreach(['payment','payments','payment_allocations','refund','refund_amount','credit','credit_amount'] as $field)
                 self::need(!array_key_exists($field,$proposal['plan']['invoice_payload']));
@@ -259,18 +286,23 @@ final class StudentWalletFiscalProducer
             $rect=$result['uuid_factura']??null;
             if($rect!==null){
                 self::need(isset($j['FAC044_FISCAL_PREPARED'])&&in_array($rect,array_column($links,'UUID_FACTURA_RECTIFICATIVA'),true));
+                $nativeRectifications[$o]=['rectification_invoice_uuid'=>$rect,
+                    'classification_event_uuid'=>self::classification($db,$o,$c['case_uuid'])];
             }else{
                 self::need(($isScoped||$links===[])&&($isScoped||$doc['ESTAT_FACTURA']==='ISSUED')
                     &&in_array($case['state']??null,['PROPOSED','CONFIRMED','EXECUTION_STARTED','EXECUTION_UNCERTAIN'],true)
                     &&($case['expires_at']??0)>time());
                 (new FiscalCorrectionCaseSource($db,$cfg))->verify($fiscal,$case);
             }
-            StudentWalletFiscalHandoff::sourceDocument($db,$o,$a,$scope,$part['originals'][$o],$proof,$rect);
+            $members=$joint===[]?[]:array_keys($joint['member_cents']);
+            $vector=StudentWalletFiscalHandoff::sourceDocument($db,$o,$a,$scope,$part['originals'][$o],$proof,$rect,
+                $rect!==null?array_fill_keys($members,$rect):[], $rect===null?$members:[]);
+            if($joint!==[])self::need(self::sha($vector)===self::sha($joint['member_cents']));
         }
         $preview=['cents'=>array_sum($a['parts']),'retained_cents'=>$scope['baseline'][$a['origin']]['before_cents']-array_sum($a['parts']),
             'target_after_cents'=>$scope['baseline'][$a['destination']]['before_cents']+array_sum($a['parts']),
             'invoice_count'=>count($part['slots']),'lot_count'=>count($a['parts'])];
-        return ['checkpoint'=>$j,'partition'=>$part,'scoped_originals'=>$scoped,'preview'=>$preview,'review_token'=>self::sha(['approval'=>self::sha($a),'scope'=>$a['scope_sha256'],'phase'=>'FISCAL'])];
+        return ['checkpoint'=>$j,'partition'=>$reservation,'scoped_originals'=>$scoped,'native_rectifications'=>$nativeRectifications,'preview'=>$preview,'review_token'=>self::sha(['approval'=>self::sha($a),'scope'=>$a['scope_sha256'],'phase'=>'FISCAL'])];
     }
     public static function prepare(PDO $db,array $a,array $inspection,array $audit):void
     {
@@ -281,22 +313,36 @@ final class StudentWalletFiscalProducer
         $event=self::append($db,$a,'FAC044_FISCAL_PREPARED',['partition'=>$inspection['partition']],null,$audit);
         self::reserve($db,$a,$inspection['partition'],$event,$audit,$inspection['scoped_originals']??[]);
     }
+    private static function classification(PDO $db,string $o,string $case):string
+    {
+        $rows=self::rows($db,"SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA'
+            AND RESOURCE_ID=? AND CORRELATION_ID=? AND ACTION='FISCAL_CORRECTION_CLASSIFIED' AND RESULT='SUCCEEDED' LIMIT 2",[$o,$case]);
+        self::need(count($rows)===1&&self::uuid($rows[0]['UUID_EVENT']));
+        return $rows[0]['UUID_EVENT'];
+    }
+
     /** No new fiscal effect on preview. The caller retains its WEB fence
      * across the native commits and reacquires the SIF row locks per step. */
     public static function execute(PDO $db,array $a,array $cfg,array $identity,array $audit,callable $check):array
+    {
+        return self::executeChild($db,$a,$cfg,$identity,$check);
+    }
+
+    private static function executeChild(PDO $db,array $a,array $cfg,array $identity,callable $check,array $shared=[]):array
     {
         self::need(!$db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);$p=self::plan($a);
         $service=FiscalCorrectionCaseRuntime::make($db,$cfg);$rects=[];$map=[];
         foreach($p['corrections'] as $o=>$c){
             $check();
+            if($shared!==[]){
+                self::need(count($p['corrections'])===1&&isset($shared[$o])&&count($shared)===1);
+                $rects[$o]=$shared[$o];continue;
+            }
             $dto=$service->confirm($fiscal,['action'=>'confirm_case']+$c);
             $r=$dto['result']['uuid_factura']??null;$classification=$dto['result']['decision_event_uuid']??null;
             self::need(($dto['state']??null)==='COMPLETED'&&($dto['result']['executor_uc']??null)==='UC-005'&&self::uuid($r));
-            if($classification===null){
-                $rows=self::rows($db,"SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA'
-                    AND RESOURCE_ID=? AND CORRELATION_ID=? AND ACTION='FISCAL_CORRECTION_CLASSIFIED' AND RESULT='SUCCEEDED' LIMIT 2",[$o,$c['case_uuid']]);
-                self::need(count($rows)===1);$classification=$rows[0]['UUID_EVENT'];
-            }
+            $actual=self::classification($db,$o,$c['case_uuid']);
+            self::need($classification===null||$classification===$actual);$classification=$actual;
             self::need(self::uuid($classification));$rects[$o]=['rectification_invoice_uuid'=>$r,'classification_event_uuid'=>$classification];
         }
         $invoices=new InvoiceService(new TransactionRunner($db),new InvoicePayloadValidator(),new FiscalSequenceRepository(),
@@ -308,6 +354,27 @@ final class StudentWalletFiscalProducer
         }
         return ['documents'=>['corrections'=>$rects],'map'=>$map];
     }
+    /** Execute the common native UC074 case ONCE per batch invocation.
+     * On retry the canonical case reuses its native result; siblings issue
+     * only their own stable-key F1s. Full parent inspection precedes every
+     * native effect and also validates the common result before READY. */
+    public static function executeBatch(PDO $db,array $parent,array $state,array $cfg,array $identity,array $audit,callable $check):array
+    {
+        self::assertBatch($parent,$state);
+        $joint=StudentWalletMultiOriginTransfer::nativeJointPlan($parent);
+        $children=$state['children'];$documents=[];$shared=[];
+        if($joint!==[]){
+            $owner=array_key_last($joint['member_cents']);
+            $documents[$owner]=self::executeChild($db,$children[$owner],$cfg,$identity,$check);
+            $shared=$documents[$owner]['documents']['corrections'];
+        }
+        foreach($children as $id=>$a){
+            if(isset($documents[$id]))continue;
+            $documents[$id]=$a['schema']===self::APPROVAL?self::executeChild($db,$a,$cfg,$identity,$check,$shared):[];
+        }
+        ksort($documents,SORT_NUMERIC);return $documents;
+    }
+
     public static function resolved(array $a,array $scope,array $body,array $siblings=[]):array
     {
         $map=$body['map'];self::assertScope($a,self::withoutSiblings($scope,$siblings),$map);$plan=self::plan($a);
@@ -362,8 +429,21 @@ final class StudentWalletFiscalProducer
         $children=$parent['children'];$digest=self::sha($parent);
         foreach($children as $id=>$a)$children[$id]['batch_sha256']=$digest;
         self::need($children===$state['children']&&array_keys($children)===array_keys($state['checks']));
+        $joint=StudentWalletMultiOriginTransfer::nativeJointPlan($parent);
         foreach($children as $id=>$a){
-            if($a['schema']===self::APPROVAL)continue;
+            if($a['schema']===self::APPROVAL){
+                $part=$state['checks'][$id]['partition'];
+                if($joint!==[]){
+                    $slots=[];foreach($a['parts'] as $lot=>$n){
+                        $slot=$a['destinations'][$lot];$slots[$slot]=($slots[$slot]??0)+$n;
+                    }
+                    ksort($slots,SORT_STRING);
+                    $expected=self::reservationPartition($a,['originals'=>[$joint['original']=>$joint['member_cents'][$id]],'slots'=>$slots],$joint);
+                    self::need(self::sha($part)===self::sha($expected)
+                        &&($state['checks'][$id]['scoped_originals']??[])===[$joint['original']]);
+                }else self::need(!isset($part['joint']));
+                continue;
+            }
             $check=$state['checks'][$id];
             if($a['schema']===StudentWalletFiscalHandoff::APPROVAL){
                 // Adopt no new fiscal effect. Reserve the exact originals
@@ -395,6 +475,29 @@ final class StudentWalletFiscalProducer
         foreach($state['children'] as $id=>$a)self::prepare($db,$a,$state['checks'][$id],$audit);
     }
 
+    /** The common native output must be exactly the result re-read from
+     * UC074/005 for every member, with disjoint F1 output identities. */
+    public static function assertJointReadyDocuments(array $parent,array $state,array $documents):void
+    {
+        $joint=StudentWalletMultiOriginTransfer::nativeJointPlan($parent);if($joint===[])return;
+        $common=null;$invoices=[];$doc=$joint['original'];
+        foreach($state['children'] as $id=>$a){
+            $out=$documents[$id]??[];$corrections=$out['documents']['corrections']??[];
+            self::need(array_keys($corrections)===[$doc]
+                &&self::sha($corrections)===self::sha($state['checks'][$id]['native_rectifications']??[])
+                &&($common===null||self::sha($corrections)===self::sha($common)));
+            $c=$corrections[$doc];$r=$c['rectification_invoice_uuid']??null;$k=$c['classification_event_uuid']??null;
+            self::need(self::uuid($r)&&self::uuid($k)&&count(array_unique([$doc,$r,$k,$joint['case']['case_uuid']]))===4);
+            $common=$corrections;
+            $map=$out['map']??[];$slots=self::plan($a)['replacements'];
+            self::need(array_diff_key($map,$slots)===[]&&array_diff_key($slots,$map)===[]);
+            foreach($map as $invoice){
+                self::need(self::uuid($invoice)&&!isset($invoices[$invoice])&&!in_array($invoice,[$doc,$r,$k,$joint['case']['case_uuid']],true));
+                $invoices[$invoice]=true;
+            }
+        }
+    }
+
     /** All facts have passed the same aggregate inspection as the monetary
      * commit. Publish the entire set in the caller's single SIF transaction. */
     public static function readyBatch(PDO $db,array $parent,array $state,array $documents,array $audit):void
@@ -402,6 +505,7 @@ final class StudentWalletFiscalProducer
         self::assertBatch($parent,$state);
         self::need(array_keys($documents)===array_keys($state['children'])
             &&self::checkpoint($db,$parent)===$state['journal']);
+        self::assertJointReadyDocuments($parent,$state,$documents);
         foreach($state['children'] as $id=>$a)
             self::need(is_array($documents[$id])&&($a['schema']===self::APPROVAL||$documents[$id]===[]));
         $journals=[];
