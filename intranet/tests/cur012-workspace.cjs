@@ -18,6 +18,7 @@ let json={ok:true,email_sent:false,mutation_performed:false,has_more:false,next_
 if(d.action==='editions')json.editions=['11','12'].map(mes=>({curs:'AB-C',any:'2026',mes,title:'Prova'}));
 else if(d.action==='list')json={...json,source:'WEB_INSCRIPCIONS',course_scope:'LEGACY_PENDING_COURSE',entries:[1,2].map(n=>({id_insc:Number(d.mes)*10+n,nom:'<img src=x>',correu:'a@example.org',notice_eligible:n===1,notice_state:n===1?'NOT_SENT':'SENT',payment_state:'UNPAID',amount_due:'15.00',default_notice_selection:true,mes:d.mes,curs:d.curs,any:d.any}))};
 else if(d.action==='preview')json={...json,batch:'a'.repeat(48),drafts:[{id_insc:d.ids[0],recipient:'a@example.org',body_text:'Prova avís'}],blocked:[]};
+else if(d.action==='prepare')json={ok:true,prepared:[],held:[],emails_sent_by_request:0,smtp_enabled:false};
 else if(d.action==='send_qa')json={status:'sent'};
 else errors.push('unexpected request');
 await route.fulfill({json});
@@ -44,6 +45,14 @@ await page.locator('#cur012-confirm [data-confirm]').click();
 await page.locator('#cur012-confirm output').getByText(/acceptats/).waitFor();
 assert.deepEqual(requests.at(-1),{action:'send_qa',id:111,batch:'a'.repeat(48)});
 await page.locator('#cur012-confirm [value=close]').click();
+await page.locator('#intra-pending-notice-prepare').click();
+await page.locator('#notice-confirm [value=prepare]').click();
+await page.locator('#intra-pending-notice-queue-status').getByText(/avisos a la cua/).waitFor();
+assert.equal(requests.at(-1).batch,'a'.repeat(48));
+await page.locator('#pending-notice-edition-refresh').click();
+await page.locator('#intra-pending-notice-drafts-output').waitFor({state:'hidden'});
+await page.getByText('111',{exact:true}).waitFor();
+assert.equal(requests.at(-1).action,'list');
 }
 await edition.selectOption({index:2});
 await page.getByText('121',{exact:true}).waitFor();

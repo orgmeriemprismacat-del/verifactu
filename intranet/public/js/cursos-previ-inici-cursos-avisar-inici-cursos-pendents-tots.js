@@ -69,9 +69,11 @@
                     close.disabled = true;
                     let done = 0;
                     let note = '';
+                    let pending = null;
                     try {
                         for (const [index,box] of recipients.entries()) {
                             progress.textContent = 'Enviant ' + (index + 1) + ' de ' + recipients.length + '…';
+                            pending = box;
                             const response = await fetch(location.pathname, {
                                 method:'POST', credentials:'same-origin', redirect:'error',
                                 headers:{'X-CSRF-Token':document.querySelector('meta[name="avis-csrf"]').content},
@@ -89,6 +91,7 @@
                                 deadline:'Tria una data i hora futures.'
                             };
                             if (!Object.hasOwn(messages,status)) throw new Error('RESPONSE');
+                            pending = null;
                             items[index].append(' — ' + messages[status]);
                             if (status === 'sent') done++;
                             if (['sent','duplicate','review','stale'].includes(status)) {
@@ -96,12 +99,17 @@
                                 box.checked = false;
                                 box.parentElement.replaceChildren(messages[status]);
                             }
-                            if (['profile','storage','blocked','deadline','review'].includes(status)) {
+                            if (['profile','storage','blocked','deadline','review','stale'].includes(status)) {
                                 note = messages[status] + ' S’ha aturat el lot.';
                                 break;
                             }
                         }
                     } catch {
+                        if (pending) {
+                            pending.disabled = true;
+                            pending.checked = false;
+                            pending.parentElement.replaceChildren('Pendent de comprovació');
+                        }
                         note = 'Lot interromput. Comprova l’últim enviament abans de continuar.';
                     } finally {
                         progress.textContent = 'Enviaments confirmats en aquest lot · ' + done + ' de ' + recipients.length + '. ' + note;

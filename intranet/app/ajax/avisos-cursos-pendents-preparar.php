@@ -27,7 +27,8 @@ try {
     }
     $keys = array_keys($input);
     sort($keys);
-    if ($keys !== ['action', 'any', 'curs', 'ids', 'mes']
+    if ($keys !== ['action', 'any', 'batch', 'curs', 'ids', 'mes']
+        || !is_string($input['batch']) || !preg_match('/^[a-f0-9]{48}$/D', $input['batch'])
         || ($input['action'] ?? null) !== 'prepare'
         || !is_array($input['ids']) || !array_is_list($input['ids'])
         || count($input['ids']) < 1 || count($input['ids']) > 30) {
@@ -54,7 +55,9 @@ try {
     }
 
     $preview = $_SESSION['cur012_preview'] ?? [];
-    if (($preview['expires'] ?? 0) < time() || array_keys($preview['versions'] ?? []) !== array_keys($ids)) {
+    if (($preview['expires'] ?? 0) < time()
+        || !hash_equals($preview['batch'] ?? '', $input['batch'])
+        || array_keys($preview['versions'] ?? []) !== array_keys($ids)) {
         throw new RuntimeException('NOTICE_PREVIEW_REQUIRED', 409);
     }
     [$actor] = SifAuthenticatedActor::fromUser($user);

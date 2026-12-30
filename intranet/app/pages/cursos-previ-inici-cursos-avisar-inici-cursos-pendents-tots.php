@@ -13,8 +13,6 @@ try {
         throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
     }
     $sectionPhase = 'DEPENDENCIES';
-    require_once dirname(__DIR__) . '/Intranet.php';
-    require_once dirname(__DIR__) . '/Date.php';
     require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
     require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
     $sectionPhase = 'SESSION';
@@ -54,14 +52,24 @@ try {
     } catch (Throwable $editError) {
         if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
     }
-    $sectionPhase = 'RENDER';
+    $sectionPhase = 'NOTICE_CHANNEL';
     $channel = $sectionCanEdit ? PendingCourseDelivery::channel() : '';
     $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
-    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()),$channel,$_SESSION['cur013_key'],
+    $sectionPhase = 'NOTICE_READ';
+    $groups = PendingCourseNotices::read(new ConnexioWeb());
+    $sectionPhase = 'NOTICE_RENDER';
+    $fragment = PendingCourseNotices::render($groups,$channel,$_SESSION['cur013_key'],
         !$sectionCanEdit ? 'Cal permís d’edició per enviar correus.' :
             (!$channel && getenv('SIF_ENV')==='development' ? PendingCourseDelivery::unavailableReason() : ''));
+    $sectionPhase = 'NOTICE_PORTAL';
     require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
     $sectionShell = IntranetDevSectionLayout::render($user, $route, $fragment);
+    if (getenv('SIF_ENV') === 'development') {
+        if ($sectionShell === null) throw new RuntimeException('CUR013_PORTAL_REQUIRED', 403);
+        require_once dirname(__DIR__) . '/IntranetDevAccess.php';
+        while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
+        IntranetDevAccess::renderNoticePortal($sectionShell, $csrf);
+    }
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
 
     while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
@@ -113,8 +121,8 @@ try {
 			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
 		</div>
         <?php endif; ?>
-		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=3.0"/>
+		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=3.2"/>
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.1"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.2"></script>
     </body>
 </html>

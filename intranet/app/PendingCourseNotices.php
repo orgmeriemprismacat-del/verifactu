@@ -37,10 +37,17 @@ SQL;
                 if ($edition !== null && !$stmt->bind_param('sss', $edition[0], $edition[1], $edition[2])) {
                     throw new RuntimeException('CUR013_SCOPE_FAILED', 503);
                 }
-                if (!$stmt->execute() || !($result = $stmt->get_result())) {
+                $columns = $index
+                    ? ['ANY','MES','CURS','DNI','NOM','COGNOMS','CORREU']
+                    : ['ANY','MES','CURS','NOM_CURS','DATAI','PAGAMENT','ENTITAT','ID','NOM','COGNOMS','CORREU','DATA_INSC','avisat'];
+                $values = array_fill(0, count($columns), null);
+                if (!$stmt->execute() || !$stmt->bind_result(...$values)) {
                     throw new RuntimeException('CUR013_READ_FAILED', 503);
                 }
-                while ($row = $result->fetch_assoc()) {
+                while (($fetched = $stmt->fetch()) === true) {
+                    // mysqli reuses bound references on each fetch. Snapshot this recipient.
+                    $row = [];
+                    foreach ($columns as $position => $column) $row[$column] = $values[$position];
                     $key = serialize([$row['ANY'], $row['MES'], $row['CURS']]);
                     if (!$index) {
                         $groups[$key] ??= ['course'=>$row, 'students'=>[], 'tutors'=>[]];
@@ -49,7 +56,7 @@ SQL;
                         $groups[$key]['tutors'][$row['DNI']] = $row;
                     }
                 }
-                $result->free();
+                if ($fetched === false) throw new RuntimeException('CUR013_FETCH_FAILED', 503);
                 $db->closeStmt();
             }
             return $groups;
