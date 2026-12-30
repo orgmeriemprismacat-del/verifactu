@@ -251,7 +251,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "4afb6a5a53e87b879525acd90944424e6bdf71ca7b5d4be5749ff9addea6245c"
+      "sha256": "dbb520d2cec5793acfd0c27767f5aa366515dd0df8fb2db2a4686a72ad512f30"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -463,7 +463,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "4fd79aa12aa4e1c9a99ab008aebcf3ebcc3186988b5b9fc1f76ad815bb6309ea"
+      "sha256": "01e2cec4dc4cddc21d749ddb32610b6e524cdfae96c5b514f066e12c8400e26c"
     },
     {
       "path": "pagina_sortejos.php",
@@ -923,7 +923,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "a54e87226228d3480787563a257190d8b62a457ded8f85c342e1bb3eceb16a04"
+      "sha256": "b6a9b33dd5a321f14c569788d2bd7472d69ed8c7c065a3d612bbc07cfd6bb464"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",

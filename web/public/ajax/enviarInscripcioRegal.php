@@ -35,6 +35,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
+$giftStage = 'FORM_INPUT';
 try {
     $preview = $_SESSION['uc017_gift_preview'] ?? null;
     $previewToken = trim((string) ($_POST['previewToken'] ?? ''));
@@ -57,6 +58,7 @@ try {
         $giftDocument = Uc087EnrollmentDocumentInput::fromRequest($_POST);
     } catch (InvalidArgumentException $exception) {
         http_response_code(422);
+        header('X-Prisma-Gift-Reservation-Error: INPUT_VALIDATION');
         echo '<p>Error: revisa el tipus, número i país emissor del document.</p>';
         return;
     }
@@ -94,6 +96,7 @@ try {
         throw new RuntimeException('INVALID_GIFT_STYLE');
     }
 
+    $giftStage = 'RESERVATION';
     $regal = new RegalCurs('ordinador');
 
     // Els quatre camps econòmics/descriptor ja no provenen del navegador.
@@ -126,6 +129,26 @@ try {
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
+    // Stable private correlation even for an ambiguous post-reservation outcome.
+    // Do not log identifiers, raw SQL, preview tokens, exception text or secrets.
+    $incident = bin2hex(random_bytes(8));
+    $reason = match ($e->getMessage()) {
+        'Dedicated WEB writer unavailable or privileges not verified' => 'DEDICATED_WEB_WRITER_REFUSED',
+        'WEB_DEV_ENROLLMENT_SCOPE_REFUSED','WEB_DATABASE_CONFIGURATION_INVALID',
+        'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE','GIFT_RESERVATION_LOCK_TIMEOUT',
+        'GIFT_LINK_SECRET_NOT_CONFIGURED','GIFT_RESERVATION_INSERT_FAILED',
+        'GIFT_RESERVATION_NOTIFICATIONS_REQUIRE_RECONCILIATION',
+        'GIFT_RESERVATION_NOTIFICATION_CLIENT_NOT_READY','GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING',
+        'INVALID_OR_EXPIRED_GIFT_PREVIEW' => $e->getMessage(),
+        default => 'UNCLASSIFIED',
+    };
+    $errno = 0;
+    for ($cause = $e, $i = 0; $cause !== null && $i < 6; $cause = $cause->getPrevious(), $i++) {
+        if ($cause instanceof mysqli_sql_exception) { $errno = (int) $cause->getCode(); break; }
+    }
+    header('X-Prisma-Gift-Reservation-Incident: ' . $incident);
+    error_log('UC017_GIFT_RESERVATION_FAILURE ref='.$incident.' stage='.$giftStage
+        .' reason='.$reason.' exception='.get_class($e).' mysql_errno='.$errno.' build=UC017-RESERVATION-20261230-02');
     if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
         http_response_code(503);
         header('X-Prisma-Gift-Reservation-Error: CARD_PREPARATION');
@@ -141,14 +164,17 @@ catch(Throwable $e) {
     }
     if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_ADDRESS_')) {
         http_response_code(422);
+        header('X-Prisma-Gift-Reservation-Error: INPUT_VALIDATION');
         echo '<p>Error: revisa la província o regió del domicili del comprador.</p>';
         return;
     }
     $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
     http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
-    error_log('UC-017 gift reservation rejected: ' . get_class($e));
-    if ($isPostal) { echo '<p>Error: revisa el país de domicili, el codi postal i la població.</p>'; return; }
-    echo '<p>Error en preparar la comanda del regal. Torna a iniciar el procés.</p>';
+    if ($isPostal && $giftStage === 'FORM_INPUT') {
+        header('X-Prisma-Gift-Reservation-Error: INPUT_VALIDATION');
+        echo '<p>Error: revisa el país de domicili, el codi postal i la població.</p>'; return;
+    }
+    echo '<p>No s’ha pogut confirmar el resultat de la comanda del regal. No iniciïs una altra comanda ni facis el pagament. Contacta amb Secretaria. Referència: ' . $incident . '.</p>';
 }
 
 
@@ -165,3 +191,4 @@ function uc017GiftOptionalText(string $value, int $maxLength, string $field): vo
         throw new RuntimeException('INVALID_GIFT_FIELD_' . strtoupper($field));
     }
 }
+
