@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/WebRuntimeSecrets.php';
 require_once __DIR__ . '/../PrismaWebLayout.php';
 
 
@@ -55,7 +56,7 @@ final class UC020bPendingEnrollmentWriter
     public static function fromEnvironment(PDO $db): self
     {
         if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            || WebRuntimeSecrets::databaseValue('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
         }

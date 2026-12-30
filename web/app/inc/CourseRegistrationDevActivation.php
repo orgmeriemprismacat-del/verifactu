@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/WebRuntimeSecrets.php';
 
 /**
  * Safe WEB-DEV activation defaults for UC-014 smoke tests.
@@ -139,7 +140,7 @@ final class CourseRegistrationDevActivation
             (string) getenv('SIF_ENV'),
             getenv('WEB_CREDIT_BALANCE_MODE'),
             getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED'),
-            (string) getenv('WEB_DB_NAME'),
+            (string) WebRuntimeSecrets::databaseValue('WEB_DB_NAME'),
             (string) ($_SERVER['HTTP_HOST'] ?? '')
         );
     }
@@ -180,7 +181,7 @@ final class CourseRegistrationDevActivation
     {
         return self::authoritativePricing(
             (string) getenv('SIF_ENV'),
-            (string) getenv('WEB_DB_NAME'),
+            (string) WebRuntimeSecrets::databaseValue('WEB_DB_NAME'),
             getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED')
         );
     }

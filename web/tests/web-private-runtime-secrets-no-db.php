@@ -68,7 +68,7 @@ try {
     $record('missing-ini-preserves-host-env', $code === 0 && $response['ok'] === true
         && $response['loaded'] === false && $response['env'] === false);
 
-    file_put_contents($ini, "SIF_ENV=development\nWEB_DB_NAME=web_dev\nWEB_DB_HOST=localhost\n"
+    file_put_contents($ini, "SIF_ENV=development\nWEB_DB_NAME=web_dev\nWEB_DB_HOST=localhost\nWEB_DB_USER=fixture-user\nWEB_DB_PASSWORD=fixture-only\n"
         . "WEB_DEV_PREFLIGHT_TOKEN=abcdefghijklmnopqrstuvwxyz123456\nSIF_DB_PASSWORD=must-not-import\n");
     [$code, $response] = $run($fixture, 'web-dev.prisma.cat');
     $record('private-ini-loaded-before-preflight', $code === 0 && $response['loaded'] === '1'

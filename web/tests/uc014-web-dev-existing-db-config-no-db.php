@@ -22,7 +22,7 @@ try {
     // New load attempts run in this isolated test only; never reset the real request loader.
     $reset = static function (): void {
         (new ReflectionProperty(WebRuntimeSecrets::class, 'attempted'))->setValue(null, false);
-        (new ReflectionProperty(WebRuntimeSecrets::class, 'verifiedDevBlankValues'))->setValue(null, []);
+        // The next load resets its request-local bundle and loaded state.
     };
     $reset(); putenv('WEB_DB_NAME=');putenv('WEB_DB_PASSWORD=other-process-password');
     try {WebRuntimeSecrets::load($root);throw new LogicException('Conflicting nonblank password accepted');}

@@ -4,6 +4,7 @@
 // without altering its opaque contents or the HTTP error status.
 ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('CourseCheckoutToken.php');
@@ -79,7 +80,7 @@ try {
 	// remains disabled without an explicitly approved category/course policy.
 	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
 		&& in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-		&& getenv('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+		&& WebRuntimeSecrets::databaseValue('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
 		&& getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1'
 		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
 		require PrismaWebLayout::path('ajax/requestSensitiveDiscountPendingEnrollment.php');

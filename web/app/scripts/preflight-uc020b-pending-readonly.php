@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 
 
 /** Read only, DEV-only. Does not activate any UC-020b endpoint or flag. */
@@ -20,7 +21,7 @@ $result = [
     ],
 ];
 try {
-    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || WebRuntimeSecrets::databaseValue('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_SCHEMA_DEV_ONLY');
     }
     require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');

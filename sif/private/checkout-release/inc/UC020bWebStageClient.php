@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/WebRuntimeSecrets.php';
 
 /** Backend-only HMAC transport for provisional WEB→SIF commercial staging. */
 final class UC020bWebStageClient
@@ -14,7 +15,7 @@ final class UC020bWebStageClient
     ){
         $p=parse_url($url);
         if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            ||getenv('WEB_DB_NAME')!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            ||WebRuntimeSecrets::databaseValue('WEB_DB_NAME')!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             ||getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED')!=='1'
             ||!is_array($p)||($p['scheme']??null)!=='https'
             ||($p['host']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')

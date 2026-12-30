@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/WebRuntimeSecrets.php');
 
 
 /**
@@ -52,7 +53,7 @@ $result = [
     'migrations_applied' => false,
 ];
 try {
-    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || WebRuntimeSecrets::databaseValue('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_RECOVERY_DEV_ONLY', 503);
     }
     if ($after < 0 || $after > 2147483647 || $limit < 1 || $limit > 50) {

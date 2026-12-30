@@ -47,7 +47,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "4f9f4803c2c915ca48b72871a401bf253b88fc29c9cba1513b27e69c8363513b"
+      "sha256": "60472978504a5afebb23ff87a14177a2a755344cc163e6a492cd66f8d8b97693"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -715,7 +715,7 @@
     },
     {
       "path": "InscripcioCurs.php",
-      "sha256": "1af18eb69406b0aa65e3e5542917a6eecee28cf04766e282ad2e878c57d365c2"
+      "sha256": "9de9adeee2a533e20e494d2f5dd73e25a6fea90e81508ec81c4040e707c21998"
     },
     {
       "path": "InscripcioCursAfiliat.php",
@@ -1195,7 +1195,7 @@
     },
     {
       "path": "ajax/uc020b-submeter-justificant.php",
-      "sha256": "1ebcb3c1eafccffa7eb8c6509c82b38da2963e4a6a5daa3e55ed3b5acd301c5b"
+      "sha256": "6509b56d00cd350f995ecc26ab3867503dcf91d01c18f26546fe8f592c0d682c"
     },
     {
       "path": "ajax/uc116-submeter-justificant.php",
@@ -1403,7 +1403,7 @@
     },
     {
       "path": "inc/CourseRegistrationDevActivation.php",
-      "sha256": "86c105a53eb81351536e5dd6635395e06d9fd8be54436de4ab91c76e25311bff"
+      "sha256": "efedaaea10867627bfddef7bd82479a9ba248d4870a9fecabf420efb221455eb"
     },
     {
       "path": "inc/CourseRegistrationPriceGuard.php",
@@ -1719,11 +1719,11 @@
     },
     {
       "path": "inc/WebDatabaseConfig.php",
-      "sha256": "8554185d7350e852ff9ad5a4407f3b410d9bae79bf8021944d253df13fdf6915"
+      "sha256": "75f7c5e7a497949d44b903b897bd571f9cca2ca19198e239facd543ee12e790e"
     },
     {
       "path": "inc/WebRuntimeSecrets.php",
-      "sha256": "fb920046f3a5d1fc25c8104333003afbf6a8f5321db89d04cbb896a604251a4d"
+      "sha256": "6f9c3c8eaad8401a2e2002fcdcb4f36d35bad88c2c073628811024bae3e11751"
     },
     {
       "path": "inc/analitics.html",
@@ -3283,7 +3283,7 @@
     },
     {
       "path": "scripts/preflight-course-dev.php",
-      "sha256": "d8b89333e0e6b52f5ae1c3550f2726bd2b5a022d4f21d521f11b80a03499e7c1"
+      "sha256": "cda383eacca8aa12765204040fd9fc8fed15e8e22b986fbd90206dd5df6b1456"
     },
     {
       "path": "templates/dades/dadesAlumneCentre.php",
@@ -3515,7 +3515,7 @@
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
-      "sha256": "25bc2f56a17afea62d29dfc0e7afea69ded369d346533879548f412a6ebc0316"
+      "sha256": "21a038f18ceb70a26e6d1f29439442ac33e6aac7d03d6c6122cc4ab170ad3034"
     },
     {
       "path": "inc/UC020bPendingCatalogPolicy.php",
@@ -3523,7 +3523,7 @@
     },
     {
       "path": "inc/UC020bPendingEnrollmentWriter.php",
-      "sha256": "506ea3885f0b8f91094743bb15e7b264bb132144635b5c71948ae8818158469f"
+      "sha256": "ace45d9cf92b736fcd73b94292ee37a02d06c6222fea232b9fd359692c76bd76"
     },
     {
       "path": "inc/UC020bPendingSchemaReadiness.php",
@@ -3543,7 +3543,7 @@
     },
     {
       "path": "inc/UC020bWebStageClient.php",
-      "sha256": "431277d37294bceb3b69ca3637cc0e19772b9df7fc4f00f9945ffb2bef85de50"
+      "sha256": "40f3aeb577613678fc129ac6271e43510955ef1343252ea256298bb8de2dcd5f"
     },
     {
       "path": "inc/PackEnrollmentMoneyAllocator.php",
@@ -3939,7 +3939,7 @@
     },
     {
       "path": "inc/WebDevEnrollmentWriter.php",
-      "sha256": "ce7ae9d22ac5d1c6aa8a6209fe105ba202966651fa00afca32a60918b3dcaaf3"
+      "sha256": "ac632e31436ffcda623e2c43aa986079bc55c6013c702eede764055cb682dfb7"
     },
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",
