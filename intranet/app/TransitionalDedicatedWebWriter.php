@@ -193,6 +193,10 @@ final class TransitionalDedicatedWebWriter
             $stage = 'GRANTS_POLICY';
             self::assertGrants($grants,self::schema(),$profile,(string)$row[1]==='1');
         } catch(Throwable $e){
+            if($profile==='COURSE_CHANGE_INTRA'&&$e instanceof IntranetCourseChangeWebQualificationFailure){
+                error_log('INTRA_UC071_WEB_PREFLIGHT stage='.$e->stage.' probe='.$e->probe.' mysql_errno='.$e->mysqlErrno);
+                throw $e;
+            }
             $errno=$e instanceof mysqli_sql_exception?(int)$e->getCode():0;
             error_log('WEB_DEDICATED_WRITER_REJECTED profile='.$profile.' stage='.$stage.' mysql_errno='.$errno);
             self::deny();

@@ -1159,6 +1159,17 @@
                         WRITER_PROFILE_PASSWORD_MISSING:'Falta la contrasenya de la connexió WEB existent. Revisa la configuració privada d’INTRANET DEV.',
                         WRITER_PROFILE_UNAVAILABLE:'No s’ha pogut validar la configuració de la connexió WEB existent per a Canvi de curs.',
                         WRITER_SESSION_UNAVAILABLE:'No s’ha pogut validar la connexió WEB existent o els permisos necessaris per a Canvi de curs.',
+                        WRITER_CONNECT_UNAVAILABLE:'No s’ha pogut obrir la connexió WEB DEV amb el compte existent.',
+                        WRITER_SESSION_IDENTITY:'La sessió WEB no correspon a la base de dades DEV o al compte WEB configurat.',
+                        WRITER_SESSION_STATE:'La sessió WEB no és apta per a una transacció d’escriptura.',
+                        WRITER_SESSION_PROBE:'No s’ha pogut comprovar la sessió SQL de WEB.',
+                        WRITER_WEB_PERMISSION:'El compte WEB existent no té algun dels permisos necessaris sobre les matrícules o el diari de canvi de WEB.',
+                        WRITER_NOTICE_PERMISSION:'El compte WEB existent no té algun dels permisos necessaris sobre el diari d’avisos d’INTRANET DEV.',
+                        WRITER_WEB_SCHEMA:'Falta una taula o columna necessària del circuit de canvi a WEB DEV.',
+                        WRITER_NOTICE_SCHEMA:'Falta la taula o alguna columna necessària del diari d’avisos a INTRANET DEV.',
+                        WRITER_PROBE_UNSUPPORTED:'El servidor SQL no admet la comprovació de permisos necessària. Cal contrastar la compatibilitat de la versió.',
+                        WRITER_WEB_PREFLIGHT:'No s’ha pogut comprovar una operació de matrícula o del diari de canvi a WEB DEV.',
+                        WRITER_NOTICE_PREFLIGHT:'No s’ha pogut comprovar una operació del diari d’avisos d’INTRANET DEV.',
                         JOURNAL_READ_UNAVAILABLE:'No s’han pogut consultar les taules del diari de WEB.',
                         ENROLLMENT_STORAGE:'Cal verificar que la taula de matrícules estigui disponible i utilitzi InnoDB.',
                         CHANGE_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de canvis.',
@@ -1171,7 +1182,11 @@
                     };
                     const why=reasons[confirmation?.availability_code]||
                         (confirmation?.enabled===true&&confirmation?.can_confirm===false?'Cal verificar les evidències econòmiques i de devolució abans de confirmar.':'La confirmació del canvi encara no està disponible.');
-                    review.append(E('p','alert alert-warning',why));
+                    const probe=confirmation?.availability_probe;
+                    const errno=confirmation?.availability_mysql_errno;
+                    const ref=typeof probe==='string'&&/^(SESSION|UNPAID_[1-5]|PAID_[1-6]|REQUEST_INSERT|COMPLETE_1|NOTICE_[12])$/.test(probe)
+                        ? ' Referència: UC071 · '+probe+(Number.isInteger(errno)&&errno>0&&errno<100000?' · '+errno:'')+'.':'';
+                    review.append(E('p','alert alert-warning',why+ref));
                     button(reviewActions,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
                 }
                 review.append(reviewActions);

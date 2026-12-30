@@ -1,0 +1,19 @@
+# UC071 — Reprova DEV V9.28 i correcció V9.29 · 30/12/2026
+
+**Abast AL-010/AL-011.** Seguiment de [DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01](../../../00-control/01-governanca/DEC-INTRA-UC071-WEB-REUSE-2026-12-30-01.md). Sense canviar criteris funcionals/fiscals, propietaris o flags.
+
+## Verificat realment a DEV (V9.28)
+- Actiu `alumnes-canvi-curs.js?ver=9.28-uc071` observat en sessió autenticada. Formulari i revisió: color corporatiu #486aa9, botó secundari #f0f8ff, creu visible, icones de capçaleres, import, efectes i avisos. Sense banda redundant al formulari.
+- Orig. CEMI gener 2027 → MED febrer 2027: edicions dinàmiques, 72 EUR origen/destí, 0 pagat, 72 pendent. Primer canvi, 0 despeses. Revisió, tornar a editar conserva selecció, previsualització de correu disponible.
+- Orig. ACO gener 2027 → MED febrer 2027: 56 EUR cobrats TPV i factura vinculada consultable; 72 EUR destí, 56 previst de traspàs, 16 pendent PAY; revisió fiscal encara orientativa. TEA pagat amb baixa en tràmit correctament impedit pel guard.
+- Ambdós casos de canvi individual arriben a la revisió i el botó de confirmació és deshabilitat amb «No s’ha pogut validar la connexió WEB existent o els permisos necessaris per a Canvi de curs». Equival a WRITER_SESSION_UNAVAILABLE; la causa MySQL exacta no s'ha pogut observar. Moodle encara pendent de comprovar. No s'ha confirmat cap canvi, enviat correu ni modificat inscripcions, factures o diners.
+
+## Implementat V9.29
+- Sessió WEB existent: comprovar base, identitat, lectura/escriptura i autocommit. Si el servidor només exposa tx_read_only (errno 1193), provar l'àlies conegut; cap fallback per permís o altres errors. Afegir STRICT_TRANS_TABLES només a la sessió privada si no és estricta, preservant modes existents, i revalidar. Cap SET GLOBAL, cap canvi d'una sessió read-only a read-write. Es conserven els 15 EXPLAIN exactes parametritzats; cap DML de prova, cap bypass.
+- Exposar només codis estàtics i referència segura de prova/errno, diferenciant connexió, identitat, mode, taula/columna, permís WEB vs INTRA avisos i sintaxi incompatible. Retenir la barrera si manca qualsevol evidència. No es pot inferir si aquesta compatibilitat resol el bloqueig del hosting.
+- Defecte reproductible de release PAY/SIF: manifest 17 fitxers no concordava amb Notice (nova dependència Scope) ni amb MailSMTPComvive canònic actual. S'afegeix Scope i es recalculen exclusivament hashes divergents; builder, verificador runtime i prova concorden amb els 18 fitxers. No modificar Template.php, templates ni MailSMTPComvive originals, ni el servei SMTP/PAY. El runtime continua validant release privada i permisos de fitxer. Propietari SIF i allocator IDPAG no canvien.
+- Sense comptes/grants, canvis de flags, DDL, operacions reals ni desplegament.
+
+## Provat i següent pas
+PASS `node intranet/tests/course-change-reuse-web-scope.cjs`, `node intranet/tests/course-change-v9-read-review.cjs`, `node intranet/tests/course-change-v9-partition.cjs`, `node --check intranet/public/js/alumnes-canvi-curs.js`, `node sif/tests/course-change-notice-release-no-db.cjs` (18 fitxers, hash, permisos privats, no sobreescriptura, dependència). Prova de sessió PHP sense DB afegida, PHP CLI no disponible: NV. MySQL, PHP del hosting i SMTP nous no provats. 
+Promocionar coordinadament fitxers runtime INTRA i JS V9.29, SIF `config/course-change-notice-release.json`, `src/Service/TransitionalCourseChangePaidNoticeRuntime.php` i paquet privat exactament amb els 18 fitxers del manifest (canvis: Notice, Scope, MailSMTPComvive). És possible sincronitzar per FTP mantenint permisos privats 0700/0600; no executar el builder al hosting ni copiar tot el repositori. Retestar previsualització dels dos casos; si falla, usar referència UC071 de la UI/log sense enviar secrets. Si qualifica, validar evidències econòmiques, Moodle, PAY i SIF i represa sobre matrícula de prova autoritzada. NO GO operatiu fins a verificació real; no activar flags.

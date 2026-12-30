@@ -22,7 +22,7 @@ final class TransitionalCourseChangePaidNoticeRuntime
     {
         $expected=[
             'app/CanviCursMail.php','app/IntranetCourseChangeFeeHistory.php','app/IntranetCourseChangeNotice.php','app/IntranetCourseChangeNoticeData.php',
-            'app/IntranetCourseChangePreview.php','app/IntranetCourseChangeSmtp.php','app/IntranetPrivateTemplatePath.php',
+            'app/IntranetCourseChangePreview.php','app/IntranetCourseChangeSmtp.php','app/IntranetCourseChangeWebScope.php','app/IntranetPrivateTemplatePath.php',
             'app/MailSMTPComvive.php','app/Template.php','app/Text.php',
             'templates/secretaria/canvi-curs/alumne.php','templates/secretaria/canvi-curs/assumpte-alumne.php',
             'templates/secretaria/canvi-curs/assumpte-tutor.php','templates/secretaria/canvi-curs/condicions.php',
@@ -61,7 +61,7 @@ final class TransitionalCourseChangePaidNoticeRuntime
         self::verifyRelease($dir,json_decode($raw,true,8,JSON_THROW_ON_ERROR));
         // Prevent accidental reuse of a different includes tree in this process.
         foreach (['CanviCursMail','IntranetCourseChangeFeeHistory','IntranetCourseChangeNotice','IntranetCourseChangeNoticeData',
-            'IntranetCourseChangePreview','IntranetCourseChangeSmtp','IntranetPrivateTemplatePath',
+            'IntranetCourseChangePreview','IntranetCourseChangeSmtp','IntranetCourseChangeWebScope','IntranetPrivateTemplatePath',
             'MailSMTPComvive','Template','Text'] as $class)
             if (class_exists($class,false)) {
                 $defined=(new \ReflectionClass($class))->getFileName();
