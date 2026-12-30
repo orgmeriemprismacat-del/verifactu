@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
 require_once __DIR__ . '/inc/Cur010WebSharedWriter.php';
 require_once __DIR__ . '/inc/TransitionalDedicatedWebWriter.php';
+require_once __DIR__ . '/inc/WebDevEnrollmentWriter.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -44,7 +45,7 @@ class ConnexioBBDDSTMT {
       $this->writerBase = WebDatabaseConfig::read();
       $this->readOnly = $profile === 'READ_ONLY';
       $this->writerProfile = $this->readOnly ? null : $profile;
-      $webConfig = $this->writerProfile === null ? $this->writerBase : TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
+      $webConfig = $this->writerProfile === null ? $this->writerBase : WebDevEnrollmentWriter::settings($profile,$this->writerBase);
       $servidor = $webConfig['host'];
       $bbdd = $webConfig['name'];
       $usuari = $webConfig['user'];
@@ -78,13 +79,18 @@ class ConnexioBBDDSTMT {
          if ($this->writerProfile === null) {
             TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
          } else {
-            $expected=TransitionalDedicatedWebWriter::settings($this->writerProfile,$this->writerBase);
+            $expected=WebDevEnrollmentWriter::settings($this->writerProfile,$this->writerBase);
             if ($this->nomBD!==$expected['name'] || $this->servidor!==$expected['host']
                 || $this->nomUsuari!==$expected['user'] || $this->password!==$expected['password']
                 || $this->port!==$expected['port']) throw new RuntimeException('Dedicated WEB configuration changed',503);
          }
       }
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
+      $this->connexio = $this->writerProfile === null
+         ? new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port)
+         : WebDevEnrollmentWriter::connect($this->writerProfile, [
+            'host'=>$this->servidor,'user'=>$this->nomUsuari,'password'=>$this->password,
+            'name'=>$this->nomBD,'port'=>$this->port,
+         ]);
 
       /* Comprovem la connexió */
       if (mysqli_connect_errno()) {
@@ -94,7 +100,7 @@ class ConnexioBBDDSTMT {
       $this->verifiedWriter = null;
       $this->verifiedWriterThread = null;
       if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
-         try { TransitionalDedicatedWebWriter::assertMysqli($this->connexio,$this->writerProfile); }
+         try { WebDevEnrollmentWriter::assertMysqli($this->connexio,$this->writerProfile); }
          catch (Throwable $e) { $this->connexio->close(); throw $e; }
          $this->verifiedWriter = $this->connexio;
          $this->verifiedWriterThread = (int)$this->connexio->thread_id;
@@ -285,8 +291,8 @@ class ConnexioBBDDSTMT {
       // @@autocommit = 1; nomes una connexio nova garanteix el commit de reserva.
       if (TransitionalDedicatedWebWriter::requested()) {
          if ($this->writerProfile === null) throw new RuntimeException('IDPAG requires an authorized writer',503);
-         $allocator = TransitionalDedicatedWebWriter::settings('WEB_ALLOCATOR',$this->writerBase);
-         $db = new mysqli($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],$this->port);
+         $allocator = WebDevEnrollmentWriter::settings('WEB_ALLOCATOR',$this->writerBase);
+         $db = WebDevEnrollmentWriter::connect('WEB_ALLOCATOR',$allocator);
       } else {
          $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
       }
@@ -296,7 +302,7 @@ class ConnexioBBDDSTMT {
       $lockName = 'prisma_inscripcions_idpag_allocator';
       $lockHeld = false;
       try {
-         TransitionalDedicatedWebWriter::assertMysqli($db,'WEB_ALLOCATOR');
+         WebDevEnrollmentWriter::assertMysqli($db,'WEB_ALLOCATOR');
          if (!$db->set_charset('utf8mb4')) {
             throw new Exception('No es pot configurar charset IDPAG');
          }

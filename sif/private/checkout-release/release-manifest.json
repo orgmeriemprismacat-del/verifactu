@@ -647,7 +647,7 @@
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "15f024c86e6288d01a4b971c677c407203b6da1e3c05593265b8c68a5379f1f8"
+      "sha256": "f022d50f37f1fe78a345c22e61158a62bddbdab09e2e0f90e0f2de66166d6743"
     },
     {
       "path": "CourseCheckoutPostGuard.php",
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "inc/PublicWorkshopsListPage.php",
-      "sha256": "b4194ede497b1f5cc59fb7f9aed5311cfbfd10ac856b0d0ed5e0cbb05835520f"
+      "sha256": "6787af8dfa757e93c27c15d7ba0b2d077a023fe2250041cc933b3f53a6e17799"
     },
     {
       "path": "inc/RedsysGroupIntentSourceIdGuard.php",
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "inc/Uc107EnrollmentReceipt.php",
-      "sha256": "9e59ac21f8bdef58968793515700d6631a0e73724e6c1ea128d393586cc48106"
+      "sha256": "032437466d069c2e16eec9aea43dca99a64d9cd885b88c0fa1455138bb5b42cb"
     },
     {
       "path": "inc/Uc107EnrollmentWriteScope.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "inc/Uc107CourseFailureDiagnostic.php",
-      "sha256": "7ebaef3041c6e93d5920673f1ad2610a8d77cbe49825a2f619580b6e44d4c2fc"
+      "sha256": "814bba133606fda025e9639f70196fc1eadc4dbe3cbe017d63fc4900e25e2612"
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
@@ -3936,6 +3936,10 @@
     {
       "path": "inc/TransitionalDedicatedWebWriter.php",
       "sha256": "0f2489b473a1ec8ad9e4232df8ecac85de5a21305d0e81fbfa60696143145eab"
+    },
+    {
+      "path": "inc/WebDevEnrollmentWriter.php",
+      "sha256": "792959a7d18de2d7bbf4d3e65a27bce5993dd82fceca64db3d6d8fae09893409"
     },
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",

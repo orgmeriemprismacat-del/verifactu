@@ -133,6 +133,9 @@ final class Uc107EnrollmentReceipt
         // create a durable STARTED claim without WEB/UC106 journal preflight.
         $this->assertDurableJournalContext();
         $this->assertStartAllowed();
+        if ($this->db instanceof WebDevEnrollmentScopedMysqli) {
+            $this->db->preflightCompanions(true);
+        }
         $this->write(
             "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
             'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
@@ -231,6 +234,9 @@ final class Uc107EnrollmentReceipt
                 $receipt->payloadHash, $receipt->channel);
         }
         $tuple = "(?,?,?,?,'STARTED')";
+        if ($db instanceof WebDevEnrollmentScopedMysqli) {
+            $db->preflightCompanions(false);
+        }
         $sql = 'INSERT INTO uc107_enrollment_receipt ' .
             '(REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES ' .
             implode(',', array_fill(0, $count, $tuple));

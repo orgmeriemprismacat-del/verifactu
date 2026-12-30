@@ -1,3 +1,7 @@
+## 2026-12-30 · DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01
+
+**Acord exprés de Meriem:** reutilitzar credencials WEB existents a DEV per propietaris d'inscripcions, sense activar flags. SUPERADA PARCIALMENT només l'exclusivitat dels cinc perfils acadèmics WEB DEV; control lògic, no aïllament físic. Log 352969f76a102890 preefecte i GRUP/TALLER. SQL exactes, preflight journal/allocator, fences i fiscalitat intactes, catàleg TALLER buit segur. 116 comprovacions PHP WASM i regressió tallers PASS locals; MySQL/HTTP/FTP NV. [Decisió i FTP](DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.md).
+
 ## [DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01](DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01.md)
 
 30/12/2026 · FAC-036, FAC-037, UC014/015/016/017/069/074/088/128 i USOC: proposta comuna i editable de província pel CP fiscal ES; sempre preval la província desada o manual; no modifica factures/confirmacions prèvies, ni flags ni DDL. Proves locals focalitzades PASS; DEV/FTP pendent; desajust preexistent en un asset de PACK/GRUP documentat. [Decisió i límits](DEC-FISCAL-PROVINCIA-COMUNA-2026-12-30-01.md).

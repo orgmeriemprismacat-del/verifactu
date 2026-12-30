@@ -1,3 +1,7 @@
+## 30/12/2026 · CURS WEB_WRITER_CONFIG i compte existent WEB DEV
+
+[DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01](../../../00-control/01-governanca/DEC-WEB-ENROLLMENT-EXISTING-ACCOUNT-2026-12-30-01.md): adaptació expressament autoritzada de cinc perfils lògics DEV a les credencials WEB existents, sense flags. SQL/locks/IDPAG i fiscalitat preservats; preflight dels companions abans de claims. Proves locals PASS, verificació MySQL/HTTP i conciliació pendents.
+
 ## Seguiment 30/12/2026 · CURS release efectiva / PACK referència
 
 [DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01](../../../00-control/01-governanca/DEC-UC107-PACK-CURS-DEPLOY-TRACE-2026-12-30-01.md): log real CURS encara antic; marcador segur GET 405 per verificar versions. PACK error genèric real i fallback HTTP 200 corregit amb referència, sense duplicar petició. Proves locals PASS; DEV post-FTP, pagament i conciliació pendents.

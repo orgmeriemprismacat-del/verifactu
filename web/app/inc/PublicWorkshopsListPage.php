@@ -40,7 +40,13 @@ final class PublicWorkshopsListPage
         try {
             $html = self::renderContent(self::fetchReadOnly());
         } catch (Throwable $error) {
-            error_log('WEB_WORKSHOPS_READ_FAILED: ' . get_class($error));
+            $known = ['WEB_WORKSHOPS_QUERY_NOT_PREPARED','WEB_WORKSHOPS_QUERY_EXECUTION_FAILED',
+                'WEB_WORKSHOPS_ROWS_EXCESSIVE','WEB_WORKSHOPS_FETCH_FAILED',
+                'WEB_WORKSHOPS_INVALID_LIST','WEB_WORKSHOPS_INVALID_ROW','WEB_WORKSHOPS_DUPLICATE',
+                'WEB_READ_ONLY_CONNECTION_UNAVAILABLE','WEB_READ_ONLY_SQL_BLOCKED'];
+            $reason = in_array($error->getMessage(), $known, true) ? $error->getMessage() : 'UNCLASSIFIED';
+            $errno = $error instanceof mysqli_sql_exception ? (int) $error->getCode() : 0;
+            error_log('WEB_WORKSHOPS_READ_FAILED: ' . get_class($error) . ' reason=' . $reason . ' mysql_errno=' . $errno);
             self::fail(503, 'WEB_WORKSHOPS_UNAVAILABLE');
         }
         if ($method !== 'HEAD') {
@@ -70,26 +76,43 @@ final class PublicWorkshopsListPage
                 'ORDER BY t.DATAI ASC, i.TITOL ASC LIMIT 101'
             );
             if (!$stmt) throw new RuntimeException('WEB_WORKSHOPS_QUERY_NOT_PREPARED');
-            $stmt->execute();
-            $stmt->store_result();
-            if ($stmt->num_rows < 1 || $stmt->num_rows > 100) {
-                throw new RuntimeException('WEB_WORKSHOPS_ROWS_MISSING_OR_EXCESSIVE');
-            }
-            $stmt->bind_result($name, $url, $date, $city);
-            $rows = [];
-            while ($stmt->fetch()) {
-                $rows[] = [(string) $name, (string) $url, (string) $date, (string) $city];
-            }
-            return $rows;
+            return self::readPreparedRows($stmt);
         } finally {
             if ($stmt !== null) $stmt->close();
             $db->desconectarBD();
         }
     }
 
+    /** A zero-row successful SELECT is a valid empty catalogue; a failed
+     * execute, buffer or fetch must never appear to be a successful empty list. */
+    private static function readPreparedRows(object $stmt): array
+    {
+        if (!$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('WEB_WORKSHOPS_QUERY_EXECUTION_FAILED');
+        }
+        $count = (int) $stmt->num_rows;
+        if ($count < 0 || $count > 100) {
+            throw new RuntimeException('WEB_WORKSHOPS_ROWS_EXCESSIVE');
+        }
+        if (!$stmt->bind_result($name, $url, $date, $city)) {
+            throw new RuntimeException('WEB_WORKSHOPS_FETCH_FAILED');
+        }
+        $rows = [];
+        for ($i = 0; $i < $count; $i++) {
+            if ($stmt->fetch() !== true || $stmt->errno !== 0) {
+                throw new RuntimeException('WEB_WORKSHOPS_FETCH_FAILED');
+            }
+            $rows[] = [(string) $name, (string) $url, (string) $date, (string) $city];
+        }
+        if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+            throw new RuntimeException('WEB_WORKSHOPS_FETCH_FAILED');
+        }
+        return $rows;
+    }
+
     public static function renderContent(array $rows): string
     {
-        if (count($rows) < 1 || count($rows) > 100) {
+        if (count($rows) > 100) {
             throw new RuntimeException('WEB_WORKSHOPS_INVALID_LIST');
         }
         $list = '';
@@ -124,7 +147,8 @@ final class PublicWorkshopsListPage
             '<main class="container"><h1>Tallers</h1>' .
             '<p>Informació dels tallers publicats. La disponibilitat i les inscripcions' .
             ' es confirmen al circuit corresponent.</p>' .
-            '<ul aria-label="Tallers publicats">' . $list . '</ul></main>' .
+            ($list === '' ? '<p>No hi ha tallers programats actualment.</p>' :
+                '<ul aria-label="Tallers publicats">' . $list . '</ul>') . '</main>' .
             '<footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
     }
 
