@@ -6,7 +6,7 @@
     if (root.document && !root.document.getElementById('prisma-payer-v2-style')) {
         const css=root.document.createElement('link');
         css.id='prisma-payer-v2-style'; css.rel='stylesheet';
-        css.href='/css/gestio-pagador-v2.css?v=20261230-2';
+        css.href='/css/gestio-pagador-v2.css?v=20261230-3';
         root.document.head.appendChild(css);
     }
     function validContext(data) {
@@ -460,7 +460,14 @@
             const impact=$('<section class="v12-payer-card border rounded p-3 payer-v2-impact"></section>').appendTo(right);
             fiscalCard(right,context);
             const preview=$('<div class="payer-v2-preview mx-auto w-100" style="max-width:660px"></div>').hide().appendTo(view);
+            // Directory feedback stays near the selector. Validation and
+            // recovery from the operation must be visible beside its buttons.
+            const actionFeedback=$('<p role="status" class="small my-2 payer-v2-action-status"></p>').appendTo(view);
             const foot=$('<div class="d-flex flex-wrap align-items-center gap-2 justify-content-end mt-3 pt-3 border-top payer-v2-footer"></div>').appendTo(view);
+            function reportAction(message) {
+                actionFeedback.text(message);
+                if (message && valid()) actionFeedback[0].scrollIntoView({block:'nearest'});
+            }
             let card;
             const heading=(t,action)=>{
                 card=$('<section class="v12-payer-card"></section>').appendTo(left);
@@ -470,7 +477,7 @@
             };
             const inputs={}, flags={};
             function fields(spec) {
-                const grid=$('<div class="row g-2"></div>').appendTo(card);
+                const grid=$('<div class="payer-v2-fields"></div>').appendTo(card);
                 spec.forEach(([key,label,width])=>{
                     const wrap=$('<label class="col-12"></label>').addClass('col-sm-'+width).text(label).appendTo(grid);
                     inputs[key]=$('<input class="form-control">').attr({type:key==='email'?'email':'text',maxlength:key==='email'||key==='reason'?254:150}).appendTo(wrap);
@@ -487,7 +494,7 @@
             const people=$('<select class="form-select mb-2" aria-label="Responsable"></select>');
             function markUncertain() {
                 uncertain=true;
-                status.text('Resultat incert. Recupera la mateixa operació o torna a consultar sense reenviar.');
+                reportAction('Resultat incert. Recupera la mateixa operació o torna a consultar sense reenviar.');
                 if (!foot.find('.payer-reconcile').length) {
                     foot.append(button('Consulta novament sense reenviar',()=>{
                         if (busy || !root.confirm('Revisa el pagador i l’estat del correu sense repetir l’operació?')) return;
@@ -501,13 +508,16 @@
                 busy=true;
                 const current=++sequence;
                 const controls=view.find(':enabled').prop('disabled',true);
-                status.text('Consultant…');
+                status.empty(); actionFeedback.empty();
+                const feedback=data.op==='entity_detail'?status:actionFeedback;
+                const report=message=>feedback===actionFeedback?reportAction(message):feedback.text(message);
+                feedback.text('Consultant…');
                 api.post(data).done(res=>{
                     if (!valid() || current!==sequence) return;
-                    status.empty();
+                    feedback.empty();
                     if (data.op==='confirm' && (!confirmed(res,expectedSend) || res.receipt!==data.ticket)) return markUncertain();
                     if (res && res.ok===true) done(res);
-                    else status.text('Resposta no confirmada.');
+                    else report('Resposta no confirmada.');
                 }).fail(xhr=>{
                     if (!valid()) return;
                     if (data.op==='confirm' && uncertainResult(uncertain,xhr && xhr.status)) {
@@ -515,7 +525,7 @@
                     } else {
                         const message = xhr && xhr.responseJSON && xhr.responseJSON.message;
                         const legacyMandate = ['Mandate required', 'Mandate scope mismatch'].includes(message);
-                        status.text(legacyMandate ? 'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.' : (message || 'Operació no disponible.'));
+                        report(legacyMandate ? 'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.' : (message || 'Operació no disponible.'));
                         if (data.op==='confirm') foot.find('.payer-confirm').remove();
                     }
                 }).always(()=>{
@@ -538,7 +548,7 @@
                 query.val('');
                 selectionPending=false;
                 results.empty().append(new Option(entity?(selected.company||'Entitat actual'):'Nova entitat',entity));
-                status.empty();
+                status.empty();actionFeedback.empty();
             }
             function search(delayed) {
                 if(busy||uncertain||!valid()) return;
@@ -579,7 +589,7 @@
             heading('Entitat pagadora',button('+ Nova entitat',()=>{
                 selected={};populate(selected);resetSearch();changed();
             }));
-            const entityFields=$('<div class="row g-2"></div>').appendTo(card);
+            const entityFields=$('<div class="payer-v2-fields"></div>').appendTo(card);
             entityFields.append($('<label class="col-12 col-sm-6"></label>').text('Cerca per nom o NIF').append(
                 $('<div class="input-group mt-1"></div>').append(query,button('Cercar',search))),
                 $('<label class="col-12 col-sm-6"></label>').text('Entitat').append(results));
@@ -686,7 +696,7 @@
                 syncHelp.text(p.sync?'Es demanarà confirmació abans de modificar el directori.':'Els canvis només s’aplicaran a aquesta matrícula.');
                 renderImpact(impact,p,context);
             }
-            function changed(){dirty=true;status.empty();update();}
+            function changed(){dirty=true;status.empty();actionFeedback.empty();update();}
             form.on('input change','input:not([type=search])',changed);
             populate(initial);
             if(initial.entity) results.empty().append(new Option(initial.company||'Entitat actual',initial.entity));
@@ -701,7 +711,7 @@
             update();
             function show(n) {
                 body.scrollTop(0);
-                status.empty();
+                status.empty();actionFeedback.empty();
                 form.toggleClass('v3-off',n!==0);preview.empty().toggle(n!==0);
                 nav.toggle(n!==3).children().each(function(i){$(this).attr('aria-pressed',String(i===n));});
                 modalTitle.text(['Gestió del pagador','Previsualització del correu','Vista del pagador','Confirmació del canvi'][n]);
@@ -766,13 +776,13 @@
             }
             function draft(n,send) {
                 const data=values(send);
-                if(selectionPending) return status.text('Selecciona una entitat, esborra la cerca o tria Nova entitat.');
-                if (data.sync && data.entity && !revision) return status.text('Torna a cercar l’entitat abans de modificar el directori.');
-                if (n===3&&!data.reason) return status.text('Indica el motiu del canvi.');
+                if(selectionPending) return reportAction('Selecciona una entitat, esborra la cerca o tria Nova entitat.');
+                if (data.sync && data.entity && !revision) return reportAction('Torna a cercar l’entitat abans de modificar el directori.');
+                if (n===3&&!data.reason) return reportAction('Indica el motiu del canvi.');
                 const mode=n===1?'MAIL':n===2?'PAY':'CONFIRM';
                 request({op:'preview',data,revision,version:context.version,preview_mode:mode},res=>{
                     if (!validPreview(res,context,mode,data)) {
-                        return status.text('La matrícula ha canviat. Torna a obrir la fitxa.');
+                        return reportAction('La matrícula ha canviat. Torna a obrir la fitxa.');
                     }
                     show(n);
                     const p=res.draft;
@@ -793,7 +803,7 @@
                         if(!res.ticket || res.blocked || (Array.isArray(res.missing) && res.missing.length)) {
                             const names={debt_review:'revisió del pendent registrat',release:'retirada de l’assumpció',renew:'cal renovar l’enllaç protegit',send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
                             const missing=(Array.isArray(res.missing)?res.missing:[]).map(k=>names[k]).filter(Boolean);
-                            status.text(missing.length?'Connexions pendents de '+missing.join(', ')+'.':'Confirmació no habilitada en aquest entorn.');
+                            reportAction(missing.length?'Connexions pendents de '+missing.join(', ')+'.':'Confirmació no habilitada en aquest entorn.');
                         }
                         else foot.append(button(send?'Confirmar i enviar':'Confirmar el canvi',()=>{
                             request({op:'confirm',ticket:res.ticket},reply=>{
@@ -801,7 +811,7 @@
                             },send);
                         },true).addClass('payer-confirm'));
                     }
-                    if(res.blocked) status.text(res.fiscal_coverage==='PRIOR'?
+                    if(res.blocked) reportAction(res.fiscal_coverage==='PRIOR'?
                         'Factura prèvia. Cal revisar la cobertura fiscal abans de confirmar.':
                         'Cobertura fiscal no acreditada. Cal revisar-la abans de confirmar.');
                 });
