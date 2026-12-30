@@ -35,7 +35,7 @@ try {
         $host = $_SERVER['HTTP_HOST'] ?? '';
         if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.preg_replace('/:443$/D','',$host)
             || empty($_SESSION['cur013_key'])) throw new RuntimeException('CUR013_ORIGIN',403);
-        $sectionPhase = 'DELIVERY';
+        $sectionPhase = 'CUR013_DELIVERY';
         try {
             $result = PendingCourseDelivery::dispatch($_POST,$_SESSION['cur013_key']);
         } catch (InvalidArgumentException $invalid) {
@@ -54,12 +54,29 @@ try {
     } catch (Throwable $editError) {
         if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
     }
-    $sectionPhase = 'RENDER';
+    $sectionPhase = 'CUR013_READ';
     $channel = $sectionCanEdit ? PendingCourseDelivery::channel() : '';
+    $reason = !$sectionCanEdit ? 'Cal permís d’edició per enviar correus.' :
+        (!$channel && getenv('SIF_ENV')==='development' ? PendingCourseDelivery::unavailableReason() : '');
+    if ($channel && !PendingCourseDelivery::storageAvailable()) {
+        $channel = '';
+        $reason = 'El registre privat d’avisos no està disponible. Pots consultar els cursos, però no enviar correus.';
+    }
     $_SESSION['cur013_key'] ??= bin2hex(random_bytes(32));
-    $fragment = PendingCourseNotices::render(PendingCourseNotices::read(new ConnexioWeb()),$channel,$_SESSION['cur013_key'],
-        !$sectionCanEdit ? 'Cal permís d’edició per enviar correus.' :
-            (!$channel && getenv('SIF_ENV')==='development' ? PendingCourseDelivery::unavailableReason() : ''));
+    try {
+        $groups = PendingCourseNotices::read(new ConnexioWeb());
+        $sectionPhase = 'CUR013_VIEW';
+        $fragment = PendingCourseNotices::render($groups,$channel,$_SESSION['cur013_key'],$reason);
+    } catch (Throwable $readError) {
+        while (ob_get_level() > $sectionBufferLevel + 1) ob_end_clean();
+        $diagnostic = IntranetSectionLoadDiagnostic::describe(__FILE__,$sectionPhase,$readError);
+        http_response_code($diagnostic['status']);
+        $ref = htmlspecialchars($diagnostic['reference'],ENT_QUOTES,'UTF-8');
+        $fragment = '<section class="cur013"><div class="notice-warning" role="alert">'
+            .'No s’ha pogut recuperar el llistat de cursos pendents. No es pot enviar cap avís.'
+            .' <span>Referència '.$ref.'</span> <a href="">Torna-ho a provar</a></div></section>';
+    }
+    $sectionPhase = 'CUR013_SHELL';
     require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
     $sectionShell = IntranetDevSectionLayout::render($user, $route, $fragment);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
@@ -105,6 +122,7 @@ try {
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 		<!-- Fontawesome -->
 		<script src="https://kit.fontawesome.com/efc6febcf3.js" crossorigin="anonymous"></script>
+	<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=4.0"/>
 	</head>
 	<body<?= $sectionShell !== null ? ' class="portal-page intra-theme--dev"' : '' ?>>
 		<?php if ($sectionShell !== null): echo $sectionShell; else: ?>
@@ -113,8 +131,8 @@ try {
 			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
 		</div>
         <?php endif; ?>
-		<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.css?ver=3.0"/>
+		
         <?php if ($sectionShell === null): ?><script src="/js/general_v5.js?ver=1.0"></script><?php endif; ?>
-        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=3.1"></script>
+        <script src="/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js?ver=4.0"></script>
     </body>
 </html>

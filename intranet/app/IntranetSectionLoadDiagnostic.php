@@ -7,7 +7,7 @@ final class IntranetSectionLoadDiagnostic
     public static function describe(string $page, string $phase, Throwable $error, ?int $sessionStatus = null,
         ?string $sessionStage = null, ?Throwable $sessionError = null): array
     {
-        $phases = ['DEPENDENCIES', 'METHOD', 'SESSION', 'ACL', 'RENDER'];
+        $phases = ['DEPENDENCIES', 'METHOD', 'SESSION', 'ACL', 'RENDER', 'CUR013_READ', 'CUR013_VIEW', 'CUR013_SHELL', 'CUR013_DELIVERY'];
         if (!in_array($phase, $phases, true)) $phase = 'RENDER';
         $code = (int) $error->getCode();
         $status = in_array($code, [401,403,405], true) ? $code : 503;

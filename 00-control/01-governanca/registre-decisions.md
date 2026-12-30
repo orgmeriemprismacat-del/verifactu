@@ -1,3 +1,7 @@
+### Seguiment DEC-CUR013-AVISOS-2026-12-30-01 · auditoria posterior al 503
+
+La responsable demana completar la implementació i integrar a main, amb el disseny comú. Es conserva el contracte aprovat. [Auditoria, correccions i evidència](../../intranet/docs/cur013-auditoria-2026-12-30.md). GET DEV va retornar 503 RENDER; sense log correlacionat no s’acredita causa física. Codi revisat, proves locals PASS. Cap flag ni SMTP real, validació del hosting pendent.
+
 ## 2026-12-30 · Gestió de diners (AL-025) · Represa de REGAL
 
 Seguiment tècnic dels acords FAC044 / REGAL del 27/12 i de DEC-FAC044-ESSENTIAL-DEMO-2026-12-29. En resposta incerta, conservar la referència, l’edició o matrícula i l’abast revisat; permetre només la recuperació del circuit original. Una fase Moodle pendent acreditada per PAY conserva el destí i la referència. Només l’ACK amb el mateix abast i destí tanca la pantalla. Sense repetir la confirmació ni convertir el dret acadèmic en diners. No és una nova regla fiscal ni una ampliació de permisos. Proves PHP/Chromium locals, DEV de la correcció pendent; sense flags ni desplegament.

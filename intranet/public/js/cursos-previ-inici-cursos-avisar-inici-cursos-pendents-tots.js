@@ -69,8 +69,10 @@
                     close.disabled = true;
                     let done = 0;
                     let note = '';
+                    let current = null;
                     try {
                         for (const [index,box] of recipients.entries()) {
+                            current = box;
                             progress.textContent = 'Enviant ' + (index + 1) + ' de ' + recipients.length + '…';
                             const response = await fetch(location.pathname, {
                                 method:'POST', credentials:'same-origin', redirect:'error',
@@ -84,6 +86,7 @@
                                 duplicate:'Ja enviat', stale:'Dades modificades. Actualitza la pàgina.',
                                 review:'Cal revisar l’enviament. No el repeteixis.',
                                 profile:'Revisa el perfil SMTP de Secretaria a WEB.',
+                                mailer:'El servei de correu no està disponible.',
                                 storage:'No es pot reservar l’enviament al directori privat cur013.',
                                 blocked:'Enviament bloquejat. Revisa la configuració i els permisos.',
                                 deadline:'Tria una data i hora futures.'
@@ -96,13 +99,18 @@
                                 box.checked = false;
                                 box.parentElement.replaceChildren(messages[status]);
                             }
-                            if (['profile','storage','blocked','deadline','review'].includes(status)) {
+                            if (['profile','mailer','storage','blocked','deadline','review'].includes(status)) {
                                 note = messages[status] + ' S’ha aturat el lot.';
                                 break;
                             }
                         }
                     } catch {
-                        note = 'Lot interromput. Comprova l’últim enviament abans de continuar.';
+                        note = 'Lot interromput. Actualitza la pàgina i comprova l’últim enviament abans de continuar.';
+                        if (current) {
+                            current.checked = false;
+                            current.disabled = true;
+                            current.parentElement.replaceChildren('Comprova l’enviament');
+                        }
                     } finally {
                         progress.textContent = 'Enviaments confirmats en aquest lot · ' + done + ' de ' + recipients.length + '. ' + note;
                         busy = false;

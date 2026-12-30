@@ -5,8 +5,8 @@ final class PendingCourseDelivery
 {
     // CUR010 ENROLLMENT_ID requires ID last. Retain the original gift checks.
     private const MARK = <<<'SQL'
-UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE ANY=? AND MES=? AND CURS=? AND BINARY CORREU=BINARY ? AND `INSC CURS`='0' AND COALESCE(correu_pendent_inici_gen,0)=0
-AND EXISTS (SELECT 1 FROM curs c WHERE c.ANY=inscripcions.ANY AND c.MES=inscripcions.MES AND c.CURS=inscripcions.CURS AND c.ESTAT='P')
+UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE `ANY`=? AND MES=? AND CURS=? AND BINARY CORREU=BINARY ? AND `INSC CURS`='0' AND COALESCE(correu_pendent_inici_gen,0)=0
+AND EXISTS (SELECT 1 FROM curs c WHERE c.`ANY`=inscripcions.`ANY` AND c.MES=inscripcions.MES AND c.CURS=inscripcions.CURS AND c.ESTAT='P')
 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) AND ID=?
 SQL;
 
@@ -89,13 +89,33 @@ SQL;
         }
     }
 
+    private static function storageDirectory(string $private, bool $create): string
+    {
+        $dir = $private.'/cur013';
+        if (realpath($private) !== $private || !is_dir($private) || is_link($dir)) {
+            throw new RuntimeException('CUR013_STORAGE',503);
+        }
+        if (!is_dir($dir)) {
+            if (file_exists($dir) || !is_writable($private)) throw new RuntimeException('CUR013_STORAGE',503);
+            if (!$create) return $dir;
+            if (!@mkdir($dir,0700) && !is_dir($dir)) throw new RuntimeException('CUR013_STORAGE',503);
+        }
+        if (is_link($dir) || realpath($dir) !== $dir || !is_readable($dir) || !is_writable($dir)) {
+            throw new RuntimeException('CUR013_STORAGE',503);
+        }
+        return $dir;
+    }
+
+    public static function storageAvailable(): bool
+    {
+        try { self::storageDirectory(rtrim(dirname(__DIR__),'/').'/private',false); return true; }
+        catch (RuntimeException) { return false; }
+    }
+
     private static function claimPath(array $course, string $type, array $person, bool $create = true): string
     {
-        $private = dirname(__DIR__).'/private';
-        $dir = $private.'/cur013';
-        if (!$create && !is_dir($dir)) return '';
-        if (realpath($private) !== $private || (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir))
-            || realpath($dir) !== $dir) throw new RuntimeException('CUR013_STORAGE',503);
+        $dir = self::storageDirectory(rtrim(dirname(__DIR__),'/').'/private',$create);
+        // Keep the existing key format to preserve prior reservations.
         $key = [getenv('SIF_ENV'),$course['ANY'],$course['MES'],$course['CURS'],$type,
             $type === 'students' ? $person['ID'] : $person['DNI']];
         return $dir.'/'.hash('sha256',serialize($key)).'.state';
@@ -103,9 +123,11 @@ SQL;
 
     public static function previous(array $course, string $type, array $person): string
     {
-        $path = self::claimPath($course,$type,$person,false);
-        if (!$path || !is_file($path)) return '';
-        if (is_link($path) || @file_get_contents($path) !== 'sent') return 'Cal revisar l’enviament';
+        try { $path = self::claimPath($course,$type,$person,false); }
+        catch (RuntimeException) { return 'Emmagatzematge d’avisos no disponible'; }
+        if (is_link($path)) return 'Cal revisar l’enviament';
+        if (!file_exists($path)) return '';
+        if (!is_file($path) || @file_get_contents($path) !== 'sent') return 'Cal revisar l’enviament';
         return getenv('SIF_ENV') === 'development' ? 'Enviat a proves' : 'Ja avisat/da';
     }
 
@@ -123,6 +145,7 @@ SQL;
         $groups = PendingCourseNotices::read(new ConnexioWeb(), $edition);
         if (count($groups) !== 1) return 'stale';
         $group = reset($groups);
+        if (!empty($group['review'])) return 'stale';
         $course = $group['course'];
         foreach (['students','tutors'] as $type) {
             foreach ($group[$type] as $person) {
@@ -139,12 +162,13 @@ SQL;
         string $email, string $channel): string
     {
         $qa = $channel === 'qa' ? MailConfig::tpvIncidentQaRecipient() : null;
-        if ($channel === 'qa' && (!$qa || strcasecmp($email,$qa) === 0)) return 'blocked';
+        if ($channel === 'qa' && !$qa) return 'blocked';
         $profile = MailConfig::readSmtpProfile('autentificacioSecretaria');
         if (!$profile) return 'profile';
         [$from,$password,$name] = $profile;
         require_once __DIR__.'/IntranetPrivateDependencies.php';
-        $mail = IntranetPrivateDependencies::newMailer();
+        try { $mail = IntranetPrivateDependencies::newMailer(); }
+        catch (RuntimeException) { return 'mailer'; }
         $mail->CharSet = 'UTF-8';
         $ready = $qa ? MailConfig::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
             : MailConfig::configure($mail,$from,$password,$from);
@@ -168,12 +192,18 @@ SQL;
             }
             return self::once($file, static function() use ($mail,$qa,$mark,$course,$person,$type,$channel) {
                 if (self::channel() !== $channel) return 'blocked';
+                // Recheck the approved edition and recipient after reserving, before SMTP.
+                $fresh = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
+                $group = reset($fresh);
+                $id = $type === 'students' ? $person['ID'] : $person['DNI'];
+                if (count($fresh)!==1 || !empty($group['review']) || $group['course']!==$course
+                    || ($group[$type][$id]??null)!==$person) return 'blocked';
                 $result = MailConfig::sendCur013($mail,$qa);
                 if ($result !== 'sent' || !$mark) return $result;
                 // Do not mark an enrolment that changed edition or recipient during SMTP.
                 $groups = PendingCourseNotices::read(new ConnexioWeb(),[$course['ANY'],$course['MES'],$course['CURS']]);
                 $group = reset($groups);
-                if (($group[$type][$person['ID']] ?? null) !== $person) return 'review';
+                if (count($groups)!==1 || !empty($group['review']) || ($group[$type][$person['ID']] ?? null) !== $person) return 'review';
                 return $mark->execute() && $mark->affected_rows === 1 ? 'sent' : 'review';
             });
         } finally {

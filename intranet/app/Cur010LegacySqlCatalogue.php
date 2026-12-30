@@ -8,6 +8,7 @@ final class Cur010LegacySqlCatalogue
 {
     private const POLICIES=[
         'bcf80181317ce56efa9252697233416890cd7124e307e5995aa8edb4b06f9c91'=>['cur013MarkPendingNotice','ENROLLMENT_ID',6],
+        '4ae2ed960466d0499a8696244da95b09374a7d0b5a4152c101f13179cb874578'=>['cur013MarkPendingNotice','ENROLLMENT_ID',6],
         '82d2323aab8bff9cff4f3774ec06558a0e5bab659a3b920b9733343ed68cfc09'=>['insertRegInscCanvi','OWNER',31],
         'a07cda8035ad2b345f4915c40f1acaec81209594d1d51efacf779166734a4670'=>['insertCurs','NEW_EDITION',14],
         '287e277aeb97b292e2d45d17959726678131651c7cb0abbc73c854ea6435c8d2'=>['updInscCanviCurs','OWNER',4],
