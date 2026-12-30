@@ -6595,3 +6595,12 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 30/12/2026 · DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01
 
 **ACORDADA en l'abast rectificatiu DEV** per Meriem, que demana no duplicar `SIF_UC074_CLASSIFICATION_WRITE_ROLES` quan ja té el permís de rectificació. [Decisió](DEC-FAC044-UC005-ROL-COMPARTIT-2026-12-30-01.md). **SUPERADA PARCIALMENT PER** aquesta decisió DEC-UC074-APROVACIO-ROLS-2026-10-24-01 només en recorreguts rectificatius acotats DEV amb llista UC074 buida. Revalida el rol UC005 actual, conserva llista explícita, confirmació humana, gates i autoritats de la resta. 41 proves d'autorització i 7+12 suites regressió PASS; DEV després de desplegament NV, no GO ni flags.
+
+
+### 30/12/2026 · DEC-WEB-PREU-SENSE-ESPERA-2026-12-30-01
+
+- **ACORDADA:** Meriem, 30/12/2026, «Eliminar l'espera artificial de tres segons. -> fem-ho».
+- **Problema:** `calcularPreuSenseCodiPromo()` retardava 3.000 ms el render de l'import ja rebut en el canvi d'edició i obria un modal de càrrega després de rebre la resposta.
+- **Regla:** actualitzar el preu immediatament si la resposta és vigent i vàlida, mantenint el comportament existent de l'avís i la confirmació. Es descarta ajornar artificialment el resultat o suprimir les verificacions comercials/fiscals. Es conserva la comprovació de versió, el tractament d'errors i la revalidació del servidor.
+- **Abast:** `web/public/js1619773569/mostrarInscripcions.min.js`, el seu mirall `sif/private/checkout-release/js1619773569/mostrarInscripcions.min.js` (preservant les diferències prèvies), SHA-256 al manifest PAY i prova `web/tests/uc020-price-no-artificial-delay.test.cjs`. UC-020 / UI de matrícula CURS. Sense canvis a INTRANET, BD, flags o regles dels descomptes. Dedupe AJAX i optimització SQL són propostes pendents de decisió, no implementades.
+- **Proves:** Node natiu: sintaxi dels dos JS i regressió aïllada de render directe, avisos, import igual, obsolescència, resposta invàlida i HTTP 503; SHA-256 del mirall PASS. No acredita navegador real ni latència de DEV. Desplegament FTP i verificació DEV/PRE pendents.
