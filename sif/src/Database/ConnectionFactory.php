@@ -270,15 +270,27 @@ final class ConnectionFactory
     {
         $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
         $expected=realpath(dirname(__DIR__,2).'/scripts/qa-postpayment-no-persist-20261230.php');
-        $entry=realpath((string)($_SERVER['SCRIPT_FILENAME']??''));
-        if (PHP_SAPI!=='cli' || count($GLOBALS['argv']??[])!==1
-            || $expected===false || $entry!==$expected
-            || $policy::environment($config)!=='development'
-            || !$policy::mailReady('RECEIPT')
-            || ($config['legacy_db_profile']??'reader')!=='reader'
-            || isset($config['shared_dev_owner'])) {
+        // Comvive may execute the private CLI script through an outer
+        // launcher. SCRIPT_FILENAME identifies that launcher, not the
+        // immediate code executing this call. Verify the canonical PHP
+        // callsite instead, never a request parameter or caller argument.
+        $frame=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]??[];
+        $caller=is_string($frame['file']??null)?realpath($frame['file']):false;
+        if ($expected===false || $caller!==$expected)
             throw new \RuntimeException('QA_SMTP_WEB_READER_CONTEXT');
+        if (PHP_SAPI!=='cli') throw new \RuntimeException('QA_SMTP_WEB_READER_CLI_REQUIRED');
+        // The authorized runner itself enforces exactly one CLI argv
+        // entry before this call, including when launched via require.
+        try {
+            if ($policy::environment($config)!=='development')
+                throw new \RuntimeException('DEV required');
+        } catch (\Throwable) {
+            throw new \RuntimeException('QA_SMTP_WEB_READER_ENVIRONMENT');
         }
+        if (!$policy::mailReady('RECEIPT'))
+            throw new \RuntimeException('QA_SMTP_WEB_READER_MAIL_POLICY');
+        if (($config['legacy_db_profile']??'reader')!=='reader' || isset($config['shared_dev_owner']))
+            throw new \RuntimeException('QA_SMTP_WEB_READER_ROLE');
         try {
             $policy::assertTransitional($config);
         } catch (\Throwable) {

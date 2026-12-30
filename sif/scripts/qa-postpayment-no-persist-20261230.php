@@ -59,7 +59,7 @@ try {
     $stage='PRIVATE_OUTPUT';
     $private=$root.'/private';
     if (is_link($private)||!is_dir($private)||realpath($private)!==$private) throw new RuntimeException('QA_PRIVATE_DIRECTORY');
-    $candidate=$private.'/qa-postpayment-20261230-r2';
+    $candidate=$private.'/qa-postpayment-20261230-r3';
     // Atomic one-shot reservation, even if a cron fires concurrently. Never retry
     // SMTP on a previous/ambiguous run; review the stored per-message journal.
     if (file_exists($candidate)||is_link($candidate)||!mkdir($candidate,0700)) throw new RuntimeException('QA_ALREADY_RUN');
@@ -105,7 +105,7 @@ try {
     $preview=__DIR__.'/qa-confirmation-20261230.html';
     if (!is_file($preview)||is_link($preview)) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_MISSING');
     $html=file_get_contents($preview);
-    if (!is_string($html)||!str_contains($html,'QA-POSTPAYMENT-20261230-R2')) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_INVALID');
+    if (!is_string($html)||!str_contains($html,'QA-POSTPAYMENT-20261230-R3')) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_INVALID');
     $write($dir.'/confirmacio.html',$html);
     $report['checks']['confirmation']='OFFLINE_CANONICAL_JS_FIXTURE_SAVED';
     $stage='SMTP_PREFLIGHT';

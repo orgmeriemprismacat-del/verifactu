@@ -32,5 +32,5 @@ echo "PASS QA SMTP resolver rejects arbitrary entrypoint before opening DB\n";
 $runner=file_get_contents(dirname(__DIR__).'/scripts/qa-postpayment-no-persist-20261230.php');
 if (str_contains($runner,'putenv(')||str_contains($runner,'ConnectionFactory::make(')||str_contains($runner,'ConnectionFactory::makeLegacy(')
     ||str_contains($runner,'runtimeSmtpConfigurationValid(')||!str_contains($runner,"'archive_payment_copy'=>false")
-    ||!str_contains($runner,"'/qa-postpayment-20261230-r2'")) throw new RuntimeException('QA no-persistence fixture contract changed');
+    ||!str_contains($runner,"'/qa-postpayment-20261230-r3'")) throw new RuntimeException('QA no-persistence fixture contract changed');
 echo "PASS QA fixture no flag mutations, SIF PDO, operational reader, alternate SMTP or real archive\n";
