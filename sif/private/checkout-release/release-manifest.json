@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "a8b39b342d537ce6f59798369284603cc206f873da21f016346a56186af28b79"
+      "sha256": "5e85d4e50f78afeb08993edaca82a87f43032737ea5bca94ebe95da65ca2fa39"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -555,7 +555,7 @@
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
-      "sha256": "3bd1c65b122314d5c341b3d06f24d455278abf70e0c35d04750f0822e5955291"
+      "sha256": "43109e076926bc062e3b12e3c2a3daeaab7d305cef078060746e79040f0ea71e"
     },
     {
       "path": "ajax/enviaDades_DescompteGrup.php",
@@ -563,7 +563,7 @@
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
-      "sha256": "52b95936b2e04cc8fd81cb9f0700bb9b5eba04e141ebbfe07a1debc916aee153"
+      "sha256": "554262711c0f49152d9a59506180e92afaec27517194294aa606660d0190d535"
     },
     {
       "path": "ajax/mostra_dades_curs_i_grup.php",
@@ -571,11 +571,11 @@
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "1f07de2c82d76952e3b028a372a5ddfdf5e8e85e9eb2debab6badeafc98ef8aa"
+      "sha256": "dbb6f09bfeb805e8ed17a7cd4cbef9e35f1901001f91184fb576d0119c977e9e"
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "258f5103741c6e1dd2fd3e8b9f855a4779de5d2b32f540d2500dbed4baa119a1"
+      "sha256": "05a458660110c66021393daabe4701c0c5e4d898865a15305bc3bb27610863ce"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",

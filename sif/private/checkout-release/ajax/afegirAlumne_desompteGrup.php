@@ -58,10 +58,24 @@ try {
         echo 'Error: sessio de compra no valida';
         exit;
     }
+    // Bind mutation to the roster count actually reviewed by the new client.
+    $viewRequested = ($_POST['response_format'] ?? '') === 'participants_v1';
+    if ($viewRequested && (!is_string($_POST['expected_count'] ?? null)
+        || (string) $group->groupParticipantCount() !== $_POST['expected_count'])) {
+        http_response_code(409);
+        echo 'Error: el grup ha canviat; actualitza el grup';
+        exit;
+    }
     $group->afegirDadesAlumne(...$values);
+    $view = $viewRequested ? $group->groupParticipantView() : null;
     // ACK only after the authoritative participant list has been written.
     Uc118GroupFormTransport::persistDraft(serialize($group));
-    echo 'OK';
+    if ($viewRequested) {
+        header('Content-Type: text/html; charset=utf-8');
+        echo $view;
+    } else {
+        echo 'OK';
+    }
 } catch (DomainException $error) {
     // La sessio ja conte aquesta persona o l'alta ja es CONFIRMADA.
     // Cap dada de participant no s'ha escrit en aquests dos casos.

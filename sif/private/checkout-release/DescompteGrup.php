@@ -1136,6 +1136,15 @@ class DescompteGrup {
 	}
 
 	/** Preserve UC087's eight public columns, regardless of typed metadata. */
+	public function groupParticipantCount(): int {
+		return count($this->dadesGrup);
+	}
+
+	/** Persisted draft view returned with participant ACK; no DB reads. */
+	public function groupParticipantView(): string {
+		return $this->renderGroupParticipants() . $this->groupParticipantCountMarker('staged');
+	}
+
 	private function renderGroupParticipants(): string {
 		if ($this->dadesGrup === []) {
 			return "<p>No hi ha alumnes inscrits en el grup.</p>";
@@ -1221,7 +1230,7 @@ class DescompteGrup {
 			border-0 border-radius-2 flex-shrink-1 px-2 py-2 mr-0 mr-sm-2 ml-lg-0
 			mr-lg-2 ml-sm-0 mb-4'><i class='fas fa-plus mr-2'></i>Afegeix un alumne</button>
 			<button type='button' id='revisar-grup' hidden>Actualitza el grup</button>
-		</div>".$alumnesInscrits.$this->__modalAfegirAlumne();
+		</div><div id='grup-participants-list'>".$alumnesInscrits."</div>".$this->__modalAfegirAlumne();
 
 		$containerSequencia = "<div class='d-flex flex-column align-items-center justify-content-center'>
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100 botons'>
@@ -1441,7 +1450,7 @@ class DescompteGrup {
 		$dadesDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
-					<label class='active'><span class='fons'></span><span class='camp'>DNI amb lletra</span></label>
+					<label class='active'><span class='fons'></span><span class='camp'>".$contactDocumentLabel."</span></label>
 					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 				</div>
 			</div>

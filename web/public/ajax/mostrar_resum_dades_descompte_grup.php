@@ -57,6 +57,11 @@ try {
     Uc118GroupPresentedQuoteGate::invalidate($_SESSION);
     Uc118Uc091GroupHandoff::invalidate($_SESSION);
 
+    // Refuse to show a different roster than the user reviewed.
+    if (!ctype_digit($_GET['numAlumnes'])
+        || (string) $descompteGrup->groupParticipantCount() !== $_GET['numAlumnes']) {
+        throw new DomainException('UC118_GROUP_SESSION_COUNT_MISMATCH');
+    }
     $summaryStage = 'UC118_PRICE_AND_CONTACT';
     $mostrar = $descompteGrup->mostraResumDades(
         $canonicalCourse, $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
@@ -123,6 +128,7 @@ try {
     // Report a bounded reason and an opaque trace, never exception text
     // (which could contain sensitive data) or a SQL statement.
     $publicCode = match ($error->getMessage()) {
+        'UC118_GROUP_SESSION_COUNT_MISMATCH' => 'UC118_GROUP_SESSION_COUNT_MISMATCH',
         'UC118_GROUP_EDITION_SELECTION_INVALID' =>
             'UC118_GROUP_EDITION_SELECTION_INVALID',
         'UC118_CONTACT_DOCUMENT_REQUIRED',
