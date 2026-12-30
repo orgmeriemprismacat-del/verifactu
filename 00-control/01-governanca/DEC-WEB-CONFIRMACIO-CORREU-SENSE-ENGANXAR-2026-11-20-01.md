@@ -1,5 +1,7 @@
 # DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada de la confirmació del correu
 
+> **PARCIALMENT SUPERADA (facturació; no inscripcions) PER [DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01](DEC-WEB-PAY-BILLING-PER-RECEIPT-2026-12-30-01.md), 30/12/2026.** El text següent es conserva com a antecedent. S'aplica la decisió nova a la facturació i als nous cobraments; no es canvia l'original d'una factura emesa.
+
 - **Aprovació:** 20/11/2026, instrucció expressa de la responsable.
 - **Estat:** ACORDADA; IMPLEMENTAT en branca. Prova de contracte incorporada; QA navegador/HTTP i desplegament pendents.
 - **Àmbit:** exclusivament formularis públics WEB/PAY: inscripcions CURS, PACK i GRUP; facturació CURS, PACK i GRUP, també per receptor. **Intranet exclosa expressament**, inclosa la facturació manual gestionada des de la intranet.
