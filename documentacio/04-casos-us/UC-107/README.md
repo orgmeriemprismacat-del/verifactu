@@ -1,3 +1,7 @@
+## Seguiment 2026-12-30 · Reproves reals DEV i regressió REGAL
+
+Vegeu [DEC-UC017-BUYER-FORM-2026-12-30-01](../../../00-control/01-governanca/DEC-UC017-BUYER-FORM-2026-12-30-01.md): CURS normal i fraccionat 503, PACK resultat no confirmat; REGAL fals error en HTML comprador corregit al codi. No s'acredita matrícula/pagament ni resolució dels intents històrics; no es modifiquen flags.
+
 > **30/12/2026 · CURS_PREPARATION_FAILURE before UC107:** [Diagnòstic previ i FTP](../../../00-control/01-governanca/DEC-UC107-CURS-PREFLIGHT-DIAGNOSTIC-2026-12-30-05.md). 106 comprovacions locals PASS; causa exacta de l'incident real encara NV. No modificar flags o deduplicació.
 
 > **30/12/2026 · REGAL i intents nous preefecte:** [Decisió i desplegament WEB/PAY](../../../00-control/01-governanca/DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04.md). Compatibilitat DEV limitada; no retirar intents històrics sense evidència privada. Prova local PASS; acceptació HTTP/MySQL/SMTP pendent. Cap flag.
