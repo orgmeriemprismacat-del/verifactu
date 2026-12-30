@@ -8,7 +8,7 @@ final class PendingCourseNoticeHistory
 {
     public static function responses(array $course, ?string $private = null): ?array
     {
-        $private ??= dirname(__DIR__).'/private';
+        $private ??= rtrim(dirname(__DIR__),'/').'/private';
         $year = (string)$course['ANY'];
         $month = (string)$course['MES'];
         $code = (string)$course['CURS'];

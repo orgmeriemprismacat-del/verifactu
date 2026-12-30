@@ -118,6 +118,22 @@ final class IntranetPendingCourseMailComposer
         ];
     }
 
+    /** One authoritative classification for the review UI and actual template. */
+    public static function generalVariant(string $type, array $person): string
+    {
+        if ($type === 'tutors') return 'tutor';
+        if ($type !== 'students') throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
+        $entity = trim((string)($person['ENTITAT']??''));
+        $amount = $person['PAGAMENT']??null;
+        if ($amount!==null && $amount!=='' && (!is_numeric($amount) || (float)$amount<0 || !is_finite((float)$amount))) {
+            throw new InvalidArgumentException('CUR013_MESSAGE_PAYMENT',422);
+        }
+        if ($entity !== '') return 'two';
+        if ((float)$amount > 0) return 'three';
+        if (!is_bool($person['legacy_response']??null)) throw new InvalidArgumentException('CUR013_OBSERVATIONS_REVIEW',422);
+        return $person['legacy_response'] ? 'two' : 'interest';
+    }
+
     /** Original general notices (student variants and tutor). The selected
      * deadline replaces the old relative deadline so the confirmation is truthful. */
     public static function composeGeneral(array $course, string $type, array $person, string $deadline): array
@@ -128,7 +144,9 @@ final class IntranetPendingCourseMailComposer
         $name = trim((string)$person['NOM']);
         $email = trim((string)$person['CORREU']);
         $zone = new DateTimeZone('Europe/Madrid');
-        $raw = substr((string)$course['DATAI'],0,10);
+        if (!preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[ T][0-9]{2}:[0-9]{2}:[0-9]{2})?$/D',
+            (string)($course['DATAI']??''),$matches)) throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
+        $raw = $matches[1];
         $start = DateTimeImmutable::createFromFormat('!Y-m-d',$raw,$zone);
         $limit = DateTimeImmutable::createFromFormat('!d/m/Y H:i',str_replace(' a les ',' ',$deadline),$zone);
         if (!in_array($type,['students','tutors'],true) || $title==='' || $name===''
@@ -139,6 +157,7 @@ final class IntranetPendingCourseMailComposer
             || !$limit || $limit->format('d/m/Y').' a les '.$limit->format('H:i')!==$deadline) {
             throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
         }
+        $variant = self::generalVariant($type,$person);
         $subject = 'Curs '.$title.' pendent de començar ('.$month.'/'.$year.')';
         if (strlen($subject)>490) throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
         $courseName = '<strong style="color:#496baa">'.self::escape($title).'</strong>';
@@ -148,31 +167,23 @@ final class IntranetPendingCourseMailComposer
         $limitText = self::article($limit).'<strong>'.self::escape(self::dateLong($limit)).'</strong> a les '.$limit->format('H:i');
         $untilText = str_starts_with($limitText,'el ') ? 'al '.substr($limitText,3) : 'a '.$limitText;
         $closing = '<p>Moltes gràcies per endavant, i estem en contacte.</p>';
-        if ($type==='tutors') {
+        if ($variant==='tutor') {
             return [$subject,$greeting
                 .'<p>Avui teníem previst obrir l’apartat general de l’edició '.$monthName.' del curs '.$courseName
                 .', però estem a l’espera de més inscripcions i que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
                 .'A partir de llavors valorarem si tira endavant o hem d’anul·lar l’edició.</p>'
                 .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs.</p>'.$closing];
         }
-        $entity = trim((string)($person['ENTITAT']??''));
-        $amount = $person['PAGAMENT']??null;
-        if ($amount!==null && $amount!=='' && (!is_numeric($amount) || (float)$amount<0)) {
-            throw new InvalidArgumentException('CUR013_MESSAGE_PAYMENT',422);
-        }
-        $paid = (float)$amount>0 && $entity==='';
-        if (!$paid && $entity==='') {
-            if (!is_bool($person['legacy_response']??null)) throw new InvalidArgumentException('CUR013_OBSERVATIONS_REVIEW',422);
-            if (!$person['legacy_response']) {
-                return [$subject,$greeting
-                    .'<p>Avui tenim previst obrir l’apartat general dels cursos que comencen '.$startText
-                    .', però atès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar. '
-                    .'Tot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>'
-                    .'<p>Ens tornem a posar en contacte amb tu a través del correu electrònic '.self::mailLink($email)
-                    .' per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong> '.$courseName
-                    .' al qual t’has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>'
-                    .'<p>Esperem que com a màxim '.$limitText.' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>'.$closing];
-            }
+        $paid = $variant === 'three';
+        if ($variant === 'interest') {
+            return [$subject,$greeting
+                .'<p>Avui tenim previst obrir l’apartat general dels cursos que comencen '.$startText
+                .', però atès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar. '
+                .'Tot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>'
+                .'<p>Ens tornem a posar en contacte amb tu a través del correu electrònic '.self::mailLink($email)
+                .' per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong> '.$courseName
+                .' al qual t’has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>'
+                .'<p>Esperem que com a màxim '.$limitText.' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>'.$closing];
         }
         $li = '<li style="margin-top:8px;line-height:24px">';
         return [$subject,$greeting
@@ -207,8 +218,10 @@ final class IntranetPendingCourseMailComposer
 
     private static function mailLink(string $email): string
     {
+        $at = strrpos($email,'@');
+        $href = self::escape(rawurlencode(substr($email,0,$at)).substr($email,$at));
         $safe = self::escape($email);
-        return '<a href="mailto:'.$safe.'" style="font-weight:bold;text-decoration:none;color:#496baa">'.$safe.'</a>';
+        return '<a href="mailto:'.$href.'" style="font-weight:bold;text-decoration:none;color:#496baa">'.$safe.'</a>';
     }
 
     private static function article(DateTimeImmutable $date): string

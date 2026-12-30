@@ -7,7 +7,8 @@ const html=process.argv.includes('--stdin') ? fs.readFileSync(0,'utf8') :
         mkdir($base,0700);
         mkdir($base.'/app',0700);
         mkdir($base.'/private',0700);
-        foreach (['PendingCourseDelivery.php','IntranetPendingCourseMailComposer.php'] as $name) copy('../app/'.$name,$base.'/app/'.$name);
+        copy('../app/PendingCourseDelivery.php',$base.'/app/PendingCourseDelivery.php');
+        file_put_contents($base.'/app/IntranetPendingCourseMailComposer.php','<?php // Class already loaded by reader fixture.');
         require $base.'/app/PendingCourseDelivery.php';
         register_shutdown_function(static function() use ($base) {
             foreach (['PendingCourseDelivery.php','IntranetPendingCourseMailComposer.php'] as $name) unlink($base.'/app/'.$name);
@@ -47,7 +48,7 @@ await first.locator('[data-all]').click();await review.click();assert(!(await pa
 await page.locator('[type=date]').fill('2027-01-18');await page.locator('select').selectOption({label:'10:00'});
 await review.click();let dialog=page.locator('dialog');
 assert.equal(await dialog.locator('li').count(),2);let t=await dialog.innerText();
-assert(t.includes('resguard')&&t.includes('Tutor/a')&&t.includes('Anna')&&!t.includes('Maria')&&!t.includes('Pol')&&t.includes('18/01/2027'));
+assert(t.includes('Confirmació d’interès')&&t.includes('Avís al tutor/a')&&t.includes('resguard')&&t.includes('Tutor/a')&&t.includes('Anna')&&!t.includes('Maria')&&!t.includes('Pol')&&t.includes('18/01/2027'));
 assert.equal(posts.length,0);
 await dialog.locator('[data-send]').click();
 await dialog.getByText(/2 de 2/).waitFor();

@@ -55,7 +55,8 @@
             dialog.querySelector('ul').replaceChildren(...selected().map(box => {
                 const item = document.createElement('li');
                 const cells = box.closest('tr').cells;
-                item.textContent = [cells[0], cells[1], cells[2]].map(cell => cell.textContent).join(' · ');
+                const variant = {three:'Tres alternatives',two:'Dues alternatives',interest:'Confirmació d’interès',tutor:'Avís al tutor/a'}[box.dataset.mailVariant];
+                item.textContent = [cells[0].textContent,cells[1].textContent,cells[2].textContent,variant].filter(Boolean).join(' · ');
                 return item;
             }));
             progress.textContent = '';

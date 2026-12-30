@@ -37,6 +37,24 @@ check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($student,['A
 check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($tutor,['Agent','Secretaria']),'avis-legal'));
 check013(str_contains($tutor,'estem a l’espera de més inscripcions') && !str_contains($tutor,'possibilitats'));
 check013(str_contains($student,'A &lt;b&gt;') && str_contains($tutor,'2 de gener del 2099</strong> a les 08:00'));
+check013(IntranetPendingCourseMailComposer::generalVariant('students',$person)==='three');
+check013(IntranetPendingCourseMailComposer::generalVariant('students',['ENTITAT'=>'X','PAGAMENT'=>0]+$person)==='two');
+check013(IntranetPendingCourseMailComposer::generalVariant('students',['PAGAMENT'=>0,'legacy_response'=>true]+$person)==='two');
+check013(IntranetPendingCourseMailComposer::generalVariant('students',['PAGAMENT'=>0,'legacy_response'=>false]+$person)==='interest');
+check013(IntranetPendingCourseMailComposer::generalVariant('tutors',$person)==='tutor');
+foreach ([-1,'invalid','1e1000'] as $bad) {
+    try { IntranetPendingCourseMailComposer::generalVariant('students',['PAGAMENT'=>$bad]+$person); throw new LogicException('Invalid payment accepted'); }
+    catch (InvalidArgumentException $expected) { check013($expected->getMessage()==='CUR013_MESSAGE_PAYMENT'); }
+}
+[, $linked] = PendingCourseDelivery::message($course,'students',['CORREU'=>'test?subject=unexpected@example.org']+$person,$limit);
+check013(str_contains($linked,'mailto:test%3Fsubject%3Dunexpected@example.org') && !str_contains($linked,'href="mailto:test?'));
+$individual = IntranetPendingCourseMailComposer::composeIndividual(
+    ['ID'=>12,'ESTAT'=>'P','INSC CURS'=>'0','CORREU'=>'test?subject=unexpected@example.org']+$course+$person,
+    new DateTimeImmutable('2031-02-01',new DateTimeZone('Europe/Madrid')));
+check013(str_contains($individual['body_html'],'mailto:test%3Fsubject%3Dunexpected@example.org')
+    && $individual['subject']==='Curs A < B pendent de començar (02/2031)' && $individual['email_sent']===false);
+try { PendingCourseDelivery::message(['DATAI'=>'2031-02-20junk']+$course,'students',$person,$limit); throw new LogicException('Invalid start accepted'); }
+catch (InvalidArgumentException $expected) { check013($expected->getMessage()==='CUR013_MESSAGE_DATA'); }
 $file = sys_get_temp_dir().'/cur013-'.bin2hex(random_bytes(12));
 try {
     $count = 0;
