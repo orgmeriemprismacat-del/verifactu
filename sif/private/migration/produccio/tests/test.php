@@ -7,6 +7,11 @@ function blocked(callable $f):void {
     throw new Exception('Expected rejection');
 }
 $map=prodMap();
+$bytes=file_get_contents(dirname(__DIR__,2).'/incremental-dev/panell/mapa.json');
+$full=prodMapSpec($bytes);
+guard(prodMapSpec(str_replace("\n","\r\n",$bytes))===$full&&prodMapSpec(json_encode($full,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT))===$full,'MAP_ENCODING');
+$bad=$full;$bad['acredit_cdd']['dest']='gestio_dev';blocked(fn()=>prodMapSpec(json_encode($bad,JSON_THROW_ON_ERROR)));
+blocked(fn()=>prodMapSpec('{invalid}'));
 guard(count($map)===62&&isset($map['inscripcions'])&&!array_intersect(['params','factures','intranet','fact_rels','facts_rels'],array_keys($map)),'MAP');
 $p=['server'=>'11111111-2222-3333-4444-555555555555','account'=>'user@host'];
 $actual=$p+['cs'=>'utf8mb4','fk'=>1,'uq'=>1,'modes'=>'STRICT_ALL_TABLES'];

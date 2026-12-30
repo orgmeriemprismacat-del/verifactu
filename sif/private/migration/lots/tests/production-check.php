@@ -27,6 +27,14 @@ pcReject(fn()=>MigrationProductionCheck::config(['run'=>'test-20261231','web'=>$
 pcReject(fn()=>MigrationLiveAnalysis::sourceDsn($bundle('web')),'DSN_INVALID');
 pcReject(fn()=>MigrationLiveAnalysis::sourceDsn($bundle('gestio_dev'),'gestio_dev'),'DSN_INVALID');
 $map=MigrationLiveAnalysis::map();pcOk(count(MigrationProductionCheck::map($map))===62);
+$bytes=MigrationProductionCheck::mapFile();$full=MigrationProductionCheck::mapBytes($bytes);
+pcOk(MigrationProductionCheck::mapBytes(str_replace("\n","\r\n",$bytes))===$full);
+pcOk(MigrationProductionCheck::mapBytes(json_encode($full,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT))===$full);
+$changed=$full;$changed['acredit_cdd']['dest']='gestio_dev';
+pcReject(fn()=>MigrationProductionCheck::mapBytes(json_encode($changed,JSON_THROW_ON_ERROR)),'MAP_CONTENT_MISMATCH');
+pcReject(fn()=>MigrationProductionCheck::mapBytes('{invalid}'),'MAP_CONTENT_MISMATCH');
+$badMap=$map;unset($badMap['acredit_cdd']);
+pcReject(fn()=>MigrationProductionCheck::map($badMap),'MAP_SOURCE_DRIFT');
 $prep=['run'=>'inventari-20261230-01'];$s=MigrationProductionCheck::init($prep,[],[],[],'test-20261231',$a,$map);
 $s['phase']='finished';foreach($s['web'] as &$r){$r['status']='READABLE';$r['target']=0;$r['claims']=0;$r['engine']='InnoDB';$r['triggers']=0;}unset($r);
 $s['web']['inscripcions']['counts']=['SAME_TRACKED_OBSERVED'=>3,'ABSENT_REVIEW'=>2,'DIFFERENT_TRACKED_REVIEW'=>1,'SAME_UNOWNED_REVIEW'=>5];
