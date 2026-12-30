@@ -257,6 +257,54 @@ final class ConnectionFactory
             || !$policy::mailReady('MANUAL'))
             throw new \RuntimeException('MANUAL_SMTP_WEB_READER_CONTEXT');
         $policy::assertTransitional($config);
+        return self::openDevMailReadOnlySession($config,'MANUAL_SMTP');
+    }
+
+    /**
+     * One-shot synthetic post-payment QA only. Does not expose a PDO or
+     * relax grants on any operational writer/worker. Credentials are read
+     * from the same existing WEB DEV profile used by the manual mail cron.
+     * The only credential query is the canonical dated payment profile.
+     */
+    public static function resolveQaPostpaymentSmtpProfile(array $config): array
+    {
+        $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+        $expected=realpath(dirname(__DIR__,2).'/scripts/qa-postpayment-no-persist-20261230.php');
+        $entry=realpath((string)($_SERVER['SCRIPT_FILENAME']??''));
+        if (PHP_SAPI!=='cli' || count($GLOBALS['argv']??[])!==1
+            || $expected===false || $entry!==$expected
+            || $policy::environment($config)!=='development'
+            || !$policy::mailReady('RECEIPT')
+            || ($config['legacy_db_profile']??'reader')!=='reader'
+            || isset($config['shared_dev_owner'])) {
+            throw new \RuntimeException('QA_SMTP_WEB_READER_CONTEXT');
+        }
+        try {
+            $policy::assertTransitional($config);
+        } catch (\Throwable) {
+            throw new \RuntimeException('QA_SMTP_TRANSITIONAL_REQUIRED');
+        }
+        $web=self::openDevMailReadOnlySession($config,'QA_SMTP');
+        try {
+            return (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())->resolve($web,'development');
+        } catch (\Throwable $e) {
+            // Fixed, code-owned error codes only: never reveal the raw
+            // profile, the actual account, a SQL exception or credentials.
+            throw new \RuntimeException(match($e->getMessage()) {
+                'Legacy course SMTP source requires independent DEV read'=>'QA_SMTP_PROFILE_SOURCE_NOT_READONLY',
+                'Legacy course SMTP WEB database target invalid'=>'QA_SMTP_WEB_DATABASE_MISMATCH',
+                'Legacy course SMTP profile cannot be read'=>'QA_SMTP_PROFILE_QUERY_FAILED',
+                'Legacy course SMTP profile missing or overlapping'=>'QA_SMTP_PROFILE_MISSING_OR_MULTIPLE',
+                'Legacy course SMTP profile malformed'=>'QA_SMTP_PROFILE_FORMAT_INVALID',
+                'Legacy course SMTP profile credentials invalid'=>'QA_SMTP_PROFILE_FIELDS_INVALID',
+                default=>'QA_SMTP_PROFILE_SOURCE_READ_FAILED',
+            });
+        }
+    }
+
+    /** Common restricted session for the two private DEV SMTP consumers. */
+    private static function openDevMailReadOnlySession(array $config,string $scope): \PDO
+    {
         require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
         try {
             // Do not admit owner-sharing overrides on a generic cron reader.
@@ -267,23 +315,23 @@ final class ConnectionFactory
                 if (!is_string($bundle[$key]??null)||$bundle[$key]==='')
                     throw new \RuntimeException('Incomplete WEB credentials');
         } catch (\Throwable) {
-            throw new \RuntimeException('MANUAL_SMTP_WEB_READER_CONFIG');
+            throw new \RuntimeException($scope.'_WEB_READER_CONFIG');
         }
         try {
-            $db=self::makeFromConfig($bundle,'Manual SMTP WEB reader',[
+            $db=self::makeFromConfig($bundle,'DEV private SMTP WEB reader',[
                 \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
         } catch (\Throwable) {
-            throw new \RuntimeException('MANUAL_SMTP_WEB_CONNECTION_FAILED');
+            throw new \RuntimeException($scope.'_WEB_CONNECTION_FAILED');
         }
         try {
             \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'web');
         } catch (\Throwable) {
-            throw new \RuntimeException('MANUAL_SMTP_WEB_DATABASE_MISMATCH');
+            throw new \RuntimeException($scope.'_WEB_DATABASE_MISMATCH');
         }
         try {
             self::requireStudentReadOnlySession($db);
         } catch (\Throwable) {
-            throw new \RuntimeException('MANUAL_SMTP_WEB_READ_ONLY_FAILED');
+            throw new \RuntimeException($scope.'_WEB_READ_ONLY_FAILED');
         }
         return $db;
     }
