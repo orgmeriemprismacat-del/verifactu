@@ -6549,6 +6549,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 **Acord exprés de Meriem:** recuperar assumptes, HTML i variants originals d'alumnes i tutors, resguards i signatura corporativa. [Decisió](DEC-CUR012-CUR013-CORREUS-ORIGINALS-2026-12-30-01.md). SUPERADA PARCIALMENT DEC-CUR013-AVISOS-2026-12-30-01 en la còpia independent i lectura de resposta històrica. DEV només QA, reserves anteriors intactes, cap enviament retrospectiu, pas parcial en revisió, no activar flags. PHP WASM i Chromium sintètics PASS; SMTP, MySQL, FTP i DEV amb aquesta versió NV.
 
+**Seguiment visual CUR-013 30/12/2026:** a petició expressa de Meriem, restaurats format d'hora, apòstrofs i puntuació originals, signatura coincident i 20/20 comparacions Chromium (10 casos, 2 amplades; imatges locals). Es conserva el termini explícit del recordatori i el contracte de tramesa. [Evidència i FTP](../../intranet/docs/cur013-auditoria-2026-12-30.md). Recepció a la bústia NV, cap flag ni nou SMTP.
+
 **30/12 · Seguiment AL012, DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01 i DEC-FRAC-2026-10-11-01/05:** [aclariment fraccionament](DEC-FAC044-INDIVIDUAL-RECTIFICACIO-2026-12-30-01.md#3012--aclariment-tècnic-primera-fracció-facturada-versus-factura-anticipada). Mateix criteri aplicat a una única factura íntegrament cobrada encara que el curs no estigui pagat íntegrament; original = cobrament, original <= preu. Preu no facturat no entra a la rectificativa. La responsable no ha decidit l'extinció del deute facturat anticipadament: PENDENT DE DECISIÓ; accés fiscal contextual i comprovació amb document real, no automatització del pendent. PENDENT VALIDACIÓ FISCAL, QA local PASS, DEV NV, cap flag.
 
 ### 30/12/2026 · DEC-INTRA-STUDENT-JOURNAL-REUSE-2026-12-30-01

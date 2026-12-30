@@ -35,8 +35,8 @@ try { PendingCourseDelivery::message($course,'students',['PAGAMENT'=>0,'legacy_r
 catch (InvalidArgumentException $expected) { check013($expected->getMessage()==='CUR013_OBSERVATIONS_REVIEW'); }
 check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($student,['Agent <Prova>','Secretaria']),'Agent &lt;Prova&gt;'));
 check013(str_contains(IntranetPendingCourseMailComposer::signedHtml($tutor,['Agent','Secretaria']),'avis-legal'));
-check013(str_contains($tutor,'estem a l’espera de més inscripcions') && !str_contains($tutor,'possibilitats'));
-check013(str_contains($student,'A &lt;b&gt;') && str_contains($tutor,'2 de gener del 2099</strong> a les 08:00'));
+check013(str_contains($tutor,'estem a l\'espera de més inscripcions') && !str_contains($tutor,'possibilitats'));
+check013(str_contains($student,'A &lt;b&gt;') && str_contains($tutor,'2 de gener del 2099</strong> a les 8h'));
 check013(IntranetPendingCourseMailComposer::generalVariant('students',$person)==='three');
 check013(IntranetPendingCourseMailComposer::generalVariant('students',['ENTITAT'=>'X','PAGAMENT'=>0]+$person)==='two');
 check013(IntranetPendingCourseMailComposer::generalVariant('students',['PAGAMENT'=>0,'legacy_response'=>true]+$person)==='two');

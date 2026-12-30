@@ -207,39 +207,46 @@ final class IntranetPendingCourseMailComposer
         if (strlen($subject)>490) throw new InvalidArgumentException('CUR013_MESSAGE_DATA',422);
         $courseName = '<strong style="color:#496baa">'.self::escape($title).'</strong>';
         $greeting = '<p>'.($type==='tutors'?'Hola ':'Benvolgut/da ').self::escape($name).',</p>';
-        $monthName = self::monthArticle((int)$month);
-        $startText = self::article($start).'<strong>'.self::escape(self::dateLong($start)).'</strong>';
-        $limitText = self::article($limit).'<strong>'.self::escape(self::dateLong($limit)).'</strong> a les '.$limit->format('H:i');
+        // Keep the original Date typography and the legacy hour labels (8h…18h)
+        // in the actual email, while retaining validated HH:MM for the POST.
+        $legacyDateText = static fn(DateTimeImmutable $date): string =>
+            str_replace('’', "'", self::dateLong($date));
+        $legacyArticle = static fn(DateTimeImmutable $date): string =>
+            str_replace('’', "'", self::article($date));
+        $monthName = str_replace('’', "'", self::monthArticle((int)$month));
+        $startText = $legacyArticle($start).'<strong>'.self::escape($legacyDateText($start)).'</strong>';
+        $hourLabel = $limit->format('i') === '00' ? $limit->format('G').'h' : $limit->format('H:i');
+        $limitText = $legacyArticle($limit).'<strong>'.self::escape($legacyDateText($limit)).'</strong> a les '.$hourLabel;
         $untilText = str_starts_with($limitText,'el ') ? 'al '.substr($limitText,3) : 'a '.$limitText;
         $closing = '<p>Moltes gràcies per endavant, i estem en contacte.</p>';
         if ($variant==='tutor') {
             return [$subject,$greeting
-                .'<p>Avui teníem previst obrir l’apartat general de l’edició '.$monthName.' del curs '.$courseName
-                .', però estem a l’espera de més inscripcions i que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
+                .'<p>Avui teníem previst obrir l\'apartat general de l\'edició '.$monthName.' del curs '.$courseName
+                .', però estem a l\'espera de més inscripcions i que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
                 .'A partir de llavors valorarem si tira endavant o hem d’anul·lar l’edició.</p>'
-                .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs.</p>'.$closing];
+                .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs</p>'.$closing];
         }
         $paid = $variant === 'three';
         if ($variant === 'interest') {
             return [$subject,$greeting
-                .'<p>Avui tenim previst obrir l’apartat general dels cursos que comencen '.$startText
+                .'<p>Avui tenim previst obrir l\'apartat general dels cursos que comencen '.$startText
                 .', però atès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar. '
                 .'Tot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>'
                 .'<p>Ens tornem a posar en contacte amb tu a través del correu electrònic '.self::mailLink($email)
                 .' per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong> '.$courseName
-                .' al qual t’has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>'
+                .' al qual t\'has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>'
                 .'<p>Esperem que com a màxim '.$limitText.' et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>'.$closing];
         }
         $li = '<li style="margin-top:8px;line-height:24px">';
         return [$subject,$greeting
-            .'<p>Avui teníem previst obrir l’apartat general de l’edició '.$monthName.' del curs '.$courseName
-            .' a la què t’has inscrit, però estem a l’espera que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
+            .'<p>Avui teníem previst obrir l\'apartat general de l\'edició '.$monthName.' del curs '.$courseName
+            .' a la què t\'has inscrit, però estem a l\'espera que les persones que encara no han fet el pagament ens confirmin si realitzaran el curs. '
             .'A partir de llavors valorarem si tira endavant o hem d’anul·lar l’edició.</p>'
             .'<p>Esperem com a màxim fins '.$untilText.' per decidir si comencem el curs; en cas negatiu, contactarem amb tu a través del correu electrònic '
             .self::mailLink($email).' per a oferir-te '.($paid?'TRES':'DUES').' possibilitats:</p>'
             .'<ol style="margin-bottom:20px;margin-left:30px;padding:0">'
             .$li.'Canviar la teva inscripció a un altre curs que comenci '.$startText.'.</li>'
-            .$li.'Posposar la inscripció a la convocatòria d’un altre mes.</li>'
+            .$li.'Posposar la inscripció a la convocatòria d\'un altre mes.</li>'
             .($paid?$li.'Recuperar el que has pagat.</li>':'').'</ol>'.$closing];
     }
 

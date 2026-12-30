@@ -1,0 +1,230 @@
+{
+  "provenance": "original/intranet/Intranet.php: sendMsgAvisCursosPendentsTots and sendMsgTutorAvisCursosPendentsTots; original/intranet/MailSMTPComvive.php signature; original/intranet/Date.php. Captured with fictitious names and dates, no SMTP. Interest reference replaces only the relative deadline phrase with the agreed explicit deadline.",
+  "signature_name": "Secretaria de PrisMa",
+  "signature_department": "Secretaria",
+  "legacy_signature": "<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>Secretaria de PrisMa<br>Secretaria<br>\n   \tAssociaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>\n   \t972 21 75 65 - 678 12 36 87<br><a style='text-decoration:none; font-size: 16px; color: #496baa!important' href='https://www.prisma.cat' target='_blank'>www.prisma.cat</a><br /><div style='padding-top: 6px; border-bottom: 1px solid #7a7a7b; padding-bottom: 6px; max-width: 352px'>\n   \t\t<a title='Instagram' name='Instagram' href='https://www.instagram.com/prisma.educacio/' target='_blank' style='text-decoration: none!important;'>\n   \t\t\t<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/instagram.png'>\n   \t\t</a><a title='YouTube' name='YouTube' href='https://www.youtube.com/channel/UCy5M8DYXgHm5IjI4MIUCXqg' target='_blank' style='text-decoration: none!important;'>\n   \t\t\t<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/youtube.png'>\n   \t\t</a><a title='Facebook' name='Facebook' href='https://www.facebook.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>\n   \t\t\t<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/facebook.png'>\n   \t\t</a><a title='X' name='X' href='https://x.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>\n   \t\t\t<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/x.png'>\n   \t\t</a><a title='Tiktok' name='Tiktok' href='https://www.tiktok.com/@prisma.educacio' target='_blank' style='text-decoration: none!important;'>\n   \t\t\t<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/tiktok.png'>\n   \t\t</a>\n   \t</div><p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p></div>",
+  "cases": [
+    {
+      "id": "04-paid",
+      "course": {
+        "ANY": 2031,
+        "MES": "04",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-04-11",
+        "deadline": "01/04/2031 a les 08:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 60,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (04/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició d'abril\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins a l'<strong>1 d'abril del 2031</strong> a les 8h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te TRES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci l'<strong>11 d'abril del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\nRecuperar el que has pagat.\n</li>\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "3b0cbbe2314d987a621e9de48b790774591a742a46ae630e994a9c92e1151411"
+    },
+    {
+      "id": "04-entity",
+      "course": {
+        "ANY": 2031,
+        "MES": "04",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-04-11",
+        "deadline": "01/04/2031 a les 08:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 60,
+        "ENTITAT": "Entitat fictícia",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (04/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició d'abril\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins a l'<strong>1 d'abril del 2031</strong> a les 8h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te DUES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci l'<strong>11 d'abril del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "0394df09748a06b630e5d2b59fc677e54a2dc87dbb73ee8c42cfbd8093d64b0b"
+    },
+    {
+      "id": "04-response",
+      "course": {
+        "ANY": 2031,
+        "MES": "04",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-04-11",
+        "deadline": "01/04/2031 a les 08:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": true,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (04/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició d'abril\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins a l'<strong>1 d'abril del 2031</strong> a les 8h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te DUES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci l'<strong>11 d'abril del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "0394df09748a06b630e5d2b59fc677e54a2dc87dbb73ee8c42cfbd8093d64b0b"
+    },
+    {
+      "id": "04-interest",
+      "course": {
+        "ANY": 2031,
+        "MES": "04",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-04-11",
+        "deadline": "01/04/2031 a les 08:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (04/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</p>\n\n\t\t\t\t<p>Avui tenim previst obrir l'apartat general dels cursos que comencen l'<strong>11 d'abril del 2031</strong>, però\n\t\t\t\tatès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar.\n\t\t\t\tTot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>\n\n\t\t\t\t<p>Ens tornem a posar en contacte amb tu a través del correu electrònic\n\t\t      <a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\t      per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong>\n\t\t      <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\t      al qual t'has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>\n\n\t\t      <p>Esperem que com a màxim l'<strong>1 d'abril del 2031</strong> a les 8h et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>\n\t\t\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "f2ea6248e5ee7801095c1bc683b424ccbb45a82bbdfa3d1648fffd2877079875",
+      "legacy_body": "<p>Benvolgut/da Persona fictícia,</p>\n\n\t\t\t\t<p>Avui tenim previst obrir l'apartat general dels cursos que comencen l'<strong>11 d'abril del 2031</strong>, però\n\t\t\t\tatès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar.\n\t\t\t\tTot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>\n\n\t\t\t\t<p>Ens tornem a posar en contacte amb tu a través del correu electrònic\n\t\t      <a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\t      per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong>\n\t\t      <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\t      al qual t'has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>\n\n\t\t      <p>Esperem que entre demà i divendres et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>\n\t\t\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>"
+    },
+    {
+      "id": "04-tutor",
+      "course": {
+        "ANY": 2031,
+        "MES": "04",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-04-11",
+        "deadline": "01/04/2031 a les 08:00"
+      },
+      "type": "tutors",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (04/2031)",
+      "reference_body": "<p>Hola Persona fictícia,</p>\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició d'abril\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>,\n\t\tperò estem a l'espera de més inscripcions i que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins a l'<strong>1 d'abril del 2031</strong> a les 8h per decidir si comencem el curs</p>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "dd4d8e7fe4f8ce60355ed563ee948ad97b0fe70a3424f0cdae1c37dea3cb8917"
+    },
+    {
+      "id": "11-paid",
+      "course": {
+        "ANY": 2031,
+        "MES": "11",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-11-20",
+        "deadline": "02/11/2031 a les 18:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 60,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (11/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició de novembre\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins al <strong>2 de novembre del 2031</strong> a les 18h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te TRES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci el <strong>20 de novembre del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\nRecuperar el que has pagat.\n</li>\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "94b348323fc965039245164d5512262fc4d042166de04c792a674adf8e54d8da"
+    },
+    {
+      "id": "11-entity",
+      "course": {
+        "ANY": 2031,
+        "MES": "11",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-11-20",
+        "deadline": "02/11/2031 a les 18:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 60,
+        "ENTITAT": "Entitat fictícia",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (11/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició de novembre\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins al <strong>2 de novembre del 2031</strong> a les 18h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te DUES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci el <strong>20 de novembre del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "e6e9ee6abb6826e0ea9758aab1b256a8fa901fb319b8d0270fce173b27caf6cf"
+    },
+    {
+      "id": "11-response",
+      "course": {
+        "ANY": 2031,
+        "MES": "11",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-11-20",
+        "deadline": "02/11/2031 a les 18:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": true,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (11/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</>\n\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició de novembre\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\ta la què t'has inscrit, però estem a l'espera que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins al <strong>2 de novembre del 2031</strong> a les 18h per decidir si comencem el curs; en cas negatiu,\n\t\tcontactarem amb tu a través del correu electrònic\n\t\t<a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\tper a oferir-te DUES possibilitats:</p>\n\t\t<ol style='margin-bottom: 20px; margin-left: 30px; padding: 0;'>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tCanviar la teva inscripció a un altre curs que comenci el <strong>20 de novembre del 2031</strong>.\n\t\t\t</li>\n\t\t\t<li style='margin-top: 8px; line-height: 24px;'>\n\t\t\t\tPosposar la inscripció a la convocatòria d'un altre mes.\n\t\t\t</li>\n\t\t\t\n\t\t</ol>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "e6e9ee6abb6826e0ea9758aab1b256a8fa901fb319b8d0270fce173b27caf6cf"
+    },
+    {
+      "id": "11-interest",
+      "course": {
+        "ANY": 2031,
+        "MES": "11",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-11-20",
+        "deadline": "02/11/2031 a les 18:00"
+      },
+      "type": "students",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (11/2031)",
+      "reference_body": "<p>Benvolgut/da Persona fictícia,</p>\n\n\t\t\t\t<p>Avui tenim previst obrir l'apartat general dels cursos que comencen el <strong>20 de novembre del 2031</strong>, però\n\t\t\t\tatès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar.\n\t\t\t\tTot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>\n\n\t\t\t\t<p>Ens tornem a posar en contacte amb tu a través del correu electrònic\n\t\t      <a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\t      per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong>\n\t\t      <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\t      al qual t'has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>\n\n\t\t      <p>Esperem que com a màxim el <strong>2 de novembre del 2031</strong> a les 18h et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>\n\t\t\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "8039328c7ff9b070fdc6e87100345839d54dbaecf56f25fc75853d437b5acb46",
+      "legacy_body": "<p>Benvolgut/da Persona fictícia,</p>\n\n\t\t\t\t<p>Avui tenim previst obrir l'apartat general dels cursos que comencen el <strong>20 de novembre del 2031</strong>, però\n\t\t\t\tatès el baix nombre de participants en l’edició del curs, no et podem garantir que aquesta es pugui realitzar.\n\t\t\t\tTot i això, les inscripcions continuen obertes, de manera que encara es poden anar afegint companys al curs.</p>\n\n\t\t\t\t<p>Ens tornem a posar en contacte amb tu a través del correu electrònic\n\t\t      <a href='mailto:alumne-prova@example.invalid' style='font-weight: bold; text-decoration: none; color:\n\t\t\t\t#496BAA'>alumne-prova@example.invalid</strong></a>\n\t\t      per demanar-te que <strong>ens confirmis si estàs interessat/da a fer el curs</strong>\n\t\t      <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>\n\t\t      al qual t'has matriculat, per tal de tenir-te en compte a l’hora de formar el grup.</p>\n\n\t\t      <p>Esperem que entre demà i dijous et puguem informar que el curs tira endavant; en cas contrari, contactarem amb tu per via correu electrònic.</p>\n\t\t\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>"
+    },
+    {
+      "id": "11-tutor",
+      "course": {
+        "ANY": 2031,
+        "MES": "11",
+        "CURS": "QA-CUR013",
+        "NOM_CURS": "Comunicació i aprenentatge",
+        "DATAI": "2031-11-20",
+        "deadline": "02/11/2031 a les 18:00"
+      },
+      "type": "tutors",
+      "person": {
+        "PAGAMENT": 0,
+        "ENTITAT": "",
+        "legacy_response": false,
+        "NOM": "Persona fictícia",
+        "CORREU": "alumne-prova@example.invalid"
+      },
+      "subject": "Curs Comunicació i aprenentatge pendent de començar (11/2031)",
+      "reference_body": "<p>Hola Persona fictícia,</p>\n\t\t<p>Avui teníem previst obrir l'apartat general de l'edició de novembre\n\t\tdel curs <strong style='color: #496BAA'>Comunicació i aprenentatge</strong>,\n\t\tperò estem a l'espera de més inscripcions i que les persones que encara no\n\t\than fet el pagament ens confirmin si realitzaran el curs. A partir de llavors\n\t\tvalorarem si tira endavant o hem d’anul·lar l’edició.\n\t\t<p>Esperem com a màxim fins al <strong>2 de novembre del 2031</strong> a les 18h per decidir si comencem el curs</p>\n\t\t<p>Moltes gràcies per endavant, i estem en contacte.</p>",
+      "expected_body_sha256": "5df510881ab10ed8bcc3057627e8854e4f02029cf5d5a591a4b4ec577d303a1b"
+    }
+  ]
+}
