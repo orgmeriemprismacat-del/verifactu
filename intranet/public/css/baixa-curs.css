@@ -142,3 +142,19 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
 #prisma-modal-academic-enrollment .pr-baixa [data-show-refunds]:is(:focus-visible,:hover) {
     outline:2px solid #486aa9;outline-offset:2px;
 }
+
+/* Actions injected during fiscal review/confirmation also belong to Baixa V4.
+ * Do not change the generic academic modal or other Consulta alumne sections. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa :is([data-result] .btn,[data-cancel-context],[data-accept-context]) {
+    height:auto;max-width:calc(100% - 8px);margin:8px 8px 0 0!important;white-space:normal;
+    overflow-wrap:anywhere;text-transform:none!important;letter-spacing:normal;font-size:13px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa :is([data-result] .btn-outline-secondary,[data-cancel-context]) {
+    background:#f0f8ff!important;color:#486aa9!important;border-color:#c7d8e6!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa :is([data-result] .btn-primary,[data-accept-context]) {
+    background:#486aa9!important;color:#fff!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa :is([data-result] .btn,[data-cancel-context],[data-accept-context]):is(:focus-visible,:hover) {
+    outline:2px solid #486aa9;outline-offset:2px;
+}
