@@ -76,6 +76,54 @@ final class InvoicePaymentLinkDiagnostic
         return $out;
     }
 
+    /** Historical observation, not the current outcome. A zero-selection
+     * run or STARTED marker must not erase the last observed wait. Clear
+     * on queue drain or a new nonempty result without settlement waits.
+     * Never copy arbitrary fields from the previous report. */
+    public static function lastSettlementWait(array $current,?array $previous):?array
+    {
+        $environment=$current['environment']??null;
+        $status=$current['status']??null;
+        $result=$current['worker_result']??null;
+        $now=$current['finished_at_utc']??$current['started_at_utc']??null;
+        if(!in_array($environment,['development','test','preproduction','production'],true)
+            ||!self::validUtc($now))return null;
+        $fresh=self::settlementObservation($current);
+        if($fresh!==null)return $fresh;
+        // A nonempty run observed a different outcome or the queue drained:
+        // do not present earlier waits as the latest observation.
+        $carry=$status==='STARTED'||$status==='BLOCKED'
+            ||(is_array($result)&&($result['selected']??null)===0
+                &&is_int($result['pending']??null)&&$result['pending']>0);
+        if(!$carry||($previous['environment']??null)!==$environment)return null;
+        $last=$previous['last_settlement_wait']??self::settlementObservation($previous);
+        if(!is_array($last)||!self::validUtc($last['observed_at_utc']??null)
+            ||$last['observed_at_utc']>$now||!is_int($last['wait_settlement']??null)
+            ||$last['wait_settlement']<1||$last['wait_settlement']>20)return null;
+        // Expire old evidence independently from pending notifications.
+        if(strtotime($now)-strtotime($last['observed_at_utc'])>86400)return null;
+        return ['observed_at_utc'=>$last['observed_at_utc'],'wait_settlement'=>$last['wait_settlement'],
+            'link_waits'=>self::completeCounts($last['link_waits']??null,$last['wait_settlement'])];
+    }
+
+    private static function settlementObservation(array $report):?array
+    {
+        $r=$report['worker_result']??null;$date=$report['finished_at_utc']??null;
+        if(!is_array($r)||!self::validUtc($date)||!is_int($r['wait_settlement']??null)
+            ||$r['wait_settlement']<1||$r['wait_settlement']>20
+            ||!is_int($r['selected']??null)||$r['selected']<$r['wait_settlement']||$r['selected']>20)
+            return null;
+        return ['observed_at_utc'=>$date,'wait_settlement'=>$r['wait_settlement'],
+            'link_waits'=>self::completeCounts($r['link_waits']??null,$r['wait_settlement'])];
+    }
+
+    private static function validUtc(mixed $value):bool
+    {
+        if(!is_string($value)||preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D',$value)!==1)return false;
+        $d=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z',$value,new \DateTimeZone('UTC'));
+        return $d!==false&&$d->format('Y-m-d\TH:i:s\Z')===$value;
+    }
+
     /** Report only aggregated identical checks. Maximum batch = 20 in the
      * manual cron; bound again when the recorder consumes CLI JSON. */
     public static function sanitizeCounts(mixed $rows):array

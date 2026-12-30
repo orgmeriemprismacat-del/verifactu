@@ -410,6 +410,29 @@ final class PostPaymentCronResultRecorder
             ? $environment : 'unknown';
     }
 
+    /** The report directory has already been checked as private and exact.
+     * Read only the same bounded regular file; do not follow a replacement
+     * symlink or accept an unbounded payload. Failure loses history only. */
+    private static function readPreviousManualReport(string $target): ?array
+    {
+        if (!is_file($target) || is_link($target)) return null;
+        $handle = @fopen($target,'rb');
+        if ($handle === false) return null;
+        try {
+            $stat = fstat($handle);
+            clearstatcache(true,$target);
+            $disk = @lstat($target);
+            if (!is_array($stat) || !is_array($disk) || is_link($target)
+                || ($stat['mode'] & 0170000)!==0100000
+                || $stat['dev']!==$disk['dev'] || $stat['ino']!==$disk['ino']
+                || $stat['size']>65536) return null;
+            $bytes = stream_get_contents($handle,65537);
+            if (!is_string($bytes) || strlen($bytes)>65536) return null;
+            $parsed = json_decode($bytes,true,32);
+            return is_array($parsed)?$parsed:null;
+        } finally { fclose($handle); }
+    }
+
     private static function store(string $root, string $role, array $report): bool
     {
         $private = $root . '/private';
@@ -426,6 +449,15 @@ final class PostPaymentCronResultRecorder
             && !is_dir($directory)) return false;
         if (is_link($directory) || realpath($directory) !== $directory
             || is_link($target)) return false;
+        // The minute immediately after WAIT_SETTLEMENT can legitimately
+        // select zero rows (the precise retry deadline has not arrived).
+        // Keep its last bounded diagnostic distinct from this run's counts.
+        if ($role === 'MANUAL_INVOICE_SMTP_QA') {
+            require_once __DIR__.'/InvoicePaymentLinkDiagnostic.php';
+            $previous = self::readPreviousManualReport($target);
+            $last = InvoicePaymentLinkDiagnostic::lastSettlementWait($report, $previous);
+            if ($last !== null) $report['last_settlement_wait'] = $last;
+        }
         $tmp = $directory . '/.postpayment-run-' . bin2hex(random_bytes(8));
         try {
             $bytes = json_encode($report, JSON_PRETTY_PRINT
