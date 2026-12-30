@@ -223,6 +223,15 @@
         fields.push('Referència del diagnòstic: '+d.reference);
         parent.append(element('p','course-summary-warning','Developer: '+fields.join(' · ')));
     };
+    const appendRosterWarning = (parent,result) => {
+        const n=result?.roster_extra_count;
+        if(!Number.isSafeInteger(n)||n<1) return;
+        parent.append(element('p','course-summary-warning','Cens actual: '+n+
+            ' matrícules actives fora del cens original (estat 0). Cal conciliar-les abans de tancar l’edició i enviar els avisos. No s’han incorporat al lot original.'));
+        if(canRecover()&&Array.isArray(result.roster_extra_ids)&&result.roster_extra_ids.length===n&&
+            result.roster_extra_ids.every(id=>Number.isSafeInteger(id)&&id>0))
+            parent.append(element('p','course-summary-warning','Developer · Matrícules fora del cens: '+result.roster_extra_ids.join(', ')));
+    };
     const operationResult = (code, text, retry = null, result = null, original = null) => {
         const panel = root.querySelector('#course-status-operation-results');
         const list = root.querySelector('#course-status-operation-rows');
@@ -233,6 +242,7 @@
             row.className='course-summary-item';
             row.dataset.operationId=original.request_id;
             const card=cancellationSummary(code,result.summary,original,result.status,retry,result.pending);
+            appendRosterWarning(card.querySelector('.course-summary-body')??card,result);
             appendDeveloperDiagnostic(card.querySelector('.course-summary-body')??card,result);
             row.append(card);
             const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
@@ -250,6 +260,7 @@
                 button.addEventListener('click', () => retry(button));
                 row.append(' ',button);
             } else if (retry) row.append(element('p','','Conserva la referència original i comunica-la a Developer.'));
+            appendRosterWarning(row,result);
             appendDeveloperDiagnostic(row,result);
         }
         const previous=original && [...list.children].find(r=>r.dataset.operationId===original.request_id);
@@ -279,6 +290,10 @@
             result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
             result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
             return {done:true,text:'Acadèmic: anul·lació confirmada. Economia: decisions separades, no devolució confirmada. Comunicacions: ACK del propietari.'};
+        if (change.to === '0' && result?.request_id === requestId && result.status==='OWNER_RESULT_UNKNOWN' &&
+            Number.isSafeInteger(result.children_total) && result.children_verified===null)
+            return {done:false,text:'No s’han pogut llegir els rebuts de les '+result.children_total+
+                ' matrícules del cens original. El nombre real de baixes no està verificat. Conserva la referència original.'};
         if (change.to === '0' && result?.request_id === requestId &&
             Number.isSafeInteger(result.children_total) && Number.isSafeInteger(result.children_verified) &&
             result.children_verified >= 0 && result.children_verified <= result.children_total &&

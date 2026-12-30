@@ -65,9 +65,11 @@ try {
         ['/api/enrollment-cancellations/manage.php',['action'=>'execute']],
         ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1]]],
         ['/api/students/economics.php',['action'=>'payment_method_search','context'=>'CUR010','method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[1]]],
-        ['/api/redsys/payment-link/block.php',['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL']],
+        ['/api/enrollment-cancellations/manage.php',['action'=>'link_block','source_type'=>'CURS','reason_code'=>'WITHDRAWAL','cur010_context'=>[]]],
     ] as [$path,$payload]) $scope->invoke($client,'https://pay-dev.prisma.cat'.$path,$path,$payload);
     foreach ([
+        ['/api/redsys/payment-link/block.php',['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL'],'https://pay-dev.prisma.cat'],
+        ['/api/enrollment-cancellations/manage.php',['action'=>'link_block','source_type'=>'CURS','reason_code'=>'WITHDRAWAL'],'https://pay-dev.prisma.cat'],
         ['/api/factures/query.php',['action'=>'query'],'https://pay-dev.prisma.cat'],
         ['/api/courses/course-status.php',['action'=>'execute'],'https://pay-dev.prisma.cat'],
         ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1,2]],'https://pay-dev.prisma.cat'],

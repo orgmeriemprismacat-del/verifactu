@@ -6407,3 +6407,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 
 ### 29/12/2026 · DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01
 [Baixa individual especialitzada PACK/GRUP/USOC](DEC-UC006-INDIVIDUAL-SPECIALIST-LEASE-2026-12-29-01.md): transport HMAC i ACL original, lease individual sense marcador CUR010, exclusió de tota la família, connexions centrals DEV i prova real FAC044 preservada; 29 assercions PHP i lint 12 fitxers. DEV 125448 llegida abans del canvi, sense mutació; FTP, acreditacions i execució NV. Cap flag ni usuari nou.
+
+### 30/12/2026 · DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01
+
+[Recuperació del cens i consulta exacta](DEC-CUR010-CENS-RECUPERACIO-CUR002-2026-12-30-01.md): LOGO ref. 1cd8694fc0821fe0; fets de l’arrel preservats, diferència per ID, conciliació només de fills originals verificats i tancament/avisos bloquejats amb excedents actius. CUR-002 lectura sense mysqlnd, fonts parcials i cens sense D. Proves locals; tractament dels excedents, FTP/DEV/MySQL/Moodle/SMTP NV. Sense flags ni SQL.
