@@ -1978,6 +1978,15 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
     color:#486aa9!important;
 }
 
+/* Gestió de diners is the primary action in the approved Info V3 mock-up.
+   The native button uses btn-outline-success for other views. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .info-payment > .v3-wallet {
+    background:#486aa9!important;color:white!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .info-payment > .v3-wallet:hover:not(:disabled) {
+    background:#395789!important;color:white!important;
+}
+
 /* Only the Consulta informació modal: compact reference-layout details. */
 #prisma-modal-academic-enrollment .info-technical-notice {
     color:#7541a3!important;line-height:1.45;font-size:12px;
