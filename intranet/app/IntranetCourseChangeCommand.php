@@ -87,9 +87,7 @@ final class IntranetCourseChangeCommand
             $stage='NOTICE_JOURNAL';
             // No INTRA statement is qualified on the WEB account. Validate
             // both owners before any academic or economic effect.
-            IntranetCourseChangeNoticeOwner::assertWebCutover($db);
-            $notice=IntranetCourseChangeNoticeOwner::open();
-            $notice=null;
+            IntranetCourseChangeNoticeOwner::preflight($db);
             $stage='WRITER_SQL_MODE';
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
@@ -110,6 +108,8 @@ final class IntranetCourseChangeCommand
             try {
                 return 'QUALIFIED';
             } finally { $web->desconectarBD(); }
+        } catch (IntranetCourseChangeNoticePreflightFailure $error) {
+            return $error->issues[0]->stage;
         } catch (IntranetCourseChangeWebQualificationFailure $error) {
             return $error->stage;
         } catch (Throwable $error) {
@@ -472,6 +472,10 @@ final class IntranetCourseChangeCommand
         if (!self::enabled()) return $off+['availability_code'=>'CONFIRMATION_DISABLED'];
         $stage='WRITER_OR_JOURNAL_UNAVAILABLE';
         try { $web=self::connect($stage); }
+        catch (IntranetCourseChangeNoticePreflightFailure $error) {
+            $issues=$error->publicIssues();
+            return $off+$issues[0]+['availability_issues'=>$issues];
+        }
         catch (IntranetCourseChangeWebQualificationFailure $error) {
             // Fixed internal identifiers only; useful when the operator cannot run CLI.
             return $off+['availability_code'=>$error->stage,'availability_probe'=>$error->probe,

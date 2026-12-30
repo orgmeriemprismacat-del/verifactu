@@ -53,5 +53,18 @@ try {
     ccCheck(IntranetCourseChangeNoticeOwner::dsn('mysql:host=localhost;dbname=intra_dev')==='mysql:host=localhost;port=3306;dbname=intra_dev;charset=utf8mb4','existing canonical DSN');
     foreach(['mysql:host=a;dbname=web_dev','mysql:host=a;dbname=intra_pre','mysql:host=a;dbname=intra_dev;unix_socket=/tmp/mysql.sock','mysql:host=a;dbname=intra_dev;dbname=intra_dev','mysql:host=a;dbname=intra_dev;port=0'] as $dsn)
         ccReject(static fn()=>IntranetCourseChangeNoticeOwner::dsn($dsn),'WRITER_NOTICE_PROFILE');
+    IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev','0']);
+    IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev',0]);
+    ccReject(static fn()=>IntranetCourseChangeNoticeOwner::checkWebCutoverResult(['web_dev',1]),'NOTICE_WEB_SOURCE_ACTIVE');
+    foreach([['web_dev',null],['intra_dev',0],['web_dev','unknown'],[]] as $wrong)
+        ccReject(static fn()=>IntranetCourseChangeNoticeOwner::checkWebCutoverResult($wrong),'NOTICE_WEB_CHECK');
+    foreach([1064,1235,1295] as $code)ccCheck(IntranetCourseChangeNoticeOwner::canUseLockReadFallback($code),'dialect fallback');
+    foreach([0,1044,1142,1143,1146,1205,1213] as $code)ccCheck(!IntranetCourseChangeNoticeOwner::canUseLockReadFallback($code),'no fallback on denied/unknown');
+    $issues=(new IntranetCourseChangeNoticePreflightFailure([
+        new IntranetCourseChangeWebQualificationFailure('NOTICE_WEB_SOURCE_ACTIVE','NOTICE_WEB_SOURCE',0),
+        new IntranetCourseChangeWebQualificationFailure('NOTICE_INTRA_READ','NOTICE_READ',1142)
+    ]))->publicIssues();
+    ccCheck($issues===[['availability_code'=>'NOTICE_WEB_SOURCE_ACTIVE','availability_probe'=>'NOTICE_WEB_SOURCE','availability_mysql_errno'=>0],
+        ['availability_code'=>'NOTICE_INTRA_READ','availability_probe'=>'NOTICE_READ','availability_mysql_errno'=>1142]],'finite independent diagnostic payload');
     echo "PASS UC071 session qualification, legacy alias, strict mode, fail-closed stage mapping (no database)\n";
 } finally {putenv($old===false?'SIF_ENV':'SIF_ENV='.$old);}
