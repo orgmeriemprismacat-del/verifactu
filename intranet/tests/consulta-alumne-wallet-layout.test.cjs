@@ -405,6 +405,57 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await review.click();
   assert.equal(await confirm.count(),0);
   assert.ok(await review.isDisabled());
+  // Mixed fiscal review: never advertise the whole transfer as issuance.
+  // Local browser only; confirm is deliberately an uncertain fixture.
+  await page.evaluate(()=>{
+    $('.v12-specialist-money').remove();
+    mountMultiOriginWallet($('.v3-money'),$('.v12-wallet-detail'));
+    window.fiscalSplit={43:0,44:2002};window.fiscalCount=1;
+    window.promptText='';window.fiscalWrites=[];
+    window.confirm=message=>{promptText=message;return true;};
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'FISCAL_REVIEW',
+      review_token:'a'.repeat(64),preview:{origin_count:2,invoice_count:2,lot_count:2,cents:3003,target_after_cents:4003,
+        amount_by_origin:{43:1001,44:2002},retained_by_origin:{43:0,44:25},
+        fiscal_by_origin:fiscalSplit,fiscal_invoice_count:fiscalCount}});
+    window.write=(action,data)=>{fiscalWrites.push({action,data});return $.Deferred().reject({status:503});};
+  });
+  for(const [i,id] of ['44','43'].entries()){
+    await origins.nth(i).locator('[data-origin-field=id]').fill(id);
+    await origins.nth(i).locator('[data-origin-field=dni]').fill('TEST'+id);
+  }
+  await multi.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555557');
+  await review.click();
+  const confirmFiscal=multi.getByText('Confirma la preparació fiscal');
+  assert.match(await multi.innerText(),/Matrícula 44 · Import autoritzat 20,02.*Preparació fiscal/);
+  assert.match(await multi.innerText(),/Matrícula 43 · Import autoritzat 10,01.*Cobertura fiscal existent/);
+  assert.match(await multi.innerText(),/Preparació fiscal: 20,02.*Cobertura fiscal existent: 10,01/);
+  assert.equal(await confirmFiscal.count(),1);
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await multi.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientWidth>0));
+  }
+  await page.evaluate(()=>{fiscalSplit={43:0,44:2001};});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),0);
+  assert.match(await multi.innerText(),/Resposta no acreditada/);
+  await page.evaluate(()=>{fiscalSplit={43:0,44:2002};fiscalCount=2;});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),0);
+  await page.evaluate(()=>{fiscalCount=1;});
+  await review.click();
+  await confirmFiscal.click();
+  assert.match(await page.evaluate(()=>promptText),/20,02.*sense moure diners/);
+  assert.equal(await page.evaluate(()=>fiscalWrites.length),1);
+  assert.match(await multi.innerText(),/Resultat incert/);
+  await page.evaluate(()=>{fiscalSplit={43:1001,44:0};});
+  await review.click();
+  assert.match(await multi.innerText(),/abast fiscal de la referència original ha canviat/i);
+  assert.equal(await confirmFiscal.count(),0);
+  await page.evaluate(()=>{fiscalSplit={43:0,44:2002};});
+  await review.click();
+  assert.equal(await confirmFiscal.count(),1);
+  assert.equal(await page.evaluate(()=>fiscalWrites.length),1);
+  await page.evaluate(()=>{$('.v12-specialist-money').remove();window.write=nativeOriginalWrite;window.confirm=()=>true;});
   await page.addScriptTag({content:part('mountWalletDecision','mountWalletIntake')+part('mountWalletIntake','moneyView')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-case" content="1">');

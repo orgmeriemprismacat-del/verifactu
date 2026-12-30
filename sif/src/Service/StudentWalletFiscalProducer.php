@@ -103,6 +103,35 @@ final class StudentWalletFiscalProducer
         }
         return $out;
     }
+    /** Reconcile the entire PREPARED reservation set against the current
+     * verified partition before every native fiscal step and READY. Missing,
+     * partial or substituted claims are not authority to issue or move money. */
+    public static function assertPreparedPartition(PDO $db,array $a,array $part,array $journal):void
+    {
+        self::need($db->inTransaction());
+        $prepared=$journal['FAC044_FISCAL_PREPARED']??null;
+        $rows=self::rows($db,'SELECT RESOURCE_ID,RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON,ACTOR_ID,SOURCE_ENVIRONMENT
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? AND ACTION=?
+            ORDER BY RESOURCE_ID LIMIT 101 FOR UPDATE',[self::RESERVATION,self::correlation($a),'FAC044_FISCAL_RESERVE']);
+        if($prepared===null){self::need($rows===[]);return;}
+        // MySQL JSON is free to reorder object properties. Hash nested
+        // maps canonically (including all fields), never compare JSON key order.
+        $expectedPrepared=['approval_sha256'=>self::sha($a),'partition'=>$part];
+        self::need(self::sha(['body'=>$prepared['body']])===self::sha(['body'=>$expectedPrepared])
+            &&count($rows)===count($part['originals']));
+        $seen=[];
+        foreach($rows as $row){
+            $o=$row['RESOURCE_ID'];$n=$part['originals'][$o]??null;
+            self::need(self::uuid($o)&&is_int($n)&&$n>0&&!isset($seen[$o])
+                &&$row['RESULT']==='SUCCEEDED'&&$row['CAUSATION_ID']===$prepared['event']
+                &&$row['ACTOR_ID']===$a['actor_id']&&$row['SOURCE_ENVIRONMENT']==='DEVELOPMENT');
+            $expected=['request'=>$a['request_id'],'original'=>$o,'cents'=>$n,'approval_sha256'=>self::sha($a)];
+            $actual=json_decode($row['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+            self::need(is_array($actual)&&self::sha(['body'=>$actual])===self::sha(['body'=>$expected])&&$row['AFTER_HASH']===self::sha($expected));
+            $seen[$o]=true;
+        }
+    }
+
     private static function append(PDO $db,array $a,string $action,array $extra,?string $cause,array $audit):string
     {
         $b=['approval_sha256'=>self::sha($a)]+$extra;
@@ -188,11 +217,13 @@ final class StudentWalletFiscalProducer
     public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[],array $existingSiblings=[]):array
     {
         self::need($db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);
-        $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);$existing=self::existing($db,$a,$issuer);
+        $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);
+        self::assertPreparedPartition($db,$a,$part,$j);
+        $existing=self::existing($db,$a,$issuer);
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
         self::assertScope($a,self::withoutSiblings($scope,$siblings),$existing);
         // No unrelated existing destination F1 may be adopted.
-        // Preexisting F1s are admissible only as separately validated V1
+        // Preexisting F1s are admissible only as separately validated V1/V2
         // siblings of this same signed batch (never inferred from capacity).
         self::need($existingSiblings===[]||(CourseReceiptOwnershipJournal::sha($a['batch_sha256']??null)
             &&!isset($scope['baseline'][$a['destination']]['shared_family'])&&array_is_list($existingSiblings)));
@@ -243,8 +274,10 @@ final class StudentWalletFiscalProducer
     }
     public static function prepare(PDO $db,array $a,array $inspection,array $audit):void
     {
-        if(isset($inspection['checkpoint']['FAC044_FISCAL_PREPARED']))return;
-        self::need(self::checkpoint($db,$a)===[]);
+        $journal=self::checkpoint($db,$a);
+        self::need($journal===$inspection['checkpoint']);
+        self::assertPreparedPartition($db,$a,$inspection['partition'],$journal);
+        if(isset($journal['FAC044_FISCAL_PREPARED']))return;
         $event=self::append($db,$a,'FAC044_FISCAL_PREPARED',['partition'=>$inspection['partition']],null,$audit);
         self::reserve($db,$a,$inspection['partition'],$event,$audit,$inspection['scoped_originals']??[]);
     }
@@ -286,6 +319,7 @@ final class StudentWalletFiscalProducer
     public static function ready(PDO $db,array $a,array $scope,array $body,array $audit):array
     {
         $j=self::checkpoint($db,$a);self::need(isset($j['FAC044_FISCAL_PREPARED'])&&!isset($j['FAC044_FISCAL_READY']));
+        self::assertPreparedPartition($db,$a,self::partition($a,$scope),$j);
         $resolved=self::resolved($a,$scope,$body);
         StudentWalletFiscalHandoff::facts($db,$resolved,$scope);
         self::append($db,$a,'FAC044_FISCAL_READY',$body,$j['FAC044_FISCAL_PREPARED']['event'],$audit);
@@ -293,11 +327,12 @@ final class StudentWalletFiscalProducer
     }
 
     /** Only the newly issued, exact V3 sibling outputs may be removed
-     * from the independently signed V1 capacity observation. All existing
-     * balances, roots, terms and signed destination invoices stay unchanged. */
-    public static function assertFreeSiblingScope(array $a,array $scope,array $outputs):void
+     * from an independently signed V1 or V2 capacity observation. Existing
+     * balances, roots, corrections and signed destination invoices stay unchanged. */
+    public static function assertExistingSiblingScope(array $a,array $scope,array $outputs):void
     {
-        self::need(($a['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1'
+        self::need(in_array($a['schema']??null,['FAC044_FREE_SCOPED_APPROVAL_V1',StudentWalletFiscalHandoff::APPROVAL],true)
+            &&($a['fiscal_resolved']??null)===true
             &&CourseReceiptOwnershipJournal::sha($a['batch_sha256']??null)
             &&!isset($scope['baseline'][$a['destination']]['shared_family'])
             &&array_intersect(array_values($a['destinations']),array_keys($outputs))===[]);
@@ -329,8 +364,18 @@ final class StudentWalletFiscalProducer
         self::need($children===$state['children']&&array_keys($children)===array_keys($state['checks']));
         foreach($children as $id=>$a){
             if($a['schema']===self::APPROVAL)continue;
-            self::need($a['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1'
-                &&$state['checks'][$id]['partition']===['originals'=>[],'slots'=>[]]);
+            $check=$state['checks'][$id];
+            if($a['schema']===StudentWalletFiscalHandoff::APPROVAL){
+                // Adopt no new fiscal effect. Reserve the exact originals
+                // already verified by the native V2 facts against this request.
+                $part=$check['partition'];$orig=$part['originals']??[];
+                self::need($part===['originals'=>$orig,'slots'=>[]]
+                    &&array_keys($orig)===array_keys($a['fiscal_documents']['corrections'])
+                    &&array_sum($orig)===array_sum($a['parts']));
+                foreach($orig as $n)self::need(is_int($n)&&$n>0);
+                self::need(array_diff($check['scoped_originals']??[],array_keys($orig))===[]);
+            }else self::need($a['schema']==='FAC044_FREE_SCOPED_APPROVAL_V1'
+                &&$check['partition']===['originals'=>[],'slots'=>[]]);
         }
     }
 
@@ -338,7 +383,14 @@ final class StudentWalletFiscalProducer
     {
         self::assertBatch($parent,$state);
         self::need(self::checkpoint($db,$parent)===$state['journal']);
-        if($state['journal']!==[])return;
+        if($state['journal']!==[]){
+            foreach($state['children'] as $id=>$a){
+                $j=self::checkpoint($db,$a);
+                self::need(array_keys($j)===array_keys($state['journal']));
+                self::assertPreparedPartition($db,$a,$state['checks'][$id]['partition'],$j);
+            }
+            return;
+        }
         self::append($db,$parent,'FAC044_FISCAL_PREPARED',[],null,$audit);
         foreach($state['children'] as $id=>$a)self::prepare($db,$a,$state['checks'][$id],$audit);
     }
@@ -352,11 +404,16 @@ final class StudentWalletFiscalProducer
             &&self::checkpoint($db,$parent)===$state['journal']);
         foreach($state['children'] as $id=>$a)
             self::need(is_array($documents[$id])&&($a['schema']===self::APPROVAL||$documents[$id]===[]));
+        $journals=[];
         foreach($state['children']+['parent'=>$parent] as $id=>$a){
             $j=self::checkpoint($db,$a);
             self::need(isset($j['FAC044_FISCAL_PREPARED'])&&!isset($j['FAC044_FISCAL_READY']));
-            self::append($db,$a,'FAC044_FISCAL_READY',$id==='parent'?[]:$documents[$id],
-                $j['FAC044_FISCAL_PREPARED']['event'],$audit);
+            if($id!=='parent')self::assertPreparedPartition($db,$a,$state['checks'][$id]['partition'],$j);
+            $journals[$id]=$j;
         }
+        // Verify every child before appending any READY event.
+        foreach($state['children']+['parent'=>$parent] as $id=>$a)
+            self::append($db,$a,'FAC044_FISCAL_READY',$id==='parent'?[]:$documents[$id],
+                $journals[$id]['FAC044_FISCAL_PREPARED']['event'],$audit);
     }
 }
