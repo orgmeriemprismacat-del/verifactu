@@ -199,6 +199,20 @@ final class TransitionalCourseChangeFiscalProducer
         return (new InvoicePayloadValidator())->validate((new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor));
     }
 
+    /** The existing CURS receipt owner requires a single positive
+     * enrollment line per F1. Never create an uncollectible partial native
+     * portfolio; a richer signed fiscal plan needs its own validated receipt
+     * handoff. Fully funded plans and already PREPARED recovery are unchanged. */
+    public static function assertCollectibleReplacements(array $a,array $p):void
+    {
+        if ($a['amounts']['paid']===$a['amounts']['price']) return;
+        foreach ($p['replacements'] as $payload) {
+            $lines=$payload['lines'];
+            self::need(count($lines)===1&&self::cents($lines[0]['discount_amount']??'0.00')===0
+                &&self::cents($lines[0]['total']??null)===self::cents($payload['totals']['total']??null));
+        }
+    }
+
     /** Verify all native cases, all payloads and the immutable source document
      * set before the first fiscal write. Prepared replay accepts only exactly
      * the same approvals and only replacements from the original native keys.
@@ -208,6 +222,7 @@ final class TransitionalCourseChangeFiscalProducer
         $p=self::plan($a);
         $j=self::checkpoint($db,$a);
         if(isset($j['UC071_FISCAL_READY']))return false;
+        if(!isset($j['UC071_FISCAL_PREPARED']))self::assertCollectibleReplacements($a,$p);
         [$fiscal,$issuer]=self::actors($a,$cfg);
         self::need(TransitionalCourseChangeMultiFiscalHandoff::installed($db));
         $repo=new CourseChangeRepository(new UuidGenerator());

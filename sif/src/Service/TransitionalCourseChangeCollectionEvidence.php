@@ -210,6 +210,13 @@ final class TransitionalCourseChangeCollectionEvidence
      */
     public static function invoicePaid(?array $proof,string $invoice,int $direct,int $coverage):int
     {
+        if (isset($proof['native_invoice_coverage'])) {
+            $scope=$proof['native_invoice_coverage'];$transferred=$proof['native_transferred_by_invoice'];
+            if (!isset($scope[$invoice],$transferred[$invoice])||$scope[$invoice]!==$coverage
+                ||$direct<0||$transferred[$invoice]<=0||$direct>$coverage-$transferred[$invoice])
+                throw new \DomainException('REVIEW: native invoice collection exceeds sealed coverage');
+            return $direct+$transferred[$invoice];
+        }
         if ($proof===null||$invoice!==$proof['invoice_uuid']) {
             if (isset($proof['fee_collection'])||isset($proof['course_only_collection'])) throw new \DomainException('REVIEW: additional course-change invoice coverage');
             return $direct;
@@ -221,6 +228,61 @@ final class TransitionalCourseChangeCollectionEvidence
         if ($direct<0||$total>$coverage)
             throw new \DomainException('REVIEW: course change invoice paid amount exceeds coverage');
         return $total;
+    }
+
+    /** Exact fiscal portfolio for the existing receipt routing policy.
+     * No partial/reclassified coverage, no fresh invoice for native UC071. */
+    public static function assertNativePortfolio(array $proof,array $invoices,int $contract):void
+    {
+        $scope=$proof['native_invoice_coverage']??null;
+        if ($scope===null) return;
+        $actual=[];
+        foreach ($invoices as $uuid=>$invoice) $actual[$uuid]=self::cents($invoice['TOTAL']??null);
+        ksort($actual,SORT_STRING);ksort($scope,SORT_STRING);
+        if ($actual!==$scope||array_sum($scope)!==$contract)
+            throw new \DomainException('REVIEW: native invoice portfolio no longer covers the contract');
+    }
+
+    /** Detect only native fiscal UC071, without treating any FAC044 or
+     * unrelated transfer as the authority for a new payment. */
+    public static function hasNativeDestination(PDO $db,int $destination):bool
+    {
+        if (getenv('SIF_ENV')!=='development') return false;
+        return self::rows($db,"SELECT UUID_EVENT FROM course_change_event WHERE TARGET_ENROLLMENT_ID=?
+            AND ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='RECTIFY_AND_REISSUE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.invoice_scope'))='UC071_EXISTING_INVOICE_SCOPE_V1'
+            LIMIT 1",[$destination])!==[];
+    }
+
+    /** Atomic repository preflight for a native replacement. The general
+     * payment repository must not treat a transfer as unpaid capacity.
+     * Only the existing serialized CURS Redsys owner can collect here. */
+    public static function nativeAtomicPaid(PDO $db,string $invoice,array $payload,int $direct,int $coverage):int
+    {
+        if (getenv('SIF_ENV')!=='development') return $direct;
+        if (!self::uuid($invoice)) return $direct;
+        // The committed fiscal decision identifies the document even before
+        // the first scoped child exists. No join to optional scope columns.
+        $rows=self::rows($db,"SELECT TARGET_ENROLLMENT_ID FROM course_change_event
+            WHERE ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='RECTIFY_AND_REISSUE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.invoice_scope'))='UC071_EXISTING_INVOICE_SCOPE_V1'
+            AND (JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.fiscal_documents.replacement_invoice_uuid'))=?
+                OR JSON_CONTAINS_PATH(DECISION_JSON,'one',?)) LIMIT 2",
+            [$invoice,'$.fiscal_documents.replacements."'.$invoice.'"']);
+        if ($rows===[]) return $direct;
+        $destination=(int)$rows[0]['TARGET_ENROLLMENT_ID'];$idpag=(int)($payload['idpag']??0);
+        if (count($rows)!==1||!self::enabled()||$destination<1||$idpag<1
+            ||(int)($payload['inscription_id']??0)!==$destination
+            ||($payload['movement_type']??null)!=='CHARGE'||($payload['method']??null)!=='REDSYS'
+            ||($payload['source_channel']??null)!=='REDSYS'||!is_string($payload['ds_order']??null)
+            ||trim($payload['ds_order'])==='')
+            throw new \DomainException('REVIEW: native replacement requires the serialized CURS receipt owner');
+        foreach ($payload['allocations']??[] as $a) if (($a['allocation_type']??null)!=='INSTALLMENT_PAYMENT')
+            throw new \DomainException('REVIEW: native replacement requires an existing invoice collection');
+        $proof=self::locked($db,$destination,$idpag);
+        if (!isset($proof['native_invoice_coverage'][$invoice]))
+            throw new \DomainException('REVIEW: native replacement scope unavailable');
+        return self::invoicePaid($proof,$invoice,$direct,$coverage);
     }
 
     /** One independently approved pre-existing, receipt-only F1 may not
@@ -330,6 +392,11 @@ final class TransitionalCourseChangeCollectionEvidence
                 throw new \DomainException('REVIEW: unexpected movement on zero-paid course');
             return [$proof,$rows,(string)$event['STATUS']];
         }
+        $decision=json_decode((string)($candidate['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        if (($decision['invoice_scope']??null)==='UC071_EXISTING_INVOICE_SCOPE_V1'
+            &&($candidate['FISCAL_ACTION']??null)==='RECTIFY_AND_REISSUE') {
+            return self::readNativeFiscalLocked($db,$candidate,$destination,$idpag);
+        }
         // The canonical scope verifier takes the existing ordered FLOW
         // locks and checks every child, CONSUMES edge, reversal and seal.
         $batch=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
@@ -372,6 +439,180 @@ final class TransitionalCourseChangeCollectionEvidence
             [$destination,$destination]);
         $proof=self::validate($destination,$idpag,$event,$phases,$seal,$batch,$journal,$rows);
         return [$proof,$rows,(string)$event['STATUS']];
+    }
+
+    /** Native fiscal handoff is a different seal from the manual V1
+     * journal. Use the existing multi-scope verifier and bind EVERY child
+     * and replacement to the same committed economic and academic ACK. */
+    private static function readNativeFiscalLocked(PDO $db,array $candidate,int $destination,?int $idpag):array
+    {
+        // Acquire the same ordered FLOW locks before reading event and
+        // invoice rows; the existing verifier will re-enter those locks.
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[(int)$candidate['SOURCE_ENROLLMENT_ID'],$destination]);
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        $event=$repo->findByUuid($db,$candidate['UUID_EVENT'],true);
+        if ($event===null||$event['IDEMPOTENCY_KEY']!==$candidate['IDEMPOTENCY_KEY']
+            ||$repo->movements($db,$event['UUID_EVENT'])!==[])
+            throw new \DomainException('REVIEW: native course event changed');
+        $decision=json_decode((string)$event['DECISION_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $phases=$repo->phases($db,$event['UUID_EVENT']);
+        $economic=json_decode((string)($phases[2]['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        $operation=$economic['projection_operation']??null;
+        if (!self::sha($operation)||!self::uuid($decision['uuid_operation']??null))
+            throw new \DomainException('REVIEW: native economic ACK unavailable');
+        $journal=(new TransitionalEnrollmentPaymentProjection())->load($db,$operation);
+        if ($journal===null) throw new \DomainException('REVIEW: native projection journal unavailable');
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($journal['plan']??[]);
+        $batch=TransitionalCourseChangeScopedTransfer::verifiedBatch($db,$decision['uuid_operation'],$plan['movements']);
+        if ($batch===null) throw new \DomainException('REVIEW: native scope seal unavailable');
+        $rows=self::rows($db,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT,
+            UUID_FACTURA,ID_FACTURA_LINIA,UUID_PAYMENT,SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA FROM enrollment_fund_movement
+            WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY UUID_MOVEMENT LIMIT 1001 FOR UPDATE',[$destination,$destination]);
+        $proof=self::validateNativeFiscal($destination,$idpag,$event,$phases,$batch,$journal,$rows);
+        $documents=$decision['fiscal_documents'];$origin=(int)$event['SOURCE_ENROLLMENT_ID'];
+        $multi=TransitionalCourseChangeMultiFiscalHandoff::isMulti($documents);
+        $originals=$multi?array_keys($documents['corrections']):[$documents['original_invoice_uuid']];
+        TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$origin,$originals);
+        TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$destination,array_keys($proof['native_invoice_coverage']));
+        // Multi verify already checked all child document claims and its
+        // anchor. The single handoff also needs the actual durable effect.
+        if (!$multi) TransitionalCourseChangeFiscalHandoff::verifyAnchor($db,$event['UUID_EVENT'],$documents);
+        // Original payments must remain with their historical allocation.
+        // Match ALL new direct receipts by invoice and payment, not just
+        // gross totals (a swapped fraction otherwise passes the balance guard).
+        $invoices=array_keys($proof['native_invoice_coverage']);
+        $allocations=self::rows($db,'SELECT a.UUID_FACTURA,a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
+            p.IDPAG,p.ESTAT,p.TIPUS_MOVIMENT FROM payment_allocation a JOIN payment_transaction p
+            ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA IN ('.implode(',',array_fill(0,count($invoices),'?')).')
+            ORDER BY a.UUID_FACTURA,a.UUID_PAYMENT LIMIT 1001 FOR UPDATE',$invoices);
+        self::assertNativeDirectReceipts($proof,$rows,$allocations);
+        // The ordinary allocation owner has exactly one positive enrollment
+        // line per collectible F1. Recheck the historic direct lot anchor;
+        // identical payment and invoice amounts alone do not prove the line.
+        $lineIds=[];
+        foreach ($rows as $r) {
+            if ($r['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION') continue;
+            $invoice=$r['UUID_FACTURA'];
+            if (!isset($lineIds[$invoice])) {
+                $lines=self::rows($db,"SELECT ID FROM factura_linia WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO'
+                    AND SOURCE_ID=? AND TOTAL>0 LIMIT 2 FOR UPDATE",[$invoice,(string)$destination]);
+                if (count($lines)!==1||(int)$lines[0]['ID']<1)
+                    throw new \DomainException('REVIEW: native direct receipt line unavailable');
+                $lineIds[$invoice]=(int)$lines[0]['ID'];
+            }
+            if ((int)($r['ID_FACTURA_LINIA']??0)!==$lineIds[$invoice])
+                throw new \DomainException('REVIEW: native direct receipt line changed');
+        }
+        return [$proof,$rows,(string)$event['STATUS']];
+    }
+
+    /** Pure validation of a batch already read by verifiedBatch(). The
+     * native writer never creates new cash receipts for a scoped transfer. */
+    public static function validateNativeFiscal(int $destination,?int $idpag,array $event,array $phases,
+        array $batch,array $journal,array $rows):array
+    {
+        $d=json_decode((string)($event['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $origin=(int)($event['SOURCE_ENROLLMENT_ID']??0);$eventId=$event['UUID_EVENT']??null;
+        $digest=$d['approval_sha256']??null;$key=$event['IDEMPOTENCY_KEY']??null;
+        $p=$batch['manifest']['payload']??null;$children=$batch['children']??null;
+        $documents=$d['fiscal_documents']??null;$price=$d['fiscal_target_cents']??null;
+        if (!is_array($d)||($d['mode']??null)!=='TRANSITIONAL_2007'
+            ||($d['invoice_scope']??null)!=='UC071_EXISTING_INVOICE_SCOPE_V1'
+            ||($d['fiscal_action']??null)!=='RECTIFY_AND_REISSUE'
+            ||($event['FISCAL_ACTION']??null)!=='RECTIFY_AND_REISSUE'
+            ||($event['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'
+            ||array_key_exists('management_fee_breakdown',$d)||array_key_exists('manual_fiscal_resolution',$d)
+            ||($event['STATUS']??null)!=='COMPLETED'||!self::uuid($eventId)||!self::sha($digest)
+            ||($event['PREVIEW_FINGERPRINT']??null)!==$digest||($batch['course_event']??null)!==$eventId
+            ||($batch['approval_sha256']??null)!==$digest||!self::uuid($d['uuid_operation']??null)
+            ||!is_string($key)||!preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)
+            ||$origin<1||$destination<1||$origin===$destination||(int)($event['TARGET_ENROLLMENT_ID']??0)!==$destination
+            ||($d['target_enrollment_id']??null)!==$destination||!is_string($event['ACTOR_ID']??null)||trim($event['ACTOR_ID'])===''
+            ||!is_array($p)||($p['uuid_operation']??null)!==$d['uuid_operation']||($p['idempotency_key']??null)!==$key
+            ||($p['id_insc_origin']??null)!==$origin||($p['id_insc_destination']??null)!==$destination
+            ||!is_array($children)||$children===[]||count($children)>256||count($rows)>1000
+            ||!is_array($documents)||!is_int($price)||$price<=0)
+            throw new \DomainException('REVIEW: native collection scope changed');
+        $coverage=TransitionalCourseChangeMultiFiscalHandoff::isMulti($documents)?($documents['replacements']??[]):
+            [($documents['replacement_invoice_uuid']??'')=>$price];
+        if (!is_array($coverage)||$coverage===[]||count($coverage)>64||array_sum($coverage)!==$price)
+            throw new \DomainException('REVIEW: native replacement coverage differs');
+        $transferred=[];$seen=[];$total=0;
+        foreach ($coverage as $invoice=>$cents) {
+            if (!self::uuid($invoice)||!is_int($cents)||$cents<=0)
+                throw new \DomainException('REVIEW: invalid native replacement coverage');
+            $transferred[$invoice]=0;
+        }
+        foreach ($rows as $r) {
+            $uuid=$r['UUID_MOVEMENT']??null;
+            if (!self::uuid($uuid)||isset($seen[$uuid])||(string)($r['ID_INSC_DESTI']??'')!==(string)$destination)
+                throw new \DomainException('REVIEW: native destination movement differs');
+            $seen[$uuid]=true;
+            if (($r['MOVEMENT_TYPE']??null)==='EXTERNAL_ALLOCATION') {
+                if (isset($children[$uuid])||($r['ID_INSC_ORIGEN']??null)!==null||!isset($coverage[$r['UUID_FACTURA']??'']))
+                    throw new \DomainException('REVIEW: unrelated native destination receipt');
+                continue;
+            }
+            $c=$children[$uuid]['input']??null;$invoice=$r['DESTINATION_UUID_FACTURA']??null;
+            $n=self::cents($r['IMPORT']??null);
+            if (($r['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER'||!is_array($c)||!isset($coverage[$invoice])
+                ||(string)($r['ID_INSC_ORIGEN']??'')!==(string)$origin
+                ||($c['source_invoice']??null)!==($r['SOURCE_UUID_FACTURA']??null)
+                ||($c['destination_invoice']??null)!==$invoice||self::cents($c['amount']??null)!==$n
+                ||($r['UUID_PAYMENT']??null)!==null||($r['UUID_FACTURA']??null)!==null
+                ||($r['ID_FACTURA_LINIA']??null)!==null||$n<=0||$n>$coverage[$invoice]-$transferred[$invoice])
+                throw new \DomainException('REVIEW: changed native transfer child');
+            $transferred[$invoice]+=$n;$total+=$n;
+        }
+        $moves=array_keys($children);sort($moves,SORT_STRING);
+        if (array_diff($moves,array_keys($seen))!==[]||$total!==self::cents($p['amount']??null)
+            ||in_array(0,$transferred,true)||$total>$price)
+            throw new \DomainException('REVIEW: incomplete native invoice transfer');
+        $indexed=self::assertTransferAck($destination,$idpag,$event,$phases,$journal,$moves,$total);
+        ksort($coverage,SORT_STRING);ksort($transferred,SORT_STRING);
+        $payments=[];
+        foreach ($batch['manifest']['groups']??[] as $g) foreach ($g['proposal']['manifest']['lots']??[] as $lot) {
+            if (!self::uuid($lot['uuid_payment']??null))
+                throw new \DomainException('REVIEW: missing original native receipt');
+            $payments[$lot['uuid_payment']]=true;
+        }
+        if ($payments===[]||count($payments)>100) throw new \DomainException('REVIEW: missing native payment roots');
+        return ['event'=>$eventId,'idpag'=>$indexed[$destination]['idpag'],'destination'=>$destination,
+            'already_paid_cents'=>$total,'invoice_uuid'=>count($coverage)===1?array_key_first($coverage):null,
+            'movement_uuids'=>$moves,'native_invoice_coverage'=>$coverage,'native_transferred_by_invoice'=>$transferred,
+            'native_original_payments'=>array_keys($payments)];
+    }
+
+    /** One exact direct receipt may have a separate allocation on multiple
+     * existing F1s. Do not equate any original payment with a fresh charge. */
+    public static function assertNativeDirectReceipts(array $proof,array $moves,array $allocations):void
+    {
+        $expected=[];$actual=[];$totals=array_fill_keys(array_keys($proof['native_invoice_coverage']),0);
+        foreach ($moves as $r) {
+            if (($r['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION') continue;
+            $p=$r['UUID_PAYMENT']??null;$invoice=$r['UUID_FACTURA']??null;
+            $n=self::cents($r['IMPORT']??null);
+            if (!self::uuid($p)||in_array($p,$proof['native_original_payments'],true)||!isset($totals[$invoice])
+                ||isset($expected[$invoice.'|'.$p])||$n<=0
+                ||(string)($r['ID_INSC_DESTI']??'')!==(string)$proof['destination']||($r['ID_INSC_ORIGEN']??null)!==null)
+                throw new \DomainException('REVIEW: invalid direct native course movement');
+            $expected[$invoice.'|'.$p]=$n;$totals[$invoice]+=$n;
+        }
+        if (count($allocations)>1000) throw new \DomainException('REVIEW: excessive native receipt history');
+        foreach ($allocations as $r) {
+            $p=$r['UUID_PAYMENT']??null;$invoice=$r['UUID_FACTURA']??null;$key=$invoice.'|'.$p;
+            $n=self::cents($r['IMPORT_ASSIGNAT']??null);
+            if (!self::uuid($p)||in_array($p,$proof['native_original_payments'],true)||!isset($totals[$invoice])
+                ||isset($actual[$key])||$n<=0||($r['TIPUS_MOVIMENT']??null)!=='CHARGE'
+                ||($r['ESTAT']??null)!=='CONFIRMED'||(string)($r['IDPAG']??'')!==(string)$proof['idpag']
+                ||!in_array($r['TIPUS_ASSIGNACIO']??null,['INSTALLMENT_PAYMENT','INVOICE_PAYMENT'],true))
+                throw new \DomainException('REVIEW: invalid direct native invoice allocation');
+            $actual[$key]=$n;
+        }
+        ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
+        if ($expected!==$actual) throw new \DomainException('REVIEW: native receipts do not match fiscal allocations');
+        foreach ($totals as $invoice=>$direct)
+            self::invoicePaid($proof,$invoice,$direct,$proof['native_invoice_coverage'][$invoice]);
     }
 
     /** UC071 NEW only: a previously partially paid destination may be the
@@ -439,6 +680,52 @@ final class TransitionalCourseChangeCollectionEvidence
         return $prior;
     }
 
+    /** Shared paid ACK postcondition; both scope formats bind the same
+     * immutable projection and academic/communications checkpoints. */
+    private static function assertTransferAck(int $destination,?int $idpag,array $event,array $phases,
+        array $journal,array $moves,int $amount):array
+    {
+        $origin=(int)$event['SOURCE_ENROLLMENT_ID'];$actor=$event['ACTOR_ID'];
+        $digest=$event['PREVIEW_FINGERPRINT'];$terminal=$event['STATUS']==='COMPLETED';
+        if (count($phases)!==($terminal?5:4)||$amount<=0)
+            throw new \DomainException('REVIEW: missing transfer ACK phases');
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($journal['plan']??[]);
+        if ($plan['kind']!=='TRANSFER'||$plan['movements']!==$moves||count($plan['rows'])!==2
+            ||($journal['acknowledged']??null)!==true||!is_array($journal['ack_events']??null))
+            throw new \DomainException('REVIEW: missing exact original projection ACK');
+        $indexed=array_column($plan['rows'],null,'enrollment_id');
+        if (!isset($indexed[$origin],$indexed[$destination])
+            ||$indexed[$destination]['before_cents']!==0
+            ||$indexed[$destination]['after_cents']!==$amount
+            ||($idpag!==null&&$indexed[$destination]['idpag']!==$idpag)
+            ||$indexed[$origin]['before_cents']-$indexed[$origin]['after_cents']!==$amount)
+            throw new \DomainException('REVIEW: destination receipt baseline differs');
+        $expect=[['CONFIRMATION','SUCCEEDED'],['EVENT','COMMITTED'],['ECONOMIC','ACKNOWLEDGED'],['ACADEMIC','COMPLETED']];
+        if ($terminal) $expect[]=['COMMUNICATIONS','COMPLETED'];
+        $details=[];
+        foreach ($expect as $i=>[$phase,$result]) {
+            $r=$phases[$i];
+            if (($r['PHASE']??null)!==$phase||($r['RESULT']??null)!==$result||($r['ACTOR_ID']??null)!==$actor)
+                throw new \DomainException('REVIEW: original course change phase differs');
+            $details[]=json_decode((string)($r['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        }
+        $economic=$details[2];$academic=$details[3];
+        $acks=$journal['ack_events'];ksort($acks,SORT_NUMERIC);
+        $savedAcks=$economic['ack_events']??null;
+        if (!is_array($savedAcks)) throw new \DomainException('REVIEW: missing economic ACK identities');
+        ksort($savedAcks,SORT_NUMERIC);
+        if (($details[0]['approval_sha256']??null)!==$digest||($details[1]['target_enrollment_id']??null)!==$destination
+            ||($economic['approval_sha256']??null)!==$digest||($economic['projection_operation']??null)!==$plan['operation']
+            ||($economic['projection_sha256']??null)!==$plan['sha256']||$savedAcks!==$acks
+            ||array_keys($acks)!==array_keys($indexed)
+            ||($academic['approval_sha256']??null)!==$digest||($academic['target_enrollment_id']??null)!==$destination
+            ||($academic['economic_checkpoint_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($economic)
+            ||!self::sha($academic['web_closure_sha256']??null)||!self::sha($academic['moodle_ack_sha256']??null)
+            ||($terminal&&($details[4]['academic_ack_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($academic)))
+            throw new \DomainException('REVIEW: original academic or economic ACK differs');
+        return $indexed;
+    }
+
     /** Pure validation of canonical locked rows. The caller must obtain
      * batch/seal/journal with the existing readers, never from HTTP input.
      */
@@ -473,40 +760,7 @@ final class TransitionalCourseChangeCollectionEvidence
             ||count($phases)!==($terminal?5:4)||count($rows)>1000)
             throw new \DomainException('REVIEW: collection transfer scope differs');
         $moves=$body['movement_uuids'];sort($moves,SORT_STRING);
-        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($journal['plan']??[]);
-        if ($plan['kind']!=='TRANSFER'||$plan['movements']!==$moves||count($plan['rows'])!==2
-            ||($journal['acknowledged']??null)!==true||!is_array($journal['ack_events']??null))
-            throw new \DomainException('REVIEW: missing exact original projection ACK');
-        $indexed=array_column($plan['rows'],null,'enrollment_id');
-        if (!isset($indexed[$origin],$indexed[$destination])
-            ||$indexed[$destination]['before_cents']!==0
-            ||$indexed[$destination]['after_cents']!==$p['amount_cents']
-            ||($idpag!==null&&$indexed[$destination]['idpag']!==$idpag)
-            ||$indexed[$origin]['before_cents']-$indexed[$origin]['after_cents']!==$p['amount_cents'])
-            throw new \DomainException('REVIEW: destination receipt baseline differs');
-        $expect=[['CONFIRMATION','SUCCEEDED'],['EVENT','COMMITTED'],['ECONOMIC','ACKNOWLEDGED'],['ACADEMIC','COMPLETED']];
-        if ($terminal) $expect[]=['COMMUNICATIONS','COMPLETED'];
-        $details=[];
-        foreach ($expect as $i=>[$phase,$result]) {
-            $r=$phases[$i];
-            if (($r['PHASE']??null)!==$phase||($r['RESULT']??null)!==$result||($r['ACTOR_ID']??null)!==$actor)
-                throw new \DomainException('REVIEW: original course change phase differs');
-            $details[]=json_decode((string)($r['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR);
-        }
-        $economic=$details[2];$academic=$details[3];
-        $acks=$journal['ack_events'];ksort($acks,SORT_NUMERIC);
-        $savedAcks=$economic['ack_events']??null;
-        if (!is_array($savedAcks)) throw new \DomainException('REVIEW: missing economic ACK identities');
-        ksort($savedAcks,SORT_NUMERIC);
-        if (($details[0]['approval_sha256']??null)!==$digest||($details[1]['target_enrollment_id']??null)!==$destination
-            ||($economic['approval_sha256']??null)!==$digest||($economic['projection_operation']??null)!==$plan['operation']
-            ||($economic['projection_sha256']??null)!==$plan['sha256']||$savedAcks!==$acks
-            ||array_keys($acks)!==array_keys($indexed)
-            ||($academic['approval_sha256']??null)!==$digest||($academic['target_enrollment_id']??null)!==$destination
-            ||($academic['economic_checkpoint_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($economic)
-            ||!self::sha($academic['web_closure_sha256']??null)||!self::sha($academic['moodle_ack_sha256']??null)
-            ||($terminal&&($details[4]['academic_ack_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($academic)))
-            throw new \DomainException('REVIEW: original academic or economic ACK differs');
+        $indexed=self::assertTransferAck($destination,$idpag,$event,$phases,$journal,$moves,$p['amount_cents']);
         $seen=[];$total=0;
         foreach ($rows as $r) {
             $uuid=$r['UUID_MOVEMENT']??null;

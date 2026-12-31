@@ -159,13 +159,17 @@ final class CourseReceiptCoveragePlanner
             }
         }
 
-        if ($courseChange !== null && !isset($invoiceByUuid[$courseChange['invoice_uuid']])) {
+        if (isset($courseChange['native_invoice_coverage'])) {
+            TransitionalCourseChangeCollectionEvidence::assertNativePortfolio($courseChange,$invoiceByUuid,$contractCents);
+        } elseif ($courseChange !== null && !isset($invoiceByUuid[$courseChange['invoice_uuid']])) {
             throw SifException::conflict('UC071 transferred receipt has no eligible destination invoice.');
         }
         $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
             $this->money($contractCents), $this->money($confirmedCents),
             $this->money($amountCents), $coverage, $idpag, $dsOrder, 'ON_RECEIPT', $closedHistoricalCents
         );
+        if (isset($courseChange['native_invoice_coverage'])&&$plan['new_invoice_amount']!==null)
+            throw SifException::conflict('UC071 native fiscal collection cannot issue another invoice');
         if (isset($courseChange['fee_collection'])&&($plan['new_invoice_amount']!==null
             ||count($plan['invoice_allocations']??[])!==1
             ||($plan['invoice_allocations'][0]['uuid_factura']??null)!==$courseChange['invoice_uuid']))

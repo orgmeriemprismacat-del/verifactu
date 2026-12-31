@@ -1,0 +1,104 @@
+<?php
+declare(strict_types=1);
+// No database, environment flags, signatures, or real fiscal/payment effects.
+require dirname(__DIR__).'/src/autoload.php';
+use Prisma\Sif\Service\TransitionalCourseChangeCollectionEvidence as Evidence;
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as Projection;
+use Prisma\Sif\Service\TransitionalCourseChangeAcademicClosure as Academic;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalProducer as Producer;
+use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy as Routing;
+
+function same(mixed $expect,mixed $actual):void {
+    if($expect!==$actual)throw new RuntimeException('Unexpected native collection result: '.json_encode($actual));
+}
+function refuses(callable $fn):void {
+    try {$fn();} catch (DomainException) {return;}
+    throw new RuntimeException('Native collection negative case accepted');
+}
+function id(int $n):string {return sprintf('00000000-0000-4000-8000-%012d',$n);}
+$origin=18;$destination=19;$idpag=1019;$key='cc2007:'.str_repeat('a',48);$digest=str_repeat('b',64);
+$eventId=id(1);$operation=id(2);$a=id(3);$b=id(4);$x=id(5);$y=id(6);$m=id(7);$n=id(8);$receipt=id(9);$receipt2=id(10);
+$event=['UUID_EVENT'=>$eventId,'IDEMPOTENCY_KEY'=>$key,'PREVIEW_FINGERPRINT'=>$digest,
+    'FISCAL_ACTION'=>'RECTIFY_AND_REISSUE','ECONOMIC_ACTION'=>'TRANSITIONAL_FUNDS','STATUS'=>'COMPLETED',
+    'SOURCE_ENROLLMENT_ID'=>$origin,'TARGET_ENROLLMENT_ID'=>$destination,'ACTOR_ID'=>'qa'];
+$decision=['mode'=>'TRANSITIONAL_2007','invoice_scope'=>'UC071_EXISTING_INVOICE_SCOPE_V1','fiscal_action'=>'RECTIFY_AND_REISSUE',
+    'target_enrollment_id'=>$destination,'uuid_operation'=>$operation,'approval_sha256'=>$digest,'fiscal_target_cents'=>9000,
+    'fiscal_documents'=>['schema'=>'UC071_MULTI_FISCAL_HANDOFF_V1','replacements'=>[$x=>4000,$y=>5000]]];
+$event['DECISION_JSON']=json_encode($decision,JSON_THROW_ON_ERROR);
+$child=static fn(string $s,string $t,string $amount):array=>['input'=>['source_invoice'=>$s,'destination_invoice'=>$t,'amount'=>$amount]];
+$batch=['course_event'=>$eventId,'approval_sha256'=>$digest,'children'=>[$m=>$child($a,$x,'30.00'),$n=>$child($b,$y,'20.00')],
+    'manifest'=>['payload'=>['uuid_operation'=>$operation,'idempotency_key'=>$key,'id_insc_origin'=>$origin,
+        'id_insc_destination'=>$destination,'amount'=>'50.00'],'groups'=>[
+        ['proposal'=>['manifest'=>['lots'=>[['uuid_payment'=>$receipt],['uuid_payment'=>$receipt2]]]]]]]];
+$plan=Projection::plan('TRANSFER',[
+    ['movement_uuid'=>$m,'origin'=>$origin,'destination'=>$destination,'cents'=>3000],
+    ['movement_uuid'=>$n,'origin'=>$origin,'destination'=>$destination,'cents'=>2000]],
+    [$origin=>['idpag'=>1018,'before_cents'=>5000],$destination=>['idpag'=>$idpag,'before_cents'=>0]]);
+$acks=[$origin=>id(11),$destination=>id(12)];
+$journal=['plan'=>$plan,'acknowledged'=>true,'ack_events'=>$acks];
+$phase=static fn(string $phase,string $result,array $body):array=>['PHASE'=>$phase,'RESULT'=>$result,'ACTOR_ID'=>'qa',
+    'DETAILS_JSON'=>json_encode($body,JSON_THROW_ON_ERROR)];
+$economic=['approval_sha256'=>$digest,'projection_operation'=>$plan['operation'],'projection_sha256'=>$plan['sha256'],'ack_events'=>$acks];
+$academic=['approval_sha256'=>$digest,'target_enrollment_id'=>$destination,'economic_checkpoint_sha256'=>Academic::digest($economic),
+    'web_closure_sha256'=>str_repeat('c',64),'moodle_ack_sha256'=>str_repeat('d',64)];
+$phases=[$phase('CONFIRMATION','SUCCEEDED',['approval_sha256'=>$digest]),$phase('EVENT','COMMITTED',['target_enrollment_id'=>$destination]),
+    $phase('ECONOMIC','ACKNOWLEDGED',$economic),$phase('ACADEMIC','COMPLETED',$academic),
+    $phase('COMMUNICATIONS','COMPLETED',['academic_ack_sha256'=>Academic::digest($academic)])];
+$move=static fn(string $uuid,string $s,string $t,string $amount):array=>['UUID_MOVEMENT'=>$uuid,'MOVEMENT_TYPE'=>'INTERNAL_TRANSFER',
+    'ID_INSC_ORIGEN'=>$origin,'ID_INSC_DESTI'=>$destination,'IMPORT'=>$amount,'UUID_FACTURA'=>null,'ID_FACTURA_LINIA'=>null,
+    'UUID_PAYMENT'=>null,'SOURCE_UUID_FACTURA'=>$s,'DESTINATION_UUID_FACTURA'=>$t];
+$rows=[$move($m,$a,$x,'30.00'),$move($n,$b,$y,'20.00')];
+$validate=static fn(array $e,array $ba,array $j,array $r,?int $pay=1019):array=>
+    Evidence::validateNativeFiscal($destination,$pay,$e,$phases,$ba,$j,$r);
+$proof=$validate($event,$batch,$journal,$rows);
+same([$x=>3000,$y=>2000],$proof['native_transferred_by_invoice']);
+same(5000,$proof['already_paid_cents']);
+same(null,$proof['invoice_uuid']);
+same(3000,Evidence::invoicePaid($proof,$x,0,4000));
+same(2000,Evidence::invoicePaid($proof,$y,0,5000));
+same(5000,Evidence::partitionMovements($rows,$proof)['transferred_cents']);
+$invoices=[$x=>['TOTAL'=>'40.00'],$y=>['TOTAL'=>'50.00']];
+Evidence::assertNativePortfolio($proof,$invoices,9000);
+refuses(static fn()=>Evidence::assertNativePortfolio($proof,[$x=>['TOTAL'=>'90.00']],9000));
+refuses(static fn()=>Evidence::invoicePaid($proof,$x,1001,4000));
+refuses(static fn()=>Evidence::invoicePaid($proof,id(99),0,100));
+$coverage=[['uuid_factura'=>$x,'issue_order'=>31,'covered_amount'=>'40.00','allocated_before'=>'30.00'],
+    ['uuid_factura'=>$y,'issue_order'=>32,'covered_amount'=>'50.00','allocated_before'=>'20.00']];
+$route=(new Routing())->plan('90.00','50.00','25.00',$coverage,$idpag,'TEST-ONLY');
+same(null,$route['new_invoice_amount']);
+same([['uuid_factura'=>$x,'amount'=>'10.00'],['uuid_factura'=>$y,'amount'=>'15.00']],$route['invoice_allocations']);
+$direct=static fn(string $uuid,string $invoice,string $p,string $amount):array=>['UUID_MOVEMENT'=>$uuid,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION',
+    'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>$destination,'IMPORT'=>$amount,'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$p];
+$new=id(30);$newMoves=[...$rows,$direct(id(31),$x,$new,'10.00'),$direct(id(32),$y,$new,'15.00')];
+$alloc=static fn(string $i,string $p,string $amount):array=>['UUID_FACTURA'=>$i,'UUID_PAYMENT'=>$p,'IMPORT_ASSIGNAT'=>$amount,
+    'TIPUS_ASSIGNACIO'=>'INSTALLMENT_PAYMENT','IDPAG'=>$idpag,'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE'];
+$allocs=[$alloc($x,$new,'10.00'),$alloc($y,$new,'15.00')];
+Evidence::assertNativeDirectReceipts($proof,$newMoves,$allocs);
+same(4000,Evidence::invoicePaid($proof,$x,1000,4000));
+same(3500,Evidence::invoicePaid($proof,$y,1500,5000));
+refuses(static fn()=>Evidence::assertNativeDirectReceipts($proof,$newMoves,[$alloc($x,$new,'15.00'),$alloc($y,$new,'10.00')]));
+refuses(static fn()=>Evidence::assertNativeDirectReceipts($proof,$newMoves,[...$allocs,$alloc($x,$receipt,'1.00')]));
+refuses(static fn()=>Evidence::assertNativeDirectReceipts($proof,$newMoves,[$allocs[0]]));
+$bad=$event;$bad['STATUS']='COMMUNICATION_PENDING';refuses(static fn()=>$validate($bad,$batch,$journal,$rows));
+$bad=$batch;$bad['approval_sha256']=str_repeat('e',64);refuses(static fn()=>$validate($event,$bad,$journal,$rows));
+$bad=$rows;$bad[1]['DESTINATION_UUID_FACTURA']=$x;refuses(static fn()=>$validate($event,$batch,$journal,$bad));
+refuses(static fn()=>$validate($event,$batch,$journal,[$rows[0]]));
+refuses(static fn()=>$validate($event,$batch,$journal,$rows,2020));
+$bad=$journal;$bad['acknowledged']=false;refuses(static fn()=>$validate($event,$batch,$bad,$rows));
+// Multiple original F1s can converge on a single explicitly covered F1.
+$single=$decision;$single['fiscal_documents']['replacements']=[$x=>9000];
+$singleEvent=$event;$singleEvent['DECISION_JSON']=json_encode($single,JSON_THROW_ON_ERROR);
+$singleBatch=$batch;$singleBatch['children'][$n]=$child($b,$x,'20.00');
+$singleRows=[$rows[0],$move($n,$b,$x,'20.00')];
+$singleProof=$validate($singleEvent,$singleBatch,$journal,$singleRows);
+same($x,$singleProof['invoice_uuid']);
+same(5000,Evidence::invoicePaid($singleProof,$x,0,9000));
+
+$bad=$rows;$bad[1]=$direct($n,$y,$new,'20.00');refuses(static fn()=>$validate($event,$batch,$journal,$bad));
+// A partial native plan must not emit a document that the existing positive-line
+// CURS receipt owner would reject. Fully funded plans do not need collection.
+$approval=['amounts'=>['paid'=>5000,'price'=>9000]];
+$payload=['totals'=>['total'=>'90.00'],'lines'=>[['total'=>'90.00','discount_amount'=>'0.00']]];
+Producer::assertCollectibleReplacements($approval,['replacements'=>[$payload]]);
+$payload['lines'][]=['total'=>'1.00'];refuses(static fn()=>Producer::assertCollectibleReplacements($approval,['replacements'=>[$payload]]));
+echo "PASS native multi-F1 collection, exact direct receipts and rejection matrix\n";

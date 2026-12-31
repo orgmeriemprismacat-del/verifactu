@@ -128,6 +128,14 @@ final class TransitionalCourseChangeScopedTransfer
      * to a new debit; the course event binds the original approval digest. */
     public static function children(PDO $db,string $operation,array $moves):?array
     {
+        return self::verifiedBatch($db,$operation,$moves)['children']??null;
+    }
+
+    /** The same immutable group seals used by the projection owner. Expose
+     * the original manifest as well as the exact children for PAY's read-only
+     * fiscal attribution; never rebuild it from current balances. */
+    public static function verifiedBatch(PDO $db,string $operation,array $moves):?array
+    {
         $rows=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=?
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[self::RESOURCE,$operation]);
         if ($rows===[]) return null;
@@ -177,7 +185,8 @@ final class TransitionalCourseChangeScopedTransfer
             self::check($movement!==null&&!isset($children[$movement['UUID_MOVEMENT']]));
             $children[$movement['UUID_MOVEMENT']]=$child;
         }
-        return $children;
+        return ['children'=>$children,'manifest'=>$plan['manifest'],'course_event'=>$course['UUID_EVENT'],
+            'approval_sha256'=>$body['approval_sha256']];
     }
 
     public static function replay(PDO $db,array $p,array $a,array $audit):array
