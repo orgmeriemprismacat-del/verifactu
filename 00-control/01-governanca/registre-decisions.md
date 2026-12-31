@@ -6930,3 +6930,7 @@ Proves locals Node del formulari i contractes FAC-044. Sense validació visual n
 ### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (MATERIALIZE)
 
 [Incidència i FTP](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#incidència-real-del-31122026-0833-cet-materialize-pàgina-0). Informe real: ERROR, 0/920 pàgines, línia 14, crida a funció nova de l'executor. El lector reutilitza checksum V2 sense dependre de les noves funcions de panell, amb la mateixa regla aprovada i advertiment separat d'executor. Un únic fitxer FTP, represa existent. 85 PHP parse, onze suites i fixture amb helpers absents PASS; hosting pendent. No altera executor, flags, DML o permís d'aplicació. NO GO.
+
+### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (primer preview)
+
+[Procediment de preview](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#primer-preview-real-del-pla-doc_fields-31122026). Informe real FINISHED 920/920 pàgines, 594 jobs i 116.925 files DOC_FIELDS, primer job 200. Meriem encarrega continuar. Cron CLI sense paràmetres revalida exactament font i DEV, pin i prova segellats, EXPLAIN natiu i executor existent exclusivament en preview rollback amb configuració temporal en memòria. No es modifica el pla actiu, els permisos, les credencials ni cap flag. 22 PHP parse, contracte de primer lot, hash/recompte del report real i arrencada amb executor antic PASS local; execució al hosting pendent. Cap migració/DML ni autorització d'aplicar. NO GO.
