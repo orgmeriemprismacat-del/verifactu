@@ -41,27 +41,33 @@ try{
     }
     lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
     $stage='SESSION';
-    session_name('__Host-PrismaLots');
-    session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']);
-    $csrf=$_SESSION['token']??=bin2hex(random_bytes(32));
+    lotAssert(session_name('__Host-PrismaLots')!==false&&session_name()==='__Host-PrismaLots','SESSION_NAME');
+    $cookiePresent=isset($_COOKIE[session_name()]);
+    lotAssert(session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']),'SESSION_START');
+    $csrf=$_SESSION['token']??null;
     $message=$_SESSION['message']??'';unset($_SESSION['message']);
     if($method==='POST'){
         $stage='POST';
-        lotAssert(($_SERVER['HTTP_ORIGIN']??'')==='https://'.$_SERVER['HTTP_HOST']
-            &&hash_equals($csrf,$_POST['token']??'')&&in_array($_POST['action']??'',[
-                'inventory','preview','sample','survey','arm','armCron','pause','next','recover'],true),'POST');
-        session_write_close();
+        $failure=lotBrowserPostFailure($_SERVER,$_POST,$csrf,$cookiePresent);
+        lotAssert($failure===null,$failure??'POST');
+        lotAssert(session_write_close(),'SESSION_CLOSE');
+        $actionStage='ENGINE_LOAD';
         try{
             lotEngine($c);
+            $actionStage='CONTROL';
             lotControl($c,$_POST['action'],$_POST['ticket']??'',$_POST['confirm']??'');
         }catch(Throwable $e){
-            session_start();
+            error_log('MIGRATION_PANEL_ACTION_REJECTED stage='.$actionStage.' action='.$_POST['action'].' code='.lotPanelActionFailureCode($e));
+            lotAssert(session_start(),'SESSION_START');
             $_SESSION['message']=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'BLOCKED';
             session_write_close();
         }
         header('Location: ./migracio.php',true,303);exit;
     }
-    session_write_close();
+    // Only GET creates a new CSRF token. A POST without the original session
+    // is rejected rather than silently creating a different session token.
+    if(!is_string($csrf)||!preg_match('/^[a-f0-9]{64}$/D',$csrf))$csrf=$_SESSION['token']=bin2hex(random_bytes(32));
+    lotAssert(session_write_close(),'SESSION_CLOSE');
     $stage='STATUS';
     $s=lotControl($c,'status');
     $stage='VIEW';
