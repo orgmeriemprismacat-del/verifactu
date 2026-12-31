@@ -6,8 +6,6 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\EnrollmentCancellationRouteAuthority;
-use Prisma\Sif\Service\CourseCancellationIngressFence;
-use Prisma\Sif\Service\PaymentLinkSourceBlockService;
 use Prisma\Sif\Service\EnrollmentFundTransferPayloadBuilder;
 use Prisma\Sif\Service\EnrollmentFundTransferService;
 use Prisma\Sif\Service\ManualLinkedRuntime;
@@ -37,43 +35,7 @@ try {
         static function(TransitionalCourseChangeApprovedRuntime $runtime)use($mode,$key,$cfg,$open):array {
             $a=$runtime->approval();$pair=$open();
             if($mode==='--prepare'){
-                TransitionalCourseChangeNativeAdapters::load('PREPARATION');
-                \IntranetPaidCourseChangePreparation::scope($a,$a['actor'],$a['origin'],$a['target_edition']);
-                $sif=$pair['sif'];$web=$pair['web'];
-                return CourseCancellationIngressFence::withCourseChangePreparation($sif,$web,$a,
-                    static function(Closure $check)use($runtime,$a,$sif,$web):array {
-                        $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=? AND IDPAG=?');
-                        if(!$q->execute([$a['origin'],$a['source_idpag']]))throw new RuntimeException('WEB source unavailable');
-                        $dni=$q->fetchColumn();
-                        if(!is_string($dni)||$dni==='')throw new RuntimeException('WEB source unavailable');
-                        $read=static function(mysqli $db,int $id,string $actor,array $edition)use($runtime,$a,$check):array{
-                            $check();$current=$runtime->approval();
-                            if($current!==$a||$id!==$a['origin']||$actor!==$a['actor']||$edition!==$a['target_edition'])
-                                throw new RuntimeException('Preparation approval changed');
-                            return $current;
-                        };
-                        $fence=static function(array $scope,Closure $run)use($check,$runtime,$a):array{
-                            $check();if($runtime->approval()!==$a)throw new RuntimeException('Preparation approval changed');
-                            $result=$run();$check();return $result;
-                        };
-                        $block=static function(array $scope,bool $replay)use($check,$runtime,$a,$sif,$web):array{
-                            $check();if($runtime->approval()!==$a)throw new RuntimeException('Preparation approval changed');
-                            if($replay){
-                                $q=$sif->prepare("SELECT REASON_CODE,ACTOR_ID FROM payment_link_source_block
-                                    WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=?");
-                                if(!$q->execute([(string)$scope['origin'],$scope['source_idpag']]))throw new RuntimeException('PAY block unavailable');
-                                $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-                                if(count($rows)!==1||$rows[0]['REASON_CODE']!=='COURSE_CHANGE'||$rows[0]['ACTOR_ID']!==$scope['actor'])
-                                    throw new RuntimeException('Original PAY block unavailable');
-                                return ['ok'=>true,'blocked'=>true];
-                            }
-                            return (new PaymentLinkSourceBlockService())->block($sif,$web,[
-                                'source_type'=>'CURS','source_id'=>(string)$scope['origin'],'idpag'=>$scope['source_idpag'],
-                                'reason_code'=>'COURSE_CHANGE','actor_id'=>$scope['actor']]);
-                        };
-                        return (new \IntranetPaidCourseChangePreparation())->prepareAndStage($a['origin'],$dni,$a['target_edition'],
-                            $read,$fence,$a['actor'],$block);
-                    });
+                return \Prisma\Sif\Service\TransitionalCourseChangeNativePreparation::advance($pair['sif'],$pair['web'],$runtime);
             }
             $writer=new EnrollmentFundTransferService(new TransactionRunner($pair['sif']),
                 new EnrollmentFundMovementRepository(new UuidGenerator()),new EnrollmentFundTransferPayloadBuilder());
@@ -107,3 +69,4 @@ try {
     echo json_encode(['status'=>$result['status']??'REVIEW'],JSON_THROW_ON_ERROR)."\n";
     exit(0);
 }catch(Throwable){fwrite(STDERR,"UC071_APPROVED_OPERATION_REVIEW_REQUIRED\n");exit(1);}
+

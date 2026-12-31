@@ -581,7 +581,7 @@
                 CANCELLATION:'Hi ha una baixa en tràmit. Consulta la gestió de baixes abans de fer el canvi.',
                 CANCELLED:'La baixa ja consta com a completada. Consulta la gestió de baixes.',
                 PAY_PENDING:'Canvi iniciat. Cal conciliar el bloqueig de l’enllaç PAY abans de reprendre’l.',
-                PAID_PREPARED:'Canvi pagat preparat. El destí encara no s’ha donat d’alta. Cal completar el bloqueig de cobrament.',
+                PAID_PREPARED:'Canvi preparat. El destí encara no s’ha donat d’alta. Cal completar el bloqueig de cobrament.',
                 PAID_PAY_BLOCKED:'Enllaç original bloquejat. El destí encara no s’ha donat d’alta i els diners no s’han traspassat. Cal reprendre el mateix canvi.',
                 PAID_DESTINATION_STAGED:'Destí preparat i protegit. Cal completar i conciliar el canvi econòmic abans de finalitzar-lo.',
                 PAID_MOODLE_PENDING:'Tancament acadèmic WEB registrat. Pendent confirmar Moodle. No repeteixis el canvi.',
@@ -1134,6 +1134,7 @@
                         ?confirmation.execution_capabilities[requiredFence]!==true
                         :confirmation.execution_provider_present===false;
                     if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
+                    else if(missingFence&&requiredFence==='paid_fence'&&confirmation.execution_capabilities?.native_preparation_dispatch===true) review.append(E('p','alert alert-info','La preparació es demana al SIF. Si falta una evidència, la sol·licitud queda pendent i es pot reprendre.'));
                     else if(missingFence) review.append(E('p','alert alert-warning','Encara cal acreditar els bloquejos independents de PAY i SIF per executar el canvi.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{
@@ -1219,3 +1220,4 @@
     }
     root.PrismaCourseChange={mount};
 }(window));
+

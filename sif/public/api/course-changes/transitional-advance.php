@@ -58,7 +58,7 @@ try {
     // credentials, or other writer accounts. Dedicated DEV course-change
     // credentials must be provisioned with the reviewed minimum grants.
     $openWeb=static fn():PDO=>TransitionalCourseChangeWebWriter::open($config);
-    $journal=$openWeb();
+    $journal=ConnectionFactory::makeLegacy($config);
     if ($journal->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
         throw new LogicException('WEB DEV required');
     $q=$journal->prepare('SELECT operation_key,input_hash,actor,reviewed_amounts FROM intra_course_change_request_2007 WHERE source_id=?');
@@ -78,6 +78,24 @@ try {
         $providers=require $path;
         if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
     }
+    // Use the existing read owner to select preparation; the native INTRA
+    // writer owns the WEB DML. Do not demand SIF's fiscal writer before a
+    // destination exists, and never accept a browser-selected phase.
+    $phaseQuery=$journal->prepare('SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?');
+    if(!$phaseQuery->execute([$p['origin']])) throw new RuntimeException('Preparation checkpoint unavailable');
+    $jobs=$phaseQuery->fetchAll(PDO::FETCH_ASSOC);
+    if(count($jobs)>1) throw new DomainException('Ambiguous preparation');
+    $phase=$jobs[0]['phase']??null;
+    if(in_array($phase,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true)) {
+        $prepare=$providers['prepareOperation']??null;
+        $result=$prepare instanceof Closure?$prepare($p,$actor,$config):['status'=>'AWAITING_EVIDENCE'];
+        if(($result['status']??null)==='AWAITING_EVIDENCE') {
+            JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
+        }
+        JsonResponse::send(['ok'=>true,'status'=>(string)($result['status']??'REVIEW')],200);return;
+    }
+    // Final fiscal/academic execution retains its original dedicated owner.
+    $journal=$openWeb();
     $channelProof=$providers['channelProof']??null;
     if ($channelProof!==null&&!$channelProof instanceof Closure)
         throw new LogicException('Worker dependency unavailable');
@@ -90,8 +108,12 @@ try {
     $amounts=json_decode($rows[0]['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
     if (($amounts['paid']??null)===0) {
-        $result=(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned($journal,$p['origin'],$open,$audit,
-            $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
+        $advanceUnpaid=static fn(?Closure $proof):array=>(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned(
+            $journal,$p['origin'],$open,$audit,$proof,TransitionalCourseChangeMoodleRuntime::finish(...),
+            $deliverNotice,(array)($providers['payConfig']??$config));
+        $withUnpaidOperation=$providers['withUnpaidOperation']??null;
+        $result=$withUnpaidOperation instanceof Closure&&$channelProof===null
+            ?$withUnpaidOperation($p,$actor,$config,$advanceUnpaid):$advanceUnpaid($channelProof);
     } else {
         $advancePaid=static function(?Closure $proof)use($journal,$p,$open,$audit,$deliverNotice,$providers,$config,$auth):array {
             // Shared #1986 owner. No synthetic lease or new money service.
@@ -124,3 +146,4 @@ try {
     error_log('TRANSITIONAL_COURSE_CHANGE_ADVANCE '.get_class($e));
     JsonResponse::send(['ok'=>false,'status'=>'REVIEW'],409);
 }
+

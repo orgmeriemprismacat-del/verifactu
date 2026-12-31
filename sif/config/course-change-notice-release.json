@@ -7,7 +7,7 @@
     "app/IntranetCourseChangeNoticeData.php": "c800db58a5bd1dfa70441b92a9f1170520e50321b915c48b41769aebc5115b6a",
     "app/IntranetCourseChangePreview.php": "9486a2e0092f74f691b34f9d0eacf9a2696ef80954d43cf845052c8aca757350",
     "app/IntranetCourseChangeSmtp.php": "c0d0ca696fab98ead316b0d455aea3c601b4f1c1d549d3df482caf112e5b83da",
-    "app/IntranetCourseChangeWebScope.php": "2d8d764e461deedbbe95c7c130e5b32f88391300cb94985d79f009cc74d58583",
+    "app/IntranetCourseChangeWebScope.php": "fa039033c962ffeee4e1b7fc480cc3023e8e6dc822cb88c8b6a695b9ef1bcaa6",
     "app/IntranetPrivateTemplatePath.php": "f2b521b4c67408c187e2672846a3a7bb374618c4f469a722f3ac9811dc8efbd1",
     "app/MailSMTPComvive.php": "57fb5cd3a08bfc5260ed6376a4211aed79249d16a691f80c63cf2a756c25bb9b",
     "app/Template.php": "e3f995db1ec96680a980c7e7206e9d986b5ad829beeac8c26007a9ce8156f8a0",
@@ -21,3 +21,4 @@
     "templates/secretaria/canvi-curs/tutor.php": "fa930cbaf21bcffa7892d65ce2e0f98fcfe8bbb146ac1da005f0e69f8c18bd3e"
   }
 }
+

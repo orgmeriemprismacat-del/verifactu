@@ -64,19 +64,6 @@ SQL,
 UPDATE intra_course_change_2007 SET phase='PAID_PAY_BLOCKED'
                         WHERE source_id=? AND phase='PAID_PREPARED' AND target_id IS NULL AND request_hash=?
 SQL,
-        'PAID_5'=> <<<'SQL'
-INSERT INTO inscripcions
-                    (ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                     Titulacio,TELEFON,A_PAGAR,FRACCIO,PAGAMENT,`DATA PAG`,FACTURA_RELACIONADA,
-                     `INSC CURS`,TIPUS_INSC,OBSERVACIONS,FRACCIONAT,usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC)
-                    SELECT ?,?,?,NOW(),NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                     Titulacio,TELEFON,?,0,0,NULL,NULL,'0',TIPUS_INSC,?,0,usuari,INSC_MAILING,CONEGUT,?,TIPUS_DESC,VALID_DESC
-                    FROM inscripcions WHERE ID=? AND IDPAG=? AND PAGAMENT=? AND A_PAGAR=?
-SQL,
-        'PAID_6'=> <<<'SQL'
-UPDATE intra_course_change_2007 SET phase='PAID_DESTINATION_STAGED',target_id=?
-                    WHERE source_id=? AND phase='PAID_PAY_BLOCKED' AND target_id IS NULL AND request_hash=?
-SQL,
         'REQUEST_INSERT'=> <<<'SQL'
 INSERT INTO intra_course_change_request_2007
                     (source_id,source_idpag,actor,operation_key,input_hash,reviewed_input,reviewed_amounts)
@@ -264,3 +251,4 @@ final class IntranetCourseChangeWebQualificationFailure extends RuntimeException
     public function __construct(public readonly string $stage,public readonly string $probe,public readonly int $mysqlErrno)
     { parent::__construct($stage,503); }
 }
+
