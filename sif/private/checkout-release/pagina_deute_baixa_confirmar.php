@@ -7,6 +7,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 require_once PrismaWebLayout::path('WithdrawnDebtPaySession.php');
 require_once PrismaWebLayout::path('SifWithdrawnDebtCheckoutClient.php');
 require_once PrismaWebLayout::path('inc/apiRedsys.php');
+require_once PrismaWebLayout::path('inc/CourseRedsysGatewayGuard.php');
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
@@ -33,6 +35,35 @@ try {
     ) {
         throw new RuntimeException('Withdrawn-debt payer declaration is invalid');
     }
+    // Qualify local configuration BEFORE asking SIF to reserve a DS_ORDER.
+    // The existing withdrawn-debt client and SIF retain their own DEV/TEST
+    // gates; never use the exceptional CURS live diagnostic selector here.
+    if (!in_array(getenv('SIF_ENV'), ['development', 'test'], true)
+        || getenv('SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED') !== '1'
+    ) {
+        throw new RuntimeException('Withdrawn-debt PAY is not enabled');
+    }
+    $configuredGateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
+    $gatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
+    if ($configuredGateway === '' || $gatewayHost === '') {
+        throw new RuntimeException('Withdrawn-debt Redsys gateway is not explicitly configured');
+    }
+    $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
+    $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+    if (!hash_equals((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST), $expectedPayHost)) {
+        throw new RuntimeException('Withdrawn-debt PAY origin does not match the runtime');
+    }
+    $callback = PrismaPayUrls::assertSignedRedsysCallbackUrl(
+        trim((string) getenv('SIF_REDSYS_CALLBACK_URL'))
+    );
+    $returnOk = PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
+    $returnKo = PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+    $merchant = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+    $key = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+    $configuredTerminal = trim((string) getenv('REDSYS_TERMINAL'));
+    if ($merchant === '' || $key === '' || !preg_match('/^[0-9]{1,3}$/D', $configuredTerminal)) {
+        throw new RuntimeException('Withdrawn-debt Redsys merchant configuration is incomplete');
+    }
     $result = (new SifWithdrawnDebtCheckoutClient())->start(
         $token, WithdrawnDebtPaySession::billingHash(),
         $payerName, $payerDocument
@@ -48,35 +79,7 @@ try {
         throw new RuntimeException('The original-course SIF bank authorization is incomplete');
     }
 
-    $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
-    $gatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-    $parts = parse_url($gatewayUrl);
-    if (!is_array($parts)
-        || ($parts['scheme'] ?? null) !== 'https'
-        || $gatewayHost === ''
-        || strtolower((string) ($parts['host'] ?? '')) !== $gatewayHost
-        || !in_array($gatewayHost, ['sis-t.redsys.es', 'sis.redsys.es'], true)
-        || isset($parts['user']) || isset($parts['pass'])
-        || isset($parts['query']) || isset($parts['fragment'])
-    ) {
-        throw new RuntimeException('Untrusted Redsys gateway');
-    }
-    $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
-    $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
-    $callbackParts = parse_url($callback);
-    if (!is_array($callbackParts)
-        || ($callbackParts['scheme'] ?? null) !== 'https'
-        || strtolower((string) ($callbackParts['host'] ?? '')) !== $expectedPayHost
-        || ($callbackParts['path'] ?? '') !== '/api/redsys/callback.php'
-        || isset($callbackParts['query']) || isset($callbackParts['fragment'])
-    ) {
-        throw new RuntimeException('Canonical SIF Redsys callback is not configured');
-    }
-    $merchant = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-    $key = trim((string) getenv('REDSYS_MERCHANT_KEY'));
-    if ($merchant === '' || $key === ''
-        || $terminal !== trim((string) getenv('REDSYS_TERMINAL'))
-    ) {
+    if (!hash_equals($configuredTerminal, $terminal)) {
         throw new RuntimeException('Redsys merchant configuration does not match SIF intent');
     }
     [$euros, $decimals] = explode('.', $amount, 2);
@@ -94,8 +97,8 @@ try {
         'DS_MERCHANT_TRANSACTIONTYPE' => '0',
         'DS_MERCHANT_TERMINAL' => $terminal,
         'DS_MERCHANT_MERCHANTURL' => $callback,
-        'DS_MERCHANT_URLOK' => 'https://' . $expectedPayHost . '/respostaOkPagamentAutomatic.php',
-        'DS_MERCHANT_URLKO' => 'https://' . $expectedPayHost . '/respostaKoPagamentAutomatic.php',
+        'DS_MERCHANT_URLOK' => $returnOk,
+        'DS_MERCHANT_URLKO' => $returnKo,
         'DS_MERCHANT_PRODUCTDESCRIPTION' => 'Pagament pendent curs original',
         'DS_MERCHANT_MERCHANTDATA' => 'UC006WITHDRAWN',
     ] as $name => $value) {
