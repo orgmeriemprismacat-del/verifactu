@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01 — Regla de lectura PAY sense guarda d'escriptura
+
+Correctiva tècnica del 1501 aportat per Meriem (WEB_DB_CONNECT, TransitionalLegacyWriterGuard.php:123, 409) i 1401 concurrent. Reproducció exacta amb identitat sintètica, separació de configuració READ_ONLY, guarda d'escriptura intacta i diagnòstic 1401. 15 assertions PHP WASM PASS, quatre miralls i hashes; DEV físic pendent. [Evidència](DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01.md). Cap flag, dada ni cobrament.
+
 ## 2026-12-31 · DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01 — Resum CURS abans de l'OTP
 
 **ACORDADA expressament per Meriem:** recuperar el curs, preu, pagat, pendent i import editable abans de sol·licitar el codi; OTP abans de facturació. Només les invitacions CURS ci2 autenticades entren al renderer existent sense grant; CBC i altres circuits mantenen les seves guardes. [Decisió](DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md). PHP WASM 201 PASS i Node PASS; 1501 i format del link concret encara pendents de diagnòstic DEV. Cap flag ni cobrament.

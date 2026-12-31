@@ -13,10 +13,12 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('PagamentCursAutomatic.php');
 
+$stage = 'WEB_DB_CONNECT';
 try {
 	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
 	$connexio->connectarBD();
 
+    $stage = 'CONFIRMATION_KEY';
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 	$stmt=$connexio->prepare($cnsParam);
@@ -28,9 +30,11 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
+    $stage = 'TOKEN_DECODE';
     $confirmationToken = PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php');
     $originalId = Uc107ConfirmationTokenV2::decode($confirmationToken, (string)$keyEncr, 'COURSE');
 
+    $stage = 'ENROLLMENT_LOOKUP';
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=? LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
 	if ($stmt === false || !$stmt->bind_param('i', $originalId)
@@ -42,11 +46,13 @@ try {
 	$connexio->closeStmt();
     // A bookmarked confirmation URL cannot create this grant; it must have
     // arrived via the fresh enrollment POST and its PAY-host-only session.
+    $stage = 'FRESH_PROOF';
     $GLOBALS['prisma_fresh_confirmation_proof'] =
         class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
         ? \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
             'CURS', (int)$idPag, (int)$originalId, $confirmationToken
         ) : null;
+    $stage = 'PAYMENT_RENDER';
     $pagamentInscripcio= new PagamentCursAutomatic($idPag, $originalId);
     $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
 
@@ -54,6 +60,17 @@ try {
 	echo $mostrar;
 }
 catch(Throwable $e) {
+    // Match the payment 1501 trace: no URL, token, SQL, credential or PII.
+    $known = ['WEB_DATABASE_CONFIGURATION_INVALID', 'WEB_READ_ONLY_CONNECTION_UNAVAILABLE',
+        'WEB_READ_ONLY_SQL_BLOCKED', 'UC107_COURSE_CONFIRMATION_UNAVAILABLE',
+        'UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID', 'UC107_CONFIRMATION_INVALID',
+        'UC107_SECURE_CONFIRMATION_REQUIRED', 'UC107_CONFIRMATION_KEY_REQUIRED'];
+    $reason = in_array($e->getMessage(), $known, true) ? $e->getMessage() : 'UNCLASSIFIED';
+    if ($e->getMessage() === 'Legacy economic or unqualified SQL blocked; use the authorized SIF operation') {
+        $reason = 'WEB_WRITER_GUARD_BLOCKED';
+    }
+    error_log(sprintf('PAY_CONFIRMATION_1401 stage=%s reason=%s class=%s code=%d source=%s:%d',
+        $stage, $reason, get_debug_type($e), (int)$e->getCode(), basename($e->getFile()), $e->getLine()));
     // V1 CBC tokens cannot authenticate their IV: deny rather than reveal a
     // different enrollment selected by a modified IV. No token or ID is logged.
     $status = (int) $e->getCode();
