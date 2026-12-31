@@ -81,7 +81,18 @@ final class HistoricalClosedCourseCoverage
                 ]);
                 if (($f['IDEMPOTENCY_KEY']??null)!=='HISTORIC|LEGACY:ASSO:'.$legacy
                     || ($legacyClaim['IDEMPOTENCY_KEY']??null)!==($f['IDEMPOTENCY_KEY']??null)) self::reject();
-                self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace);
+                self::assertOriginalImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace,true);
+                // The canonical path has explicit original enrollment and line
+                // identity. Bind the actual lot to the preview so a change
+                // between preview and locked repair cannot pass unnoticed.
+                $lot=$lots[0];
+                self::mark($trace,'CANONICAL_LOT_UNIQUE');
+                $roots=self::rows($db,"SELECT UUID_MOVEMENT, UUID_PAYMENT, IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE ID_FACTURA_LINIA=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' LIMIT 2".$suffix,[$lot['ID_FACTURA_LINIA']],2);
+                if (count($roots)!==1 || ($roots[0]['UUID_MOVEMENT']??null)!==$lot['UUID_MOVEMENT']
+                    || ($roots[0]['UUID_PAYMENT']??null)!==$p['UUID_PAYMENT']
+                    || ($roots[0]['IDEMPOTENCY_KEY']??null)!==$lot['IDEMPOTENCY_KEY']) self::reject();
+                self::mark($trace,'CANONICAL_LOT_NOT_REVERSED');
+                if (self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1".$suffix,[$lot['UUID_MOVEMENT']],1)!==[]) self::reject();
                 self::mark($trace,'REPAIR_LEGACY_LINK_UNIQUE');
                 $links=self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?".$suffix,[(string)$legacy],2);
                 if (count($links)!==1 || ($links[0]['UUID_FACTURA']??null)!==$uuid) self::reject();
@@ -121,7 +132,8 @@ final class HistoricalClosedCourseCoverage
                 }
                 $candidate=['legacy_id'=>$legacy,'uuid_factura'=>$uuid,'id_insc'=>$idInsc,'idpag'=>$idpag,
                     'uuid_payment'=>$payment,'payment_key'=>$p['IDEMPOTENCY_KEY'],'payment_hash'=>$p['PAYLOAD_HASH'],
-                    'ds_order'=>$order,'amount_cents'=>self::cents($p['IMPORT']),'source'=>$source[0]];
+                    'ds_order'=>$order,'amount_cents'=>self::cents($p['IMPORT']),'source'=>$source[0],
+                    'lot_binding_sha256'=>hash('sha256',json_encode($lot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))];
             },$trace);
         if ($candidate===null) {self::mark($trace,'EXISTING_CLAIM_VERIFIED');return null;}
         self::mark($trace,'REPAIR_FINAL_TOTAL');
@@ -283,7 +295,7 @@ final class HistoricalClosedCourseCoverage
             foreach ($claims as $claim) if ($claim['UUID_PAYMENT'] !== $payment) self::reject();
             self::mark($trace,'EXACT_INTENT_ABSENT');
             if ($p['METODE'] === 'REDSYS' && self::rows($db, 'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER=? LIMIT 1' . $suffix, [$ref], 1) !== []) self::reject();
-            if ($detached) self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace);
+            if ($detached) self::assertOriginalImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace);
             $paid += $amount;
             $receipts[$payment] = $amount;
             if ($paid > $total) self::reject();
@@ -361,8 +373,11 @@ final class HistoricalClosedCourseCoverage
      * WEB.PAGAMENT. Require the exact persisted importer keys, not a prefix,
      * identical amount/date-independent document and receipt identity,
      * and a unique receipt order. Other detached histories remain REVIEW.
+     * With a separately verified canonical ORIGIN, the private repair may
+     * additionally recognise the exact deterministic keys of the three
+     * central writers, never a prefix, wildcard, or an arbitrary lot key.
      */
-    private static function assertDetachedImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix, ?callable $trace=null): void
+    private static function assertOriginalImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix, ?callable $trace=null, bool $canonicalRepair=false): void
     {
         self::mark($trace,'IMPORT_RECEIPT_IDENTITY');
         $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
@@ -379,9 +394,20 @@ final class HistoricalClosedCourseCoverage
             'c51_receipt_key_exact'=>($payment['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK|GESTIO:'.$legacy.'|ORDER:'.$order,
             'c51_lot_key_exact'=>($lot['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK_FUND|GESTIO:'.$legacy.'|ORDER:'.$order
         ];
+        $centralLot=false;
+        if ($canonicalRepair) {
+            // These key formats are written by PaymentEnrollmentFundAllocationService,
+            // CourseEnrollmentFundAllocationService and InstallmentEnrollmentFundAllocationService.
+            // Their equivalence is only admitted for the fully attributed canonical
+            // single-line receipt, never when recovering a missing ORIGIN.
+            $facts['central_payment_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='FUND|PAYMENT:'.$uuid.'|INV:'.$lot['UUID_FACTURA'].'|INSC:'.$idInsc;
+            $facts['central_course_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='FUND|CURS|ORDER:'.$order.'|INSC:'.$idInsc;
+            $facts['central_installment_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='FUND|INSTALLMENT|PAYMENT:'.$uuid.'|INSC:'.$idInsc;
+            $centralLot=$facts['central_payment_lot_exact']||$facts['central_course_lot_exact']||$facts['central_installment_lot_exact'];
+        }
         self::mark($trace,'IMPORT_EXACT_KEYS',$facts);
-        $old=$facts['old_channel'] && $facts['old_receipt_key_exact'] && $facts['old_lot_key_exact'];
-        $c51=$facts['c51_channel'] && $facts['c51_receipt_key_exact'] && $facts['c51_lot_key_exact'];
+        $old=$facts['old_channel'] && $facts['old_receipt_key_exact'] && ($facts['old_lot_key_exact']||$centralLot);
+        $c51=$facts['c51_channel'] && $facts['c51_receipt_key_exact'] && ($facts['c51_lot_key_exact']||$centralLot);
         if (!$old && !$c51) self::reject();
         self::mark($trace,'IMPORT_EXACT_ORDER_UNIQUE');
         $orders = self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=?'.$suffix,[$order],2);

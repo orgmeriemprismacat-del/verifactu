@@ -38,7 +38,7 @@ final class HistoricalFixtureDb extends PDO {
             'lots'=>[['UUID_MOVEMENT'=>'root-1','UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>42,'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>101,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00','CURRENCY'=>'EUR']],
             'receipt_claim'=>[['UUID_PAYMENT'=>$payment]],'intent'=>[],
             'normalized_orders'=>[['UUID_PAYMENT'=>$payment]],'normalized_claims'=>[],
-            'notifications'=>[],'callback_evidence'=>[],
+            'notifications'=>[],'callback_evidence'=>[],'canonical_roots'=>null,'lot_reversals'=>[],
         ];
     }
     public function inTransaction():bool { return true; }
@@ -61,6 +61,8 @@ final class HistoricalFixtureDb extends PDO {
             str_contains($query,'FROM factura_linia')=>'lines',
             str_contains($query,'FROM payment_transaction p WHERE EXISTS')=>'payments',
             str_contains($query,'FROM payment_allocation WHERE')=>'allocation',
+            str_contains($query,'FROM enrollment_fund_movement WHERE ID_FACTURA_LINIA=')=>'canonical_roots',
+            str_contains($query,'FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=')=>'lot_reversals',
             str_contains($query,'FROM enrollment_fund_movement')=>'lots',
             str_contains($query,'FROM payment_external_receipt_claim WHERE UUID_PAYMENT=')=>'normalized_claims',
             str_contains($query,'FROM payment_external_receipt_claim')=>'receipt_claim',
@@ -69,6 +71,9 @@ final class HistoricalFixtureDb extends PDO {
             str_contains($query,'FROM redsys_payment_intent')=>'intent',
             default=>throw new LogicException('Unexpected fixture SQL: '.$query),
         };
+        if($key==='canonical_roots' && $this->fixture[$key]===null){
+            return new HistoricalFixtureStatement(array_map(fn($l)=>$l+['UUID_PAYMENT'=>$this->payment],$this->fixture['lots']));
+        }
         return new HistoricalFixtureStatement($this->fixture[$key]);
     }
 }
@@ -274,6 +279,49 @@ foreach(['2022-01-01 24:00:00','2022-01-01 00:60:00','2022-01-01 00:00:60','2022
 $bad=$claimCandidate();$bad->fixture['lots'][0]['IDEMPOTENCY_KEY']='wrong';
 $deny(fn()=>H::previewMissingRedsysClaim($bad,$historyDb,$uuid,101,501,$trace),'mismatching import key remains blocked');
 $check($traceStage==='IMPORT_EXACT_KEYS' && $traceFacts['old_channel']===true && $traceFacts['old_receipt_key_exact']===true && $traceFacts['old_lot_key_exact']===false && count(array_filter($traceFacts,'is_bool'))===count($traceFacts),'exact import diagnostic without original keys');
+foreach([
+    'FUND|PAYMENT:'.$payment.'|INV:'.$uuid.'|INSC:101',
+    'FUND|CURS|ORDER:000000000123|INSC:101',
+    'FUND|INSTALLMENT|PAYMENT:'.$payment.'|INSC:101'
+] as $lotKey) {
+    $candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']=$lotKey;
+    $canonical=H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501);
+    $check($canonical['amount_cents']===3000 && $canonical['sha256']!==$preview['sha256'],'exact central writer key accepted only on canonical repair, new bound proof');
+    $candidate->fixture['receipt_claim']=[['UUID_PAYMENT'=>$payment]];
+    $check(H::read($candidate,$uuid,101,501)['total']===3000,'ordinary claimed canonical history reads original lot');
+    array_shift($candidate->fixture['relations']);
+    $deny(fn()=>H::read($candidate,$uuid,101,501),'central key does not qualify detached history');
+}
+foreach([
+    'FUND|PAYMENT:'.$payment.'|INV:'.$new.'|INSC:101',
+    'FUND|CURS|ORDER:000000000124|INSC:101',
+    'FUND|INSTALLMENT|PAYMENT:'.$payment.'|INSC:999',
+    'FUND|HISTORIC|PAY:'.$payment.'|LINE:43|INSC:101'
+] as $lotKey) {
+    $candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']=$lotKey;
+    $deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501),'contradictory lot key still denied');
+}
+foreach(['other_root','duplicate_root','reversal'] as $problem) {
+    $candidate=$claimCandidate();
+    $lot=$candidate->fixture['lots'][0]+['UUID_PAYMENT'=>$payment];
+    if($problem==='other_root')$candidate->fixture['canonical_roots']=[array_replace($lot,['UUID_PAYMENT'=>$new])];
+    if($problem==='duplicate_root')$candidate->fixture['canonical_roots']=[$lot,array_replace($lot,['UUID_MOVEMENT'=>'root-2'])];
+    if($problem==='reversal')$candidate->fixture['lot_reversals']=[['UUID_MOVEMENT'=>'root-3']];
+    $deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501),'canonical root proof rejects '.$problem);
+}
+$candidate=$claimCandidate();$candidate->fixture['lots'][0]['UUID_MOVEMENT']='root-replaced';
+$changed=H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501);
+$check($changed['sha256']!==$preview['sha256'],'manifest binds physical lot identity');
+$candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='FUND|PAYMENT:'.$payment.'|INV:'.$uuid.'|INSC:101';
+$candidate->fixture['payments'][0]['IDEMPOTENCY_KEY']='wrong';
+$deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501),'central lot does not replace exact historical receipt key');
+$candidate=$claimCandidate();
+$candidate->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRATION';
+$candidate->fixture['payments'][0]['IDEMPOTENCY_KEY']='C51|HIST_BOOK|GESTIO:123|ORDER:000000000123';
+$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='FUND|PAYMENT:'.$payment.'|INV:'.$uuid.'|INSC:101';
+$check(H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501)['amount_cents']===3000,'central writer lot does not require C51 to use detached key with canonical origin');
+
+
 
 $deny(fn()=>H::read($db,$uuid,101,501),'live reader never accepts the preview as a claim');
 $db->fixture['receipt_claim']=[['UUID_PAYMENT'=>$payment]];
