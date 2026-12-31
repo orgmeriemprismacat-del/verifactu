@@ -235,9 +235,16 @@ try {
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
         $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
             ? $requestId : 'invalid';
+        // Only this authenticated DEV checkout conflict may include the
+        // already canonical IDPAG (never actor, fiscal or bank data).
+        $priorContext = $status === 409 && $courseIntentPhase === 'CREATE_SIF_INTENT'
+            && class_exists(\Prisma\Sif\Service\CourseIntentDiagnosticReason::class)
+            ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::developmentPriorIntentContext(
+                $reason, $idpag ?? null, getenv('SIF_ENV')
+            ) : '';
         error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
             . ' phase=' . $courseIntentPhase . ' reason=' . $reason
-            . ' class=' . get_class($exception) . ' status=' . $status . $source);
+            . ' class=' . get_class($exception) . ' status=' . $status . $source . $priorContext);
     }
     $logSlowCourseIntent($status);
     if ($clientError && class_exists(JsonResponse::class, false)) {

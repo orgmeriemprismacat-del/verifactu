@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-UC112-PRIOR-INTENT-DIAGNOSTIC-2026-12-31-01 — Diagnòstic i recuperació privada d'intents caducats
+
+Correcció demanada per Meriem: 409 de checkout CURS distingit de 503, motius exactes de venciment/UTC/estat/ordre, identificador operatiu IDPAG en log privat DEV únicament i executor CLI existent verifica entorn efectiu després de carregar el runtime i esquema físic abans de preview o APPLY. Preserva els acords UC112/UC014, timeout #2991, mirall i gates; no infereix impagament de caducitat o callback absent. 58 comprovacions PHP WASM + 25 regressions PASS. Identificat candidat DEV; verificació bancària no disponible, cap retirada ni reintent, flags o cobrament. Automatització bancària transversal pendent d'accés i contracte. [Decisió i operativa](DEC-UC112-PRIOR-INTENT-DIAGNOSTIC-2026-12-31-01.md).
+
 ## 2026-12-31 · PAY · Diagnòstic OTP històric DEV i paritat de lector (#2172)
 
 Seguiment tècnic dels acords DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-ACCESS-OTP-2026-11-14-01: Meriem no rep OTP històric a QA; en navegador es verifica redirecció i vista adaptada a PAY-DEV, no reenviament. Reutilització del lector OTP canònic READ ONLY només dins l'acció OTP del controlador; traça aleatòria i motius tancats privats DEV, resposta CBC neutra intacta. Node PASS; PHP i MySQL/SMTP/DEV post-FTP pendents, no causa exacta acreditada. [Evidència i passos](../../documentacio/05-proves-i-evidencies/2026-12-11-enllacos-historics-pagament.md). Sense nova regla, permisos, flags, enviament o cobrament.

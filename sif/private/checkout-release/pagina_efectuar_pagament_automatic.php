@@ -258,7 +258,11 @@ if ($useSifCourseCheckout) {
         ];
         $message = $exception instanceof RuntimeException ? $exception->getMessage() : '';
         $safeReason = $safeReasons[$message] ?? 'UNCLASSIFIED';
-        if (str_starts_with($message, 'SIF course intent rejected: ')) {
+        $priorReview = $checkoutIntentPhase === 'CREATE_SIF_INTENT'
+            ? SifRedsysCourseIntentClient::priorIntentReviewReason($exception) : null;
+        if ($priorReview !== null) {
+            $safeReason = $priorReview;
+        } elseif (str_starts_with($message, 'SIF course intent rejected: ')) {
             $safeReason = 'SIF_API_REJECTED';
         } elseif (str_starts_with($message, 'SIF course intent request failed: ')) {
             $safeReason = 'SIF_API_TRANSPORT_FAILED';
@@ -268,6 +272,14 @@ if ($useSifCourseCheckout) {
         error_log('UC014_SIF_COURSE_CHECKOUT_FAILED trace=' . $traceId
             . ' phase=' . $checkoutIntentPhase
             . ' reason=' . $safeReason . ' class=' . get_class($exception));
+        if ($priorReview !== null) {
+            http_response_code(409);
+            header('Content-Type: text/plain; charset=utf-8');
+            $reviewMessage = $priorReview === 'PRIOR_CHECKOUT_EXPIRED'
+                ? 'La sessió de pagament anterior ha caducat.'
+                : 'Hi ha un intent de pagament anterior pendent de verificació.';
+            exit($reviewMessage . ' Abans de tornar a pagar, cal verificar que no s\'hagi fet el cobrament anterior. Escriu a suport.informatic@prisma.cat i indica la referència ' . $traceId . '.');
+        }
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
         exit('No podem preparar aquest pagament ara mateix. Escriu a suport.informatic@prisma.cat i indica la referència ' . $traceId . '. Si ja has passat pel TPV, no tornis a pagar fins que s\'hagi verificat el cobrament.');

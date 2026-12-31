@@ -391,7 +391,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_automatic.php",
-      "sha256": "1d48f0cddf4d5e93d0564d6df46df349f21a43a9b327a84bb85a4dbcad66a1ef"
+      "sha256": "f9291307592e81f5f8bc3db86fbc837e9c8f2408c844c9f6c6a55692857fa7db"
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
@@ -787,7 +787,7 @@
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
-      "sha256": "768a3eeb2d7e459ca612d68a51bd08e1392dd21fb04ecf6f1828373e51fe92cd"
+      "sha256": "cc66a41c9c7f327c81f864bc38f47ba383242e05e58871aa6e3b33f65ea32bb8"
     },
     {
       "path": "SifRedsysGiftIntentClient.php",
