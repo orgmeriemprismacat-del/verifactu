@@ -6822,3 +6822,8 @@ Gestió de diners, AL-008, AL-025 i FAC-044. Es corregeix el formatador de la pr
 Seguiment tècnic de DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01 i #3010. Parcial. PENDENT VALIDACIÓ FISCAL.
 En mode transitori, cada origen signat conserva F1, rectificacions i arrels de cobrament. El lot natiu comparteix projecció WEB. Es contrasta l’acumulat amb el contracte aprovat i el registre de moviments. L’emissió d’entitat exigeix cobertura íntegra i ACK. Sense canvis d’ACL, flags ni desplegament.
 Queden fora la barreja amb quotes bancàries i la reassignació de diners de l’entitat. Cal provar en DEV emissió parcial, segon ingrés, lot, recuperació, concurrència i devolució per F1. No s’acrediten operacions reals.
+
+
+### 31/12/2026 · DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04
+
+**ACORDADA (objectiu i aclariment):** Meriem confirma que les factures antigues no es generaven llevat que se sol·licitessin i que a PAY-DEV hi ha històrics reconstruïts. [Decisió](DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04.md). Cron privat lector sobre fotografia gestio, contrast de facts_rels, estats documentals i grups sencers/indicis de tarifa; SIF DEV en lectura només comparació d'històrics per clau original i camps coincidents, mai font PROD. No reemissió de referències no generades; conservar-ne traça i revisar-ne seqüència/economia. Esborranys privats no aplicables, cap flag, cap DML i escenaris parcials separats de WEB. Contractes PHP 8.3 WASM PASS; MySQL/FTP, validació fiscal, temps d'escriptura i autorització pendents. NO GO.
