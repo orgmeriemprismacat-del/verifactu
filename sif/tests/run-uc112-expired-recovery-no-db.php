@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__.'/../src/autoload.php';
+use Prisma\Sif\Service\ExpiredRedsysRecoveryProof as Proof;
+use Prisma\Sif\Service\ExpiredRedsysRecoveryPolicy as Policy;
+use Prisma\Sif\Service\ExpiredRedsysRecoveryInbox as Inbox;
+use Prisma\Sif\Service\ExpiredRedsysRecoveryJob as Job;
+use Prisma\Sif\Service\VerifiedCourseIntentRetirementService;
+use Prisma\Sif\Service\VerifiedSharedIntentRetirementService;
+use Prisma\Sif\Service\SignedDeniedGiftIntentRetirement;
+
+// Synthetic offline data exclusively. No actual bank, MySQL, callback or payment.
+$n=0;
+function ok(bool $yes,string $name):void{global $n;if(!$yes)throw new RuntimeException('FAIL '.$name);$n++;}
+function refused(callable $fn,string $name):void{try{$fn();}catch(Throwable){ok(true,$name);return;}throw new RuntimeException('FAIL accepted '.$name);}
+$key=str_repeat('b',64);$merchant='999999999';$now=time();$evidence='offline-only test evidence';$hash=hash('sha256',$evidence);
+$row=['ds_order'=>'9999test001','uuid_intent'=>'00000000-0000-4000-8000-000000000001','source_type'=>'CURS',
+    'terminal'=>'001','currency'=>'EUR','amount'=>'10.00','verified_at'=>gmdate('Y-m-d H:i:s',$now-10),'bank_reference'=>'OFFLINE-TEST',
+    'evidence_sha256'=>$hash,'outcome'=>'FINAL_UNPAID','bank_final_closed'=>true,'bank_verified_unpaid'=>true,'bank_non_payable'=>true];
+$batch=['version'=>1,'environment'=>'development','merchant_code'=>$merchant,'generated_at'=>gmdate('Y-m-d H:i:s',$now-5),'orders'=>[$row]];
+function envelope(array $batch,string $key):string{$payload=json_encode($batch,JSON_THROW_ON_ERROR);return json_encode(['payload_b64'=>base64_encode($payload),'hmac_sha256'=>hash_hmac('sha256',Proof::DOMAIN.$payload,hex2bin($key))],JSON_THROW_ON_ERROR);}
+$read=static fn($digest)=>$digest===$hash?$hash:null;
+$auth=static fn($data)=>Proof::authenticate(envelope($data,$key),$key,$merchant,$read,$now);
+$proof=$auth($batch)[0];
+$intent=['DS_ORDER'=>$row['ds_order'],'UUID_INTENT'=>$row['uuid_intent'],'SOURCE_TYPE'=>'CURS','STATUS'=>'PENDING','TERMINAL'=>'001','CURRENCY'=>'EUR','EXPECTED_AMOUNT'=>'10.00','EXPIRES_AT'=>gmdate('Y-m-d H:i:s',$now-1800)];
+$proof->assertMatches($intent,$now);ok(count($proof->canonical())===6,'canonical proof and exact intent');
+foreach(['CURS'=>VerifiedCourseIntentRetirementService::class,'USOC_ALUMNE'=>VerifiedCourseIntentRetirementService::class,
+'PACK'=>VerifiedSharedIntentRetirementService::class,'GRUP'=>VerifiedSharedIntentRetirementService::class,'REGAL'=>SignedDeniedGiftIntentRetirement::class] as $channel=>$owner){
+    $b=$batch;$b['orders'][0]['source_type']=$channel;$p=$auth($b)[0];$i=$intent;$i['SOURCE_TYPE']=$channel;$p->assertMatches($i,$now);
+    ok(Policy::owner($channel)===$owner,'owner '.$channel);
+}
+refused(fn()=>Policy::owner('INVOICE_COLLECTION'),'out of scope');
+foreach(['DS_ORDER'=>'9999TEST001','UUID_INTENT'=>'00000000-0000-4000-8000-000000000002','SOURCE_TYPE'=>'PACK','STATUS'=>'CANCELLED',
+    'TERMINAL'=>'1','CURRENCY'=>'USD','EXPECTED_AMOUNT'=>'10.01','EXPIRES_AT'=>gmdate('Y-m-d H:i:s',$now-1)] as $field=>$bad){
+    $i=$intent;$i[$field]=$bad;refused(fn()=>$proof->assertMatches($i,$now),'mismatch '.$field);
+}
+foreach([null,'2026-02-31 00:00:00','not-utc','2026-12-30T00:00:00Z'] as $bad){$i=$intent;$i['EXPIRES_AT']=$bad;refused(fn()=>$proof->assertMatches($i,$now),'bad expiry');}
+foreach(['Europe/Madrid','Asia/Tokyo','America/New_York'] as $timezone){date_default_timezone_set($timezone);$proof->assertMatches($intent,$now);ok(true,'UTC '.$timezone);}
+refused(fn()=>$proof->assertMatches($intent,$now+Proof::MAX_AGE+1),'stale proof before commit');
+foreach(['bank_final_closed'=>false,'bank_verified_unpaid'=>false,'bank_non_payable'=>false,'outcome'=>'UNKNOWN','bank_reference'=>'SIGNED_REDSYS_DENIAL:test',
+    'verified_at'=>gmdate('Y-m-d H:i:s',$now+10),'amount'=>10,'currency'=>'USD','source_type'=>'INVOICE_COLLECTION','evidence_sha256'=>str_repeat('c',64),'terminal'=>'0001'] as $field=>$bad){$b=$batch;$b['orders'][0][$field]=$bad;refused(fn()=>$auth($b),'invalid attestation '.$field);}
+foreach(['environment'=>'production','merchant_code'=>'000000000','generated_at'=>gmdate('Y-m-d H:i:s',$now-90000),'version'=>2] as $field=>$bad){$b=$batch;$b[$field]=$bad;refused(fn()=>$auth($b),'bad batch '.$field);}
+$b=$batch;$b['orders'][]=$row;refused(fn()=>$auth($b),'duplicate');$b['orders'][1]['ds_order']='9999TEST001';refused(fn()=>$auth($b),'case duplicate');
+$b=$batch;$b['orders']=array_fill(0,21,$row);refused(fn()=>$auth($b),'batch bound');
+$b=$batch;$b['orders']=[];ok($auth($b)===[],'empty authenticated batch means no proof');
+refused(fn()=>Proof::authenticate(envelope($batch,$key),str_repeat('a',64),$merchant,$read,$now),'wrong HMAC');
+refused(fn()=>Proof::authenticate(envelope($batch,$key),'',$merchant,$read,$now),'no trust key');
+refused(fn()=>Proof::authenticate(envelope($batch,$key),$key,$merchant,fn()=>null,$now),'missing custody');
+refused(fn()=>Proof::authenticate(envelope($batch,$key),$key,$merchant,fn()=>str_repeat('a',64),$now),'wrong custody digest');
+$outer=json_decode(envelope($batch,$key),true);$outer['payload_b64']=base64_encode('{}');refused(fn()=>Proof::authenticate(json_encode($outer),$key,$merchant,$read,$now),'tampered bytes');
+
+// Driver-free PDO doubles assert that the discovery path is read-only and no
+// canonical owner is called without a matching, authenticated final proof.
+final class DiscoveryStatement extends PDOStatement {
+    public function __construct(private array $rows,private mixed $value=false){}
+    public function execute(?array $params=null):bool{return true;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchColumn(int $column=0):mixed{return $this->value;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->rows[0]??false;}
+    public function errorCode():?string{return '00000';}
+}
+final class DiscoveryDb extends PDO {
+    public array $queries=[];
+    public function __construct(private string $schema='sif_dev'){}
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false{
+        $this->queries[]=$query;
+        if($query==='SELECT DATABASE()')return new DiscoveryStatement([],$this->schema);
+        if(str_starts_with($query,'SELECT i.SOURCE_TYPE,COUNT(1)'))return new DiscoveryStatement([['SOURCE_TYPE'=>'CURS','N'=>1]]);
+        throw new RuntimeException('unexpected query');
+    }
+    public function prepare(string $query,array $options=[]):PDOStatement|false{
+        $this->queries[]=$query;
+        if(str_starts_with($query,'SELECT i.UUID_INTENT,i.DS_ORDER'))return new DiscoveryStatement([]);
+        if(str_starts_with($query,'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?'))return new DiscoveryStatement([]);
+        throw new RuntimeException('unexpected prepare');
+    }
+    public function beginTransaction():bool{throw new RuntimeException('no transaction may start without matching proof');}
+}
+putenv('SIF_ENV=development');putenv('SIF_RECONCILIATION_ACTOR=offline-test');putenv('SIF_REDSYS_EXPIRED_RECOVERY_MODE');
+$db=new DiscoveryDb();ok(Policy::mode()==='PREFLIGHT','default preflight');
+if(PHP_SAPI==='cli'){
+    Policy::assertCli($db,Policy::actor(),false);ok(true,'CLI preview gate');
+    refused(fn()=>Policy::assertCli($db,Policy::actor(),true),'apply off');
+    refused(fn()=>Policy::assertCli(new DiscoveryDb('factures'),Policy::actor(),false),'wrong schema');
+    refused(fn()=>Policy::assertCli($db,'human-panel',false),'actor impersonation');
+    putenv('SIF_ENV=production');refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'production refused');putenv('SIF_ENV=development');
+    $job=new Job($db,$merchant,Policy::actor());$report=$job->run(null,'',false);ok($report['status']==='WAITING_PRIVATE_INBOX'&&$report['retired']===0&&$report['candidates']['CURS']===1,'missing inbox discovery no writes');
+}else{
+    refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'not CLI');
+}
+$root=sys_get_temp_dir().'/uc112-'.bin2hex(random_bytes(6));mkdir($root);mkdir($root.'/public');mkdir($root.'/private');
+try{
+    ok(Inbox::open($root)===null,'directory absent');$dir=$root.'/private/redsys-expired-recovery';mkdir($dir);mkdir($dir.'/evidence');
+    $inbox=Inbox::open($root);ok($inbox!==null&&$inbox->proofs($key,$merchant)===null,'manifest absent');
+    file_put_contents($dir.'/verified-orders.json',envelope($batch,$key));refused(fn()=>$inbox->proofs($key,$merchant),'manifest without evidence');
+    file_put_contents($dir.'/evidence/'.$hash.'.bin',$evidence);ok(count($inbox->proofs($key,$merchant))===1,'actual custody read');
+    file_put_contents($dir.'/evidence/'.$hash.'.bin','changed');refused(fn()=>$inbox->proofs($key,$merchant),'changed evidence');
+    file_put_contents($dir.'/evidence/'.$hash.'.bin',$evidence);
+    if(PHP_SAPI==='cli'){
+        $report=$job->run($inbox,$key,false);ok($report['proofs']===1&&$report['retired']===0&&$report['skipped']===1&&$report['errors']===0,'no exact intent cannot retire');
+        ok(is_file($dir.'/requests.json')&&$inbox->cursor($merchant)==='','private request');
+        unlink($dir.'/verified-orders.json');$report=$job->run($inbox,$key,false);ok($report['status']==='WAITING_BANK_EVIDENCE'&&$report['retired']===0,'no proof no retirement');
+        foreach($db->queries as $sql)ok(str_starts_with($sql,'SELECT'),'read only discovery SQL');
+    }
+}finally{
+    foreach(glob($root.'/private/redsys-expired-recovery/evidence/*')?:[] as $f)unlink($f);
+    foreach(glob($root.'/private/redsys-expired-recovery/*')?:[] as $f){if(is_dir($f))rmdir($f);else unlink($f);}
+    if(is_dir($root.'/private/redsys-expired-recovery'))rmdir($root.'/private/redsys-expired-recovery');rmdir($root.'/private');rmdir($root.'/public');rmdir($root);
+}
+putenv('SIF_REDSYS_EXPIRED_RECOVERY_MODE=invalid');refused(fn()=>Policy::mode(),'invalid mode');putenv('SIF_RECONCILIATION_ACTOR');refused(fn()=>Policy::actor(),'missing actor');
+// Source checks supplement the driver-free logic; they are not MySQL tests.
+$service=file_get_contents(__DIR__.'/../src/Service/VerifiedIntentRetirementService.php');$gift=file_get_contents(__DIR__.'/../src/Service/SignedDeniedGiftIntentRetirement.php');
+ok(strpos($service,'$automated->assertMatches($intent)')>strpos($service,'$intents->findByDsOrder($db, $order, true)'),'matching proof under order lock');
+ok(str_contains($gift,'$automated->assertMatches($rows[0])')&&str_contains($gift,'PrivatePaymentRecoveryAccess::assertAllowed($actor)'),'gift separate authority and locked proof');
+echo 'PASS '.$n.' offline checks ('.PHP_SAPI.')'.PHP_EOL;

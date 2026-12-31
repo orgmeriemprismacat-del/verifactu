@@ -12,10 +12,14 @@ final class VerifiedIntentRetirementService
 {
     public function __construct(private bool $shared = false) {}
 
-    public function retire(\PDO $db, array $proof, string $actor, bool $apply = false): array
+    public function retire(\PDO $db, array $proof, string $actor, bool $apply = false, ?ExpiredRedsysRecoveryProof $automated = null): array
     {
         if ($db->inTransaction()) {
             throw SifException::conflict('Verified retirement needs its own transaction');
+        }
+        if ($automated !== null) {
+            ExpiredRedsysRecoveryPolicy::assertCli($db, $actor, $apply);
+            if ($proof !== $automated->canonical()) throw SifException::conflict('Automated bank proof changed');
         }
         $actor = trim($actor);
         $order = $proof['ds_order'] ?? null;
@@ -119,6 +123,12 @@ final class VerifiedIntentRetirementService
                     || ($intent['TERMINAL'] ?? null) !== ($initial['TERMINAL'] ?? null)
                     || ($intent['EXPIRES_AT'] ?? null) !== ($initial['EXPIRES_AT'] ?? null)) {
                     throw SifException::conflict('Course intent changed during bank reconciliation');
+                }
+                if ($automated !== null) {
+                    $automated->assertMatches($intent);
+                    $revocation = $db->prepare('SELECT 1 FROM redsys_payment_intent_revocation WHERE UUID_INTENT=? LIMIT 1 FOR UPDATE');
+                    if (!$revocation || !$revocation->execute([$intent['UUID_INTENT']])) throw SifException::unavailable('Intent revocation custody unavailable');
+                    if ($revocation->fetchColumn() !== false) throw SifException::conflict('Revoked order requires explicit reconciliation');
                 }
                 // A replay is not proof that no late signed callback, bank
                 // notification or queued charge appeared after the retirement.
@@ -270,4 +280,5 @@ final class VerifiedIntentRetirementService
         }
     }
 }
+
 
