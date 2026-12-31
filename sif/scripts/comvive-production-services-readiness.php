@@ -17,7 +17,7 @@ if (PHP_SAPI !== 'cli' && (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['
 final class ProductionServicesReadiness
 {
     private const NAME = 'production-services-readiness-last.json';
-    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V4';
+    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V5';
     private const CALLBACK = 'https://pay.prisma.cat/api/redsys/callback.php';
 
     /** Never echo arbitrary environment content or a runtime filesystem path. */
@@ -295,36 +295,129 @@ final class ProductionServicesReadiness
         } finally { if ($smtp->connected()) $smtp->quit(true); else $smtp->close(); }
     }
 
-    /** Existing dated WEB profiles through the configured PAY reader only.
-     * Return readiness by fixed profile code, not VALOR, password or address. */
+    /** Exact package bytes stay mandatory. No untrusted filenames are emitted. */
+    public static function releaseDetails(?string $release): array
+    {
+        $out = ['status'=>'PRIVATE_ROOT_UNAVAILABLE', 'checked_files'=>0,
+            'mismatch_count'=>0, 'unexpected_count'=>0];
+        if ($release === null) return $out;
+        try {
+            $result = \Prisma\Sif\Service\PayReleaseIntegrity::inspect($release);
+            $out['checked_files'] = (int)($result['checked_files'] ?? 0);
+            $out['mismatch_count'] = count($result['mismatches'] ?? []);
+            $out['unexpected_count'] = count($result['unexpected_files'] ?? []);
+            $error = $result['error'] ?? null;
+            $out['status'] = ($result['ok'] ?? false) === true ? 'READY' : (in_array($error,
+                ['RELEASE_MANIFEST_MISSING','RELEASE_MANIFEST_INVALID','RELEASE_MANIFEST_EMPTY',
+                    'RELEASE_MANIFEST_INVALID_PATH'], true) ? $error : 'RELEASE_BYTES_MISMATCH');
+        } catch (Throwable $ignored) { $out['status'] = 'RELEASE_CHECK_FAILED'; }
+        return $out;
+    }
+
+    /** Presence/shape only; no sender, host, user, password or raw exception. */
+    public static function smtpRuntimeDetails(): array
+    {
+        $host = trim((string)getenv('SIF_SMTP_HOST'));
+        $from = trim((string)getenv('SIF_SMTP_FROM_EMAIL'));
+        $user = trim((string)getenv('SIF_SMTP_USERNAME'));
+        $password = trim((string)getenv('SIF_SMTP_PASSWORD'));
+        $reply = trim((string)(getenv('SIF_SMTP_REPLY_TO') ?: $from));
+        $out = ['host_present'=>$host !== '', 'from_email_valid'=>filter_var($from, FILTER_VALIDATE_EMAIL) !== false,
+            'username_present'=>$user !== '', 'password_present'=>$password !== '',
+            'reply_to_valid'=>filter_var($reply, FILTER_VALIDATE_EMAIL) !== false,
+            'provider'=>'UNKNOWN', 'username_domain_compatible'=>null, 'status'=>'SMTP_CHECK_FAILED'];
+        try {
+            require_once dirname(__DIR__) . '/src/Service/MailConfig.php';
+            $domain = \Prisma\Mail\MailConfig::domain($from);
+            $out['provider'] = match ($domain) {'prisma.cat'=>'WORKSPACE','formacio.prisma.cat'=>'COMVIVE',default=>'OTHER'};
+            if ($out['provider'] !== 'OTHER') {
+                $out['username_domain_compatible'] = ($user === '' && $out['provider'] === 'WORKSPACE')
+                    || \Prisma\Mail\MailConfig::domain($user) === $domain;
+            }
+            $out['status'] = match (true) {
+                !$out['host_present'] => 'SIF_SMTP_HOST_MISSING',
+                !$out['from_email_valid'] => 'SIF_SMTP_FROM_EMAIL_INVALID',
+                $out['username_domain_compatible'] === false => 'SIF_SMTP_USERNAME_INVALID',
+                $out['provider'] !== 'WORKSPACE' && !$out['username_present'] => 'SIF_SMTP_USERNAME_MISSING',
+                $out['provider'] !== 'WORKSPACE' && !$out['password_present'] => 'SIF_SMTP_PASSWORD_MISSING',
+                !$out['reply_to_valid'] => 'SIF_SMTP_REPLY_TO_INVALID',
+                !\Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid() => 'SMTP_EFFECTIVE_SETTINGS_INVALID',
+                default => 'READY',
+            };
+        } catch (Throwable $ignored) { /* fixed failure code */ }
+        return $out;
+    }
+
+    /** Classify only the shape/count of values; never return a parameter row. */
+    public static function webProfileStatus(array $rows, string $key): string
+    {
+        if (count($rows) === 0) return 'PROFILE_NOT_FOUND';
+        if (count($rows) !== 1) return 'MULTIPLE_ACTIVE_PROFILES';
+        if (!is_string($rows[0] ?? null)) return 'PROFILE_INVALID';
+        return \Prisma\Mail\MailConfig::parameterProfile($rows[0], $key) === null ? 'PROFILE_INVALID' : 'READY';
+    }
+
+    /** Existing dated WEB profiles through configured PAY reader only. */
     private static function webProfiles(array $config): array
     {
-        $profiles = array_fill_keys([
+        $statuses = array_fill_keys([
             'autentificacioPagament', 'autentificacioInscripcio',
             'autentificacioInscripcioCopiaInscripcionsFormacio', 'autentificacioSecretaria',
-        ], false);
+        ], 'NOT_CHECKED');
+        $state = 'WEB_READER_UNAVAILABLE';
         $db = null;
+        $started = false;
         try {
             require_once dirname(__DIR__) . '/config/SifDatabaseCredentialBoundary.php';
             require_once dirname(__DIR__) . '/src/Service/MailConfig.php';
             $expected = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'legacy_db');
             $db = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-            if ($db->query('SELECT DATABASE()')->fetchColumn() !== $expected || $db->inTransaction()
-                || $db->exec('START TRANSACTION READ ONLY') === false) return $profiles;
-            $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-                AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2');
-            foreach (array_keys($profiles) as $key) {
-                try {
-                    if (!$stmt->execute([$key])) continue;
-                    $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
-                    $profiles[$key] = count($rows) === 1 && is_string($rows[0])
-                        && \Prisma\Mail\MailConfig::parameterProfile($rows[0], $key) !== null;
-                } finally { $stmt->closeCursor(); }
+            $state = 'WEB_READER_IDENTITY_OR_TRANSACTION_INVALID';
+            if ($db->query('SELECT DATABASE()')->fetchColumn() === $expected && !$db->inTransaction()
+                && $db->exec('START TRANSACTION READ ONLY') !== false) {
+                $started = true;
+                $state = 'WEB_PARAMS_QUERY_FAILED';
+                $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2');
+                if ($stmt instanceof PDOStatement) {
+                    $state = 'READY';
+                    foreach (array_keys($statuses) as $key) {
+                        $statuses[$key] = 'PROFILE_QUERY_FAILED';
+                        try {
+                            if ($stmt->execute([$key])) {
+                                $statuses[$key] = self::webProfileStatus($stmt->fetchAll(PDO::FETCH_COLUMN), $key);
+                            }
+                        } catch (Throwable $ignored) { /* fixed code */ }
+                        finally { $stmt->closeCursor(); }
+                    }
+                }
             }
-        } catch (Throwable $ignored) {
-            // Profile checks not completed remain false.
-        } finally { if ($db instanceof PDO) { try { if ($db->inTransaction()) $db->rollBack(); } catch (Throwable $ignored) {} } }
-        return $profiles;
+        } catch (Throwable $ignored) { /* fixed state, never PDO error */ }
+        finally {
+            if ($started && $db instanceof PDO) {
+                try {
+                    $closed = $db->inTransaction() ? $db->rollBack() : $db->exec('ROLLBACK') !== false;
+                    if (!$closed) $state = 'WEB_READ_TRANSACTION_CLOSE_FAILED';
+                } catch (Throwable $ignored) { $state = 'WEB_READ_TRANSACTION_CLOSE_FAILED'; }
+            }
+        }
+        return ['reader_status'=>$state, 'profile_status'=>$statuses,
+            'ready'=>array_map(static fn(string $status): bool => $state === 'READY' && $status === 'READY', $statuses)];
+    }
+
+    /** Check the runtime-selected tFPDF paths and PHP prerequisites without rendering. */
+    public static function pdfDependencyDetails(array $documents): array
+    {
+        $fontDir = rtrim((string)($documents['tfpdf_font_directory'] ?? ''), '/\\');
+        $library = (string)($documents['tfpdf_library'] ?? '');
+        $readable = static fn(string $path): bool => $path !== '' && is_file($path) && is_readable($path);
+        return ['tfpdf_library_readable'=>$readable($library),
+            'ttfonts_readable'=>$fontDir !== '' && $readable($fontDir . '/ttfonts.php'),
+            'dejavu_regular_readable'=>$fontDir !== '' && $readable($fontDir . '/DejaVuSans.ttf'),
+            'dejavu_bold_readable'=>$fontDir !== '' && $readable($fontDir . '/DejaVuSans-Bold.ttf'),
+            'dom_extension'=>class_exists('DOMDocument'),
+            'mbstring_extension'=>function_exists('mb_strlen') && function_exists('mb_substr'),
+            'zlib_extension'=>function_exists('gzcompress')];
     }
 
     public static function inspect(string $root, array $config, ?array $evidence = null): array
@@ -353,9 +446,8 @@ final class ProductionServicesReadiness
         }
         $release = self::privateRelease($root);
         $report['release']['private_checkout_root_ready'] = $release !== null;
-        $report['release']['integrity_ok'] = $release !== null && self::check(static function () use ($release): bool {
-            return \Prisma\Sif\Service\PayReleaseIntegrity::inspect($release)['ok'] === true;
-        });
+        $report['release']['integrity_details'] = self::releaseDetails($release);
+        $report['release']['integrity_ok'] = $report['release']['integrity_details']['status'] === 'READY';
         if ($release !== null) {
             foreach (['pagina_efectuar_pagament_automatic.php', 'pagina_efectuar_pagament_grup_automatic.php',
                 'pagina_pagament_receptor.php', 'pagina_efectuar_pagament_regal_sif.php', 'release-manifest.json'] as $file) {
@@ -401,15 +493,21 @@ final class ProductionServicesReadiness
                 && class_exists(\PHPMailer\PHPMailer\SMTP::class)
                 && in_array('tls', stream_get_transports(), true);
         });
-        $smtp['runtime_configuration_ready'] = self::check(static fn(): bool =>
-            \Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid());
-        $smtp['web_profiles_from_configured_reader'] = self::webProfiles($config);
+        $smtp['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php')
+            && is_readable($root . '/scripts/process-course-notification-outbox.php');
+        $smtp['runtime_configuration_details'] = self::smtpRuntimeDetails();
+        $smtp['runtime_configuration_ready'] = $smtp['runtime_configuration_details']['status'] === 'READY';
+        $profiles = self::webProfiles($config);
+        $smtp['web_reader_status'] = $profiles['reader_status'];
+        $smtp['web_profile_status'] = $profiles['profile_status'];
+        $smtp['web_profiles_from_configured_reader'] = $profiles['ready'];
         $smtp['workspace_starttls'] = $smtp['phpmailer_tls_ready'] && self::check(static fn(): bool => self::smtpTls('WORKSPACE'));
         $smtp['comvive_starttls'] = $smtp['phpmailer_tls_ready'] && self::check(static fn(): bool => self::smtpTls('COMVIVE'));
         $smtp['authentication_or_delivery_verified'] = false;
 
         $pdf = &$report['pdf'];
         $documents = $config['documents'] ?? [];
+        $pdf['dependencies'] = self::pdfDependencyDetails($documents);
         $pdf['configured_engine'] = in_array($documents['pdf_engine'] ?? '', ['tfpdf','dompdf','auto'], true)
             ? $documents['pdf_engine'] : 'UNKNOWN';
         $pdf['engine_preflight_ready'] = self::check(static function () use ($documents, &$pdf): bool {
@@ -429,7 +527,7 @@ final class ProductionServicesReadiness
             && !in_array(false, array_intersect_key($redsys, array_flip(['callback_file_present','canonical_merchant',
                 'canonical_terminal','canonical_key_present','canonical_gateway_callback','v1_crypto_ready','v2_crypto_ready','bank_tls_only'])), true)
             && $redsys['callback_http']['ready']
-            && $smtp['phpmailer_tls_ready'] && $smtp['runtime_configuration_ready']
+            && $smtp['phpmailer_tls_ready'] && $smtp['course_outbox_consumer_present'] && $smtp['runtime_configuration_ready']
             && !in_array(false, $smtp['web_profiles_from_configured_reader'], true)
             && $smtp['workspace_starttls'] && $smtp['comvive_starttls']
             && $pdf['engine_preflight_ready'] && $pdf['private_document_root_ready'];
