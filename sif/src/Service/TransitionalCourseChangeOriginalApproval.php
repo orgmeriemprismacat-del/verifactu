@@ -112,7 +112,22 @@ final class TransitionalCourseChangeOriginalApproval
         });
     }
 
-    private static function withRecord(string $operation,string $actor,\Closure $consume):mixed
+    /** A publication may have stopped between the two private stores.
+     * Return the exact prior signed bytes (even if expired) only to the
+     * independent publication workflow, never to an execution reader.
+     * A withdrawn, corrupt, busy or unsafe store is not "missing". */
+    public static function historicalForPublication(string $operation,string $actor):?array
+    {
+        self::check(PHP_SAPI==='cli');
+        return self::withRecord($operation,$actor,static function(\Closure $verify,array $timing,array $record):array {
+            self::check($timing['issued']<=time());
+            $a=$verify($timing['issued']);
+            self::check(($a['approved']??null)===true);
+            return ['approval'=>$a,'issued'=>$timing['issued'],'expires'=>$timing['expires'],'record'=>$record];
+        },true);
+    }
+
+    private static function withRecord(string $operation,string $actor,\Closure $consume,bool $allowMissing=false):mixed
     {
         self::check(getenv('SIF_ENV')==='development'&&extension_loaded('openssl')
             &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$operation)===1);
@@ -121,14 +136,27 @@ final class TransitionalCourseChangeOriginalApproval
         self::check(is_string($commercial)&&is_string($ownership));
         $dir=dirname(__DIR__,2).'/private/course-change-evidence';
         $base=$dir.'/'.hash('sha256',$operation);clearstatcache(true);
-        self::check(realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0
-            &&is_file($base.'.lock')&&!is_link($base.'.lock')&&(fileperms($base.'.lock')&0077)===0);
-        $lock=@fopen($base.'.lock','rb');self::check($lock!==false);
+        if ($allowMissing&&!file_exists($dir)&&!is_link($dir)) return null;
+        self::check(realpath($dir)===$dir&&is_dir($dir)&&!is_link($dir)&&(fileperms($dir)&0077)===0);
+        $lockPath=$base.'.lock';$path=$base.'.json';
+        self::check(!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+        if ($allowMissing&&!file_exists($lockPath)&&!is_link($lockPath)) {
+            self::check(!file_exists($path)&&!is_link($path));
+            return null;
+        }
+        $stat=@lstat($lockPath);
+        self::check(!is_link($lockPath)&&is_array($stat)&&($stat['mode']&0170000)===0100000
+            &&($stat['mode']&0077)===0&&$stat['nlink']===1);
+        $lock=@fopen($lockPath,'rb');self::check($lock!==false);
         try {
-            self::check(flock($lock,LOCK_SH|LOCK_NB));clearstatcache(true);
-            $path=$base.'.json';
-            self::check(is_file($path)&&!is_link($path)&&(fileperms($path)&0077)===0
+            $open=fstat($lock);
+            self::check(is_array($open)&&$open['dev']===$stat['dev']&&$open['ino']===$stat['ino']
+                &&flock($lock,LOCK_SH|LOCK_NB));
+            clearstatcache(true);$named=@lstat($lockPath);
+            self::check(!is_link($lockPath)&&is_array($named)&&$named['dev']===$open['dev']&&$named['ino']===$open['ino']
                 &&!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+            if ($allowMissing&&!file_exists($path)&&!is_link($path)) return null;
+            self::check(is_file($path)&&!is_link($path)&&(fileperms($path)&0077)===0);
             $raw=@file_get_contents($path,false,null,0,2097153);
             self::check(is_string($raw)&&strlen($raw)<=2097152);
             $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
@@ -138,7 +166,7 @@ final class TransitionalCourseChangeOriginalApproval
             self::check(is_array($timing)&&is_int($timing['issued']??null)&&is_int($timing['expires']??null));
             $verify=static fn(int $at):array=>self::verify($record['json'],$record['commercial'],$record['ownership'],
                 $commercial,$ownership,$operation,$actor,$at);
-            return $consume($verify,['issued'=>$timing['issued'],'expires'=>$timing['expires']]);
+            return $consume($verify,['issued'=>$timing['issued'],'expires'=>$timing['expires']],$record);
         } finally { fclose($lock); }
     }
 }

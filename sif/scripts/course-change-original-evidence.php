@@ -85,6 +85,38 @@ function uc071RenewNativeFiscal(array $config,int $id,string $key,string $actor,
     return ['status'=>'PUBLISHED','digest'=>Runtime::renewNativeFiscal($a,$record)];
 }
 
+/** Re-read the immutable first publication before asking for signatures.
+ * If still current, reuse its exact signed bytes; if expired, ask only
+ * for a renewal of that plan. No newly selected fiscal scope or case ID. */
+function uc071OriginalCandidate(array $packet,Closure $produce,Closure $assert,string $key,string $actor):array
+{
+    $original=Approval::historicalForPublication($key,$actor);$intake=$packet;
+    if ($original!==null) {
+        $assert($packet,$original['approval']);
+        if ($original['expires']>time()+120) return $original;
+        // The independent producer receives the immutable plan explicitly.
+        // Old signatures are not sufficient for publication or execution.
+        $intake['original_approval']=$original['approval'];
+        $intake['original_approval_sha256']=Binding::digest($original['approval']);
+    }
+    $record=$produce($intake);
+    $a=uc071VerifyOriginal($record,$key,$actor);
+    $assert($packet,$a);
+    if ($original!==null&&!hash_equals(Binding::digest($original['approval']),Binding::digest($a)))
+        throw new DomainException('Independent publication renewal changed original approval');
+    return ['record'=>$record,'approval'=>$a];
+}
+
+function uc071VerifyOriginal(mixed $record,string $key,string $actor):array
+{
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
+        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent original approval unavailable');
+    return Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+}
+
 /** All invocation modes share the same exact capture, signer verification
  * and immutable publisher. A source change while the services are signing
  * must not publish the stale candidate. The executor still repeats all
@@ -107,14 +139,10 @@ function uc071Generate(array $config,Closure $produce,int $id,string $key,string
             throw new DomainException('Native fiscal candidate changed during independent signing');
         return ['status'=>'PUBLISHED','digest'=>Runtime::publishNativeFiscal($fresh,$record)];
     }
-    $record=$produce($packet);
-    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
-        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null))
-        throw new DomainException('Invalid signed result');
-    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
-    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
-    if (!is_string($one)||!is_string($two)) throw new DomainException('Missing independent keys');
-    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    $original=uc071OriginalCandidate($packet,$produce,Context::assertSignedCandidate(...),$key,$actor);
+    $record=$original['record'];$a=$original['approval'];
+    if (($original['expires']??0)>time()+120&&Runtime::finalIsCurrent($a))
+        return ['status'=>'CURRENT','digest'=>Binding::digest($a)];
     Context::assertSignedCandidate($packet,$a);
     $native=uc071NativeFinal($packet,$a);
     $fresh=uc071Capture($config,$id,$key,$actor);
@@ -178,20 +206,17 @@ function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string
     if ($wait!==null) return ['status'=>$wait];
     if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||!is_array($packet['unpaid_fiscal_candidate']??null)
         ||!is_array($packet['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not ready');
-    $record=$produce($packet);
-    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
-    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
-    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
-        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
-        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent unpaid fiscal approval unavailable');
-    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    $original=uc071OriginalCandidate($packet,$produce,UnpaidFiscal::assertFinal(...),$key,$actor);
+    $record=$original['record'];$a=$original['approval'];
+    if (($original['expires']??0)>time()+120&&Runtime::finalIsCurrent($a))
+        return ['status'=>'CURRENT','digest'=>Binding::digest($a)];
     UnpaidFiscal::assertFinal($packet,$a);
     $native=uc071NativeFinal($packet,$a);
     $fresh=uc071Capture($config,$id,$key,$actor,false,true,$a);
     if (!is_array($fresh['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not verified');
     if (Binding::digest($fresh)!==Binding::digest($packet))
         throw new DomainException('Unpaid fiscal scope changed during independent signing');
-    Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    uc071VerifyOriginal($record,$key,$actor);
     return uc071PublishFinal($key,$actor,$a,$record,$native);
 }
 
