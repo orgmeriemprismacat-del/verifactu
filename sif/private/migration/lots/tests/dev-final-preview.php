@@ -22,6 +22,42 @@ final class FinalPreviewPDO extends PDO{
     }
 }
 
+// Exact reproduction of errno 1792 at native prepare while session is READ ONLY.
+// This fake permits only the reader setup and exact EXPLAIN; any DML fails.
+final class PreviewExplainStatement extends PDOStatement{
+    function __construct(private array $data,private ?array $expected=null){}
+    public function execute(?array $params=null):bool{if($this->expected!==null)pYes($params===$this->expected);return true;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->data;}
+    public function fetchColumn(int $column=0):mixed{return $this->data[0][$column]??false;}
+    public function closeCursor():bool{return true;}
+}
+final class PreviewExplainPDO extends PDO{
+    const IDENTITY=[['host'=>'host','port'=>'3306','db'=>'web_dev','account'=>'web@host']];
+    public bool $readOnly=true;
+    public array $commands=[];
+    function __construct(private bool $deny=false,private bool $transaction=false){}
+    public function inTransaction():bool{return $this->transaction;}
+    public function setAttribute(int $attribute,mixed $value):bool{pYes($attribute===PDO::ATTR_STRINGIFY_FETCHES&&$value===true);return true;}
+    public function exec(string $statement):int|false{
+        $this->commands[]=$statement;
+        if($statement==='SET SESSION TRANSACTION READ ONLY')$this->readOnly=true;
+        elseif($statement==='SET SESSION TRANSACTION READ WRITE')$this->readOnly=false;
+        else pYes(in_array($statement,['SET NAMES utf8mb4','SET SESSION MAX_EXECUTION_TIME=2500','SET SESSION lock_wait_timeout=2'],true));
+        return 0;
+    }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false{
+        $this->commands[]=$query;
+        return new PreviewExplainStatement([[match($query){'SELECT @@session.transaction_read_only'=>$this->readOnly?'1':'0','SELECT DATABASE()'=>'web_dev',default=>throw new LogicException('unexpected query')}]]);
+    }
+    public function prepare(string $sql,array $options=[]):PDOStatement|false{
+        $this->commands[]=$sql;
+        if($sql==='SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account')return new PreviewExplainStatement(self::IDENTITY);
+        pYes($sql==='EXPLAIN '.MigrationDevFinalPreview::SQL);
+        if($this->readOnly||$this->deny){$e=new PDOException('fake');$e->errorInfo=$this->readOnly?['25006',1792,'read only']:['42000',1142,'denied'];throw $e;}
+        return new PreviewExplainStatement([],['DNI','ES','2025-01-03 12:00:00','17']);
+    }
+}
+
 $C=MigrationDevFinalPreview::class;
 $m=['pk'=>['ID'],'cols'=>['ID','DNI','antibug'],'dest'=>'web_dev'];
 $a=['ID'=>'17','DNI'=>'12345678Z','antibug'=>'2025-01-03 12:00:00'];$before=['TIPUS_DOCUMENT'=>null,'PAIS_EMISSOR_DOCUMENT'=>''];
@@ -46,6 +82,23 @@ try{
     pYes($engine['start']===1&&$engine['limit']===1&&$engine['apply_digest']===null&&$engine['sha256']===$planSHA);
     $map=json_decode(file_get_contents(dirname(__DIR__,2).'/incremental-dev/panell/mapa.json'),true,64,JSON_THROW_ON_ERROR);
     DevMigrationWebScope::assertWriteShape(DevMigrationWebScope::catalog($map),$C::SQL,['DNI','ES','2025-01-03 12:00:00','17']);
+    $pin=hash('sha256',json_encode(PreviewExplainPDO::IDENTITY,JSON_THROW_ON_ERROR));
+    $args=['DNI','ES','2025-01-03 12:00:00','17'];$probe=new PreviewExplainPDO();
+    try{$probe->prepare('EXPLAIN '.$C::SQL);throw new LogicException('1792 not reproduced');}
+    catch(PDOException $e){pYes($e->errorInfo[1]===1792);}
+    $probe->commands=[];$C::explain($probe,$map,$args,$pin);
+    pYes($probe->readOnly&&array_slice($probe->commands,-3)===['SET SESSION TRANSACTION READ WRITE','EXPLAIN '.$C::SQL,'SET SESSION TRANSACTION READ ONLY']);
+    $probe=new PreviewExplainPDO(true);
+    try{$C::explain($probe,$map,$args,$pin);throw new LogicException('denial not propagated');}
+    catch(PDOException $e){pYes($e->errorInfo[1]===1142&&$probe->readOnly&&end($probe->commands)==='SET SESSION TRANSACTION READ ONLY');}
+    $probe=new PreviewExplainPDO();
+    pReject(fn()=>$C::explain($probe,$map,$args,str_repeat('0',64)),'PREVIEW_PIN_CHANGED');
+    pYes($probe->readOnly&&!in_array('SET SESSION TRANSACTION READ WRITE',$probe->commands,true));
+    $probe=new PreviewExplainPDO(false,true);
+    pReject(fn()=>$C::explain($probe,$map,$args,$pin),'PREVIEW_EXPLAIN_TRANSACTION');pYes($probe->commands===[]);
+    $probe=new PreviewExplainPDO();
+    pReject(fn()=>$C::explain($probe,$map,['PASSPORT','ES',null,'17'],$pin),'WEB_SCOPE_SQL');pYes($probe->commands===[]);
+    echo "EXPLAIN READ-ONLY 1792 REGRESSION PASS\n";
     $C::save($root.'/status.json',['status'=>'RUNNING','go'=>'NO_GO']);
     pYes(json_decode(file_get_contents($root.'/status.json'),true)['go']==='NO_GO');
     $bad=$ref;$bad['document_job']['sha256']=str_repeat('f',64);
