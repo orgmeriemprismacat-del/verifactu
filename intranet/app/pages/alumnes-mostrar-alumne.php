@@ -211,7 +211,7 @@ try {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261230-v4-review-actions">
-        <script src="/js/baixa-curs.js?v=2008-9-v35-al012-document-preflight"></script>
+        <script src="/js/baixa-curs.js?v=2008-9-v36-al012-fiscal-review"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261228-v9-review"/>
         <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-cert-modal-polish-20261228-dev-observed-20261228-info-clean-20261228-invoice-preview-web-20261228-final-dev-20261228-invoice-corporate-sif-recheck-20261228-four-blockers-20261228-invoice-multi-evidence-20261229-usoc-wallet-grid-20261230-info-payment-recovery-20261230-modal-save-review-20261230-wallet-header-20261230-info-modal-anchor-20261230-paritat-20261230"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.32-uc071"></script>
