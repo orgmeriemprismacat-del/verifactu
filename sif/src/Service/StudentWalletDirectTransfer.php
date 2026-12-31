@@ -349,9 +349,9 @@ final class StudentWalletDirectTransfer
         [$source,$held,$terms]=self::lockedCandidate($db,$web,$origin,$target,$baseline,$evidence,$request);
         self::need($amount<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
         $parts=self::selectParts(PendingRefundCases::availabilityForLots($source,$held),$amount);
-        if(isset($terms['first_usoc_student']))self::need($amount===$terms['first_usoc_student']['student_cents']
-            &&count(array_unique(array_column(array_intersect_key($source['receipt_attributions_by_lot'],$parts),'current_invoice_uuid')))===1);
+        if(isset($terms['first_usoc_student']))self::need($amount===$terms['first_usoc_student']['student_cents']);
         $scope=self::scope($request,$actor,$origin,$target,$baseline,$source,$held,$parts,$terms);
+        Fac044UsocStudentTransfer::assertPhysicalRoots($db,$scope);
         $rectified=self::assertSourceDocuments($db,$origin,$scope['attributions'],$parts,true);
         $candidates=array_filter($terms['destination_capacity'],static fn(int $n):bool=>$n>0);
         // A missing destination F1 is not a failed search. Send the

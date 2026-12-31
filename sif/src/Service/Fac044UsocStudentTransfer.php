@@ -16,7 +16,7 @@ use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 
 /** First student quota funded by the signed FAC044 fiscal transfer, not by
  * a new bank/card receipt. The entity share is never part of this account.
- * Initial support: full approved student quota, one direct origin, one F1. */
+ * Full student quota, one sending enrollment, one F1, one or more fiscal roots. */
 final class Fac044UsocStudentTransfer
 {
     private const PREFIX='FAC044|USOC_STUDENT_F1|';
@@ -115,13 +115,19 @@ final class Fac044UsocStudentTransfer
             &&$q['id']===$a['destination']&&$q['idpag']===$scope['baseline'][$a['destination']]['idpag']
             &&$scope['baseline'][$a['destination']]['before_cents']===0&&array_sum($a['parts'])===$q['student_cents']
             &&count(array_unique($a['destinations']))===1&&!isset($a['batch_sha256'])
-            &&count(array_unique(array_column($scope['attributions'],'current_invoice_uuid')))===1);
-        foreach($scope['attributions'] as $lot=>$root)self::need(($root['root_movement_uuid']??null)===$lot
-            &&($root['root_enrollment_id']??null)===$a['origin']&&!isset($root['incoming_transfer_uuid'])
-            &&!isset($root['compensation_receipt_uuid'])&&!isset($root['historical_receipt_parts']));
+            &&array_keys($a['parts'])===array_keys($scope['attributions'])
+            &&array_diff_key($a['parts'],$a['destinations'])===[]
+            &&array_diff_key($a['destinations'],$a['parts'])===[]);
+        $originals=[];
+        foreach($scope['attributions'] as $lot=>$root){
+            self::need(!isset($root['historical_receipt_parts']));
+            StudentWalletFiscalHandoff::assertSourceLot($lot,$root,$a['origin'],$a['parts'][$lot]);
+            $originals[$root['current_invoice_uuid']]=true;
+        }
         if($a['schema']===StudentWalletFiscalProducer::APPROVAL){
             $p=StudentWalletFiscalProducer::plan($a);
-            self::need(count($p['replacements'])===1&&count($p['corrections'])===1);
+            self::need(count($p['replacements'])===1&&array_diff_key($p['corrections'],$originals)===[]
+                &&array_diff_key($originals,$p['corrections'])===[]);
             self::assertPayload(reset($p['replacements']),$q);
         }else self::need($a['schema']===StudentWalletFiscalHandoff::APPROVAL);
     }
@@ -130,11 +136,13 @@ final class Fac044UsocStudentTransfer
     {
         if(!isset($scope['terms']['first_usoc_student']))return;
         foreach($scope['attributions'] as $lot=>$root){
+            if(isset($root['incoming_transfer_uuid']))
+                StudentWalletFamilyEvidence::assertFiscalArrival($db,$lot,$root,$scope['origin']);
             $r=self::rows($db,"SELECT m.UUID_PAYMENT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,p.TIPUS_MOVIMENT,p.ESTAT
                 FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
-                WHERE m.UUID_MOVEMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND m.UUID_CREDIT IS NULL FOR UPDATE",[$lot]);
+                WHERE m.UUID_MOVEMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND m.UUID_CREDIT IS NULL FOR UPDATE",[$root['root_movement_uuid']]);
             self::need(count($r)===1&&$r[0]['UUID_PAYMENT']===$root['uuid_payment']&&$r[0]['UUID_FACTURA']===$root['uuid_factura']
-                &&(int)$r[0]['ID_FACTURA_LINIA']===$root['line_id']&&(int)$r[0]['ID_INSC_DESTI']===$scope['origin']
+                &&(int)$r[0]['ID_FACTURA_LINIA']===$root['line_id']&&(int)$r[0]['ID_INSC_DESTI']===$root['root_enrollment_id']
                 &&$r[0]['TIPUS_MOVIMENT']==='CHARGE'&&$r[0]['ESTAT']==='CONFIRMED');
         }
     }
@@ -255,7 +263,7 @@ final class Fac044UsocStudentTransfer
         self::need($owner[0]['AFTER_HASH']===self::digest($body)&&is_array($body['first_usoc_student']??null)&&self::digest($body['first_usoc_student'])===self::digest($b['quote']));
         $plan=json_decode($body['manifest_json'],true,32,JSON_THROW_ON_ERROR);$q=$b['quote'];
         $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
-        self::need(count($contracts)===1&&$plan['manifest']['payload']['id_insc_destination']===$q['id']);
+        self::need($contracts!==[]&&$plan['manifest']['payload']['id_insc_destination']===$q['id']);
         $sum=0;$roots=[];$moves=[];
         foreach($contracts as $contract)foreach($contract['children'] as $key=>$child){
             $m=self::rows($db,'SELECT UUID_MOVEMENT,ID_INSC_DESTI,DESTINATION_UUID_FACTURA,IMPORT,MOVEMENT_TYPE FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=? FOR UPDATE',[$key]);
@@ -268,9 +276,13 @@ final class Fac044UsocStudentTransfer
             }
         }
         foreach($plan['manifest']['groups'] as $group)foreach($group['proposal']['manifest']['lots'] as $lot){
-            $r=self::rows($db,"SELECT p.UUID_PAYMENT FROM payment_transaction p JOIN enrollment_fund_movement m ON m.UUID_PAYMENT=p.UUID_PAYMENT
+            self::need($group['proposal']['manifest']['destination_invoice']===$invoice);
+            $r=self::rows($db,"SELECT p.UUID_PAYMENT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI FROM payment_transaction p JOIN enrollment_fund_movement m ON m.UUID_PAYMENT=p.UUID_PAYMENT
                 WHERE m.UUID_MOVEMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND m.UUID_CREDIT IS NULL AND p.TIPUS_MOVIMENT='CHARGE' AND p.ESTAT='CONFIRMED' FOR UPDATE",[$lot['root_movement_uuid']]);
-            self::need(count($r)===1&&$r[0]['UUID_PAYMENT']===$lot['uuid_payment']);
+            self::need(count($r)===1&&$r[0]['UUID_PAYMENT']===$lot['uuid_payment']
+                &&$r[0]['UUID_FACTURA']===$lot['original_invoice_uuid']
+                &&(int)$r[0]['ID_FACTURA_LINIA']===$lot['original_line_id']
+                &&(int)$r[0]['ID_INSC_DESTI']===$lot['root_enrollment_id']);
             $roots[$lot['uuid_payment']]=true;
         }
         sort($moves,SORT_STRING);self::need($moves===$b['moves']&&$sum===$q['student_cents']);

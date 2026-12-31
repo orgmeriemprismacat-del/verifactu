@@ -2266,6 +2266,16 @@
         return box;
     }
 
+    function firstUsocTransferMessage(d,cents) {
+        var quota=d.first_usoc_student;
+        if(!quota||d.schema!=='FAC044_FREE_FISCAL_REQUEST_V2'||quota.student_cents!==cents||
+            !Number.isSafeInteger(cents)||cents<=0||cents>999999999999||
+            !Number.isSafeInteger(quota.entity_cents)||quota.entity_cents<=0||quota.entity_cents>999999999999||
+            quota.requires_native_fiscal_issue!==true)return null;
+        return 'Primera factura USOC de l’alumne per '+balanceCurrency(cents)+
+            '. La quota de l’entitat ('+balanceCurrency(quota.entity_cents)+') es gestiona per separat. No es registra cap ingrés bancari.';
+    }
+
     function mountFreeWalletTransfer(view,detail,direction) {
         if (!canEdit || view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT' || !$('meta[name="prisma-wallet-transfer"]').length) return null;
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
@@ -2442,10 +2452,10 @@
                 if(r.status!=='UNSIGNED_REQUEST'||!d||!['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'].includes(d.schema)||d.executable!==false||
                     d.request_id!==ref||d.amount_cents!==cents||!/^[a-f0-9]{64}$/.test(d.scope_sha256||''))return false;
                 status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.');
-                var quota=d.first_usoc_student;
-                if(quota){
-                    if(quota.student_cents!==cents||!Number.isSafeInteger(quota.entity_cents)||quota.entity_cents<=0||quota.requires_native_fiscal_issue!==true)return false;
-                    preview.append($('<p class="small mb-2"></p>').text('Primera factura USOC: quota de l’alumne '+euro.format(cents/100)+'. La quota de l’entitat ('+euro.format(quota.entity_cents/100)+') resta independent. No es registra cap ingrés bancari.'));
+                if(Object.prototype.hasOwnProperty.call(d,'first_usoc_student')){
+                    var message=firstUsocTransferMessage(d,cents);
+                    if(!message)return false;
+                    preview.append($('<p class="small mb-2"></p>').text(message));
                 }
                 var text=$('<textarea class="form-control form-control-sm" readonly rows="6" aria-label="Sol·licitud per al propietari fiscal"></textarea>').val(JSON.stringify(d,null,2));
                 preview.append($('<p class="small"></p>').text((d.schema==='FAC044_FREE_FISCAL_REQUEST_V2'?'Cal autorització fiscal per als documents. Amb el pla signat, revisa aquesta mateixa referència i confirma l’emissió fiscal abans del moviment de diners.':'El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.')),text,

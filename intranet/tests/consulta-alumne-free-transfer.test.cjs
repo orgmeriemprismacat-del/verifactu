@@ -46,3 +46,21 @@ assert(owner.includes('StudentWalletFiscalProducer::execute')&&owner.includes('S
 assert(part.includes('FISCAL_REVIEW')&&part.includes('FISCAL_READY')&&part.includes('Els diners encara no es mouran'));
 assert(deployment.sifFiles.includes('src/Service/StudentWalletFiscalProducer.php')&&deployment.sifFiles.includes('src/Service/HistoricalReceiptExactPartition.php'));
 console.log('Free wallet transfer: read-only draft, exact signed confirmation, original receipt recovery, flags and owner boundaries PASS');
+
+// Execute the production formatter without the unrelated signed-review callback.
+const usocSource=ui.slice(ui.indexOf('function firstUsocTransferMessage('),ui.indexOf('function mountFreeWalletTransfer('));
+const quotaMessage=require('node:vm').runInNewContext(ui.match(/function balanceCurrency[^\n]+/)[0]+'\n'+usocSource+'\nfirstUsocTransferMessage');
+const quota={student_cents:1000,entity_cents:7555,requires_native_fiscal_issue:true};
+const usocDraft={schema:'FAC044_FREE_FISCAL_REQUEST_V2',first_usoc_student:quota};
+assert.match(quotaMessage(usocDraft,1000),/10,00\s*€.*75,55\s*€.*cap ingrés bancari/);
+assert.equal(quotaMessage(usocDraft,999),null);
+assert.equal(quotaMessage({...usocDraft,schema:'FAC044_FREE_SCOPED_REQUEST_V1'},1000),null);
+for(const invalid of [null,{...quota,entity_cents:0},{...quota,entity_cents:1.5},{...quota,requires_native_fiscal_issue:false}])
+    assert.equal(quotaMessage({...usocDraft,first_usoc_student:invalid},1000),null);
+assert(part.includes('firstUsocTransferMessage(d,cents)'));
+assert.equal(deployment.sifFiles.filter(f=>f==='src/Service/Fac044UsocStudentTransfer.php').length,1);
+for(const guard of ['beginTransaction','commit']){
+    const line=route.split('\n').find(l=>l.includes('$db->'+guard+'()')&&l.includes('!$walletTransfer'));
+    assert(line && line.includes('!$walletMulti') && line.includes('!$usocInvoice'));
+}
+console.log('USOC transfer quota, PAY packaging and both FAC044 transaction guards PASS');

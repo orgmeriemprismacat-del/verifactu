@@ -77,7 +77,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await form.locator('.btn-outline-primary').click();
   assert.equal(await form.count(),0);
   assert.deepEqual(errors,[]);
-  await page.addScriptTag({content:part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('mountFreeWalletTransfer','mountUsocEntityInvoice')});
+  await page.addScriptTag({content:part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('firstUsocTransferMessage','mountUsocEntityInvoice')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-transfer" content="1">');
     $('body').append('<div id="resultats-cerca"><table id="tots-cursos"><tr><td><button class="cns-academic-enrollment" id="info-academic-43"></button></td><td></td><td></td><td></td><td></td><td>Inscripció de destinació</td></tr></table></div>');
