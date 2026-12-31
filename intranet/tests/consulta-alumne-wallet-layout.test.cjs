@@ -18,7 +18,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
    personalEditor=null,personalSaveInFlight=false,currentDni='',refundSummary=null,canEdit=false,walletRequest=null,
    rowWalletSnapshot=null,rowWalletGeneration=0,navigationVersion=0;
    function mutationBusy(){return false;}
-   `+part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('renderRefunds','loadRefunds')+part('economicHistoryPanel','mountGiftRightTransfer')+part('moneyView','decoratePaymentFields')});
+   `+part('combineBalance','syncPaymentOtherWalletPill')+part('renderRefunds','loadRefunds')+part('economicHistoryPanel','mountGiftRightTransfer')+part('moneyView','decoratePaymentFields')});
   await page.evaluate(()=>moneyView($('.modal-body'),$('nav'),$('#prisma-academic-payment'),true));
   const card=page.locator('.v3-money');
   assert.equal(await card.locator('[data-wallet-card]').count(),6);
@@ -83,6 +83,9 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-transfer" content="1">');
     $('body').append('<div id="resultats-cerca"><table id="tots-cursos"><tr><td><button class="cns-academic-enrollment" id="info-academic-43"></button></td><td></td><td></td><td></td><td></td><td>Inscripció de destinació</td></tr></table></div>');
+    window.rowWalletGeneration=1;window.navigationVersion=2;currentDni='test';
+    window.rowWalletSnapshot={student:'test',generation:1,navigation:2,available:{42:12345,43:0},scopes:{42:10,43:11},
+      balances:{43:{status:'SIF_VERIFIED',total_cents:15000,paid_cents:0,pending_cents:15000}}};
     $('.v3-money').attr({'data-wallet-kind':'CALCULATED','data-wallet-free-cents':'12345'});
     syncWalletChoices($('.v3-money'));
   });
@@ -91,6 +94,17 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await transfer.locator('select').selectOption('43');
   const amount=transfer.locator('[inputmode=decimal]');
   assert.ok(await transfer.locator("input,select").evaluateAll(nodes=>nodes.length===3 && nodes.every(n=>getComputedStyle(n).borderTopStyle==="solid" && n.offsetHeight>=38)));
+  await page.evaluate(()=>{
+    rowWalletSnapshot.balances[43]={status:'SIF_VERIFIED',total_cents:15000,paid_cents:13000,pending_cents:2000};
+    $('.v12-free-transfer').trigger('wallet:source-update');
+  });
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.equal(await amount.inputValue(),'20,00');
+  assert.match(await transfer.innerText(),/previst: 103,45/);
+  await page.evaluate(()=>{
+    rowWalletSnapshot.balances[43]={status:'SIF_VERIFIED',total_cents:15000,paid_cents:0,pending_cents:15000};
+    $('.v12-free-transfer').trigger('wallet:source-update');
+  });
   await amount.fill('23,46');
   await card.locator('[data-wallet-action=OUT]').click();
   assert.equal(await transfer.count(),1);
@@ -163,7 +177,10 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await transfer.locator('input[inputmode=decimal]').inputValue(),'');
   await page.evaluate(()=>{
     window.rowWalletGeneration=1;window.navigationVersion=2;currentDni='test';
-    window.rowWalletSnapshot={student:'test',generation:1,navigation:2,available:{43:7540},scopes:{42:10,43:11}};
+    window.rowWalletSnapshot={student:'test',generation:1,navigation:2,available:{43:7540},scopes:{42:10,43:11},
+      balances:{42:{status:'SIF_VERIFIED',total_cents:10000,paid_cents:0,pending_cents:10000},
+        43:{status:'SIF_VERIFIED',total_cents:15000,paid_cents:0,pending_cents:15000}}};
+    $('.v12-free-transfer').trigger('wallet:source-update');
   });
   await transfer.locator('select').selectOption('43');
   assert.match(await transfer.innerText(),/Disponible a l’origen: 75,40/);
@@ -176,9 +193,8 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.match(await transfer.innerText(),/redueix l’import/);
   await page.evaluate(()=>{rowWalletSnapshot.scopes[43]=10;});
   await transfer.getByText('Utilitza tot l’import disponible').click();
-  assert.match(await transfer.innerText(),/No hi ha cap import lliure/);
-  await page.evaluate(()=>{rowWalletGeneration++;});
-  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.match(await transfer.innerText(),/No hi ha cap import aplicable/);
+  await page.evaluate(()=>{rowWalletGeneration++;$('.v12-free-transfer').trigger('wallet:source-update');});
   assert.match(await transfer.innerText(),/pendent de verificar/);
   // A more recent destination read invalidates an otherwise positive
   // row snapshot, including the amount offered in the transfer form.
@@ -189,7 +205,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   });
   assert.match(await transfer.innerText(),/pendent de verificar/);
   await page.evaluate(()=>{
-    $('.modal-body').data('v12-payment-proof',{status:'SIF_VERIFIED',payment_scope_id:10});
+    $('.modal-body').data('v12-payment-proof',{status:'SIF_VERIFIED',payment_scope_id:10,total_cents:10000,paid_cents:0,pending_cents:10000});
     $('.v12-free-transfer').trigger('wallet:source-update');
   });
   await transfer.getByText('Utilitza tot l’import disponible').click();
