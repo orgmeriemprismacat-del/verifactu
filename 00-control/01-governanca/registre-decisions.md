@@ -6909,3 +6909,8 @@ Evidència real 06:12:01 UTC: V1 desat a PRIVATE_LOGS, environment_verified=fals
 ### 31/12/2026 · Seguiment DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
 
 [Contrast de paritat del resum natiu](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-consulta-alumne-paritat-resum-natiu.md): la pestanya Pagament consulta les fonts WEB/SIF autoritzades de la matrícula exacta i revalida en tornar de Gestió de diners, sense calcular disponibilitat per inferència, sense canviar ACL/gates ni regles. Correcció d'expectatives d'HTML i fixtures; Node --check PASS, simulacions no executades, DEV 401 i verificació real/FTP pendents. Cap flag ni operació econòmica.
+
+### 2026-12-31 · AL-008, AL-025 i FAC-044 · Límit dels traspassos a Gestió de diners
+
+Seguiment tècnic de #3013 i de l’HTML acordat. En ambdós sentits es limita la proposta al menor import entre disponibilitat acreditada i pendent del destí. El romanent es calcula sobre l’origen. Es preserva la consulta per referència. L’indicador d’excés lliure exclou imports protegits sense alterar la conciliació. El lot contrasta la suma amb el pendent conegut. Es mantenen ACL, validació final PAY, mode transitori i flags.
+Proves locals Node del formulari i contractes FAC-044. Sense validació visual ni operacions DEV. Reassignació d’entitat USOC fora d’aquest canvi. PENDENT VALIDACIÓ FISCAL.
