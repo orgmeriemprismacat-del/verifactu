@@ -16,6 +16,21 @@ function verifyHistoricalRelationReferences(PDO $d,array $payload,string $uuid):
             'HISTORICAL_RELATION_REFERENCE_POST');
     }
 }
+/** Verify the fields preserved by the third record-only plan on commit
+ * and on replay. The linked invoice is always resolved in the target. */
+function verifyHistoricalExtraMetadata(PDO $d,array $job,array $f):void{
+    if(array_key_exists('operation_description',$job['payload']))
+        guard($f['DESCRIPCIO_OPERACIO']===$job['payload']['operation_description'],'HISTORICAL_DESCRIPTION_POST');
+    $expected=array_values(array_filter($job['rectifies']??[],fn($x)=>array_key_exists('parent_source_digest',$x)));
+    if(!$expected)return;
+    $all=rows($d,'SELECT UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO,DETAILS FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?',[$f['UUID_FACTURA']]);
+    guard(count($all)===count($expected),'HISTORICAL_RECTIFICATION_POST');
+    foreach($expected as $x){
+        $p=doc($d,$x['invoice']);$matches=array_values(array_filter($all,fn($r)=>$r['UUID_FACTURA_RECTIFICADA']===$p['UUID_FACTURA']));
+        guard(count($matches)===1&&matches($matches[0],['MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode'],'DETAILS'=>$x['details']])
+            &&$p['NUM_VISIBLE']===$x['parent_number']&&cents($p['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_POST');
+    }
+}
 function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $p=$job['payload'];$s=$job['source'];
     guard((int)$s['id']===$p['legacy_id']&&$s['num']===$p['num_visible']&&cents($s['import'])===cents($p['totals']['total'])
@@ -33,8 +48,15 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $links=[];
     foreach($job['rectifies'] as $x){
         $a=doc($d,$x['invoice']);
-        guard(in_array($x['mode'],['I','S'],true)&&trim($x['reason'])!==''&&$a['BILLING_NIF_CIF']===$p['billing']['nif']&&$a['EMISSOR_NIF']===$p['issuer']['nif'],'RECTIFICATION');
-        $links[]=['UUID_FACTURA_RECTIFICADA'=>$a['UUID_FACTURA'],'MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode']];
+        $extended=array_key_exists('parent_source_digest',$x)||array_key_exists('details',$x);
+        guard($a['BILLING_NIF_CIF']===$p['billing']['nif']&&$a['EMISSOR_NIF']===$p['issuer']['nif'],'RECTIFICATION');
+        if($extended){
+            require_once dirname(__DIR__,2).'/lots/document-plan.php';
+            guard(isset($job['record_evidence'])&&MigrationDocumentPlan::historicalRectification($x)
+                &&$a['NUM_VISIBLE']===$x['parent_number']&&cents($a['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_PARENT');
+        }else guard(in_array($x['mode'],['I','S'],true)&&trim($x['reason'])!=='','RECTIFICATION');
+        $links[]=['UUID_FACTURA_RECTIFICADA'=>$a['UUID_FACTURA'],'MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode']]
+            +($extended?['DETAILS'=>$x['details']]:[]);
     }
     guard((bool)$links===str_starts_with($p['type'],'R'),'RECTIFICATION_REQUIRED');
     if(!$write)return;
@@ -48,6 +70,7 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     guard(count($lines)===count($p['lines']),'LINES');
     foreach($lines as $k=>$l)guard(cents($l['TOTAL'])===cents($p['lines'][$k]['total']),'LINE_AMOUNT');
     verifyHistoricalRelationReferences($d,$p,$f['UUID_FACTURA']);
+    verifyHistoricalExtraMetadata($d,$job,$f);
     if(isset($p['document']))single($d,"SELECT ID FROM factura_documents WHERE UUID_FACTURA=? AND HASH_FITXER=? AND ESTAT='ARCHIVED'",[$f['UUID_FACTURA'],$p['document']['hash']]);
 }
 function evidence(PDO $d,array $e):void{

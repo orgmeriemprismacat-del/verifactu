@@ -19,16 +19,26 @@ final class SifDevRelationsSupplement
         return $out;
     }
     static function select(array $entries,array $prior,bool $allowNewInvoices=true):array{
-        $out=[];$new=[];
+        $out=[];$new=[];$parentBlocked=[];
         foreach($entries as $e){
             if($e['status']!=='CANDIDATE_REVIEW')continue;
-            if($allowNewInvoices&&$e['entry']['kind']==='INVOICE'&&!isset($prior[$e['key']]))$new[$e['key']]=$e['source_digest'];
+            if($allowNewInvoices&&$e['entry']['kind']==='INVOICE'&&!isset($prior[$e['key']])){
+                // A rectifier is eligible only after its exact historical
+                // parent is included in one of the already sealed plans.
+                foreach($e['entry']['decision']['rectifies']??[] as $r)if(isset($r['parent_source_digest'])
+                    &&($prior['INVOICE:'.$r['invoice']]??null)!==$r['parent_source_digest'])$parentBlocked[$e['key']]=true;
+                if(!isset($parentBlocked[$e['key']]))$new[$e['key']]=$e['source_digest'];
+            }
         }
         foreach($entries as $e){
             if($e['status']!=='CANDIDATE_REVIEW'){$out[]=$e;continue;}
             $k=$e['key'];$kind=$e['entry']['kind'];$id=$e['entry']['invoice'];
             if(isset($prior[$k])){
                 $out[]=['key'=>'PRIOR_'.$k,'status'=>'SUPPLEMENT_PRIOR_SELECTED'];continue;
+            }
+            if(isset($parentBlocked[$k])){
+                $out[]=['key'=>'REVIEW_'.$k,'status'=>'REMAINDER_RECTIFICATION_PARENT_NOT_IN_PRIOR_PLAN',
+                    'review'=>['source_id'=>$id,'parent_source_ids'=>array_column($e['entry']['decision']['rectifies'],'invoice')]];continue;
             }
             if($kind==='INVOICE'&&!$allowNewInvoices){
                 $out[]=['key'=>'REVIEW_'.$k,'status'=>'SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE'];continue;
@@ -45,15 +55,17 @@ final class SifDevRelationsSupplement
         return $out;
     }
 }
-if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__)return;
+$entryScript=realpath($_SERVER['SCRIPT_FILENAME']??'');
+$remainder=$entryScript===__DIR__.'/sif-dev-remainder-transfer-cron.php';
+if($entryScript!==__FILE__&&!$remainder)return;
 if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);define('PRISMA_BATCH_PRIVATE',true);
 ini_set('display_errors','0');umask(0077);
 require_once __DIR__.'/sif-dev-transfer.php';require_once __DIR__.'/sif-dev-pending-review-cron.php';
 $C=SifDevRelationsSupplement::class;
-$root=null;$state=null;$run=null;$oldRun=null;$lock=null;$active=false;$done=false;$stage='BOOT';
-$report=static function(string $status,?string $code=null)use(&$root,&$state,&$run,&$oldRun,&$stage,$C):void{
-    MigrationLiveAnalysis::atomic($root.'/report.json',['format'=>$C::FORMAT,'status'=>$status,'go'=>'NO_GO','run'=>$run,
+$root=null;$state=null;$run=null;$oldRun=null;$priorSupplement=null;$lock=null;$active=false;$done=false;$stage='BOOT';
+$report=static function(string $status,?string $code=null)use(&$root,&$state,&$run,&$oldRun,&$stage,$C,$remainder):void{
+    MigrationLiveAnalysis::atomic($root.'/report.json',['format'=>$remainder?'SIF_DEV_REMAINDER_TRANSFER_V1':$C::FORMAT,'status'=>$status,'go'=>'NO_GO','run'=>$run,
         'previous_run'=>$oldRun,'stage'=>$stage,'code'=>$code,'pages_processed'=>$state['cursor']??0,'pages_total'=>$state['total']??null,
         'counts'=>$state['counts']??[],'manifest'=>$state['manifest']??null,'production_writes'=>0,'approvals'=>0]);
 };
@@ -62,7 +74,7 @@ register_shutdown_function(static function()use(&$active,&$done,$report):void{
 });
 try{
     $parent=dirname(__DIR__,2).'/migration-data';MigrationPreparation::privateDir($parent);
-    $root=$parent.'/sif-dev-relations-transfer';MigrationPreparation::privateDir($root);
+    $root=$parent.($remainder?'/sif-dev-remainder-transfer':'/sif-dev-relations-transfer');MigrationPreparation::privateDir($root);
     SifDevTransfer::check(!is_link($root.'/lock'),'PATH');$lock=fopen($root.'/lock','c');SifDevTransfer::check(is_resource($lock),'LOCK');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "SIF_DEV_RELATIONS_BUSY\n";exit;}
     $active=true;$report('IN_PROGRESS');
@@ -70,7 +82,8 @@ try{
     SifDevTransfer::check(getenv('SIF_ENV')==='development','TRANSFER_DEV_ONLY');
     $cfg=__DIR__.'/analysis.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$c=require $cfg;MigrationLiveAnalysis::validate($c);
     $oldRun=$c['sif_relations_source_run']??$c['sif_transfer_run']??$c['run'];
-    $run=$c['sif_relations_run']??($oldRun.'-relacions-v1');
+    $secondRun=$c['sif_relations_run']??($oldRun.'-relacions-v1');
+    $run=$remainder?($c['sif_remainder_run']??($oldRun.'-resta-v1')):$secondRun;
     SifDevTransfer::check(MigrationLiveAnalysis::validRun($run)&&MigrationLiveAnalysis::validRun($oldRun)&&$oldRun!==$run,'TRANSFER_RUN');
     SifDevTransfer::check(in_array(MigrationLiveAnalysis::sourceMode($c),['direct','direct-existing-account'],true),'TRANSFER_SOURCE_MODE');
     $stage='SEALED_INPUT';$base=$parent.'/sif-dev-transfer';$old=$base.'/'.$oldRun;
@@ -80,20 +93,39 @@ try{
     SifDevTransfer::check($input['format']===SifDevTransfer::FORMAT&&$input['run']===$oldRun&&$input['approved']===false
         &&($input['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY&&$digest===SifDevTransfer::hash($input)
         &&!isset($input['supplement_of']),'SUPPLEMENT_INPUT');
+    if($remainder){
+        $stage='PRIOR_SUPPLEMENT';
+        SifDevTransfer::check(MigrationLiveAnalysis::validRun($secondRun)&&$secondRun!==$run&&$secondRun!==$oldRun,'REMAINDER_PRIOR_RUN');
+        $second=$base.'/'.$secondRun;
+        SifDevTransfer::check(is_dir($second)&&realpath($second)===$second&&!is_link($second)&&(fileperms($second)&0077)===0,'PATH');
+        MigrationLiveAnalysis::sourceConfigPrivate($second.'/manifest.json');$priorSupplement=MigrationPreparation::read($second.'/manifest.json');
+        $secondDigest=$priorSupplement['manifest']??null;unset($priorSupplement['manifest']);
+        SifDevTransfer::check(($priorSupplement['format']??null)===SifDevTransfer::FORMAT&&($priorSupplement['run']??null)===$secondRun
+            &&($priorSupplement['approved']??null)===false&&($priorSupplement['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY
+            &&($priorSupplement['supplement_of']??null)===$digest&&($priorSupplement['supplement_source_run']??null)===$oldRun
+            &&$secondDigest===SifDevTransfer::hash($priorSupplement),'REMAINDER_PRIOR_MANIFEST');
+    }
+    $scanPages=array_map(fn($p)=>[$old,$p,false],$input['pages']);
+    if($remainder)array_push($scanPages,...array_map(fn($p)=>[$second,$p,true],$priorSupplement['pages']));
     $output=$base.'/'.$run;MigrationPreparation::privateDir($output);
     $statePath=$output.'/supplement-state.json';$priorPath=$output.'/prior-index.json';
-    $binding=SifDevTransfer::hash([$C::FORMAT,$digest,$run]);$state=is_file($statePath)?MigrationPreparation::read($statePath):null;
+    $binding=SifDevTransfer::hash($remainder?['SIF_DEV_REMAINDER_TRANSFER_V1',$digest,$run,$secondDigest]:[$C::FORMAT,$digest,$run]);$state=is_file($statePath)?MigrationPreparation::read($statePath):null;
     if($state===null){
         // Never reuse a normal transfer directory as supplemental output.
         SifDevTransfer::check(!file_exists($output.'/manifest.json')&&!file_exists($output.'/state.json'),'SUPPLEMENT_OUTPUT_EXISTS');
         $stage='PRIOR_INDEX';$report('IN_PROGRESS');
         $prior=$C::priorIndex($old,$input['pages']);
         SifDevTransfer::check(count($prior)===($input['counts']['factura']['CANDIDATE_REVIEW']??0),'SUPPLEMENT_PRIOR_COUNT');
+        if($remainder){
+            $prior2=$C::priorIndex($second,$priorSupplement['pages']);
+            SifDevTransfer::check(count($prior2)===($priorSupplement['counts']['factura']['CANDIDATE_REVIEW']??0),'SUPPLEMENT_PRIOR_COUNT');
+            MigrationDocumentPlan::supplementDisjoint($prior,$prior2);$prior+=$prior2;
+        }
         MigrationLiveAnalysis::atomic($priorPath,$prior);
-        $state=['binding'=>$binding,'cursor'=>0,'total'=>count($input['pages']),'prior_sha'=>hash_file('sha256',$priorPath),
+        $state=['binding'=>$binding,'cursor'=>0,'total'=>count($scanPages),'prior_sha'=>hash_file('sha256',$priorPath),
             'pages'=>[],'counts'=>[],'manifest'=>null];MigrationLiveAnalysis::atomic($statePath,$state);
     }else{
-        SifDevTransfer::check($state['binding']===$binding&&$state['total']===count($input['pages'])
+        SifDevTransfer::check($state['binding']===$binding&&$state['total']===count($scanPages)
             &&is_int($state['cursor'])&&$state['cursor']>=0&&$state['cursor']<=$state['total'],'SUPPLEMENT_RESUME');
         $prior=MigrationPreparation::read($priorPath,33554432,$state['prior_sha']);
     }
@@ -109,11 +141,19 @@ try{
         SifDevTransfer::check($server===$input['source_server']&&$pin===$input['binding'],'SUPPLEMENT_SOURCE_PIN');
         $stage='SCAN';$start=microtime(true);
         while($state['cursor']<$state['total']){
-            $p=$input['pages'][$state['cursor']];SifDevTransfer::check(preg_match('/^page-[0-9]{7}\.json$/D',$p['file'])===1,'TRANSFER_PAGE');
-            $page=MigrationPreparation::read($old.'/'.$p['file'],33554432,$p['sha256']);
+            [$scanDir,$p,$previous]=$scanPages[$state['cursor']];SifDevTransfer::check(preg_match('/^page-[0-9]{7}\.json$/D',$p['file'])===1,'TRANSFER_PAGE');
+            $page=MigrationPreparation::read($scanDir.'/'.$p['file'],33554432,$p['sha256']);
             SifDevTransfer::check($page['format']===SifDevTransfer::FORMAT&&count($page['entries'])===$p['n'],'TRANSFER_PAGE');
-            $targets=array_filter(SifDevPendingReview::targets($page),fn($t)=>in_array($t['status'],['TRANSFER_LINK_EXTRA','TRANSFER_BRIDGE_REVIEW'],true));
+            $statuses=$remainder&&!$previous
+                ?['TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW','TRANSFER_RECTIFICATION_REVIEW','TRANSFER_ORIGINAL_DIFFERS','LEGACY_INVOICE']
+                :['TRANSFER_LINK_EXTRA','TRANSFER_BRIDGE_REVIEW'];
+            if($previous)$page['entries']=array_values(array_filter($page['entries'],fn($e)=>in_array($e['status'],$statuses,true)
+                &&preg_match('/^DEV_(INVOICE|BRIDGE):[1-9][0-9]{0,17}$/D',$e['key'])));
+            $targets=array_filter(SifDevPendingReview::targets($page),fn($t)=>in_array($t['status'],$statuses,true));
             if($targets){
+                if($remainder)foreach($targets as $t){
+                    $key=$t['status'];$state['counts']['target_status'][$key]=($state['counts']['target_status'][$key]??0)+1;
+                }
                 $ids=array_values(array_unique(array_column($targets,'id')));
                 $rows=SifDevTransfer::select($dev,'factura','ID',$ids);
                 $missing=array_diff($ids,array_map('intval',array_column($rows,'ID')));
@@ -123,14 +163,27 @@ try{
                 $entries=[];
                 foreach([false,true] as $canAddInvoice){
                     $subset=array_values(array_filter($rows,fn($r)=>isset($invoiceIds[(int)$r['ID']])===$canAddInvoice));
-                    if($subset)array_push($entries,...$C::select(SifDevTransfer::stepInvoices($dev,$gest,$web,$subset,$cols,$pay.'/private/documents',true,true),$prior,$canAddInvoice));
+                    if($subset)array_push($entries,...$C::select(SifDevTransfer::stepInvoices($dev,$gest,$web,$subset,$cols,$pay.'/private/documents',true,true,$remainder),$prior,$canAddInvoice));
                 }
                 foreach($missing as $id)$entries[]=['key'=>'DEV_INVOICE:'.$id,'status'=>'SUPPLEMENT_DEV_ROW_ABSENT'];
                 $name=sprintf('page-%07d.json',count($state['pages']));
                 $idx='index-'.substr($name,5);$compact=[];
                 foreach($entries as $e){
                     $k=$e['status'];$state['counts']['factura'][$k]=($state['counts']['factura'][$k]??0)+1;
-                    if($k==='CANDIDATE_REVIEW')$compact[]=['key'=>$e['key'],'dev_digest'=>$e['dev_digest'],'source_digest'=>$e['source_digest']];
+                    if($remainder&&isset($e['review'])){
+                        foreach($e['review']['rectifications']??[] as $r){
+                            $key=$r['detail_kind'].($r['detail_preservable']?'_PRESERVABLE':'_REVIEW');
+                            $state['counts']['rectification_details'][$key]=($state['counts']['rectification_details'][$key]??0)+1;
+                        }
+                        foreach(array_keys($e['review']['original_fields']??[]) as $field)
+                            $state['counts']['original_field_differences'][$field]=($state['counts']['original_field_differences'][$field]??0)+1;
+                    }
+                    if($k==='CANDIDATE_REVIEW'){
+                        $compact[]=['key'=>$e['key'],'dev_digest'=>$e['dev_digest'],'source_digest'=>$e['source_digest']];
+                        if($remainder){
+                            $kind=$e['entry']['kind'];$state['counts']['selected_kind'][$kind]=($state['counts']['selected_kind'][$kind]??0)+1;
+                        }
+                    }
                 }
                 MigrationLiveAnalysis::atomic($output.'/'.$name,['format'=>SifDevTransfer::FORMAT,'table'=>'factura','from'=>$page['from'],'after'=>$page['after'],'entries'=>$entries]);
                 MigrationLiveAnalysis::atomic($output.'/'.$idx,$compact);
@@ -142,13 +195,20 @@ try{
     }
     if($state['cursor']===$state['total']){
         $stage='SEAL';
+        if($remainder){
+            $expected=array_intersect_key($input['counts']['factura'],array_fill_keys(['TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW','TRANSFER_RECTIFICATION_REVIEW','TRANSFER_ORIGINAL_DIFFERS','LEGACY_INVOICE'],true))
+                +array_intersect_key($priorSupplement['counts']['factura'],array_fill_keys(['TRANSFER_LINK_EXTRA','TRANSFER_BRIDGE_REVIEW'],true));
+            $observed=$state['counts']['target_status']??[];ksort($expected);ksort($observed);
+            SifDevTransfer::check($observed===$expected,'REMAINDER_TARGET_COUNT');
+        }
         foreach($state['pages'] as $p){
             SifDevTransfer::check(hash_equals($p['sha256'],hash_file('sha256',$output.'/'.$p['file']))
                 &&hash_equals($p['index_sha256'],hash_file('sha256',$output.'/'.$p['index'])),'SUPPLEMENT_OUTPUT_HASH');
         }
         $m=['format'=>SifDevTransfer::FORMAT,'run'=>$run,'binding'=>$binding,'source_server'=>$input['source_server'],
             'record_policy'=>MigrationDocumentPlan::RECORD_POLICY,'supplement_of'=>$digest,'supplement_source_run'=>$oldRun,'pages'=>$state['pages'],'counts'=>$state['counts'],
-            'inventory'=>[],'approved'=>false,'source_frozen'=>false];
+            'inventory'=>[],'approved'=>false,'source_frozen'=>false]
+            +($remainder?['supplement_previous'=>$secondDigest,'supplement_previous_run'=>$secondRun]:[]);
         $state['manifest']=SifDevTransfer::hash($m);
         MigrationLiveAnalysis::atomic($output.'/manifest.json',$m+['manifest'=>$state['manifest']]);
         MigrationLiveAnalysis::atomic($statePath,$state);$report('FINISHED');$done=true;echo "SIF_DEV_RELATIONS_FINISHED\n";

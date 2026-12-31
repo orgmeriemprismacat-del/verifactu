@@ -40,6 +40,7 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
         $f=doc($d,$j['payload']['legacy_id']);
         guard($f['NUM_VISIBLE']===$j['payload']['num_visible']&&cents($f['TOTAL'])===cents($j['payload']['totals']['total']),'COMMITTED_INVOICE_CHANGED');
         verifyHistoricalRelationReferences($d,$j['payload'],$f['UUID_FACTURA']);
+        verifyHistoricalExtraMetadata($d,$j,$f);
     }elseif($j['kind']==='BRIDGE'){
         if($j['uuid']!==null){
             $r=single($d,'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SIF_UUID_FACTURA=?',[$j['source']['factura_relacionada'],$j['uuid']]);

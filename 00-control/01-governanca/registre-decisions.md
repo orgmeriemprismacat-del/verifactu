@@ -6979,3 +6979,7 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01
 
 **ACORDADA per Meriem:** [preservar forma de pagament, referències de línia i DS_ORDER històrics en la mateixa migració per lots](DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01.md). Recuperar forma de pagament de GESTIO quan falta al pont, sense inferir cobrament; remapar PK de línia per ORDRE i conservar DS_ORDER acreditat. Pla suplementari disjunt del primer, proves canòniques i controls de lot intactes. No modificar l'execució en curs, flags, PDFs, pagaments ni numeració. Proves locals PHP 8.3 WASM, hosting i autorització de lots pendents; NO GO.
+
+### 31/12/2026 · DEC-MIG-SIF-RESTA-2026-12-31-01
+
+**ACORDADA la preparació per Meriem:** [tercer pla de casos documentals residuals i vinculacions no resoltes](DEC-MIG-SIF-RESTA-2026-12-31-01.md). Preservar descripcions existents, modes canònics i notes textuals de rectificació amb original prèviament acreditat; casos discordants o referències locals no resoltes en revisió. Claus disjuntes dels dos plans, mateix executor INITIAL_DOCUMENTS, cap modificació del lot actiu. Provat localment PHP 8.3 WASM, hosting i autorització pendents. NO GO.
