@@ -231,6 +231,8 @@
     "scripts/comvive-postpayment-aeat-mail-diagnostic.php",
     "scripts/qa-postpayment-no-persist-20261230.php",
     "scripts/qa-postpayment-fixtures-20261230.php",
+    "scripts/qa-fraction-postpayment-no-persist-20261231.php",
+    "scripts/qa-fraction-postpayment-fixtures-20261231.php",
     "scripts/qa-confirmation-20261230.html",
     "scripts/comvive-aeat-incident-mail.php",
     "scripts/comvive-sif-src-audit.php",

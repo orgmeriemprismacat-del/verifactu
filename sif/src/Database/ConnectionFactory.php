@@ -269,14 +269,17 @@ final class ConnectionFactory
     public static function resolveQaPostpaymentSmtpProfile(array $config): array
     {
         $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
-        $expected=realpath(dirname(__DIR__,2).'/scripts/qa-postpayment-no-persist-20261230.php');
+        $expected=array_filter([
+            realpath(dirname(__DIR__,2).'/scripts/qa-postpayment-no-persist-20261230.php'),
+            realpath(dirname(__DIR__,2).'/scripts/qa-fraction-postpayment-no-persist-20261231.php'),
+        ],static fn($path)=>is_string($path));
         // Comvive may execute the private CLI script through an outer
         // launcher. SCRIPT_FILENAME identifies that launcher, not the
         // immediate code executing this call. Verify the canonical PHP
         // callsite instead, never a request parameter or caller argument.
         $frame=debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]??[];
         $caller=is_string($frame['file']??null)?realpath($frame['file']):false;
-        if ($expected===false || $caller!==$expected)
+        if ($caller===false || !in_array($caller,$expected,true))
             throw new \RuntimeException('QA_SMTP_WEB_READER_CONTEXT');
         if (PHP_SAPI!=='cli') throw new \RuntimeException('QA_SMTP_WEB_READER_CLI_REQUIRED');
         // The authorized runner itself enforces exactly one CLI argv
