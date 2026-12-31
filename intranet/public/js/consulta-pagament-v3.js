@@ -16,6 +16,10 @@
         return {old_price:oldPrice,old_paid:oldPaid,old_partial:true,price:String(price).trim(),
             partial:true,reason:'',reminder:true,send:true,above_accepted:false};
     }
+    function settled(section) {
+        var proof=section.closest('.modal-body').data('v12-payment-proof');
+        return !!proof && proof.status==='SIF_VERIFIED' && proof.pending_cents===0;
+    }
     function mount($, section, connect, focusPrice) {
         var data = section.find('.v3-preview-source');
         if (data.length !== 1 || !section.find('.prisma-edit-payment').length) return;
@@ -45,7 +49,21 @@
         mail.append($('<label class="d-block mt-2"></label>').append(partial, ' Pagament fraccionat'),
             $('<label class="d-flex align-items-center gap-2"></label>').append(remind, ' Recorda les dates de pagament'));
         $('<p class="small"></p>').text('El text i el destinatari es previsualitzen amb PAY abans de confirmar l’enviament.').appendTo(mail);
-        connect({block:block, mode:field('fraccionat'), euro:euro, cents:cents, tariff:tariff,
+        // A WEB amount alone never establishes debt. PAY validates any new
+        // terms. A verified zero balance rules out reminders on unchanged terms.
+        function mailAllowed() {
+            var proposed=cents(amount.val());
+            return partial.prop('checked') && proposed!==null && proposed>0 &&
+                !(settled(section) && proposed===cents(original));
+        }
+        function syncMail() {
+            var allowed=mailAllowed();
+            remind.parent().toggleClass('d-flex',allowed).prop('hidden',!allowed);
+            remind.prop('disabled',!allowed);
+            if (!allowed) remind.prop('checked',false);
+            return allowed;
+        }
+        connect({block:block, syncMail:syncMail, mailAllowed:mailAllowed, mode:field('fraccionat'), euro:euro, cents:cents, tariff:tariff,
             resetDraft:function(){amount.val(original);reason.val('').prop('required',false);partial.prop('checked',originalPartial);remind.prop('checked',false);},
             dirty:function(){return cents(amount.val())!==cents(original) || !!reason.val().trim() ||
                 partial.prop('checked')!==originalPartial || remind.prop('checked');},
@@ -55,5 +73,5 @@
                     partial:partial.prop('checked'),reason:reason.val().trim(),reminder:remind.prop('checked')};
             }});
     }
-    root.PrismaPaymentPreview = {mount: mount, cents: cents, euro: euro, reminderCommand: reminderCommand};
+    root.PrismaPaymentPreview = {mount: mount, settled: settled, cents: cents, euro: euro, reminderCommand: reminderCommand};
 }(window));

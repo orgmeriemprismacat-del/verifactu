@@ -123,7 +123,7 @@ $check($compact::compactFieldValue('AULA OBERTA',Fields::label('PERENNE','0'))==
 $check($compact::compactFieldValue('CERTIFICAT',Fields::label('CERTIFICAT',null))==='—','no certificate evidence');
 $check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',0))==='No generat','generation zero distinct');
 $check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',1))==='Generat (registre WEB)','generation one not PDF proof');
-$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',2))==='Pendent de revisar','unknown two stays distinct');
+$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',2))==='Estat 2 · canvi de curs i baixa bloquejats','state two shows only verified restrictions');
 $check($compact::compactFieldValue('DATA DE BAIXA',Fields::dateLabel('0000-00-00'))==='—','zero date presentation');
 $check(!str_contains($ordinary,'No disponible en l’esquema actual'),'no missing optional schema message in form');
 echo "CONSULTA_INFORMACIO_COMPACT_FIELDS PASS (no DB)\n";

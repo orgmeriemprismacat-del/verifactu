@@ -51,3 +51,41 @@ test('native edit mode has a single visible field, a seconds-preserving date inp
         assert.equal(await page.locator('#prisma-academic-field-nom').evaluate(e=>getComputedStyle(e).display),'block');
     } finally {await browser.close();}
 });
+
+test('payment mail follows instalments, verified settlement and proposed changes without sending', {
+    skip: !process.env.PRISMA_CHROMIUM || !process.env.PRISMA_JQUERY
+},async()=>{
+    const {chromium}=require('playwright');
+    const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,args:['--no-sandbox']});
+    try {
+        const page=await browser.newPage();
+        await page.setContent('<main class="modal-body"><section id="prisma-academic-payment"><span class="v3-preview-source" data-terms="1" data-tariff="100"></span><button class="prisma-edit-payment"></button><span id="prisma-payment-field-fraccionat">No</span><span id="prisma-payment-field-a_pagar">100</span><span id="prisma-payment-field-pagament">100</span><div id="prisma-personal-editor-actions"></div></section></main>');
+        await page.addScriptTag({path:process.env.PRISMA_JQUERY});
+        await page.addScriptTag({path:asset('js/consulta-pagament-v3.js')});
+        await page.addScriptTag({content:js.slice(js.indexOf('function mountTerms('),js.indexOf('function personalContextCurrent('))});
+        const result=await page.evaluate(()=>{
+            window.personalSaveInFlight=false;
+            const section=$('#prisma-academic-payment'),context={section,fields:[]};
+            window.PrismaPaymentPreview.mount($,section,f=>mountTerms(context,f),false);
+            const [partial,remind]=$('.v3-mail-edit input');
+            const send=$('.v3-terms input').last();
+            const states=[];
+            function read(){states.push([$(remind).is(':visible'),send.is(':visible'),remind.checked,send.prop('checked')]);}
+            read();
+            $(partial).prop('checked',true).trigger('change');
+            $(remind).prop('checked',true).trigger('change');
+            send.prop('checked',true).trigger('change');
+            read();
+            $('.modal-body').data('v12-payment-proof',{status:'SIF_VERIFIED',pending_cents:0});
+            $('.v3-proposal').trigger('info:balance');
+            read();
+            $('.v3-price-edit input').val('120').trigger('input');
+            read();
+            $(partial).prop('checked',false).trigger('change');
+            read();
+            return states;
+        });
+        const off=[false,false,false,false];
+        assert.deepEqual(result,[off,[true,true,true,true],off,[true,true,false,false],off]);
+    } finally {await browser.close();}
+});

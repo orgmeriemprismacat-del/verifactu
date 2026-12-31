@@ -1447,6 +1447,7 @@
         if (!row || body.data('v12-payment-generation')!==generation || body.data('v12-payment-error')) return;
         var previous=body.data('v12-payment-proof'), best=combineBalance(previous,row);
         body.data('v12-payment-proof',best);
+        if (body[0]) body.find('.v3-reminder-open, .v3-proposal').trigger('info:balance');
         // If a canonical projection supersedes the WEB read, preserve the
         // existing exact WEB tuple only when both agree; never relabel SIF as WEB.
         var web=best.status==='SIF_VERIFIED' && row.status==='SIF_VERIFIED' ? previous : best;
@@ -3586,18 +3587,22 @@
     }
 
     function mountReminder(payment) {
-        if (payment.find('.v3-reminder-open').length || payment.find('.v3-preview-source[data-terms="1"]').length !== 1 ||
+        if (!window.PrismaPaymentPreview || !window.PrismaPaymentPreview.settled ||
+            payment.find('.v3-reminder-open').length || payment.find('.v3-preview-source[data-terms="1"]').length !== 1 ||
             payment.find('#prisma-payment-field-fraccionat').text().trim() !== 'Sí') return;
         $('<button type="button" class="btn btn-outline-primary v3-reminder-open mb-2" style="display:none"></button>')
             .text('Recorda les dates de pagament').on('click', startReminder)
             .insertAfter(payment.find('.prisma-edit-payment'));
-        payment.find('.v3-reminder-open').toggle(canEdit && !personalEditor && !mutationBusy());
+        payment.find('.v3-reminder-open').on('info:balance',function () {
+            $(this).toggleClass('d-none',window.PrismaPaymentPreview.settled(payment));
+        }).trigger('info:balance').toggle(canEdit && !personalEditor && !mutationBusy());
     }
     function startReminder() {
         var section = academicModal().find('#prisma-academic-payment');
         if (!canEdit || !currentDni || !academicDetailActive || personalEditor || mutationBusy() ||
             academicModal().find('.payer-v2,.v3-money').length || !window.PrismaPaymentPreview ||
             section.find('.v3-preview-source[data-terms="1"]').length !== 1) return;
+        if (window.PrismaPaymentPreview.settled(section)) return;
         var command = window.PrismaPaymentPreview.reminderCommand(
             section.find('#prisma-payment-field-a_pagar').text(),
             section.find('#prisma-payment-field-pagament').text(),
@@ -3769,6 +3774,10 @@
         var section = context.section;
         if (section.find('.v3-preview-source').attr('data-terms') !== '1' ||
             ['Sí', 'No'].indexOf(fields.mode) < 0) return;
+        if (!context.reminderOnly && (!fields.syncMail || !fields.mailAllowed)) {
+            fields.block.empty().text('Actualitza la pàgina per revisar les condicions de pagament.');
+            return;
+        }
         var panel = $('<div class="v3-terms mt-3 border-top pt-2"></div>').appendTo(fields.block);
         section.find('#prisma-personal-save').text('Desa les dades administratives');
         var above = $('<input type="checkbox">');
@@ -3786,8 +3795,12 @@
         check.text(context.reminderOnly?'Previsualitza amb PAY':'Previsualitza');
         panel.append(status,check,confirm);
         var proposal = null, uncertain = false, frozen = null;
-        function syncAbove() {
+        function syncProposalControls() {
             if(context.reminderOnly) return;
+            var allowed=fields.syncMail();
+            send.parent().toggleClass('d-block',allowed).prop('hidden',!allowed);
+            send.prop('disabled',!allowed);
+            if (!allowed) send.prop('checked',false);
             var command=fields.command(), amount=fields.cents(command.price), tariff=fields.tariff;
             var exceeds=Number.isSafeInteger(amount)&&Number.isSafeInteger(tariff)&&amount>tariff;
             aboveLabel.prop('hidden',!exceeds);
@@ -3797,7 +3810,7 @@
         if(!context.reminderOnly) context.termsDirty=function(){
             return fields.dirty() || send.prop('checked') || above.prop('checked') || !!proposal;
         };
-        syncAbove();
+        syncProposalControls();
         if(!context.reminderOnly) {
             $('<button type="button" class="btn btn-outline-secondary ms-2">Descarta la proposta</button>').appendTo(panel).on('click',function(){
                 if(uncertain || personalSaveInFlight || context.conflict) return;
@@ -3812,12 +3825,26 @@
             confirm.hide();
             status.empty();
             above.prop('checked', false);
-            syncAbove();
+            syncProposalControls();
         }
         fields.block.find('input,textarea').not(above).add(section.find('.prisma-personal-control')).on('input change', reset);
+        fields.block.on('info:balance',function () {
+            if (uncertain || personalSaveInFlight || context.conflict) return;
+            if (context.reminderOnly) {
+                if (window.PrismaPaymentPreview.settled(section)) {
+                    proposal=null;
+                    check.add(confirm).hide();
+                    status.text('No queda cap import pendent. Cancel·la el recordatori.');
+                }
+            } else if (!fields.mailAllowed() && send.prop('checked')) reset();
+            else syncProposalControls();
+        });
         above.on('change', function () { proposal = null; confirm.hide(); status.empty(); });
         function request(commit) {
             if (!personalContextCurrent(context) || !canEdit || personalSaveInFlight || context.conflict) return;
+            if (send.prop('checked') && (context.reminderOnly ?
+                window.PrismaPaymentPreview.settled(section) : !fields.mailAllowed()))
+                return status.text('Revisa el fraccionament i l’import pendent abans d’enviar.');
             if (context.fields.some(function (f) {
                 var value = personalDraftValue(f, $('#prisma-personal-' + f.key));
                 return value === null || value !== String(f.old || '').replace(/\r\n?/g, '\n');
@@ -3895,6 +3922,7 @@
                 personalSaveInFlight = false;
                 if (personalContextCurrent(context)) {
                     controls.prop('disabled', false);
+                    if (!uncertain && !context.conflict) fields.block.triggerHandler('info:balance');
                     if (uncertain) frozen.not(confirm).not('#prisma-personal-cancel').prop('disabled', true);
                 }
                 enableVisibleEditors();

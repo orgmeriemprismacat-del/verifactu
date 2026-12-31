@@ -577,7 +577,7 @@ final class IntranetEnrollmentAcademicReader
                 'Estat X (inicial o de canvi/baixa) [X]'=>'Pendent de revisar'],
             'INSC MAILING'=>['No consta marcat [0]'=>'No','Casella de mailing marcada [1]'=>'Sí'],
             'GENERAT'=>['No generat (flag WEB) [0]'=>'No generat','Generat (registre de certificació; no acredita emissió PDF) [1]'=>'Generat (registre WEB)',
-                'Estat 2: bloqueja canvi i baixa; significat exacte no acreditat [2]'=>'Pendent de revisar'],
+                'Estat 2: bloqueja canvi i baixa; significat exacte no acreditat [2]'=>'Estat 2 · canvi de curs i baixa bloquejats'],
         ];
         return $known[$label][$value]??(str_starts_with($value,'Valor original no interpretat [')?'Pendent de revisar':(string)$raw);
     }
