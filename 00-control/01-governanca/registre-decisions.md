@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01 — Continuació OTP sense anar a una nova URL
+
+**ACORDADA expressament per Meriem:** preservar l'enllaç directe i carregar el formulari canònic a la mateixa pàgina després de l'OTP verificat; superar parcialment només la navegació visible de #2173/#2214. [Decisió](DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01.md). PHP WASM 187 PASS i Node PASS; DEV/FTP/SMTP/Redsys NV. Sense flags ni pagaments.
+
 ## 2026-12-31 · DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01 — Restauració OTP de pagament
 
 **ACORDADA expressament per Meriem:** tornar al flux anterior al botó afegit a #3034; revertir només la presentació històrica, conservar peu corregit, OTP, guardes i diagnòstic. [Decisió](DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01.md). Node PASS; PHP/DEV/SMTP/Redsys pendents. Cap flag ni cobrament.

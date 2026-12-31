@@ -208,6 +208,7 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
 // UC-2172: legacy numeric payment links are candidate locators, not access grants.
 $historicalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $historicalUri = $_SERVER['REQUEST_URI'] ?? '/';
+$historicalInline = false;
 $historicalConfigured = getenv(\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG) === '1';
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -225,8 +226,9 @@ if ($route['status'] === 200) {
     if ($historicalCandidate !== null
         && ($historicalConfigured || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
             $historicalCandidate['prefix'], $historicalCandidate['token']))) {
-        \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
-        exit;
+        if (\Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri)) exit;
+        // The signed historical cookie, not an ordinary bearer cookie, owns this first AJAX view.
+        $historicalInline = true;
     }
 }
 
@@ -512,7 +514,7 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
     }
 }
 
-if (\Prisma\Sif\Http\PayBrowserPrivacy::exchange($route, $_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET')) exit;
+if (!$historicalInline && \Prisma\Sif\Http\PayBrowserPrivacy::exchange($route, $_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET')) exit;
 
 // Load the existing private configuration loader, also used by native SIF APIs.
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
