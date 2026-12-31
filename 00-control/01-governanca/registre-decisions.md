@@ -6812,3 +6812,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 31/12/2026 · Seguiment tècnic FAC044 / USOC (AL-008, AL-025)
 
 Seguiment de la petició de completar Gestió de diners i de la #2961, sense nova decisió fiscal: [primera F1 alumne per traspàs intern](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-fac044-usoc-traspas-alumne.md). Quota d’alumne íntegra, origen directe únic, propietaris WEB/PAY/SIF i aprovació fiscal vigents; sense ingrés/credit fictici, flags o desplegament. Codi candidat, PHP/DEV no verificats; PENDENT VALIDACIÓ FISCAL. La reassignació de quota entitat i les combinacions no suportades segueixen pendents.
+
+### 31/12/2026 · Seguiment de DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01 i #3009
+
+Gestió de diners, AL-008, AL-025 i FAC-044. Es corregeix el formatador de la proposta i s’inclou Fac044UsocStudentTransfer al manifest PAY. Una matrícula pot aportar diversos originals a la primera F1 íntegra de l’alumne amb correcció per original, comprovació del titular, arrel física i traça de cada arribada anterior. Sense flags ni desplegament. Node PASS en 10 suites, inclosa execució del formatador i contracte de les dues guardes FAC044. Prova PHP ampliada però sense executable local. Chromium local sense binari i pestanyes DEV amb 401. PENDENT VALIDACIÓ FISCAL i DEV. Queden la quota parcial, el destí nou compartit per diverses matrícules simultànies i la reassignació independent de l’entitat. No crear crèdits ni reutilitzar l’assignació de l’alumne.

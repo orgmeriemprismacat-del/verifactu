@@ -25,7 +25,7 @@ $a=['schema'=>Producer::APPROVAL,'fiscal_resolved'=>false,'origin'=>42,'destinat
  'case_uuid'=>uuidFirst(6),'proposal_fingerprint'=>str_repeat('a',64),'confirmed'=>true]],
  'replacements'=>[$slot=>$payload]]];
 $scope=['baseline'=>[43=>['idpag'=>22,'before_cents'=>0,'shared_family'=>['owner'=>'USOC']]],
- 'terms'=>['first_usoc_student'=>$q],'attributions'=>[$lot=>['root_movement_uuid'=>$lot,'root_enrollment_id'=>42,'current_invoice_uuid'=>$source]]];
+ 'terms'=>['first_usoc_student'=>$q],'attributions'=>[$lot=>['root_movement_uuid'=>$lot,'root_enrollment_id'=>42,'uuid_factura'=>$source,'current_invoice_uuid'=>$source]]];
 First::assertPartition($a,$scope);
 rejectFirst(fn()=>First::assertPartition(array_replace($a,['parts'=>[$lot=>999]]),$scope));
 rejectFirst(fn()=>First::assertPartition($a+['batch_sha256'=>str_repeat('b',64)],$scope));
@@ -36,4 +36,20 @@ rejectFirst(fn()=>First::assertPayload(array_replace_recursive($payload,['billin
 rejectFirst(fn()=>First::assertPayload(array_replace_recursive($payload,['relations'=>[['visible_alumne'=>0]]]),$q));
 rejectFirst(fn()=>First::assertPayload(array_replace_recursive($payload,['totals'=>['total'=>'85.00']]),$q));
 rejectFirst(fn()=>First::assertPayload(array_replace_recursive($payload,['lines'=>[['discount_amount'=>'1.00']]]),$q));
+// Two independently corrected invoices fund one F1, including an acknowledged
+// prior arrival whose original receipt belongs to a different enrollment.
+$multi=$a;$lot2=uuidFirst(8);$source2=uuidFirst(9);
+$multi['parts']=[$lot=>400,$lot2=>600];
+$multi['destinations'][$lot2]=$slot;
+$multi['fiscal_issue_plan']['corrections'][$source2]=[
+ 'case_uuid'=>uuidFirst(10),'proposal_fingerprint'=>str_repeat('b',64),'confirmed'=>true];
+$history=$scope;
+$history['attributions'][$lot2]=['incoming_transfer_uuid'=>$lot2,'root_movement_uuid'=>uuidFirst(11),
+ 'root_enrollment_id'=>51,'uuid_payment'=>uuidFirst(12),'uuid_factura'=>uuidFirst(13),
+ 'current_invoice_uuid'=>$source2,'line_id'=>9,'remaining_cents'=>600];
+First::assertPartition($multi,$history);
+rejectFirst(fn()=>First::assertPartition($multi,array_replace_recursive($history,['attributions'=>[$lot2=>['remaining_cents'=>599]]])));
+rejectFirst(fn()=>First::assertPartition($multi,array_replace_recursive($history,['attributions'=>[$lot2=>['historical_receipt_parts'=>[]]]])));
+unset($multi['fiscal_issue_plan']['corrections'][$source2]);
+rejectFirst(fn()=>First::assertPartition($multi,$history));
 echo "FAC044 first USOC student transfer: pure contract OK\n";
