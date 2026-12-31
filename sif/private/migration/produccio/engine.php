@@ -42,7 +42,7 @@ function production(array $c,string $mode):string {
     guard($dir&&$dir===$c['private']&&!(fileperms($dir)&0077),'PRIVATE');
     $backup=prodEvidence($dir,$c['backup']);prodFreeze($backup,$c);
     $req=$c['request'];$apply=$mode==='apply';
-    $plan=prodHash([$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot']]);
+    $plan=prodHash(['production-batch-v2',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot']]);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }
@@ -65,32 +65,42 @@ function production(array $c,string $mode):string {
         }
         guard(array_is_list($entries)&&count($entries)>0&&count($entries)<=500,'SIZE');
         if($apply)guard(count($entries)===count($prior['results']),'LENGTH');
-        foreach($entries as $i=>$entry){
+        $isWeb=$req['kind']==='WEB';
+        foreach(prodDocumentWindows($entries,$isWeb) as $window){
             prodFreeze($backup,$c);
             if($apply)prodApproval($prior,$plan);
-            $isWeb=$req['kind']==='WEB';
-            $j=$isWeb?null:prodJob($db,$entry);
-            if($j)verifyProofs($j,$dir);
-            $d=$isWeb||in_array($j['kind'],['PRICE','BRIDGE'],true)||($j['event']['kind']??'')==='CHANGE'?$web:$sif;
-            $run=static function(bool $write)use($isWeb,$src,$web,$entry,$plan,$sif,$d,$j,$c){
-                if($isWeb)return prodWeb($src,$web,$entry,$write,$plan,$sif);
+            $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window));
+            foreach($jobs as $j)if($j)verifyProofs($j,$dir);
+            $first=$jobs[0];
+            $d=$isWeb||in_array($first['kind'],['PRICE','BRIDGE'],true)||($first['event']['kind']??'')==='CHANGE'?$web:$sif;
+            // Each historical original keeps its canonical validation, reconciliation
+            // and durable ledger; only connection reads and COMMITs are coalesced.
+            $run=static function(int $index,bool $write)use($isWeb,$src,$web,$entries,$window,$jobs,$plan,$sif,$d,$c,$dir){
+                if($isWeb)return prodWeb($src,$web,$entries[$window[$index]],$write,$plan,$sif);
+                $j=$jobs[$index];
+                verifyProofs($j,$dir);
                 $state=migrationUnit($d,$src,$web,$sif,$j,[],$write,$c['vault'],$plan);
                 return ['digest'=>prodHash($j),'existing'=>$state==='ALREADY_COMMITTED'];
             };
-            $expected=$apply?$prior['results'][$i]:null;
             if(!$apply){
                 $d->beginTransaction();
-                try{$results[]=$run(false);}finally{$d->rollBack();}
+                try{foreach($window as $k=>$i)$results[]=$run($k,false);}
+                finally{if($d->inTransaction())$d->rollBack();}
                 continue;
             }
-            $results[]=(new TransactionRunner($d))->run(static function()use($run,$expected,$sif,$baseline,$d,$backup,$c,$prior,$plan){
-                $r=$run(false);
-                guard($expected===$r,'PREVIEW_CHANGED');
-                guard($run(true)===$r&&$d->inTransaction()&&safety($sif)===$baseline,'POSTFLIGHT');
-                prodFreeze($backup,$c);
-                prodApproval($prior,$plan);
-                return $r;
+            $done=(new TransactionRunner($d))->run(static function()use($run,$window,$sif,$baseline,$d,$backup,$c,$prior,$plan){
+                $out=[];
+                foreach($window as $k=>$i){
+                    prodFreeze($backup,$c);prodApproval($prior,$plan);
+                    $r=$run($k,false);
+                    guard($prior['results'][$i]===$r,'PREVIEW_CHANGED');
+                    guard($run($k,true)===$r&&$d->inTransaction()&&safety($sif)===$baseline,'POSTFLIGHT');
+                    $out[]=$r;
+                }
+                prodFreeze($backup,$c);prodApproval($prior,$plan);
+                return $out;
             });
+            array_push($results,...$done);
         }
     }
     guard($baseline===safety($sif),'FISCAL_DRIFT');

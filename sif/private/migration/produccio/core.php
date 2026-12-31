@@ -4,6 +4,7 @@ declare(strict_types=1);
 $lib=dirname(__DIR__).'/incremental-dev/panell';
 foreach(['base','sif','canvi','preus','IncrementalHistoricalImport'] as $code)
     require_once $lib.'/'.$code.'.php';
+require_once __DIR__.'/bulk.php';
 function prodHash(mixed $v):string {
     return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
@@ -92,6 +93,9 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
         guard($n['n']===$claimed['n'],'UNOWNED_ROWS');
     }
     $page=prodPage($src,$t,$spec,$after,$limit);
+    // Same transaction, digest and approval; only pure insert/unchanged pages use bulk.
+    $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch);
+    if($bulk!==null)return $bulk;
     $counts=['INSERT'=>0,'UPDATE'=>0,'SAME'=>0];$proof=[];$next=$after;
     if($t==='inscripcions'){
         schema($web,'idpag_sequence');
@@ -175,7 +179,9 @@ function prodReconcile(PDO $src,PDO $web,string $table):array {
     guard(isset(prodMap()[$table]),'TABLE');
     $n=0;$after=[];$hash=hash_init('sha256');
     do{
-        $r=prodWeb($src,$web,['kind'=>'WEB','table'=>$table,'after'=>$after,'limit'=>500],false,'');
+        $web->beginTransaction();
+        try{$r=prodWeb($src,$web,['kind'=>'WEB','table'=>$table,'after'=>$after,'limit'=>500],false,'');}
+        finally{if($web->inTransaction())$web->rollBack();}
         guard(!$r['counts']['INSERT']&&!$r['counts']['UPDATE'],'NOT_EQUAL');
         $n+=$r['counts']['SAME'];$after=$r['after'];hash_update($hash,$r['digest']);
     }while(!$r['end']);

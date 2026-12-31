@@ -53,6 +53,9 @@ function lotStats(array &$s,string $class,string $phase,float $elapsed):void{
     $v=$s['stats'][$class][$phase]??['n'=>0,'seconds'=>0.0];
     $v['n']++;$v['seconds']+=$elapsed;$s['stats'][$class][$phase]=$v;
 }
+function lotCronCap(array $c):int {
+    return $c['environment']==='production'&&in_array($c['scope'],['WEB','DOCUMENTS'],true)?8:1;
+}
 function lotEta(array $c,array $s):array {
     $out=[];
     foreach(['preview','apply'] as $phase){
@@ -75,8 +78,10 @@ function lotEta(array $c,array $s):array {
     $pending=$s['batches']-$s['completed'];
     $ready=$s['phase']==='apply'&&$s['until']>time();
     $out['steps']=max(0,$pending*($c['scope']==='CHECK'?1:2)-(int)$ready);
-    $out['cron_floor']=max(0,$out['steps']-1)*$c['interval'];
+    $out['cron_cap']=lotCronCap($c);
+    $out['cron_floor']=max(0,(int)ceil($out['steps']/$out['cron_cap'])-1)*$c['interval'];
     $out['minutes']=isset($out['preview'],$out['apply'],$c['reserve_minutes'])
         ?(int)ceil(($out['preview']+$out['apply'])*(1+$c['margin_percent']/100)/60)+$c['reserve_minutes']:null;
     return $out;
 }
+

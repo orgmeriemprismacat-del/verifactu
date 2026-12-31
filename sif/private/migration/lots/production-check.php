@@ -7,7 +7,8 @@ require_once __DIR__.'/preparation.php';
 final class MigrationProductionCheck
 {
     const FORMAT='PRODUCTION_CENSUS_NOT_EXECUTABLE_V1';
-    const VERSION='20261231-01';
+    const VERSION='20261231-02';
+    const PREVIOUS_VERSION='20261231-01';
     const LANES=['ACTIVE_OR_BALANCE_REVIEW','HISTORICAL_UNRESOLVED','CLOSED_SETTLED_DEFERRAL_CANDIDATE'];
     const WEB_CONTROLS=['prisma_web_origin','fact_rels','idpag_sequence','uc107_enrollment_receipt','course_enrollment_attempt_journal'];
     const SIF_CONTROLS=['factura','historical_invoice_legacy_coverage','payment_transaction','payment_allocation','redsys_payment_intent','prisma_migration_v3'];
@@ -87,6 +88,75 @@ final class MigrationProductionCheck
     public static function inventoryShape(array $inventory):array{
         return array_map(fn($tables)=>array_map(fn($meta)=>$meta['engine'],$tables),$inventory);
     }
+    /** A schema observation may restart a read-only census, never an identity change. */
+    public static function inventoryDelta(array $old,array $new):array{
+        $changes=[];
+        foreach(array_unique([...array_keys($old),...array_keys($new)]) as $schema){
+            $a=$old[$schema]??[];$b=$new[$schema]??[];
+            foreach(array_unique([...array_keys($a),...array_keys($b)]) as $t){
+                $before=$a[$t]??null;$after=$b[$t]??null;
+                if($before!==$after)$changes[]=['schema'=>$schema,'table'=>$t,'before'=>$before,'after'=>$after];
+            }
+        }
+        return $changes;
+    }
+    public static function resumeReason(array $s,array $pins,array $inventory,array $structures):?string{
+        foreach(['web','factures'] as $name)self::check(
+            $s['pins'][$name]['schema']===$pins[$name]['schema']
+            &&hash_equals($s['pins'][$name]['fingerprint'],$pins[$name]['fingerprint']),'PROD_IDENTITY_CHANGED');
+        if($s['structures']!==$structures||self::inventoryShape($s['inventory'])!==self::inventoryShape($inventory))return 'PROD_SCHEMA_CHANGED';
+        if($s['version']!==self::VERSION)return 'CENSUS_VERSION_CHANGED';
+        return null;
+    }
+    public static function archive(string $dir,string $base,array $s,string $reason):string{
+        // Called only under the existing exclusive cron lock, after checking identity and source manifest.
+        MigrationPreparation::privateDir($dir);
+        $name=basename($dir).'.archive-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6));
+        $dst=$base.'/'.$name;
+        self::check(!file_exists($dst)&&!is_link($dst),'PATH');
+        MigrationLiveAnalysis::atomic($dir.'/archive-reason.json',['reason'=>$reason,'utc'=>gmdate('c'),'go'=>'NO_GO']);
+        $report=$base.'/report.json';
+        if(is_file($report)&&!is_link($report)){
+            $r=MigrationPreparation::read($report,1048576);
+            if(($r['run']??null)===$s['run']&&($r['generation']??'legacy')===($s['generation']??'legacy'))
+                MigrationLiveAnalysis::atomic($dir.'/report-last.json',$r);
+        }
+        self::check(rename($dir,$dst),'PATH');
+        MigrationPreparation::privateDir($dir);
+        return $name;
+    }
+    /** Metadata hashes only: also detect same-engine column/index/FK/trigger drift. */
+    public static function schemaFingerprints(array $db):array{
+        $r=[];
+        foreach(['web','factures'] as $schema){
+            $d=$db[$schema];
+            $m=[
+                'columns'=>MigrationAnalysisDb::query($d,'SELECT TABLE_NAME,COLUMN_NAME,ORDINAL_POSITION,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION'),
+                'indexes'=>MigrationAnalysisDb::query($d,'SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX'),
+                'keys'=>MigrationAnalysisDb::query($d,'SELECT TABLE_NAME,CONSTRAINT_NAME,COLUMN_NAME,ORDINAL_POSITION,REFERENCED_TABLE_SCHEMA,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION'),
+                'triggers'=>MigrationAnalysisDb::query($d,'SELECT EVENT_OBJECT_TABLE,TRIGGER_NAME,EVENT_MANIPULATION,ACTION_TIMING,ACTION_STATEMENT FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() ORDER BY EVENT_OBJECT_TABLE,TRIGGER_NAME')];
+            $r[$schema]=array_map(fn($part)=>self::prodHash($part),$m);
+        }
+        return $r;
+    }
+    public static function controlEngines(array $inventory):array{
+        $r=[];
+        foreach(['web'=>self::WEB_CONTROLS,'factures'=>self::SIF_CONTROLS] as $schema=>$tables)
+            foreach($tables as $t)$r[$schema][$t]=$inventory[$schema][$t]['engine']??null;
+        return $r;
+    }
+    /** Explicit minimum projection for a read-only observation; writes still require InnoDB. */
+    public static function fiscalReadable(array $db,array $inventory):array{
+        $requirements=['factures'=>[
+            'factura'=>['UUID_FACTURA','ESTAT_FACTURA','ESTAT_AEAT','SOURCE_CHANNEL'],
+            'historical_invoice_legacy_coverage'=>['SOURCE_ID','SOURCE_TYPE','UUID_FACTURA']],
+            'web'=>['fact_rels'=>['SIF_UUID_FACTURA']]];
+        $flags=[];
+        foreach($requirements as $schema=>$tables)foreach($tables as $t=>$cols){
+            $flags[$t]=isset($inventory[$schema][$t])&&!array_diff($cols,self::columns($db[$schema],$t));
+        }
+        return ['coverage'=>$flags['factura']&&$flags['historical_invoice_legacy_coverage'],'bridge'=>$flags['fact_rels']];
+    }
     public static function controls(array $inventory,array $names):array{
         $r=[];foreach($names as $t)$r[$t]=isset($inventory[$t])?($inventory[$t]['engine']==='InnoDB'?'PRESENT_INNODB':'ENGINE_REVIEW'):'STRUCTURE_PENDING';return $r;
     }
@@ -94,7 +164,7 @@ final class MigrationProductionCheck
         $lanes=[];foreach(self::LANES as $lane)$lanes[$lane]=['groups'=>0,'members'=>0,'dev_pending'=>0,'prod_pending'=>0,'prod_unknown'=>0];
         $web=[];foreach(self::map($map) as $t=>$m)$web[$t]=['status'=>'PENDING','source'=>0,'target'=>null,'claims'=>null,'matched'=>0,'counts'=>[]];
         return ['format'=>self::FORMAT,'version'=>self::VERSION,'run'=>$run,'preparation_run'=>$prep['run'],'preparation_manifest'=>$manifest,'pins'=>$pins,
-            'inventory'=>$inventory,'structures'=>$structures,'started'=>gmdate('c'),'phase'=>'tables','table_index'=>0,'page_index'=>0,'group_index'=>0,'seal_index'=>0,'web'=>$web,'fiscal'=>[],'fiscal_dev'=>[],
+            'inventory'=>$inventory,'structures'=>$structures,'generation'=>bin2hex(random_bytes(12)),'started'=>gmdate('c'),'phase'=>'tables','table_index'=>0,'page_index'=>0,'group_index'=>0,'seal_index'=>0,'web'=>$web,'fiscal'=>[],'fiscal_observed'=>[],'fiscal_dev'=>[],
             'overlap'=>['idpag_overlap'=>0,'family_overlap'=>0],'dev_rows'=>0,'dev_page_lots'=>0,'prod_page_lots'=>0,'fiscal_page_lots'=>0,'lanes'=>$lanes,'files'=>[]];
     }
     public static function table(array &$s,array $db,array $map,array $prep):void{
@@ -163,10 +233,20 @@ final class MigrationProductionCheck
         if($t==='factures'){
             foreach(MigrationPreparation::fiscal($db,$page) as $v){$k=$v['dev'];$s['fiscal_dev'][$k]=($s['fiscal_dev'][$k]??0)+1;if($k!=='COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED')$out['fiscal_dev'][]=['id'=>$v['id'],'source_digest'=>$v['source_digest'],'status'=>$k];}
             $ok=($s['structures']['sif']['factura']==='PRESENT_INNODB'&&$s['structures']['sif']['historical_invoice_legacy_coverage']==='PRESENT_INNODB');
-            if($ok){
-                $f=MigrationPreparation::fiscal(['web_dev'=>$db['web'],'sif_dev'=>$db['factures']],$page,$s['structures']['web']['fact_rels']==='PRESENT_INNODB');
-                foreach($f as $v){$k=$v['dev'];$s['fiscal'][$k]=($s['fiscal'][$k]??0)+1;if($k!=='COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED')$out['fiscal'][]=['id'=>$v['id'],'source_digest'=>$v['source_digest'],'status'=>$k];}
-            }else{$s['fiscal']['STRUCTURE_REVIEW']=($s['fiscal']['STRUCTURE_REVIEW']??0)+count($page);}
+            $bridgeOk=$s['structures']['web']['fact_rels']==='PRESENT_INNODB';
+            $read=$s['fiscal_readable'];
+            if($read['coverage']){
+                $f=MigrationPreparation::fiscal(['web_dev'=>$db['web'],'sif_dev'=>$db['factures']],$page,$read['bridge']);
+                foreach($f as $v){
+                    $observed=$v['dev'];$s['fiscal_observed'][$observed]=($s['fiscal_observed'][$observed]??0)+1;
+                    $k=!$ok?'STRUCTURE_REVIEW':(!$bridgeOk&&in_array($observed,['BRIDGE_REVIEW','COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED','MULTIPLE_BRIDGES_REVIEW'],true)?'BRIDGE_STRUCTURE_REVIEW':$observed);
+                    $s['fiscal'][$k]=($s['fiscal'][$k]??0)+1;
+                    if($k!=='COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED')$out['fiscal'][]=['id'=>$v['id'],'source_digest'=>$v['source_digest'],'status'=>$k,'observation'=>$observed];
+                }
+            }else{
+                $s['fiscal']['STRUCTURE_REVIEW']=($s['fiscal']['STRUCTURE_REVIEW']??0)+count($page);
+                $s['fiscal_observed']['STRUCTURE_REVIEW']=($s['fiscal_observed']['STRUCTURE_REVIEW']??0)+count($page);
+            }
             if($out['fiscal']||$out['fiscal_dev'])$s['fiscal_page_lots']++;
         }
         if($out['dev']||$out['prod']||$out['fiscal']||$out['fiscal_dev'])$s['files'][]=MigrationPreparation::write($dir,sprintf('page-%06d.json',$i),$out);
@@ -217,8 +297,10 @@ final class MigrationProductionCheck
             if($r['target']!==null&&$r['status']==='READABLE')$extra+=max(0,$r['target']-$r['matched']);
             if($r['status']!=='READABLE'||($r['source_extra_columns']??0)!==0||($r['engine']??'')!=='InnoDB'||($r['triggers']??0)!==0||($r['claims']??-1)!==($r['target']??-2))$blocked++;
         }
-        $f=$s['fiscal'];$l=$s['lanes'];$scenarios=[];
-        if($finished&&!($counts['STRUCTURE_REVIEW']??0)&&!($f['STRUCTURE_REVIEW']??0)&&!($f['BRIDGE_STRUCTURE_REVIEW']??0)&&!array_sum(array_column($l,'prod_unknown'))){
+        $f=$s['fiscal'];$l=$s['lanes'];$scenarios=[];$blockers=[];
+        foreach(['web','sif'] as $scope)foreach($s['structures'][$scope]??[] as $name=>$value)
+            if($value!=='PRESENT_INNODB')$blockers[]=['scope'=>$scope,'table'=>$name,'status'=>$value];
+        if($finished&&!$blockers&&!($counts['STRUCTURE_REVIEW']??0)&&!($f['STRUCTURE_REVIEW']??0)&&!($f['BRIDGE_STRUCTURE_REVIEW']??0)&&!array_sum(array_column($l,'prod_unknown'))){
             $rows=$s['dev_rows']+($counts['ABSENT_REVIEW']??0)+($counts['ABSENT_JOURNAL_PENDING']??0)+($counts['DIFFERENT_TRACKED_REVIEW']??0);
             $invoices=($s['fiscal_dev']['INVOICE_AND_BRIDGE_REVIEW']??0)+($f['INVOICE_AND_BRIDGE_REVIEW']??0);
             $bridges=$invoices+($s['fiscal_dev']['BRIDGE_REVIEW']??0)+($f['BRIDGE_REVIEW']??0);
@@ -227,7 +309,7 @@ final class MigrationProductionCheck
             foreach(['rapid'=>[20,1,5,5],'mitja'=>[10,.5,2,2],'lent'=>[5,.25,1,1]] as $k=>$rates)$scenarios[$k]=MigrationLiveAnalysis::deadline($units,array_combine(MigrationLiveAnalysis::CLASSES,$rates),$c);
         }
         return ['format'=>self::FORMAT,'version'=>self::VERSION,'run'=>$s['run'],'preparation_run'=>$s['preparation_run'],'preparation_manifest'=>$s['preparation_manifest'],'phase'=>$s['phase'],'started'=>$s['started'],'updated'=>$s['finished_at']??gmdate('c'),
-            'pins'=>$s['pins'],'structures'=>$s['structures'],'web'=>$s['web'],'web_counts'=>$counts,'prod_enrollment_overlap'=>$s['overlap'],'prod_only_estimate_live'=>$finished?$extra:null,'web_table_review'=>$finished?$blocked:null,'fiscal_prod'=>$f,'fiscal_dev'=>$s['fiscal_dev'],
+            'generation'=>$s['generation']??'legacy','restart'=>$s['restart']??null,'pins'=>$s['pins'],'structures'=>$s['structures'],'control_engines'=>self::controlEngines($s['inventory']),'fiscal_readable'=>$s['fiscal_readable']??null,'write_structure_blockers'=>$blockers,'schema_fingerprints'=>$s['schema_fingerprints']??null,'web'=>$s['web'],'web_counts'=>$counts,'prod_enrollment_overlap'=>$s['overlap'],'prod_only_estimate_live'=>$finished?$extra:null,'web_table_review'=>$finished?$blocked:null,'fiscal_prod'=>$f,'fiscal_prod_observational'=>$s['fiscal_observed']??[],'fiscal_dev'=>$s['fiscal_dev'],
             'dev_candidate_rows'=>$s['dev_rows'],'dev_page_lots'=>$s['dev_page_lots'],'prod_page_lots'=>$s['prod_page_lots'],'fiscal_page_lots'=>$s['fiscal_page_lots'],'lanes'=>$l,
             'progress'=>['tables'=>$s['table_index'],'pages'=>$s['page_index'],'groups'=>$s['group_index'],'sealed_lots'=>$s['seal_index']],
             'manifest_sha256'=>$finished?MigrationPreparation::hash([$s['preparation_manifest'],$s['pins'],$s['files']]):null,

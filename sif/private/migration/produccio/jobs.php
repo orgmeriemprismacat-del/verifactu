@@ -55,12 +55,53 @@ function prodEvent(array $a):void {
     foreach($a['funds'] as $key=>$v)guard(preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',$key)&&is_int($v)&&$v>0,'FUND');
     guard(array_sum($a['funds'])===$n,'FUNDS');
 }
-function prodJob(array $db,array $entry):array {
+/** Only original historical invoices share a bounded transaction. Other kinds,
+ * rectifications and dependent economic events keep an independent unit. */
+function prodDocumentWindows(array $entries,bool $web):array {
+    if($web)return array_map(fn($i)=>[$i],array_keys($entries));
+    $out=[];$window=[];
+    foreach($entries as $i=>$entry){
+        $eligible=($entry['kind']??null)==='INVOICE'&&($entry['decision']['type']??null)==='F1'&&empty($entry['decision']['rectifies']);
+        if(!$eligible||count($window)===20){if($window){$out[]=$window;$window=[];}}
+        if($eligible)$window[]=$i;else $out[]=[$i];
+    }
+    if($window)$out[]=$window;
+    return $out;
+}
+function prodLookupSource(PDO $d,string $t,string $key,array $ids):array {
+    guard(($t==='factures'&&$key==='id')||($t==='inscripcions'&&$key==='ID'),'BATCH_SOURCE_SCOPE');
+    $wanted=[];foreach($ids as $id){guard(is_int($id)&&$id>0,'BATCH_SOURCE_ID');$wanted[$id]=true;}
+    $out=[];
+    foreach(array_chunk(array_keys($wanted),500) as $chunk){
+        [$where,$args]=prodBulkFilter([$key],array_map(fn($id)=>[$id],$chunk));
+        foreach(rows($d,'SELECT * FROM '.ident($t).' WHERE '.$where,$args) as $r){
+            $id=(int)$r[$key];guard(isset($wanted[$id])&&!isset($out[$id]),'BATCH_SOURCE_ID');$out[$id]=$r;
+        }
+    }
+    guard(count($out)===count($wanted),'BATCH_SOURCE_MISSING');
+    return $out;
+}
+function prodJobWindow(array $db,array $entries):array {
+    if(count($entries)===1)return [prodJob($db,$entries[0])];
+    guard(count($entries)<=20,'DOCUMENT_WINDOW');
+    $ids=[];$invoices=[];
+    foreach($entries as $e){
+        guard(($e['kind']??null)==='INVOICE'&&($e['decision']['type']??null)==='F1'&&empty($e['decision']['rectifies']),'DOCUMENT_WINDOW');
+        $invoices[]=$e['invoice'];array_push($ids,...$e['decision']['students']);
+    }
+    guard(count($invoices)===count(array_unique($invoices)),'DUPLICATE_DOCUMENT');
+    $cache=['factures'=>prodLookupSource($db['gestio'],'factures','id',$invoices),
+        'inscripcions'=>prodLookupSource($db['gestio'],'inscripcions','ID',$ids)];
+    // The owning migrationUnit independently re-pins each source and WEB student.
+    return array_map(fn($e)=>prodJob($db,$e,$cache),$entries);
+}
+function prodJob(array $db,array $entry,?array $cache=null):array {
     $kind=$entry['kind'];$a=$entry['decision'];
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
-    $src=static function($id)use($db){
+    $src=static function($id)use($db,$cache){
         guard(is_int($id)&&$id>0,'DOCUMENT_ID');
+        if($cache!==null){guard(isset($cache['factures'][$id]),'BATCH_SOURCE_MISSING');return $cache['factures'][$id];}
         return single($db['gestio'],'SELECT * FROM factures WHERE id=?',[$id]);
     };
     switch($kind){
@@ -85,7 +126,8 @@ function prodJob(array $db,array $entry):array {
     $j['students']=[];
     foreach(array_unique($ids) as $id){
         guard(is_int($id)&&$id>0,'STUDENT_ID');
-        $student=single($db['gestio'],'SELECT * FROM inscripcions WHERE ID=?',[$id]);
+        if($cache!==null){guard(isset($cache['inscripcions'][$id]),'BATCH_SOURCE_MISSING');$student=$cache['inscripcions'][$id];}
+        else $student=single($db['gestio'],'SELECT * FROM inscripcions WHERE ID=?',[$id]);
         pinned($db['web'],'inscripcions','ID',$student);
         $j['students'][]=$student;
     }

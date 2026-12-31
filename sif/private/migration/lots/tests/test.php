@@ -135,3 +135,19 @@ $html=lotViewTest($c,$s);
 expectLot(str_contains($html,'Comprovació WEB finalitzada')&&!str_contains($html,'value="arm"')&&!str_contains($html,'value="next"'));
 echo "HTML summary OK\n";
 
+
+// Future approved production cron coalesces transitions, never authorizes itself.
+$p=['environment'=>'production','scope'=>'WEB','size'=>1,'run'=>'prod-cycle-1234','interval'=>60,'margin_percent'=>25,'reserve_minutes'=>30];
+$q=lotInit($p,[['class'=>'WEB.cursos','n'=>10]],'test-v2');
+$hits=[];$saved=[];$ex=static function($c,$s,$g,$write)use(&$hits){$hits[]=$write;return ['n'=>$g['limit'],'after'=>['opaque'],'receipt'=>'r','time'=>time()];};
+$save=static function($s)use(&$saved){$saved[]=$s;};
+lotCronCycle($p,$q,$save,$ex);expectLot(!$hits&&lotEta($p,$q)['cron_floor']===120);
+lotStep($p,$q,'preview','',$save,$ex);
+$p['permit']=['environment'=>'production','plan'=>$q['plan'],'expires'=>time()+60];
+lotStep($p,$q,'armCron','APLICAR production '.substr($q['plan'],0,12),$save,$ex);
+lotCronCycle($p,$q,$save,$ex);
+expectLot(count($hits)===9&&$q['done']===4&&$q['phase']==='apply'&&$q['busy']===false);
+expectLot(count(array_filter($saved,fn($v)=>$v['busy']==='write'))===4);
+$p['permit']['expires']=time()-1;stopLot(fn()=>lotCronCycle($p,$q,$save,$ex));
+expectLot(count($hits)===9);
+echo "Bounded production cron OK\n";

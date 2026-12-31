@@ -1,0 +1,34 @@
+-- INERT CHECKLIST: all DDL below is commented. Not a migration to run as a file.
+-- Before executing any individual statement: verify selected schema/identity,
+-- exact current DDL, backup and tested return, metadata grants, no writers,
+-- table contents, no incompatible triggers, unique and foreign keys.
+-- An InnoDB conversion does not recreate constraints discarded by MyISAM.
+-- Compare SHOW CREATE TABLE against the canonical schema; do not copy DEV data.
+-- Use only the statement for an independently confirmed missing/wrong table.
+-- The canonical migration journal is in registre.sql; do not run it wholesale
+-- if one of its objects already exists.
+--
+-- Missing ownership journal in the confirmed empty WEB:
+-- CREATE TABLE web.prisma_web_origin (
+--   table_name VARCHAR(64) CHARACTER SET ascii NOT NULL,
+--   key_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+--   row_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+--   batch_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+--   PRIMARY KEY (table_name,key_hash)
+-- ) ENGINE=InnoDB;
+--
+-- Existing tables with a verified non-InnoDB engine, one at a time:
+-- ALTER TABLE web.fact_rels ENGINE=InnoDB;
+-- ALTER TABLE web.idpag_sequence ENGINE=InnoDB;
+-- ALTER TABLE web.uc107_enrollment_receipt ENGINE=InnoDB;
+-- ALTER TABLE web.course_enrollment_attempt_journal ENGINE=InnoDB;
+-- ALTER TABLE factures.historical_invoice_legacy_coverage ENGINE=InnoDB;
+--
+-- Verify coverage unique keys (SOURCE_TYPE,SOURCE_ID), UUID_FACTURA,
+-- IDEMPOTENCY_KEY and FK UUID_FACTURA -> factura(UUID_FACTURA) against
+-- the original DDL before GO. Restore missing constraints only with a
+-- separately reviewed DDL based on exact types, collations, duplicates
+-- and orphan checks; never rebuild or truncate the fiscal table blindly.
+-- Then run preflight-structures.sql and the readership-only census again.
+-- Recovery: tested backup restoration to an isolated schema first, then
+-- operator-controlled return; no blind reverse ALTER or DROP of live ledgers.

@@ -59,6 +59,17 @@ function lotStep(array $c,array &$s,string $action,string $confirm,callable $sav
     }
     $s['busy']=false;
 }
+/** A future authorized PROD cron can do several transitions, never several
+ * unjournalled writes. Soft wall budget: a single unit must finish atomically. */
+function lotCronCycle(array $c,array &$s,callable $save,callable $execute):void{
+    $start=hrtime(true);
+    for($i=0;$i<lotCronCap($c);$i++){
+        if(!$s['auto']||$s['phase']==='finished'||($i>0&&(hrtime(true)-$start)/1e9>=12))break;
+        $s['rev']++;
+        lotStep($c,$s,'cron','',$save,$execute);
+        unset($s['error']);$save($s);
+    }
+}
 function lotControl(array $c,string $action,string $ticket='',string $confirm=''):array{
     lotValidate($c);
     $dir=realpath($c['state']);
@@ -82,9 +93,9 @@ function lotControl(array $c,string $action,string $ticket='',string $confirm=''
                     $s['error']='REVIEW';lotSave($file,$s);return $s;
                 }
             }
-            $s['rev']++;
             try{
-                lotStep($c,$s,$action,$confirm,fn($x)=>lotSave($file,$x),'lotExecute');
+                if($action==='cron')lotCronCycle($c,$s,fn($x)=>lotSave($file,$x),'lotExecute');
+                else{$s['rev']++;lotStep($c,$s,$action,$confirm,fn($x)=>lotSave($file,$x),'lotExecute');}
             }catch(Throwable $e){
                 $s['auto']=$s['armed']=false;
                 if($s['busy']==='read')$s['busy']=false;
@@ -96,3 +107,4 @@ function lotControl(array $c,string $action,string $ticket='',string $confirm=''
         return $s;
     }finally{fclose($lock);}
 }
+
