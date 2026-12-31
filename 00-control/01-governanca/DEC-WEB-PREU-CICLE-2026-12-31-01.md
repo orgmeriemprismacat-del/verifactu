@@ -16,7 +16,7 @@ UC-020/UC-020a/c/d: `web/public/js1619773569/mostrarInscripcions.min.js` i miral
 
 - **DOCUMENTAT / IMPLEMENTAT EN CANDIDATA:** codi i decisió en aquesta PR.
 - **PROVAT offline Node natiu:** 21 escenaris x 2 còpies, 11 escenaris CJ, regressió del modal CJ, 14 assercions de preu ACUM i sintaxi dels dos JS; hash manifest OK. Són proves de JS amb dobles de DOM/AJAX; no són verificació de MySQL, SOAP o hosting.
-- **VERIFICAT / DESPLEGAT DEV:** pendent de comprovar els blobs efectivament servits després de transferència FTP i les consultes reals del formulari. No es formalitza matrícula ni cobrament ni s'activa cap flag. PRE/PROD no validats.
+- **VERIFICAT / DESPLEGAT WEB DEV (31/12/2026):** clau nova servida i comportament real del formulari CURS verificat després de FTP (vegeu evidència posterior). PAY DEV privat, integritat byte a byte del hosting, timeout real davant fallada, PRE/PROD i altres variants no acreditats. No es formalitza matrícula ni cobrament ni s'activa cap flag.
 
 ## Transferència i verificació DEV
 
@@ -31,3 +31,21 @@ En WEB DEV, obrir un curs normal amb una edició existent; forçar recàrrega se
 #2997 fusionada a main `fed9a16ecf43e31b6c94f4f327b1fd8fee820b84`; blobs de JS/proves verificats. Formulari real WEB DEV de La Veu: el Nostre Instrument, edició gener 2027: preu base 70 EUR; preview de lectura amb identificador QA fictici torna a 70 EUR, però el botó continua habilitat durant modal de càrrega i un focus/blur sense editar reobre el spinner. Això contradiu el comportament de la candidata, i la pàgina encara anuncia la clau anterior del JS. No s'ha enviat el formulari, ni s'ha iniciat el pagament. La nova versió no està verificada al hosting.
 
 Per evitar el JS antic de cache, s'afegeix el sufix `-uc020-price-cycle-20261231-1` a la URL del recurs en `web/public/pagina_inscripcions.php` i el seu mirall privat PAY, preservant els sufixos previs diferents i el manifest. Prova contractual de les claus i ambdós hashes. A la llista FTP anterior s'afegeixen WEB `htdocs/public/pagina_inscripcions.php` i PAY `htdocs/private/checkout-release/pagina_inscripcions.php`. Total cinc fitxers desplegables del main més recent: dos WEB i tres PAY. Verificació posterior a FTP pendent, sense flags, BD ni matrícula/cobrament.
+
+## Evidència posterior a FTP — WEB DEV (31/12/2026)
+
+Meriem confirma la transferència dels cinc fitxers. Verificació real al navegador, pàgina `https://web-dev.prisma.cat/inscripcions/veu-nostre-instrument`: el `src` efectivament anunciat per la pàgina inclou `-uc020-price-cycle-20261231-1` (#2998, merge `a54bf2312aeaf75568366c5a7bbe2f11f3d9ff52`). Els cinc blobs del codi a main coincideixen amb els de la release #2997/#2998 en la revisió `31bb23081d70a2942348206da12656320d1aa8c1`.
+
+| Acció real de lectura (document QA fictici) | Resultat observat |
+| --- | --- |
+| Edició gener 2027, abans de document | Preu base 70 EUR, descompte pendent de verificar |
+| Document «Altre document acreditatiu», emissor ES, canvi i blur | Durant el càlcul: `disabled=true`, `aria-busy=true`, spinner. Al final: preu 70 EUR, `disabled=false`, `aria-busy` retirat, cap modal obert |
+| Focus/blur sense canviar document, repetit | Manté els 70 EUR i el botó habilitat, no reapareix el spinner |
+| Canvi a edició març 2027 | Nou càlcul (botó temporalment deshabilitat); retorna 70 EUR i es desbloqueja |
+| Cupó fictici inexistent | «Codi promocional erroni», sense descompte, preu 70 EUR; el càlcul finalitza |
+| Retirar cupó inexistent | Missatge de validació buit, 70 EUR, botó habilitat |
+| Seleccionar família nombrosa | Preu condicionat 56 EUR sobre 70 EUR (20%); modal informatiu de documentació del carnet, no l'avís de recàlcul persistent |
+| Tancar l'avís informatiu i retirar descompte | Preu base 70 EUR, botó habilitat, cap modal obert |
+| Modificar document QA i repetir focus/blur sense modificar-lo | Nou càlcul real en modificar el document, preu estable 70 EUR i desbloqueig; el focus/blur posterior no reinicia l'estat visible |
+
+**Conclusió:** la regressió reproduïda abans de FTP ja no apareix en aquests fluxos del formulari WEB DEV. La pàgina carrega la nova clau de recurs i el comportament del codi corregit és observable. No s'ha mesurat el nombre exacte o latència de peticions HTTP, ni s'ha verificat el hash dels bytes servits al hosting o el mirall privat PAY en runtime; els escenaris de fallada, concurrència, CJ i acumulables tenen evidència offline, no aquesta prova real. No s'ha validat cap identitat o carnet real, ni s'ha enviat la inscripció; cap pagament, flag, canvi de dades intencionat, PRE o PROD. Formulari recarregat en acabar. No s'ha detectat cap altra correcció de codi necessària en els casos exercitats; aquesta PR és només documental i no requereix FTP addicional.
