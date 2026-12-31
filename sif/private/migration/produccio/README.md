@@ -30,3 +30,15 @@ El rol lògic continua sent `web`. Meriem comunica que ha creat `web_prisma`. Si
 
 
 **Seguiment 31/12:** confirmat `web` com a destí físic. El pin de catàleg és del JSON interpretat complet, amb ordre i tots els camps, per admetre transferència FTP de salts de línia equivalents; qualsevol diferència real es rebutja. La resta de controls de còpia, pin, autorització, preview i aplicació es conserva. No desplegat ni migrat.
+
+## 31/12 · Càrrega inicial agrupada (codi inactiu)
+
+Vegeu [DEC-MIG-PROD-LOTS-2026-12-31-02](../../../../00-control/01-governanca/DEC-MIG-PROD-LOTS-2026-12-31-02.md). El lector informa motor físic i cobertura observacional, sense convertir una taula no InnoDB en escriptible. `preflight-structures.sql` només SELECT; `repair-structures.example.sql` és una llista de DDL **comentada**, no un fitxer d'aplicació. No executar `registre.sql` sencer si una taula ja existeix. Compareu els índexs, FK, motor i triggers amb DDL canònic; SQL i restauració física pendents.
+
+- `bulk.php`: insercions i journal en bloc fins a 100 files/6.000 paràmetres, límit de bytes i packet, verificació de recompte i hash en la mateixa transacció. Les pàgines amb UPDATE real tornen al CAS original; matrícules conserven controls d'identitat i col·lisió, inclosa comprovació d'intra-pàgina i actualització de seqüència. Cap IGNORE ni upsert.
+- Documents: F1 històriques originals, fins a 20 per finestra de transacció. Validació documental i propietat Canònica per entrada; altres documents i moviments continuen transacció independent. Una fallada desfà la finestra, no les anteriors ja confirmades. Nova empremta de preview; no reutilitzeu antics rebuts. Còpia, freezes, pins, proofs, preflight, ledger i barrera fiscal intactes.
+- Per WEB, la mida externa pot arribar a 500 (només després de mesurar en clon equivalent); les insercions internes són encara acotades. El cron autoritzat futur pot fer fins a 8 passos per tick amb límit flexible de 12 segons entre passos i guardat durable. El SIF fiscal no es processa per simple INSERT múltiple, sinó amb el servei històric original i finestres transaccionals.
+
+**NO GO**. No hi ha desplegament, credencials, DDL executat, manifest aprovat, temps d'escriptura mesurat ni flag canviat.
+
+Per a DOCUMENTS, començar amb mida externa 20 o inferior en un assaig equivalent; no assumir que 500 factures caben en la finestra del hosting o de l'autorització. Una vegada mesurat, ajustar el lot sense canviar les proves documentals.

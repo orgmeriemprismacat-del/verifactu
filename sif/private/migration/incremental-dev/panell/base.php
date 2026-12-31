@@ -30,8 +30,8 @@ function matches(array $row,array $expect):bool{
     }return true;
 }
 function schema(PDO $d,string $t,?array $spec=null):void{
-    static $done=[];$key=spl_object_id($d).':'.$t.':'.(int)($spec!==null);
-    if(isset($done[$key]))return;
+    static $done=null;$done??=new WeakMap();$key=$t.':'.(int)($spec!==null);
+    if(isset($done[$d][$key]))return;
     $table=single($d,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$t]);
     guard($table['ENGINE']==='InnoDB','ENGINE_'.$t);
     guard(!rows($d,'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE=?',[$t]),'TRIGGER_'.$t);
@@ -41,7 +41,7 @@ function schema(PDO $d,string $t,?array $spec=null):void{
         $cols=array_column(rows($d,'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$t]),'COLUMN_NAME');
         guard(!array_diff($spec['cols'],$cols),'COLUMNS_'.$t);
     }
-    $done[$key]=true;
+    $seen=$done[$d]??[];$seen[$key]=true;$done[$d]=$seen;
 }
 function lockedRow(PDO $d,string $t,array $spec,string $key):?array{
     $ids=json_decode($key,true,32,JSON_THROW_ON_ERROR);

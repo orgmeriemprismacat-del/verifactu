@@ -6779,3 +6779,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ## 2026-12-31 · DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01 — Timeout de checkout CURS PAY DEV
 
 **ACORDADA EXPRESSAMENT** per la responsable («Sí, integra-ho a main»): corregir el timeout total de CURS de 10s a 30s exclusivament a PAY DEV pinat, mantenint 5s de connexió i un únic POST HMAC, sense reintents automàtics ni flags. Evidència: una petició signada registrada a les 01:15:14 falla al client a les 01:15:24 i l'intent nou PENDING es persisteix a les 01:15:27; no és caducat per diferència UTC/CET. Diagnòstics numèrics i temporals privats, sense dades personals. Preserva DEC-UC014-PAY-INTENT-2026-10-12, DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01 i les regles de fraccionament/idempotència. Causa SQL precisa pendent d'acreditar. [Contracte, proves i FTP](DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01.md). **IMPLEMENTAT EN CANDIDATA; proves PHP offline, verificació real DEV/FTP pendent.** No pagaments, modificacions de dades ni activació.
+
+
+### 31/12/2026 · DEC-MIG-PROD-LOTS-2026-12-31-02
+
+**ACORDADA expressament per Meriem:** corregir els bloquejos del cens PROD i optimitzar la càrrega inicial per lots, en mode transitori, sense activar flags ni executar la migració. Vegeu [DEC-MIG-PROD-LOTS-2026-12-31-02](DEC-MIG-PROD-LOTS-2026-12-31-02.md). Cens de lectura versionat amb represa i diagnòstic d’estructura; insercions WEB agrupades, finestres d’originals fiscals i cron acotat amb les mateixes portes d’autorització. Estat NO_GO per a escriptures fins a validació del servidor i autorització expressa. Proves locals PHP WASM conformes; MySQL/hosting, reparacions físiques i durada d’aplicació NV.

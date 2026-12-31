@@ -54,7 +54,7 @@ if (!$s && $c['scope']==='DEV' && $c['environment']==='development' && empty($c[
 <p>Comprovació · <?=duration($eta['preview'])?><br>Aplicació · <?=duration($eta['apply'])?></p>
 <p>Amb marge del <?=$c['margin_percent']?> % i reserva · <b><?=$eta['minutes']===null?'Pendent de mostres o reserva':duration($eta['minutes']*60)?></b></p>
 <p>Interval previst de <?=$c['interval']?> s. La previsió només cobreix aquesta fase i aquest entorn.</p>
-<p><?=h($eta['steps'])?> crides pendents. <?php if($c['interval']): ?>Amb el cron caldrien com a mínim <?=duration($eta['cron_floor'])?> entre el primer i l'últim inici.<?php endif;?></p>
+<p><?=h($eta['steps'])?> passos pendents. <?php if($c['interval']&&$eta['cron_cap']>1): ?>Fins a <?=h($eta['cron_cap'])?> passos per tick (pressupost flexible de 12 s); estimació conservadora d'un pas per tick. <?php endif;?><?php if($c['interval']): ?>Amb el cron caldrien com a mínim <?=duration($eta['cron_floor'])?> entre el primer i l'últim inici.<?php endif;?></p>
 <?php if($eta['minutes']!==null): ?><p>Previsió de finalització amb reserva · <?=h((new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid')))->modify('+'.$eta['minutes'].' minutes')->format('d/m/Y H:i'))?> (Madrid)</p><?php endif;?>
 <table><tr><th>Tipus</th><th>Lots mesurats</th><th>Mitjana per lot</th></tr>
 <?php foreach($s['stats'] as $name=>$data)foreach($data as $phase=>$v): ?>
@@ -121,4 +121,5 @@ if(step){
     };
 }
 </script></main></html>
+
 
