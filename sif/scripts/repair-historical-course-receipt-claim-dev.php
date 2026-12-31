@@ -132,7 +132,7 @@ if(realpath((string)($_SERVER['SCRIPT_FILENAME']??''))!==__FILE__) return;
 $args=[];$maintenance=false;$apply=null;$db=null;$locked=false;$exit=0;
 $report=null;$cronLock=null;$jobId=null;$stage='ARGUMENTS';$answer=null;
 $cronMode=count($argv)===1;
-$build='HISTORICAL-CLAIM-101448-R8';$proofStage=null;$proofFacts=[];
+$build='HISTORICAL-CLAIM-101448-R9';$proofStage=null;$proofFacts=[];
 $trace=static function(string $stage,array $facts=[])use(&$proofStage,&$proofFacts):void {
     $proofStage=$stage;$proofFacts=$facts;
 };
