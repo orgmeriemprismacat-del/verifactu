@@ -21,15 +21,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     JsonResponse::send(['ok'=>false, 'error'=>'Method not allowed'], 405);
     return;
 }
+// The fixed SIF endpoint may be the first PHP entry point of the request.
+// Resolve the canonical private INI before evaluating the existing OTP gate.
+$stage='RUNTIME';
 try {
+    require_once dirname(__DIR__,3).'/config/load-runtime-secrets.php';
+    if (!defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')) {
+        throw new RuntimeException('Payer runtime configuration unavailable',503);
+    }
+    $stage='OTP_GATE';
     PaymentAccessOtpService::assertEnabled();
+    $stage='INPUT';
     $raw = file_get_contents('php://input');
     if (!is_string($raw) || strlen($raw) < 2 || strlen($raw) > 16384) {
         throw SifException::validation('Invalid contact command');
     }
+    $stage='CONFIG';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $stage='SIF_DB';
     $db = ConnectionFactory::make($config);
     $internal = (array) ($config['internal_api'] ?? []);
+    $stage='AUTH';
     $actor = (new InternalApiAuthenticator(
         $db, new InternalApiRequestRepository(),
         (string) ($internal['key_id'] ?? ''), (string) ($internal['secret'] ?? ''),
@@ -41,6 +53,7 @@ try {
         throw SifException::forbidden('Secretary finance write permission required');
     }
 
+    $stage='COMMAND';
     $command = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
     if (!is_array($command)
         || !in_array($command['action'] ?? null, ['READ', 'SET', 'REVOKE', 'READ_RECEIPT', 'WITHDRAW_ACCESS'], true)
@@ -49,6 +62,7 @@ try {
     }
     $id = $command['id_insc'];
     $action = $command['action'];
+    $stage='RECEIPT';
     if ($action==='READ_RECEIPT') {
         $original=$command['command']??null;
         if (count($command)!==3 || !CoursePayerV2::enabled() || !is_array($original)
@@ -78,7 +92,9 @@ try {
         JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
         return;
     }
+    $stage='WEB_DB';
     $legacy = ConnectionFactory::makeLegacy($config);
+    $stage='WEB_SCOPE';
     $stmt = $legacy->prepare(
         "SELECT IDPAG, TIPUS_INSC, `INSC CURS`, FACTURA_RELACIONADA
          FROM inscripcions WHERE ID = ? LIMIT 2"
@@ -97,6 +113,7 @@ try {
     if ((int) $siblings->fetchColumn() !== 1) {
         throw SifException::conflict('Payment order is shared by more than one enrollment');
     }
+    $stage='CONTACT_HISTORY';
     $statement = $db->prepare(
         "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, STATUS, AUTHORIZED_BY,
                 CHANGE_REASON, CREATED_AT, REVOKED_AT, REVOKED_BY, IDPAG
@@ -107,6 +124,7 @@ try {
     if ($managed && ($action!=='SET' || !CoursePayerV2::ready())) throw SifException::unavailable('Payer V2 unavailable');
     if (!$managed && strlen($raw)>4096) throw SifException::validation('Invalid contact command');
     if ($action !== 'READ') {
+        $stage='CONTACT_WRITE';
         $reason = trim((string) ($command['reason'] ?? ''));
         if ($reason === '' || strlen($reason) > 255) {
             throw SifException::validation('Reason for contact change is required');
@@ -213,6 +231,7 @@ try {
         JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
         return;
     }
+    $stage='CONTACT_HISTORY';
     $v2read=$action==='READ' && ($command['payer_v2']??null)===true && CoursePayerV2::enabled();
     $readLock='prisma:payment-otp:'.$id;
     $readOwned=false;
@@ -256,6 +275,7 @@ try {
     unset($contact);
     // Each code request freezes the *actual planned recipient*; later contact
     // changes never rewrite old snapshots. SMTP_ACCEPTED is not inbox delivery.
+    $stage='OTP_HISTORY';
     $deliveries = $db->prepare(
         "SELECT UUID_CHALLENGE, RECIPIENT_EMAIL_SNAPSHOT, STATUS,
                 CREATED_AT, SMTP_ATTEMPTED_AT, SMTP_DESTINATION_EMAIL,
@@ -271,6 +291,13 @@ try {
         'changed'=>$action !== 'READ'
     ]]);
 } catch (Throwable $error) {
+    // Private log only: fixed stage and HTTP status, never SQL, credentials,
+    // recipient, request body or exception text.
+    if (!($error instanceof JsonException)
+        && (!($error instanceof SifException) || (int)$error->getCode()>=500)) {
+        $status=$error instanceof SifException ? (int)$error->getCode() : 503;
+        error_log('SIF_PAYER_CONTACT_FAIL stage='.$stage.' http='.$status);
+    }
     if ($error instanceof JsonException) {
         JsonResponse::send(['ok'=>false, 'error'=>'Invalid JSON'], 422);
     } elseif ($error instanceof SifException) {
