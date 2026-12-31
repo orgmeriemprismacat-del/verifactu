@@ -12,7 +12,8 @@ return [
     // Si es confirma web_prisma com destí físic, pins['web']['schema']='web_prisma'.
     // Ha de coincidir exactament amb DATABASE() i amb els pins del rebut de còpia.
     'release'=>'', // commit de la versió coordinada
-    'backup'=>'', // SHA-256 del rebut privat de còpies i restauració provada
+    'backup'=>'', // Rebut de còpia/restauració si disponible; no inventar hash
+    'cutover'=>null, // Només les dues càrregues inicials: renúncia explícita amb tall real i caducitat
     'snapshot'=>'', // identificador del tall congelat
     'document_plan'=>null, // INITIAL_DOCUMENTS directe: SHA del pla coordinat privat
     'request'=>[], // WEB o conjunt d'operacions documentals amb justificants
