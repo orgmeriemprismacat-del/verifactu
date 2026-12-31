@@ -62,8 +62,13 @@ assert.ok(page.includes('RecipientScopedReturnContext::assertSameOriginPost()'),
   'POST must remain same-origin protected');
 assert.ok(page.includes('RecipientScopedGateway::assertCryptoReady($key)'),
   'crypto preflight must not be removed');
-assert.ok(page.includes('PrismaPayUrls::assertPayUrl($callback)'),
-  'SIF callback stays on PAY');
+assert.ok(page.includes("getenv('SIF_REDSYS_EXPECTED_PAY_HOST')")
+  && page.includes('PrismaPayUrls::assertSignedRedsysCallbackUrl($callback)'),
+  'SIF callback must use the exact signed endpoint and configured PAY host');
+assert.ok(page.indexOf('PrismaPayUrls::assertSignedRedsysCallbackUrl($callback)') < intent,
+  'reject wrong callback paths before reserving an intent');
+assert.ok(!page.includes("getenv('SIF_REDSYS_CALLBACK_URL') ?:"),
+  'no fallback for a missing signed runtime callback');
 assert.ok(page.includes('form-action " . $gateway'),
   'CSP must restrict the browser POST to the trusted gateway');
 assert.ok(page.includes("script-src 'self'"), 'only local scripts execute on PAY');

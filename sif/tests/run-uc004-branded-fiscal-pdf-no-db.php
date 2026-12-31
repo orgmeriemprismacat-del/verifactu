@@ -120,7 +120,9 @@ $check('DEV PDF preview is CLI-only and not connected to invoice writer',
 $check('DEV preview saves PDF and result only outside public DocumentRoot',
     str_contains($preview, "'previews/uc004'")
     && str_contains($preview, "'uc004-fiscal-pdf-preview-last.json'")
-    && str_contains($preview, "'private'")
+    && str_contains($preview, "\$private = \$root . '/private';")
+    && str_contains($preview, "\$folder = \$private . '/' . \$directory;")
+    && str_contains($preview, "\$target = \$folder . '/' . \$filename;")
     && !str_contains($preview, "'public/"));
 $check('Preview Comvive script declared in PAY manifest exactly once',
     count(array_filter($manifest['sifFiles'] ?? [],
@@ -181,7 +183,9 @@ $check('Real tFPDF restores the approved PrisMa summary and light VAT note panel
     && str_contains($layout, "EXEMPCIÓ D’IVA")
     && str_contains($layout, "Base imposable")
     && str_contains($layout, "Quota IVA")
-    && str_contains($layout, 'Associació per al Desenvolupament Infantil i Familiar PrisMa'));
+    && str_contains($layout, "\$brandLabel = 'Associació PrisMa'")
+    && str_contains($layout, "'EMISSOR', \$issuer")
+    && str_contains($renderer, "\$frozenIssuer['name']"));
 $check('Frozen issuer and recipient addresses use distinct street / CP city lines',
     str_contains($renderer, '$issuerPostalLines')
     && str_contains($renderer, '$recipientPostalLines')
