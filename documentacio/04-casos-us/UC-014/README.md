@@ -1,5 +1,8 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **31/12/2026 · Timeout de creació d'intenció CURS DEV:** evidència d'un intent nou que es persisteix 3s després de l'error de transport al límit anterior de 10s. Correctiva autoritzada de 30s totals només a PAY DEV pinat (5s de connexió, cap reintent automàtic, TLS/HMAC/controls intactes), diagnòstics temporals privats i mirall WEB/PAY. [DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01](../../../00-control/01-governanca/DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01.md). Causa SQL precisa i validació de hosting pendents; no es canvia la caducitat ni es confirma un cobrament.
+
+
 > **UC-1764 / CURS · revalidació 16/11/2026:** [la funcionalitat OTP de CURS i pagador alternatiu consta fusionada a `main`](../UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md) (#1768/#1777/#1781/#1782), però falta prova funcional de l'accés, del 503, sessions, SMTP i Redsys al hosting. El model de fraccionament UC-014 és independent i no s'ha alterat. Les notes de 14/11 que diuen «en branca» reflecteixen l'estat anterior a la fusió.
 
 

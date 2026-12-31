@@ -27,6 +27,30 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $courseIntentPhase = 'BOOTSTRAP';
+$courseIntentStartedAt = hrtime(true);
+$courseIntentTimingId = null;
+$courseIntentTimingMarks = [];
+$logSlowCourseIntent = static function (int $status) use (
+    &$courseIntentTimingId, &$courseIntentTimingMarks, &$courseIntentPhase, $courseIntentStartedAt
+): void {
+    // Only the authenticated DEV request ID and fixed phases/counters enter
+    // this log. No fiscal data, IDs of students, payload, SQL or secrets.
+    if ($courseIntentTimingId === null) {
+        return;
+    }
+    $elapsedMs = (int) round((hrtime(true) - $courseIntentStartedAt) / 1000000);
+    if ($elapsedMs < 5000) {
+        return;
+    }
+    $record = 'UC014_SIF_COURSE_INTENT_TIMING request_id=' . $courseIntentTimingId
+        . ' phase=' . $courseIntentPhase . ' status=' . $status . ' total_ms=' . $elapsedMs;
+    foreach (['auth_at_ms', 'web_at_ms', 'create_at_ms'] as $mark) {
+        if (isset($courseIntentTimingMarks[$mark])) {
+            $record .= ' ' . $mark . '=' . $courseIntentTimingMarks[$mark];
+        }
+    }
+    error_log($record);
+};
 try {
     // Bootstrap failures are server errors, never publicly exposed PHP paths.
     $bootstrap = dirname(__DIR__, 3) . '/src/autoload.php';
@@ -74,6 +98,13 @@ try {
         throw SifException::forbidden('PAYMENT_CHANNEL role is required');
     }
 
+    if (getenv('SIF_ENV') === 'development'
+        && is_string($actor['request_id'] ?? null)
+        && preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $actor['request_id']) === 1) {
+        $courseIntentTimingId = $actor['request_id'];
+        $courseIntentTimingMarks['auth_at_ms'] = (int) round((hrtime(true) - $courseIntentStartedAt) / 1000000);
+    }
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
@@ -90,6 +121,7 @@ try {
     // must not be mistaken for an unavailable WEB database.
     $courseIntentPhase = 'CONNECT_WEB_DB';
     $legacyDb = ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'CURS', 'intent');
+    $courseIntentTimingMarks['web_at_ms'] = (int) round((hrtime(true) - $courseIntentStartedAt) / 1000000);
 
     $courseIntentPhase = 'INIT_BANK_INTENT_SERVICE';
     $intentService = new RedsysPaymentIntentService(
@@ -123,6 +155,7 @@ try {
     );
 
     $courseIntentPhase = 'CREATE_SIF_INTENT';
+    $courseIntentTimingMarks['create_at_ms'] = (int) round((hrtime(true) - $courseIntentStartedAt) / 1000000);
     $createIntent = fn() => $service->createForPayCheckout($sifDb, $legacyDb, [
         'idpag' => $idpag,
         'requested_amount' => $payload['requested_amount'] ?? null,
@@ -137,6 +170,7 @@ try {
                 $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
             : $createIntent()
     );
+    $logSlowCourseIntent(200);
     JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     // Preserve deliberate authorization/validation conflicts but never leak
@@ -205,6 +239,7 @@ try {
             . ' phase=' . $courseIntentPhase . ' reason=' . $reason
             . ' class=' . get_class($exception) . ' status=' . $status . $source);
     }
+    $logSlowCourseIntent($status);
     if ($clientError && class_exists(JsonResponse::class, false)) {
         JsonResponse::fromThrowable($exception);
         return;

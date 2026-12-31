@@ -38,6 +38,13 @@ final class SifRedsysCourseIntentClient
             throw new RuntimeException('SIF internal API origin mismatch');
         }
 
+        // DEV PAY can commit an intent after the previous 10s client
+        // deadline. Give the canonical owner a bounded response window;
+        // never retry an ambiguous POST or extend other environments.
+        $devPay = getenv('SIF_ENV') === 'development'
+            && $expectedHost === 'pay-dev.prisma.cat';
+        $timeoutSeconds = $devPay ? 30 : 10;
+
         $body = json_encode([
             'idpag' => $idPag,
             'requested_amount' => $requestedAmount,
@@ -73,7 +80,7 @@ final class SifRedsysCourseIntentClient
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 10,
+            CURLOPT_TIMEOUT => $timeoutSeconds,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => [
@@ -91,14 +98,25 @@ final class SifRedsysCourseIntentClient
             throw new RuntimeException('Could not configure SIF course intent transport');
         }
 
+        $startedAt = hrtime(true);
         $raw = curl_exec($ch);
+        $elapsedMs = (int) round((hrtime(true) - $startedAt) / 1000000);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch);
+        $errno = ($raw === false || $error !== '') ? curl_errno($ch) : 0;
         curl_close($ch);
 
         if ($raw === false || $error !== '') {
-            error_log('UC014_SIF_INTENT_TRANSPORT_FAILED request_id=' . $requestId . ' status=' . $status);
-            throw new RuntimeException('SIF course intent request failed: ' . $error);
+            // Numeric diagnostics only. A timeout does not establish that the
+            // SIF transaction failed; do not generate or resend another order.
+            error_log('UC014_SIF_INTENT_TRANSPORT_FAILED request_id=' . $requestId
+                . ' status=' . $status . ' curl_errno=' . $errno
+                . ' elapsed_ms=' . $elapsedMs . ' timeout_s=' . $timeoutSeconds);
+            throw new RuntimeException('SIF course intent request failed: transport error ' . $errno);
+        }
+        if ($devPay && $elapsedMs >= 5000) {
+            error_log('UC014_SIF_INTENT_SLOW_RESPONSE request_id=' . $requestId
+                . ' status=' . $status . ' elapsed_ms=' . $elapsedMs);
         }
 
         $response = json_decode($raw, true);

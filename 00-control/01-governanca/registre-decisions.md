@@ -6774,3 +6774,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 
 **31/12 · Seguiment DEC-MIG-CENS-PROD-CUA-MINIMA-2026-12-31-01:** Meriem confirma el nom definitiu `web`, estructura creada i INTRANET ajornada. Panell real PAY-DEV: 00:55:01 CET amb web i factures LECTURA_OK, aturada MAP_VERSION a SCHEMA_INVENTORY. Correcció del pin de catàleg: empremta SHA-256 semàntica de tot el JSON, tolera únicament representació equivalent i conserva contrast de mapa segellat; reproducció LF/CRLF local, causa física pendent. Lector i motor inactiu, diagnòstic finit i hash, sense flags ni aplicació. Contractes PHP WASM PASS, cens real corregit pendent. [Detall](DEC-MIG-CENS-PROD-CUA-MINIMA-2026-12-31-01.md#seguiment-3112--destí-definitiu-i-diagnòstic-real-del-catàleg).
+
+
+## 2026-12-31 · DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01 — Timeout de checkout CURS PAY DEV
+
+**ACORDADA EXPRESSAMENT** per la responsable («Sí, integra-ho a main»): corregir el timeout total de CURS de 10s a 30s exclusivament a PAY DEV pinat, mantenint 5s de connexió i un únic POST HMAC, sense reintents automàtics ni flags. Evidència: una petició signada registrada a les 01:15:14 falla al client a les 01:15:24 i l'intent nou PENDING es persisteix a les 01:15:27; no és caducat per diferència UTC/CET. Diagnòstics numèrics i temporals privats, sense dades personals. Preserva DEC-UC014-PAY-INTENT-2026-10-12, DEC-PAY-CHECKOUT-WEB-READER-2026-12-30-01 i les regles de fraccionament/idempotència. Causa SQL precisa pendent d'acreditar. [Contracte, proves i FTP](DEC-UC014-DEV-TRANSPORT-DEADLINE-2026-12-31-01.md). **IMPLEMENTAT EN CANDIDATA; proves PHP offline, verificació real DEV/FTP pendent.** No pagaments, modificacions de dades ni activació.

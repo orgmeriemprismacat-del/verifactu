@@ -787,7 +787,7 @@
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
-      "sha256": "81f124a7978e6bfacc0c2e7e04401340e5762574fbd75b4016f0d0490aa000dc"
+      "sha256": "768a3eeb2d7e459ca612d68a51bd08e1392dd21fb04ecf6f1828373e51fe92cd"
     },
     {
       "path": "SifRedsysGiftIntentClient.php",
