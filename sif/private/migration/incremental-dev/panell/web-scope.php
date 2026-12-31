@@ -83,7 +83,7 @@ final class DevMigrationWebScope
                 'respGrups'=>['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],default=>[]
             };
             $catalog[$t]=['read'=>['*'],'insert'=>array_values(array_unique([...$m['cols'],...$extra])),
-                'update'=>array_values(array_diff($m['cols'],$m['pk'])),'keys'=>$m['pk']];
+                'update'=>array_values(array_unique([...array_diff($m['cols'],$m['pk']),...($t==='inscripcions'?['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT']:[])])),'keys'=>$m['pk']];
         }
         $extra=[
             'prisma_migration_v3'=>['read'=>['job_key','body_hash','evidence'],
@@ -192,6 +192,12 @@ final class DevMigrationWebScope
         if(preg_match('/\AUPDATE `([a-zA-Z0-9_]+)` SET (.+) WHERE (.+)\z/D',$sql,$m)){
             if($m[1]==='idpag_sequence')throw new DomainException('WEB_SCOPE_SQL');
             $entry=$catalog[$m[1]]??[];
+            if($m[1]==='inscripcions'&&(str_contains($m[2],'`TIPUS_DOCUMENT`')||str_contains($m[2],'`PAIS_EMISSOR_DOCUMENT`'))){
+                if($sql!=='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?'
+                    ||count($args)!==4||!in_array($args[0],['DNI','NIE'],true)||$args[1]!=='ES')
+                    throw new DomainException('WEB_SCOPE_SQL');
+            }
+
             $allowed=array_map(fn($col)=>self::quote($col).'=?',$entry['update']??[]);
             $set=explode(',',$m[2]);
             $where=implode(' AND ',array_map(fn($key)=>self::quote($key).'=?',$entry['keys']??[]));
