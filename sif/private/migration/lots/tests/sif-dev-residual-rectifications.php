@@ -52,4 +52,22 @@ try{
     residualReject(fn()=>$C::targets([array_replace($ref,['sha256'=>$a])],$dir),'PREPARATION_HASH');
     residualReject(fn()=>$C::targets([$ref,$ref],$dir),'RESIDUAL_TARGET');
 }finally{unlink($dir.'/'.$fn);rmdir($dir);}
+
+$R=SifDevResidualOriginalRecovery::class;
+$target=['id'=>51664,'parents'=>[51408],'bridge'=>true];
+$entry=fn($id,$kind,$digest,$decision)=>['key'=>$kind.':'.$id,'status'=>'CANDIDATE_REVIEW','source_digest'=>$digest,'dev_digest'=>$a,'entry'=>['kind'=>$kind,'invoice'=>$id,'source_digest'=>$digest,'record_policy'=>MigrationDocumentPlan::RECORD_POLICY,'decision'=>$decision]];
+$p=$entry(51408,'INVOICE',$a,['type'=>'F1','rectifies'=>[]]);
+$r=$entry(51664,'INVOICE',$b,['type'=>'R1','rectifies'=>[['invoice'=>51408,'parent_source_digest'=>$a]]]);
+$pb=$entry(51408,'BRIDGE',$a,[]);$rb=$entry(51664,'BRIDGE',$b,[]);
+residualOk($R::pair($target,[$p,$pb],[$r,$rb],[])===[$p,$pb,$r,$rb],'complete verified parent and child pair');
+residualOk(SifDevTransfer::stage($p['entry'])===0&&SifDevTransfer::stage($r['entry'])===1&&MigrationDocumentPlan::stage($p['entry'])===0&&MigrationDocumentPlan::stage($r['entry'])===1,'F1 stage before rectification in both compilers');
+residualOk($R::pair($target,[$p,$pb],[$r,$rb],['INVOICE:51408'=>$a])===[$r,$rb],'original already selected stays untouched');
+$x=$R::pair($target,[['key'=>'DEV_INVOICE:1','status'=>'TRANSFER_LINK_EXTRA']],[$r],[]);
+residualOk($x[0]['status']==='RECOVERY_PARENT_NOT_ELIGIBLE'&&$x[0]['review']['validation']==='TRANSFER_LINK_EXTRA','original graph rejection stays in review');
+$x=$R::pair($target,[$p],[],[]);
+residualOk(count($x)===1&&$x[0]['status']==='RESIDUAL_CURRENT_INVOICE_NOT_ELIGIBLE','no new original when child blocked');
+$x=$R::pair($target,[$p],[$entry(51664,'INVOICE',$b,['type'=>'R1','rectifies'=>[['invoice'=>51408,'parent_source_digest'=>$b]]])],[]);
+residualOk(count($x)===1&&$x[0]['status']==='RESIDUAL_PARENT_NOT_ACCREDITED','parent digest drift cannot be bypassed');
+$x=$R::pair($target,[$entry(51408,'INVOICE',$a,['type'=>'R1','rectifies'=>[]])],[$r],[]);
+residualOk($x[0]['status']==='RECOVERY_PARENT_NOT_F1','only ordinary F1 can be added in same plan');
 echo "SIF_DEV_RESIDUAL_RECTIFICATIONS {$n} checks PASS\n";
