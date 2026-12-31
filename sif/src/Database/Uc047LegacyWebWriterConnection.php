@@ -56,7 +56,9 @@ final class Uc047LegacyWebWriterConnection
         if ($reader->inTransaction()) {
             throw SifException::conflict('UC047_WEB_WRITER_REQUIRES_POSTCOMMIT_READER');
         }
-        $settings = self::preflight($config, [
+        $settings = self::preflight($config, ($config['env'] ?? null) === 'production'
+            ? ['enabled'=>getenv('SIF_UC047_WEB_WRITE_ENABLED')] + RedsysProductionWriters::settings($config, 'SIF_UC047_WEB_WRITE')
+            : [
             'enabled' => getenv('SIF_UC047_WEB_WRITE_ENABLED') ?: '',
             'dsn' => getenv('SIF_UC047_WEB_WRITE_DSN') ?: '',
             'user' => getenv('SIF_UC047_WEB_WRITE_USER') ?: '',

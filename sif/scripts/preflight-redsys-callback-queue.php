@@ -215,10 +215,24 @@ try {
 }
 
 try {
-    ConnectionFactory::makeLegacy($config);
+    $reader = ConnectionFactory::makeLegacy($config);
     $checks['legacy_database_connectivity'] = true;
 } catch (Throwable $exception) {
     $errors['legacy_database'] = 'LEGACY_DATABASE_CONNECTIVITY_FAILED';
+}
+
+if (\Prisma\Sif\Database\RedsysProductionWriters::requested($config)) {
+    $writerChecks = \Prisma\Sif\Database\RedsysProductionWriters::checks($config);
+    $checks['production_web_writers'] = false;
+    if (isset($reader, $db)) {
+        try {
+            \Prisma\Sif\Database\RedsysProductionWriters::open($config, $reader, $db, $writerChecks);
+            $checks['production_web_writers'] = true;
+        } catch (Throwable) {
+            $errors['production_web_writers'] = 'REDSYS_WEB_WRITERS_NOT_READY';
+        }
+    }
+    $checks += $writerChecks;
 }
 
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
