@@ -17,7 +17,7 @@ if (PHP_SAPI !== 'cli' && (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['
 final class ProductionServicesReadiness
 {
     private const NAME = 'production-services-readiness-last.json';
-    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V2';
+    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V3';
     private const CALLBACK = 'https://pay.prisma.cat/api/redsys/callback.php';
 
     /** Never echo arbitrary environment content or a runtime filesystem path. */
@@ -54,6 +54,7 @@ final class ProductionServicesReadiness
             'default_application_ini_present' => is_file($application),
             'default_parent_ini_present' => is_file($parent),
             'ini_state' => 'NOT_FOUND',
+            'ini_parse_error_line' => null,
             'ini_environment' => 'UNSET',
         ];
         $file = null;
@@ -73,12 +74,31 @@ final class ProductionServicesReadiness
         }
         if ($file === null || !is_file($file)) return $out;
         if (!is_readable($file)) { $out['ini_state'] = 'UNREADABLE'; return $out; }
+        // PHP may include private values or the absolute path in its parser
+        // warning. Capture only the numeric line suffix; never emit the warning.
+        $line = null;
+        set_error_handler(static function (int $severity, string $message) use (&$line): bool {
+            if ($severity === E_WARNING && preg_match('/\bon line ([1-9][0-9]*)\s*$/D', $message, $match) === 1) {
+                $number = filter_var($match[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($number !== false) $line = $number;
+            }
+            return true;
+        }, E_WARNING);
         try {
-            $values = @parse_ini_file($file, false, INI_SCANNER_RAW);
-            if (!is_array($values)) { $out['ini_state'] = 'INVALID_INI'; return $out; }
+            $values = parse_ini_file($file, false, INI_SCANNER_RAW);
+            if (!is_array($values)) {
+                $out['ini_state'] = 'INVALID_INI';
+                $out['ini_parse_error_line'] = $line;
+                return $out;
+            }
             $out['ini_state'] = 'READABLE_INI';
             $out['ini_environment'] = self::environmentLabel($values['SIF_ENV'] ?? null);
-        } catch (Throwable $ignored) { $out['ini_state'] = 'INVALID_INI'; }
+        } catch (Throwable $ignored) {
+            $out['ini_state'] = 'INVALID_INI';
+            $out['ini_parse_error_line'] = $line;
+        } finally {
+            restore_error_handler();
+        }
         return $out;
     }
 
@@ -377,6 +397,9 @@ if (!defined('PRISMA_PRODUCTION_SERVICES_TEST_IMPORT')) {
     });
     try {
         $evidence = ProductionServicesReadiness::bootstrapEvidence($root);
+        if (in_array($evidence['ini_state'], ['INVALID_INI', 'AMBIGUOUS', 'UNREADABLE'], true)) {
+            throw new RuntimeException('Runtime INI unavailable');
+        }
         if (PHP_VERSION_ID < 80200) throw new RuntimeException('Runtime PHP too old');
         require_once $root . '/src/autoload.php';
         $config = require $root . '/config/sif.php';
