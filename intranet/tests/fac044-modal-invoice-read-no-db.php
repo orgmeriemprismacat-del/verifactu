@@ -24,7 +24,7 @@ putenv('SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB');
 $check(!Uc007InvoiceEntryPageTag::queryReady()&&!Uc007InvoiceEntryPageTag::pageReady(),
     'Query is independent of page but requires explicit security pins');
 $page=file_get_contents($root.'/app/pages/gestio-devolucions.php');
-$check(str_contains($page,'Uc007InvoiceEntryPageTag::pageReady()')&&str_contains($page,'Uc007InvoiceEntryPageTag::queryReady()')
-    &&str_contains($page,'Uc007InvoiceEntryPageTag::documentReady()')&&!str_contains($page,'Uc007InvoiceEntryPageTag::render()'),
+$check(str_contains($page,'Uc007InvoiceEntryPageTag::pageReady()')&&str_contains($page,'Uc007InvoiceEntryPageTag::queryReadiness()')
+    &&str_contains($page,'Uc007InvoiceEntryPageTag::documentReadiness()')&&!str_contains($page,'Uc007InvoiceEntryPageTag::render()'),
     'FAC044 full page/query/PDF capabilities are checked independently');
 echo "PASS canonical JavaScript SHA: ".Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB."\n";

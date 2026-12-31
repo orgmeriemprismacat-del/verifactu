@@ -22,6 +22,7 @@ STUB);
 file_put_contents($tmp.'/app/EnrollmentCancellationRuntime.php', <<<'STUB'
 <?php
 class EnrollmentCancellationRuntime {
+ public static function transitionalEnabled():bool{return $_SESSION['transitional']??false;}
  public static function academic():object{return new class {
   public function assertEligible(int $i):void{if($i===999)throw new RuntimeException('USOC entity',409);}
   public function complete(...$a):array{throw new RuntimeException('Academic writer must not run',500);}
@@ -47,7 +48,7 @@ class SifInternalApiClient {
 STUB);
 file_put_contents($tmp.'/app/login.php', <<<'STUB'
 <?php
-session_start();$_SESSION=['auth'=>true,'edit'=>($_GET['edit']??'1')==='1','csrf_alumnes_lifecycle'=>str_repeat('a',64)];
+session_start();$_SESSION=['auth'=>true,'transitional'=>isset($_GET['transitional']),'edit'=>($_GET['edit']??'1')==='1','csrf_alumnes_lifecycle'=>str_repeat('a',64)];
 header('Content-Type: application/json');echo '{"ok":true}';
 STUB);
 $s=stream_socket_server('tcp://127.0.0.1:0');$address=stream_socket_get_name($s,false);fclose($s);
@@ -86,6 +87,11 @@ try {
  if($again[1]['request_id']!==$request||!str_starts_with($request,'CANCEL-'))throw new RuntimeException('Request was not retained');++$pass;
  $check(409,$send('/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php','POST',['id_insc'=>10,'motiu'=>'Reason']));
  $check(200,$send('/login.php?edit=0','GET'));$check(403,$send($path,'POST',$payload));
+ // The transitional modal owns the operation, including recovery.
+ $check(200,$send('/login.php?transitional=1','GET'));
+ $check(409,$send($path,'POST',$payload));
+ $check(409,$send('/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php','POST',['id_insc'=>10,'motiu'=>'Reason']));
+ $check(403,$send($path,'POST',$payload,['X-CSRF-Token'=>null]));
  echo "UC006 endpoint HTTP: {$pass} PASS / 0 FAIL\n";
 } finally {
  proc_terminate($process);proc_close($process);

@@ -62,7 +62,7 @@ final class IndividualSpecialistCancellationPreview
                 'Untrusted or inconsistent immutable shared ownership evidence',
                 'Managed receipt certificate no longer current for this charge',
                 'Managed receipt certificate independent source no longer current'=>'SPECIALIST_RECEIPT_OWNER',
-                'CUR010 specialist original payment intent pending','CUR010 specialist original receipt requires reconciliation'=>'SPECIALIST_PENDING_PAY',
+                'CUR010_NATIVE_PAYMENT_REVIEW','CUR010 specialist original payment intent pending','CUR010 specialist original receipt requires reconciliation'=>'SPECIALIST_PENDING_PAY',
                 'CUR010 specialist edition admission pending','Specialist edition busy',
                 'CUR010 specialist sibling edition busy','Individual specialist payment scope busy'=>'SPECIALIST_BUSY',
                 'CUR010 specialist FAC044 evidence requires review'=>'SPECIALIST_RECEIPT_SCOPE',
