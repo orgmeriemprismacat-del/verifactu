@@ -21,6 +21,18 @@ function verifyHistoricalRelationReferences(PDO $d,array $payload,string $uuid):
 function verifyHistoricalExtraMetadata(PDO $d,array $job,array $f):void{
     if(array_key_exists('operation_description',$job['payload']))
         guard($f['DESCRIPCIO_OPERACIO']===$job['payload']['operation_description'],'HISTORICAL_DESCRIPTION_POST');
+    if(isset($job['member_policy'])){
+        require_once dirname(__DIR__,2).'/lots/document-plan.php';
+        guard($job['member_policy']===MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY&&isset($job['record_evidence']),'HISTORICAL_MEMBER_POST');
+        $rels=rows($d,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,FACTURA_RELACIONADA,IDPAG,VISIBLE_ALUMNE,DS_ORDER,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=?',[$f['UUID_FACTURA']]);
+        guard(count($rels)===count($job['payload']['relations']),'HISTORICAL_MEMBER_POST');
+        foreach($job['payload']['relations'] as $r){
+            $found=array_values(array_filter($rels,fn($x)=>$x['SOURCE_TYPE']===$r['source_type']&&(int)$x['SOURCE_ID']===$r['source_id']&&$x['RELATION_TYPE']===$r['relation_type']));
+            guard(count($found)===1&&matches($found[0],['FACTURA_RELACIONADA'=>$r['factura_relacionada']??null,
+                'IDPAG'=>$r['idpag']??null,'VISIBLE_ALUMNE'=>$r['visible_alumne'],'DS_ORDER'=>$r['ds_order']??null])
+                &&(isset($r['line_order'])||$found[0]['ID_FACTURA_LINIA']===null),'HISTORICAL_MEMBER_POST');
+        }
+    }
     $expected=array_values(array_filter($job['rectifies']??[],fn($x)=>array_key_exists('parent_source_digest',$x)));
     if(!$expected)return;
     $all=rows($d,'SELECT UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO,DETAILS FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?',[$f['UUID_FACTURA']]);

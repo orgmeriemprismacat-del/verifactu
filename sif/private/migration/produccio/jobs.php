@@ -13,7 +13,11 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         ||($s['tipus']==='R'&&preg_match('/^R[1-5]$/D',$a['type'])&&!empty($a['rectifies'])),'TYPE');
     $rel=[['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id,'relation_type'=>'HISTORIC_LINK',
         'factura_relacionada'=>$family?:null,'visible_alumne'=>0]];
-    foreach($members as $m){
+    guard(array_key_exists('member_policy',$a)===array_key_exists('historical_members',$a),'TRANSFER_HISTORICAL_MEMBER_POLICY');
+    if(array_key_exists('member_policy',$a)){
+        guard($recordOnly,'TRANSFER_HISTORICAL_LINK_SCOPE');
+        array_push($rel,...MigrationDocumentPlan::historicalMemberRelations($a,$s,$members));
+    }else foreach($members as $m){
         guard($family>0&&(int)$m['FACTURA_RELACIONADA']===$family,'FAMILY');
         $rel[]=['source_type'=>'INSCRIPCIO','source_id'=>(int)$m['ID'],'relation_type'=>'ORIGIN',
             'idpag'=>(int)$m['IDPAG']?:null,'factura_relacionada'=>$family,'visible_alumne'=>0];
@@ -236,7 +240,9 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             $family=(int)$j['source']['factura_relacionada'];
             $members=$family>0?array_map('intval',array_column(rows($db['gestio'],'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]),'ID')):[];
             guard(is_array($a['family_members']??null)&&array_is_list($a['family_members']),'INITIAL_DOCUMENT_MEMBERS');
-            prodInitialFamily($members,$a['family_members'],$ids);
+            $historicalMembers=array_key_exists('member_policy',$a);
+            guard(!$historicalMembers||($recordOnly&&$devTransfer&&($a['member_policy']??null)===MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY),'TRANSFER_HISTORICAL_LINK_SCOPE');
+            prodInitialFamily($members,$a['family_members'],$historicalMembers?[]:$ids);
             if($devTransfer)prodInitialMemberProof($entry,array_values(prodLookupSource($db['gestio'],'inscripcions','ID',$members)));
             if(!$recordOnly){
                 $generation=$j['source']['generada']??null;
@@ -268,6 +274,12 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     }
     if($kind==='INVOICE'){
         $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
+        if(array_key_exists('member_policy',$a)){
+            guard($devTransfer&&$recordOnly,'TRANSFER_HISTORICAL_LINK_SCOPE');
+            $memberProof=[];foreach($a['historical_members'] as $m)$memberProof[$m['source_id']]=$m['source_digest'];
+            prodInitialMemberProof(['member_digests'=>$memberProof],$j['students']);
+            $j['member_policy']=$a['member_policy'];
+        }
         $j['rectifies']=$a['rectifies']??[];
         foreach($j['rectifies'] as $r)if(array_key_exists('parent_source_digest',$r)||array_key_exists('details',$r)){
             guard($recordOnly&&MigrationDocumentPlan::historicalRectification($r)&&$r['invoice']!==$entry['invoice']

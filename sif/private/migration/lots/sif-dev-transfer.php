@@ -79,7 +79,7 @@ final class SifDevTransfer
         $out=[];foreach($rows as $r){$id=self::id($r['ID']);self::check(!isset($out[$id]),'TRANSFER_DUP_MEMBER');$out[$id]=MigrationInitialSource::digest($r,$columns);}
         ksort($out,SORT_NUMERIC);return $out;
     }
-    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false):array {
+    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false,bool $historicalLinks=false,array $linkedGestio=[],array $linkedWeb=[]):array {
         self::check(self::uuid($f['UUID_FACTURA']??null),'TRANSFER_UUID');
         self::check(($f['ESTAT_FACTURA']??null)==='HISTORICAL'&&($f['ESTAT_AEAT']??null)==='NO_VERIFACTU'
             &&($f['SOURCE_CHANNEL']??null)==='MIGRACIO','EXCLUDED_NATIVE_OR_TEST');
@@ -94,6 +94,7 @@ final class SifDevTransfer
         // must never be silently discarded or guessed.
         self::check(!$preserveRemainder||($recordOnly&&$preserveReferences),'TRANSFER_REMAINDER_SCOPE');
         self::check(!$structuredRectification||$preserveRemainder,'TRANSFER_STRUCTURED_SCOPE');
+        self::check(!$historicalLinks||$structuredRectification,'TRANSFER_HISTORICAL_LINK_SCOPE');
         foreach(['DATA_OPERACIO','BILLING_PROVINCIA','BILLING_EMAIL'] as $c)
             self::check(array_key_exists($c,$f)&&$f[$c]===null,'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
         self::check(array_key_exists('DESCRIPCIO_OPERACIO',$f)&&($f['DESCRIPCIO_OPERACIO']===null
@@ -101,17 +102,23 @@ final class SifDevTransfer
         self::check(in_array((string)$f['EMESA_ABANS_COBRAMENT'],['0','1'],true)
             &&is_string($f['EMISSOR_NIF'])&&$f['EMISSOR_NIF']!==''&&is_string($f['BILLING_PAIS'])&&preg_match('/^[A-Z]{2}$/D',$f['BILLING_PAIS'])===1,'TRANSFER_EXPLICIT_FISCAL');
         $family=(int)$source['factura_relacionada'];$byId=array_column($members,null,'ID');
-        $students=[];$n=0;$references=[];$lineById=array_column($g['lines'],null,'ID');
+        $students=[];$n=0;$references=[];$historicalMembers=[];$lineById=array_column($g['lines'],null,'ID');
         self::check(!$preserveReferences||$recordOnly,'TRANSFER_RELATION_SCOPE');
         foreach($g['links'] as $link){
             self::check(($preserveReferences||($link['ID_FACTURA_LINIA']===null&&$link['DS_ORDER']===null))&&(int)$link['VISIBLE_ALUMNE']===0
-                &&(int)$link['FACTURA_RELACIONADA']===$family,'TRANSFER_LINK_EXTRA');
+                &&($historicalLinks||((int)$link['FACTURA_RELACIONADA']===$family)),'TRANSFER_LINK_EXTRA');
             if($link['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'){
-                self::check($link['RELATION_TYPE']==='HISTORIC_LINK'&&(int)$link['SOURCE_ID']===$id&&$link['IDPAG']===null,'TRANSFER_HISTORIC_LINK');$n++;
+                self::check($link['RELATION_TYPE']==='HISTORIC_LINK'&&(int)$link['SOURCE_ID']===$id&&$link['IDPAG']===null
+                    &&(int)$link['FACTURA_RELACIONADA']===$family,'TRANSFER_HISTORIC_LINK');$n++;
             }else{
-                $sid=self::id($link['SOURCE_ID']);$m=$byId[$sid]??null;
-                self::check($link['SOURCE_TYPE']==='INSCRIPCIO'&&$link['RELATION_TYPE']==='ORIGIN'&&$family>0&&$m!==null
-                    &&(int)$m['FACTURA_RELACIONADA']===$family&&(int)$m['IDPAG']===(int)$link['IDPAG']&&!isset($students[$sid]),'TRANSFER_MEMBER_LINK');
+                self::check(!$historicalLinks||$link['SOURCE_TYPE']==='INSCRIPCIO','TRANSFER_HISTORICAL_OTHER_LINK_REVIEW');
+                $sid=self::id($link['SOURCE_ID']);$m=$historicalLinks?($linkedGestio[$sid]??null):($byId[$sid]??null);
+                self::check($link['SOURCE_TYPE']==='INSCRIPCIO'&&$link['RELATION_TYPE']==='ORIGIN'&&$family>0&&$m!==null&&!isset($students[$sid])
+                    &&($historicalLinks||((int)$m['FACTURA_RELACIONADA']===$family&&(int)$m['IDPAG']===(int)$link['IDPAG'])),'TRANSFER_MEMBER_LINK');
+                if($historicalLinks){
+                    self::check(isset($linkedWeb[$sid]),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+                    $historicalMembers[$sid]=MigrationDocumentPlan::historicalMember($link,$m,$linkedWeb[$sid],$memberColumns);
+                }
                 $students[$sid]=$m;
             }
             if($preserveReferences&&($link['ID_FACTURA_LINIA']!==null||$link['DS_ORDER']!==null)){
@@ -156,6 +163,12 @@ final class SifDevTransfer
             'country'=>$f['BILLING_PAIS'],'totals'=>self::totals($f),'lines'=>$lines,'rectifies'=>$rect];
         sort($decision['students'],SORT_NUMERIC);sort($decision['family_members'],SORT_NUMERIC);
         if($references)$decision['relation_references']=$references;
+        if($historicalLinks&&$historicalMembers){
+            ksort($historicalMembers,SORT_NUMERIC);$decision['member_policy']=MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY;
+            $decision['historical_members']=array_values($historicalMembers);
+            // Preserve a deterministic order for the pinned, exact edges.
+            ksort($students,SORT_NUMERIC);
+        }
         if($preserveRemainder&&$f['DESCRIPCIO_OPERACIO']!==null)$decision['operation_description']=$f['DESCRIPCIO_OPERACIO'];
         if(!$recordOnly)self::check(count($g['documents'])<=1,'TRANSFER_MULTIPLE_DOCUMENTS_REVIEW');
         if(!$recordOnly&&$g['documents']){
@@ -206,7 +219,7 @@ final class SifDevTransfer
         }
         return $out;
     }
-    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false):array {
+    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false,bool $historicalMembers=false):array {
         $uuids=array_column($page,'UUID_FACTURA');$bridges=self::group(self::select($web,'fact_rels','SIF_UUID_FACTURA',$uuids),'SIF_UUID_FACTURA');$claims=self::group(self::select($dev,'historical_invoice_legacy_coverage','UUID_FACTURA',$uuids),'UUID_FACTURA');
         $sources=array_column(self::select($gest,'factures','id',array_column(array_merge(...array_values($claims?:[[]])),'SOURCE_ID')),null,'id');
         $historicalLinks=self::group(array_values(array_filter(self::select($dev,'fact_rels','SOURCE_ID',array_keys($sources)),fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES')),'SOURCE_ID');
@@ -215,6 +228,13 @@ final class SifDevTransfer
         $graphs=[];
         foreach(['lines'=>'factura_linia','links'=>'fact_rels','documents'=>'factura_documents','native_records'=>'factura_registres','queue'=>'fiscal_queue'] as $k=>$t)
             $graphs[$k]=self::group(self::select($dev,$t,'UUID_FACTURA',$uuids),'UUID_FACTURA');
+        $linkedGestio=[];$linkedWeb=[];
+        if($historicalMembers){
+            $ids=[];foreach($graphs['links'] as $links)foreach($links as $l)if($l['SOURCE_TYPE']==='INSCRIPCIO'
+                &&preg_match('/^[1-9][0-9]{0,17}$/D',(string)$l['SOURCE_ID'])===1)$ids[]=self::id($l['SOURCE_ID']);
+            $linkedGestio=array_column(self::select($gest,'inscripcions','ID',$ids),null,'ID');
+            $linkedWeb=array_column(self::select($web,'inscripcions','ID',$ids),null,'ID');
+        }
         $rects=self::select($dev,'factura_rectificacio','UUID_FACTURA_RECTIFICATIVA',$uuids);
         $graphs['rectifies']=self::group($rects,'UUID_FACTURA_RECTIFICATIVA');
         $parents=array_unique(array_column($rects,'UUID_FACTURA_RECTIFICADA'));
@@ -238,7 +258,7 @@ final class SifDevTransfer
             $m=$members[$source['factura_relacionada']??'']??[];
             try{
                 if($source!==null){$links=$historicalLinks[$source['id']]??[];self::check(count($links)===1&&$links[0]['UUID_FACTURA']===$uuid,'TRANSFER_AMBIGUOUS_ORIGINAL_LINK');}
-                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification);
+                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification,$historicalMembers,$linkedGestio,$linkedWeb);
                 // The fingerprint covers the complete selected graph and the
                 // original material, not only count, timestamp or invoice amount.
                 $graph=$g;if($recordOnly)unset($graph['documents']);
