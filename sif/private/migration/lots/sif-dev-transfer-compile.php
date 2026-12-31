@@ -16,7 +16,8 @@ try{
     foreach([$parent,$parent.'/sif-dev-transfer',$dir] as $p)SifDevTransfer::check(is_dir($p)&&realpath($p)===$p&&!is_link($p)&&(fileperms($p)&0077)===0,'PATH');
     SifDevTransfer::check(!is_link($dir.'/compile.lock'),'PATH');$lock=fopen($dir.'/compile.lock','c');
     SifDevTransfer::check(is_resource($lock),'LOCK');if(!flock($lock,LOCK_EX|LOCK_NB)){echo "SIF_DEV_TRANSFER_COMPILE_BUSY\n";exit;}
-    $active=true;$manifest=MigrationPreparation::read($dir.'/manifest.json');$digest=$manifest['manifest']??null;unset($manifest['manifest']);
+    $active=true;
+    MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'IN_PROGRESS','go'=>'NO_GO']);$manifest=MigrationPreparation::read($dir.'/manifest.json');$digest=$manifest['manifest']??null;unset($manifest['manifest']);
     SifDevTransfer::check($manifest['format']===SifDevTransfer::FORMAT&&$manifest['run']===$run&&$manifest['approved']===false
         &&$digest===SifDevTransfer::hash($manifest),'TRANSFER_MANIFEST');
     $ip=$dir.'/review-info.json';$rp=$dir.'/reviewed.jsonl';
@@ -83,10 +84,12 @@ try{
     foreach($state['hashes'] as $h)SifDevTransfer::check(hash_equals($h,hash_file('sha256',$output.'/'.$h)),'TRANSFER_OUTPUT_HASH');
     $counts=$state['counts'];
     MigrationLiveAnalysis::atomic($output.'/index.json',['format'=>SifDevTransfer::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT',
-        'go'=>'NO_GO','manifest'=>$digest,'snapshot'=>$info['snapshot'],'manifests'=>$state['hashes'],
+        'go'=>'NO_GO','manifest'=>$digest,'snapshot'=>$info['snapshot'],'source_server'=>$manifest['source_server'],
+        'review_sha256'=>$info['review_sha256'],'manifests'=>$state['hashes'],
         'counts'=>['F1'=>$counts[0],'RECTIFICATION'=>$counts[1],'BRIDGE'=>$counts[2],'CHARGE'=>$counts[3],'OTHER'=>$counts[4]],
         'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]);
-    MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen'])]);
+    MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen']),
+        'index_sha256'=>hash_file('sha256',$output.'/index.json')]);
     echo "SIF_DEV_TRANSFER_COMPILED\n";
 }catch(Throwable $e){
     $why=SifDevTransfer::reason($e);

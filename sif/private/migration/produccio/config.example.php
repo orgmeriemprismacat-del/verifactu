@@ -14,6 +14,7 @@ return [
     'release'=>'', // commit de la versió coordinada
     'backup'=>'', // SHA-256 del rebut privat de còpies i restauració provada
     'snapshot'=>'', // identificador del tall congelat
+    'document_plan'=>null, // INITIAL_DOCUMENTS directe: SHA del pla coordinat privat
     'request'=>[], // WEB o conjunt d'operacions documentals amb justificants
     'authorization'=>null,
 ];

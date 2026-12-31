@@ -19,7 +19,8 @@ return [
     'scope'=>'', // DEV, WEB, DOCUMENTS, CHECK, INITIAL_WEB o INITIAL_DOCUMENTS
     'tables'=>[], // WEB, en ordre de dependència o ['*'] per a totes
     'initial_manifest'=>null, // INITIAL_WEB: manifest SHA-256 privat generat des de GESTIO; size=500
-    'manifests'=>[], // DOCUMENTS, empremtes en ordre de dependència
+    'manifests'=>[], // DOCUMENTS / INITIAL_DOCUMENTS, empremtes en ordre de dependència
+    'document_plan'=>null, // INITIAL_DOCUMENTS: SHA del pla coordinat DEV → PROD; llista exacta de manifests
     'interval'=>60, // segons entre inicis del cron, 0 per a lots consecutius
     'reserve_minutes'=>null, // temps extern de validació i retorn
     'margin_percent'=>25,

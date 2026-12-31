@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+// CLI PAY-DEV only. No DB connection or application; all outputs private.
+if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
+define('PRISMA_MIGRATION_ANALYSIS',true);
+ini_set('display_errors','0');umask(0077);
+require_once __DIR__.'/sif-dev-transfer.php'; // existing validation + DocumentPlan via jobs.php
+$C=MigrationDocumentPlan::class;
+$lock=null;$active=false;$root=null;$binding=null;
+try{
+    require_once dirname(__DIR__,3).'/config/load-runtime-secrets.php';
+    $C::check(getenv('SIF_ENV')==='development','COORDINATE_DEV_ONLY');
+    $cfg=__DIR__.'/analysis.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$c=require $cfg;MigrationLiveAnalysis::validate($c);
+    $parent=dirname(__DIR__,2).'/migration-data';MigrationPreparation::privateDir($parent);
+    $root=$parent.'/document-coordination';MigrationPreparation::privateDir($root);
+    $C::check(!is_link($root.'/lock'),'PATH');$lock=fopen($root.'/lock','c');$C::check(is_resource($lock),'LOCK');
+    if(!flock($lock,LOCK_EX|LOCK_NB)){echo "DOCUMENT_COORDINATE_BUSY\n";exit;}$active=true;
+    $read=static function(string $p,int $max=16777216,?string $sha=null):array{
+        MigrationLiveAnalysis::sourceConfigPrivate($p);return MigrationPreparation::read($p,$max,$sha);
+    };
+    $dir=static function(string $p)use($C):string{
+        $C::check(is_dir($p)&&realpath($p)===$p&&!is_link($p)&&(fileperms($p)&0077)===0,'PATH');return $p;
+    };
+    // Reuse the other chat's final-batch handoff; it is not an approval.
+    $finalBase=$dir($parent.'/dev-completion');$final=$read($finalBase.'/final-report.json');
+    $C::check(($final['format']??null)==='DEV_FINAL_BATCH_PROPOSALS_V1'&&($final['status']??null)==='FINISHED'
+        &&($final['go']??null)==='NO_GO'&&($final['approved_jobs']??null)===0&&($final['scope']??null)===['inscripcions','factures']
+        &&MigrationLiveAnalysis::validRun($final['run']??null)&&($c['dev_completion_run']??$c['run'])===$final['run']
+        &&MigrationInitialSource::hex($final['binding']??null)
+        &&($final['pages_processed']??null)===($final['pages_total']??null),'COORDINATE_DEV_FINAL_REQUIRED');
+    $finalDir=$dir($dir($finalBase.'/'.$final['run']).'/final-batches-v1');$fm=$read($finalDir.'/manifest.json');
+    $C::check(($fm['format']??null)===$final['format']&&($fm['binding']??null)===$final['binding']&&($fm['approved']??null)===false
+        &&($fm['go']??null)==='NO_GO'&&($fm['pages']??null)===$final['pages']&&($fm['manifest']??null)===$final['batch_manifest']
+        &&MigrationInitialSource::hash([$fm['binding'],$fm['pages']])===$fm['manifest'],'COORDINATE_DEV_FINAL_MANIFEST');
+    // Explicit finished output from each compiler. Do not select an arbitrary
+    // old index left on disk after a failed compile/review.
+    $gRun=$c['initial_run']??$c['run'];$dRun=$c['sif_transfer_run']??$c['run'];
+    $C::check(MigrationLiveAnalysis::validRun($gRun)&&MigrationLiveAnalysis::validRun($dRun),'COORDINATE_RUN');
+    $gDir=$dir($dir($parent.'/initial-source').'/'.$gRun);$dDir=$dir($dir($parent.'/sif-dev-transfer').'/'.$dRun);
+    $gs=$read($gDir.'/compile-status.json');$ds=$read($dDir.'/compile-status.json');
+    foreach([$gs,$ds] as $status)$C::check(($status['status']??null)==='FINISHED'&&($status['go']??null)==='NO_GO'
+        &&MigrationInitialSource::hex($status['index_sha256']??null),'COORDINATE_COMPILER_REQUIRED');
+    $C::check(MigrationInitialSource::hex($ds['binding']??null),'COORDINATE_COMPILER_REQUIRED');
+    $dirs=[$dir($gDir.'/compiled'),$dir($dir($dDir.'/compiled').'/'.$ds['binding'])];
+    $indexes=[$read($dirs[0].'/index.json',16777216,$gs['index_sha256']),$read($dirs[1].'/index.json',16777216,$ds['index_sha256'])];
+    $snapshot=$indexes[0]['snapshot']??null;$server=$indexes[0]['source_server']??null;
+    $C::check(MigrationInitialSource::hex($snapshot)&&is_string($server)&&preg_match('/^[a-f0-9-]{36}$/D',$server)===1,'COORDINATE_CUT');
+    $files=[];
+    foreach($indexes as $origin=>$index){
+        $C::check(($index['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'&&($index['go']??null)==='NO_GO'
+            &&($index['snapshot']??null)===$snapshot&&($index['source_server']??null)===$server&&MigrationInitialSource::hex($index['review_sha256']??null)
+            &&is_array($index['manifests']??null)&&array_is_list($index['manifests'])&&count($index['manifests'])===count(array_unique($index['manifests']))
+            &&(!$origin||(($index['format']??null)===SifDevTransfer::FORMAT&&MigrationInitialSource::hex($index['manifest']??null))),'COORDINATE_INDEX');
+        foreach($index['manifests'] as $sha){$C::check(MigrationInitialSource::hex($sha),'COORDINATE_MANIFEST');$files[]=[$origin,$sha];}
+    }
+    // An optional prior *coordinated* snapshot is a comparison baseline, never
+    // proof of production commit. All currently approved unchanged entries
+    // remain in the output: the durable PROD journal is the authority.
+    $baseline=$c['document_coordination_baseline']??null;$old=[];
+    if($baseline!==null){
+        $C::check(MigrationInitialSource::hex($baseline),'COORDINATE_BASELINE');
+        $prev=$read($root.'/plans/'.$baseline,16777216,$baseline);
+        $C::validate($prev,$prev['snapshot'],$server);
+        $old=$read($root.'/plans/'.$prev['fingerprint_index'],67108864,$prev['fingerprint_index']);
+        $C::check(count($old)<=$C::MAX_KEYS&&!array_filter($old,fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATE_BASELINE');
+    }
+    $binding=MigrationInitialSource::hash([$C::FORMAT,$fm['manifest'],$gs['index_sha256'],$ds['index_sha256'],$baseline]);
+    $work=$root.'/'.$binding;MigrationPreparation::privateDir($work);$plans=$root.'/plans';MigrationPreparation::privateDir($plans);
+    $path=$work.'/state.json';$state=is_file($path)?$read($path,134217728):[
+        'binding'=>$binding,'phase'=>'SCAN','cursor'=>0,'stage'=>0,'selected'=>[],'proofs'=>[],'stats'=>['overlap_identical'=>0],
+        'manifest_hashes'=>[],'counts'=>[0,0,0,0,0,0]];
+    $C::check($state['binding']===$binding&&in_array($state['phase'],['SCAN','EMIT','FINISHED'],true),'COORDINATE_RESUME');
+    $report=static function(string $status,array $extra=[])use($root,$binding){
+        MigrationLiveAnalysis::atomic($root.'/status.json',['status'=>$status,'go'=>'NO_GO','binding'=>$binding]+$extra);
+    };
+    $report('IN_PROGRESS',['phase'=>$state['phase'],'cursor'=>$state['cursor']]);
+    $load=static function(int $i)use($files,$indexes,$dirs,$read,$C,$snapshot,$server):array{
+        [$origin,$sha]=$files[$i];$m=$read($dirs[$origin].'/'.$sha,16777216,$sha);
+        prodInitialDocumentManifest($m,['snapshot'=>$snapshot,'pins'=>['gestio'=>['server'=>$server]]]);
+        $C::check(count($m['entries'])<=100&&($m['review_sha256']??null)===$indexes[$origin]['review_sha256']
+            &&($origin?($m['dev_transfer_manifest']??null)===$indexes[$origin]['manifest']:!isset($m['dev_transfer_manifest'])),'COORDINATE_MANIFEST_BINDING');
+        return $m;
+    };
+    $save=static function(string $sha,array $data)use($plans,$C):void{
+        MigrationLiveAnalysis::atomic($plans.'/'.$sha,$data);$C::check(hash_equals($sha,hash_file('sha256',$plans.'/'.$sha)),'COORDINATE_OUTPUT_HASH');
+    };
+    $start=microtime(true);
+    while($state['phase']!=='FINISHED'&&microtime(true)-$start<min(12,$c['budget_seconds'])){
+        if($state['cursor']===count($files)){
+            if($state['phase']==='SCAN'){$state['phase']='EMIT';$state['cursor']=0;}
+            else{$state['stage']++;$state['cursor']=0;if($state['stage']===6)$state['phase']='FINISHED';}
+            continue;
+        }
+        $i=$state['cursor'];$m=$load($i);
+        if($state['phase']==='SCAN'){
+            foreach($m['entries'] as $n=>$e){
+                // No synthetic or missing evidence; the real executor will
+                // recheck original bytes again in PROD before applying.
+                $proof=$parent.'/evidencies/'.$e['decision']['proof'];MigrationLiveAnalysis::sourceConfigPrivate($proof);
+                $C::check(filesize($proof)>0&&hash_equals($e['decision']['proof'],hash_file('sha256',$proof)),'COORDINATE_PROOF_BYTES');
+                try{$C::add($state['selected'],$state['stats'],$state['proofs'],$e,$i,$n,(bool)$files[$i][0]);}
+                catch(DomainException $ex){
+                    // Key and input references stay private; only the fixed
+                    // error code is exposed in the aggregate status.
+                    MigrationLiveAnalysis::atomic($work.'/conflict.json',['key'=>$C::key($e),'input'=>$files[$i],
+                        'entry'=>$n,'code'=>$ex->getMessage()]);throw $ex;
+                }
+            }
+        }else{
+            $out=[];foreach($m['entries'] as $n=>$e)if($C::chosen($state['selected'],$e,$i,$n,$state['stage']))$out[]=$e;
+            if($out){$m['entries']=$out;$sha=hash('sha256',json_encode($m,JSON_THROW_ON_ERROR));$save($sha,$m);
+                $state['manifest_hashes'][]=$sha;$state['counts'][$state['stage']]+=count($out);}
+        }
+        $state['cursor']++;
+    }
+    MigrationLiveAnalysis::atomic($path,$state);
+    if($state['phase']!=='FINISHED'){$report('IN_PROGRESS',['phase'=>$state['phase'],'cursor'=>$state['cursor'],'selected'=>count($state['selected'])]);echo "DOCUMENT_COORDINATE_IN_PROGRESS\n";exit;}
+    $C::check(array_sum($state['counts'])===count($state['selected']),'COORDINATE_COUNT');
+    // Recheck sealed input indexes after the scan; a concurrent compiler is
+    // not allowed to publish different inputs under this binding.
+    foreach($dirs as $i=>$p)$C::check(hash_equals([$gs['index_sha256'],$ds['index_sha256']][$i],hash_file('sha256',$p.'/index.json')),'COORDINATE_INPUT_CHANGED');
+    foreach([[$gDir,$gs],[$dDir,$ds]] as [$compilerDir,$oldStatus]){
+        $nowStatus=$read($compilerDir.'/compile-status.json');
+        $C::check(($nowStatus['status']??null)==='FINISHED'&&($nowStatus['index_sha256']??null)===$oldStatus['index_sha256'],'COORDINATE_INPUT_CHANGED');
+    }
+    $freshFinal=$read($finalBase.'/final-report.json');$C::check($freshFinal['status']==='FINISHED'&&$freshFinal['batch_manifest']===$fm['manifest'],'COORDINATE_INPUT_CHANGED');
+    foreach($state['manifest_hashes'] as $h)$C::check(hash_equals($h,hash_file('sha256',$plans.'/'.$h)),'COORDINATE_OUTPUT_HASH');
+    $fingerprints=$C::fingerprints($state['selected']);$delta=$C::delta($old,$fingerprints);
+    $fingerprintSha=hash('sha256',json_encode($fingerprints,JSON_THROW_ON_ERROR));$save($fingerprintSha,$fingerprints);
+    $plan=['format'=>$C::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','source'=>'gestio','environment'=>'production',
+        'source_server'=>$server,'snapshot'=>$snapshot,'dev_final_manifest'=>$fm['manifest'],'gestio_index'=>$gs['index_sha256'],'sif_dev_index'=>$ds['index_sha256'],
+        'baseline'=>$baseline,'fingerprint_index'=>$fingerprintSha,'manifests'=>$state['manifest_hashes'],'counts'=>$state['counts'],
+        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta];
+    $C::validate($plan,$snapshot,$server);$sha=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$save($sha,$plan);
+    $report('FINISHED',['plan'=>$sha,'selected'=>count($state['selected']),'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]);
+    echo "DOCUMENT_COORDINATE_FINISHED\n";
+}catch(Throwable $e){
+    $why=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'COORDINATE_ERROR';
+    if($active&&$root)try{MigrationLiveAnalysis::atomic($root.'/status.json',['status'=>'ERROR','go'=>'NO_GO','binding'=>$binding,'code'=>$why]);}catch(Throwable){}
+    error_log('MIGRATION_DOCUMENT_COORDINATE '.$why);echo 'DOCUMENT_COORDINATE_ERROR '.$why."\n";exit(1);
+}finally{if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}}

@@ -19,6 +19,8 @@ return [
     'source_ca'=>'',
     // Alternatives conservades: 'direct' (lector SELECT dedicat), 'import' (manifest FTP).
     'source_run'=>'gestio-20261230-01',
+    // Optional only after a prior FINISHED coordinated plan, not a commit receipt.
+    'document_coordination_baseline'=>null,
     'batch_rows'=>500,
     'budget_seconds'=>15,
     'reserve_minutes'=>239,

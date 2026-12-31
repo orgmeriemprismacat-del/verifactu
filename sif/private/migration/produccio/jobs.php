@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/lots/document-plan.php';
 
 function prodInvoice(array $s,array $a,array $members):array {
     $id=(int)$s['id'];$family=(int)$s['factura_relacionada'];
@@ -249,7 +250,10 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         $j['rectifies']=$a['rectifies']??[];
     }
     $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
-    return $j;
+    // Stable associative-map order for all coordinated initial jobs. List
+    // order (lines, family, allocations) remains material. Thus the same
+    // reviewed decision from either compiler gets the same journal body.
+    return $initial?MigrationDocumentPlan::canonical($j):$j;
 }
 
 /** Explicit reviewed evidence, not the source-only review queue. Never generate
@@ -260,7 +264,9 @@ function prodInitialDocumentManifest(array $m,array $c):void{
         &&($m['environment']??null)==='production'&&($m['snapshot']??null)===$c['snapshot']&&($m['approved']??null)===true
         &&is_array($m['entries']??null)&&array_is_list($m['entries'])&&$m['entries']&&count($m['entries'])<=500,'INITIAL_DOCUMENT_MANIFEST');
     if(isset($m['dev_transfer_manifest']))guard(MigrationInitialSource::hex($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+    $seen=[];
     foreach($m['entries'] as $e){
+        $key=MigrationDocumentPlan::key($e);guard(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
         guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
         guard(isset($e['dev_transfer'])===isset($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
         if(isset($m['dev_transfer_manifest']))prodDevTransferEntry($e);
@@ -269,9 +275,13 @@ function prodInitialDocumentManifest(array $m,array $c):void{
     }
 }
 function prodInitialDocumentOrder(array $entry):int{
-    return match($entry['kind']){
-        'INVOICE'=>($entry['decision']['type']??null)==='F1'?0:1,
-        'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>4,
-        default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
+    return MigrationDocumentPlan::stage($entry);
 }
 
+/** Both the controller and standalone production engine require the same
+ * content-addressed, ordered coordination result before any initial job. */
+function prodCoordinatedDocumentPlan(array $c,string $hash):array{
+    $p=prodEvidence($c['private'],$hash);
+    MigrationDocumentPlan::validate($p,$c['snapshot'],$c['pins']['gestio']['server']);
+    return $p;
+}
