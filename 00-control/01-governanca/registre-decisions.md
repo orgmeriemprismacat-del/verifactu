@@ -6909,3 +6909,7 @@ Evidència real 06:12:01 UTC: V1 desat a PRIVATE_LOGS, environment_verified=fals
 ### 31/12/2026 · Seguiment DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
 
 [Contrast de paritat del resum natiu](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-consulta-alumne-paritat-resum-natiu.md): la pestanya Pagament consulta les fonts WEB/SIF autoritzades de la matrícula exacta i revalida en tornar de Gestió de diners, sense calcular disponibilitat per inferència, sense canviar ACL/gates ni regles. Correcció d'expectatives d'HTML i fixtures; Node --check PASS, simulacions no executades, DEV 401 i verificació real/FTP pendents. Cap flag ni operació econòmica.
+
+
+### 31/12/2026 · DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14
+**ACORDADA expressament per Meriem:** classificar tipus DNI/NIE i emissor ES únicament si format i checksum vàlids, sense inferir domicili ni identitat fiscal. [Decisió i límits](DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14.md). SUPERADA PARCIALMENT DEC-MIG-DEV-PERIMETRE-2026-12-31-13 només per aquesta inferència. Lots reals privats sobre manifests V2, no DEV-only, diferències abans/després i projeccions basades en prova original, pla independent DOC_FIELDS per a files MATCH amb camps buits i timestamp preservat; preview/permís/ledger existents, sense modificar pla actiu. Resta de conflictes i material fiscal segueixen en revisió, no es fabriquen documents, snapshots, pagaments o cues. 84 PHP i deu suites locals PASS; MySQL/FTP no verificat. Cap flag ni DML executat, NO GO.
