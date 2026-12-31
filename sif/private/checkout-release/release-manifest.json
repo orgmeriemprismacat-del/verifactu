@@ -71,7 +71,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
-      "sha256": "82305ffff2137de2826688d57af0e4c0cf9e82c5f207eab04dbd30f6f3f00c69"
+      "sha256": "166124d2cf66531f4548d1d9d5583a8f5739aee8e7b8f20e0af4eecca149ecc9"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
@@ -647,7 +647,7 @@
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "f022d50f37f1fe78a345c22e61158a62bddbdab09e2e0f90e0f2de66166d6743"
+      "sha256": "2602df13472628c358570a4539de8e950e8d028100ca08b703170c7789f8d510"
     },
     {
       "path": "CourseCheckoutPostGuard.php",
@@ -1715,7 +1715,7 @@
     },
     {
       "path": "inc/WebDatabaseConfig.php",
-      "sha256": "38f2bb004970bc4c22eb740b07cfb893579cf74769234758a55934b5ce38160c"
+      "sha256": "650af994cc6f0c273fcde251fdb993c8066e0d63829638962daa5abcd17f9d44"
     },
     {
       "path": "inc/WebRuntimeSecrets.php",
@@ -3963,7 +3963,7 @@
     },
     {
       "path": "inc/WebReadOnlySession.php",
-      "sha256": "c4060fe007fdba325940a39469b369e97d74e275f618403b945c8d37d78c8497"
+      "sha256": "871816138af968a785a15599b9ad24ad4796bc63538042114a76cf9a3d5ded9e"
     },
     {
       "path": "inc/FiscalProvinceProposal.php",

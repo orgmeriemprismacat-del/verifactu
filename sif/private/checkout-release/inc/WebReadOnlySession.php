@@ -14,7 +14,7 @@ final class WebReadOnlySession
 
     public static function open(): self
     {
-        $config = WebDatabaseConfig::read();
+        $config = WebDatabaseConfig::readOnly();
         $db = null;
         $stage = 'CONNECT';
         try {

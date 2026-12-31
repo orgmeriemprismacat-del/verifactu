@@ -42,8 +42,8 @@ class ConnexioBBDDSTMT {
    public function __construct(?string $profile = null)
    {
       require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
-      $this->writerBase = WebDatabaseConfig::read();
       $this->readOnly = $profile === 'READ_ONLY';
+      $this->writerBase = $this->readOnly ? WebDatabaseConfig::readOnly() : WebDatabaseConfig::read();
       $this->writerProfile = $this->readOnly ? null : $profile;
       $webConfig = $this->writerProfile === null ? $this->writerBase : WebDevEnrollmentWriter::settings($profile,$this->writerBase);
       $servidor = $webConfig['host'];

@@ -14,6 +14,26 @@ final class WebDatabaseConfig
 
     public static function read(): array
     {
+        $config = self::validatedConfig();
+        TransitionalLegacyWriterGuard::assertWebConfig($config['name'], $config['host'], $config['user']);
+        return $config;
+    }
+
+    /** Only for WebReadOnlySession and its READ_ONLY compatibility facade.
+     * The disposable native connection is schema-checked and starts a READ ONLY
+     * transaction before exposing SELECT-only statements. Writer identities
+     * and their grants remain governed by read()/readDedicated(). */
+    public static function readOnly(): array
+    {
+        $config = self::validatedConfig();
+        if (str_starts_with(strtolower($config['host']), 'p:')) {
+            throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
+        }
+        return $config;
+    }
+
+    private static function validatedConfig(): array
+    {
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         $name = trim((string) WebRuntimeSecrets::databaseValue('WEB_DB_NAME'));
         $expected = ['development' => ['web_dev'], 'preproduction' => ['web_pre'], 'production' => ['gestio', 'web']];
@@ -60,7 +80,6 @@ final class WebDatabaseConfig
             if (PHP_SAPI !== 'cli' && !headers_sent()) http_response_code(503);
             throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
         }
-        TransitionalLegacyWriterGuard::assertWebConfig($name,$host,$user);
         return ['host' => $host, 'name' => $name, 'user' => $user, 'password' => $password,
             'port' => (int) $port, 'charset' => 'utf8mb4'];
     }
