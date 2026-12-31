@@ -88,7 +88,7 @@ final class DevMigrationWebScope
         $extra=[
             'prisma_migration_v3'=>['read'=>['job_key','body_hash','evidence'],
                 'insert'=>['job_key','body_hash','plan_hash','job_type','evidence']],
-            'idpag_sequence'=>['read'=>['ID','LAST_IDPAG'],'update'=>['LAST_IDPAG'],'keys'=>['ID']],
+            'idpag_sequence'=>['read'=>['ID','LAST_IDPAG'],'insert'=>['ID','LAST_IDPAG'],'update'=>['LAST_IDPAG'],'keys'=>['ID']],
             'uc107_enrollment_receipt'=>['read'=>['ID_INSC','IDPAG']],
             'course_enrollment_attempt_journal'=>['read'=>['ID_INSC','IDPAG']],
             'fact_rels'=>['read'=>['*'],'insert'=>['FACTURA_RELACIONADA','SIF_UUID_FACTURA','TIPUS_DOCUMENT','FORMA_PAGAMENT','SYNC_STATE','IDEMPOTENCY_KEY']],
@@ -182,6 +182,8 @@ final class DevMigrationWebScope
             $cols=explode(',',$m[2]);
             if(!$allowed||array_diff($cols,$allowed)||count($cols)!==count(array_unique($cols))||
                 count($cols)!==substr_count($m[3],'?')||count($args)!==count($cols))
+                throw new DomainException('WEB_SCOPE_SQL');
+            if($m[1]==='idpag_sequence'&&($cols!==['`ID`','`LAST_IDPAG`']||$args[0]!==1||!is_int($args[1])||$args[1]<0))
                 throw new DomainException('WEB_SCOPE_SQL');
             return;
         }

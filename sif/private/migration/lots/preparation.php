@@ -84,7 +84,7 @@ final class MigrationPreparation
         $editions=[];foreach($r as $v)$editions[MigrationLiveAnalysis::key($v,['ANY','MES','CURS'])]=[(string)$v['ANY'],(string)$v['MES'],(string)$v['CURS']];
         [$where,$args]=MigrationLiveAnalysis::filter(['ANY','MES','CURS'],array_values($editions));
         $courses=MigrationLiveAnalysis::index(MigrationAnalysisDb::query($db['gestio'],
-            'SELECT `ANY`,MES,CURS,CAST(COUNT(*) AS CHAR) AS n,MAX(`DATA FIN`) AS `end` FROM cursos WHERE '.$where.' GROUP BY `ANY`,MES,CURS',$args),['ANY','MES','CURS']);
+            'SELECT `ANY`,MES,CURS,CAST(COUNT(*) AS CHAR) AS n,DATE(MAX(DATAF)) AS `end` FROM curs WHERE '.$where.' GROUP BY `ANY`,MES,CURS',$args),['ANY','MES','CURS']);
         [$where,$args]=MigrationLiveAnalysis::filter(['ID_INSC'],$keys);$snap=[];
         foreach(['course_enrollment_pricing_snapshot','usoc_affiliate_enrollment_price_snapshot'] as $t)
             if($structures[$t]??false)foreach(MigrationAnalysisDb::query($db['web_dev'],'SELECT ID_INSC,COUNT(*) n FROM '.MigrationLiveAnalysis::id($t).' WHERE '.$where.' GROUP BY ID_INSC',$args) as $v)
