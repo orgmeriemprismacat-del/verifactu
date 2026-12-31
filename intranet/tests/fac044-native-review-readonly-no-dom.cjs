@@ -26,9 +26,11 @@ assert.equal(a.signedApplication(reply),null);
 const messages=new Element();
 a.showReview(messages,review,true,draft);
 const lines=messages.children[0].children.map(x=>x.textContent).join(' ');
-assert.match(lines,/Facturació ha de validar i emetre la rectificativa/);
+assert.match(lines,/Cal revisar la factura abans de decidir si correspon una rectificativa/);
+assert.match(lines,/No s’ha acordat cap devolució/);
+assert.doesNotMatch(lines,/ha de validar i emetre/);
 assert.match(lines,/Desa i comprova la baixa/);
-assert.match(lines,/No cal generar una autorització externa/);
+assert.match(lines,/sense reservar diners ni confirmar la baixa/);
 assert.doesNotMatch(lines,/proves signades/);
 const rectified={...reply,review:{...review,documents:[root,rect],issues:['RECTIFIED','APPROVAL']}};
 assert.equal(a.signedApplication(rectified).ticket,reply.ticket);
@@ -77,6 +79,16 @@ const advance={...instalment,review:{...instalment.review,documents:[root],nativ
 assert.equal(a.signedApplication(advance),null);
 const advanceMessage=new Element();a.showReview(advanceMessage,advance.review,true,advance.draft);
 assert.match(advanceMessage.children[0].children.map(x=>x.textContent).join(' '),/facturat però no cobrat: 120,00.*Facturació/);
+const advanceText=advanceMessage.children[0].children.map(x=>x.textContent).join(' ');
+assert.match(advanceText,/la baixa no decideix si s’extingeix el deute ni l’import de la rectificativa/);
+assert.doesNotMatch(advanceText,/ha de validar i emetre/);
+// Even a contradictory AUTO projection cannot invite a fresh issue while
+// the same response identifies already invoiced unpaid money.
+const contradictory={...advance,review:{...advance.review,native_fiscal_check:'AUTO',fiscal_auto_preflight:{ready:true}}};
+assert.equal(a.signedApplication(contradictory),null);
+const contradictoryMessage=new Element();a.showReview(contradictoryMessage,contradictory.review,true,contradictory.draft);
+assert.doesNotMatch(contradictoryMessage.children[0].children.map(x=>x.textContent).join(' '),/En confirmar la decisió econòmica, el SIF comprovarà si pot emetre/);
+
 
 const autoMessage=new Element();a.showReview(autoMessage,autoPartial.review,true,autoPartial.draft);
 assert.match(autoMessage.children[0].children.map(x=>x.textContent).join(' '),/rectificativa de -60,00/);

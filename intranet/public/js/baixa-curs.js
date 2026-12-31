@@ -28,7 +28,8 @@
         // Only the authorized server projection may suggest auto emission.
         // Old responses keep the prior, more conservative review flow.
         if (['AUTO','REQUIRED','SCOPE','AMOUNT','RETENTION','CLASSIFICATION','DOCUMENTED'].includes(check)) {
-            const auto=check==='AUTO' && ['REFUND_TOTAL','REFUND_PARTIAL'].includes(draft.choice) && rectifications.length===0;
+            const auto=check==='AUTO' && ['REFUND_TOTAL','REFUND_PARTIAL'].includes(draft.choice) && rectifications.length===0
+                && !invoicedDebtPending(review);
             return {rectificationRequired:check==='REQUIRED'||(check==='AUTO'&&!auto), fiscalConflict:['SCOPE','AMOUNT','RETENTION'].includes(check)?check:null,
                 autoRectification:auto,
                 classificationRequired:check==='CLASSIFICATION'};
@@ -48,6 +49,19 @@
             }
         }
         return {rectificationRequired,fiscalConflict};
+    }
+    // A pending economic decision or an already invoiced unpaid amount must
+    // be classified by Facturació, not presented as an instruction to issue.
+    // This is a presentation distinction only; PAY owns the actual treatment.
+    function invoicedDebtPending(review) {
+        return Number.isSafeInteger(review?.invoiced_outstanding_cents) && review.invoiced_outstanding_cents>0;
+    }
+    function fiscalTreatmentPending(review,draft) {
+        return draft?.choice==='REVIEW' || invoicedDebtPending(review);
+    }
+    function rectificationNavigationLabel(reply,number) {
+        return (fiscalTreatmentPending(reply.review,reply.draft)
+            ? 'Revisa la factura a Facturació · ' : 'Preparar rectificativa · ')+number;
     }
     function reviewAuthorityBlocked(review) {
         return Object.hasOwn(review||{},'fiscal_auto_preflight') && review.fiscal_auto_preflight?.ready!==true;
@@ -156,7 +170,11 @@
                 : native?.classificationRequired
                     ? 'Conservar els diners sense rectificativa exigeix una classificació fiscal acreditada sense efecte fiscal.'
                     : native?.rectificationRequired
-                ? (review.fiscal_auto_document==='MANUAL_REVIEW'
+                ? (invoicedDebtPending(review)
+                    ? 'La factura inclou '+euro(review.invoiced_outstanding_cents)+' ja facturats però no cobrats. Facturació ha de determinar i acreditar el tractament fiscal del pendent; la baixa no decideix si s’extingeix el deute ni l’import de la rectificativa. Després, recupera i comprova aquesta mateixa preparació.'
+                    : draft?.choice==='REVIEW'
+                    ? 'Cal revisar la factura abans de decidir si correspon una rectificativa. No s’ha acordat cap devolució: no emetis un document només per desbloquejar la preparació. Quan Facturació hagi acreditat el tractament fiscal, torna a «Desa i comprova la baixa».'
+                    : review.fiscal_auto_document==='MANUAL_REVIEW'
                     ? 'La factura original no està dins l’abast de la rectificació automàtica de baixa. Revisa-la des de Facturació i, si escau, emet la rectificativa corresponent. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.'
                     : 'Abans de reservar l’import pendent, Facturació ha de validar i emetre la rectificativa corresponent des del circuit fiscal. Després, torna a «Desa i comprova la baixa» per actualitzar aquesta mateixa preparació.')
                 : review.fiscal_auto_document==='UNVERIFIED'
@@ -184,7 +202,9 @@
                             ? 'La preparació es conserva sense reservar diners. Cal resoldre el bloqueig fiscal abans de confirmar.'
                             : 'La rectificativa i la reserva s’aplicaran només després de confirmar la decisió i verificar els permisos fiscals i els documents originals.')
                         : native.rectificationRequired
-                        ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.'
+                        ? (fiscalTreatmentPending(review,draft)
+                            ? 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. Es manté la preparació, sense reservar diners ni confirmar la baixa.'
+                            : 'La decisió econòmica directa encara no es pot aplicar: falta la resolució fiscal. No cal generar una autorització externa per a aquest recorregut ordinari.')
                         : native.fiscalConflict
                             ? (review.fiscal_auto_document==='UNVERIFIED'
                                 ? 'La decisió econòmica directa encara no es pot aplicar: revisa la factura original.'
@@ -731,10 +751,10 @@
                     const originalNumber=nativeRectificationNumber(reply);
                     if (originalNumber && !pendingApplication) {
                         const action=document.createElement('a');
-                        action.className='btn btn-primary me-2';
+                        action.className=fiscalTreatmentPending(reply.review,reply.draft)?'btn btn-outline-secondary me-2':'btn btn-primary me-2';
                         action.href='/facturacio/factures/crear-factura-manual/#rectify='+encodeURIComponent(originalNumber);
                         action.target='_blank';action.rel='noopener noreferrer';
-                        action.textContent='Preparar rectificativa · '+originalNumber;
+                        action.textContent=rectificationNavigationLabel(reply,originalNumber);
                         result.append(action);
                     }
                     const application=pendingApplication ? null : signedApplication(reply);
