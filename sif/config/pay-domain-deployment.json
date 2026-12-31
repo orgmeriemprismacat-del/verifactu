@@ -2016,6 +2016,7 @@
     "src/Service/SpecialistRectificationHistory.php",
     "src/Service/TpvMovementInspection.php",
     "src/Service/TransitionalCourseChangeNativeAdapters.php",
+    "src/Service/TransitionalCourseChangeNativePreparation.php",
     "src/Service/TransitionalCourseTerms.php",
     "src/Service/TransitionalEnrollmentFiscalCoverage.php",
     "src/Service/TransitionalEnrollmentInvoiceScopePlan.php",

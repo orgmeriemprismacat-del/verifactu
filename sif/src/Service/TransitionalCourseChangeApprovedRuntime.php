@@ -17,7 +17,7 @@ final class TransitionalCourseChangeApprovedRuntime
         'destination_sessions_safe','bank_outcomes_reconciled','manual_and_bank_writers_excluded','late_callback_writers_excluded'];
 
     private function __construct(private string $path,private string $fingerprint,private array $documents,
-        private EnrollmentCancellationRouteAuthority $authority,private array $config) {}
+        private EnrollmentCancellationRouteAuthority $authority,private array $config,private bool $preparation) {}
 
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: independent UC071 approval unavailable, expired or changed');}
@@ -162,6 +162,88 @@ final class TransitionalCourseChangeApprovedRuntime
             &&is_int($a['amounts']['paid']??null)&&$a['amounts']['paid']>0);
     }
 
+    /** Separate zero-funds final authority; never use the paid event
+     * binding for an unpaid fiscal event. */
+    public static function withAuthenticatedUnpaidPacket(array $request,array $actor,
+        EnrollmentCancellationRouteAuthority $authority,array $config,\Closure $run):mixed
+    {
+        self::need(($_SERVER['REQUEST_METHOD']??null)==='POST'
+            &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')==='1'
+            &&is_int($request['origin']??null)&&$request['origin']>0
+            &&is_string($request['operation_key']??null)&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$request['operation_key'])===1
+            &&CourseReceiptOwnershipJournal::sha($request['input_hash']??null)
+            &&EnrollmentCancellationRouteAuthority::validActor($actor['actor_id']??null)
+            &&is_array($actor['roles']??null));
+        return self::withPacketLease(dirname(__DIR__,2).'/private/uc071-approved',$request['operation_key'],$authority,$config,
+            static function(self $runtime)use($actor,$request,$run):mixed {
+                $a=$runtime->approval();
+                self::need(($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'
+                    &&($a['amounts']['paid']??null)===0&&!array_key_exists('fiscal_issue_plan',$a)
+                    &&$a['origin']===$request['origin']&&$a['actor']===$actor['actor_id']
+                    &&$a['operation_key']===$request['operation_key']
+                    &&($a['request_input_hash']??null)===$request['input_hash']
+                    &&in_array(strtoupper(trim($a['actor_role'])),$actor['roles'],true));
+                return $run($runtime);
+            },false);
+    }
+
+    /** Bind signed unpaid evidence to the exact native event registered by
+     * the zero-funds owner within the same transaction. */
+    public function unpaidChannelReader():\Closure
+    {
+        self::need(!$this->preparation);
+        return function(PDO $sif,PDO $web,array $scope):array {
+            self::locked($sif,$web);$signed=$this->current();
+            self::need(($signed['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'
+                &&($signed['amounts']['paid']??null)===0
+                &&is_bool($scope['new_effect']??null)&&CourseReceiptOwnershipJournal::uuid($scope['event']??null));
+            $q=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
+            self::need($q!==false&&$q->execute([$signed['origin']]));
+            $jobs=$q->fetchAll(PDO::FETCH_ASSOC);self::need(count($jobs)===1);
+            $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($signed,$jobs[0]);
+            $repo=new CourseChangeRepository(new UuidGenerator());
+            $row=$repo->findByIdempotencyKey($sif,$a['operation_key'],true);
+            self::need(is_array($row)&&$row['UUID_EVENT']===$scope['event']
+                &&(!$scope['new_effect']||$row['STATUS']==='ACADEMIC_PENDING'));
+            $a['event']=$row['UUID_EVENT'];
+            TransitionalCourseChangeUnpaidFiscalEvent::validate($row,$repo->phases($sif,$a['event']),
+                $a['destination'],$a['destination_idpag'],$a,false);
+            self::need($scope===TransitionalCourseChangePaymentGate::scope($a,$scope['new_effect']));
+            return ['scope'=>$scope]+self::channel($this->documents['OBLIGATION']['proof'][$scope['new_effect']?'channel_new':'channel_recovery']);
+        };
+    }
+
+    /** The authenticated advance endpoint can use the separate PREPARE
+     * domain. It cannot consume final fiscal or monetary authority here. */
+    public static function withAuthenticatedPreparationPacket(array $request,array $actor,
+        EnrollmentCancellationRouteAuthority $authority,array $config,\Closure $run):mixed
+    {
+        self::need(($_SERVER['REQUEST_METHOD']??null)==='POST'
+            &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')==='1'
+            &&is_int($request['origin']??null)&&$request['origin']>0
+            &&is_string($request['operation_key']??null)&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$request['operation_key'])===1
+            &&CourseReceiptOwnershipJournal::sha($request['input_hash']??null)
+            &&EnrollmentCancellationRouteAuthority::validActor($actor['actor_id']??null)
+            &&is_array($actor['roles']??null));
+        return self::withPacketLease(dirname(__DIR__,2).'/private/uc071-preparation',$request['operation_key'],$authority,$config,
+            static function(self $runtime)use($actor,$request,$run):mixed {
+                $a=$runtime->approval();
+                self::need($a['origin']===$request['origin']&&$a['actor']===$actor['actor_id']
+                    &&$a['operation_key']===$request['operation_key']
+                    &&($a['request_input_hash']??null)===$request['input_hash']
+                    &&in_array(strtoupper(trim($a['actor_role'])),$actor['roles'],true));
+                return $run($runtime);
+            },true);
+    }
+
+    /** Only the actual verified PREPARE packet can authorize native staging. */
+    public function preparationObligation():array
+    {
+        self::need($this->preparation);
+        $this->current();
+        return $this->documents['OBLIGATION']['proof'];
+    }
+
     private static function withPacketLease(string $directory,string $key,EnrollmentCancellationRouteAuthority $authority,
         array $config,\Closure $run,bool $preparation):mixed
     {
@@ -182,7 +264,7 @@ final class TransitionalCourseChangeApprovedRuntime
             $path=$base.'.json';
             $raw=RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX);
             $docs=self::verify($raw,$key,$preparation);
-            $runtime=new self($path,hash('sha256',$raw),$docs,$authority,$config);
+            $runtime=new self($path,hash('sha256',$raw),$docs,$authority,$config,$preparation);
             $runtime->current();
             return $run($runtime);
         }finally{fclose($lease);}
@@ -275,4 +357,5 @@ final class TransitionalCourseChangeApprovedRuntime
         };
     }
 }
+
 

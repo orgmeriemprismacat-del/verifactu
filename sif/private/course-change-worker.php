@@ -11,6 +11,50 @@ use Prisma\Sif\Service\TransitionalCourseChangeApprovedRuntime as Runtime;
 // still required by the canonical driver.
 if (getenv('SIF_ENV')!=='development') throw new LogicException('Private DEV worker required');
 return [
+    'prepareOperation'=>static function(array $request,array $actor,array $config):array {
+        $entered=false;
+        try {
+            $acl=new EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($config));
+            return Runtime::withAuthenticatedPreparationPacket($request,$actor,$acl,$config,
+                static function(Runtime $runtime)use($config,&$entered):array {
+                    $entered=true;
+                    $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeLegacy($config);
+                    $r=['status'=>'AWAITING_EVIDENCE'];
+                    // Only confirmed, successive native checkpoints may
+                    // advance in the same authenticated request.
+                    $expected=['PAID_PREPARED','PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'];
+                    for($i=0;$i<3;++$i) {
+                        $next=\Prisma\Sif\Service\TransitionalCourseChangeNativePreparation::advance($sif,$web,$runtime);
+                        $status=$next['status']??null;
+                        if(!in_array($status,$expected,true)) throw new DomainException('Unexpected preparation checkpoint');
+                        if($status===($r['status']??null)) return $next;
+                        $r=$next;
+                        if($status==='PAID_DESTINATION_STAGED') break;
+                    }
+                    return $r;
+                });
+        } catch(Throwable $e) {
+            if($entered) throw $e;
+            error_log('UC071_PREPARATION_APPROVAL_UNAVAILABLE '.get_class($e));
+            return ['status'=>'AWAITING_EVIDENCE'];
+        }
+    },
+    'withUnpaidOperation'=>static function(array $request,array $actor,array $config,Closure $run):array {
+        $entered=false;
+        try {
+            $acl=new EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($config));
+            return Runtime::withAuthenticatedUnpaidPacket($request,$actor,$acl,$config,
+                static function(Runtime $runtime)use($run,&$entered):array {
+                    $proof=$runtime->unpaidChannelReader();
+                    $entered=true;
+                    return $run($proof);
+                });
+        } catch(Throwable $e) {
+            if($entered) throw $e;
+            error_log('UC071_UNPAID_CHANNEL_APPROVAL_UNAVAILABLE '.get_class($e));
+            return $run(null);
+        }
+    },
     'withPaidOperation'=>static function(array $request,array $actor,array $config,Closure $run):array {
         $entered=false;
         try {
@@ -31,3 +75,4 @@ return [
         }
     },
 ];
+

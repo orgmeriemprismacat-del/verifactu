@@ -18,7 +18,13 @@ final class TransitionalCourseChangeNativeAdapters
      * its original private configuration; PAY never mirrors credentials. */
     public static function path(string $mode):string
     {
-        if(PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||!isset(self::MODES[$mode]))
+        if(PHP_SAPI!=='cli') throw new \RuntimeException('Native INTRA adapter unavailable');
+        return self::resolve($mode);
+    }
+
+    private static function resolve(string $mode):string
+    {
+        if(getenv('SIF_ENV')!=='development'||!isset(self::MODES[$mode]))
             throw new \RuntimeException('Native INTRA adapter unavailable');
         $configured=getenv('SIF_DEV_UC071_INTRA_APP_ROOT');
         $root=$configured===false?dirname(__DIR__,3).'/intranet/app':$configured;
@@ -53,4 +59,13 @@ final class TransitionalCourseChangeNativeAdapters
         if(!class_exists(self::MODES[$mode],false))
             throw new \RuntimeException('Native INTRA adapter class unavailable');
     }
+    /** The only HTTP composition is inside a verified, leased PREPARE packet. */
+    public static function loadPreparation(TransitionalCourseChangeApprovedRuntime $runtime):void
+    {
+        $runtime->preparationObligation();
+        require_once self::resolve('PREPARATION');
+        if(!class_exists(self::MODES['PREPARATION'],false))
+            throw new \RuntimeException('Native INTRA preparation adapter unavailable');
+    }
 }
+

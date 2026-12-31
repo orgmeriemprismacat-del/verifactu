@@ -27,7 +27,7 @@ assert.match(command,/'execution_provider_present'=>\$caps\['unpaid_fence'\]&&\$
 assert.match(command,/'PAID_PREPARED'=>\['sourceFence','stageFence','assertLease'\]/);
 assert.match(command,/IntranetCourseChangePreparationEvidence::withApproval\(/);
 assert.match(js,/confirmation.execution_capabilities/);
-assert.match(page,/alumnes-canvi-curs\.js\?ver=9\.33-uc071-runtime/);
+assert.match(page,/alumnes-canvi-curs\.js\?ver=9\.34-uc071-native/);
 assert.match(route,/->authenticate\(/);
 assert.ok(route.indexOf('->authenticate(')<route.indexOf('$withPaidOperation($p,$actor,$config,$advancePaid)'));
 assert.match(route,/TransitionalCourseChangeProjectionLease::load\(\$config\)/);
@@ -45,3 +45,4 @@ assert.match(signed,/self::verify\(\$raw,\$key,\$preparation\)/);
 assert.match(signed,/return \$run\(\$runtime\);\s*\}finally\{fclose\(\$lease\);\}/);
 assert.doesNotMatch(worker,/openssl_sign\(|\bputenv\(/);
 console.log('PASS versioned UC071 runtime and authenticated paid channel composition (static no DB)');
+

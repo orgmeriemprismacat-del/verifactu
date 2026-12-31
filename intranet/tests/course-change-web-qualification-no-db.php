@@ -43,7 +43,7 @@ try {
     ccCheck(IntranetCourseChangeWebScope::probeStage('unknown',1142)==='WRITER_SESSION_PROBE','invalid probe');
     $web=IntranetCourseChangeWebScope::ownerStatements(false);
     $intra=IntranetCourseChangeWebScope::ownerStatements(true);
-    ccCheck(count($web)===13&&count($intra)===2&&array_keys($intra)===['NOTICE_2','NOTICE_1'],'owner partitions');
+    ccCheck(count($web)===11&&count($intra)===2&&array_keys($intra)===['NOTICE_2','NOTICE_1'],'owner partitions');
     ccCheck(array_intersect_key($web,$intra)===[],'no statement can be qualified by both');
     $row=['intra_dev','1','0','STRICT_TRANS_TABLES','intrauser@localhost'];
     $run->invoke(null,static fn($sql)=>$row,static function(){throw new LogicException('unsafe set');},'intrauser','intra_dev');
@@ -118,3 +118,4 @@ try {
         ['availability_code'=>'NOTICE_INTRA_READ','availability_probe'=>'NOTICE_READ','availability_mysql_errno'=>1142]],'finite independent diagnostic payload');
     echo "PASS UC071 session qualification, legacy alias, strict mode, fail-closed stage mapping (no database)\n";
 } finally {putenv($old===false?'SIF_ENV':'SIF_ENV='.$old);}
+

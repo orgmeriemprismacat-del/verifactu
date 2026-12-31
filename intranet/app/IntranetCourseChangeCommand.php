@@ -598,9 +598,14 @@ final class IntranetCourseChangeCommand
                     // The authenticated SIF endpoint selects the dedicated
                     // zero-funds owner from the immutable reviewed amounts.
                     $fiscalUnpaid=($confirmedAmounts['paid']??null)===0&&self::isUnpaidFiscalJob($job);
-                    if ((($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
-                        ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
-                        &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
+                    // Native SIF preparation can begin before a WEB job
+                    // exists, or recover the original reservation/block. The
+                    // independently signed PREPARE packet decides eligibility.
+                    $nativePreparation=in_array($job['phase']??null,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true);
+                    $nativeFinal=(($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null
+                        &&$job['paid_preparation']!==null&&in_array($job['phase'],
+                            ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
+                    if (($nativePreparation||$nativeFinal)&&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated
                         // WEB connection. Release before RPC; never hold across it.
                         self::releaseOwnedLock($db,$locks,'intra-cc-command-2007:'.$id);
@@ -792,6 +797,7 @@ final class IntranetCourseChangeCommand
         return [
             'preparation'=>$has(['prepare']),
             'sif_dispatch'=>$has(['dispatchSif']),
+            'native_preparation_dispatch'=>$has(['dispatchSif'])&&(bool)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL'),
             'unpaid_fence'=>$has(['unpaidFence','unpaidGuard']),
             'paid_fence'=>$has(['sourceFence','stageFence','assertLease']),
         ];
@@ -978,3 +984,4 @@ final class IntranetCourseChangeCommand
     }
 
 }
+

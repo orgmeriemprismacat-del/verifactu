@@ -753,7 +753,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.33-uc071-runtime'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.34-uc071-native'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
@@ -865,3 +865,4 @@ assert(terms.includes("$source['terms_history']=null;"));
 assert(terms.indexOf("$source['terms_history']=null;")<terms.indexOf("if (!in_array($status,['MATCH','NO_MATCH'],true)"));
 assert(terms.includes('IntranetStudentConsultationAccess::requireEditPermission($user)'));
 console.log('PASS unavailable payment terms history remains distinct from empty history without relaxing the ACL');
+

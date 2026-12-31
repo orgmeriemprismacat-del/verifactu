@@ -21,7 +21,7 @@ for(const file of ['IntranetCourseChangeUnpaidCompletion.php','IntranetCourseCha
     for(const m of source.matchAll(/prepare\(IntranetCourseChangeWebScope::mutation\((['"])((?:INSERT INTO|UPDATE) [\s\S]*?)\1\)\)/g))actual.push(m[2]);
     assert.doesNotMatch(source,/prepare\(['"](?:INSERT INTO|UPDATE)/);
 }
-assert.deepEqual(actual.sort(),listed);assert.equal(listed.length,15);assert.equal(new Set(listed).size,15);
+assert.deepEqual(actual.sort(),listed);assert.equal(listed.length,13);assert.equal(new Set(listed).size,13);
 assert.match(scope,/in_array\(\$sql,self::SQL,true\)/);
 assert.match(scope,/getenv\('SIF_ENV'\)!=='development'/);
 assert.match(scope,/CURRENT_USER\(\)/);assert.match(scope,/@@session.transaction_read_only/);
@@ -75,4 +75,5 @@ assert.match(command,/IntranetCourseChangeUnpaidCompletion::finish\(\$db,\$notic
 assert.match(completion,/IntranetCourseChangeNotice::deliver\(\$notice,\$event,/);
 assert.match(completion,/\$notice->beginTransaction\(\)[\s\S]*?IntranetCourseChangeNoticeOwner::receipt\(\$notice,\$event,true\)[\s\S]*?\$db->commit\(\)[\s\S]*?\$notice->rollBack\(\)/);
 assert.doesNotMatch(completion,/\$notice->commit\(\)|FROM intra_dev\.intra_course_change_notice_2007/);
-console.log('PASS UC071 13 WEB + 2 INTRA native DML, existing owner separation and committed receipt locking (source-only; no MySQL or PHP)');
+console.log('PASS UC071 11 WEB + 2 INTRA native DML, existing owner separation and committed receipt locking (source-only; no MySQL or PHP)');
+
