@@ -309,3 +309,7 @@ Per agrupar els camps discrepants i separar la revisió fiscal/comercial **sense
 ### 31/12 · Handoff #3049 i coordinació documental directa DEV → PROD
 
 [DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15](../../../../00-control/01-governanca/DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15.md) · [DEV-PROD-COORDINATION](DEV-PROD-COORDINATION.md). Reutilitzar els lots finals d'inscripcions/factures i els dos índexs documentals revisats; no repetir la preparació d'altres taules. El cron CLI lector de fitxers privats `document-coordinate-cron.php` exigeix FINISHED i empremtes, mateix tall, proves originals; elimina solapaments exactes i bloqueja conflictes, genera un sol índex ordenat i delta orientatiu. NO GO: no passar per PRE, no obrir connexió PROD, no aplicar, no activar flags. Actualització del motor inicial perquè consumeixi exclusivament el pla coordinat.
+
+
+### Primera fase exclusiva de matrícules (31/12)
+[Runbook operatiu](PROD-INSCRIPCIONS-FIRST.md). INITIAL_WEB accepta `tables=['inscripcions']` amb manifest original complet, checks i gates conservats. No recopiar/adoptar altres taules ni iniciar SIF. Primer lot real només sota previsualització, còpies/retorn, congelació, pins i permís de l'operadora.
