@@ -101,6 +101,32 @@ check(!str_contains($denial, 'h1.'));
 unset($_COOKIE[Controller::cookieName($view)], $_GET['view']);
 check(!Controller::renderIfHistorical(['file' => 'ajax/mostrar_pagina_pagament_automatic.php'], 'GET'));
 
+// DEV observability must never distinguish invalid locators in the public JSON.
+$log = tempnam(sys_get_temp_dir(), 'otp-diagnostic-');
+if ($log === false) throw new RuntimeException('Cannot create diagnostic fixture');
+$previousLog = ini_get('error_log');
+try {
+    ini_set('error_log', $log);
+    check(Controller::otp('request', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'already_verified' => false]);
+    $logged = file_get_contents($log);
+    check(is_string($logged) && preg_match('/PAY_HISTORICAL_OTP_REQUEST trace=[a-f0-9]{16} outcome=NOT_CONFIRMED stage=VIEW reason=VIEW_INVALID_OR_EXPIRED/', $logged) === 1);
+    check(!str_contains($logged, $view) && !str_contains($logged, $token));
+    check(Controller::otp('status', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'verified' => false]);
+    check(file_get_contents($log) === $logged);
+    $classify = new ReflectionMethod(Controller::class, 'requestFailureReason');
+    check($classify->invoke(null, new RuntimeException('HISTORICAL_KEY_OR_TOKEN_INVALID')) === 'KEY_OR_TOKEN_INVALID');
+    check($classify->invoke(null, new RuntimeException('PAY_ACCESS_WEB_READER_READ_ONLY')) === 'WEB_READER_READ_ONLY');
+    check($classify->invoke(null, new RuntimeException('private@example.invalid secret-token')) === 'UNCLASSIFIED');
+    check($classify->invoke(null, new PDOException('private SQL')) === 'DATABASE_FAILURE');
+    putenv('SIF_ENV=preproduction');
+    check(Controller::otp('request', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'already_verified' => false]);
+    check(file_get_contents($log) === $logged);
+} finally {
+    ini_set('error_log', (string) $previousLog);
+    unlink($log);
+    putenv('SIF_ENV=development');
+}
+
 putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
 denied(fn() => Access::assertCanonicalGates('CURS'));
 // Synthetic CBC token with authenticated ciphertext, no production key.

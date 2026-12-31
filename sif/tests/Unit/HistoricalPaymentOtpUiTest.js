@@ -5,6 +5,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../../../web/public/js1619773569/fresh-paid-access-code.js'), 'utf8');
+const controller = fs.readFileSync(path.resolve(__dirname, '../../src/Http/HistoricalPaymentAccessController.php'), 'utf8');
+const gateway = fs.readFileSync(path.resolve(__dirname, '../../public/pay-web.php'), 'utf8');
+const otp = controller.slice(controller.indexOf('public static function otp('));
+assert.ok(gateway.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
+assert.ok(otp.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
+assert.ok(!otp.includes('ConnectionFactory::makeLegacy($config)'));
+assert.ok(otp.indexOf('makePaymentAccessWebReader($config)') < otp.indexOf('$service->resolve('));
+assert.ok(otp.includes("getenv('SIF_ENV') === 'development'"));
+assert.match(otp, /return \['ok' => true, 'already_verified' => false\]/);
+console.log('PASS historical OTP reuses guarded WEB reader and retains neutral response');
+
 function element(value = '') {
     return {value, dataset: {}, hidden: false, disabled: false, attrs: {}, events: {},
         addEventListener(name, fn) { this.events[name] = fn; },

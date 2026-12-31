@@ -85,3 +85,16 @@ Aquesta secció substitueix el recorregut intermedi descrit l'11/12.
 ## Seguiment 30/12/2026 · paritat visual
 
 Vegeu [DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01](../../00-control/01-governanca/DEC-PAY-HISTORICAL-OTP-UI-PARITY-2026-12-30-01.md): la verificació neutra s'adapta als contenidors i títols habituals dels quatre tipus sense exposar dades ni alterar el flux OTP. Candidat amb proves locals parcials; validació PHP i visual PAY-DEV pendents.
+
+
+## Seguiment 31/12/2026 · OTP històric DEV no rebut a QA
+
+Meriem informa que, després de sol·licitar el codi amb un enllaç antic CURS, no arriba a la bústia de proves. Reobertura de l'enllaç original WEB-DEV en navegador: redirecció a PAY-DEV amb selector opac i títol «Pagament d’inscripció» / OTP adaptat (#2921). No s'ha sol·licitat un altre codi (evitar consum/reintent) ni verificat o cobrat res.
+
+**Troballa de codi:** el gateway OTP canònic usa `ConnectionFactory::makePaymentAccessWebReader()`, però el controlador històric feia servir `makeLegacy()` a totes les accions OTP. Amb el fence transitori DEV i la configuració de lector general, pot fallar abans de resoldre l'IDPAG o preparar SMTP; la resposta del candidat CBC és voluntàriament neutra i el catch no registrava el motiu. No hi ha prova que aquesta fos la causa exacta de la petició de Meriem: també poden intervenir clau antiga, gates, pagament sense pendent, contacte, límit, esquema o transport.
+
+**Correctiva tècnica**, continuació de DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-ACCESS-OTP-2026-11-14-01; es reutilitza el lector READ ONLY existent del gateway OTP, incloses les comprovacions d'entorn, host HTTPS, fence, perfil i esquema. Fora del camí DEV qualificat el factory conserva la política original. No es canvien titularitat, claus, revocació, permisos, flags, SMTP QA, dades ni selectors de ruta. No es modifica el GET neutre ni es reactiva cap writer. Afecta els tres endpoints de les quatre famílies CURS/PACK/GRUP/REGAL.
+
+En peticions explícites d'OTP DEV, `X-Prisma-Payment-Access-Trace` porta una referència aleatòria (mateixa forma per al candidat vàlid o invàlid). El registre privat `PAY_HISTORICAL_OTP_REQUEST` conté aquesta referència, outcome i, si no s'acredita acceptació, etapa i motiu d'una llista tancada; no hi ha token, matrícula, correu, codi, clau, SQL o text d'excepció cru. La resposta JSON neutra i la denegació de verify es preserven; el missatge SMTP_ACCEPTED no acredita el lliurament a la bústia. Cap canvi del comportament PRE/PROD ni dels missatges d'error d'invitacions natives CURS.
+
+**PROVAT parcialment:** `node sif/tests/Unit/HistoricalPaymentOtpUiTest.js` PASS (contracte de lector/neutralitat, 3 rutes històriques, 5 redireccions insegures, OTP normal/reinicialització). Test PHP ampliat per neutralitat/log privat DEV, no log PRE/status i motius tancats; no executat perquè l'executor no té PHP CLI. No s'ha verificat MySQL ni SMTP. **NV DEV:** després de publicar el controlador, una única petició QA autoritzada amb l'enllaç original, consultar el log PHP pel trace/interval i, si escau, l'estat i acceptació a `payment_access_challenge` (sense recuperar OTP ni revelar PII). No reintentar un SMTP incert a cegues. Cap activació, desplegament o canvi de dades.
