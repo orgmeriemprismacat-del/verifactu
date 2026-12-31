@@ -55,7 +55,7 @@ function production(array $c,string $mode):string {
     $req=$c['request'];$apply=$mode==='apply';
     if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
         ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
-    $plan=prodHash(['production-batch-v4',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
+    $plan=prodHash(['production-batch-v5',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }

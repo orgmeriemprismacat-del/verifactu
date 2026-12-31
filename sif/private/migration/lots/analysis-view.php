@@ -15,7 +15,7 @@ function lotLiveAnalysisView():void{
 <p><strong>Configuració pendent:</strong> cal copiar <code>analysis.local.example.php</code> com <code>analysis.local.php</code> a PAY-DEV, amb el DSN i les credencials de gestio i permisos 0600. El cron CLI verifica una sessió de només lectura; no modifica els grants. Alternativament es pot importar un inventari privat. No cal modificar el local.php d'accés al panell.</p>
 <?php endif; ?>
 <?php if(is_array($error)): ?><p role="alert"><strong>Últim cron aturat:</strong> <?=lotDevFormEscape((string)($error['code']??'ANALYSIS_ERROR'))?> (<?=lotDevFormEscape((string)($error['updated']??''))?>). L'informe anterior, si existeix, no és actualitzat.</p><?php endif; ?>
-<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); lotInitialExecutionSummary(); ?>
+<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); lotInitialExecutionSummary(); lotInitialReconciliationSummary(); ?>
 <?php if(!$report): ?><p>Encara no hi ha cap informe. Executa el cron privat <code>analysis-cron.php</code> a PAY-DEV sense arguments. Amb el mode directe no cal cap script a producció, ni cap inventari per FTP.</p><?php return; endif; ?>
 <p><strong><?=lotDevFormEscape($report['phase']==='finished'?($report['complete']?'INVENTARI OBSERVACIONAL COMPLET':'INVENTARI AMB INCIDÈNCIES'):'ANÀLISI EN CURS')?></strong> · <?=$report['done_tables']?> / <?=count($report['tables'])?> taules completades. <?=$report['failed_tables']?> amb incidències.</p>
 <?php if(($report['source_mode']??'direct')==='direct-existing-account'):?><p><strong>Font directa gestio · sessió de només lectura verificada.</strong> El cron utilitza el compte existent únicament per inventariar. Les credencials poden conservar permisos d’escriptura; no és un compte MySQL SELECT-only.</p><?php endif;?>
@@ -220,5 +220,24 @@ function lotInitialExecutionSummary():void{
 <table><tr><th>Ruta de revisió</th><th>Grups</th><th>Matrícules</th></tr><?php foreach($r['projection_routes'] as $route=>$n):?><tr><td><?=lotDevFormEscape((string)$route)?></td><td><?=(int)$n['groups']?></td><td><?=(int)$n['members']?></td></tr><?php endforeach;?></table>
 <p>Sense aprovacions ni escriptures. El temps real d'aplicació segueix pendent d'una mesura equivalent. <strong>NO GO</strong> per a l'obertura fins a conciliació, còpia/retorn, pins, tall i proves d'entorn.</p>
 <p>Informe privat: <code>private/migration-data/initial-source/execution-report.json</code>.</p>
+<?php
+}
+
+function lotInitialReconciliationSummary():void{
+    $file=dirname(__DIR__,2).'/migration-data/initial-source/reconciliation-report.json';
+    if(!is_file($file)||is_link($file)||is_link(dirname($file))||filesize($file)>524288)return;
+    try{$r=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);}catch(Throwable){return;}
+    if(($r['format']??null)!=='INITIAL_WEB_RECONCILIATION_V1')return;
+    ?>
+<h4>Conciliació de taules de WEB ja importades</h4>
+<p><strong><?=lotDevFormEscape((string)$r['status'])?></strong> · <?=lotDevFormEscape((string)$r['updated'])?> UTC. Només lectura; cap fila adoptada ni copiada.</p>
+<?php if($r['status']==='ERROR'):?><p role="alert"><?=lotDevFormEscape((string)($r['code']??'ERROR'))?></p><?php return;endif;?>
+<p><?=(int)$r['summary']['observed_tables']?> / <?=(int)$r['table_count']?> taules comparades. <?=(int)$r['summary']['do_not_reinsert_rows']?> files candidates a no reinserir (<?=(int)$r['summary']['new_owner_rows_candidate']?> encara necessiten acreditar propietat); <?=(int)$r['summary']['missing_rows_candidate']?> files absents en taules sense incidència. <?=(int)$r['summary']['review']?> taules a revisar.</p>
+<table><tr><th>Taula</th><th>GESTIO</th><th>WEB</th><th>No reinserir</th><th>Absents</th><th>Estat</th><th>Camps nous</th></tr>
+<?php foreach($r['tables'] as $t=>$v):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=$v['source_rows']===null?'—':(int)$v['source_rows']?></td><td><?=$v['target_rows']===null?'—':(int)$v['target_rows']?></td><td><?=isset($v['eligible_no_copy'])?(int)$v['eligible_no_copy']+(int)$v['matched_owned']:'—'?></td><td><?=isset($v['missing_source_rows'])?(int)$v['missing_source_rows']:'—'?></td><td><?=lotDevFormEscape($v['status'])?></td><td><?=lotDevFormEscape(implode(', ',$v['new_columns']??[]))?></td></tr><?php endforeach;?></table>
+<details><summary>Taules de projecció (no es creen operacions històriques fictícies)</summary>
+<table><tr><th>Taula</th><th>Files</th><th>Política</th><th>Estat</th></tr><?php foreach($r['projection_policy'] as $t=>$v):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=$v['rows']===null?'—':(int)$v['rows']?></td><td><?=lotDevFormEscape($v['policy'])?></td><td><?=lotDevFormEscape($v['status'])?></td></tr><?php endforeach;?></table></details>
+<details><summary>Inventari SIF de producció (no acreditat com a històric)</summary><table><?php foreach($r['sif_inventory_rows'] as $t=>$n):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=$n===null?'—':(int)$n?></td></tr><?php endforeach;?></table></details>
+<p>Cal tornar a verificar les files al tall congelat: els canvis simultanis amb el mateix recompte no es poden excloure. Les taules amb diferències, camps nous no acreditats, propietat inconsistent o matrícules preimportades no s'adopten automàticament. <strong>NO GO</strong>. Informe: <code>private/migration-data/initial-source/reconciliation-report.json</code>.</p>
 <?php
 }

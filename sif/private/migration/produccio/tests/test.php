@@ -140,3 +140,58 @@ blocked(fn()=>prodInitialAssertPairs($pairs,[2],['1:2'=>[1,2],'3:8'=>[3,8]]));
 guard(prodInitialSameMap(['a'=>'1','b'=>'2'],['b'=>'2','a'=>'1']),'INITIAL_EDITION_SET_ORDER');
 guard(!prodInitialSameMap(['a'=>'1'],['a'=>'2']),'INITIAL_EDITION_SET_DRIFT');
 echo "Initial legacy duplicate exact-pair contracts OK\n";
+
+$r=MigrationInitialReconciliation::class;
+guard($r::classify('a','a',null,true,true)==='ADOPTABLE','ADOPTION_EXACT');
+guard($r::classify('a','b',null,true,true)==='DIFFERENT','ADOPTION_DIFFERENT');
+guard($r::classify(null,'a',null,true,true)==='EXTRA_TARGET','ADOPTION_EXTRA');
+guard($r::classify('a','a','b',true,true)==='OWNER_DRIFT','ADOPTION_OWNER');
+guard($r::classify('a','a',null,false,true)==='EXTRA_FIELDS_REVIEW','ADOPTION_EXTRA_FIELDS');
+guard($r::classify('a','a',null,true,false)==='ENROLLMENT_REVIEW','ADOPTION_ENROLLMENT');
+guard($r::classify('a','a','a',true,false)==='TRACKED','ADOPTION_TRACKED');
+guard($r::classify('a','a','a',false,true)==='EXTRA_FIELDS_REVIEW','ADOPTION_TRACKED_EXTRA_FIELDS');
+$ad=prodBulkPlan($spec,$page,[$k1=>$page[0]],[],true);
+guard($ad['counts']===['INSERT'=>1,'UPDATE'=>0,'SAME'=>0,'ADOPT'=>1]&&array_keys($ad['adopts'])===[$k1]&&array_keys($ad['inserts'])===[$k2],'ADOPTION_PLAN');
+$swapped=prodBulkPlan($spec,$page,[$k2=>$page[1]],[],true);
+guard($ad['counts']===$swapped['counts']&&$ad['proof']!==$swapped['proof'],'ADOPTION_PREVIEW_ROW_BINDING');
+blocked(fn()=>prodBulkPlan($spec,$page,[$k1=>$changed],[],true));
+blocked(fn()=>prodBulkPlan($spec,$page,[$k1=>$page[0]+['new'=>'test']],[],true,['new'=>['constant'=>true,'default'=>null]]));
+$adExtra=prodBulkPlan($spec,$page,[$k1=>$page[0]+['new'=>null]],[],true,['new'=>['constant'=>true,'default'=>null]]);
+guard($adExtra['counts']['ADOPT']===1,'ADOPTION_DEFAULT_EXTRA');
+blocked(fn()=>prodBulkPlan($spec,$page,[$k1=>$page[0]+['new'=>'dynamic']],[],true,['new'=>['constant'=>false,'default'=>'dynamic']]));
+$c=$r::counts();$c['ADOPTABLE']=2;
+guard($r::summarize(3,2,0,$c,0,2,true)['status']==='PARTIAL_EXACT','ADOPTION_PARTIAL');
+guard($r::summarize(2,2,0,$c,0,2,true)['status']==='COMPLETE_EXACT','ADOPTION_COMPLETE');
+guard($r::summarize(2,2,1,$c,0,2,true)['status']==='REVIEW_REQUIRED','ADOPTION_ORPHAN_CLAIM');
+guard($r::summarize(2,2,0,$c,0,2,false)['status']==='OBSERVATION_STALE','ADOPTION_STALE');
+guard(in_array('fact_rels',array_keys($r::PROJECTION_POLICY),true)&&count($r::PROJECTION_POLICY)===19,'PROJECTION_POLICY');
+echo "Initial manual-import reconciliation contracts OK\n";
+
+final class MigrationReconciliationFakeStatement extends PDOStatement{
+    private array $data;
+    public function __construct(array $data){$this->data=$data;}
+    public function execute(?array $params=null):bool{return true;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->data;}
+    public function closeCursor():bool{return true;}
+}
+final class MigrationReconciliationFakePDO extends PDO{
+    public array $queries=[];
+    public function __construct(private array $data){}
+    public function inTransaction():bool{return true;}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{
+        $this->queries[]=$query;
+        return new MigrationReconciliationFakeStatement(array_shift($this->data));
+    }
+}
+$sp=['pk'=>['ID'],'cols'=>['ID','NAME']];
+$a=['ID'=>'1','NAME'=>'origin'];$b=['ID'=>'2','NAME'=>'test'];$c=['ID'=>'3','NAME'=>'extra'];
+$srcFake=new MigrationReconciliationFakePDO([[$a,['ID'=>'2','NAME'=>'original']]]);
+$webFake=new MigrationReconciliationFakePDO([[$a,$b,$c],[]]);
+$part=MigrationInitialReconciliation::page($srcFake,$webFake,'catalog',$sp,[],[]);
+guard($part['counts']['ADOPTABLE']===1&&$part['counts']['DIFFERENT']===1&&$part['counts']['EXTRA_TARGET']===1&&$part['end'],'RECONCILIATION_TARGET_PAGE');
+guard(!str_contains(implode(' ',$webFake->queries),'FOR UPDATE')&&count($srcFake->queries)===1,'RECONCILIATION_READ_ONLY_PAGE');
+$srcFake=new MigrationReconciliationFakePDO([[$a]]);
+$webFake=new MigrationReconciliationFakePDO([[$a],[]]);
+$part=MigrationInitialReconciliation::page($srcFake,$webFake,'catalog',$sp,[],[],true);
+guard($part['counts']['ADOPTABLE']===1&&str_contains($webFake->queries[0],'FOR UPDATE')&&!str_contains($srcFake->queries[0],'FOR UPDATE'),'RECONCILIATION_FROZEN_LOCKS');
+echo "Initial manual-import page query contracts OK\n";

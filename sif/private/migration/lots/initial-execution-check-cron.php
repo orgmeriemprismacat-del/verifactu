@@ -5,6 +5,7 @@ if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);
 ini_set('display_errors','0');umask(0077);
 require_once __DIR__.'/initial-execution-check.php';
+require_once __DIR__.'/initial-reconciliation-report.php';
 $base=dirname(__DIR__,2).'/migration-data/initial-source';$lock=null;$active=false;$stage='CONFIG';$run=null;
 try{
     $pay=dirname(__DIR__,3);require_once $pay.'/config/load-runtime-secrets.php';
@@ -84,6 +85,18 @@ try{
         'write_seconds'=>null,'authorizations'=>false,'intranet_required_for_executor'=>false,
         'pending'=>['INDEPENDENT_PRODUCTION_PINS','FROZEN_SOURCE_AND_RECHECK','BACKUP_RESTORE_AND_WRITERS_STOPPED','ORIGINAL_FISCAL_AND_PAYMENT_PROOF','RUNTIME_ACCEPTANCE','WRITE_RATE_MEASUREMENT']]);
     echo $done?"EXECUTION_CHECK_FINISHED\n":"EXECUTION_CHECK_IN_PROGRESS\n";
+    // Reuse completed V2 evidence. No new cron/config and no fiscal recensus.
+    // The separate report remains a read-only observation, never approval.
+    if($done){
+        try{
+            $status=MigrationInitialReconciliationReport::observe($db,$map,$manifest,$privatePins,$hash,$base,$dir,$run,$c['budget_seconds']);
+            echo "RECONCILIATION_".$status."\n";
+        }catch(Throwable $e){
+            $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():MigrationAnalysisDb::error($e);
+            MigrationLiveAnalysis::atomic($base.'/reconciliation-report.json',['format'=>MigrationInitialReconciliation::FORMAT,'status'=>'ERROR','go'=>'NO_GO','run'=>$run,'updated'=>gmdate('c'),'code'=>$code]);
+            error_log('MIGRATION_RECONCILIATION '.$code);echo "RECONCILIATION_ERROR ".$code."\n";exit(1);
+        }
+    }
 }catch(Throwable $e){
     $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():MigrationAnalysisDb::error($e);
     if($active)try{MigrationLiveAnalysis::atomic($base.'/execution-report.json',['format'=>MigrationInitialExecutionCheck::FORMAT,'status'=>'ERROR','go'=>'NO_GO','run'=>$run,'stage'=>$stage,'code'=>$code]);}catch(Throwable){}

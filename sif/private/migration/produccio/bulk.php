@@ -8,12 +8,12 @@ function prodBulkFilter(array $cols,array $keys):array{
     foreach($keys as $key){guard(count($key)===count($cols),'BULK_KEY_WIDTH');array_push($args,...$key);}
     return [($tuple?'('.$left.')':$left).' IN ('.implode(',',array_fill(0,count($keys),$tuple?'('.$atom.')':$atom)).')',$args];
 }
-function prodBulkRows(PDO $d,string $t,array $spec,array $keys):array{
+function prodBulkRows(PDO $d,string $t,array $spec,array $keys,array $extras=[]):array{
     $out=[];$wanted=[];
     foreach($keys as $key){$h=prodHash($key);guard(!isset($wanted[$h]),'BULK_DUPLICATE_KEY');$wanted[$h]=true;}
     foreach(array_chunk($keys,500) as $chunk){
         [$where,$args]=prodBulkFilter($spec['pk'],$chunk);
-        foreach(rows($d,'SELECT '.prodColumns($spec).' FROM '.ident($t).' WHERE '.$where.' FOR UPDATE',$args) as $row){
+        foreach(rows($d,'SELECT '.implode(',',array_map('ident',[...$spec['cols'],...array_keys($extras)])).' FROM '.ident($t).' WHERE '.$where.' FOR UPDATE',$args) as $row){
             $h=prodHash(prodKey($spec,$row));
             guard(isset($wanted[$h])&&!isset($out[$h]),'BULK_TARGET_KEY');
             $out[$h]=$row;
@@ -72,18 +72,44 @@ function prodBulkInsert(PDO $d,string $t,array $list,int $packet):void{
         guard(!$d->query('SHOW WARNINGS')->fetch()&&$d->inTransaction(),'SQL_WARNING');
     }
 }
-function prodBulkPlan(array $spec,array $page,array $current,array $claims):?array{
-    $proof=[];$inserts=[];$counts=['INSERT'=>0,'UPDATE'=>0,'SAME'=>0];$seen=[];
+function prodBulkPlan(array $spec,array $page,array $current,array $claims,bool $allowAdopt=false,array $extras=[]):?array{
+    $proof=[];$inserts=[];$adopts=[];$counts=['INSERT'=>0,'UPDATE'=>0,'SAME'=>0];$seen=[];
+    if($allowAdopt)$counts['ADOPT']=0;
     foreach($page as $r){
         $key=prodHash(prodKey($spec,$r));guard(!isset($seen[$key]),'BULK_DUPLICATE_KEY');$seen[$key]=true;
         $hash=prodRowHash($spec,$r);$before=$current[$key]??null;$claim=$claims[$key]??null;
-        $action=disposition($hash,$before===null?null:prodRowHash($spec,$before),$claim);
-        $proof[]=[$key,$hash,$claim];$counts[$action]++;
+        $currentHash=$before===null?null:prodRowHash($spec,$before);
+        if($allowAdopt&&$before!==null)guard(MigrationInitialReconciliation::defaultOnly($before,$extras),'INITIAL_EXTRA_FIELDS_REVIEW');
+        if($allowAdopt&&$claim===null&&$before!==null){
+            guard($currentHash===$hash&&MigrationInitialReconciliation::defaultOnly($before,$extras),'INITIAL_ADOPTION_MISMATCH');
+            $action='ADOPT';$adopts[$key]=$r;
+        }else $action=disposition($hash,$currentHash,$claim);
+        // Bind the specific row action, not merely aggregate counts.
+        $proof[]=$allowAdopt?[$key,$hash,$claim,$currentHash,$action]:[$key,$hash,$claim];$counts[$action]++;
         if($action==='INSERT')$inserts[$key]=$r;
     }
     // Preserve the single-row CAS route for any update, not an upsert.
     if($counts['UPDATE'])return null;
-    return ['proof'=>$proof,'inserts'=>$inserts,'counts'=>$counts];
+    return ['proof'=>$proof,'inserts'=>$inserts,'adopts'=>$adopts,'counts'=>$counts];
+}
+/** Locked, complete comparison of all existing destination rows once at
+ * the first authorized initial page. Read-only here, even in apply. This
+ * checks original PK, mapped hashes, claims and extra
+ * columns before any row in a manually prepopulated table is touched. */
+function prodInitialVerifyExisting(PDO $src,PDO $web,string $t,array $spec,int $target,int $owned,int $total):void{
+    guard($web->inTransaction()&&$target<=$total&&$owned<=$target,'INITIAL_ADOPTION_SCOPE');
+    $extras=MigrationInitialReconciliation::extras($web,$t,$spec);
+    $counts=MigrationInitialReconciliation::counts();$after=[];$n=0;$claims=0;$source=0;
+    do{
+        $p=MigrationInitialReconciliation::page($src,$web,$t,$spec,$extras,$after,true);
+        foreach($p['counts'] as $k=>$v)$counts[$k]+=$v;
+        $n+=$p['n'];$claims+=$p['claims_seen'];$source+=$p['source_keys_seen'];$after=$p['after'];
+        guard($n<=$target,'INITIAL_ADOPTION_COUNT');
+    }while(!$p['end']);
+    guard($n===$target&&(int)single($web,'SELECT COUNT(*) n FROM '.ident($t))['n']===$target
+        &&(int)single($web,'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t])['n']===$owned,'INITIAL_ADOPTION_COUNT');
+    $r=MigrationInitialReconciliation::summarize($total,$target,$owned,$counts,$claims,$source,true);
+    guard(in_array($r['status'],['PARTIAL_EXACT','COMPLETE_EXACT'],true),'INITIAL_ADOPTION_REVIEW');
 }
 /** Exact duplicate predicate, restricted to incoming active rows and this page.
  * The target postflight sees the inserted rows and applies its actual collation. */
@@ -243,22 +269,25 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
     if(!$page)return null;
     guard($web->inTransaction(),'BULK_TRANSACTION');
     $keys=array_map(fn($r)=>prodKey($spec,$r),$page);$hashes=array_map('prodHash',$keys);
-    $plan=prodBulkPlan($spec,$page,prodBulkRows($web,$t,$spec,$keys),prodBulkClaims($web,$t,$hashes));
+    $allowAdopt=$initial&&$t!=='inscripcions';
+    $extras=$allowAdopt?MigrationInitialReconciliation::extras($web,$t,$spec):[];
+    $plan=prodBulkPlan($spec,$page,prodBulkRows($web,$t,$spec,$keys,$extras),prodBulkClaims($web,$t,$hashes),$allowAdopt,$extras);
     if($plan===null)return null;
-    $inserts=$plan['inserts'];
+    $inserts=$plan['inserts'];$adopts=$plan['adopts'];$newOwners=$inserts+$adopts;
     $enrollment=$t==='inscripcions'?prodBulkEnrollment($src,$web,$sif,$spec,$inserts,$page,$initial,!$after):null;
-    if($write&&$inserts){
+    if($write&&$newOwners){
         $packet=(int)single($web,'SELECT @@max_allowed_packet n')['n'];
         $journal=[];
-        foreach($inserts as $key=>$r)$journal[]=['table_name'=>$t,'key_hash'=>$key,'row_hash'=>prodRowHash($spec,$r),'batch_hash'=>$batch];
-        prodBulkInsert($web,$t,array_values($inserts),$packet);
+        foreach($newOwners as $key=>$r)$journal[]=['table_name'=>$t,'key_hash'=>$key,'row_hash'=>prodRowHash($spec,$r),'batch_hash'=>$batch];
+        if($inserts)prodBulkInsert($web,$t,array_values($inserts),$packet);
         prodBulkInsert($web,'prisma_web_origin',$journal,$packet);
-        $readback=prodBulkRows($web,$t,$spec,array_map(fn($r)=>prodKey($spec,$r),array_values($inserts)));
-        $claims=prodBulkClaims($web,$t,array_keys($inserts));
-        guard(count($readback)===count($inserts)&&count($claims)===count($inserts),'WEB_POSTFLIGHT');
-        foreach($inserts as $key=>$r){
+        $readback=prodBulkRows($web,$t,$spec,array_map(fn($r)=>prodKey($spec,$r),array_values($newOwners)),$extras);
+        $claims=prodBulkClaims($web,$t,array_keys($newOwners));
+        guard(count($readback)===count($newOwners)&&count($claims)===count($newOwners),'WEB_POSTFLIGHT');
+        foreach($newOwners as $key=>$r){
             $hash=prodRowHash($spec,$r);
-            guard(isset($readback[$key])&&$hash===prodRowHash($spec,$readback[$key])&&($claims[$key]??null)===$hash,'WEB_POSTFLIGHT');
+            guard(isset($readback[$key])&&$hash===prodRowHash($spec,$readback[$key])&&($claims[$key]??null)===$hash
+                &&(!isset($adopts[$key])||MigrationInitialReconciliation::defaultOnly($readback[$key],$extras)),'WEB_POSTFLIGHT');
         }
         if($enrollment){
             if($initial)prodInitialPostPairs($web,$enrollment[2],$enrollment[4]);

@@ -6,6 +6,7 @@ foreach(['base','sif','canvi','preus','IncrementalHistoricalImport'] as $code)
     require_once $lib.'/'.$code.'.php';
 require_once __DIR__.'/bulk.php';
 require_once dirname(__DIR__).'/lots/initial-source.php';
+require_once dirname(__DIR__).'/lots/initial-reconciliation.php';
 function prodHash(mixed $v):string {
     return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
@@ -104,10 +105,19 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
     guard(isset($map[$t])&&!array_diff(array_keys($request),['kind','table','after','limit',...$extra]),'WEB_ALLOWLIST');
     $spec=$map[$t];$after=$request['after'];$limit=$request['limit'];
     prodSource($src,$t,$spec);schema($web,$t,$spec);schema($web,'prisma_web_origin');
+    if($initial)guard(is_int($request['table_count']??null)&&$request['table_count']>=$limit,'INITIAL_COUNT');
     if(!$after){
         $n=single($web,'SELECT COUNT(*) n FROM '.ident($t));
         $claimed=single($web,'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t]);
-        guard($n['n']===$claimed['n'],'UNOWNED_ROWS');
+        if($initial){
+            guard((int)$n['n']<=$request['table_count']&&(int)$claimed['n']<=(int)$n['n'],'INITIAL_UNOWNED_OR_EXTRA');
+            // Full destination-side check before the first page: no partial
+            // adoption of a manually imported table with an extra/changed row.
+            guard((int)single($src,'SELECT COUNT(*) n FROM '.ident($t))['n']===$request['table_count'],'INITIAL_COUNT_CHANGED');
+            if($t==='inscripcions')guard((int)$n['n']===(int)$claimed['n'],'INITIAL_ENROLLMENT_REVIEW');
+            if((int)$n['n']>0)
+                prodInitialVerifyExisting($src,$web,$t,$spec,(int)$n['n'],(int)$claimed['n'],$request['table_count']);
+        }else guard($n['n']===$claimed['n'],'UNOWNED_ROWS');
     }
     $page=prodPage($src,$t,$spec,$after,$limit);
     if($initial){
@@ -127,7 +137,8 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
             $claims=(int)single($web,'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t])['n'];
             // Preview includes the proposed inserts, apply sees committed-in-transaction rows.
             $pending=$write?0:$bulk['counts']['INSERT'];
-            guard($n===$claims&&$n+$pending===$request['table_count'],'INITIAL_TARGET_COUNT');
+            $pendingClaims=$write?0:$pending+($bulk['counts']['ADOPT']??0);
+            guard($claims+$pendingClaims===$n+$pending&&$n+$pending===$request['table_count'],'INITIAL_TARGET_COUNT');
         }
     }
     if($bulk!==null)return $bulk;
