@@ -320,6 +320,42 @@ $candidate->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRATION';
 $candidate->fixture['payments'][0]['IDEMPOTENCY_KEY']='C51|HIST_BOOK|GESTIO:123|ORDER:000000000123';
 $candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='FUND|PAYMENT:'.$payment.'|INV:'.$uuid.'|INSC:101';
 $check(H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501)['amount_cents']===3000,'central writer lot does not require C51 to use detached key with canonical origin');
+// Original DEV lot shape, with synthetic UUIDs/amount for the isolated fixture.
+$candidate=$claimCandidate();
+$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='HIST_FUND_ROOT|'.$payment;
+$historic=H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501,$trace);
+$check($historic['amount_cents']===3000 && $historic['sha256']!==$preview['sha256'] && $traceStage==='REPAIR_PROOF_VERIFIED','exact observed historic root passes canonical repair preview');
+$check(H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501)===$historic,'historic root proof stable');
+$deny(fn()=>H::read($candidate,$uuid,101,501),'historic root alone does not permit live checkout without claim');
+$candidate->fixture['receipt_claim']=[['UUID_PAYMENT'=>$payment]];
+$check(H::read($candidate,$uuid,101,501)['total']===3000,'canonical historic root reads existing claimed receipt');
+array_shift($candidate->fixture['relations']);
+$deny(fn()=>H::read($candidate,$uuid,101,501),'historic root does not encode detached attribution');
+foreach(['HIST_FUND_ROOT|'.$new,'HIST_FUND_ROOT|'.$payment.'|EXTRA','HIST_FUND_ROOT|','hist_fund_root|'.$payment] as $wrong) {
+    $candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']=$wrong;
+    $deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501,$trace),'unknown/mismatched root remains blocked');
+    $check($traceStage==='IMPORT_EXACT_KEYS' && $traceFacts['canonical_historic_root_lot_exact']===false,'root rejection diagnostic boolean');
+}
+$candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='HIST_FUND_ROOT|'.$payment;
+$candidate->fixture['payments'][0]['SOURCE_CHANNEL']='MIGRATION';
+$candidate->fixture['payments'][0]['IDEMPOTENCY_KEY']='C51|HIST_BOOK|GESTIO:123|ORDER:000000000123';
+$deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501),'observed MIGRACIO root does not qualify C51 import');
+$candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='HIST_FUND_ROOT|'.$payment;
+$candidate->fixture['payments'][0]['IDEMPOTENCY_KEY']='wrong';
+$deny(fn()=>H::previewMissingRedsysClaim($candidate,$historyDb,$uuid,101,501),'historic root is not substitute for receipt identity');
+foreach(['other_member','other_line','duplicate_root','reversal','other_root_payment','missing_gestio'] as $problem) {
+    $candidate=$claimCandidate();$candidate->fixture['lots'][0]['IDEMPOTENCY_KEY']='HIST_FUND_ROOT|'.$payment;
+    $source=new HistoricalSourceFixtureDb();
+    $lot=$candidate->fixture['lots'][0]+['UUID_PAYMENT'=>$payment];
+    if($problem==='other_member')$candidate->fixture['lots'][0]['ID_INSC_DESTI']=102;
+    if($problem==='other_line')$candidate->fixture['lots'][0]['ID_FACTURA_LINIA']=43;
+    if($problem==='duplicate_root')$candidate->fixture['canonical_roots']=[$lot,array_replace($lot,['UUID_MOVEMENT'=>'root-2'])];
+    if($problem==='reversal')$candidate->fixture['lot_reversals']=[['UUID_MOVEMENT'=>'root-3']];
+    if($problem==='other_root_payment')$candidate->fixture['canonical_roots']=[array_replace($lot,['UUID_PAYMENT'=>$new])];
+    if($problem==='missing_gestio')$source->source=[];
+    $deny(fn()=>H::previewMissingRedsysClaim($candidate,$source,$uuid,101,501),'historic root refuses '.$problem);
+}
+
 
 
 
