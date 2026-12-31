@@ -117,7 +117,55 @@ final class TransitionalCourseChangeApprovedRuntime
     public static function withPacket(string $directory,string $key,EnrollmentCancellationRouteAuthority $authority,
         array $config,\Closure $run,bool $preparation=false):mixed
     {
-        self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
+        self::need(PHP_SAPI==='cli');
+        return self::withPacketLease($directory,$key,$authority,$config,$run,$preparation);
+    }
+
+    /**
+     * Only the authenticated transitional-advance handler uses this entry.
+     * The same immutable three-authority paid packet remains independent of
+     * the two-signature original approval; channelReader matches their exact
+     * live scope. The authenticated operator cannot select a path or a role.
+     * The lease is retained across the entire driver, not just proof lookup.
+     */
+    public static function withAuthenticatedPaidPacket(string $directory,array $request,array $actor,
+        EnrollmentCancellationRouteAuthority $authority,array $config,\Closure $run):mixed
+    {
+        self::need(($_SERVER['REQUEST_METHOD']??null)==='POST'
+            &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')==='1'
+            &&is_int($request['origin']??null)&&$request['origin']>0&&$request['origin']<=2147483647
+            &&is_string($request['operation_key']??null)&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$request['operation_key'])===1
+            &&CourseReceiptOwnershipJournal::sha($request['input_hash']??null)
+            &&EnrollmentCancellationRouteAuthority::validActor($actor['actor_id']??null)
+            &&is_array($actor['roles']??null));
+        return self::withPacketLease($directory,$request['operation_key'],$authority,$config,
+            static function(self $runtime)use($actor,$request,$run):mixed {
+                $a=$runtime->approval();
+                self::assertAuthenticatedPaidScope($a,$request,$actor);
+                return $run($runtime);
+            },false);
+    }
+
+    /** Scope-only validation, never a signature or authentication substitute. */
+    public static function assertAuthenticatedPaidScope(array $a,array $request,array $actor):void
+    {
+        self::need(is_int($a['origin']??null)&&$a['origin']===($request['origin']??null)
+            &&is_string($a['actor']??null)&&$a['actor']===($actor['actor_id']??null)
+            &&is_string($a['operation_key']??null)&&$a['operation_key']===($request['operation_key']??null)
+            &&CourseReceiptOwnershipJournal::sha($a['request_input_hash']??null)
+            &&$a['request_input_hash']===($request['input_hash']??null)
+            &&is_string($a['actor_role']??null)&&is_array($actor['roles']??null)
+            &&in_array(strtoupper(trim($a['actor_role'])),$actor['roles'],true));
+        // No fiscal-issue plan from HTTP and no unpaid approval:
+        // the dedicated private CLI/unpaid owners retain those roles.
+        self::need(!array_key_exists('fiscal_issue_plan',$a)
+            &&is_int($a['amounts']['paid']??null)&&$a['amounts']['paid']>0);
+    }
+
+    private static function withPacketLease(string $directory,string $key,EnrollmentCancellationRouteAuthority $authority,
+        array $config,\Closure $run,bool $preparation):mixed
+    {
+        self::need(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
             &&($config['env']??null)==='development'&&($config['aeat']['send_enabled']??null)===false
             &&($config['documents']['fiscal_qr_enabled']??null)===false);
         $base=RefundRegistrationEvidenceSource::assertPrivateDirectory($directory).'/'.hash('sha256',$key);

@@ -106,7 +106,7 @@ for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_O
     assert(commandOwner.includes("'"+code+"'") || read('app/IntranetCourseChangeWebScope.php').includes("'"+code+"'") || read('app/IntranetCourseChangeNoticeOwner.php').includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
-assert(commandOwner.includes("'execution_provider_present'=>self::localProviderPresent()"));
+assert(commandOwner.includes("'execution_provider_present'=>$caps['unpaid_fence']&&$caps['paid_fence']"));
 assert(commandOwner.includes("is_file($path)&&realpath($path)===$path&&!is_link($path)&&is_readable($path)"));
 assert(source.includes('confirmation.execution_provider_present===false'));
 assert(source.includes('Cal verificar les evidències econòmiques i de devolució abans de confirmar.'));
@@ -753,7 +753,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.32-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.33-uc071-runtime'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
