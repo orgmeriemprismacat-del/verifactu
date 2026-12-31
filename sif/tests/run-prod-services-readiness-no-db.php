@@ -85,6 +85,58 @@ try {
     $config = ProductionServicesReadiness::inspect($app, ['env' => 'local'], $explicit);
     check($config['error_code'] === 'CONFIG_ENVIRONMENT_MISMATCH'
         && $config['environment']['runtime_loader_marker_set'] === true, 'config mismatch after loader remains blocked');
+    // Execute the real production configuration with synthetic, deliberately
+    // rejected values. This loads only PHP, never a PDO or provider probe.
+    $loadRejectedConfig = static function () use ($root, $explicit): array {
+        try {
+            require $root . '/config/sif.php';
+        } catch (Throwable $error) {
+            return ProductionServicesReadiness::bootstrapFailure($explicit, $error, 'CONFIG', null, $root);
+        }
+        throw new RuntimeException('Expected synthetic configuration to fail');
+    };
+    putenv('SIF_AEAT_ENABLED=0'); putenv('SIF_FISCAL_QR_ENABLED=0');
+    putenv('SIF_AEAT_MAX_ATTEMPTS=3'); putenv('SIF_AEAT_BASE_RETRY_SECONDS=60');
+    putenv('SIF_AEAT_MAX_RETRY_SECONDS=3600');
+    putenv('SIF_DB_DSN'); putenv('SIF_DB_USER'); putenv('SIF_DB_PASSWORD');
+    $missingDb = $loadRejectedConfig();
+    check($missingDb['error_code'] === 'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_DB'
+        && $missingDb['bootstrap_step'] === 'CONFIG'
+        && $missingDb['failure_code_location']['file'] === 'config/SifDatabaseCredentialBoundary.php'
+        && $missingDb['environment_verified'] === false && $missingDb['redsys'] === []
+        && $missingDb['smtp'] === [] && $missingDb['pdf'] === [], 'actual DB guard classified, no probes');
+    putenv('SIF_DB_DSN=mysql:host=invalid;dbname=factures'); putenv('SIF_DB_USER=synthetic');
+    putenv('SIF_DB_PASSWORD=SYNTHETIC_SECRET_DO_NOT_REPORT');
+    putenv('SIF_LEGACY_DB_DSN=mysql:host=invalid;dbname=web_dev'); putenv('SIF_LEGACY_DB_USER=synthetic_web');
+    putenv('SIF_LEGACY_DB_PASSWORD=SYNTHETIC_WEB_SECRET_DO_NOT_REPORT');
+    $wrongDb = $loadRejectedConfig();
+    check($wrongDb['error_code'] === 'SIF_DB_WRONG_ENVIRONMENT_LEGACY_DB'
+        && !str_contains(json_encode($wrongDb, JSON_THROW_ON_ERROR), 'SYNTHETIC'), 'wrong database guard classified without credentials');
+    putenv('SIF_FISCAL_QR_ENABLED=invalid'); putenv('SIF_AEAT_MAX_ATTEMPTS=0');
+    putenv('SIF_AEAT_MAX_RETRY_SECONDS=1');
+    $badFlags = $loadRejectedConfig();
+    check($badFlags['error_code'] === 'INVALID_SIF_FISCAL_QR_ENABLED'
+        && $badFlags['invalid_scalar_settings'] === ['SIF_FISCAL_QR_ENABLED', 'SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_RETRY_BACKOFF_ORDER'],
+        'actual flag exception and other invalid scalar settings reported');
+    putenv('SIF_FISCAL_QR_ENABLED=0');
+    check($loadRejectedConfig()['error_code'] === 'INVALID_AEAT_RETRY_SETTING', 'actual retry exception classified');
+    putenv('SIF_AEAT_MAX_ATTEMPTS=3');
+    check($loadRejectedConfig()['error_code'] === 'INVALID_AEAT_RETRY_BACKOFF', 'actual backoff exception classified');
+    $actualEvidence = ProductionServicesReadiness::bootstrapEvidence($root);
+    $hidden = ProductionServicesReadiness::bootstrapFailure($actualEvidence,
+        new RuntimeException('PRIVATE_MESSAGE_AND_PATH'), 'CONFIG', null, $root);
+    check($hidden['error_code'] === 'BOOTSTRAP_NOT_READY' && $hidden['failure_code_location'] === null
+        && !str_contains(json_encode($hidden, JSON_THROW_ON_ERROR), 'PRIVATE_MESSAGE_AND_PATH'), 'unknown errors never exposed');
+    $missingDependency = $actualEvidence;
+    $missingDependency['bootstrap_code_sha256']['src/Service/FiscalRuntimeFlags.php'] = null;
+    check(ProductionServicesReadiness::bootstrapFailure($missingDependency, new Error('PRIVATE'), 'CONFIG')['error_code']
+        === 'CONFIG_DEPENDENCY_MISSING_OR_UNREADABLE', 'missing config dependency identified');
+    $laterFailure = ProductionServicesReadiness::bootstrapFailure($explicit, new Error('PRIVATE'), 'SERVICE_CHECKS', ['env' => 'production']);
+    check($laterFailure['error_code'] === 'SERVICE_CHECK_EXCEPTION' && $laterFailure['environment_verified'] === true
+        && $laterFailure['stage'] === 'SERVICE_CHECKS' && $laterFailure['ok'] === false, 'service failure distinguished from config failure');
+    foreach (['SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED', 'SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS',
+        'SIF_AEAT_MAX_RETRY_SECONDS', 'SIF_DB_DSN', 'SIF_DB_USER', 'SIF_DB_PASSWORD', 'SIF_LEGACY_DB_DSN',
+        'SIF_LEGACY_DB_USER', 'SIF_LEGACY_DB_PASSWORD'] as $name) putenv($name);
     putenv('SIF_RUNTIME_SECRETS_FILE=' . $app . '/not-found.ini');
     $explicitMissing = ProductionServicesReadiness::bootstrapEvidence($app);
     check($explicitMissing['ini_source'] === 'EXPLICIT' && $explicitMissing['ini_state'] === 'NOT_FOUND'
