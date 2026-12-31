@@ -26,3 +26,5 @@ Claus CBC retirades: només una clau conservada a `params` i explicitada per emp
 Alternatives descartades: activar PRE/PROD, reutilitzar v1/gp2 revocat, modificar el gestor o els imports, restaurar la clau eliminada, crear una taula econòmica o invalidar una ordre de banc ja emesa. El nou endpoint agrupat queda disponible per al client administratiu autoritzat; la UI de Secretaria no s'ha modificat. Cal provar ACL, MySQL, PHP, HTTP i Redsys abans d'ús.
 
 [Evidència, matriu de proves i NO-GO](../../documentacio/05-proves-i-evidencies/PAY/2026-12-20-pay-otp-invitacions-auditoria.md).
+
+**SUPERADA PARCIALMENT PER [DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md)**: candidata CURS PROD amb opt-in separat desactivat, sense activació; TALLER i altres productes conserven les seves limitacions.

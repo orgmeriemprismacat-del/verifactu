@@ -20,7 +20,7 @@ try {
 	// USOC secretary handoff is still owned by #1004; do not enable it here.
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
 	// Do not permit a manually replayed old cookie to bypass the recovery screen.
-	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+	if (getenv('SIF_ENV') !== 'production' && getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
 		&& !preg_match('/^cp2[.]([1-9][0-9]{0,9})[.][0-9a-f]{64}$/D', $accessToken)
 		&& !str_starts_with($accessToken, 'v1.') && !UsocPaymentHandoffToken::matches($accessToken)) {
 		http_response_code(403);
@@ -159,6 +159,15 @@ try {
 	$stmt->bind_result($scopeEnrollmentId,$tipusInsc);
 	$stmt->fetch();
 	$connexio->closeStmt();
+
+    // A legacy TALLER may continue through its original path; CURS must
+    // enter through the historical OTP exchange or an authenticated v1.
+    if (getenv('SIF_ENV') === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1'
+        && $tipusInsc !== 'T' && !str_starts_with($accessToken, 'v1.')
+        && !UsocPaymentHandoffToken::matches($accessToken)) {
+        http_response_code(403);
+        exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+    }
 
 	if (!empty($uc107Link)) {
 		if (!in_array($tipusInsc, [null, '', 'I', 'R'], true)) {

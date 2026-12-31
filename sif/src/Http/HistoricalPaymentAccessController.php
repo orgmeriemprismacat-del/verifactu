@@ -37,7 +37,7 @@ final class HistoricalPaymentAccessController
 
     private static function sameOrigin(): bool
     {
-        $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
+        $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
         return $host !== '' && ($_SERVER['HTTP_HOST'] ?? '') === $host
             && (($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host
                 || ($host === 'pay-dev.prisma.cat' && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'null'
@@ -138,6 +138,22 @@ final class HistoricalPaymentAccessController
             if (PayBrowserPrivacy::TOKEN_ROUTES[$old['prefix']] !== $endpoint)
                 throw new RuntimeException('HISTORICAL_VIEW_INVALID');
             header('Content-Type: text/html; charset=utf-8');
+            // The identical historical path was also issued for TALLER in PROD.
+            // Retain that renderer for a unique current-key TALLER; it must
+            // recheck the product itself before displaying anything.
+            if (getenv('SIF_ENV') === 'production' && $old['prefix'] === 'pagament'
+                && HistoricalPaymentAccess::legacyShape($old['token'])) {
+                try {
+                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', false, 'pagament', $old['token']);
+                    $config = require dirname(__DIR__, 2) . '/config/sif.php';
+                    $service = new HistoricalPaymentAccess(ConnectionFactory::makePaymentAccessWebReader($config),
+                        ConnectionFactory::make($config), $config);
+                    if ($service->isProductionLegacyTaller($old['token'])) {
+                        self::stageCourseTransport($view, $old['token']);
+                        return false;
+                    }
+                } catch (Throwable) { /* Generic OTP response for unresolved locators. */ }
+            }
             // A valid signed CURS invitation is already an authenticated locator.
             // Restore the existing course/amount form (not fiscal data or a grant).
             // CBC and other historical candidates still get the neutral OTP screen.
@@ -193,13 +209,18 @@ final class HistoricalPaymentAccessController
             || $claims['enrollment_id'] !== ($scope['id_insc'] ?? null)) {
             throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
         }
+        self::stageCourseTransport($view, $scope['token']);
+    }
+
+    private static function stageCourseTransport(string $view, string $token): void
+    {
         $historicalCookie = self::cookieName($view);
         if (!setcookie($historicalCookie, '', self::cookieOptions(true))) {
             throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
         }
         unset($_COOKIE[$historicalCookie]);
         $endpoint = PayBrowserPrivacy::TOKEN_ROUTES['pagament'];
-        $_COOKIE[PayBrowserPrivacy::cookieName($endpoint, $view)] = $scope['token'];
+        $_COOKIE[PayBrowserPrivacy::cookieName($endpoint, $view)] = $token;
     }
 
     /** Limit aggregate SMTP challenge creation for legacy candidates as well as per-source OTP limits.
@@ -246,7 +267,9 @@ final class HistoricalPaymentAccessController
             $stage = 'CONNECTION';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
             $sif = ConnectionFactory::make($config);
-            $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), $sif, $config);
+            $web = getenv('SIF_ENV') === 'production'
+                ? ConnectionFactory::makePaymentAccessWebReader($config) : ConnectionFactory::makeLegacy($config);
+            $service = new HistoricalPaymentAccess($web, $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
             $otp = $service->otp($scope);

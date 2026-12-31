@@ -110,7 +110,8 @@ final class CoursePaymentContinuationLink
             }
 
             // Partial-payment payloads do not attest the recipient of a rotated link.
-            if ($environment === 'development' && CoursePayerEvents::latest($sif, $idpag, 'LINK') !== null) {
+            if (($environment === 'development' || ($environment === 'production' && PaymentAccessOtpService::courseProductionEnabled()))
+                && CoursePayerEvents::latest($sif, $idpag, 'LINK') !== null) {
                 return null;
             }
             return $this->bookmarkableInvitationUrl($web, $idpag, $environment);
@@ -167,6 +168,12 @@ final class CoursePaymentContinuationLink
      */
     public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment): ?string
     {
+        if ($environment === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1') {
+            if ($environment !== getenv('SIF_ENV') || !PaymentAccessOtpService::courseProductionEnabled()
+                || $web->query('SELECT DATABASE()')->fetchColumn() !== TransitionalBusinessRuntime::schema('web'))
+                throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+            return self::nativeUrl($idpag, $environment);
+        }
         if (in_array($environment, ['development', 'preproduction'], true)) {
             self::loadPrivateCodec('CourseCheckoutToken.php');
             if ($environment !== getenv('SIF_ENV')) {
@@ -251,7 +258,8 @@ final class CoursePaymentContinuationLink
      */
     public static function url(int $idpag, string $key, string $environment): string
     {
-        if (in_array($environment, ['development', 'preproduction'], true)) {
+        if (in_array($environment, ['development', 'preproduction'], true)
+            || ($environment === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1')) {
             return self::nativeUrl($idpag, $environment);
         }
         if ($idpag < 1 || $key === '' || trim($key) === ''

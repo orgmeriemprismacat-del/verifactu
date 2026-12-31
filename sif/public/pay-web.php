@@ -83,7 +83,7 @@ $paymentAccessActions = [
 ];
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
-    if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+    if (!\Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled()
         && !\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()
         && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         http_response_code(404);
@@ -224,7 +224,10 @@ if ($route['status'] === 200) {
         $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
     );
     if ($historicalCandidate !== null
-        && ($historicalConfigured || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
+        && (($historicalConfigured && getenv('SIF_ENV') !== 'production')
+            || (getenv('SIF_ENV') === 'production' && $historicalCandidate['prefix'] === 'pagament'
+                && \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())
+            || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
             $historicalCandidate['prefix'], $historicalCandidate['token']))) {
         if (\Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri)) exit;
         // The signed historical cookie, not an ordinary bearer cookie, owns this first AJAX view.
@@ -451,8 +454,9 @@ if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
 
 // If a release accidentally enables the OTP flag outside DEV, stop the
 // affected CURS path instead of silently falling back to name/DNI identity.
-if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-    && !\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+if ((getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+    || (getenv('SIF_ENV') === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1'))
+    && !\Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled()
     && in_array($route['file'] ?? '', [
         'pagina_pagament_automatic.php',
         'ajax/mostrar_pagina_pagament_automatic.php',
@@ -467,7 +471,7 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
 // A fresh registration grant may not bypass a subsequent payer rotation.
 if (getenv('SIF_ENV')==='development' && in_array($route['file']??'',[
     'pagina_confirmar_facturacio_automatic.php','pagina_efectuar_pagament_automatic.php'],true)
-    && (array_key_exists('fresh_authorization',$_POST)||!\Prisma\Sif\Service\PaymentAccessOtpService::enabled())) {
+    && (array_key_exists('fresh_authorization',$_POST)||!\Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled())) {
     try {
         $config=require dirname(__DIR__).'/config/sif.php';
         $guardDb=\Prisma\Sif\Database\ConnectionFactory::make($config);
@@ -483,7 +487,7 @@ if (getenv('SIF_ENV')==='development' && in_array($route['file']??'',[
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
 if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-    && \Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+    && \Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled()
     && in_array($route['file'] ?? '', [
         'pagina_confirmar_facturacio_automatic.php',
         'pagina_efectuar_pagament_automatic.php',
@@ -570,7 +574,8 @@ try {
         unset($token,$scope);
     }
     if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php'
-        && in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
+        && (in_array(getenv('SIF_ENV'), ['development', 'test'], true)
+            || \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())) {
         $GLOBALS['prisma_payment_revocation_notice']=static function(int $id,int $idpag):?string {
             $config=require dirname(__DIR__).'/config/sif.php';
             $db=\Prisma\Sif\Database\ConnectionFactory::make($config);

@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 — Preparació CURS PROD i compatibilitat legacy
+
+**ACORDADA expressament per Meriem**: adaptar signatura, emissió, recuperació i OTP CURS a PROD mantenint enllaços antics, main, sense activar cap flag. Gate separat absent/0, altres productes i administració intactes, HMAC per entorn, TALLER antic preservat. [Decisió](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md). PHP WASM 47 + 137 PASS; Node PASS. PROD físic NO-GO pendent de qualificació; cap secret, SMTP, intent o cobrament.
+
 ## 2026-12-31 · DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01 — Regla de lectura PAY sense guarda d'escriptura
 
 Correctiva tècnica del 1501 aportat per Meriem (WEB_DB_CONNECT, TransitionalLegacyWriterGuard.php:123, 409) i 1401 concurrent. Reproducció exacta amb identitat sintètica, separació de configuració READ_ONLY, guarda d'escriptura intacta i diagnòstic 1401. 15 assertions PHP WASM PASS, quatre miralls i hashes; DEV físic pendent. [Evidència](DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01.md). Cap flag, dada ni cobrament.
