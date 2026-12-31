@@ -7,6 +7,29 @@ final class MigrationInitialSource
     const PAGE=500;
     public static function check(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
     public static function hash(mixed $v):string{return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));}
+    /** Strengthen only the isolated migration session, never server/global
+     * settings. Retain all original SQL modes; no disabling integrity checks.
+     * A legacy value rejected by strict MySQL still blocks the actual lot. */
+    public static function sessionProfile(array $v):array{
+        return ['utf8mb4'=>($v['cs']??null)==='utf8mb4','foreign_keys'=>(int)($v['fk']??0)===1,
+            'unique_checks'=>(int)($v['uq']??0)===1,'strict'=>in_array('STRICT_ALL_TABLES',explode(',',(string)($v['modes']??'')),true)
+                ||in_array('STRICT_TRANS_TABLES',explode(',',(string)($v['modes']??'')),true)];
+    }
+    public static function prepareSession(PDO $d):array{
+        $query='SELECT @@character_set_connection cs,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes';
+        $before=$d->query($query)->fetch(PDO::FETCH_ASSOC);
+        self::check(is_array($before),'INITIAL_SESSION');
+        $profile=self::sessionProfile($before);$transaction=$d->inTransaction();
+        if(!$profile['utf8mb4'])self::check($d->exec('SET NAMES utf8mb4')!==false,'INITIAL_SESSION');
+        if(!$profile['foreign_keys'])self::check($d->exec('SET SESSION foreign_key_checks=1')!==false,'INITIAL_SESSION');
+        if(!$profile['unique_checks'])self::check($d->exec('SET SESSION unique_checks=1')!==false,'INITIAL_SESSION');
+        if(!$profile['strict'])self::check($d->exec("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@session.sql_mode,''),'STRICT_ALL_TABLES')")!==false,'INITIAL_SESSION');
+        $after=$d->query($query)->fetch(PDO::FETCH_ASSOC);
+        self::check(is_array($after)&&$d->inTransaction()===$transaction,'INITIAL_SESSION');
+        $effective=self::sessionProfile($after);
+        self::check(!in_array(false,$effective,true),'INITIAL_SESSION');
+        return ['before'=>$profile,'effective'=>$effective,'strengthened'=>$profile!==$effective];
+    }
     public static function digest(array $row,array $cols):string{
         $values=[];
         foreach($cols as $col){

@@ -1,13 +1,19 @@
 <?php
 declare(strict_types=1);
-function pricing(PDO $d,array $job,bool $write):void{
+function pricing(PDO $d,array $job,bool $write,bool $productionInitial=false):void{
     $students=array_column($job['students'],null,'ID');$p=$job['pricing'];$id=(int)$p['idpag'];
     $all=rows($d,'SELECT * FROM inscripcions WHERE IDPAG=? ORDER BY ID FOR UPDATE',[$id]);
     guard($id>0&&count($all)===count($students)&&count($students)===count($p['members']),'GROUP_SIZE');
     $courses=[];$total=0;$members=array_column($p['members'],null,'student');
     foreach($all as $s){
         $n=(int)$s['ID'];guard(isset($members[$n],$students[$n])&&matches($s,$students[$n]),'MEMBER_DRIFT');
-        $m=$members[$n];$course=single($d,'SELECT id_Curs,HORES,ID_PREU FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',[$s['ANY'],$s['MES'],$s['CURS']]);
+        $m=$members[$n];
+        // Initial production documents are pinned to GESTIO's original WEB catalog;
+        // the incremental DEV plan retains its existing catalog contract.
+        $sql=$productionInitial
+            ?'SELECT ID_CURS AS id_Curs,HORES,ID_PREU FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE'
+            :'SELECT id_Curs,HORES,ID_PREU FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE';
+        $course=single($d,$sql,[$s['ANY'],$s['MES'],$s['CURS']]);
         $courses[]=$course['id_Curs'];
         $base=cents($m['base']);$discount=cents($m['discount']);$net=cents($s['A_PAGAR']);$total+=$net;
         guard($base>=0&&$discount>=0&&$net>=0&&$base-$discount===$net,'PRICE_TOTAL');

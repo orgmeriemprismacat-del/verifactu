@@ -14,7 +14,7 @@ try{
     $mode=MigrationLiveAnalysis::sourceMode($c);$run=$c['initial_run']??$c['run'];
     MigrationInitialExecutionCheck::check(in_array($mode,['direct','direct-existing-account'],true)&&MigrationLiveAnalysis::validRun($run),'SOURCE_CONFIG');
     $dir=$base.'/'.$run;foreach([$base,$dir] as $path)MigrationInitialExecutionCheck::check(is_dir($path)&&realpath($path)===$path&&!is_link($path)&&(fileperms($path)&0077)===0,'PATH');
-    $work=$dir.'/execution-v1';MigrationPreparation::privateDir($work);MigrationInitialExecutionCheck::check(!is_link($work.'/lock'),'PATH');
+    $work=$dir.'/execution-v2';MigrationPreparation::privateDir($work);MigrationInitialExecutionCheck::check(!is_link($work.'/lock'),'PATH');
     $lock=fopen($work.'/lock','c');MigrationInitialExecutionCheck::check(is_resource($lock),'PATH');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "EXECUTION_CHECK_BUSY\n";exit;}
     $active=true;
@@ -44,7 +44,9 @@ try{
     if($state!==null)MigrationInitialExecutionCheck::check($state['binding']===$binding,'EXECUTION_INPUT_CHANGED');
     if($state===null){
         $stage='STRUCTURE_AND_SOURCE_SAMPLE';
-        $result=MigrationInitialExecutionCheck::inspect($db,$manifest,$map);
+        $probes=[];
+        foreach(['web','factures'] as $name)$probes[$name]=MigrationInitialExecutionCheck::probe($pc[$name],$ids[$name]['pin']['schema'],$pc[$name]['ca'],$ids[$name]['pin']);
+        try{$result=MigrationInitialExecutionCheck::inspect($db,$manifest,$map,$probes);}finally{unset($probes);}
         // Only a private candidate, never a runtime config or approval receipt.
         MigrationLiveAnalysis::atomic($work.'/pins-candidate.json',['approved'=>false,'pins'=>$privatePins,'manifest'=>$hash]);
         $state=['binding'=>$binding,'inspected_at'=>gmdate('c'),'inspection'=>$result,'index'=>0,'routes'=>[],'files'=>[],'read_seconds'=>0.0];
@@ -52,7 +54,7 @@ try{
     }
     $stage='PRIORITY_PROJECTIONS';$start=microtime(true);
     if($state['index']<count($ev['groups'])){
-        [$courses,$prices]=MigrationInitialEvidence::catalogs($db['gestio'],$manifest,$map);
+        [$courses,$prices]=MigrationInitialExecutionCheck::catalogs($db['gestio'],$manifest,$map);
         do{
             $i=$state['index'];$f=$ev['groups'][$i];
             $groups=MigrationPreparation::read($evDir.'/'.$f['file'],16777216,$f['sha256']);
@@ -73,7 +75,7 @@ try{
             &&array_sum(array_column($state['routes'],'members'))===$activeLane['members'],'PROJECTION_COUNT');
         MigrationLiveAnalysis::atomic($work.'/priority-index.json',['approved'=>false,'manifest'=>$hash,'routes'=>$state['routes'],'files'=>$state['files']]);
     }
-    $connections=[];foreach($ids as $name=>$v)$connections[$name]=['schema'=>$v['pin']['schema'],'read_only'=>true,'session_compatible'=>$v['session_compatible'],'candidate_pin_sha256'=>MigrationInitialSource::hash($v['pin'])];
+    $connections=[];foreach($ids as $name=>$v)$connections[$name]=['schema'=>$v['pin']['schema'],'read_only'=>true,'session_compatible'=>$v['session_compatible'],'session_profile'=>$v['session_profile'],'candidate_pin_sha256'=>MigrationInitialSource::hash($v['pin'])];
     MigrationLiveAnalysis::atomic($base.'/execution-report.json',['format'=>MigrationInitialExecutionCheck::FORMAT,'status'=>$done?'FINISHED':'IN_PROGRESS','go'=>'NO_GO','run'=>$run,
         'updated'=>gmdate('c'),'inspected_at'=>$state['inspected_at'],'web_manifest'=>$hash,'connections'=>$connections,'inspection'=>$state['inspection'],'projection_shards'=>$state['index'],
         'projection_shards_total'=>count($ev['groups']),'priority_target'=>$activeLane,'projection_routes'=>$state['routes'],'projection_read_seconds'=>round($state['read_seconds'],3),
