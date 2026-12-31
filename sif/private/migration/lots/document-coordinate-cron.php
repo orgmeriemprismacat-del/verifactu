@@ -14,7 +14,7 @@ try{
     $parent=dirname(__DIR__,2).'/migration-data';MigrationPreparation::privateDir($parent);
     $root=$parent.'/document-coordination';MigrationPreparation::privateDir($root);$statusRoot=$root;
     $selectedRun=$c['sif_transfer_run']??$c['run'];
-    if(($c['sif_relations_run']??null)===$selectedRun||($c['sif_remainder_run']??null)===$selectedRun){
+    if(($c['sif_relations_run']??null)===$selectedRun||($c['sif_remainder_run']??null)===$selectedRun||($c['sif_structured_run']??null)===$selectedRun){
         $C::check(MigrationLiveAnalysis::validRun($selectedRun),'COORDINATE_RUN');
         $supplements=$root.'/supplements';MigrationPreparation::privateDir($supplements);
         $statusRoot=$supplements.'/'.$selectedRun;MigrationPreparation::privateDir($statusRoot);
@@ -60,6 +60,9 @@ try{
     $remainder=isset($indexes[1]['supplement_previous']);
     if($remainder)$C::check($supplement&&MigrationInitialSource::hex($indexes[1]['supplement_previous'])
         &&MigrationLiveAnalysis::validRun($indexes[1]['supplement_previous_run']??null),'COORDINATE_REMAINDER');
+    $structured=isset($indexes[1]['supplement_remainder']);
+    if($structured)$C::check($remainder&&MigrationInitialSource::hex($indexes[1]['supplement_remainder'])
+        &&MigrationLiveAnalysis::validRun($indexes[1]['supplement_remainder_run']??null),'COORDINATE_STRUCTURED');
     $files=[];
     foreach($indexes as $origin=>$index){
         $C::check(($index['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'&&($index['go']??null)==='NO_GO'
@@ -73,6 +76,7 @@ try{
     // remain in the output: the durable PROD journal is the authority.
     $baseline=$c['document_coordination_baseline']??null;$old=[];
     $previousBaseline=$remainder?($c['document_coordination_previous_supplement']??null):null;
+    $remainderBaseline=$structured?($c['document_coordination_remainder_baseline']??null):null;
     if($supplement)$C::check(MigrationInitialSource::hex($baseline),'COORDINATE_SUPPLEMENT_BASELINE');
     if($baseline!==null){
         $C::check(MigrationInitialSource::hex($baseline),'COORDINATE_BASELINE');
@@ -105,8 +109,27 @@ try{
         $C::check(count($old)+count($previousFingerprints)<=$C::MAX_KEYS&&!array_filter($previousFingerprints,fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATE_REMAINDER_BASELINE');
         $C::supplementDisjoint($old,$previousFingerprints);$old+=$previousFingerprints;
     }
+    if($structured){
+        $C::check(MigrationInitialSource::hex($remainderBaseline)&&!in_array($remainderBaseline,[$baseline,$previousBaseline],true),'COORDINATE_STRUCTURED_BASELINE');
+        $remainderPlan=$read($root.'/plans/'.$remainderBaseline,16777216,$remainderBaseline);
+        $C::validate($remainderPlan,$snapshot,$server);
+        $C::check(($remainderPlan['supplement_of']??null)===$baseline&&($remainderPlan['supplement_previous']??null)===$previousBaseline
+            &&$remainderPlan['gestio_index']===$gs['index_sha256'],'COORDINATE_STRUCTURED_BASELINE');
+        $remainderDir=$dir($parent.'/sif-dev-transfer/'.$indexes[1]['supplement_remainder_run']);
+        $remainderStatus=$read($remainderDir.'/compile-status.json');
+        $C::check(($remainderStatus['status']??null)==='FINISHED'&&($remainderStatus['index_sha256']??null)===$remainderPlan['sif_dev_index']
+            &&MigrationInitialSource::hex($remainderStatus['binding']??null),'COORDINATE_STRUCTURED_BASELINE');
+        $remainderIndex=$read($dir($dir($remainderDir.'/compiled').'/'.$remainderStatus['binding']).'/index.json',16777216,$remainderPlan['sif_dev_index']);
+        $C::check(($remainderIndex['manifest']??null)===$indexes[1]['supplement_remainder']
+            &&($remainderIndex['supplement_of']??null)===$indexes[1]['supplement_of']
+            &&($remainderIndex['supplement_previous']??null)===$indexes[1]['supplement_previous'],'COORDINATE_STRUCTURED_BASELINE');
+        $remainderFingerprints=$read($root.'/plans/'.$remainderPlan['fingerprint_index'],67108864,$remainderPlan['fingerprint_index']);
+        $C::check(count($old)+count($remainderFingerprints)<=$C::MAX_KEYS&&!array_filter($remainderFingerprints,fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATE_STRUCTURED_BASELINE');
+        $C::supplementDisjoint($old,$remainderFingerprints);$old+=$remainderFingerprints;
+    }
     $bindingParts=[$C::FORMAT,$fm['manifest'],$gs['index_sha256'],$ds['index_sha256'],$baseline,'FTP_PROOF_INVENTORY_V1'];
     if($remainder)$bindingParts[]=$previousBaseline;
+    if($structured)$bindingParts[]=$remainderBaseline;
     $binding=MigrationInitialSource::hash($bindingParts);
     $work=$root.'/'.$binding;MigrationPreparation::privateDir($work);$plans=$root.'/plans';MigrationPreparation::privateDir($plans);
     $path=$work.'/state.json';$state=is_file($path)?$read($path,134217728):[
@@ -183,7 +206,7 @@ try{
     $plan=['format'=>$C::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','source'=>'gestio','environment'=>'production',
         'source_server'=>$server,'snapshot'=>$snapshot,'dev_final_manifest'=>$fm['manifest'],'gestio_index'=>$gs['index_sha256'],'sif_dev_index'=>$ds['index_sha256'],
         'baseline'=>$baseline,'fingerprint_index'=>$fingerprintSha,'manifests'=>$state['manifest_hashes'],'counts'=>$state['counts'],
-        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]+($supplement?['supplement_of'=>$baseline]:[])+($remainder?['supplement_previous'=>$previousBaseline]:[]);
+        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]+($supplement?['supplement_of'=>$baseline]:[])+($remainder?['supplement_previous'=>$previousBaseline]:[])+($structured?['supplement_remainder'=>$remainderBaseline]:[]);
     $C::validate($plan,$snapshot,$server);$sha=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$save($sha,$plan);
     if(isset($state['transfer_proofs'])){
         MigrationLiveAnalysis::atomic($statusRoot.'/ftp-files.json',['plan'=>$sha,'snapshot'=>$snapshot,

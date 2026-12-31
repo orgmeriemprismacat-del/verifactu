@@ -6983,3 +6983,7 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-SIF-RESTA-2026-12-31-01
 
 **ACORDADA la preparació per Meriem:** [tercer pla de casos documentals residuals i vinculacions no resoltes](DEC-MIG-SIF-RESTA-2026-12-31-01.md). Preservar descripcions existents, modes canònics i notes textuals de rectificació amb original prèviament acreditat; casos discordants o referències locals no resoltes en revisió. Claus disjuntes dels dos plans, mateix executor INITIAL_DOCUMENTS, cap modificació del lot actiu. Provat localment PHP 8.3 WASM, hosting i autorització pendents. NO GO.
+
+### 31/12/2026 · DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01
+
+**ACORDADA per Meriem la conservació dels ponts inequívocs:** [metadades estructurades i camps històrics opcionals](DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01.md). Quart lector sobre els 293 resultats de metadades i 194 ponts en revisió; IDs originals exactes, cap mètode ni matrícula inventats, NULL només amb absència acreditada. Famílies/IDPAG divergents fora d'aquest pla, a revisar amb prova original. Plans previs intactes, cap aplicació ni flag. NO GO fins controls de producció.

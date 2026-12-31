@@ -44,6 +44,35 @@ final class MigrationDocumentPlan
         if(!is_string($method)||trim($method)===''||strlen($method)>40||preg_match('/[\x00-\x1f\x7f]/',$method))return null;
         return $method;
     }
+    const HISTORICAL_BRIDGE_POLICY='HISTORICAL_OPTIONAL_BRIDGE_FIELDS_V1';
+    static function absentMethod(array $row,string $key):bool{
+        return array_key_exists($key,$row)&&($row[$key]===null||(is_string($row[$key])&&trim($row[$key])===''));
+    }
+    /** Optional metadata approved for an exact existing historical bridge.
+     * Invalid nonempty values or conflicting originals are not absence. */
+    static function optionalBridgeMethod(array $bridge,array $source):?array{
+        $original=self::originalMethod($source);
+        $dev=self::originalMethod(['forma_pagament'=>$bridge['FORMA_PAGAMENT']??null]);
+        if(($original===null&&!self::absentMethod($source,'forma_pagament'))
+            ||($dev===null&&!self::absentMethod($bridge,'FORMA_PAGAMENT')))return null;
+        if($original!==null&&$dev!==null&&$original!==$dev)return null;
+        if($original!==null)return ['method'=>$original,'method_source'=>'GESTIO_FACTURES'];
+        if($dev!==null)return ['method'=>$dev,'method_source'=>'DEV_BRIDGE'];
+        return ['method'=>null,'method_source'=>'ORIGINAL_AND_BRIDGE_ABSENT'];
+    }
+    static function optionalBridgeDecision(array $a,array $source):bool{
+        if(($a['bridge_policy']??null)!==self::HISTORICAL_BRIDGE_POLICY||!is_int($a['member_count']??null)||$a['member_count']<0
+            ||!array_key_exists('method',$a)||!is_array($a['member_ids']??null)||!array_is_list($a['member_ids'])
+            ||count($a['member_ids'])!==$a['member_count'])return false;
+        $previous=0;foreach($a['member_ids'] as $id){if(!is_int($id)||$id<=$previous)return false;$previous=$id;}
+        $method=$a['method'];$original=self::originalMethod($source);
+        return match($a['method_source']??null){
+            'GESTIO_FACTURES'=>is_string($method)&&$original===$method,
+            'DEV_BRIDGE'=>self::absentMethod($source,'forma_pagament')&&self::originalMethod(['forma_pagament'=>$method])!==null,
+            'ORIGINAL_AND_BRIDGE_ABSENT'=>self::absentMethod($source,'forma_pagament')&&$method===null,
+            default=>false
+        };
+    }
     static function originalOrderMatches(array $source,string $order):bool{
         $raw=$source['num_comanda']??null;
         if(!is_string($raw)&&!is_int($raw))return false;
@@ -69,11 +98,32 @@ final class MigrationDocumentPlan
             &&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$v)
             &&!preg_match('~(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|\buuid\b|\buuid_|\bid[ _-]+(?:factura|factura[ _-]+linia|payment|movement|moviment)\b|https?://|^\s*[\[{])~i',$v);
     }
+    const HISTORICAL_RECTIFICATION_DETAILS='GESTIO_HISTORICAL_RECTIFICATION_IDS_V1';
+    /** Exact legacy IDs, not auto-increment IDs in DEV or a bank/fiscal proof.
+     * The diagnostic established this four-key JSON structure, but every
+     * individual value and key multiplicity must still be checked. */
+    static function historicalStructuredRectification(mixed $v,int $parent,int $rectifier):bool{
+        if(!is_string($v)||strlen($v)>65535||$parent<=0||$rectifier<=0||$parent===$rectifier)return false;
+        try{$d=json_decode($v,true,8,JSON_THROW_ON_ERROR);}catch(JsonException){return false;}
+        if(!is_array($d)||array_is_list($d)||count($d)!==4)return false;
+        $keys=['historical_only','legacy_original_id','legacy_rectification_id','review_reference_sha256'];
+        // Duplicate or escaped keys are deliberately not accepted although a
+        // general JSON decoder would silently normalize them.
+        preg_match_all('/"([A-Za-z0-9_]+)"\s*:/',$v,$m);$rawKeys=$m[1];sort($rawKeys,SORT_STRING);
+        $decodedKeys=array_keys($d);sort($decodedKeys,SORT_STRING);
+        return $rawKeys===$keys&&$decodedKeys===$keys&&$d['historical_only']===true
+            &&$d['legacy_original_id']===$parent&&$d['legacy_rectification_id']===$rectifier
+            &&MigrationInitialSource::hex($d['review_reference_sha256']);
+    }
     static function historicalRectification(array $x):bool{
-        return count($x)===7&&is_int($x['invoice']??null)&&$x['invoice']>0
+        $structured=array_key_exists('details_policy',$x)||array_key_exists('rectifier_invoice',$x);
+        if(!is_int($x['invoice']??null)||$x['invoice']<=0||!array_key_exists('details',$x))return false;
+        $detailsOK=$structured?count($x)===9&&($x['details_policy']??null)===self::HISTORICAL_RECTIFICATION_DETAILS
+            &&is_int($x['rectifier_invoice']??null)&&self::historicalStructuredRectification($x['details'],$x['invoice'],$x['rectifier_invoice'])
+            :count($x)===7&&self::historicalRectificationDetail($x['details']);
+        return $detailsOK
             &&in_array($x['mode']??null,['DIFERENCIES','SUBSTITUCIO'],true)
             &&is_string($x['reason']??null)&&trim($x['reason'])!==''&&preg_match('/^.{1,80}$/usD',$x['reason'])===1&&!preg_match('/[\x00-\x1f\x7f]/',$x['reason'])
-            &&array_key_exists('details',$x)&&self::historicalRectificationDetail($x['details'])
             &&MigrationInitialSource::hex($x['parent_source_digest']??null)
             &&is_string($x['parent_number']??null)&&$x['parent_number']!==''
             &&is_string($x['parent_total']??null)&&preg_match('/^-?[0-9]{1,10}(?:\.[0-9]{1,2})?$/D',$x['parent_total'])===1;

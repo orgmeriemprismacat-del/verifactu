@@ -26,6 +26,10 @@ function verifyHistoricalExtraMetadata(PDO $d,array $job,array $f):void{
     $all=rows($d,'SELECT UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO,DETAILS FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?',[$f['UUID_FACTURA']]);
     guard(count($all)===count($expected),'HISTORICAL_RECTIFICATION_POST');
     foreach($expected as $x){
+        if(isset($x['details_policy'])){
+            require_once dirname(__DIR__,2).'/lots/document-plan.php';
+            guard(MigrationDocumentPlan::historicalRectification($x)&&$x['rectifier_invoice']===$job['payload']['legacy_id'],'HISTORICAL_RECTIFICATION_POST');
+        }
         $p=doc($d,$x['invoice']);$matches=array_values(array_filter($all,fn($r)=>$r['UUID_FACTURA_RECTIFICADA']===$p['UUID_FACTURA']));
         guard(count($matches)===1&&matches($matches[0],['MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode'],'DETAILS'=>$x['details']])
             &&$p['NUM_VISIBLE']===$x['parent_number']&&cents($p['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_POST');
@@ -53,6 +57,7 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
         if($extended){
             require_once dirname(__DIR__,2).'/lots/document-plan.php';
             guard(isset($job['record_evidence'])&&MigrationDocumentPlan::historicalRectification($x)
+                &&(!isset($x['details_policy'])||$x['rectifier_invoice']===$p['legacy_id'])
                 &&$a['NUM_VISIBLE']===$x['parent_number']&&cents($a['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_PARENT');
         }else guard(in_array($x['mode'],['I','S'],true)&&trim($x['reason'])!=='','RECTIFICATION');
         $links[]=['UUID_FACTURA_RECTIFICADA'=>$a['UUID_FACTURA'],'MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode']]

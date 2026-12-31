@@ -152,6 +152,35 @@ ok(SifDevRelationsSupplement::select([$ri,$rb],['INVOICE:11'=>$h],true)===[$ri,$
 ok(SifDevRelationsSupplement::select([$ri],['INVOICE:11'=>$d],true)[0]['status']==='REMAINDER_RECTIFICATION_PARENT_NOT_IN_PRIOR_PLAN','parent source drift blocks');
 ok(SifDevRelationsSupplement::select([$ri],['INVOICE:10'=>$rx['source_digest'],'INVOICE:11'=>$h],true)[0]['status']==='SUPPLEMENT_PRIOR_SELECTED','prior invoice still excluded');
 ok(MigrationDocumentPlan::historicalRectificationDetail('Nota original')&&!MigrationDocumentPlan::historicalRectificationDetail('UUID '.$other)&&!MigrationDocumentPlan::historicalRectificationDetail('{"id":7}'),'structured or environment-specific detail remains review');
+// Fourth plan: well-defined legacy IDs only; no DEV UUID or arbitrary JSON.
+$structured=fn($f,$g,$s,$parents)=>SifDevTransfer::invoice($f,$g,$s,[$member],$cols,$parents,'/not-a-vault',true,true,true,true);
+$details=json_encode(['historical_only'=>true,'legacy_original_id'=>11,'legacy_rectification_id'=>10,'review_reference_sha256'=>$h],JSON_THROW_ON_ERROR);
+$structuredGraph=$rr;$structuredGraph['rectifies'][0]['DETAILS']=$details;
+rejects(fn()=>$remaining($rf,$structuredGraph,$rs,$parents),'TRANSFER_RECTIFICATION_METADATA');
+$structuredEntry=$structured($rf,$structuredGraph,$rs,$parents);
+$detailsLink=$structuredEntry['decision']['rectifies'][0];
+ok($detailsLink['details']===$details&&$detailsLink['rectifier_invoice']===10&&MigrationDocumentPlan::historicalRectification($detailsLink),'exact historical JSON retained');
+foreach([str_replace('"legacy_original_id":11','"legacy_original_id":12',$details),
+    str_replace('"legacy_rectification_id":10','"legacy_rectification_id":11',$details),
+    str_replace('"historical_only":true','"historical_only":false',$details),
+    str_replace('"historical_only":true','"historical_only":true,"historical_only":true',$details),
+    str_replace($h,'invalid',$details),str_replace('}',',"extra":1}',$details)] as $invalid){
+    $bad=$structuredGraph;$bad['rectifies'][0]['DETAILS']=$invalid;
+    rejects(fn()=>$structured($rf,$bad,$rs,$parents),'TRANSFER_RECTIFICATION_METADATA');
+}
+$emptyOriginal=array_replace($original,['forma_pagament'=>null]);$opt=MigrationDocumentPlan::optionalBridgeMethod(['FORMA_PAGAMENT'=>null],$emptyOriginal);
+ok($opt===['method'=>null,'method_source'=>'ORIGINAL_AND_BRIDGE_ABSENT'],'true absence is represented by NULL');
+ok(MigrationDocumentPlan::optionalBridgeMethod(['FORMA_PAGAMENT'=>null],$original)===['method'=>'TPV','method_source'=>'GESTIO_FACTURES'],'original payment method preserved without members');
+ok(MigrationDocumentPlan::optionalBridgeMethod(['FORMA_PAGAMENT'=>'TPV'],$emptyOriginal)===['method'=>'TPV','method_source'=>'DEV_BRIDGE'],'existing DEV method conserved');
+ok(MigrationDocumentPlan::optionalBridgeMethod(['FORMA_PAGAMENT'=>'TRANSFERENCIA'],$original)===null,'conflict remains review');
+ok(MigrationDocumentPlan::optionalBridgeMethod(['FORMA_PAGAMENT'=>str_repeat('x',41)],$emptyOriginal)===null,'invalid nonempty value is not absence');
+ok(MigrationDocumentPlan::optionalBridgeMethod([],$emptyOriginal)===null,'missing field is not verified absence');
+$optionalDecision=$opt+['bridge_policy'=>MigrationDocumentPlan::HISTORICAL_BRIDGE_POLICY,'member_count'=>0,'member_ids'=>[]];
+ok(MigrationDocumentPlan::optionalBridgeDecision($optionalDecision,$emptyOriginal),'no members and no method accepted explicitly');
+ok(!MigrationDocumentPlan::optionalBridgeDecision($optionalDecision,$original),'cannot drop known original method');
+ok(!MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>1]),$emptyOriginal),'count not a member identity');
+ok(!MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>2,'member_ids'=>[42,42]]),$emptyOriginal),'duplicate members rejected');
+ok(MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>2,'member_ids'=>[42,43]]),$emptyOriginal),'exact sorted original member IDs');
 if(class_exists(PDO::class)){
     require_once dirname(__DIR__,4).'/src/Repository/HistoricalInvoiceMigrationRepository.php';
     class SupplementFakeStatement extends PDOStatement{
@@ -178,6 +207,12 @@ if(class_exists(PDO::class)){
     $rectJob=prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$soloEntry,$cache,true);
     ok($rectJob['sources']=== [MigrationDocumentPlan::canonical($psrc)]
         &&$rectJob['rectifies'][0]['details']==='Nota original conservada'&&!$fakeRead->calls,'PROD compiler pins exact parent source and details');
+    $soloGraph['rectifies'][0]['DETAILS']=$details;
+    $soloStructured=SifDevTransfer::invoice($rf,$soloGraph,$soloSrc,[],$cols,$soloParents,'/not-a-vault',true,true,true,true);
+    $structuredProof=SifDevTransfer::recordEntry(['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$soloStructured['source_digest'],'dev_digest'=>$d,'entry'=>$soloStructured]);
+    $structuredProof['decision']['proof']=$h;
+    $structuredJob=prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$structuredProof,$cache,true);
+    ok($structuredJob['rectifies'][0]['details']===$details&&$structuredJob['rectifies'][0]['rectifier_invoice']===10,'PROD compiler retains exact structured metadata');
     $cache['factures'][11]['import']='99.99';
     rejects(fn()=>prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$soloEntry,$cache,true),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');
     verifyHistoricalExtraMetadata($fakeRead,['payload'=>['operation_description'=>'Nota']],[ 'DESCRIPCIO_OPERACIO'=>'Nota']);ok(true,'description verified on readback');
