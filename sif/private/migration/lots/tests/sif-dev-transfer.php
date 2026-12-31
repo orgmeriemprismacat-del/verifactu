@@ -181,6 +181,45 @@ ok(!MigrationDocumentPlan::optionalBridgeDecision($optionalDecision,$original),'
 ok(!MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>1]),$emptyOriginal),'count not a member identity');
 ok(!MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>2,'member_ids'=>[42,42]]),$emptyOriginal),'duplicate members rejected');
 ok(MigrationDocumentPlan::optionalBridgeDecision(array_replace($optionalDecision,['member_count'=>2,'member_ids'=>[42,43]]),$emptyOriginal),'exact sorted original member IDs');
+// Fifth plan: original nullable link fields are separate from current members.
+$historicalGraph=$g;$historicalGraph['links'][1]['FACTURA_RELACIONADA']=null;$historicalGraph['links'][1]['IDPAG']=null;
+$fifth=fn($graph,$familyMembers=null,$gm=null,$wm=null)=>SifDevTransfer::invoice($f,$graph, $original,$familyMembers??[$member],$cols,[],'/not-a-vault',true,true,true,true,true,$gm??[42=>$member],$wm??[42=>$member]);
+rejects(fn()=>SifDevTransfer::invoice($f,$historicalGraph,$original,[$member],$cols,[],'/not-a-vault',true,true,true,true),'TRANSFER_LINK_EXTRA');
+$he=$fifth($historicalGraph);$hp=prodInvoice($original,$he['decision'],[$member],true);
+$hBuilt=(new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build($hp);
+ok($hBuilt['relations'][0]['factura_relacionada']===55&&$hBuilt['relations'][1]['factura_relacionada']===null
+    &&$hBuilt['relations'][1]['idpag']===null&&$hBuilt['relations'][1]['source_id']===42,'keep NULL historical fields without changing fiscal root');
+ok($he['decision']['historical_members'][0]['current_idpag']===7&&$he['decision']['family_members']===[42]
+    &&$hp['payment_status']==='UNKNOWN','current membership and history separated, no payment');
+$bad=$historicalGraph;$bad['links'][1]['IDPAG']='0';
+rejects(fn()=>$fifth($bad),'TRANSFER_HISTORICAL_LINK_ID');
+$bad=$historicalGraph;$bad['links'][1]['IDPAG']='999';
+rejects(fn()=>$fifth($bad),'TRANSFER_HISTORICAL_IDPAG_REVIEW');
+$bad['links'][1]['DS_ORDER']='000000001234';
+$oldId=$fifth($bad);$oldPayload=prodInvoice($original,$oldId['decision'],[$member],true);
+ok($oldPayload['relations'][1]['idpag']===999&&$oldPayload['relations'][1]['ds_order']==='000000001234','positive old IDPAG retained only with exact original order');
+$bad['links'][1]['DS_ORDER']='9999';rejects(fn()=>$fifth($bad),'TRANSFER_RELATION_ORDER_REFERENCE');
+$bad=$historicalGraph;$bad['links'][1]['SOURCE_TYPE']='OTHER';
+rejects(fn()=>$fifth($bad),'TRANSFER_HISTORICAL_OTHER_LINK_REVIEW');
+$bad=$historicalGraph;$bad['links'][0]['FACTURA_RELACIONADA']='56';
+rejects(fn()=>$fifth($bad),'TRANSFER_HISTORIC_LINK');
+rejects(fn()=>$fifth($historicalGraph,[$member],[42=>$member],[42=>array_replace($member,['IDPAG'=>'8'])]),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+rejects(fn()=>$fifth($historicalGraph,[$member],[42=>$member],[42=>array_replace($member,['DNI'=>'DIFFERENT'])]),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+ok($fifth($historicalGraph,[$member],[42=>$member],[42=>$member+['OBSERVACIONS'=>'unrelated WEB DEV observation']])===$he,'mutable DEV metadata does not change original relation');
+
+$linked=array_replace($member,['FACTURA_RELACIONADA'=>'56']);
+$cross=$g;$cross['links'][1]['FACTURA_RELACIONADA']='56';
+rejects(fn()=>$fifth($cross,[],[42=>$linked],[42=>$linked]),'TRANSFER_HISTORICAL_CROSS_FAMILY_REVIEW');
+$cross['links'][1]['ID_FACTURA_LINIA']='9';
+$crossEntry=$fifth($cross,[],[42=>$linked],[42=>$linked]);$crossPayload=prodInvoice($original,$crossEntry['decision'],[$linked],true);
+ok($crossEntry['decision']['family_members']===[]&&$crossPayload['relations'][0]['factura_relacionada']===55
+    &&$crossPayload['relations'][1]['factura_relacionada']===56&&$crossPayload['relations'][1]['line_order']===1,'cross-family requires exact current and original relation reference');
+rejects(fn()=>prodInvoice($original,array_replace($crossEntry['decision'],['before'=>1]),[$linked],true),'TRANSFER_HISTORICAL_BEFORE_PAYMENT_MEMBER');
+
+$bad=$cross;$bad['links'][1]['FACTURA_RELACIONADA']='57';
+rejects(fn()=>$fifth($bad,[],[42=>$linked],[42=>$linked]),'TRANSFER_HISTORICAL_FAMILY_REVIEW');
+rejects(fn()=>prodInvoice(array_replace($original,['generada'=>'2024-12-01']),$he['decision'],[$member],false),'TRANSFER_HISTORICAL_LINK_SCOPE');
+rejects(fn()=>prodInvoice($original,$he['decision'],[array_replace($member,['IDPAG'=>'8'])],true),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
 if(class_exists(PDO::class)){
     require_once dirname(__DIR__,4).'/src/Repository/HistoricalInvoiceMigrationRepository.php';
     class SupplementFakeStatement extends PDOStatement{
@@ -217,6 +256,32 @@ if(class_exists(PDO::class)){
     rejects(fn()=>prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$soloEntry,$cache,true),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');
     verifyHistoricalExtraMetadata($fakeRead,['payload'=>['operation_description'=>'Nota']],[ 'DESCRIPCIO_OPERACIO'=>'Nota']);ok(true,'description verified on readback');
     rejects(fn()=>verifyHistoricalExtraMetadata($fakeRead,['payload'=>['operation_description'=>'Nota']],[ 'DESCRIPCIO_OPERACIO'=>'Different']),'HISTORICAL_DESCRIPTION_POST');
+    class HistoricalMemberFakeStatement extends PDOStatement{
+        public function __construct(private HistoricalMemberFakePdo $owner,private string $sql){}
+        public function execute(?array $params=null):bool{$this->owner->calls[]=[$this->sql,$params];return true;}
+        public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->owner->result;}
+    }
+    class HistoricalMemberFakePdo extends PDO{
+        public array $calls=[];
+        public function __construct(public array $result){}
+        public function prepare(string $query,array $options=[]):PDOStatement|false{return new HistoricalMemberFakeStatement($this,$query);}
+    }
+    $fullCols=prodMap()['inscripcions']['cols'];$full=array_replace(array_fill_keys($fullCols,null),$linked);
+    $fullCross=SifDevTransfer::invoice($f,$cross,$original,[],$fullCols,[],'/not-a-vault',true,true,true,true,true,[42=>$full],[42=>$full]);
+    $fullEntry=SifDevTransfer::recordEntry(['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$fullCross['source_digest'],'dev_digest'=>$d,'entry'=>$fullCross]);
+    $fullEntry['decision']['proof']=$h;$gestRead=new HistoricalMemberFakePdo([]);$webRead=new HistoricalMemberFakePdo([$full]);
+    $job=prodJob(['gestio'=>$gestRead,'web'=>$webRead],$fullEntry,['factures'=>[10=>$original],'inscripcions'=>[42=>$full]],true);
+    ok($job['member_policy']===MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY&&$job['payload']['relations'][1]['factura_relacionada']===56
+        &&count($webRead->calls)===1,'PROD pins outside member without changing original family');
+    $fullDrift=$full;$fullDrift['DNI']='CHANGED';
+    rejects(fn()=>prodJob(['gestio'=>$gestRead,'web'=>new HistoricalMemberFakePdo([$fullDrift])],$fullEntry,['factures'=>[10=>$original],'inscripcions'=>[42=>$fullDrift]],true),'INITIAL_MEMBER_SOURCE_CHANGED');
+    $postRows=[
+        ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'10','RELATION_TYPE'=>'HISTORIC_LINK','FACTURA_RELACIONADA'=>'55','IDPAG'=>null,'VISIBLE_ALUMNE'=>'0','DS_ORDER'=>null,'ID_FACTURA_LINIA'=>null],
+        ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'42','RELATION_TYPE'=>'ORIGIN','FACTURA_RELACIONADA'=>'56','IDPAG'=>'7','VISIBLE_ALUMNE'=>'0','DS_ORDER'=>null,'ID_FACTURA_LINIA'=>'777']
+    ];
+    verifyHistoricalExtraMetadata(new HistoricalMemberFakePdo($postRows),$job,['UUID_FACTURA'=>$uuid]);ok(true,'full member graph readback');
+    $postRows[1]['FACTURA_RELACIONADA']='55';
+    rejects(fn()=>verifyHistoricalExtraMetadata(new HistoricalMemberFakePdo($postRows),$job,['UUID_FACTURA'=>$uuid]),'HISTORICAL_MEMBER_POST');
     $repo=(new ReflectionClass(Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository::class))->newInstanceWithoutConstructor();
     $insert=new ReflectionMethod($repo,'insertRelations');
     $fake=new SupplementFakePdo();$insert->invoke($repo,$fake,$built,$uuid);

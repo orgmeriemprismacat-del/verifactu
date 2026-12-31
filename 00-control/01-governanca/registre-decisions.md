@@ -6987,3 +6987,7 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01
 
 **ACORDADA per Meriem la conservació dels ponts inequívocs:** [metadades estructurades i camps històrics opcionals](DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01.md). Quart lector sobre els 293 resultats de metadades i 194 ponts en revisió; IDs originals exactes, cap mètode ni matrícula inventats, NULL només amb absència acreditada. Famílies/IDPAG divergents fora d'aquest pla, a revisar amb prova original. Plans previs intactes, cap aplicació ni flag. NO GO fins controls de producció.
+
+### 31/12/2026 · DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01
+
+**ACORDADA per Meriem:** [cinquè pla, vincles històrics originals](DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01.md). Separar la vinculació documental de la matrícula actual; preservar valors originals i NULL, remap de línia i DS_ORDER acreditat, prova d'identitat en GESTIO i WEB DEV, pin de GESTIO i WEB PROD, lectura postcommit. 724 casos a reavaluar, no 724 aprovats. Famílies o IDPAG no acreditats i altres tipus en revisió. Quatre plans disjunts intactes, cap execució, flag o cobrament. NO GO fins controls de producció.

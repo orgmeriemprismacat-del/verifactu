@@ -148,6 +148,75 @@ final class MigrationDocumentPlan
         }
         return $rels;
     }
+    const HISTORICAL_MEMBER_POLICY='HISTORICAL_ORIGINAL_MEMBER_LINK_V1';
+    /** Historical NULL is preserved; zero/noncanonical values are not silently
+     * converted. Current membership may use zero as its own empty sentinel. */
+    static function historicalId(mixed $v,bool $current=false):?int{
+        if($v===null||($current&&in_array($v,[0,'0',''],true)))return null;
+        self::check((is_int($v)||is_string($v))&&preg_match('/^[1-9][0-9]{0,9}$/D',(string)$v)===1
+            &&(int)$v<=2147483647,'TRANSFER_HISTORICAL_LINK_ID');
+        return (int)$v;
+    }
+    static function historicalMember(array $link,array $gest,array $web,array $cols):array{
+        foreach(['ID','FACTURA_RELACIONADA','IDPAG'] as $k){
+            self::check(array_key_exists($k,$gest)&&array_key_exists($k,$web)
+                &&self::historicalId($gest[$k],true)===self::historicalId($web[$k],true),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+        }
+        foreach(['SOURCE_ID','FACTURA_RELACIONADA','IDPAG'] as $k)self::check(array_key_exists($k,$link),'TRANSFER_HISTORICAL_LINK_ID');
+        $id=self::historicalId($link['SOURCE_ID']);
+        self::check($id!==null&&$id===self::historicalId($gest['ID']),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+        // WEB DEV is a corroborating source for the stable identity, not
+        // the authority for unrelated mutable enrollment fields. GESTIO's
+        // complete row is sealed and pinned against WEB PROD at execution.
+        self::check(array_key_exists('DNI',$gest)&&array_key_exists('DNI',$web)&&$gest['DNI']===$web['DNI'],'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+        $digest=MigrationInitialSource::digest($gest,$cols);
+        return ['source_id'=>$id,'family'=>self::historicalId($link['FACTURA_RELACIONADA']),
+            'idpag'=>self::historicalId($link['IDPAG']),'current_family'=>self::historicalId($gest['FACTURA_RELACIONADA'],true),
+            'current_idpag'=>self::historicalId($gest['IDPAG'],true),'source_digest'=>$digest];
+    }
+    /** Keep original family on the fiscal root, original nullable values
+     * on each member edge. A divergent positive historical IDPAG needs an
+     * exact original order, and a cross-family link needs explicit line/order
+     * evidence. No new links or economic events are inferred. */
+    static function historicalMemberRelations(array $a,array $source,array $members):array{
+        self::check(($a['member_policy']??null)===self::HISTORICAL_MEMBER_POLICY
+            &&is_array($a['historical_members']??null)&&array_is_list($a['historical_members'])
+            &&count($a['historical_members'])===count($members)&&count($members)>0,'TRANSFER_HISTORICAL_MEMBER_POLICY');
+        $byId=[];foreach($members as $m){
+            $id=self::historicalId($m['ID']);self::check($id!==null&&!isset($byId[$id]),'TRANSFER_HISTORICAL_MEMBER_POLICY');$byId[$id]=$m;
+        }
+        $refs=[];foreach($a['relation_references']??[] as $r)if(($r['source_type']??null)==='INSCRIPCIO')$refs[$r['source_id']]=$r;
+        $rel=[];$seen=[];$family=(int)$source['factura_relacionada'];
+        foreach($a['historical_members'] as $x){
+            self::check(is_array($x)&&count($x)===6&&is_int($x['source_id']??null)
+                &&array_key_exists('family',$x)&&array_key_exists('idpag',$x)&&array_key_exists('current_family',$x)&&array_key_exists('current_idpag',$x)
+                &&MigrationInitialSource::hex($x['source_digest']??null),'TRANSFER_HISTORICAL_MEMBER_POLICY');
+            $id=$x['source_id'];$m=$byId[$id]??null;
+            self::check($m!==null&&!isset($seen[$id])&&$x['family']===self::historicalId($x['family'])
+                &&$x['idpag']===self::historicalId($x['idpag'])
+                &&$x['current_family']===self::historicalId($m['FACTURA_RELACIONADA'],true)
+                &&$x['current_idpag']===self::historicalId($m['IDPAG'],true),'TRANSFER_HISTORICAL_MEMBER_SOURCE_DIFFERS');
+            $seen[$id]=true;$current=$x['current_family'];$historic=$x['family'];
+            $ref=$refs[$id]??[];$order=$ref['ds_order']??null;$line=$ref['line_order']??null;
+            $orderOK=is_string($order)&&self::originalOrderMatches($source,$order);
+            $lineOK=is_int($line)&&$line>0&&$line<=count($a['lines']);
+            // The original enrollment family or the exact stored positive link
+            // family must be corroborated by the current enrollment in both sources.
+            self::check($family>0&&$current!==null&&($current===$family||$current===$historic)
+                &&($historic===null||$historic===$family||$historic===$current),'TRANSFER_HISTORICAL_FAMILY_REVIEW');
+            if($current!==$family||($historic!==null&&$historic!==$family)){
+                self::check($historic===$current&&$x['idpag']!==null&&$x['idpag']===$x['current_idpag']
+                    &&($lineOK||$orderOK),'TRANSFER_HISTORICAL_CROSS_FAMILY_REVIEW');
+            }
+            if($x['idpag']!==null&&$x['idpag']!==$x['current_idpag'])
+                self::check($orderOK,'TRANSFER_HISTORICAL_IDPAG_REVIEW');
+            $rel[]=['source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN','factura_relacionada'=>$historic,
+                'idpag'=>$x['idpag'],'visible_alumne'=>0];
+        }
+        if(($a['before']??null)===1)self::check((bool)array_filter($a['historical_members'],fn($x)=>$x['current_family']===$family),
+            'TRANSFER_HISTORICAL_BEFORE_PAYMENT_MEMBER');
+        return $rel;
+    }
     /** Bind the exact canonical DEV record, not an archival or payment claim. */
     static function recordEvidence(array $e):array{
         $t=$e['dev_transfer']??[];
