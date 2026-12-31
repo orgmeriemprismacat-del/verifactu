@@ -6996,3 +6996,7 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01
 
 **ACORDADA per Meriem la preparació:** [sisè pla, 10 rectificatives residuals](DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01.md). Recuperar només els 10 IDs segellats al quart lector i els seus ponts; empremta exacta de l'original acreditada pels cinc manifests o entrada GESTIO del primer pla coordinat. Original absent o discrepant en revisió; no reemissió, cobrament o PDF. Cinc plans anteriors intactes. 23 comprovacions de contracte i parse local PHP 8.3 WASM, hosting pendent. NO GO; no flags ni execució.
+
+### 01/01/2027 · DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01
+
+**Preparació acordada per Meriem:** segon pla WEB PROD, camps moderns i projeccions històriques pendents, mentre continua SIF. [Decisió i operativa](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md). Lectura independent PAY DEV, 118.986 matrícules de la foto renovada, contrast GESTIO/WEB PROD/claim i verificació DEV; candidat de tipus DNI/NIE i emissor ES segons DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14. No deduir domicili, model USOC ni condicions econòmiques. Inventari de projeccions per referències originals i prova pendent; excloure journals operatius i UUID DEV. Sense canvis al motor o estat SIF, sense dades modificades ni flags. Pla de revisió NO_GO; aplicació i validació al hosting pendents.
