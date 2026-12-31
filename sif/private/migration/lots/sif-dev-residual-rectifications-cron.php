@@ -169,15 +169,104 @@ final class SifDevResidualRectifications
         return $selected;
     }
 }
-if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__)return;
+// Explicit new recovery run. No change to prior-only selection for the
+// existing residual reader; F1 and rectifier are paired in this new cohort.
+final class SifDevResidualOriginalRecovery
+{
+    const FORMAT='SIF_DEV_RESIDUAL_ORIGINAL_RECOVERY_V1';
+    // The operator provided the sealed v2 pages with these exact pairs.
+    const PAIRS=[51664=>51408,52829=>52669,53145=>52983,53146=>52993,53239=>52670,
+        55479=>55099,60999=>59783,62230=>62067,62632=>62455,64397=>63610];
+
+    static function proveSource(array $m,string $run,array $refs,string $server,string $baseline):string{
+        $digest=$m['manifest']??null;unset($m['manifest']);
+        SifDevTransfer::check(MigrationInitialSource::hex($digest)&&SifDevTransfer::hash($m)===$digest
+            &&($m['format']??null)===SifDevTransfer::FORMAT&&($m['run']??null)===$run
+            &&($m['source_server']??null)===$server&&($m['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY
+            &&($m['approved']??null)===false&&($m['residual_original_plan']??null)===$baseline
+            &&($m['counts']['factura']['RESIDUAL_PARENT_NOT_ACCREDITED']??0)===count(self::PAIRS)
+            &&($m['counts']['parent_reasons']['PARENT_NOT_IN_FIVE_PLANS']??0)===count(self::PAIRS)
+            &&($m['counts']['factura']['CANDIDATE_REVIEW']??0)===0
+            &&count($m['pages']??[])===count(self::PAIRS),'RECOVERY_SOURCE_MANIFEST');
+        foreach($refs as $k=>$v)SifDevTransfer::check(($m[$k]??null)===$v,'RECOVERY_SOURCE_CHAIN');
+        return $digest;
+    }
+    static function proveTargets(array $targets,array $manifest,string $dir):void{
+        $actual=[];
+        foreach($targets as $t){
+            SifDevTransfer::check(count($t['parents'])===1&&!isset($actual[$t['id']]),'RECOVERY_TARGET_SCOPE');
+            $actual[$t['id']]=$t['parents'][0];
+        }
+        ksort($actual,SORT_NUMERIC);SifDevTransfer::check($actual===self::PAIRS,'RECOVERY_TARGET_SCOPE');
+        $seen=[];
+        foreach($manifest['pages'] as $p){
+            SifDevTransfer::check(preg_match('/^page-[0-9]{7}\.json$/D',$p['file'])===1
+                &&($p['index']??null)==='index-'.substr($p['file'],5),'RECOVERY_SOURCE_PAGE');
+            $page=MigrationPreparation::read($dir.'/'.$p['file'],33554432,$p['sha256']);
+            $compact=MigrationPreparation::read($dir.'/'.$p['index'],2097152,$p['index_sha256']);
+            SifDevTransfer::check($compact===[]&&($page['format']??null)===SifDevTransfer::FORMAT
+                &&($page['table']??null)==='factura'&&count($page['entries']??[])===1&&$p['n']===1,'RECOVERY_SOURCE_PAGE');
+            $e=$page['entries'][0];$r=$e['review']??[];$id=$r['source_id']??null;
+            SifDevTransfer::check(is_int($id)&&isset(self::PAIRS[$id])&&!isset($seen[$id])&&$e['key']==='REVIEW_INVOICE:'.$id
+                &&$e['status']==='RESIDUAL_PARENT_NOT_ACCREDITED'&&($r['parent_source_ids']??null)===[self::PAIRS[$id]]
+                &&($r['parents_pending']??null)===[['source_id'=>self::PAIRS[$id],'reason'=>'PARENT_NOT_IN_FIVE_PLANS']],'RECOVERY_SOURCE_PAGE');
+            $seen[$id]=true;
+        }
+        SifDevTransfer::check(count($seen)===count(self::PAIRS),'RECOVERY_TARGET_SCOPE');
+    }
+    static function current(PDO $dev,PDO $gest,PDO $web,int $id,array $cols,string $vault,bool $historical):array{
+        $claims=array_values(array_filter(SifDevTransfer::select($dev,'historical_invoice_legacy_coverage','SOURCE_ID',[$id]),
+            fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&(string)$r['SOURCE_ID']===(string)$id));
+        $rows=count($claims)===1&&SifDevTransfer::uuid($claims[0]['UUID_FACTURA']??null)
+            ?SifDevTransfer::select($dev,'factura','UUID_FACTURA',[$claims[0]['UUID_FACTURA']]):[];
+        if(count($rows)!==1)return [['key'=>'DEV_INVOICE:0','status'=>'RESIDUAL_MISSING_OR_AMBIGUOUS_COVERAGE']];
+        return SifDevTransfer::stepInvoices($dev,$gest,$web,$rows,$cols,$vault,true,true,true,true,$historical);
+    }
+    static function pair(array $t,array $parentEntries,array $childEntries,array $prior):array{
+        $C=SifDevResidualRectifications::class;$parent=self::PAIRS[$t['id']]??null;
+        SifDevTransfer::check($parent!==null&&$t['parents']===[$parent],'RECOVERY_TARGET_SCOPE');
+        if(isset($prior['INVOICE:'.$parent]))return $C::qualify($t,$childEntries,$prior);
+        $original=null;$bridge=null;$reason='RECOVERY_PARENT_NO_CANDIDATE';
+        foreach($parentEntries as $e){
+            if($e['status']!=='CANDIDATE_REVIEW'){
+                if(str_starts_with($e['key'],'DEV_INVOICE:'))$reason=$e['status'];
+                continue;
+            }
+            $kind=$e['entry']['kind'];
+            SifDevTransfer::check($e['entry']['invoice']===$parent&&$e['key']===$kind.':'.$parent
+                &&in_array($kind,['INVOICE','BRIDGE'],true),'RECOVERY_PARENT_CANDIDATE');
+            if($kind==='INVOICE'){SifDevTransfer::check($original===null,'RECOVERY_PARENT_DUPLICATE');$original=$e;}
+            else{SifDevTransfer::check($bridge===null,'RECOVERY_PARENT_DUPLICATE');$bridge=$e;}
+        }
+        if($original===null)return [$C::review($t,'RECOVERY_PARENT_NOT_ELIGIBLE',['original_id'=>$parent,'validation'=>$reason])];
+        $decision=$original['entry']['decision'];
+        if(($decision['type']??null)!=='F1'||!empty($decision['rectifies']))
+            return [$C::review($t,'RECOVERY_PARENT_NOT_F1',['original_id'=>$parent])];
+        SifDevTransfer::check(MigrationInitialSource::hex($original['source_digest']??null)
+            &&($original['entry']['source_digest']??null)===$original['source_digest']
+            &&($original['entry']['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY,'RECOVERY_PARENT_PROOF');
+        $selected=$C::qualify($t,$childEntries,$prior+['INVOICE:'.$parent=>$original['source_digest']]);
+        // All-or-nothing per pair: no new original if the child is still blocked.
+        if(($selected[0]['status']??null)!=='CANDIDATE_REVIEW')return $selected;
+        $parents=SifDevRelationsSupplement::select([$original],$prior,true);
+        SifDevTransfer::check(count($parents)===1&&$parents[0]['status']==='CANDIDATE_REVIEW','RECOVERY_PARENT_POLICY');
+        if($bridge!==null&&!isset($prior['BRIDGE:'.$parent])&&$bridge['source_digest']===$original['source_digest'])
+            $parents=SifDevRelationsSupplement::select([$original,$bridge],$prior,true);
+        return array_merge($parents,$selected);
+    }
+}
+
+$entryScript=realpath($_SERVER['SCRIPT_FILENAME']??'');
+$recovery=$entryScript===__DIR__.'/sif-dev-residual-originals-transfer-cron.php';
+if($entryScript!==__FILE__&&!$recovery)return;
 if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);define('PRISMA_BATCH_PRIVATE',true);
 ini_set('display_errors','0');umask(0077);
 require_once __DIR__.'/sif-dev-transfer.php';
 $C=SifDevResidualRectifications::class;
 $root=null;$state=null;$run=null;$lock=null;$active=false;$done=false;$stage='BOOT';$priorRuns=[];
-$report=static function(string $status,?string $code=null)use(&$root,&$state,&$run,&$stage,&$priorRuns,$C):void{
-    MigrationLiveAnalysis::atomic($root.'/report.json',['format'=>$C::FORMAT,'status'=>$status,'go'=>'NO_GO','run'=>$run,
+$report=static function(string $status,?string $code=null)use(&$root,&$state,&$run,&$stage,&$priorRuns,$C,$recovery):void{
+    MigrationLiveAnalysis::atomic($root.'/report.json',['format'=>$recovery?SifDevResidualOriginalRecovery::FORMAT:$C::FORMAT,'status'=>$status,'go'=>'NO_GO','run'=>$run,
         'prior_runs'=>$priorRuns,'stage'=>$stage,'code'=>$code,'targets_processed'=>$state['cursor']??0,'targets_total'=>$state['total']??null,
         'counts'=>$state['counts']??[],'manifest'=>$state['manifest']??null,'production_writes'=>0,'approvals'=>0]);
 };
@@ -186,10 +275,13 @@ register_shutdown_function(static function()use(&$active,&$done,$report):void{
 });
 try{
     $parent=dirname(__DIR__,2).'/migration-data';MigrationPreparation::privateDir($parent);
-    $root=$parent.'/sif-dev-residual-rectifications';MigrationPreparation::privateDir($root);
+    $root=$parent.($recovery?'/sif-dev-residual-originals-transfer':'/sif-dev-residual-rectifications');MigrationPreparation::privateDir($root);
     SifDevTransfer::check(!is_link($root.'/lock'),'PATH');$lock=fopen($root.'/lock','c');SifDevTransfer::check(is_resource($lock),'LOCK');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "SIF_DEV_RESIDUAL_BUSY\n";exit;}
     $active=true;$report('IN_PROGRESS');$stage='CONFIG';
+    if($recovery)SifDevTransfer::check((new ReflectionMethod(SifDevTransfer::class,'stepInvoices'))->getNumberOfParameters()===11
+        &&method_exists(MigrationDocumentPlan::class,'historicalMember')&&method_exists(MigrationDocumentPlan::class,'historicalMemberRelations')
+        &&str_contains((string)file_get_contents(dirname(__DIR__).'/produccio/jobs.php'),'MigrationDocumentPlan::historicalMemberRelations'),'RECOVERY_DEPENDENCIES_OUTDATED');
     $pay=dirname(__DIR__,3);require_once $pay.'/config/load-runtime-secrets.php';
     SifDevTransfer::check(getenv('SIF_ENV')==='development','TRANSFER_DEV_ONLY');
     $cfg=__DIR__.'/analysis.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$c=require $cfg;MigrationLiveAnalysis::validate($c);
@@ -198,6 +290,7 @@ try{
     $priorRuns=[$oldRun,$c['sif_relations_run']??($oldRun.'-relacions-v1'),$c['sif_remainder_run']??($oldRun.'-resta-v1'),
         $c['sif_structured_run']??($oldRun.'-estructurats-v1'),$c['sif_historical_links_run']??($oldRun.'-vincles-v1')];
     $run=$c['sif_residual_rectifications_run']??($oldRun.'-rectificatives-v1');
+    if($recovery)SifDevTransfer::check($run===($oldRun.'-rectificatives-originals-v3'),'RECOVERY_NEW_RUN_REQUIRED');
     foreach([...$priorRuns,$run] as $r)SifDevTransfer::check(MigrationLiveAnalysis::validRun($r),'TRANSFER_RUN');
     SifDevTransfer::check(count(array_unique([...$priorRuns,$run]))===6,'RESIDUAL_RUN_COLLISION');
     SifDevTransfer::check(in_array(MigrationLiveAnalysis::sourceMode($c),['direct','direct-existing-account'],true),'TRANSFER_SOURCE_MODE');
@@ -218,7 +311,17 @@ try{
     $statePath=$output.'/supplement-state.json';$priorPath=$output.'/prior-index.json';$targetPath=$output.'/targets.json';
     $baseline=$c['document_coordination_baseline']??null;
     SifDevTransfer::check(MigrationInitialSource::hex($baseline),'RESIDUAL_COORDINATED_BASELINE');
-    $binding=SifDevTransfer::hash([$C::FORMAT,$run,$refs,$baseline]);$state=is_file($statePath)?MigrationPreparation::read($statePath):null;
+    $recoveryRefs=[];$recoveryManifest=null;$recoveryDir=null;
+    if($recovery){
+        $stage='RECOVERY_SOURCE';
+        $recoveryRun=$oldRun.'-rectificatives-v2';$recoveryDir=$base.'/'.$recoveryRun;
+        SifDevTransfer::check(is_dir($recoveryDir)&&realpath($recoveryDir)===$recoveryDir&&!is_link($recoveryDir)&&(fileperms($recoveryDir)&0077)===0,'RECOVERY_SOURCE_PATH');
+        MigrationLiveAnalysis::sourceConfigPrivate($recoveryDir.'/manifest.json');
+        $recoveryManifest=MigrationPreparation::read($recoveryDir.'/manifest.json');
+        $recoveryDigest=SifDevResidualOriginalRecovery::proveSource($recoveryManifest,$recoveryRun,$refs,$manifests[0]['source_server'],$baseline);
+        $recoveryRefs=['residual_recovery_source'=>$recoveryDigest,'residual_recovery_source_run'=>$recoveryRun];
+    }
+    $binding=SifDevTransfer::hash($recovery?[SifDevResidualOriginalRecovery::FORMAT,$run,$refs,$baseline,$recoveryRefs]:[$C::FORMAT,$run,$refs,$baseline]);$state=is_file($statePath)?MigrationPreparation::read($statePath):null;
     if($state===null){
         SifDevTransfer::check(!file_exists($output.'/manifest.json')&&!file_exists($output.'/state.json'),'SUPPLEMENT_OUTPUT_EXISTS');
         $stage='PRIOR_INDEX';$report('IN_PROGRESS');$prior=[];
@@ -230,6 +333,7 @@ try{
         $stage='TARGETS';$report('IN_PROGRESS');$found=$C::targets($manifests[3]['pages'],$base.'/'.$priorRuns[3]);$targets=$found['targets'];
         SifDevTransfer::check(count($targets)===($manifests[3]['counts']['factura'][$C::TARGET]??0)
             &&$found['bridge_count']===($manifests[3]['counts']['factura'][$C::BRIDGE]??0)&&count($targets)===$C::EXPECTED_TARGETS,'RESIDUAL_TARGET_COUNT');
+        if($recovery)SifDevResidualOriginalRecovery::proveTargets($targets,$recoveryManifest,$recoveryDir);
         $stage='COORDINATED_ORIGINALS';$report('IN_PROGRESS');
         $planDir=$parent.'/document-coordination/plans';
         SifDevTransfer::check(is_dir($planDir)&&realpath($planDir)===$planDir&&!is_link($planDir)&&(fileperms($planDir)&0077)===0,'PATH');
@@ -277,14 +381,31 @@ try{
                 fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&(string)$r['SOURCE_ID']===(string)$id));
             $rows=count($claims)===1&&SifDevTransfer::uuid($claims[0]['UUID_FACTURA']??null)
                 ?SifDevTransfer::select($dev,'factura','UUID_FACTURA',[$claims[0]['UUID_FACTURA']]):[];
-            $entries=count($rows)===1?$C::qualify($t,SifDevTransfer::stepInvoices($dev,$gest,$web,$rows,$cols,$pay.'/private/documents',true,true,true,true,false),$prior)
-                :[$C::review($t,'RESIDUAL_MISSING_OR_AMBIGUOUS_COVERAGE')];
+            $entries=$recovery?[]:(count($rows)===1?$C::qualify($t,SifDevTransfer::stepInvoices($dev,$gest,$web,$rows,$cols,$pay.'/private/documents',true,true,true,true,false),$prior)
+                :[$C::review($t,'RESIDUAL_MISSING_OR_AMBIGUOUS_COVERAGE')]);
+            if($recovery){
+                $originalId=SifDevResidualOriginalRecovery::PAIRS[$id];
+                $parentEntries=isset($prior['INVOICE:'.$originalId])?[]:SifDevResidualOriginalRecovery::current($dev,$gest,$web,$originalId,$cols,$pay.'/private/documents',false);
+                if(!isset($prior['INVOICE:'.$originalId])&&!array_filter($parentEntries,fn($e)=>$e['status']==='CANDIDATE_REVIEW'&&$e['entry']['kind']==='INVOICE'))
+                    $parentEntries=SifDevResidualOriginalRecovery::current($dev,$gest,$web,$originalId,$cols,$pay.'/private/documents',true);
+                $childEntries=count($rows)===1?SifDevTransfer::stepInvoices($dev,$gest,$web,$rows,$cols,$pay.'/private/documents',true,true,true,true,false)
+                    :[['key'=>'DEV_INVOICE:0','status'=>'RESIDUAL_MISSING_OR_AMBIGUOUS_COVERAGE']];
+                $entries=SifDevResidualOriginalRecovery::pair($t,$parentEntries,$childEntries,$prior);
+            }
             $compact=[];$state['counts']['target_status'][$C::TARGET]=($state['counts']['target_status'][$C::TARGET]??0)+1;
             foreach($entries as $e){
                 $k=$e['status'];$state['counts']['factura'][$k]=($state['counts']['factura'][$k]??0)+1;
                 if($k==='CANDIDATE_REVIEW'){
                     $kind=$e['entry']['kind'];$state['counts']['selected_kind'][$kind]=($state['counts']['selected_kind'][$kind]??0)+1;
+                    if($recovery&&$kind==='INVOICE'){
+                        $type=$e['entry']['decision']['type']==='F1'?'ORIGINAL_F1':'RECTIFICATION';
+                        $state['counts']['selected_invoice_type'][$type]=($state['counts']['selected_invoice_type'][$type]??0)+1;
+                    }
                     $compact[]=['key'=>$e['key'],'dev_digest'=>$e['dev_digest'],'source_digest'=>$e['source_digest']];
+                }
+                if($recovery&&isset($e['review'])){
+                    $reason=$e['review']['validation']??$k;
+                    $state['counts']['recovery_review'][$reason]=($state['counts']['recovery_review'][$reason]??0)+1;
                 }
                 foreach($e['review']['parents_pending']??[] as $r){
                     $k=$r['reason'];$state['counts']['parent_reasons'][$k]=($state['counts']['parent_reasons'][$k]??0)+1;
@@ -305,7 +426,7 @@ try{
             &&hash_equals($p['index_sha256'],hash_file('sha256',$output.'/'.$p['index'])),'SUPPLEMENT_OUTPUT_HASH');
         $m=['format'=>SifDevTransfer::FORMAT,'run'=>$run,'binding'=>$binding,'source_server'=>$manifests[0]['source_server'],
             'record_policy'=>MigrationDocumentPlan::RECORD_POLICY,'pages'=>$state['pages'],'counts'=>$state['counts'],
-            'inventory'=>[],'approved'=>false,'source_frozen'=>false,'residual_original_plan'=>$baseline]+$refs;
+            'inventory'=>[],'approved'=>false,'source_frozen'=>false,'residual_original_plan'=>$baseline]+$refs+$recoveryRefs;
         $digest=SifDevTransfer::hash($m);
         if(is_file($output.'/manifest.json')){
             SifDevTransfer::check(MigrationPreparation::read($output.'/manifest.json')===($m+['manifest'=>$digest]),'RESIDUAL_SEALED_OUTPUT_CHANGED');
