@@ -6839,3 +6839,7 @@ Queden fora la barreja amb quotes bancàries i la reassignació de diners de l�
 ### 31/12/2026 · Seguiment de DEC-DB-RUNTIME-COMERCIAL-2026-12-31-01
 
 **Acord exprés de Meriem:** comprovar WEB, PAY/SIF i INTRANET a producció, corregir el pendent i integrar a main, sense flags ni migracions. [Evidència HTTP, correccions i cron privat](../../documentacio/07-operacio-i-desplegaments/PROD-CONNEXIONS-RUNTIME-2026-12-31.md). HTTP 200 dels tres portals; no acredita MySQL. Un únic grup de credencials PROD WEB, mirall PAY canònic, port separat i comprovació real d'SIF contra runtime, cap canvi d'identitat INTRANET. Diagnòstic privat CLI READ ONLY per host, sense registres, gates conservats. 13 suites offline PASS; MySQL/FTP pendent dels tres informes. No GO de tall ni activació.
+
+### 31/12/2026 · Seguiment tècnic PROD connexions runtime — diagnòstic V2
+
+Evidència PAY V1 real: `PRODUCTION_DB_CHECK_LAYOUT_AMBIGUOUS`, cap connexió; l'operadora comunica absència d'informe WEB i INTRANET. [Runbook V2](../../documentacio/07-operacio-i-desplegaments/PROD-CONNEXIONS-RUNTIME-2026-12-31.md). Fitxer explícit per portal, prerequisits, PHP/SAPI/extensions, fallback privat i stdout, sense deduir ni canviar destí de BD. Proves PHP WASM de frontera i arrencada PASS; MySQL/FTP pendents de V2 real. Continuació de l'acord existent, cap nova regla funcional, flag, migració o canvi de pin.
