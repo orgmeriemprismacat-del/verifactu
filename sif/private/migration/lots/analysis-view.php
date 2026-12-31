@@ -15,7 +15,7 @@ function lotLiveAnalysisView():void{
 <p><strong>Configuració pendent:</strong> cal copiar <code>analysis.local.example.php</code> com <code>analysis.local.php</code> a PAY-DEV, amb el DSN i les credencials de gestio i permisos 0600. El cron CLI verifica una sessió de només lectura; no modifica els grants. Alternativament es pot importar un inventari privat. No cal modificar el local.php d'accés al panell.</p>
 <?php endif; ?>
 <?php if(is_array($error)): ?><p role="alert"><strong>Últim cron aturat:</strong> <?=lotDevFormEscape((string)($error['code']??'ANALYSIS_ERROR'))?> (<?=lotDevFormEscape((string)($error['updated']??''))?>). L'informe anterior, si existeix, no és actualitzat.</p><?php endif; ?>
-<?php lotInitialSourceSummary(); ?>
+<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); ?>
 <?php if(!$report): ?><p>Encara no hi ha cap informe. Executa el cron privat <code>analysis-cron.php</code> a PAY-DEV sense arguments. Amb el mode directe no cal cap script a producció, ni cap inventari per FTP.</p><?php return; endif; ?>
 <p><strong><?=lotDevFormEscape($report['phase']==='finished'?($report['complete']?'INVENTARI OBSERVACIONAL COMPLET':'INVENTARI AMB INCIDÈNCIES'):'ANÀLISI EN CURS')?></strong> · <?=$report['done_tables']?> / <?=count($report['tables'])?> taules completades. <?=$report['failed_tables']?> amb incidències.</p>
 <?php if(($report['source_mode']??'direct')==='direct-existing-account'):?><p><strong>Font directa gestio · sessió de només lectura verificada.</strong> El cron utilitza el compte existent únicament per inventariar. Les credencials poden conservar permisos d’escriptura; no és un compte MySQL SELECT-only.</p><?php endif;?>
@@ -132,6 +132,7 @@ function lotProductionCheckSummary(string $analysisRun):void{
 <table><tr><th>Prioritat de revisió comercial</th><th>Famílies</th><th>Matrícules</th><th>DEV pendents</th><th>PROD pendents</th><th>PROD desconegudes</th></tr>
 <?php foreach(['ACTIVE_OR_BALANCE_REVIEW'=>'Actives, deute o import ambigu','HISTORICAL_UNRESOLVED'=>'Altres discrepàncies P0 (no ajornades)','CLOSED_SETTLED_DEFERRAL_CANDIDATE'=>'P2 · candidata a ajornar només la fotografia'] as $k=>$label):$v=$r['lanes'][$k];?><tr><td><?=$label?></td><?php foreach(['groups','members','dev_pending','prod_pending','prod_unknown'] as $field):?><td><?=(int)$v[$field]?></td><?php endforeach;?></tr><?php endforeach;?></table>
 <p>Conservar totes les famílies senceres; ni l'estat P2 ni una fotografia present acrediten saldos, preus o cobertura fiscal.</p>
+<?php if(!empty($r['fiscal_dev'])):?><details><summary>SIF DEV · històrics vinculats a claus originals (no verificats)</summary><table><?php foreach($r['fiscal_dev'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table><p>Un ID coincident a DEV no demostra identitat de document, validesa fiscal ni absència de proves. No s'utilitza com a font productiva.</p></details><?php endif;?>
 <table><tr><th>SIF PROD · cobertura observada</th><th>Factures</th></tr><?php foreach($r['fiscal_prod'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table>
 <?php if(!empty($r['fiscal_prod_observational'])):?><table><tr><th>SIF PROD · presència només observacional (pot no ser InnoDB)</th><th>Factures</th></tr><?php foreach($r['fiscal_prod_observational'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table><p>Una lectura de taules no transaccionals no habilita l'escriptura ni substitueix cobertura, claus o validació fiscal.</p><?php endif;?>
 <?php if(!empty($r['control_engines'])):?><details><summary>Motors físics dels controls PROD</summary><?php foreach($r['control_engines'] as $schema=>$tables):?><h5><?=lotDevFormEscape((string)$schema)?></h5><table><?php foreach($tables as $t=>$engine):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=lotDevFormEscape((string)($engine??'NO OBSERVADA'))?></td></tr><?php endforeach;?></table><?php endforeach;?></details><?php endif;?>
@@ -154,5 +155,38 @@ function lotInitialSourceSummary():void{
 <p>Temps actiu de lectura: <?=round((float)($r['read_seconds']??0),1)?> s; no és una mesura d'escriptura.</p>
 <?php if(($r['status']??null)==='FINISHED'):?><p>Manifest WEB privat preparat: <code><?=lotDevFormEscape((string)$r['web_manifest'])?></code>. Ubicació FTP: <code>private/migration-data/initial-source/<?=lotDevFormEscape((string)$r['run'])?>/</code>.</p><?php endif;?>
 <?php endif;?><p><strong>NO GO.</strong> Es tornarà a comprovar el contingut de cada pàgina en el tall congelat. Les factures, ponts i projeccions necessiten evidència original i decisions aprovades; no s'incorporen proves DEV.</p>
+<?php
+}
+
+
+function lotInitialEvidenceSummary():void{
+    $base=dirname(__DIR__,2).'/migration-data/initial-source';$r=null;$src=null;
+    foreach(['evidence-report.json'=>'r','report.json'=>'src'] as $name=>$key){
+        $p=$base.'/'.$name;
+        if(!is_file($p)||is_link($base)||is_link($p)||filesize($p)>131072)continue;
+        try{$$key=json_decode(file_get_contents($p),true,64,JSON_THROW_ON_ERROR);}catch(Throwable){}
+    }
+    ?>
+<h4>Històric fiscal i econòmic · evidència de GESTIO</h4>
+<p>Cron privat <code>initial-evidence-cron.php</code>, sense arguments, amb la mateixa configuració. GESTIO com a única font, SIF DEV només contrast de reconstruccions. Només lectura; cap factura, cobrament o projecció es desa a les BDs.</p>
+<?php if(!is_array($r)||($r['format']??null)!=='GESTIO_INITIAL_EVIDENCE_DRAFT_V1'):?><p>Preparació pendent.</p><?php return;endif;?>
+<p><strong><?=lotDevFormEscape((string)$r['status'])?></strong> · <?=lotDevFormEscape((string)($r['phase']??''))?><?=isset($r['code'])?' · '.lotDevFormEscape((string)$r['code']):''?> · <?=lotDevFormEscape((string)($r['updated']??''))?> UTC</p>
+<?php if(($r['status']??null)==='ERROR'):?><p role="alert">Preparació aturada. No utilitzeu cues d'una execució anterior.</p><?php return;endif;?>
+<?php if(!is_array($src)||($src['status']??null)!=='FINISHED'||($src['run']??null)!==($r['run']??null)):?><p role="alert">La fotografia de l'evidència no correspon al cens inicial actual. Informe no utilitzable.</p><?php return;endif;?>
+<p>Matrícules revisades: <?=(int)$r['member_count']?> / <?=(int)$r['member_target']?> · grups IDPAG: <?=(int)$r['group_count']?> · factures/referències revisades: <?=(int)$r['invoice_count']?> / <?=(int)$r['invoice_target']?>.</p>
+<table><tr><th>Estat original observat</th><th>Referències</th></tr>
+<?php foreach(['REFERENCE_NOT_GENERATED_CANDIDATE'=>'No generada · candidata a preservar referència, no emetre','GENERATED_NON_VERIFACTU_OBSERVED'=>'Generada sense VeriFactu (estat llegat)','VERIFACTU_REVIEW'=>'VeriFactu · revisió separada','DOCUMENT_STATE_REVIEW'=>'Estat no acreditat o discrepància'] as $k=>$label):?><tr><td><?=lotDevFormEscape($label)?></td><td><?=(int)($r['document_states'][$k]??0)?></td></tr><?php endforeach;?></table>
+<table><tr><th>Prioritat de la família de pagament</th><th>Grups</th><th>Matrícules</th></tr>
+<?php foreach(['ACTIVE_OR_BALANCE_REVIEW'=>'Activa o saldo a revisar','HISTORICAL_UNRESOLVED'=>'Altres discrepàncies P0','CLOSED_SETTLED_DEFERRAL_CANDIDATE'=>'P2 · candidata a ajornar fotografia'] as $k=>$label):?><tr><td><?=lotDevFormEscape($label)?></td><td><?=(int)($r['lanes'][$k]['groups']??0)?></td><td><?=(int)($r['lanes'][$k]['members']??0)?></td></tr><?php endforeach;?></table>
+<p>Coincidència amb tarifa datada de matrícula individual: <?=(int)($r['price_profiles']['DATED_SINGLE_PRICE_CANDIDATE']??0)?> grups; no acredita condicions comercials, descompte ni titularitat.</p>
+<p>Perfil candidat factures ordinàries Asso de plantilla original: <?=(int)($r['fiscal_profiles']['ASSO_ORDINARY_RENDERER_CANDIDATE']??0)?>. No acredita aplicabilitat de la plantilla a cada document ni tractament fiscal.</p>
+<details><summary>Excepcions fiscals (una referència pot tenir més d'una)</summary><table><?php foreach($r['fiscal_reasons'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table></details>
+<details><summary>Prioritat de revisió fiscal per estat de document i matrícula vinculada</summary><table><?php foreach($r['fiscal_priorities'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table></details>
+<?php if(!empty($r['scenarios'])):?><table><tr><th>Escenari hipotètic</th><th>WEB PROD sol</th><th>WEB + SIF generades observades + projeccions prioritàries</th></tr>
+<?php foreach($r['scenarios'] as $k=>$v):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=lotDevFormEscape(lotAnalysisTime($v['web_only']))?></td><td><?=lotDevFormEscape(lotAnalysisTime($v['partial_prod']))?></td></tr><?php endforeach;?></table>
+<p>Unitats del segon escenari: <?=(int)$r['scenario_units']['rows']?> files WEB, <?=(int)$r['scenario_units']['invoices']?> referències generades observades, fins a <?=(int)$r['scenario_units']['bridges']?> ponts hipotètics i <?=(int)$r['scenario_units']['projections']?> matrícules prioritàries. Marge <?=(int)$r['margin_percent']?>%, retorn <?=(int)$r['reserve_minutes']?> min. No inclou DEV, referències no generades (disposició pendent), estats ambigus, verificació fiscal, esdeveniments pendents ni temps fix no declarat. No són ritmes mesurats.</p><?php endif;?>
+<p>Temps actiu de preparació: <?=round((float)$r['read_seconds'],1)?> s. Cues privades per FTP: <code>private/migration-data/initial-source/<?=lotDevFormEscape((string)$r['run'])?>/evidence/</code>; informe agregat <code>initial-source/evidence-report.json</code>.</p>
+<?php if(!empty($r['dev_observations'])):?><details open><summary>Contrast d'històrics reconstruïts a PAY-DEV per ID original</summary><table><?php foreach($r['dev_observations'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table><?php if(!empty($r['dev_error'])):?><p>Incidència de contrast DEV: <?=lotDevFormEscape((string)$r['dev_error'])?>. No invalida una observació original.</p><?php endif;?><p>Només es comparen estat històric, número, data, E_FACT, import i dades de facturació originals. No es recuperen UUID, valors fiscals, PDFs o pagaments de DEV per a PROD. Una coincidència no és prova d'emissió.</p></details><?php endif;?>
+<p>Les còpies històriques generades a PAY-DEV només poden ajudar a revisar la procedència; no s'incorporen a la font de producció. Vegeu també la cobertura observada DEV al cens. <strong>NO GO:</strong> zero decisions aprovades, zero cobraments verificats per aquesta tasca. Una fotografia de lectura per pàgines no equival a un tall congelat ni a una estimació real d'escriptura.</p>
 <?php
 }
