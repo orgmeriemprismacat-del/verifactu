@@ -23,7 +23,7 @@ function safety(PDO $d):string{
 }
 function actionDb(array $j):string{
     return match($j['kind']){
-        'ROWS'=>$j['dest'],'INVOICE'=>'sif_dev','BRIDGE','PRICE'=>'web_dev',
+        'ROWS'=>$j['dest'],'INVOICE'=>'sif_dev','BRIDGE','PRICE','DOC_FIELDS'=>'web_dev',
         'EVENT'=>$j['event']['kind']==='CHANGE'?'web_dev':'sif_dev',
         default=>throw new DomainException('JOB_TYPE')
     };
@@ -34,6 +34,8 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
             $r=lockedRow($d,$x['table'],$map[$x['table']],$x['key']);
             guard($r&&matches($r,array_replace($x['before']??[],$x['values'])),'COMMITTED_ROW_CHANGED');
         }
+    }elseif($j['kind']==='DOC_FIELDS'){
+        migrationDocumentFields($d,$j,$map,false,true);
     }elseif($j['kind']==='INVOICE'){
         $f=doc($d,$j['payload']['legacy_id']);
         guard($f['NUM_VISIBLE']===$j['payload']['num_visible']&&cents($f['TOTAL'])===cents($j['payload']['totals']['total']),'COMMITTED_INVOICE_CHANGED');
@@ -100,6 +102,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
                     $floor=max($floor,(int)single($sif,'SELECT COALESCE(MAX(IDPAG),0) n FROM '.ident($t))['n']);
             }
             processRows($d,$j,$map,$write,$floor);break;
+        case 'DOC_FIELDS':migrationDocumentFields($d,$j,$map,$write);break;
         case 'INVOICE':invoiceJob($d,$j,$write,$vault);break;
         case 'PRICE':pricing($d,$j,$write,$productionInitial);break;
         case 'BRIDGE':bridge($web,$sif,$j,$write);break;
@@ -112,7 +115,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     guard($d->inTransaction(),'LOST_TRANSACTION');
     if($before!==null)guard($before===safety($sif),'FISCAL_DRIFT');
     verifyCommitted($d,$j,$map);
-    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??null]);
+    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??($j['kind']==='DOC_FIELDS'?$j['proof']:null)]);
     return 'COMMITTED';
 }
 function verifyProofs(array $j,string $directory):void{
@@ -126,6 +129,11 @@ function verifyProofs(array $j,string $directory):void{
         guard(preg_match('/^[a-f0-9]{64}$/D',$h),'EVIDENCE_HASH');
         $file=$directory.'/'.$h;
         guard(is_file($file)&&!is_link($file)&&filesize($file)>0&&hash_equals($h,hash_file('sha256',$file)),'EVIDENCE_BYTES');
+        if($j['kind']==='DOC_FIELDS'){
+            $proof=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
+            guard(($proof['format']??null)==='DEV_CHECKSUM_DOCUMENT_FIELDS_V1'&&($proof['rule']??null)==='DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14'
+                &&($proof['apply_authorized']??null)===false&&($proof['documents']??null)===$j['documents'],'DOC_FIELDS_PROOF');
+        }
     }
 }
 function runPanel(bool $apply):void{
