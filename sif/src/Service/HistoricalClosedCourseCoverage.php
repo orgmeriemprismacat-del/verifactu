@@ -51,7 +51,7 @@ final class HistoricalClosedCourseCoverage
     /** @return array{total:int,billing:array,receipts:array<string,int>} */
     public static function read(PDO $db, string $uuid, int $idInsc, int $idpag): array
     {
-        return self::readInternal($db,$uuid,$idInsc,$idpag,null);
+        return self::readInternal($db,$uuid,$idInsc,$idpag,null,null);
     }
 
     /**
@@ -62,58 +62,99 @@ final class HistoricalClosedCourseCoverage
      * This method performs SELECTs only, even when called under locks.
      */
     public static function previewMissingRedsysClaim(
-        PDO $db, PDO $history, string $uuid, int $idInsc, int $idpag
+        PDO $db, PDO $history, string $uuid, int $idInsc, int $idpag, ?callable $trace=null
     ): ?array {
+        self::mark($trace,'HISTORY_SCHEMA');
         if ($history->query('SELECT DATABASE()')->fetchColumn() !== 'gestio_dev') self::reject();
         $candidate = null;
         $proof = self::readInternal($db,$uuid,$idInsc,$idpag,
             static function(array $f,array $p,array $lots,array $relations,array $legacyClaim,int $legacy,bool $detached,string $suffix) use (
-                $db,$history,$uuid,$idInsc,$idpag,&$candidate
+                $db,$history,$uuid,$idInsc,$idpag,&$candidate,$trace
             ): void {
+                self::mark($trace,'REPAIR_CANONICAL_ORIGIN');
                 if ($candidate !== null || $detached || count($lots)!==1 || count($relations)!==2
                     || ($p['METODE']??null)!=='REDSYS'
-                    || ($p['SOURCE_TYPE']??null)!==null || ($p['SOURCE_ID']??null)!==null
-                    || ($f['IDEMPOTENCY_KEY']??null)!=='HISTORIC|LEGACY:ASSO:'.$legacy
+                    || ($p['SOURCE_TYPE']??null)!==null || ($p['SOURCE_ID']??null)!==null) self::reject();
+                self::mark($trace,'REPAIR_ORIGINAL_DOCUMENT_KEY',[
+                    'invoice_key_exact'=>($f['IDEMPOTENCY_KEY']??null)==='HISTORIC|LEGACY:ASSO:'.$legacy,
+                    'legacy_claim_key_matches'=>($legacyClaim['IDEMPOTENCY_KEY']??null)===($f['IDEMPOTENCY_KEY']??null)
+                ]);
+                if (($f['IDEMPOTENCY_KEY']??null)!=='HISTORIC|LEGACY:ASSO:'.$legacy
                     || ($legacyClaim['IDEMPOTENCY_KEY']??null)!==($f['IDEMPOTENCY_KEY']??null)) self::reject();
-                self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix);
+                self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace);
+                self::mark($trace,'REPAIR_LEGACY_LINK_UNIQUE');
                 $links=self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?".$suffix,[(string)$legacy],2);
                 if (count($links)!==1 || ($links[0]['UUID_FACTURA']??null)!==$uuid) self::reject();
                 $payment=(string)$p['UUID_PAYMENT']; $order=(string)$p['DS_ORDER'];
                 $normalized=ltrim($order,'0');
+                self::mark($trace,'GESTIO_SOURCE_QUERY');
                 $source=HistoricalTpvRecoveryPlan::sourceRows($history,[$legacy]);
-                if (count($source)!==1 || (string)$source[0]['legacy_id']!==(string)$legacy
-                    || (string)$source[0]['ds_order']!==$normalized
-                    || self::cents($source[0]['amount'])!==self::cents($p['IMPORT'])
-                    || self::dateOnly($source[0]['movement_date'])===null
+                self::mark($trace,'GESTIO_SOURCE_UNIQUE',['source_count'=>count($source)]);
+                if (count($source)!==1 || (string)$source[0]['legacy_id']!==(string)$legacy) self::reject();
+                self::mark($trace,'GESTIO_ORDER_MATCH');
+                if ((string)$source[0]['ds_order']!==$normalized) self::reject();
+                self::mark($trace,'GESTIO_AMOUNT_MATCH');
+                if (self::cents($source[0]['amount'])!==self::cents($p['IMPORT'])) self::reject();
+                self::mark($trace,'GESTIO_DATE_MATCH',[
+                    'source_date_valid'=>self::dateOnly($source[0]['movement_date'])!==null,
+                    'payment_date_valid'=>self::dateOnly($p['DATA_MOVIMENT']??null)!==null
+                ]);
+                if (self::dateOnly($source[0]['movement_date'])===null
                     || self::dateOnly($source[0]['movement_date'])!==self::dateOnly($p['DATA_MOVIMENT']??null)) self::reject();
                 // Numeric aliases must also be unique: a leading-zero variant
                 // cannot be used to claim a conflicting or denied order.
                 $numeric = " REGEXP '^[0-9]+$' AND CAST(TRIM(LEADING '0' FROM ";
                 $orderMatch = "DS_ORDER".$numeric."DS_ORDER) AS BINARY)=CAST(? AS BINARY)";
+                self::mark($trace,'NORMALIZED_ORDER_UNIQUE');
                 $orders=self::rows($db,"SELECT UUID_PAYMENT FROM payment_transaction WHERE ".$orderMatch.$suffix,[$normalized],2);
                 if (count($orders)!==1 || ($orders[0]['UUID_PAYMENT']??null)!==$payment) self::reject();
+                self::mark($trace,'NORMALIZED_CLAIM_ABSENT');
                 $claims=self::rows($db,"SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE UUID_PAYMENT=? OR (RECEIPT_TYPE='DS_ORDER' AND RECEIPT_VALUE".$numeric."RECEIPT_VALUE) AS BINARY)=CAST(? AS BINARY))".$suffix,[$payment,$normalized],2);
                 if ($claims!==[]) self::reject();
                 foreach (['redsys_payment_intent','redsys_notifications','redsys_signed_callback_evidence'] as $table) {
+                    self::mark($trace,match($table){
+                        'redsys_payment_intent'=>'NORMALIZED_INTENT_ABSENT',
+                        'redsys_notifications'=>'NORMALIZED_NOTIFICATION_ABSENT',
+                        default=>'NORMALIZED_CALLBACK_ABSENT'
+                    });
                     if (self::rows($db,"SELECT DS_ORDER FROM ".$table." WHERE ".$orderMatch." LIMIT 1".$suffix,[$normalized],1)!==[]) self::reject();
                 }
                 $candidate=['legacy_id'=>$legacy,'uuid_factura'=>$uuid,'id_insc'=>$idInsc,'idpag'=>$idpag,
                     'uuid_payment'=>$payment,'payment_key'=>$p['IDEMPOTENCY_KEY'],'payment_hash'=>$p['PAYLOAD_HASH'],
                     'ds_order'=>$order,'amount_cents'=>self::cents($p['IMPORT']),'source'=>$source[0]];
-            });
-        if ($candidate===null) return null;
+            },$trace);
+        if ($candidate===null) {self::mark($trace,'EXISTING_CLAIM_VERIFIED');return null;}
+        self::mark($trace,'REPAIR_FINAL_TOTAL');
         if ($proof['receipts']!==[$candidate['uuid_payment']=>$candidate['amount_cents']]
             || $proof['total']!==$candidate['amount_cents']) self::reject();
         $candidate['sha256']=hash('sha256',json_encode($candidate,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
+        self::mark($trace,'REPAIR_PROOF_VERIFIED');
         return $candidate;
     }
 
-    private static function readInternal(PDO $db, string $uuid, int $idInsc, int $idpag, ?callable $onMissingClaim): array
+    /** A private diagnostic receives fixed labels and non-sensitive facts only;
+     * the live checkout exception remains generic and its gates are unchanged. */
+    private static function mark(?callable $trace,string $stage,array $facts=[]):void
     {
-        if (!self::enabled() || $idInsc < 1 || $idpag < 1
+        if($trace!==null) $trace($stage,$facts);
+    }
+
+    private static function readInternal(PDO $db, string $uuid, int $idInsc, int $idpag, ?callable $onMissingClaim,?callable $trace): array
+    {
+        self::mark($trace,'RUNTIME_FENCE',[
+            'development'=>getenv('SIF_ENV')==='development',
+            'projection_fence_requested'=>getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1',
+            'course_cutover_enabled'=>getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1',
+            'legacy_drain_confirmed'=>getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1',
+            'transitional_fiscal_pause'=>TransitionalCronEnvironment::runtimeTransitional()
+        ]);
+        if (!self::enabled()) self::reject();
+        self::mark($trace,'SIF_SCOPE');
+        if ($idInsc < 1 || $idpag < 1
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid)) self::reject();
         if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') self::reject();
         $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
+        self::mark($trace,'HISTORICAL_INVOICE');
         $one = self::rows($db, "SELECT * FROM factura WHERE UUID_FACTURA=?" . $suffix, [$uuid], 1);
         $f = $one[0] ?? [];
         if (($f['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
@@ -123,11 +164,13 @@ final class HistoricalClosedCourseCoverage
             || ($f['ESTAT_COBRAMENT'] ?? null) !== 'PAID'
             || (int)($f['EMESA_ABANS_COBRAMENT'] ?? -1) !== 0
             || !preg_match('/^[a-f0-9]{64}$/D', (string)($f['IDEMPOTENCY_PAYLOAD_HASH'] ?? ''))) self::reject();
+        self::mark($trace,'INVOICE_NO_FISCAL_OR_RECTIFICATION');
         $total = self::cents($f['TOTAL'] ?? null);
         if ($total < 1
             || self::rows($db, 'SELECT ID FROM factura_registres WHERE UUID_FACTURA=? LIMIT 1' . $suffix, [$uuid], 1) !== []
             || self::rows($db, 'SELECT ID FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1' . $suffix, [$uuid,$uuid], 1) !== []) self::reject();
 
+        self::mark($trace,'FISCAL_ORIGIN_RELATIONS');
         $relations = self::rows($db, 'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=?' . $suffix, [$uuid], 2);
         $legacy = null; $origin = false;
         foreach ($relations as $r) {
@@ -142,6 +185,7 @@ final class HistoricalClosedCourseCoverage
         }
         $detached = !$origin && count($relations) === 1;
         if ($legacy === null || (!$detached && (!$origin || count($relations) !== 2))) self::reject();
+        self::mark($trace,'LEGACY_INVOICE_CLAIM');
         $claims = self::rows($db, "SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA,IDEMPOTENCY_KEY FROM historical_invoice_legacy_coverage WHERE UUID_FACTURA=? OR (SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?)" . $suffix, [$uuid,$legacy], 1);
         if (count($claims) !== 1 || $claims[0]['SOURCE_TYPE'] !== 'HISTORIC_WEB_FACTURES'
             || (string)$claims[0]['SOURCE_ID'] !== (string)$legacy || $claims[0]['UUID_FACTURA'] !== $uuid) self::reject();
@@ -151,6 +195,7 @@ final class HistoricalClosedCourseCoverage
         // eligible. The invoice and its unique original-document claim must
         // carry the identical original idempotency key.
         if ($detached) {
+            self::mark($trace,'DETACHED_INVOICE_KEY');
             $key = 'HISTORIC|LEGACY:ASSO:'.$legacy;
             if (($f['IDEMPOTENCY_KEY'] ?? null) !== $key || ($claims[0]['IDEMPOTENCY_KEY'] ?? null) !== $key) self::reject();
             $links = self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=?".$suffix, [(string)$legacy], 2);
@@ -161,6 +206,7 @@ final class HistoricalClosedCourseCoverage
         // positive line can still belong to ONE commercial enrollment. Require
         // exact source, amounts, and complete funding of every line; discounts,
         // rectified or shared invoices remain REVIEW.
+        self::mark($trace,'HISTORICAL_INVOICE_LINES');
         $lines = self::rows($db, 'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=?' . $suffix, [$uuid], 50);
         $lineTotals = []; $linePaid = [];
         foreach ($lines as $line) {
@@ -178,16 +224,19 @@ final class HistoricalClosedCourseCoverage
         // Lock each physical payment only once, then reconcile ALL of its
         // allocations below. A JOIN per allocation would repeat the cash
         // amount and incorrectly reject an otherwise fully funded invoice.
+        self::mark($trace,'HISTORICAL_PAYMENTS');
         $payments = self::rows($db, 'SELECT p.* FROM payment_transaction p WHERE EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.UUID_FACTURA=? AND pa.UUID_PAYMENT=p.UUID_PAYMENT)' . $suffix, [$uuid], 200);
         if ($detached && count($payments)!==1) self::reject();
         $paid = 0; $receipts = [];
         foreach ($payments as $p) {
+            self::mark($trace,'RECEIPT_STATUS_SCOPE');
             $payment = (string)($p['UUID_PAYMENT'] ?? '');
             $amount = self::cents($p['IMPORT'] ?? null);
             if ($payment === '' || isset($receipts[$payment]) || $amount <= 0
                 || $p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED'
                 || !self::isMigratedReceiptChannel($p['SOURCE_CHANNEL'] ?? null) || (string)$p['IDPAG'] !== (string)$idpag
                 || !in_array($p['METODE'], ['REDSYS','TRANSFERENCIA'], true)) self::reject();
+            self::mark($trace,'PAYMENT_ALLOCATIONS');
             $alloc = self::rows($db, 'SELECT ID,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
             $assigned = 0; $seenAllocations = [];
             foreach ($alloc as $assignment) {
@@ -201,6 +250,7 @@ final class HistoricalClosedCourseCoverage
                 if ($assigned > $amount) self::reject();
             }
             if ($assigned !== $amount || ($detached && count($alloc)!==1)) self::reject();
+            self::mark($trace,'ENROLLMENT_LOTS');
             $lots = self::rows($db, 'SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY,IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_PAYMENT=?' . $suffix, [$payment], 200);
             $lotTotal = 0; $seenLots = [];
             foreach ($lots as $lot) {
@@ -218,21 +268,27 @@ final class HistoricalClosedCourseCoverage
                 $lotTotal += $lotAmount;
             }
             if ($lotTotal !== $amount || ($detached && count($lots)!==1)) self::reject();
+            self::mark($trace,'RECEIPT_CLAIM');
             $ref = (string)($p['METODE'] === 'REDSYS' ? $p['DS_ORDER'] : $p['REFERENCIA_BANCARIA']);
             $keys = $p['METODE'] === 'REDSYS' ? ['DS_ORDER|'.$ref,'DS_ORDER|'.$ref] : ['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref];
             $claims = self::rows($db, 'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?)' . $suffix, $keys, 2);
             if ($ref === '') self::reject();
             if ($claims === []) {
+                self::mark($trace,'REPAIR_SINGLE_PAYMENT_LINE_ALLOCATION',[
+                    'payment_count'=>count($payments),'line_count'=>count($lines),'allocation_count'=>count($alloc)
+                ]);
                 if ($onMissingClaim === null || count($payments)!==1 || count($lines)!==1 || count($alloc)!==1) self::reject();
                 $onMissingClaim($f,$p,$lots,$relations,$legacyClaim,$legacy,$detached,$suffix);
             }
             foreach ($claims as $claim) if ($claim['UUID_PAYMENT'] !== $payment) self::reject();
+            self::mark($trace,'EXACT_INTENT_ABSENT');
             if ($p['METODE'] === 'REDSYS' && self::rows($db, 'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER=? LIMIT 1' . $suffix, [$ref], 1) !== []) self::reject();
-            if ($detached) self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix);
+            if ($detached) self::assertDetachedImport($db,$p,$lots[0],$legacy,$idInsc,$suffix,$trace);
             $paid += $amount;
             $receipts[$payment] = $amount;
             if ($paid > $total) self::reject();
         }
+        self::mark($trace,'FINAL_HISTORICAL_TOTAL');
         if ($paid !== $total || $linePaid !== $lineTotals) self::reject();
         $billing = ['name'=>$f['BILLING_NOM_RAO'],'nif'=>$f['BILLING_NIF_CIF'],'address'=>$f['BILLING_ADRECA'],
             'cp'=>$f['BILLING_CP'],'city'=>$f['BILLING_POBLACIO'],'province'=>$f['BILLING_PROVINCIA'],'country'=>$f['BILLING_PAIS']];
@@ -306,21 +362,28 @@ final class HistoricalClosedCourseCoverage
      * identical amount/date-independent document and receipt identity,
      * and a unique receipt order. Other detached histories remain REVIEW.
      */
-    private static function assertDetachedImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix): void
+    private static function assertDetachedImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix, ?callable $trace=null): void
     {
+        self::mark($trace,'IMPORT_RECEIPT_IDENTITY');
         $uuid = (string)($payment['UUID_PAYMENT'] ?? '');
         $order = (string)($payment['DS_ORDER'] ?? '');
         if (($payment['METODE'] ?? null) !== 'REDSYS'
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)
             || !preg_match('/^[0-9]{1,40}$/D',$order) || trim($order,'0')===''
             || !preg_match('/^[a-f0-9]{64}$/D',(string)($payment['PAYLOAD_HASH']??''))) self::reject();
-        $old = ($payment['SOURCE_CHANNEL']??null)==='MIGRACIO'
-            && ($payment['IDEMPOTENCY_KEY']??null)==='HISTORIC_TPV|DS_ORDER:'.$order
-            && ($lot['IDEMPOTENCY_KEY']??null)==='FUND|HISTORIC|PAY:'.$uuid.'|LINE:'.$lot['ID_FACTURA_LINIA'].'|INSC:'.$idInsc;
-        $c51 = ($payment['SOURCE_CHANNEL']??null)==='MIGRATION'
-            && ($payment['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK|GESTIO:'.$legacy.'|ORDER:'.$order
-            && ($lot['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK_FUND|GESTIO:'.$legacy.'|ORDER:'.$order;
+        $facts=[
+            'old_channel'=>($payment['SOURCE_CHANNEL']??null)==='MIGRACIO',
+            'old_receipt_key_exact'=>($payment['IDEMPOTENCY_KEY']??null)==='HISTORIC_TPV|DS_ORDER:'.$order,
+            'old_lot_key_exact'=>($lot['IDEMPOTENCY_KEY']??null)==='FUND|HISTORIC|PAY:'.$uuid.'|LINE:'.$lot['ID_FACTURA_LINIA'].'|INSC:'.$idInsc,
+            'c51_channel'=>($payment['SOURCE_CHANNEL']??null)==='MIGRATION',
+            'c51_receipt_key_exact'=>($payment['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK|GESTIO:'.$legacy.'|ORDER:'.$order,
+            'c51_lot_key_exact'=>($lot['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK_FUND|GESTIO:'.$legacy.'|ORDER:'.$order
+        ];
+        self::mark($trace,'IMPORT_EXACT_KEYS',$facts);
+        $old=$facts['old_channel'] && $facts['old_receipt_key_exact'] && $facts['old_lot_key_exact'];
+        $c51=$facts['c51_channel'] && $facts['c51_receipt_key_exact'] && $facts['c51_lot_key_exact'];
         if (!$old && !$c51) self::reject();
+        self::mark($trace,'IMPORT_EXACT_ORDER_UNIQUE');
         $orders = self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=?'.$suffix,[$order],2);
         if (count($orders)!==1 || ($orders[0]['UUID_PAYMENT']??null)!==$uuid) self::reject();
     }
@@ -335,7 +398,7 @@ final class HistoricalClosedCourseCoverage
 
     private static function dateOnly(mixed $value): ?string
     {
-        if (!is_string($value) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})[ T][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?$/D', $value, $m)
+        if (!is_string($value) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})[ T](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?$/D', $value, $m)
             || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null;
         return substr($value, 0, 10);
     }
