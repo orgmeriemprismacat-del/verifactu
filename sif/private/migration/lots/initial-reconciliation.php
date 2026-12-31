@@ -70,20 +70,75 @@ final class MigrationInitialReconciliation
         if($n>1){$left='('.$left.')';$atom='('.$atom.')';}
         return [$left.' IN ('.implode(',',array_fill(0,count($keys),$atom)).')',$args];
     }
-    public static function sourceRows(PDO $src,string $t,array $spec,array $keys):array{
-        if(!$keys)return [];
-        [$where,$args]=self::filter($spec['pk'],$keys);$out=[];
-        foreach(self::read($src,'SELECT '.self::columns($spec['cols']).' FROM '.self::id($t).' WHERE '.$where,$args) as $r){
-            $h=self::key($r,$spec);self::check(!isset($out[$h]),'RECONCILE_DUPLICATE_KEY');$out[$h]=MigrationInitialSource::digest($r,$spec['cols']);
+    /** Diagnostic only: SQL TIMESTAMP epochs, never DATETIME or DATE.
+     * Aliases are private and no row values are persisted in the report. */
+    public static function epochAliases(array $timestampCols,array $cols):array{
+        $out=[];foreach(array_values($timestampCols) as $i=>$col){
+            $alias='__prisma_epoch_'.$i;
+            self::check(in_array($col,$cols,true)&&!in_array($alias,$cols,true),'RECONCILE_EPOCH_COLUMN');
+            $out[$col]=$alias;
         }return $out;
     }
-    public static function page(PDO $src,PDO $web,string $t,array $spec,array $extras,array $after,bool $lock=false):array{
-        self::check($web->inTransaction()&&($lock||$src->inTransaction()),'RECONCILE_TRANSACTION');
+    public static function selectColumns(array $cols,array $epochs):string{
+        $sql=self::columns($cols);
+        foreach($epochs as $c=>$a)$sql.=',CAST(UNIX_TIMESTAMP('.self::id($c).') AS CHAR) AS '.self::id($a);
+        return $sql;
+    }
+    private static function epoch(mixed $v):?string{
+        if($v===null||!preg_match('/^[0-9]{1,12}(?:\.[0-9]{1,6})?$/D',(string)$v))return null;
+        $parts=explode('.',(string)$v,2);$whole=ltrim($parts[0],'0');$frac=rtrim($parts[1]??'','0');
+        if($whole===''&&$frac==='')return null; // zero/invalid legacy time is not proof
+        return ($whole===''?'0':$whole).($frac===''?'':'.'.$frac);
+    }
+    /** Return aggregate-safe reasons only, no PK, name, date or field value. */
+    public static function rowDiagnostic(array $source,array $target,array $cols,array $epochs):array{
+        $diff=[];$epochState=[];$nonTime=false;$timeChanged=false;$allEpochEqual=true;$hiddenMismatch=false;$offsets=[];
+        foreach($cols as $c){
+            $a=$source[$c];$b=$target[$c];
+            $same=$a===null||$b===null?$a===$b:(strtolower($c)==='import'
+                ?MigrationInitialSource::digest($source,[$c])===MigrationInitialSource::digest($target,[$c]):(string)$a===(string)$b);
+            if(!$same)$diff[$c]=1;
+            if(!isset($epochs[$c])){if(!$same)$nonTime=true;continue;}
+            if($a===null&&$b===null)continue;
+            $ae=self::epoch($source[$epochs[$c]]??null);$be=self::epoch($target[$epochs[$c]]??null);
+            if($ae===null||$be===null){if(!$same){$timeChanged=true;$allEpochEqual=false;$epochState[$c]='UNKNOWN';}continue;}
+            if($ae===$be){if(!$same){$timeChanged=true;$epochState[$c]='SAME_EPOCH';}continue;}
+            $timeChanged=true;$allEpochEqual=false;
+            $epochState[$c]=$same?'SAME_TEXT_DIFFERENT_EPOCH':'DIFFERENT_EPOCH';
+            if($same)$hiddenMismatch=true;
+            // Small exact, whole-second offsets only (no source timestamps).
+            if(!str_contains($ae,'.')&&!str_contains($be,'.')){
+                $delta=(int)$be-(int)$ae;
+                if($delta!==0&&abs($delta)<=86400&&$delta%900===0)$offsets[$c]=(string)$delta;
+            }
+        }
+        $kind=$nonTime?'NON_TIMESTAMP_DIFFERENCE':($timeChanged?($allEpochEqual?'SAME_INSTANT_TIMESTAMP_DISPLAY_ONLY':($hiddenMismatch?'HIDDEN_EPOCH_DIFFERENCE':'TIMESTAMP_STORAGE_OR_UNVERIFIED_DIFFERENCE')):'SAME');
+        $auditOnly=(bool)$diff&&!array_filter(array_keys($diff),fn($c)=>strtolower($c)!=='antibug');
+        return ['columns'=>$diff,'timestamp_evidence'=>$epochState,'offsets'=>$offsets,'kind'=>$kind,'antibug_only'=>$auditOnly,'hidden_epoch_mismatch'=>$hiddenMismatch];
+    }
+    public static function emptyDiagnostic():array{return ['rows'=>[],'difference_columns'=>[],'timestamp_evidence'=>[],'timestamp_offset_seconds'=>[],'antibug_only_rows'=>0,'hidden_epoch_mismatch_rows'=>0];}
+    public static function mergeDiagnostic(array $a,array $b):array{
+        foreach(['rows','difference_columns'] as $k)foreach($b[$k] as $c=>$n)$a[$k][$c]=($a[$k][$c]??0)+$n;
+        foreach(['timestamp_evidence','timestamp_offset_seconds'] as $k)foreach($b[$k] as $c=>$values)foreach($values as $v=>$n)$a[$k][$c][$v]=($a[$k][$c][$v]??0)+$n;
+        foreach(['antibug_only_rows','hidden_epoch_mismatch_rows'] as $k)$a[$k]+=$b[$k];
+        return $a;
+    }
+    public static function sourceRows(PDO $src,string $t,array $spec,array $keys,bool $observe=false,array $epochs=[]):array{
+        if(!$keys)return [];
+        [$where,$args]=self::filter($spec['pk'],$keys);$out=[];
+        foreach(self::read($src,'SELECT '.self::selectColumns($spec['cols'],$epochs).' FROM '.self::id($t).' WHERE '.$where,$args) as $r){
+            $h=self::key($r,$spec);self::check(!isset($out[$h]),'RECONCILE_DUPLICATE_KEY');$out[$h]=$observe?$r:MigrationInitialSource::digest($r,$spec['cols']);
+        }return $out;
+    }
+    public static function page(PDO $src,PDO $web,string $t,array $spec,array $extras,array $after,bool $lock=false,bool $observe=false,array $timestampCols=[]):array{
+        self::check($web->inTransaction()&&($lock||$src->inTransaction())&&(!$observe||!$lock),'RECONCILE_TRANSACTION');
+        $epochs=$observe?self::epochAliases($timestampCols,[...$spec['cols'],...array_keys($extras)]):[];
+        $diagnostic=self::emptyDiagnostic();
         $order=self::columns($spec['pk']);$where=$after?' WHERE ('.$order.') > ('.implode(',',array_fill(0,count($after),'?')).')':'';
-        $target=self::read($web,'SELECT '.self::columns([...$spec['cols'],...array_keys($extras)]).' FROM '.self::id($t).$where.' ORDER BY '.$order.' LIMIT 500'.($lock?' FOR UPDATE':''),$after);
+        $target=self::read($web,'SELECT '.self::selectColumns([...$spec['cols'],...array_keys($extras)],$epochs).' FROM '.self::id($t).$where.' ORDER BY '.$order.' LIMIT 500'.($lock?' FOR UPDATE':''),$after);
         $counts=self::counts();$seenClaims=0;$seenSource=0;
-        if(!$target)return ['counts'=>$counts,'n'=>0,'after'=>$after,'claims_seen'=>0,'source_keys_seen'=>0,'end'=>true];
-        $keys=array_map(fn($r)=>MigrationInitialSource::key($r,$spec['pk']),$target);$source=self::sourceRows($src,$t,$spec,$keys);
+        if(!$target)return ['counts'=>$counts,'n'=>0,'after'=>$after,'claims_seen'=>0,'source_keys_seen'=>0,'end'=>true,'diagnostic'=>$diagnostic];
+        $keys=array_map(fn($r)=>MigrationInitialSource::key($r,$spec['pk']),$target);$source=self::sourceRows($src,$t,$spec,$keys,$observe,$epochs);
         $hashes=array_map(fn($r)=>self::key($r,$spec),$target);self::check(count(array_unique($hashes))===count($hashes),'RECONCILE_DUPLICATE_KEY');
         [$filter,$args]=self::filter(['key_hash'],array_map(fn($h)=>[$h],$hashes));$claims=[];
         foreach(self::read($web,'SELECT key_hash,row_hash FROM prisma_web_origin WHERE table_name=? AND '.$filter.($lock?' FOR UPDATE':''),[$t,...$args]) as $r){
@@ -92,9 +147,24 @@ final class MigrationInitialReconciliation
         foreach($target as $i=>$r){
             $k=$hashes[$i];$tracked=$claims[$k]??null;$original=$source[$k]??null;
             if($tracked!==null)$seenClaims++;if($original!==null)$seenSource++;
-            $counts[self::classify($original,MigrationInitialSource::digest($r,$spec['cols']),$tracked,self::defaultOnly($r,$extras),$t!=='inscripcions')]++;
+            $sourceHash=$observe&&$original!==null?MigrationInitialSource::digest($original,$spec['cols']):$original;
+            $status=self::classify($sourceHash,MigrationInitialSource::digest($r,$spec['cols']),$tracked,self::defaultOnly($r,$extras),$t!=='inscripcions');
+            if($observe&&$original!==null){
+                $d=self::rowDiagnostic($original,$r,$spec['cols'],$epochs);
+                $knd=$d['kind'];$diagnostic['rows'][$knd]=($diagnostic['rows'][$knd]??0)+1;
+                foreach($d['columns'] as $c=>$n)$diagnostic['difference_columns'][$c]=($diagnostic['difference_columns'][$c]??0)+$n;
+                foreach($d['timestamp_evidence'] as $c=>$v)$diagnostic['timestamp_evidence'][$c][$v]=($diagnostic['timestamp_evidence'][$c][$v]??0)+1;
+                foreach($d['offsets'] as $c=>$v)$diagnostic['timestamp_offset_seconds'][$c][$v]=($diagnostic['timestamp_offset_seconds'][$c][$v]??0)+1;
+                if($d['antibug_only'])$diagnostic['antibug_only_rows']++;
+                if($d['hidden_epoch_mismatch']){
+                    $diagnostic['hidden_epoch_mismatch_rows']++;
+                    // Diagnostic can downgrade but never upgrade an exact proof.
+                    if(in_array($status,['TRACKED','ADOPTABLE'],true))$status='DIFFERENT';
+                }
+            }
+            $counts[$status]++;
         }
-        return ['counts'=>$counts,'n'=>count($target),'after'=>end($keys),'claims_seen'=>$seenClaims,'source_keys_seen'=>$seenSource,'end'=>count($target)<500];
+        return ['counts'=>$counts,'n'=>count($target),'after'=>end($keys),'claims_seen'=>$seenClaims,'source_keys_seen'=>$seenSource,'end'=>count($target)<500,'diagnostic'=>$diagnostic];
     }
     public static function summarize(int $source,int $target,int $owned,array $counts,int $claimsSeen,int $sourceSeen,bool $stable):array{
         $review=$target-$counts['TRACKED']-$counts['ADOPTABLE'];$orphan=$owned-$claimsSeen;
