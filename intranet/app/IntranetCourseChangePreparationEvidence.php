@@ -17,7 +17,7 @@ final class IntranetCourseChangePreparationEvidence
     /** Testable verification. Production caller supplies only the configured key. */
     public static function verify(array $request,string $json,string $signature,string $pem,int $now):array
     {
-        self::guard(strlen($json)<=65536&&str_starts_with($pem,'-----BEGIN PUBLIC KEY-----'));
+        self::guard(strlen($json)<=65536&&strlen($signature)<=16384&&str_starts_with($pem,'-----BEGIN PUBLIC KEY-----'));
         $pem=str_replace('\\n',"\n",$pem);
         $key=@openssl_pkey_get_public($pem);
         self::guard($key!==false);
@@ -31,12 +31,29 @@ final class IntranetCourseChangePreparationEvidence
             &&$data['issued']<=$now&&$data['expires']>$now&&$data['expires']-$data['issued']<=900
             &&is_array($data['approval']??null));
         $a=$data['approval'];
-        self::guard(($a['origin']??null)===(int)$request['source_id']
+        self::guard(!array_key_exists('event',$a)&&($a['origin']??null)===(int)$request['source_id']
             &&($a['source_idpag']??null)===(int)$request['source_idpag']
             &&($a['actor']??null)===$request['actor']
             &&($a['operation_key']??null)===$request['operation_key']
             &&($a['request_input_hash']??null)===$request['input_hash']);
         return $a;
+    }
+
+    /** Shared private intake for both the standalone CLI and the native PAY
+     * transport. Neither can publish a caller-generated approval. */
+    public static function publishIntake(array $packet):string
+    {
+        $r=$packet['request']??null;$signed=$packet['record']??null;
+        self::guard(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'
+            &&count($packet)===2&&is_array($r)&&count($r)===5&&is_array($signed)&&count($signed)===2
+            &&is_int($r['source_id']??null)&&$r['source_id']>0&&$r['source_id']<=2147483647
+            &&is_int($r['source_idpag']??null)&&$r['source_idpag']>0&&$r['source_idpag']<=2147483647
+            &&is_string($r['actor']??null)&&trim($r['actor'])!==''&&strlen($r['actor'])<=120
+            &&is_string($r['operation_key']??null)&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$r['operation_key'])===1
+            &&is_string($r['input_hash']??null)&&preg_match('/^[a-f0-9]{64}$/D',$r['input_hash'])===1
+            &&is_string($signed['json']??null)&&strlen($signed['json'])<=65536
+            &&is_string($signed['signature']??null)&&strlen($signed['signature'])<=16384);
+        return self::publish($r,$signed);
     }
 
     /** CLI-only intake of already signed independent evidence. The request

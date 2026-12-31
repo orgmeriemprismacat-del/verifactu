@@ -10,14 +10,8 @@ try {
         $raw=stream_get_contents(STDIN,134001);
         if (!is_string($raw)||strlen($raw)>134000) throw new DomainException('Invalid intake');
         $packet=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
-        $r=$packet['request']??null;$signed=$packet['record']??null;
-        if (!is_array($packet)||count($packet)!==2||!is_array($r)||count($r)!==5||!is_array($signed)
-            ||!is_int($r['source_id']??null)||$r['source_id']<=0
-            ||!is_int($r['source_idpag']??null)||$r['source_idpag']<=0
-            ||!is_string($r['actor']??null)||trim($r['actor'])===''||strlen($r['actor'])>120
-            ||!is_string($r['operation_key']??null)||!is_string($r['input_hash']??null)
-            ||preg_match('/^[a-f0-9]{64}$/D',$r['input_hash'])!==1) throw new DomainException('Invalid scope');
-        $digest=IntranetCourseChangePreparationEvidence::publish($r,$signed);
+        if (!is_array($packet)) throw new DomainException('Invalid intake');
+        $digest=IntranetCourseChangePreparationEvidence::publishIntake($packet);
         fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
     } elseif ($argc===5&&in_array($argv[1],['notice-context','unpaid-context','generate-unpaid'],true)) {
         require_once dirname(__DIR__).'/app/IntranetCourseChangePreparationWorker.php';

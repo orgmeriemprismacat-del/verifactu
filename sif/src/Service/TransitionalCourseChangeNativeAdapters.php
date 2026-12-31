@@ -10,6 +10,7 @@ final class TransitionalCourseChangeNativeAdapters
 {
     private const MODES=[
         'PREPARATION'=>'IntranetPaidCourseChangePreparation',
+        'PREPARATION_PUBLISHER'=>'IntranetCourseChangePreparationEvidence',
         'ACADEMIC'=>'IntranetCourseChangeMoodle',
     ];
 
