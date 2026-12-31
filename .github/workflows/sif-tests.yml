@@ -269,6 +269,7 @@ jobs:
           CREATE DATABASE IF NOT EXISTS sif_test_uc006_web;
           CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle;
           CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle_previous;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc013_legacy_validation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
           CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_web CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
           CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_moodle CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
           CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_previous CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

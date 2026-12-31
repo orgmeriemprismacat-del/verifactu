@@ -23,6 +23,23 @@ try {
     if ((string) $owner->fetchColumn() !== $parent) {
         throw new RuntimeException('Test-file worker requires the parent suite lock');
     }
+    // UC013 checkout and validation rebuild WEB tables in a separate sif_test_*
+    // schema. Scope this override to the worker and the CLIs it launches.
+    if (dirname($file) === __DIR__.'/Integration' && in_array(basename($file), [
+        'RedsysUsocInvoiceServiceTest.php', 'RedsysUsocWorkerEndToEndTest.php',
+        'UsocCourseChangeLegacyHandoffServiceTest.php', 'UsocCourseChangeNoticeTest.php',
+        'UsocEndToEndFlowTest.php', 'UsocEntityInvoiceServiceTest.php', 'UsocValidationDecisionServiceTest.php',
+    ], true)) {
+        $legacy = (string) getenv('SIF_LEGACY_DB_DSN');
+        $dsn = preg_replace('/;dbname=sif_legacy_test(?=;|$)/', ';dbname=sif_test_uc013_legacy_validation', $legacy);
+        if ($dsn !== $legacy) {
+            \Prisma\Sif\Tests\Support\TestDatabase::assertSafeTestConfig(['env' => getenv('SIF_ENV'), 'db' => ['dsn' => $dsn]]);
+            if ($db->query('SELECT DATABASE()')->fetchColumn() === 'sif_test_uc013_legacy_validation') {
+                throw new RuntimeException('UC013 requires separate WEB and SIF databases');
+            }
+            putenv('SIF_LEGACY_DB_DSN='.$dsn);
+        }
+    }
     require_once $file;
 } catch (Throwable $exception) {
     $name = is_string($file ?? null) ? basename(dirname($file)).'/'.basename($file) : 'invalid-file';
