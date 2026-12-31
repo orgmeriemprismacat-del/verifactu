@@ -41,3 +41,13 @@ execCheck(MigrationInitialSource::sessionProfile(['cs'=>'utf8mb4','fk'=>'1','uq'
 execCheck(!in_array(false,MigrationInitialSource::sessionProfile(['cs'=>'utf8mb4','fk'=>1,'uq'=>1,'modes'=>'NO_ENGINE_SUBSTITUTION,STRICT_TRANS_TABLES']),true));
 execCheck(str_contains($helper,'EXPLAIN INSERT INTO')&&str_contains($helper,'EXPLAIN UPDATE')&&!str_contains($helper,'SET TRANSACTION READ WRITE'));
 echo "PASS isolated EXPLAIN classification, strict session contract, original WEB day tariff\n";
+
+require_once dirname(__DIR__).'/initial-reconciliation-report.php';
+$projection=MigrationInitialReconciliationReport::projections(
+    ['intra_cur010_specialist_academic'=>['cols'=>['actor'=>[]]],'uc091_group_quote_snapshot'=>['cols'=>['IDPAG'=>[]]]],
+    ['intra_cur010_specialist_academic'=>0,'uc091_group_quote_snapshot'=>1],[]);
+execCheck($projection['intra_cur010_specialist_academic']['status']==='EMPTY_NOT_AUTOMATIC_BACKFILL'&&!$projection['intra_cur010_specialist_academic']['approved']);
+execCheck($projection['uc091_group_quote_snapshot']['status']==='PREEXISTING_REVIEW'&&!$projection['uc091_group_quote_snapshot']['approved']);
+execCheck($projection['fact_rels']['status']==='STRUCTURE_REVIEW');
+execCheck(str_contains($cron,'MigrationInitialReconciliationReport::observe')&&!str_contains(file_get_contents(dirname(__DIR__).'/initial-reconciliation-report.php'),'prodBulkInsert('));
+echo "PASS projection inventory does not synthesize operations or apply\n";
