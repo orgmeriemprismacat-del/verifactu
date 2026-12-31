@@ -193,9 +193,12 @@ final class DevMigrationWebScope
             if($m[1]==='idpag_sequence')throw new DomainException('WEB_SCOPE_SQL');
             $entry=$catalog[$m[1]]??[];
             if($m[1]==='inscripcions'&&(str_contains($m[2],'`TIPUS_DOCUMENT`')||str_contains($m[2],'`PAIS_EMISSOR_DOCUMENT`'))){
-                if($sql!=='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?'
-                    ||count($args)!==4||!in_array($args[0],['DNI','NIE'],true)||$args[1]!=='ES')
+                if($sql!=='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=`antibug` WHERE `ID`=?'
+                    ||count($args)!==3||!in_array($args[0],['DNI','NIE'],true)||$args[1]!=='ES'
+                    ||($entry['keys']??[])!==['ID']||array_diff(['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','antibug'],$entry['update']??[])
+                    ||!is_string($args[2])||!preg_match('/^[1-9][0-9]{0,9}$/D',$args[2]))
                     throw new DomainException('WEB_SCOPE_SQL');
+                return;
             }
 
             $allowed=array_map(fn($col)=>self::quote($col).'=?',$entry['update']??[]);
@@ -218,6 +221,11 @@ final class DevMigrationWebScope
         $q=$db->prepare('EXPLAIN '.$sql);
         if(!$q||!$q->execute($args))throw new DomainException('WEB_SCOPE_EXPLAIN');
         $q->closeCursor();
+        // EXPLAIN can emit diagnostic notes (e.g. rewritten SQL). Do not carry
+        // those into the following DML's fail-closed SHOW WARNINGS guard.
+        $clean=$db->query('SELECT 1');
+        if(!$clean)throw new DomainException('WEB_SCOPE_EXPLAIN');
+        $clean->closeCursor();
         $state['seen'][$sql]=true;self::$writers[$db]=$state;
     }
 }

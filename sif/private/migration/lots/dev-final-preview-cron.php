@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class MigrationDevFinalPreview
 {
     const FORMAT='DEV_FINAL_FIRST_PREVIEW_V1';
-    const SQL='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?';
+    const SQL='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=`antibug` WHERE `ID`=?';
     static function check(bool $ok,string $why):void{if(!$ok)throw new DomainException($why);}
     static function hex(mixed $v):bool{return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;}
     // Publish even a missing or obsolete runtime dependency, before including it.
@@ -72,7 +72,7 @@ final class MigrationDevFinalPreview
             self::check($after===$x['after'],'PREVIEW_DOCUMENT_CALCULATION');
             if(matches($extra[$k],$after))$already++;
             else{self::check(matches($extra[$k],$x['before']),'PREVIEW_DOCUMENT_DRIFT');$before++;}
-            $args??=[$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$b[$k]['antibug'],$x['key'][0]];
+            $args??=[$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$x['key'][0]];
         }
         return [['rows'=>count($keys),'empty_or_consistent_before'=>$before,'already_classified'=>$already],$args];
     }
