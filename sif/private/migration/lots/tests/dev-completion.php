@@ -25,7 +25,7 @@ $closure=['line'=>['n'=>'1','total'=>'25.00'],'relations'=>[['SOURCE_TYPE'=>'HIS
 yes(MigrationDevCompletion::closureMatches($invoice,$closure));
 $closure['web'][0]['FACTURA_RELACIONADA']='21';yes(!MigrationDevCompletion::closureMatches($invoice,$closure));
 $map=MigrationLiveAnalysis::map();$s=MigrationDevCompletion::init($map,[],[],'test-run-20261231');
-yes($s['order'][0]==='inscripcions'&&$s['order'][1]==='factures'&&count($s['order'])===count($map));
+yes($s['order']===['inscripcions','factures']);
 $r=MigrationDevCompletion::report($s);yes($r['go']==='NO_GO'&&$r['approved_jobs']===0&&!$r['prod_export_authorized']&&$r['manifest']===null);
 refuses(fn()=>MigrationDevCompletion::compile([],[],['format'=>MigrationDevCompletion::FORMAT,'environment'=>'production','approved'=>true,'decisions'=>[[]]],'/none'),'DEV_REVIEW_REQUIRED');
 refuses(fn()=>MigrationDevCompletion::compile([],[],['format'=>MigrationDevCompletion::FORMAT,'environment'=>'development','approved'=>true,'decisions'=>[['approved'=>false]]],'/none'),'DEV_PROOF_REQUIRED');
