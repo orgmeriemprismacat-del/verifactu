@@ -1,3 +1,7 @@
+## 2026-12-31 · PAY · Desglossament del diagnòstic privat d'abast OTP històric (#2172)
+
+Trace aportat per Meriem amb SCOPE_INVALID: la petició DEV s'atura abans de l'OTP/SMTP. Seguiment tècnic dels acords DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01; codis tancats per absència, cardinalitat, ruta, tipus, activitat, membres, REGAL i candidat, mantenint missatge/codi d'excepció i resposta pública neutres. No canvia cap guard, permís, flag, dada o criteri fiscal. Node PASS; PHP i comprovació física DEV pendents; no es confirma causa concreta ni correu. [Evidència i passos](../../documentacio/05-proves-i-evidencies/2026-12-11-enllacos-historics-pagament.md).
+
 ## 2026-12-31 · DEC-UC088-PACK-VERIFIED-RENEWAL-2026-12-31-01
 
 [Recuperació PACK UC088 després de retirada verificada](DEC-UC088-PACK-VERIFIED-RENEWAL-2026-12-31-01.md). Meriem demana correcció en mode transitori, sense flag ni pagament. IDPAG 3000069: ordre caducada PENDING i cinc recomptes a zero; manteniment Redsys no prova tancament bancari. Adaptació del propietari UC112 al scope PACK congelat, comprovació del ledger i prova immutable, reentrada a facturació només amb CANCELLED i retry_verified=true. Preserva decisió UC112: prova independent de tancament definitiu impagat obligatòria. Proves PHP WASM focals PASS, Node 70 PASS, cinc miralls amb hash; suite UC112 prèvia 14 PASS/12 FAIL idèntics a baseline. MySQL/FTP/retirada/nou intent reals pendents; cap flag ni efecte econòmic. La comanda real resta intacta.

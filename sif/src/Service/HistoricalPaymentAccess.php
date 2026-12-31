@@ -64,37 +64,40 @@ final class HistoricalPaymentAccess
     {
         $raw = (string) $value;
         $id = (int) $raw;
-        if ($id < 1 || (string) $id !== $raw) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if ($id < 1 || (string) $id !== $raw) throw new HistoricalPaymentScopeException('SCOPE_MEMBER_ID_INVALID');
         return $id;
     }
 
     /** All IDPAG members, not just active ones, must have an unambiguous product. */
     public static function scope(array $rows, string $route): array
     {
-        if ($rows === [] || count($rows) > 2000) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if ($rows === []) throw new HistoricalPaymentScopeException('SCOPE_NO_ROWS');
+        if (count($rows) > 2000) throw new HistoricalPaymentScopeException('SCOPE_ROW_LIMIT');
         $types = [];
         $seen = [];
         $active = 0;
         foreach ($rows as $row) {
             $id = self::positiveInt($row['ID'] ?? '');
-            if (isset($seen[$id])) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+            if (isset($seen[$id])) throw new HistoricalPaymentScopeException('SCOPE_DUPLICATE_MEMBER');
             $seen[$id] = true;
             $type = match ((string) ($row['TIPUS_INSC'] ?? '')) {
                 '', 'I', 'R' => 'CURS', 'P' => 'PACK', 'G' => 'GRUP',
-                default => throw new RuntimeException('HISTORICAL_SCOPE_INVALID'),
+                default => throw new HistoricalPaymentScopeException('SCOPE_UNSUPPORTED_PRODUCT'),
             };
             $types[$type] = true;
             if (in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)) ++$active;
         }
-        if (count($types) !== 1) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if (count($types) !== 1) throw new HistoricalPaymentScopeException('SCOPE_MIXED_PRODUCTS');
         $source = array_key_first($types);
         if ($source === 'CURS') {
-            if ($route !== 'pagament' || count($rows) !== 1 || $active !== 1)
-                throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+            if ($route !== 'pagament') throw new HistoricalPaymentScopeException('SCOPE_ROUTE_MISMATCH');
+            if (count($rows) !== 1) throw new HistoricalPaymentScopeException('SCOPE_COURSE_NOT_UNIQUE');
+            if ($active !== 1) throw new HistoricalPaymentScopeException('SCOPE_INACTIVE');
             return ['source' => $source, 'id_insc' => self::positiveInt($rows[0]['ID'])];
         }
-        if ($route !== 'pagaments' || $active < ($source === 'PACK' ? 2 : 1))
-            throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if ($route !== 'pagaments') throw new HistoricalPaymentScopeException('SCOPE_ROUTE_MISMATCH');
+        if ($active < ($source === 'PACK' ? 2 : 1))
+            throw new HistoricalPaymentScopeException('SCOPE_INSUFFICIENT_ACTIVE_MEMBERS');
         return ['source' => $source];
     }
 
@@ -234,8 +237,10 @@ final class HistoricalPaymentAccess
     public function resolve(string $route, string $legacyToken): array
     {
         $native = self::nativeShape($route, $legacyToken);
-        if (!self::candidateEnabled($route, $legacyToken) || !self::candidateShape($route, $legacyToken))
-            throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if (!self::candidateEnabled($route, $legacyToken))
+            throw new HistoricalPaymentScopeException('SCOPE_CANDIDATE_DISABLED');
+        if (!self::candidateShape($route, $legacyToken))
+            throw new HistoricalPaymentScopeException('SCOPE_CANDIDATE_SHAPE');
         // A modern invitation must not depend on the rotating legacy CBC key.
         if ($native) {
             if ($route === 'pagaments') {
@@ -260,8 +265,10 @@ final class HistoricalPaymentAccess
             $q = $this->web->prepare('SELECT ID,CODI FROM regal WHERE CODI=? LIMIT 2');
             $q->execute([$code]);
             $rows = $q->fetchAll(PDO::FETCH_ASSOC);
-            if (count($rows) !== 1 || (string) $rows[0]['CODI'] !== $code)
-                throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+            if ($rows === []) throw new HistoricalPaymentScopeException('SCOPE_GIFT_NOT_FOUND');
+            if (count($rows) !== 1) throw new HistoricalPaymentScopeException('SCOPE_GIFT_NOT_UNIQUE');
+            if ((string) $rows[0]['CODI'] !== $code)
+                throw new HistoricalPaymentScopeException('SCOPE_GIFT_CODE_MISMATCH');
             $giftId = self::positiveInt($rows[0]['ID']);
             // idpag is the existing gift OTP service's internal scope convention;
             // it is the regal.ID, never an academic IDPAG.
@@ -281,7 +288,8 @@ final class HistoricalPaymentAccess
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         $scope = self::scope($rows, $route);
-        if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+        if ($nativeSource !== null && $scope['source'] !== $nativeSource)
+            throw new HistoricalPaymentScopeException('SCOPE_SIGNED_PRODUCT_MISMATCH');
         self::assertCanonicalGates($scope['source'], $nativeSource !== null);
         if ($nativeSource === 'CURS') {
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);

@@ -5,6 +5,7 @@ require_once dirname(__DIR__, 2) . '/src/autoload.php';
 require_once dirname(__DIR__, 3) . '/web/app/inc/LegacyPaymentToken.php';
 
 use Prisma\Sif\Service\HistoricalPaymentAccess as Access;
+use Prisma\Sif\Service\HistoricalPaymentScopeException;
 use Prisma\Sif\Http\HistoricalPaymentAccessController as Controller;
 use Prisma\Sif\Http\PayWebRouter;
 
@@ -118,6 +119,39 @@ try {
     check($classify->invoke(null, new RuntimeException('PAY_ACCESS_WEB_READER_READ_ONLY')) === 'WEB_READER_READ_ONLY');
     check($classify->invoke(null, new RuntimeException('private@example.invalid secret-token')) === 'UNCLASSIFIED');
     check($classify->invoke(null, new PDOException('private SQL')) === 'DATABASE_FAILURE');
+    // Every denial keeps the old public exception; only private DEV diagnostics differ.
+    $scopeCases = [
+        [[], 'pagament', 'SCOPE_NO_ROWS'],
+        [array_fill(0, 2001, row(1, 'I')), 'pagament', 'SCOPE_ROW_LIMIT'],
+        [[row(0, 'I')], 'pagament', 'SCOPE_MEMBER_ID_INVALID'],
+        [[row(1, 'P'), row(1, 'P')], 'pagaments', 'SCOPE_DUPLICATE_MEMBER'],
+        [[row(1, 'T')], 'pagament', 'SCOPE_UNSUPPORTED_PRODUCT'],
+        [[row(1, 'P'), row(2, 'G')], 'pagaments', 'SCOPE_MIXED_PRODUCTS'],
+        [[row(1, 'G')], 'pagament', 'SCOPE_ROUTE_MISMATCH'],
+        [[row(1, 'I')], 'pagaments', 'SCOPE_ROUTE_MISMATCH'],
+        [[row(1, 'I'), row(2, 'I', 'B')], 'pagament', 'SCOPE_COURSE_NOT_UNIQUE'],
+        [[row(1, 'I', 'B')], 'pagament', 'SCOPE_INACTIVE'],
+        [[row(1, 'P'), row(2, 'P', 'B')], 'pagaments', 'SCOPE_INSUFFICIENT_ACTIVE_MEMBERS'],
+        [[row(1, 'G', 'B')], 'pagaments', 'SCOPE_INSUFFICIENT_ACTIVE_MEMBERS'],
+    ];
+    foreach ($scopeCases as [$rows, $prefix, $expectedReason]) {
+        try {
+            Access::scope($rows, $prefix);
+            check(false);
+        } catch (HistoricalPaymentScopeException $error) {
+            check($error->getMessage() === 'HISTORICAL_SCOPE_INVALID');
+            check($classify->invoke(null, $error) === $expectedReason);
+            check($error->getCode() === 0);
+        }
+    }
+    foreach (['SCOPE_CANDIDATE_DISABLED', 'SCOPE_CANDIDATE_SHAPE', 'SCOPE_GIFT_NOT_FOUND',
+        'SCOPE_GIFT_NOT_UNIQUE', 'SCOPE_GIFT_CODE_MISMATCH', 'SCOPE_SIGNED_PRODUCT_MISMATCH'] as $reason) {
+        $error = new HistoricalPaymentScopeException($reason);
+        check($error->getMessage() === 'HISTORICAL_SCOPE_INVALID');
+        check($classify->invoke(null, $error) === $reason);
+    }
+    check($classify->invoke(null, new HistoricalPaymentScopeException('private@example.invalid secret-token')) === 'SCOPE_INVALID');
+    check($classify->invoke(null, new RuntimeException('HISTORICAL_SCOPE_INVALID')) === 'SCOPE_INVALID');
     putenv('SIF_ENV=preproduction');
     check(Controller::otp('request', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'already_verified' => false]);
     check(file_get_contents($log) === $logged);
