@@ -36,3 +36,19 @@ Executar els mateixos sif-dev-transfer-compile.php i document-coordinate-cron.ph
 El tercer usa INITIAL_DOCUMENTS amb nou run, nou document_plan i llista exacta de manifests. Promocionar els runtime modificats (document-plan.php, produccio/jobs.php, incremental-dev/panell/sif.php, incremental-dev/panell/runner.php) juntament amb les dependències de la PR #3076 si no hi són. No copiar crons lectors de DEV a PROD ni canviar els PHP d'un lot en curs (canvia la versió). Verificar autorització, pins, previsualització, journal i conciliació de cada lot. El destí resol els UUID de l'original, comprova el seu import/número i valida mode/motiu/details després del commit i en la represa.
 
 Proves locals PHP 8.3 WASM: 27 diagnosis, 95 contractes lector/executor, 30 coordinació i regressions PROD PASS. Parse i diff check PASS. Proves de l'entrada real de prodJob amb fixture PDO sense connexió i verificació de lectura; no s'ha executat MySQL ni el cron al hosting. Cap DML, pagament, flag ni alteració de numeració o cadena fiscal.
+
+## 5. Diagnosi focalitzada després del tercer lector FINISHED
+
+Informe real de 31/12/2026 19:29: 5 candidats (3 INVOICE, 2 BRIDGE). La resta de resultats: 724 TRANSFER_LINK_EXTRA, 293 TRANSFER_RECTIFICATION_METADATA, 194 TRANSFER_BRIDGE_REVIEW, 32 LEGACY_INVOICE i 22 TRANSFER_ORIGINAL_DIFFERS. Són unitats de resultat, no necessàriament factures úniques; un original pot generar un pont. Es detecten 438 observacions de DETAILS estructurat en l'informe, no 438 factures. No inferir el contingut a partir del recompte.
+
+Mantenir el tercer manifest 818c3f11b6fbb20c9cb1f80c60d1118515c0ae4f473c7e7151d0ad4712403af4. Es pot compilar i coordinar la cohort de 5 amb els dos hashes anteriors. No canviar els plans ni intentar convertir la resta amb una regla genèrica.
+
+**Nou fitxer únic per PAY DEV:** private/migration/lots/sif-dev-remainder-inspect-cron.php, penjat a htdocs/ en la mateixa ruta. CLI privat, sense arguments: utilitza sif_remainder_run ja declarat, independent i reprenable. No copiar a PROD ni canviar els fitxers d'execució actius. Pot coexistir amb la preparació/compilació del tercer manifest segellat (consultes limitades i només lectura; parar si hi ha càrrega excessiva). Informe: htdocs/private/migration-data/sif-dev-remainder-inspect/report.json.
+
+El lector comprova la cadena dels tres manifestos i pins, revisa només pàgines rebutjades i retorna perfils agregats:
+- modes i forma de DETAILS JSON (claus de metadades i tipus, UUID vinculats/altres, sense valors ni identificadors);
+- família del vincle històric i correspondència real de la matrícula/IDPAG amb GESTIO/WEB DEV;
+- mètode original disponible i existència de membres;
+- causes concretes LEGACY_INVOICE i deriva de cobertura; concilia els recomptes del manifest segellat.
+
+Aquesta és una diagnosi independent, no un quart pla ni autorització. Les regles d'interpretació de referències estructurades o divergents es decidiran amb l'evidència; cap DML, pagament, flag, PDF o canvi de numeració. 18 contractes propis i regressions locals PHP 8.3 WASM PASS, cap prova a MySQL/hosting.
