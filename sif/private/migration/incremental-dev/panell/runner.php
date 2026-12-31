@@ -64,7 +64,7 @@ function runOne(array $dbs,array $map,array $j,bool $write,string $vault,string 
     $b=actionDb($j);$d=$dbs[$b];$sif=$dbs['sif_dev'];$web=$dbs['web_dev'];$gest=$dbs['gestio_dev'];
     return migrationUnit($d,$gest,$web,$sif,$j,$map,$write,$vault,$plan);
 }
-function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bool $write,string $vault,string $plan):string{
+function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bool $write,string $vault,string $plan,bool $productionInitial=false):string{
     $event=$j['event']??null;
     $key=$event?hash('sha256',$event['kind'].'|'.$event['ref']):$j['id'];
     $body=hash('sha256',serialize($j));
@@ -93,7 +93,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     switch($j['kind']){
         case 'ROWS':processRows($d,$j,$map,$write);break;
         case 'INVOICE':invoiceJob($d,$j,$write,$vault);break;
-        case 'PRICE':pricing($d,$j,$write);break;
+        case 'PRICE':pricing($d,$j,$write,$productionInitial);break;
         case 'BRIDGE':bridge($web,$sif,$j,$write);break;
         case 'EVENT':
             if($event['kind']==='CHANGE')changeEvidence($web,$sif,$j,$write);

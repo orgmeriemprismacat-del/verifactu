@@ -136,7 +136,9 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     };
     switch($kind){
         case 'PRICE':
-            $ids=array_column($a['members'],'student');$j['pricing']=$a;break;
+            $ids=array_column($a['members'],'student');$j['pricing']=$a;
+            if($initial)$j['pricing_catalog']='curs';
+            break;
         case 'EVENT':
             prodEvent($a);$j['event']=$a;
             $ids=array_column($a['parts']??[],'student');$docs=array_column($a['parts']??[],'invoice');

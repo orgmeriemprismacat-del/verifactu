@@ -94,6 +94,69 @@ function prodBulkEnrollmentDuplicates(PDO $d,array $active,array $ids):void{
         guard(!rows($d,'SELECT a.ID FROM inscripcions a JOIN inscripcions b ON a.`ANY`=b.`ANY` AND a.MES=b.MES AND a.CURS=b.CURS AND UPPER(TRIM(a.DNI))=UPPER(TRIM(b.DNI)) AND a.ID<>b.ID WHERE a.ID IN ('.$a.') AND b.ID IN ('.$b.') AND b.DATA_BAIXA IS NULL LIMIT 1',[...$chunk,...$ids]),'DUPLICATE_STUDENT');
     }
 }
+/** Initial enrollment copy uses the commercial WEB catalog (curs).
+ * Compare exact source and owned target edition sets, including inherited
+ * zero/multiple matches. This does not qualify an ambiguous runtime checkout. */
+function prodInitialEditionSet(PDO $src,PDO $web,array $editions):void{
+    if(!$editions)return;
+    $spec=prodMap()['curs'];prodSource($src,'curs',$spec);schema($web,'curs',$spec);
+    $keys=[];$hashes=[];
+    foreach(array_chunk(array_values($editions),250) as $chunk){
+        [$where,$args]=prodBulkFilter(['ANY','MES','CURS'],$chunk);
+        $sql='SELECT '.prodColumns($spec).' FROM curs WHERE '.$where;
+        $a=[];$b=[];
+        foreach(rows($src,$sql,$args) as $r){$k=prodKey($spec,$r);$h=prodHash($k);$a[$h]=prodRowHash($spec,$r);$keys[$h]=$k;$hashes[$h]=$a[$h];}
+        foreach(rows($web,$sql.' FOR UPDATE',$args) as $r){$h=prodHash(prodKey($spec,$r));$b[$h]=prodRowHash($spec,$r);}
+        ksort($a);ksort($b);guard($a===$b,'INITIAL_EDITION_SOURCE_DRIFT');
+    }
+    $owned=prodBulkClaims($web,'curs',array_keys($keys));
+    guard($hashes===$owned||prodInitialSameMap($hashes,$owned),'INITIAL_EDITION_OWNER');
+}
+function prodInitialSameMap(array $a,array $b):bool{ksort($a);ksort($b);return $a===$b;}
+/** Match the exact original enrollment predicate using the collation of
+ * each server. A source duplicate is an observed historical fact, never a
+ * license for an additional target duplicate. */
+function prodInitialPairs(PDO $d,array $active):array{
+    $pairs=[];
+    foreach(array_chunk($active,500) as $chunk){
+        $q=implode(',',array_fill(0,count($chunk),'?'));
+        foreach(rows($d,'SELECT a.ID a,b.ID b FROM inscripcions a JOIN inscripcions b ON a.`ANY`=b.`ANY` AND a.MES=b.MES AND a.CURS=b.CURS AND UPPER(TRIM(a.DNI))=UPPER(TRIM(b.DNI)) AND a.ID<>b.ID WHERE a.ID IN ('.$q.') AND b.DATA_BAIXA IS NULL',$chunk) as $r){
+            $x=(int)$r['a'];$y=(int)$r['b'];guard($x>0&&$y>0&&$x!==$y,'INITIAL_DUPLICATE_PAIR');
+            $pairs[$x.':'.$y]=[$x,$y];guard(count($pairs)<=50000,'INITIAL_DUPLICATE_PAIR_LIMIT');
+        }
+    }
+    return $pairs;
+}
+function prodInitialExpectedPairs(array $source,array $present):array{
+    $ids=array_fill_keys($present,true);return array_filter($source,fn($pair)=>isset($ids[$pair[1]]));
+}
+function prodInitialAssertPairs(array $source,array $present,array $target):void{
+    guard(prodInitialSameMap(prodInitialExpectedPairs($source,$present),$target),'INITIAL_DUPLICATE_SOURCE_DRIFT');
+}
+/** A prior match must be an original source partner and owned with the
+ * unchanged row digest. The exact pair predicate is checked after the
+ * insert inside the same transaction, before COMMIT. */
+function prodInitialPriorMatches(PDO $src,PDO $web,array $spec,array $matches,array $sourcePairs):void{
+    $allowed=array_fill_keys(array_column($sourcePairs,1),true);
+    $ids=array_values(array_unique(array_map('intval',array_column($matches,'ID'))));
+    foreach($ids as $id)guard(isset($allowed[$id]),'INITIAL_NEW_DUPLICATE');
+    foreach(array_chunk($ids,500) as $chunk){
+        $originals=prodLookupSource($src,'inscripcions','ID',$chunk);
+        $keys=array_map(fn($r)=>prodKey($spec,$r),array_values($originals));
+        $target=prodBulkRows($web,'inscripcions',$spec,$keys);$owned=prodBulkClaims($web,'inscripcions',array_map('prodHash',$keys));
+        $expected=[];foreach($originals as $r)$expected[prodHash(prodKey($spec,$r))]=prodRowHash($spec,$r);
+        $observed=[];foreach($target as $k=>$r)$observed[$k]=prodRowHash($spec,$r);
+        guard(prodInitialSameMap($expected,$observed)&&prodInitialSameMap($expected,$owned),'INITIAL_DUPLICATE_OWNER');
+    }
+}
+function prodInitialPostPairs(PDO $web,array $active,array $sourcePairs):void{
+    $present=[];
+    foreach(array_chunk(array_values(array_unique(array_column($sourcePairs,1))),500) as $chunk){
+        [$where,$args]=prodBulkFilter(['ID'],array_map(fn($id)=>[$id],$chunk));
+        foreach(rows($web,'SELECT ID FROM inscripcions WHERE '.$where.' FOR UPDATE',$args) as $r)$present[]=(int)$r['ID'];
+    }
+    prodInitialAssertPairs($sourcePairs,$present,prodInitialPairs($web,$active));
+}
 /** Batch only absence/unchanged pages; validate the same membership, attempts,
  * payment and course invariants before any bulk write. */
 /** Exact canonical singleton (WEB migration 2026_10_14). During an
@@ -118,7 +181,7 @@ function prodSequenceState(PDO $src,PDO $web,?PDO $sif,bool $initial,bool $first
 function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inserts,array $page,bool $initial=false,bool $first=false):array{
     [$seq,$max]=prodSequenceState($src,$web,$sif,$initial,$first);
     foreach($page as $r)$max=max($max,(int)$r['IDPAG']);
-    if(!$inserts)return [$seq,$max,[],[]];
+    if(!$inserts)return [$seq,$max,[],[],[]];
     $groups=['IDPAG'=>[],'FACTURA_RELACIONADA'=>[]];$editions=[];$ids=[];$idpags=[];$active=[];$checks=[];
     foreach($inserts as $r){
         $ids[]=$r['ID'];if((int)$r['IDPAG']>0)$idpags[(string)$r['IDPAG']]=$r['IDPAG'];
@@ -145,12 +208,15 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
             }
         }
     }
-    foreach($editions as $edition)
+    if($initial)prodInitialEditionSet($src,$web,$editions);
+    else foreach($editions as $edition)
         single($web,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$edition);
+    $sourcePairs=$initial?prodInitialPairs($src,$active):[];
     foreach(array_chunk($checks,50) as $chunk){
         $args=[];foreach($chunk as $check)array_push($args,...$check);
         $where=implode(' OR ',array_fill(0,count($chunk),'(`ANY`=? AND MES=? AND CURS=? AND UPPER(TRIM(DNI))=UPPER(TRIM(?)) AND ID<>?)'));
-        guard(!rows($web,'SELECT ID FROM inscripcions WHERE DATA_BAIXA IS NULL AND ('.$where.') LIMIT 1 FOR UPDATE',$args),'DUPLICATE_STUDENT');
+        if($initial)prodInitialPriorMatches($src,$web,$spec,rows($web,'SELECT ID FROM inscripcions WHERE DATA_BAIXA IS NULL AND ('.$where.') FOR UPDATE',$args),$sourcePairs);
+        else guard(!rows($web,'SELECT ID FROM inscripcions WHERE DATA_BAIXA IS NULL AND ('.$where.') LIMIT 1 FOR UPDATE',$args),'DUPLICATE_STUDENT');
     }
     foreach(['uc107_enrollment_receipt','course_enrollment_attempt_journal'] as $journal){
         schema($web,$journal);
@@ -170,8 +236,8 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
             }
         }
     }
-    prodBulkEnrollmentDuplicates($src,$active,$ids);
-    return [$seq,$max,$active,$ids];
+    if(!$initial)prodBulkEnrollmentDuplicates($src,$active,$ids);
+    return [$seq,$max,$active,$ids,$sourcePairs];
 }
 function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $page,array $after,int $limit,bool $write,string $batch,bool $initial=false):?array{
     if(!$page)return null;
@@ -194,7 +260,10 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
             $hash=prodRowHash($spec,$r);
             guard(isset($readback[$key])&&$hash===prodRowHash($spec,$readback[$key])&&($claims[$key]??null)===$hash,'WEB_POSTFLIGHT');
         }
-        if($enrollment)prodBulkEnrollmentDuplicates($web,$enrollment[2],$enrollment[3]);
+        if($enrollment){
+            if($initial)prodInitialPostPairs($web,$enrollment[2],$enrollment[4]);
+            else prodBulkEnrollmentDuplicates($web,$enrollment[2],$enrollment[3]);
+        }
     }
     if($write&&$enrollment){
         [$seq,$max]=$enrollment;

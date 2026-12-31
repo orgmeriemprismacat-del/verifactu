@@ -130,3 +130,13 @@ blocked(fn()=>prodInitialMemberProof(['member_digests'=>[1=>str_repeat('a',64)]]
 echo "Three-role rollback, exact document family and proof controls OK\n";
 
 guard(array_map('count',prodDocumentWindows([...array_fill(0,21,['kind'=>'BRIDGE']),...array_fill(0,21,['kind'=>'PRICE']),['kind'=>'EVENT']],false,true))===[20,1,20,1,1],'INITIAL_HOMOGENEOUS_WINDOWS');
+
+$pairs=['1:2'=>[1,2],'2:1'=>[2,1],'3:8'=>[3,8]];
+prodInitialAssertPairs($pairs,[1,2],['2:1'=>[2,1],'1:2'=>[1,2]]);
+prodInitialAssertPairs($pairs,[2],['1:2'=>[1,2]]);
+blocked(fn()=>prodInitialAssertPairs($pairs,[1,2],['1:2'=>[1,2]]));
+blocked(fn()=>prodInitialAssertPairs($pairs,[1,2],['1:2'=>[1,2],'2:1'=>[2,1],'1:9'=>[1,9]]));
+blocked(fn()=>prodInitialAssertPairs($pairs,[2],['1:2'=>[1,2],'3:8'=>[3,8]]));
+guard(prodInitialSameMap(['a'=>'1','b'=>'2'],['b'=>'2','a'=>'1']),'INITIAL_EDITION_SET_ORDER');
+guard(!prodInitialSameMap(['a'=>'1'],['a'=>'2']),'INITIAL_EDITION_SET_DRIFT');
+echo "Initial legacy duplicate exact-pair contracts OK\n";

@@ -32,6 +32,10 @@ function prodConnections(array $c,bool $reuse=false):array {
         $d->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
         $d->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
         if($name!=='factures')$d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
+        guard(!$d->inTransaction(),'TRANSACTION_LEAK');
+        // Explicit pins still bind the role, schema, server and account.
+        // Initial migration connections alone adopt the strengthened session.
+        if(count($roles)===3)MigrationInitialSource::prepareSession($d);
         prodPin($name,single($d,'SELECT DATABASE() db,@@server_uuid AS `server`,CURRENT_USER() AS `account`,@@character_set_connection cs,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes'),$c['pins'][$name]);
         guard(!$d->inTransaction(),'TRANSACTION_LEAK');
         if(in_array($name,['gestio','intranet_prisma'],true))$d->exec('SET SESSION TRANSACTION READ ONLY');
@@ -51,7 +55,7 @@ function production(array $c,string $mode):string {
     $req=$c['request'];$apply=$mode==='apply';
     if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
         ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
-    $plan=prodHash(['production-batch-v3',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
+    $plan=prodHash(['production-batch-v4',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }
@@ -85,11 +89,11 @@ function production(array $c,string $mode):string {
             $d=$isWeb||in_array($first['kind'],['PRICE','BRIDGE'],true)||($first['event']['kind']??'')==='CHANGE'?$web:$sif;
             // Each historical original keeps its canonical validation, reconciliation
             // and durable ledger; only connection reads and COMMITs are coalesced.
-            $run=static function(int $index,bool $write)use($isWeb,$src,$web,$entries,$window,$jobs,$plan,$sif,$d,$c,$dir){
+            $run=static function(int $index,bool $write)use($isWeb,$src,$web,$entries,$window,$jobs,$plan,$sif,$d,$c,$dir,$req){
                 if($isWeb)return prodWeb($src,$web,$entries[$window[$index]],$write,$plan,$sif);
                 $j=$jobs[$index];
                 verifyProofs($j,$dir);
-                $state=migrationUnit($d,$src,$web,$sif,$j,[],$write,$c['vault'],$plan);
+                $state=migrationUnit($d,$src,$web,$sif,$j,[],$write,$c['vault'],$plan,$req['kind']==='INITIAL_DOCUMENTS');
                 return ['digest'=>prodHash($j),'existing'=>$state==='ALREADY_COMMITTED'];
             };
             if(!$apply){

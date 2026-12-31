@@ -203,7 +203,7 @@ function lotInitialExecutionSummary():void{
     ?>
 <h4>Executor WEB i SIF PROD · verificació prèvia</h4>
 <p>Cron lector: <code>private/migration/lots/initial-execution-check-cron.php</code>. No necessita INTRANET, no executa lots.</p>
-<?php if(!is_array($r)||($r['format']??null)!=='INITIAL_EXECUTION_READINESS_V1'):?><p>Informe pendent.</p><?php return;endif;?>
+<?php if(!is_array($r)||($r['format']??null)!=='INITIAL_EXECUTION_READINESS_V2'):?><p>Informe pendent.</p><?php return;endif;?>
 <p><strong><?=lotDevFormEscape((string)$r['status'])?></strong><?=isset($r['code'])?' · '.lotDevFormEscape((string)$r['code']):''?> · <?=lotDevFormEscape((string)($r['updated']??''))?> UTC</p>
 <?php if($r['status']==='ERROR'||!is_array($src)||($src['status']??null)!=='FINISHED'||($src['run']??null)!==($r['run']??null)||($src['web_manifest']??null)!==($r['web_manifest']??null)):?>
 <p role="alert">Informe no utilitzable: execució aturada o fotografia diferent.</p><?php return;endif;?>
@@ -213,6 +213,9 @@ function lotInitialExecutionSummary():void{
 <p><b><?=lotDevFormEscape($label)?></b>: <?=count($r['inspection'][$key])?> controls amb incidència.</p>
 <?php if($r['inspection'][$key]):?><table><?php foreach($r['inspection'][$key] as $t=>$codes):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=lotDevFormEscape(implode(', ',$codes))?></td></tr><?php endforeach;?></table><?php endif;?>
 <?php endforeach;?>
+<?php if(!empty($r['inspection']['prepopulated_web'])):?><p><strong>WEB amb dades prèvies:</strong> no s'atribueix l'origen GESTIO automàticament.</p><table><tr><th>Taula</th><th>GESTIO</th><th>WEB</th><th>Amb propietat acreditada</th></tr><?php foreach($r['inspection']['prepopulated_web'] as $k=>$v):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$v['source_rows']?></td><td><?=(int)$v['target_rows']?></td><td><?=(int)$v['owned_rows']?></td></tr><?php endforeach;?></table><?php endif;?>
+<?php if(!empty($r['inspection']['prepopulated_projections'])):?><p><strong>Projeccions amb dades prèvies:</strong> revisió obligatòria d'origen; no s'han adoptat ni eliminat.</p><table><?php foreach($r['inspection']['prepopulated_projections'] as $k=>$v):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$v?></td></tr><?php endforeach;?></table><?php endif;?>
+<?php if(!empty($r['inspection']['legacy_runtime_review'])):?><p><strong>Incidències originals, no noves:</strong> la còpia preserva les files segellades; cal revisar les operacions afectades abans d'obrir.</p><table><?php foreach($r['inspection']['legacy_runtime_review'] as $k=>$v):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=$v===null?'NO VERIFICAT':(int)$v?></td></tr><?php endforeach;?></table><?php endif;?>
 <p>Projeccions prioritàries: <?=(int)$r['projection_shards']?> / <?=(int)$r['projection_shards_total']?> lots de revisió, <?=(int)$r['priority_target']['groups']?> grups objectiu.</p>
 <table><tr><th>Ruta de revisió</th><th>Grups</th><th>Matrícules</th></tr><?php foreach($r['projection_routes'] as $route=>$n):?><tr><td><?=lotDevFormEscape((string)$route)?></td><td><?=(int)$n['groups']?></td><td><?=(int)$n['members']?></td></tr><?php endforeach;?></table>
 <p>Sense aprovacions ni escriptures. El temps real d'aplicació segueix pendent d'una mesura equivalent. <strong>NO GO</strong> per a l'obertura fins a conciliació, còpia/retorn, pins, tall i proves d'entorn.</p>
