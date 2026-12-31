@@ -108,4 +108,11 @@ if(class_exists(PDO::class)){
     ok($resolved['funds']===[$targetUuid=>10000]&&!isset($resolved['funds'][$root]),'PROD funds never use DEV UUID');
     rejects(fn()=>prodDevTransferEvent($fe,new TransferFakePdo(array_replace($trow,['IMPORT'=>'99.99']))),'DEV_TRANSFER_FUND_TARGET');
 }
+// The shared analysis reader includes the authenticated private connection
+// guard, even in CLI. A missing marker previously caused a silent exit(1).
+$entry=file_get_contents(dirname(__DIR__).'/sif-dev-transfer-cron.php');
+$marker=strpos($entry,"define('PRISMA_BATCH_PRIVATE',true);");
+$open=strpos($entry,'MigrationAnalysisDb::open($c)');
+ok($marker!==false&&$open!==false&&$marker<$open,'private CLI include before shared opener');
+ok(str_contains($entry,'UNEXPECTED_EARLY_EXIT')&&str_contains($entry,'if(!$active||$done)return;'),'unexpected exit reports ERROR; completed paths do not');
 echo "SIF_DEV_TRANSFER {$n} checks PASS\n";
