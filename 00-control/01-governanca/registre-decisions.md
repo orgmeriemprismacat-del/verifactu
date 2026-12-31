@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01 — Restauració OTP de pagament
+
+**ACORDADA expressament per Meriem:** tornar al flux anterior al botó afegit a #3034; revertir només la presentació històrica, conservar peu corregit, OTP, guardes i diagnòstic. [Decisió](DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01.md). Node PASS; PHP/DEV/SMTP/Redsys pendents. Cap flag ni cobrament.
+
 ## 2026-12-31 · PAY · Desglossament del diagnòstic privat d'abast OTP històric (#2172)
 
 Trace aportat per Meriem amb SCOPE_INVALID: la petició DEV s'atura abans de l'OTP/SMTP. Seguiment tècnic dels acords DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01; codis tancats per absència, cardinalitat, ruta, tipus, activitat, membres, REGAL i candidat, mantenint missatge/codi d'excepció i resposta pública neutres. No canvia cap guard, permís, flag, dada o criteri fiscal. Node PASS; PHP i comprovació física DEV pendents; no es confirma causa concreta ni correu. [Evidència i passos](../../documentacio/05-proves-i-evidencies/2026-12-11-enllacos-historics-pagament.md).

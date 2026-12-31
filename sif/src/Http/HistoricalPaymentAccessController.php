@@ -151,27 +151,17 @@ final class HistoricalPaymentAccessController
             // Match the ordinary PAY templates and CSS (the OTP selectors require .form-dades).
             // The public route alone determines the heading; PACK/GRUP remain indistinguishable.
             $title = $old['prefix'] === 'regal/pagament' ? 'Pagament d’un regal' : 'Pagament d’inscripció';
-            // Reuse the static contact text from the private checkout, without reading enrollment data.
-            $missatge = '';
-            $contact = dirname(__DIR__, 2) . '/private/checkout-release/templates/vistes/paginaPagamentVistaFooter.php';
-            if (is_file($contact)) require $contact;
-            if ($old['prefix'] === 'regal/pagament') {
-                $missatge = str_replace("Si la inscripció no s'ha realitzat correctament",
-                    'Si tens alguna incidència amb la compra del regal', $missatge);
-            }
             echo '<div class="d-flex flex-column"><h1 class="mb-4">' . $title . '</h1>'
                 . '<div class="form-dades"><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
                 . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
                 . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat. No cal indicar el nom ni el DNI.</p>'
                 . '<input type="hidden" id="checkout_token" value="h1.' . $view . '">'
                 . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
-                . '<button type="button" class="btn btn-link" id="prisma-pay-use-code" aria-controls="prisma-pay-code-step" hidden>Ja tinc un codi</button>'
                 . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
                 . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
                 . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
                 . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
-                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section></div>'
-                . '<div class="mb-5">' . $missatge . '</div></div>';
+                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section></div></div>';
         } catch (Throwable) {
             http_response_code(403);
             echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
