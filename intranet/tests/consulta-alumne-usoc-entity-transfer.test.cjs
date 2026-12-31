@@ -32,3 +32,19 @@ assert.ok(svc('UsocEntityRefundOwner').includes('Fac044UsocEntityTransfer::poste
 assert.ok(svc('IndependentInvoiceCompensationOwner').includes('Fac044UsocEntityTransfer::owns'));
 assert.ok(read('sif/config/pay-domain-deployment.json').includes('src/Service/Fac044UsocEntityTransfer.php'));
 console.log('FAC044 USOC entity route, permissions, transaction and independent funding static contract PASS');
+
+const matches=require('node:vm').runInNewContext(js.slice(js.indexOf('function matchesEntityReview('),
+    js.indexOf('function mountEntityReassignment('))+'\nmatchesEntityReview');
+const before={request_id:'11111111-1111-4111-8111-111111111111',origin:43,destination:42,
+    status:'REVIEW',amount_cents:5000,review_token:'a'.repeat(64)};
+const receipt={...before,status:'APPLIED',payment:'22222222-2222-4222-8222-222222222222',scope_sha256:before.review_token};
+delete receipt.review_token;
+assert.ok(matches(before,null)&&matches(receipt,before)&&matches(receipt,null));
+for(const changed of [{amount_cents:4999},{scope_sha256:'b'.repeat(64)},{payment:'invalid'},
+    {origin:44},{destination:45},{request_id:'another'},{status:'UNKNOWN'}]){
+    assert.equal(matches({...receipt,...changed},before),false);
+}
+assert.equal(matches({...before,review_token:'c'.repeat(64)},before),false);
+assert.ok(form.includes('submitted=reviewed')&&form.includes('matchesEntityReview(r,submitted)'));
+assert.ok(transfer.includes("hash_equals(self::originalToken($done),$cmd['review_token'])"));
+console.log('USOC confirmation and recovery scope matching PASS');

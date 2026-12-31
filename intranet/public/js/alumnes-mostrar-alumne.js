@@ -2578,6 +2578,16 @@
         return box;
     }
 
+    function matchesEntityReview(r,original){
+        if(!r||!Number.isSafeInteger(r.amount_cents)||r.amount_cents<=0||r.amount_cents>999999999999)return false;
+        var token=r.status==='APPLIED'?r.scope_sha256:r.review_token;
+        if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return false;
+        if(r.status==='APPLIED'){
+            if(typeof r.payment!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.payment))return false;
+        }else if(r.status!=='REVIEW')return false;
+        return !original||(token===original.review_token&&r.amount_cents===original.amount_cents&&
+            r.request_id===original.request_id&&r.origin===original.origin&&r.destination===original.destination);
+    }
     function mountEntityReassignment(view,detail){
         var id=String(academicEnrollmentId),dni=currentDni,version=academicDetailVersion;
         var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
@@ -2593,7 +2603,7 @@
         var approval=$('<textarea class="form-control form-control-sm" aria-label="Sol·licitud de signatura" rows="5" readonly hidden></textarea>');
         box.append($('<label class="d-block small mb-2">Matrícula d’origen</label>').append(origin),
             $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),actions,status,approval);
-        var reviewed=null,busy=false,locked=false,done=false;
+        var reviewed=null,submitted=null,busy=false,locked=false,done=false;
         function reset(){
             reviewed=null;approval.val('').prop('hidden',true);confirmButton.prop('hidden',true);status.empty();
         }
@@ -2609,7 +2619,7 @@
             if(kind==='confirm'){
                 if(!reviewed||reviewed.origin!==Number(from)||reviewed.request_id!==request||
                     !window.confirm('Reassignar '+balanceCurrency(reviewed.amount_cents)+' de la matrícula '+from+' a la '+id+' per a la mateixa entitat USOC?'))return;
-                data.review_token=reviewed.review_token;locked=true;
+                data.review_token=reviewed.review_token;submitted=reviewed;locked=true;
             }
             reset();busy=true;box.find('button,input').prop('disabled',true);
             status.text('Comprovant els documents i el cobrament de l’entitat…');
@@ -2623,12 +2633,12 @@
             req.done(function(r){
                 if(!current())return;
                 if(!r||r.ok!==true||r.id!==Number(id)||r.origin!==Number(from)||r.destination!==Number(id)||r.request_id!==request||
-                    !Number.isSafeInteger(r.amount_cents)||r.amount_cents<=0)return failure();
+                    !matchesEntityReview(r,submitted))return failure();
                 var label=balanceCurrency(r.amount_cents)+' · '+from+' → '+id;
                 if(r.status==='APPLIED'&&r.payment){
                     done=locked=true;status.text('Reassignació registrada · '+label+' · Justificant '+r.payment);return;
                 }
-                if(kind!=='preview'||r.status!=='REVIEW'||!/^[a-f0-9]{64}$/.test(r.review_token))return failure();
+                if(kind!=='preview'||r.status!=='REVIEW')return failure();
                 if(!r.source_number||!r.target_number)return failure();
                 reviewed=r;
                 label+=' · Factures '+r.source_number+' → '+r.target_number;

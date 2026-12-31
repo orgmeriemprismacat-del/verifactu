@@ -307,6 +307,13 @@ final class IntranetEnrollmentWalletReader
                     (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment']))))
                 throw new RuntimeException('Reassignació no acreditada.',409);
             $out=['id'=>$id]+array_intersect_key($r,array_flip(['ok','origin','destination','request_id','status','amount_cents',$preview?'review_token':'payment']));
+            if(!$preview){
+                $scope=$r['scope_sha256']??null;
+                if(!is_string($scope)||!preg_match('/^[a-f0-9]{64}$/D',$scope)
+                    ||(isset($cmd['review_token'])&&!hash_equals($cmd['review_token'],$scope)))
+                    throw new RuntimeException('El justificant no correspon a la proposta.',409);
+                $out['scope_sha256']=$scope;
+            }
             if($preview)foreach(['source_number','target_number'] as $key){
                 if(!is_string($r[$key]??null)||trim($r[$key])===''||strlen($r[$key])>120)throw new RuntimeException('Falta la factura USOC.',409);
                 $out[$key]=$r[$key];

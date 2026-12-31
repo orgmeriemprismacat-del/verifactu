@@ -66,19 +66,41 @@ final class Fac044UsocEntityTransfer
         return $b;
     }
 
+    /** Rebuild exactly the scope shown before the write, without trusting a
+     * new WEB balance or requiring a still-live signature to read a receipt. */
+    public static function originalToken(array $body):string
+    {
+        self::need(CourseReceiptOwnershipJournal::uuid($body['payment']??null)
+            &&CourseReceiptOwnershipJournal::sha($body['approval_sha256']??null)
+            &&is_string($body['approval_ref']??null)&&trim($body['approval_ref'])!=='');
+        unset($body['payment'],$body['approval_ref'],$body['approval_sha256']);
+        return self::hash($body);
+    }
+
     private static function verify(PDO $db,array $b):void
     {
+        self::need($db->inTransaction()&&is_int($b['cents'])&&$b['cents']>0
+            &&$b['source']!==$b['target']&&$b['charge']!==$b['payment']);
+        $links=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$b['source']]);
+        self::need(count($links)===1&&$links[0]['UUID_FACTURA_RECTIFICATIVA']===$b['rectification']);
         foreach(['source','target'] as $side){
+            $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$b[$side],true);
+            self::need($case!==null&&$case['UUID_CASE']===$b[$side==='source'?'origin_case':'target_case']
+                &&(int)$case['ID_INSC']===$b[$side==='source'?'from':'to']
+                &&DecimalAmount::cents($case['ENTITY_AMOUNT'])===$b['cents']);
+            $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$b[$side]);
+            self::need($frozen['record']['hash']===$b[$side.'_hash']
+                &&DecimalAmount::cents($frozen['payload']['totals']['total'])===$b['cents']);
             $event=self::event($db,$b[$side]);
             self::need($event!==null&&self::hash($event)===self::hash($b));
-            $rows=RefundRegistrationSql::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,p.IDEMPOTENCY_KEY,p.IDPAG,
+            $rows=RefundRegistrationSql::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,p.IDEMPOTENCY_KEY,p.IDPAG,p.METODE,p.SOURCE_CHANNEL,
                 a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,(SELECT COUNT(*) FROM payment_allocation x WHERE x.UUID_PAYMENT=p.UUID_PAYMENT) AS N
                 FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE",[$b[$side]]);
             self::need(count($rows)===1);$r=$rows[0];
             self::need($r['ESTAT']==='CONFIRMED'&&$r['IDPAG']===null&&(int)$r['N']===1
                 &&DecimalAmount::cents($r['IMPORT'])===$b['cents']&&DecimalAmount::cents($r['IMPORT_ASSIGNAT'])===$b['cents']
                 &&($side==='source'?($r['TIPUS_MOVIMENT']==='CHARGE'&&$r['UUID_PAYMENT']===$b['charge']&&$r['TIPUS_ASSIGNACIO']==='INVOICE_PAYMENT'):
-                ($r['TIPUS_MOVIMENT']==='COMPENSATION'&&$r['UUID_PAYMENT']===$b['payment']&&$r['IDEMPOTENCY_KEY']===self::key($b['request'])&&$r['TIPUS_ASSIGNACIO']===self::TYPE)));
+                ($r['TIPUS_MOVIMENT']==='COMPENSATION'&&$r['METODE']==='COMPENSACIO'&&$r['SOURCE_CHANNEL']==='INTRANET'&&$r['UUID_PAYMENT']===$b['payment']&&$r['IDEMPOTENCY_KEY']===self::key($b['request'])&&$r['TIPUS_ASSIGNACIO']===self::TYPE)));
         }
         self::need(!RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT IN (?,?) LIMIT 1 FOR UPDATE',[$b['payment'],$b['charge']]));
     }
@@ -123,8 +145,10 @@ final class Fac044UsocEntityTransfer
         $done=self::posted($db,$source);
         if($done!==null){
             foreach($scope as $k=>$v)self::need($done[$k]===$v);
+            if($cmd['action']==='confirm_usoc_entity_transfer')
+                self::need(hash_equals(self::originalToken($done),$cmd['review_token']));
             self::need(count(RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_access WHERE case_id=? AND actor_id=? FOR UPDATE',[$done['case_id'],$actor]))===1);
-            return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment']];
+            return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment'],'scope_sha256'=>self::originalToken($done)];
         }
         self::need($cmd['action']!=='recover_usoc_entity_transfer'&&self::event($db,$target)===null
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE',[self::key($request)]));
@@ -167,6 +191,7 @@ final class Fac044UsocEntityTransfer
         foreach([$source,$target] as $invoice)(new SifAuditEventRepository())->append($db,[
             'resource_type'=>self::RESOURCE,'resource_id'=>$invoice,'action'=>'ENTITY_REALLOCATED','result'=>'SUCCEEDED',
             'correlation_id'=>$key,'after_hash'=>self::hash($body),'changeset'=>$body]+$audit);
+        self::need(hash_equals(self::originalToken($body),$token));
         self::verify($db,$body);
         $afterSource=UsocEntityRefundOwner::lockedAccount($db,$from,$source);
         $afterTarget=UsocEntityRefundOwner::lockedAccount($db,$to,$target);
@@ -175,6 +200,6 @@ final class Fac044UsocEntityTransfer
         $updated=(new UsocCaseReconciler($repo))->reconcile($db,$to,(int)$b['IDPAG']);
         self::need($updated['STATUS']==='FINANCING_RECONCILED'&&$updated['ENTITY_PAYMENT_STATUS']==='PAID'
             &&self::approval($db,$config(),$request,$token)===$approval);
-        return $reply+['status'=>'APPLIED','amount_cents'=>$cents,'payment'=>$body['payment']];
+        return $reply+['status'=>'APPLIED','amount_cents'=>$cents,'payment'=>$body['payment'],'scope_sha256'=>$token];
     }
 }

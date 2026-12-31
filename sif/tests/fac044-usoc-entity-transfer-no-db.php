@@ -16,3 +16,12 @@ foreach([['origin'=>42],['origin'=>0],['origin'=>'43'],['action'=>'confirm_usoc_
     throw new RuntimeException('Unexpected USOC input accepted');
 }
 echo "USOC entity command contract PASS\n";
+
+$scope=['request'=>$request,'from'=>43,'to'=>42,'cents'=>5000,'actor'=>'operator'];
+$body=$scope+['payment'=>'22222222-2222-4222-8222-222222222222','approval_sha256'=>str_repeat('a',64),'approval_ref'=>'signed'];
+$token=\Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($scope);
+if(Transfer::originalToken(array_reverse($body,true))!==$token)throw new RuntimeException('Replay digest changed');
+foreach(['actor'=>'another','cents'=>4999,'to'=>44,'from'=>45] as $key=>$value){
+    if(Transfer::originalToken(array_replace($body,[$key=>$value]))===$token)throw new RuntimeException('Scope mismatch accepted');
+}
+echo "USOC replay scope PASS\n";
