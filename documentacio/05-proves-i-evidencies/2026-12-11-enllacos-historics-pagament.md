@@ -120,3 +120,7 @@ Prova local Node HistoricalPaymentOtpUiTest.js PASS amb DOM i HTTP simulats, tre
 ## 31/12/2026 · Reversió selectiva de la presentació de #3034
 
 Meriem informa que el pagament no funciona i ha aparegut el botó de codi. [DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01](../../00-control/01-governanca/DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01.md): controlador i JS restaurats al blob previ a #3034, entrada directa del codi i sol·licitud existents; peu corregit preservat. Versions cache 20261231-otp-restore i hashes del mirall actualitzats. Node PASS (tres rutes, codi preexistent, redirects, OTP normal, hashes). No implica resolució del SCOPE ni verificació de correu o cobrament: pendents hosting i cas concret. Cap flag, dada o desplegament.
+
+## 31/12/2026 · Continuació OTP a la mateixa pàgina
+
+Després de #3054 publicat, Meriem informa de la navegació a /pagament?view=. Localitzats start() i window.location.replace(redirect) de la recuperació històrica #2173/#2214. DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01: GET directe continua al shell amb selector intern; després d'OTP, el client usa el successor només en l'AJAX del renderer normal. REGAL privat s'alinea amb WEB. No retirar OTP/validació/revocació. PHP 8.3 WASM 187 assertions PASS, syntax PASS; Node PASS tres loaders, OTP, denegacions i vuit hashes. [Decisió](../../00-control/01-governanca/DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01.md). Hosting i comparació visual real pendents; no es pot confirmar el cobrament. Cap flag, dada o desplegament.

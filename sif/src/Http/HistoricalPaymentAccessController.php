@@ -94,24 +94,32 @@ final class HistoricalPaymentAccessController
         return $candidate;
     }
 
-    public static function start(array $candidate, string $method, string $uri): void
+    /** True means terminal response; GET with a valid locator continues in the original shell. */
+    public static function start(array $candidate, string $method, string $uri): bool
     {
         try {
-            if (!HistoricalPaymentAccess::candidateEnabled($candidate['prefix'], $candidate['token'])) { http_response_code(503); return; }
-            if ($method === 'HEAD') { http_response_code(200); return; }
+            if (!HistoricalPaymentAccess::candidateEnabled($candidate['prefix'], $candidate['token'])) { http_response_code(503); return true; }
+            if ($method === 'HEAD') { http_response_code(200); return true; }
             if (($method === 'POST' && !self::sameOrigin())
                 || (string)(parse_url($uri, PHP_URL_QUERY) ?? '') !== '') {
-                http_response_code(403); return;
+                http_response_code(403); return true;
             }
             $view = bin2hex(random_bytes(8));
-            // No business read or mail on GET. Redirect immediately to the normal
-            // payment shell; resolve the old IDPAG only on an explicit OTP action.
+            // No business read or mail on GET. Keep a direct invitation's URL
+            // and pass the opaque selector to the existing shell server-side.
             if (!setcookie(self::cookieName($view), self::seal($view, $candidate, time()), self::cookieOptions())) {
                 throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
             }
+            if ($method === 'GET') {
+                $_GET['view'] = $view;
+                return false;
+            }
+            // Fragment POST still uses PRG; its bearer must not appear in the URL.
             header('Location: /' . $candidate['prefix'] . '/?view=' . $view, true, 303);
+            return true;
         } catch (Throwable) {
             http_response_code(503);
+            return true;
         }
     }
 

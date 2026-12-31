@@ -1,7 +1,7 @@
 /* Shared access-code UI for TALLER/REGAL and recovered payment invitations. PAY remains authoritative. */
 (function (window) {
     'use strict';
-    window.prismaPaidAccessCodeInit = function (root) {
+    window.prismaPaidAccessCodeInit = function (root, historicalRoute, renderCanonical) {
         const panel = root && root.querySelector('.prisma-pay-otp');
         if (!panel) return;
         const codeToken = root.querySelector('#checkout_token') || root.querySelector('#giftToken');
@@ -28,20 +28,29 @@
         }
         function granted(result) {
             if (historical) {
-                // A verified recovery result must point to the same canonical PAY
-                // route and a fresh opaque view. Never navigate an arbitrary URL.
-                const route = window.location.pathname.replace(/\/?$/, '/');
+                // Continue in the original payment shell. The server issues a
+                // one-use scoped cookie; the opaque selector is only for AJAX.
+                const route = historicalRoute;
                 const redirect = result && result.redirect;
-                if (typeof redirect !== 'string' || !redirect.startsWith(route + '?view=')
+                if (!['/pagament/', '/pagaments/', '/regal/pagament/'].includes(route)
+                    || typeof renderCanonical !== 'function'
+                    || typeof redirect !== 'string' || !redirect.startsWith(route + '?view=')
                     || !/^[a-f0-9]{16}$/.test(redirect.slice((route + '?view=').length))) {
                     status('No podem completar l’accés. Torna a obrir l’enllaç original.');
                     return;
                 }
+                const canonicalView = redirect.slice((route + '?view=').length);
                 state.value = '1';
                 requested.disabled = true;
                 verifyButton.disabled = true;
                 status('Accés verificat. Carregant el pagament…');
-                window.location.replace(redirect);
+                // Fragment-origin visits may have an old public selector in
+                // the address bar. It has been consumed; never publish the new one.
+                if (window.location.pathname.replace(/\/?$/, '/') === route
+                    && /^\?view=[a-f0-9]{16}$/.test(window.location.search || '')) {
+                    try { window.history.replaceState(null, '', route); } catch (_) {}
+                }
+                renderCanonical(canonicalView);
                 return;
             }
             state.value = '1';

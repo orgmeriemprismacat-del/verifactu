@@ -68,6 +68,17 @@ putenv(Access::FLAG . '=0');
 check(!Access::enabled());
 putenv(Access::FLAG . '=1');
 check(Access::enabled());
+// Direct GET keeps the invitation URL; it only creates a signed per-view cookie.
+// POST/HEAD and denied queries remain terminal and cannot reach the ordinary shell.
+foreach (['pagament', 'pagaments', 'regal/pagament'] as $prefix) {
+    $candidate = ['prefix' => $prefix, 'token' => $token];
+    check(Controller::start($candidate, 'GET', '/' . $prefix . '/' . rawurlencode($token)) === false);
+    check(preg_match('/^[a-f0-9]{16}$/D', $_GET['view']) === 1);
+    check(Controller::start($candidate, 'HEAD', '/' . $prefix . '/' . rawurlencode($token)) === true);
+    check(Controller::start($candidate, 'GET', '/' . $prefix . '/' . rawurlencode($token) . '?unexpected=1') === true);
+    check(http_response_code() === 403);
+}
+http_response_code(200);
 $_GET['view'] = $view;
 // All three public payment shells, covering CURS, PACK/GRUP and REGAL.
 $views = [
