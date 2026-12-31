@@ -23,7 +23,10 @@ final class PayCheckoutWebDatabaseEnvironment
             }
         }
         if ($aliases === []) {
-            // Existing, externally provisioned WEB_DB_* process variables work.
+            // Existing externally provisioned WEB_DB_* variables are also
+            // subject to the same commercial identity when both are configured.
+            $externalName = getenv('WEB_DB_NAME');
+            if ($externalName !== false) self::assertCommercialTarget(trim($externalName));
             return;
         }
 
@@ -59,6 +62,8 @@ final class PayCheckoutWebDatabaseEnvironment
             throw new \RuntimeException('PAY_WEB_DB_RUNTIME_ENVIRONMENT_MISMATCH');
         }
 
+        self::assertCommercialTarget(trim($aliases['NAME']));
+
         // Do not silently combine credentials from two conflicting sources.
         foreach ($aliases as $key => $value) {
             $existing = getenv('WEB_DB_' . $key);
@@ -68,6 +73,16 @@ final class PayCheckoutWebDatabaseEnvironment
         }
         foreach ($aliases as $key => $value) {
             putenv('WEB_DB_' . $key . '=' . $value);
+        }
+    }
+
+    private static function assertCommercialTarget(string $name): void
+    {
+        if (getenv('SIF_ENV') === 'production' && getenv('SIF_LEGACY_DB_DSN') !== false) {
+            require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+            if ($name !== \SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db')) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_CONFLICT');
+            }
         }
     }
 }

@@ -12,7 +12,7 @@ final class TransitionalBusinessRuntime
     private const TARGETS = [
         'development' => ['sif_dev','web_dev','intra_dev','pay-dev.prisma.cat'],
         'preproduction' => ['sif_pre','web_pre','intra_pre','pay-pre.prisma.cat'],
-        'production' => ['factures','gestio','intranet_prisma','pay.prisma.cat'],
+        'production' => ['factures',null,'intranet_prisma','pay.prisma.cat'],
     ];
 
     public static function enabled(string $scope, ?array $config = null): bool
@@ -32,6 +32,10 @@ final class TransitionalBusinessRuntime
         $env = getenv('SIF_ENV');
         $idx = array_search($kind,['sif','web','intranet','pay'],true);
         if (!isset(self::TARGETS[$env]) || $idx === false) throw SifException::unavailable('Business target unknown');
+        if ($env === 'production' && $kind === 'web') {
+            require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+            return \SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db');
+        }
         return self::TARGETS[$env][$idx];
     }
 

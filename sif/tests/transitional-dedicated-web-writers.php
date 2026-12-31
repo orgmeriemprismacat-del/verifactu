@@ -9,15 +9,24 @@ function denied(callable $fn,string $label): void {
 }
 $root=dirname(__DIR__,2);
 $hash=hash_file('sha256',$root.'/sif/config/TransitionalDedicatedWebWriter.php');
-foreach(['web/app/inc/TransitionalDedicatedWebWriter.php','intranet/app/TransitionalDedicatedWebWriter.php','sif/private/checkout-release/inc/TransitionalDedicatedWebWriter.php'] as $path)
+foreach(['web/app/inc/TransitionalDedicatedWebWriter.php','sif/private/checkout-release/inc/TransitionalDedicatedWebWriter.php'] as $path)
     check($hash===hash_file('sha256',$root.'/'.$path),'Mirrors diverged');
+$schemaMethod=static function(string $path): string {
+    $source=file_get_contents($path);
+    preg_match('/public static function schema\(\): string.*?(?=    public static function settings)/s',$source,$match);
+    return $match[0]??'';
+};
+check($schemaMethod($root.'/sif/config/TransitionalDedicatedWebWriter.php')!=='' &&
+    $schemaMethod($root.'/sif/config/TransitionalDedicatedWebWriter.php')===$schemaMethod($root.'/intranet/app/TransitionalDedicatedWebWriter.php'),'INTRA schema policy diverged');
 $lines=file($root.'/sif/database/permissions/transitional-dedicated-web-writers.sql.example',FILE_IGNORE_NEW_LINES);
-foreach(['DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
+foreach([['DEV','web_dev'],['PRE','web_pre'],['PROD','gestio'],['PROD','web']] as [$env,$schema]){
     foreach(TransitionalDedicatedWebWriter::profiles($env) as $profile){
         $needle="'<".$env.'_'.$profile.">'@'<host>'";
         $grants=['GRANT USAGE ON *.* TO '.$needle];
         foreach($lines as $line)if(str_starts_with($line,'-- GRANT ')&&str_contains($line,$needle))$grants[]=substr($line,3,-1);
+        if($env==='PROD'&&$schema==='web') $grants=array_map(static fn($v)=>str_replace('`gestio`','`web`',$v),$grants);
         TransitionalDedicatedWebWriter::assertGrants($grants,$schema,$profile);
+        if($env==='PROD') denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($grants,$schema==='web'?'gestio':'web',$profile),'other commercial schema');
         denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'wide UPDATE');
         denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT DELETE ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'DELETE');
         denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT SELECT ON `other`.* TO '.$needle]),$schema,$profile),'other schema');

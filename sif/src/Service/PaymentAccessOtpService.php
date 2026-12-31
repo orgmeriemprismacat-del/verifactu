@@ -38,12 +38,13 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_PRE_DATABASE_MISMATCH', 503);
         }
         if (getenv('SIF_ENV') === 'production') {
+            require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
             if (!self::giftEnabled()
                 || $sif->inTransaction() || $legacy->inTransaction()
                 || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
                 || $legacy->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
                 || $sif->query('SELECT DATABASE()')->fetchColumn() !== 'factures'
-                || !in_array($legacy->query('SELECT DATABASE()')->fetchColumn(), ['gestio','web'], true)) {
+                || $legacy->query('SELECT DATABASE()')->fetchColumn() !== \SifDatabaseCredentialBoundary::configuredDatabase($config,'legacy_db')) {
                 throw new \RuntimeException('PAYMENT_OTP_GIFT_PROD_DATABASE_MISMATCH', 503);
             }
         }

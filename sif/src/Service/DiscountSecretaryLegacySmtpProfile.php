@@ -34,7 +34,7 @@ final class DiscountSecretaryLegacySmtpProfile
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         if ($environment === 'production' && in_array($transitionalScope, ['DISCOUNT','USOC','NOVICE'], true)
             && TransitionalCronEnvironment::productionMailReady($transitionalScope, false)) {
-            $expectedDatabase = 'gestio';
+            $expectedDatabase = TransitionalBusinessRuntime::schema('web');
         }
         if ($expectedDatabase === null
             || $web->inTransaction()

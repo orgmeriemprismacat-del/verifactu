@@ -54,10 +54,10 @@ final class CoursePaymentLegacySmtpProfile
         if ($giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
             && $environment === 'production' && getenv('SIF_ENV') === 'production'
             && PaymentAccessOtpService::giftEnabled()) {
-            $expectedDatabases = ['gestio','web'];
+            $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
         } elseif (!$giftOtpProduction && $giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady()) {
-            $expectedDatabases = ['gestio'];
+            $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
         } elseif (!$giftOtpProduction && $giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::giftSmtpAllowed()) {
             $expectedDatabases = RedsysDeniedPaymentNoticePolicy::webDatabases();
@@ -65,7 +65,7 @@ final class CoursePaymentLegacySmtpProfile
         if ($environment === 'production' && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
             && in_array($transitionalScope, ['MANUAL','RECEIPT','LEGACY_COURSE','DENIED'], true)
             && TransitionalCronEnvironment::productionMailReady($transitionalScope)) {
-            $expectedDatabases = ['gestio'];
+            $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
         }
         if ($expectedDatabases === []
             || $web->inTransaction()

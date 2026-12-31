@@ -58,8 +58,8 @@ final class TransitionalWebGrantBoundary
     /** Pure comparison: no connection, grant execution or credential use. */
     public static function assertGrants(array $grants,string $schema,string $profile,bool $literalSchemas=false):void
     {
-        if(!array_key_exists($profile,self::PROFILES)||!in_array($schema,['web_dev','intra_dev','web_pre','gestio','intra_pre','intranet_prisma'],true)
-            ||($profile!=='reader'&&!in_array($schema,['web_dev','web_pre','gestio'],true))||$grants===[])
+        if(!array_key_exists($profile,self::PROFILES)||!in_array($schema,['web_dev','intra_dev','web_pre','gestio','web','intra_pre','intranet_prisma'],true)
+            ||($profile!=='reader'&&!in_array($schema,['web_dev','web_pre','gestio','web'],true))||$grants===[])
             throw new \DomainException('Unknown grant profile');
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
         $expectedInsert=$profile==='invoice_summary'?self::SUMMARY_INSERT:[];$actualInsert=[];

@@ -17,6 +17,7 @@ foreach(['preproduction'=>'PRE','production'=>'PROD'] as $env=>$suffix){
     putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED=1');
     verify(TransitionalLegacyWriterGuard::requested(),'partial bit must close legacy');
     $db=$env==='preproduction'?'web_pre':'gestio';
+    putenv('WEB_DB_NAME='.$db);
     TransitionalLegacyWriterGuard::assertWebConfig($db,'localhost','legacy_test');
     reject(fn()=>TransitionalLegacyWriterGuard::assertWebConfig($db,'p:localhost','legacy_test'));
     reject(fn()=>TransitionalLegacyWriterGuard::assertWebConfig('sif_pre','localhost','legacy_test'));

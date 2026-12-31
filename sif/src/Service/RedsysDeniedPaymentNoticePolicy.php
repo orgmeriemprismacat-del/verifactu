@@ -128,7 +128,7 @@ final class RedsysDeniedPaymentNoticePolicy
         return match (getenv('SIF_ENV')) {
             'development' => ['web_dev'],
             'preproduction' => ['web_pre'],
-            'production' => self::productionCommercialReady() ? ['gestio'] : (self::giftEnabled() ? ['gestio','web'] : []),
+            'production' => (self::productionCommercialReady() || self::giftEnabled()) ? [TransitionalBusinessRuntime::schema('web')] : [],
             default => [],
         };
     }

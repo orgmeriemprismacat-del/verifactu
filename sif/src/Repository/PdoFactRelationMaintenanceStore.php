@@ -294,7 +294,11 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
 
     private function assertPair(): void
     {
-        $pairs=['development'=>['sif_dev','web_dev'],'preproduction'=>['sif_pre','web_pre'],'production'=>['factures','gestio']];
+        $pairs=['development'=>['sif_dev','web_dev'],'preproduction'=>['sif_pre','web_pre'],'production'=>['factures',null]];
+        if ($this->environment === 'production') {
+            if (getenv('SIF_ENV') !== 'production') throw SifException::unavailable('UC044_DATABASE_PAIR_INVALID');
+            $pairs['production'][1]=\Prisma\Sif\Service\TransitionalBusinessRuntime::schema('web');
+        }
         $sif=$this->sif->query('SELECT DATABASE()')->fetchColumn();
         $web=$this->web->query('SELECT DATABASE()')->fetchColumn();
         if (!isset($pairs[$this->environment]) || [$sif,$web]!==$pairs[$this->environment]) {

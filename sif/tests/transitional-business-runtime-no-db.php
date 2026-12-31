@@ -15,6 +15,7 @@ foreach (['preproduction'=>['PRE','sif_pre','web_pre','intra_pre','pay-pre.prism
           'production'=>['PROD','factures','gestio','intranet_prisma','pay.prisma.cat']] as $env=>$target) {
     putenv('SIF_ENV='.$env);
     [$suffix,$sif,$web,$intra,$host]=$target;
+    putenv('SIF_LEGACY_DB_DSN=mysql:host=fixture.invalid;dbname='.$web);
     $cfg=['env'=>$env,'aeat'=>['send_enabled'=>false],'documents'=>['fiscal_qr_enabled'=>false]];
     foreach($scopes as $scope) {
         $key='SIF_TRANSITIONAL_'.$scope.'_'.$suffix.'_ENABLED';

@@ -132,7 +132,11 @@ try {
     checkGiftDenied(!in_array(Policy::GIFT_BUYER,Policy::codes(),true) && !in_array(Policy::GIFT_RESGUARD,Policy::codes(),true),'both roles disabled');
     putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
     checkGiftDenied(Policy::giftEnabled() && Policy::codes()===Policy::codesFor('REGAL'),'PROD REGAL-only scope');
-    checkGiftDenied(Policy::sifDatabase()==='factures' && Policy::webDatabases()===['gestio','web'],'PROD database boundaries');
+    $old['SIF_LEGACY_DB_DSN']=getenv('SIF_LEGACY_DB_DSN');
+    foreach (['gestio','web'] as $schema) {
+        putenv('SIF_LEGACY_DB_DSN=mysql:host=fixture.invalid;dbname='.$schema);
+        checkGiftDenied(Policy::sifDatabase()==='factures' && Policy::webDatabases()===[$schema],'PROD exact runtime database boundary');
+    }
     checkGiftDenied(!Policy::enqueueAllowed() && !Policy::smtpAllowed(),'PROD explicit queue and SMTP flags required');
     putenv('SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED=1');
     checkGiftDenied(Policy::enqueueAllowed() && !Policy::smtpAllowed(),'PROD queue independent from SMTP');

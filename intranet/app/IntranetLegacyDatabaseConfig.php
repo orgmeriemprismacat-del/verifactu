@@ -41,12 +41,16 @@ final class IntranetLegacyDatabaseConfig
             self::fail($prefix,'CAMPUS_READ_SCOPE');
         if ($profile === 'WEB') {
             $expected = match ($mode) {
-                'development' => 'web_dev', 'preproduction' => 'web_pre', 'production' => 'gestio',
+                'development' => ['web_dev'], 'preproduction' => ['web_pre'], 'production' => ['gestio','web'],
                 default => null,
             };
             $test = $mode === 'test' && in_array($settings['host'], ['127.0.0.1','localhost','::1'], true)
                 && preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $settings['name']) === 1;
-            if (($expected === null || $settings['name'] !== $expected) && !$test) self::fail($prefix, 'ENVIRONMENT');
+            if (($expected === null || !in_array($settings['name'], $expected, true)) && !$test) self::fail($prefix, 'ENVIRONMENT');
+            if ($mode === 'production' && getenv('SIF_LEGACY_DB_DSN') !== false) {
+                require_once __DIR__.'/IntranetIdentityEnvironment.php';
+                if ($settings['name'] !== IntranetIdentityEnvironment::commercialWebSchema()) self::fail($prefix, 'ENVIRONMENT');
+            }
             foreach (['SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','SIF_DB','WEB_DB'] as $other) {
                 // DEV transitional hosting may expose only one account for web_dev.
                 // Keep the schema binding above and all SIF credential guards intact.

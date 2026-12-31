@@ -100,13 +100,28 @@ final class IntranetIdentityEnvironment
         return $database;
     }
 
+    /** Resolve the commercial WEB target independently of the GESTIO history.
+     * Both commercial connector groups must agree when both are configured.
+     */
+    public static function commercialWebSchema(): string
+    {
+        if (getenv('SIF_ENV') !== 'production') {
+            throw new RuntimeException('Destinació comercial desconeguda', 503);
+        }
+        if (getenv('SIF_LEGACY_DB_DSN') !== false) {
+            return self::settings('SIF_LEGACY_DB')['database'];
+        }
+        require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+        return IntranetLegacyDatabaseConfig::read('WEB')['name'];
+    }
+
     private static function settings(string $prefix): array
     {
         $environment = getenv('SIF_ENV');
         $database = match ([$environment, $prefix]) {
             ['preproduction', 'SIF_LEGACY_DB'] => 'web_pre',
             ['preproduction', 'SIF_LEGACY_INTRANET_DB'] => 'intra_pre',
-            ['production', 'SIF_LEGACY_DB'] => 'gestio',
+            ['production', 'SIF_LEGACY_DB'] => null,
             ['production', 'SIF_LEGACY_INTRANET_DB'] => 'intranet_prisma',
             ['preproduction', 'SIF_LEGACY_HISTORY_DB'] => self::preproductionHistoryDatabase(),
             ['production', 'SIF_LEGACY_HISTORY_DB'] => 'gestio',
@@ -123,6 +138,14 @@ final class IntranetIdentityEnvironment
                 throw new RuntimeException('Opció de connexió d’identitat no admesa', 503);
             }
             $options[$name] = $value;
+        }
+        if ($environment === 'production' && $prefix === 'SIF_LEGACY_DB') {
+            $database = $options['dbname'] ?? '';
+            $legacyName = getenv('INTRA_LEGACY_WEB_DB_NAME');
+            if (!in_array($database, ['gestio','web'], true)
+                || ($legacyName !== false && $legacyName !== $database)) {
+                throw new RuntimeException('Connexió d’identitat fora de la frontera d’entorn', 503);
+            }
         }
         $host = $options['host'] ?? '';
         $port = $options['port'] ?? '3306';

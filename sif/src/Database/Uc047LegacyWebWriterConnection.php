@@ -23,7 +23,10 @@ final class Uc047LegacyWebWriterConnection
         $environment = (string) ($config['env'] ?? '');
         \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
         if(\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()){
-            $allowed['production']='gestio';
+            if ($environment === 'production') {
+                require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+                $allowed['production']=\SifDatabaseCredentialBoundary::configuredDatabase($config,'legacy_db');
+            }
             ConnectionFactory::assertDedicatedWebWriter($config,$credentials);
         }
         if (!isset($allowed[$environment])) {

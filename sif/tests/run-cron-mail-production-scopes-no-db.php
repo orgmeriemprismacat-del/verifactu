@@ -13,6 +13,7 @@ function verify(bool $condition, string $label): void
 $scopes=['MANUAL'=>'MANUAL_MAIL','RECEIPT'=>'PACK_GROUP_MAIL','LEGACY_COURSE'=>'LEGACY_COURSE_MAIL',
     'DENIED'=>'DENIED_MAIL','DISCOUNT'=>'DISCOUNT_MAIL','USOC'=>'USOC_MAIL','NOVICE'=>'NOVICE_MAIL'];
 putenv('SIF_ENV=production');
+putenv('SIF_LEGACY_DB_DSN=mysql:host=fixture.invalid;dbname=gestio');
 foreach (['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED'] as $flag) putenv($flag.'=0');
 foreach (['SIF_NOTIFICATION_ALLOW_PRODUCTION','SIF_NOTIFICATION_SMTP_ENABLED'] as $flag) putenv($flag.'=1');
 foreach ($scopes as $scope=>$prefix) {

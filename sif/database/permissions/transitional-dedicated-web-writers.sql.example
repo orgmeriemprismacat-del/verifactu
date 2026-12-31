@@ -1,3 +1,6 @@
+-- PROD examples below describe the legacy pre-cutover commercial schema.
+-- For WEB=web, provision only the same column grants on web, never on both schemas.
+-- Verify the private runtime and approved cutover first; do not execute this example.
 -- Referència administrativa. TOTES les sentències comentades; no és migració.
 -- Només comptes independents per entorn, sense rols, sense GRANT OPTION.
 -- Amb partial_revokes=ON reemplaçar el nom de base escapada per literal.

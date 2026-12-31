@@ -12,7 +12,7 @@ final class TransitionalCronEnvironment
     private const SCHEMAS = [
         'development' => ['sif_dev', 'web_dev'],
         'preproduction' => ['sif_pre', 'web_pre'],
-        'production' => ['factures', 'gestio'],
+        'production' => ['factures', null],
     ];
 
     public static function environment(array $config): string
@@ -37,10 +37,12 @@ final class TransitionalCronEnvironment
     /** Read-only identity probe, before worker setup, claim or network transport. */
     public static function assertDatabases(array $config, bool $withWeb = false): void
     {
-        $env = self::environment($config);
-        [$sif, $web] = self::SCHEMAS[$env];
+        self::environment($config);
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        $sif = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'db');
         self::assertSchema(ConnectionFactory::make($config), $sif);
         if ($withWeb) {
+            $web = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'legacy_db');
             self::assertSchema(ConnectionFactory::makeLegacy($config), $web);
         }
     }
@@ -116,7 +118,7 @@ final class TransitionalCronEnvironment
         if (!isset(self::SCHEMAS[$env]) || !in_array($kind, ['sif','web'], true)) {
             throw new \RuntimeException('CRON_ENVIRONMENT_MISMATCH');
         }
-        return self::SCHEMAS[$env][$kind === 'sif' ? 0 : 1];
+        return TransitionalBusinessRuntime::schema($kind);
     }
 
     public static function assertConnectedSif(\PDO $sif): void
