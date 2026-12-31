@@ -7000,3 +7000,8 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 01/01/2027 · DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01
 
 **Preparació acordada per Meriem:** segon pla WEB PROD, camps moderns i projeccions històriques pendents, mentre continua SIF. [Decisió i operativa](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md). Lectura independent PAY DEV, 118.986 matrícules de la foto renovada, contrast GESTIO/WEB PROD/claim i verificació DEV; candidat de tipus DNI/NIE i emissor ES segons DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14. No deduir domicili, model USOC ni condicions econòmiques. Inventari de projeccions per referències originals i prova pendent; excloure journals operatius i UUID DEV. Sense canvis al motor o estat SIF, sense dades modificades ni flags. Pla de revisió NO_GO; aplicació i validació al hosting pendents.
+
+
+### 01/01/2027 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** preparar una recuperació de l'error VERSION a INITIAL_DOCUMENTS PROD conservant el progrés, sense modificar el migrador ni activar flags. [Decisió, contracte i FTP](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md). Únic CLI a tools fora del fingerprint, run i pla fixats, prova exacta de l'empremta anterior amb canvis independents revisats, lock compartit i còpia 0600, cursor/grups/comptadors/pla preservats; desarmament i nova comprovació/autorització obligatòria. Canvi del motor/config o resultat incert: aturada sense modificar l'estat. Proves locals PHP WASM amb controlador real i fixture privada PASS. Verificació al hosting pendent; no s'han executat lots, DDL, DML, cron productiu o flags. No GO per a escriptures amb l'eina.
