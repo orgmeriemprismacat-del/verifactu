@@ -256,6 +256,8 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($combined[$lot]===$entry['cents']);
         foreach($plan['by_lot'] as $lot=>$pair)
             self::check(isset($lots[$lot])&&$pair['source_invoice']===$lots[$lot]&&$a['roots'][$lot]===$lot);
+        foreach($plan['reserve_by_lot']??[] as $lot=>$invoice)
+            self::check(isset($lots[$lot])&&$lots[$lot]===$invoice);
         self::check(array_diff(array_unique(array_values($lots)),array_keys($plan['corrections']))===[]
             &&array_diff(array_keys($plan['corrections']),array_unique(array_values($lots)))===[]);
     }
@@ -701,6 +703,9 @@ final class TransitionalCourseChangeEvidenceContext
                     if(($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V2') {
                         self::check($nativeEligible&&$scoped&&($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE');
                         $packet['native_fiscal_intent']=true;
+                        if ($amounts['reserved_at_origin']>0&&count($groups)>1)
+                            $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::SCHEMA,
+                                TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA];
                     } elseif (count($groups)!==1) {
                         $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                     } elseif ($scoped) {

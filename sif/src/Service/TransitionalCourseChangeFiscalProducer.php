@@ -21,6 +21,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 final class TransitionalCourseChangeFiscalProducer
 {
     public const SCHEMA='UC071_FISCAL_ISSUE_PLAN_V1';
+    public const RESERVE_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V2';
     private const RESOURCE='UC071_FISCAL_PRODUCER';
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: UC071 fiscal producer approval or checkpoint differs');}
@@ -37,6 +38,28 @@ final class TransitionalCourseChangeFiscalProducer
     private static function holder(mixed $nif):string
     {return strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)$nif)));}
 
+    /** New independently signed scope for every reserved receipt fragment.
+     * A source invoice with no transferred lot can be corrected without
+     * inventing a corresponding destination lot. V1 remains unchanged. */
+    public static function reserveScope(array $a,array $p):array
+    {
+        if (($p['schema']??null)===self::SCHEMA) {
+            self::need(!array_key_exists('reserve_by_lot',$p));
+            return [];
+        }
+        $map=$p['reserve_by_lot']??null;$reserve=$a['reserve_parts']??null;
+        self::need(($p['schema']??null)===self::RESERVE_SCHEMA&&is_array($map)&&$map!==[]
+            &&is_array($reserve)&&count($map)<=256&&is_array($p['corrections']??null)&&count($p['corrections'])>1
+            &&array_diff_key($map,$reserve)===[]&&array_diff_key($reserve,$map)===[]);
+        foreach ($map as $lot=>$invoice) {
+            self::need(self::uuid($lot)&&self::uuid($invoice)&&isset($p['corrections'][$invoice])
+                &&is_int($reserve[$lot])&&$reserve[$lot]>0
+                &&(!isset($p['by_lot'][$lot])||($p['by_lot'][$lot]['source_invoice']??null)===$invoice));
+        }
+        ksort($map,SORT_STRING);
+        return $map;
+    }
+
     /** The slot IDs identify approved payloads, never actual fiscal documents. */
     public static function plan(array $a):array
     {
@@ -46,10 +69,12 @@ final class TransitionalCourseChangeFiscalProducer
             &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a)
             &&!array_key_exists('manual_fiscal_resolution',$a)&&!array_key_exists('fiscal_plan',$a)
             &&!array_key_exists('fiscal_documents',$a)&&!array_key_exists('invoice_scope',$a)&&!array_key_exists('event',$a)
-            &&is_array($p)&&count($p)===4&&($p['schema']??null)===self::SCHEMA
+            &&is_array($p)&&(($p['schema']??null)===self::SCHEMA?count($p)===4:
+                (($p['schema']??null)===self::RESERVE_SCHEMA&&count($p)===5))
             &&is_array($p['corrections']??null)&&!array_is_list($p['corrections'])&&count($p['corrections'])<=64
             &&is_array($p['replacements']??null)&&!array_is_list($p['replacements'])&&count($p['replacements'])<=64
             &&is_array($p['by_lot']??null));
+        $reserveScope=self::reserveScope($a,$p);
         $logical=$a;$logical['fiscal_resolved']=true;
         $logical['invoice_scope']=['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>$p['by_lot']];
         $partition=TransitionalCourseChangeFunds::unregisteredPartition($logical,$a['actor'],$a['origin'],$a['destination']);
@@ -94,8 +119,11 @@ final class TransitionalCourseChangeFiscalProducer
             $used[$slot]=($used[$slot]??0)+$n;$pairs[$o][$slot]=true;
             self::need($used[$slot]<=self::cents($p['replacements'][$slot]['totals']['total']));
         }
-        self::need(array_diff_key($p['corrections'],$pairs)===[]&&array_diff_key($p['replacements'],$used)===[]);
+        $covered=$pairs;
+        foreach($reserveScope as $invoice)$covered[$invoice]=true;
+        self::need(array_diff_key($p['corrections'],$covered)===[]&&array_diff_key($p['replacements'],$used)===[]);
         ksort($p['corrections'],SORT_STRING);ksort($p['replacements'],SORT_STRING);ksort($p['by_lot'],SORT_STRING);
+        if($reserveScope!==[])$p['reserve_by_lot']=$reserveScope;
         return $p;
     }
 
@@ -305,6 +333,7 @@ final class TransitionalCourseChangeFiscalProducer
                 &&$m['REVERSES_UUID_MOVEMENT']===null&&self::uuid($m['UUID_PAYMENT'])&&$m['CURRENCY']==='EUR'
                 &&self::cents($m['IMPORT'])===$combined[$id]
                 &&isset($p['corrections'][$m['UUID_FACTURA']])
+                &&(!isset($p['reserve_by_lot'][$id])||$p['reserve_by_lot'][$id]===$m['UUID_FACTURA'])
                 &&$m['UUID_CREDIT']===null&&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
                 &&($pair===null||($pair['source_invoice']===$m['UUID_FACTURA']&&$a['roots'][$id]===$id)));
             $receipts[$m['UUID_PAYMENT']][]=$m;
@@ -397,7 +426,10 @@ final class TransitionalCourseChangeFiscalProducer
         $scope=$p['by_lot'];
         foreach($scope as &$m)$m['destination_invoice']=$map[$m['destination_invoice']];unset($m);
         $docs=['schema'=>TransitionalCourseChangeMultiFiscalHandoff::SCHEMA,'corrections'=>$rects,'replacements'=>$replacements];
-        if(count($rects)===1&&count($replacements)===1){
+        if(isset($p['reserve_by_lot'])){
+            $docs['schema']=TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA;
+            $docs['reserve_by_lot']=$p['reserve_by_lot'];
+        }elseif(count($rects)===1&&count($replacements)===1){
             $o=array_key_first($rects);
             $docs=['original_invoice_uuid'=>$o,'replacement_invoice_uuid'=>array_key_first($replacements)]+$rects[$o];
         }

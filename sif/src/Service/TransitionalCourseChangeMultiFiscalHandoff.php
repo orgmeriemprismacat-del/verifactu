@@ -10,11 +10,12 @@ use Prisma\Sif\Domain\DecimalAmount;
 final class TransitionalCourseChangeMultiFiscalHandoff
 {
     public const SCHEMA='UC071_MULTI_FISCAL_HANDOFF_V1';
+    public const RESERVE_SCHEMA='UC071_MULTI_FISCAL_HANDOFF_V2';
     private const TABLE='course_change_fiscal_effect_document';
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: UC071 multi-document fiscal handoff differs');}
     public static function isMulti(array $d):bool
-    {return ($d['schema']??null)===self::SCHEMA;}
+    {return in_array($d['schema']??null,[self::SCHEMA,self::RESERVE_SCHEMA],true);}
 
     /** Canonical explicit documents and exact source/destination pair set.
      * Each replacement is counted once even when several originals fund it. */
@@ -23,7 +24,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         $d=$a['fiscal_documents']??null;
         $price=$a['amounts']['price']??null;
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
-            &&is_array($d)&&count($d)===3&&self::isMulti($d)&&is_int($price)&&$price>0&&$price<=999999999999);
+            &&is_array($d)&&self::isMulti($d)&&count($d)===($d['schema']===self::RESERVE_SCHEMA?4:3)&&is_int($price)&&$price>0&&$price<=999999999999);
         $corrections=$d['corrections']??null;$replacements=$d['replacements']??null;
         self::need(is_array($corrections)&&!array_is_list($corrections)&&count($corrections)>=1&&count($corrections)<=64
             &&is_array($replacements)&&!array_is_list($replacements)&&count($replacements)>=1&&count($replacements)<=64
@@ -50,14 +51,27 @@ final class TransitionalCourseChangeMultiFiscalHandoff
             $usage[$n]=($usage[$n]??0)+$cents;$covered[$o]=true;
             $pairs[$o][$n]=true;
         }
-        // No inferred mapping from price or fiscal recipient. Unfunded
-        // replacement documents and surplus-only originals require a separate
-        // independently approved contract, not an arbitrary pair.
+        // A reserve-only original is allowed only with its exact signed
+        // physical receipt mapping, never with an inferred economic pair.
+        $reserve=[];
+        if ($d['schema']===self::RESERVE_SCHEMA) {
+            $plan=$a['fiscal_issue_plan']??null;$map=$d['reserve_by_lot']??null;
+            self::need(is_array($plan)&&is_array($map));
+            $reserve=TransitionalCourseChangeFiscalProducer::reserveScope($a,$plan);
+            ksort($map,SORT_STRING);
+            self::need($reserve!==[]&&$map===$reserve);
+            foreach($reserve as $lot=>$invoice) {
+                self::need(isset($corrections[$invoice]));
+                $covered[$invoice]=true;
+            }
+        } else self::need(!array_key_exists('reserve_by_lot',$d));
         self::need(array_diff_key($corrections,$covered)===[]&&array_diff_key($replacements,$usage)===[]);
         foreach($pairs as &$v){ksort($v,SORT_STRING);$v=array_keys($v);}unset($v);
         ksort($pairs,SORT_STRING);ksort($corrections,SORT_STRING);ksort($replacements,SORT_STRING);
         foreach($corrections as &$v)ksort($v,SORT_STRING);unset($v);
-        return ['schema'=>self::SCHEMA,'corrections'=>$corrections,'replacements'=>$replacements,'pairs'=>$pairs];
+        $out=['schema'=>$d['schema'],'corrections'=>$corrections,'replacements'=>$replacements,'pairs'=>$pairs];
+        if($reserve!==[])$out['reserve_by_lot']=$reserve;
+        return $out;
     }
 
     /** Durable facts are re-derived under invoice row locks, not accepted from
@@ -73,11 +87,37 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
         self::assertSourceSet($db,$origin,array_keys($d['corrections']));
         self::assertSourceSet($db,$target,array_keys($d['replacements']));
+        $reserve=$d['reserve_by_lot']??[];
+        self::need(is_array($reserve)&&(($d['schema']===self::RESERVE_SCHEMA)===($reserve!==[]))
+            &&count($reserve)<=256);
+        $reservedOriginals=[];
+        // Read the exact physical root even after the reserve is later
+        // consumed by V5. The original payment/lot does not change.
+        foreach($reserve as $lot=>$invoice){
+            self::need(CourseReceiptOwnershipJournal::uuid($lot)&&isset($d['corrections'][$invoice]));
+            $rows=RefundRegistrationSql::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,UUID_FACTURA,
+                UUID_PAYMENT,ID_FACTURA_LINIA,IMPORT,CURRENCY FROM enrollment_fund_movement
+                WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',[$lot]);
+            self::need(count($rows)===1);
+            $m=$rows[0];
+            self::need($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$m['ID_INSC_ORIGEN']===null
+                &&(string)$m['ID_INSC_DESTI']===(string)$origin&&$m['UUID_FACTURA']===$invoice
+                &&CourseReceiptOwnershipJournal::uuid($m['UUID_PAYMENT'])&&(int)$m['ID_FACTURA_LINIA']>0
+                &&DecimalAmount::cents($m['IMPORT'])>0&&$m['CURRENCY']==='EUR');
+            $reservedOriginals[$invoice]=true;
+        }
+        $firstReplacement=array_key_first($d['replacements']);
         $audits=[];$links=[];
         foreach($d['corrections'] as $o=>$c){
             $r=$c['rectification_invoice_uuid'];
             TransitionalCourseChangeFiscalHandoff::source($db,$o,$origin);
-            foreach($d['pairs'][$o] as $n)
+            $pairs=$d['pairs'][$o]??[];
+            if ($pairs===[]) {
+                self::need(isset($reservedOriginals[$o]));
+                TransitionalCourseChangeFiscalHandoff::assertFullCorrection($docs[$o],$docs[$r]);
+                // Same fiscal recipient, not a synthetic transfer pair.
+                TransitionalCourseChangeFiscalHandoff::assertSameHolder($docs[$o],$docs[$firstReplacement]);
+            } else foreach($pairs as $n)
                 TransitionalCourseChangeFiscalHandoff::assertFullDifference($docs[$o],$docs[$r],$docs[$n],$d['replacements'][$n]);
             $rows=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
                 WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
@@ -138,7 +178,10 @@ final class TransitionalCourseChangeMultiFiscalHandoff
 
     private static function anchor(array $facts):array
     {
-        $origins=array_keys($facts['corrections']);sort($origins,SORT_STRING);$o=$origins[0];$r=$facts['corrections'][$o]['rectification_invoice_uuid'];$n=$facts['pairs'][$o][0];
+        // Preserve the single anchor from an actual transfer pair; a
+        // reserve-only original may sort first but has no destination F1.
+        $origins=array_keys($facts['pairs']);sort($origins,SORT_STRING);self::need($origins!==[]);
+        $o=$origins[0];$r=$facts['corrections'][$o]['rectification_invoice_uuid'];$n=$facts['pairs'][$o][0];
         return $facts['audits'][$o]+['original_invoice_uuid'=>$o,'rectification_invoice_uuid'=>$r,'replacement_invoice_uuid'=>$n];
     }
 
@@ -177,8 +220,13 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     {
         self::need(self::installed($db));
         $a=self::anchor($facts);
-        foreach($facts['pairs'] as $o=>$list)foreach($list as $n)
-            self::assertAvailable($db,$o,$facts['corrections'][$o]['rectification_invoice_uuid'],$n,true);
+        foreach($facts['corrections'] as $o=>$correction) {
+            $list=$facts['pairs'][$o]??[];
+            // Claim a corrected original and R even without a transfer pair.
+            if ($list===[]) self::assertAvailable($db,$o,$correction['rectification_invoice_uuid'],null,true);
+            else foreach($list as $n)
+                self::assertAvailable($db,$o,$correction['rectification_invoice_uuid'],$n,true);
+        }
         TransitionalCourseChangeFiscalHandoff::recordSingle($db,$event,$a);
         $sha=TransitionalCourseChangeEventBinding::digest($facts);
         foreach(self::claims($facts) as [$role,$doc])
@@ -198,7 +246,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price):void
     {
         self::need(self::installed($db));
-        $d=array_intersect_key($sealed,array_flip(['schema','corrections','replacements','pairs']));
+        $d=array_intersect_key($sealed,array_flip(['schema','corrections','replacements','pairs','reserve_by_lot']));
         $sha=TransitionalCourseChangeEventBinding::digest($sealed);
         self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price))===$sha);
         $a=self::anchor($sealed);

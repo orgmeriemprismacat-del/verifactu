@@ -234,6 +234,8 @@ final class TransitionalCourseChangeFunds
         // on an original participating in that same signed fiscal operation.
         if ($existingScope&&$reserve!==[]&&isset($a['fiscal_issue_plan'])&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE') {
             $p['native_surplus_scope']=TransitionalCourseChangeScopedTransfer::scope($a);
+            $reserveScope=TransitionalCourseChangeFiscalProducer::reserveScope($a,$a['fiscal_issue_plan']);
+            if ($reserveScope!==[]) $p['native_surplus_reservations']=$reserveScope;
         }
         return $p;
     }
@@ -302,14 +304,15 @@ final class TransitionalCourseChangeFunds
         if ($reserve===[]) return;
         $proposal=$partition['invoice_scope_proposal']??null;
         $native=$partition['native_surplus_scope']??null;
+        $explicit=$partition['native_surplus_reservations']??[];
         $invoice=$proposal['manifest']['source_invoice']??null;
         $attributions=$source['receipt_attributions_by_lot']??null;
         if ((!self::uuid($invoice)&&(!is_array($native)||$native===[]))||!is_array($attributions))
             throw new DomainException('REVIEW: missing scoped surplus receipt evidence');
-        $originals=is_array($native)?array_unique(array_column($native,'source_invoice')):[$invoice];
+        $originals=is_array($native)?array_unique(array_merge(array_column($native,'source_invoice'),array_values($explicit))):[$invoice];
         foreach ($reserve as $lot=>$n) {
             $a=$attributions[$lot]??null;
-            $expected=$native[$lot]['source_invoice']??$invoice;
+            $expected=$explicit[$lot]??$native[$lot]['source_invoice']??$invoice;
             if (!is_array($a)||!in_array($a['current_invoice_uuid']??null,$originals,true)
                 ||($expected!==null&&($a['current_invoice_uuid']??null)!==$expected)
                 ||($a['remaining_cents']??null)!==$n+($partition['parts'][$lot]??0)

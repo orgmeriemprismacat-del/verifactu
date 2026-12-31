@@ -6,6 +6,8 @@ use Prisma\Sif\Service\TransitionalCourseChangeDriver as Driver;
 use Prisma\Sif\Service\TransitionalCourseChangeFiscalProducer as Producer;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
 use Prisma\Sif\Service\PendingRefundCourseChange as Change;
+use Prisma\Sif\Service\TransitionalCourseChangeMultiFiscalHandoff as Multi;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalHandoff as Handoff;
 function same(mixed $expect,mixed $actual):void {
     if($expect!==$actual)throw new RuntimeException('Unexpected native surplus result');
 }
@@ -68,6 +70,48 @@ foreach ([
     $bad=$source;$bad['receipt_attributions_by_lot'][$lot][$field]=$value;
     rejects(static fn()=>Funds::assertScopedSurplusAttribution($p,$bad));
 }
+// A corrected F1 whose entire receipt remains held at origin need not
+// pretend to fund a replacement. Put it first in canonical UUID order.
+$explicitPlan=array_replace($plan,[
+    'schema'=>Producer::RESERVE_SCHEMA,'by_lot'=>[$l2=>$pair($f2)],
+    'reserve_by_lot'=>[$l1=>$f1]]);
+$whole=array_replace($a,['parts'=>[$l2=>6000],'roots'=>[$l2=>$l2],
+    'reserve_parts'=>[$l1=>3000],'fiscal_issue_plan'=>$explicitPlan]);
+same($explicitPlan,Producer::plan($whole));
+$bad=$whole;$bad['fiscal_issue_plan']['schema']=Producer::SCHEMA;
+unset($bad['fiscal_issue_plan']['reserve_by_lot']);rejects(static fn()=>Producer::plan($bad));
+$bad=$whole;$bad['fiscal_issue_plan']['reserve_by_lot']=[$l1=>$f2];rejects(static fn()=>Producer::plan($bad));
+$bad=$whole;$bad['fiscal_issue_plan']['reserve_by_lot']=[$l2=>$f1];rejects(static fn()=>Producer::plan($bad));
+$bad=$whole;$bad['fiscal_issue_plan']['reserve_by_lot'][$l2]=$f2;rejects(static fn()=>Producer::plan($bad));
+$replacement=id(40);
+$docs=['schema'=>Multi::RESERVE_SCHEMA,'corrections'=>[
+    $f1=>['rectification_invoice_uuid'=>id(41),'classification_event_uuid'=>id(42)],
+    $f2=>['rectification_invoice_uuid'=>id(43),'classification_event_uuid'=>id(44)]],
+    'replacements'=>[$replacement=>6000],'reserve_by_lot'=>[$l1=>$f1]];
+$done=array_replace($whole,['fiscal_resolved'=>true,'event'=>$event,'fiscal_documents'=>$docs,
+    'invoice_scope'=>['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>[
+        $l2=>['source_invoice'=>$f2,'destination_invoice'=>$replacement]]]]);
+$sealed=Handoff::envelope($done);
+same([$f2=>[$replacement]],$sealed['pairs']);
+same([$l1=>$f1],$sealed['reserve_by_lot']);
+Multi::assertPair($sealed,$f2,$replacement);
+rejects(static fn()=>Multi::assertPair($sealed,$f1,$replacement));
+$bad=$done;$bad['fiscal_documents']['reserve_by_lot'][$l1]=$f2;rejects(static fn()=>Handoff::envelope($bad));
+$bad=$done;$bad['fiscal_documents']['schema']=Multi::SCHEMA;
+unset($bad['fiscal_documents']['reserve_by_lot']);rejects(static fn()=>Handoff::envelope($bad));
+$partition=Funds::approvedPartition($done,$event,'qa',10,20);
+$physical=['receipt_attributions_by_lot'=>[$l1=>$receipt($l1,$f1,3000),$l2=>$receipt($l2,$f2,6000)]];
+Funds::assertScopedSurplusAttribution($partition,$physical);
+$bad=$physical;$bad['receipt_attributions_by_lot'][$l1]=$receipt($l1,$f2,3000);
+rejects(static fn()=>Funds::assertScopedSurplusAttribution($partition,$bad));
+$cmd=Change::beforeTransferCommand($event,'qa',$done);
+same([$l1=>['enrollment_id'=>10,'cents'=>3000]],$cmd['lots']);
+$orig=['TIPUS_FACTURA'=>'F1','ESTAT_FACTURA'=>'RECTIFIED','BILLING_NIF_CIF'=>'TEST','TOTAL'=>'30.00'];
+$r=['TIPUS_FACTURA'=>'R1','ESTAT_FACTURA'=>'ISSUED','BILLING_NIF_CIF'=>'TEST','TOTAL'=>'-30.00'];
+Handoff::assertFullCorrection($orig,$r);
+rejects(static fn()=>Handoff::assertFullCorrection($orig,array_replace($r,['TOTAL'=>'-29.99'])));
+rejects(static fn()=>Handoff::assertSameHolder($orig,['BILLING_NIF_CIF'=>'OTHER']));
+
 $lot=static fn(string $id,string $invoice,string $n):array=>['UUID_MOVEMENT'=>$id,'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'IMPORT'=>$n];
 $alloc=static fn(string $invoice,string $n,string $type):array=>['UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
     'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','TIPUS_ASSIGNACIO'=>$type,'IDPAG'=>1010,'IMPORT'=>'90.00','IMPORT_ASSIGNAT'=>$n];

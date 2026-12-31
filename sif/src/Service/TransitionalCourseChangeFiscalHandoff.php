@@ -17,6 +17,9 @@ final class TransitionalCourseChangeFiscalHandoff
     public static function envelope(array $a):array
     {
         $d=$a['fiscal_documents']??null;
+        $plan=$a['fiscal_issue_plan']??null;
+        if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA)
+            self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA);
         if(is_array($d)&&TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
             return TransitionalCourseChangeMultiFiscalHandoff::envelope($a);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
@@ -54,15 +57,31 @@ final class TransitionalCourseChangeFiscalHandoff
         self::need(count($r)===1&&$r[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$r[0]['SOURCE_ID']===(string)$id);
     }
 
+    private static function holder(array $doc):string
+    {return strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)($doc['BILLING_NIF_CIF']??''))));}
+
+    /** Full correction, independent of whether the original receipt moves
+     * to a replacement or remains reserved for its own FAC044 case. */
+    public static function assertFullCorrection(array $original,array $rect):void
+    {
+        self::need($original['TIPUS_FACTURA']==='F1'&&$original['ESTAT_FACTURA']==='RECTIFIED'
+            &&str_starts_with($rect['TIPUS_FACTURA'],'R')&&$rect['ESTAT_FACTURA']==='ISSUED'
+            &&self::holder($original)!==''&&self::holder($original)===self::holder($rect)
+            &&DecimalAmount::cents($original['TOTAL'])>0&&DecimalAmount::cents($rect['TOTAL'])===-DecimalAmount::cents($original['TOTAL']));
+    }
+
+    /** Fiscal holder is separate from the independently proven payer. */
+    public static function assertSameHolder(array $original,array $replacement):void
+    {
+        self::need(self::holder($original)!==''&&self::holder($original)===self::holder($replacement));
+    }
+
     /** Fiscal database stores named modes, not the AEAT wire code I. */
     public static function assertFullDifference(array $original,array $rect,array $replacement,int $price):void
     {
-        $holder=static fn(array $x):string=>strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)$x['BILLING_NIF_CIF'])));
-        self::need($original['TIPUS_FACTURA']==='F1'&&$original['ESTAT_FACTURA']==='RECTIFIED'
-            &&str_starts_with($rect['TIPUS_FACTURA'],'R')&&$rect['ESTAT_FACTURA']==='ISSUED'
-            &&$replacement['TIPUS_FACTURA']==='F1'&&$replacement['ESTAT_FACTURA']==='ISSUED'
-            &&$holder($original)!==''&&$holder($original)===$holder($rect)&&$holder($original)===$holder($replacement)
-            &&DecimalAmount::cents($original['TOTAL'])>0&&DecimalAmount::cents($rect['TOTAL'])===-DecimalAmount::cents($original['TOTAL'])
+        self::assertFullCorrection($original,$rect);
+        self::assertSameHolder($original,$replacement);
+        self::need($replacement['TIPUS_FACTURA']==='F1'&&$replacement['ESTAT_FACTURA']==='ISSUED'
             &&DecimalAmount::cents($replacement['TOTAL'])===$price);
     }
 
