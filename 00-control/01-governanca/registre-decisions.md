@@ -6975,3 +6975,7 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01
 
 **ACORDADA per Meriem:** [justificant opcional, sense simular còpies](DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01.md). SUPERADA PARCIALMENT l'obligatorietat de còpia/restauració en DEC-MIG-PROD-INSC-FIRST-2026-12-31-01, DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01 i DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15 només per inscripcions INITIAL_WEB focalitzat i INITIAL_DOCUMENTS coordinat. Renúncia privada explícita, tall/escriptors/expiració vigents, empremta separada del pla i rebut BACKUP_WAIVED. Rebut existent verificat o falla; cap fallback implícit. Resta gates, pins, preview, permís, conciliació, journal i integritat preservats; altres modes no canvien. 26 parse i tres suites locals PASS, cap DML, cron real, flag ni desplegament; MySQL/hosting pendents. NO GO fins controls restants.
+
+### 31/12/2026 · DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01
+
+**ACORDADA per Meriem:** [preservar forma de pagament, referències de línia i DS_ORDER històrics en la mateixa migració per lots](DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01.md). Recuperar forma de pagament de GESTIO quan falta al pont, sense inferir cobrament; remapar PK de línia per ORDRE i conservar DS_ORDER acreditat. Pla suplementari disjunt del primer, proves canòniques i controls de lot intactes. No modificar l'execució en curs, flags, PDFs, pagaments ni numeració. Proves locals PHP 8.3 WASM, hosting i autorització de lots pendents; NO GO.

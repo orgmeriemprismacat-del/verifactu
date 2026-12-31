@@ -22,6 +22,9 @@ try{
         &&$digest===SifDevTransfer::hash($manifest),'TRANSFER_MANIFEST');
     $records=($manifest['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY;
     SifDevTransfer::check(!isset($manifest['record_policy'])||$records,'TRANSFER_RECORD_POLICY');
+    $supplement=isset($manifest['supplement_of']);
+    if($supplement)SifDevTransfer::check($records&&MigrationInitialSource::hex($manifest['supplement_of'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_source_run']??null),'TRANSFER_SUPPLEMENT');
     if($records){
         $gRun=$c['initial_run']??$c['run'];
         SifDevTransfer::check(MigrationLiveAnalysis::validRun($gRun),'INITIAL_RUN');
@@ -122,7 +125,8 @@ try{
         'go'=>'NO_GO','manifest'=>$digest,'snapshot'=>$info['snapshot'],'source_server'=>$manifest['source_server'],
         'review_sha256'=>$info['review_sha256'],'manifests'=>$state['hashes'],
         'counts'=>['F1'=>$counts[0],'RECTIFICATION'=>$counts[1],'BRIDGE'=>$counts[2],'CHARGE'=>$counts[3],'OTHER'=>$counts[4]],
-        'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]+($records?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]));
+        'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]+($records?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[])
+        +($supplement?['supplement_of'=>$manifest['supplement_of'],'supplement_source_run'=>$manifest['supplement_source_run']]:[]));
     MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen']),
         'index_sha256'=>hash_file('sha256',$output.'/index.json')]);
     echo "SIF_DEV_TRANSFER_COMPILED\n";

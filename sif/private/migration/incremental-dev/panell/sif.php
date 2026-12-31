@@ -5,6 +5,17 @@ use Prisma\Sif\Domain\{UuidGenerator,PaymentStatusCalculator};
 use Prisma\Sif\Service\{HistoricalInvoicePayloadBuilder,HistoricalInvoiceMigrationPreflight,IncrementalHistoricalImport,PaymentPayloadValidator,PaymentService};
 use Prisma\Sif\Repository\{HistoricalInvoiceMigrationRepository,PaymentRepository,EnrollmentFundMovementRepository,CreditBalanceRepository,OperationalEventRepository,SifAuditEventRepository};
 
+function verifyHistoricalRelationReferences(PDO $d,array $payload,string $uuid):void{
+    foreach($payload['relations'] as $rel)if(isset($rel['line_order'])||isset($rel['ds_order'])){
+        $r=single($d,'SELECT r.ID_FACTURA_LINIA,r.DS_ORDER,l.ORDRE FROM fact_rels r
+             LEFT JOIN factura_linia l ON l.ID=r.ID_FACTURA_LINIA AND l.UUID_FACTURA=r.UUID_FACTURA
+             WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE=? AND r.SOURCE_ID=? AND r.RELATION_TYPE=?',
+             [$uuid,$rel['source_type'],$rel['source_id'],$rel['relation_type']]);
+        guard(($r['DS_ORDER']??null)===($rel['ds_order']??null)
+            &&(($rel['line_order']??null)===null?$r['ID_FACTURA_LINIA']===null:(int)$r['ORDRE']===$rel['line_order']),
+            'HISTORICAL_RELATION_REFERENCE_POST');
+    }
+}
 function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $p=$job['payload'];$s=$job['source'];
     guard((int)$s['id']===$p['legacy_id']&&$s['num']===$p['num_visible']&&cents($s['import'])===cents($p['totals']['total'])
@@ -36,6 +47,7 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $lines=rows($d,'SELECT TOTAL,ORDRE FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE',[$f['UUID_FACTURA']]);
     guard(count($lines)===count($p['lines']),'LINES');
     foreach($lines as $k=>$l)guard(cents($l['TOTAL'])===cents($p['lines'][$k]['total']),'LINE_AMOUNT');
+    verifyHistoricalRelationReferences($d,$p,$f['UUID_FACTURA']);
     if(isset($p['document']))single($d,"SELECT ID FROM factura_documents WHERE UUID_FACTURA=? AND HASH_FITXER=? AND ESTAT='ARCHIVED'",[$f['UUID_FACTURA'],$p['document']['hash']]);
 }
 function evidence(PDO $d,array $e):void{

@@ -18,6 +18,10 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         $rel[]=['source_type'=>'INSCRIPCIO','source_id'=>(int)$m['ID'],'relation_type'=>'ORIGIN',
             'idpag'=>(int)$m['IDPAG']?:null,'factura_relacionada'=>$family,'visible_alumne'=>0];
     }
+    if(array_key_exists('relation_references',$a)){
+        guard($recordOnly&&is_array($a['relation_references']),'TRANSFER_RELATION_SCOPE');
+        $rel=MigrationDocumentPlan::applyRelationReferences($rel,$a['relation_references'],$s,count($a['lines']));
+    }
     $lines=[];$sum=0;
     foreach($a['lines'] as $line){
         $sum+=cents($line['total']);
@@ -206,6 +210,9 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             $j['source']=$src($entry['invoice']);
             $f=doc($db['factures'],$entry['invoice']);
             guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===$j['source']['num'],'BRIDGE_FAMILY');
+            if(array_key_exists('method_source',$a))
+                guard($recordOnly&&$a['method_source']==='GESTIO_FACTURES'&&is_string($a['method'])
+                    &&$a['method']===MigrationDocumentPlan::originalMethod($j['source']),'TRANSFER_BRIDGE_METHOD_SOURCE');
             $j+=['uuid'=>$f['UUID_FACTURA'],'document'=>$a['document'],'method'=>$a['method']];break;
         default:throw new DomainException('PROD_JOB');
     }

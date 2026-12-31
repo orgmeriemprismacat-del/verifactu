@@ -39,8 +39,12 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
     }elseif($j['kind']==='INVOICE'){
         $f=doc($d,$j['payload']['legacy_id']);
         guard($f['NUM_VISIBLE']===$j['payload']['num_visible']&&cents($f['TOTAL'])===cents($j['payload']['totals']['total']),'COMMITTED_INVOICE_CHANGED');
+        verifyHistoricalRelationReferences($d,$j['payload'],$f['UUID_FACTURA']);
     }elseif($j['kind']==='BRIDGE'){
-        if($j['uuid']!==null)single($d,'SELECT ID FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SIF_UUID_FACTURA=?',[$j['source']['factura_relacionada'],$j['uuid']]);
+        if($j['uuid']!==null){
+            $r=single($d,'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SIF_UUID_FACTURA=?',[$j['source']['factura_relacionada'],$j['uuid']]);
+            if(isset($j['record_evidence']))guard(matches($r,['TIPUS_DOCUMENT'=>$j['document'],'FORMA_PAGAMENT'=>$j['method']]),'COMMITTED_BRIDGE_CHANGED');
+        }
         else single($d,"SELECT ID FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SUBSTRING_INDEX(IDEMPOTENCY_KEY,':',2)=?",[$j['source']['factura_relacionada'],'HISTORIC_WEB_FACTURES:'.$j['source']['id']]);
     }elseif($j['kind']==='PRICE'){
         foreach($j['pricing']['members'] as $m){
