@@ -40,3 +40,24 @@ El cron privat de PAY ha d'executar **una vegada** el fitxer htdocs/scripts/comv
 ## Evidència local
 
 PHP 8.3 WASM: UC016 47/47 i 24/24, Redsys gateway 23/23, FAC036, UC004 25/25, diagnòstic 10 proves no xarxa/BD; Node UC016 origin wiring 15/15, identitat i paritat WEB/PAY. Lint dels PHP modificats. Els dos tests de wiring UC016 tenien literals obsolets del layout i del text d'error; s'han actualitzat a la ruta/helper i missatge real sense relaxar inhibicions. No s'ha executat el nou cron a PROD ni provat cap transacció/SMTP autenticat/PDF fiscal localment.
+
+## Revalidació posterior a la pujada completa (31/12/2026)
+
+La responsable confirma que ja ha penjat tots els fitxers. S'ha repetit el control extern amb peticions GET/HEAD sense POST, paràmetres bancaris, tokens o credencials. Mostra rebuda a les 06:08 UTC, sobre el codi revisat de `main` `9f0f721168f098380ec2e3c89765d33048e5a11e` (inclou PR #3031).
+
+| Comprovació | Resultat extern |
+|---|---|
+| PAY, WEB, INTRANET — portada HTTPS | HTTP 200; TLS verificat |
+| PAY `/api/redsys/callback.php` — GET sense ordre | **HTTP 405, Allow: POST**; Cache-Control privat/no-store |
+| PAY `/pagaments/`, `/robots.txt` | HTTP 200 |
+| PAY `/private/checkout-release/release-manifest.json` | HEAD 404 |
+| PAY `/private/documents/` | HEAD 404 |
+| PAY `/vendor/phpmailer/src/PHPMailer.php` | HEAD 404 |
+| PAY `/scripts/comvive-production-services-readiness.php` | HEAD 404 |
+| PAY `/config/sif.php` | HEAD 404 |
+
+El bloqueig públic HTTP 404 anterior del callback queda **resolt segons la resposta observada**. No cal modificar DocumentRoot o rutes a partir de l'evidència anterior. Això no acredita una notificació POST signada, configuració/credencial bancària, una connexió de sortida del hosting o la identitat de tots els fitxers privats. La resposta negativa dels cinc paths comprova només el perímetre públic observat.
+
+Repetides 14 suites focals locals sense BD o xarxa de negoci: identitat i paritat de mirall, UC016 15/15 + 47/47 + 24/24, UC088, Redsys gateway 23/23, UC1764 precedència, diagnòstic 10/10, MailConfig global i release (13 hashes), UC058 perfils WEB, cron scopes, FAC036 i UC004 25/25. Totes han finalitzat correctament; no s'han detectat noves correccions de codi d'aquests circuits. Les proves de perfils són sintètiques, no els perfils reals del hosting.
+
+**Pendent de tancar:** rebre/revisar `production-services-readiness-last.json` del cron privat ja lliurat (PR #3031). Sense l'informe no es poden acreditar els prerequisits criptogràfics i configuració efectiva Redsys, STARTTLS de PAY, SMTP i els perfils WEB, ni el motor fiscal PDF, assets i arrel de custòdia real. Els controls locals no impliquen autorització d'activació, prova de lliurament SMTP o render d'una factura. No es demana una nova pujada de codi, no es canvien flags, no s'executen migracions, pagaments o enviaments.

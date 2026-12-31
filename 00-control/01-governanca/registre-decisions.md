@@ -6889,6 +6889,10 @@ Encàrrec de Meriem: comprovar després del PR #3027, corregir el pendent i inte
 
 [DEC-MIG-DEV-CONNEXIO-2026-12-31-12](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md). Estat real 06:52 CET, 0 pàgines: el cron no definia el marcador privat que exigeix connection-check.php i el guard feia exit(1). Mateix marcador intern CLI dels crons anteriors, sense habilitar cap flag fiscal o escriptura; shutdown també publica UNEXPECTED_EARLY_EXIT. Prova del recorregut real open amb dependència i configuració fixture abans de PDO i sortida injectada PASS; 80 PHP, vuit suites PASS. Només un fitxer FTP, conservar run. MySQL real pendent, cap migració. NO GO.
 
+### 31/12/2026 · Evidència posterior a la pujada completa PROD de Redsys, SMTP i PDF
+
+Meriem confirma tots els fitxers penjats; encàrrec de revalidar, sense flags ni pagaments. [Evidència externa i regressions](../../documentacio/07-operacio-i-desplegaments/PROD-REDSYS-SMTP-PDF-HOSTING-2026-12-31.md#revalidació-posterior-a-la-pujada-completa-31122026). PAY/WEB/INTRA HTTP 200; callback GET ara 405 + Allow POST; paths privats observats HEAD 404. Resolució observada del bloqueig públic anterior, no nova prova bancària ni confirmació dels recursos privats. main conté #3031; 14 suites focals locals PASS, cap nou defecte de codi detectat. Pendent informe privat del cron existent per qualificar runtime efectiu, TLS sortint, SMTP i PDF; sense GO de tall ni canvi d'inventari funcional INTRANET. Cap nou fitxer FTP requerit per aquesta evidència.
+
 
 ### DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01 — Migrador massiu i incremental SIF DEV contrastat
 
