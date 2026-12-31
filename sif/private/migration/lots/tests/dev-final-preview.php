@@ -69,15 +69,31 @@ final class PreviewWriteStatement extends PDOStatement{
 }
 final class PreviewWritePDO extends PDO{
     public array $commands=[];
-    function __construct(private mixed $warning=false,private int $count=1){}
+    public bool $emulated=false;
+    public array $modes=[];
+    function __construct(private mixed $warning=false,private int $count=1,private bool $diagnosticFails=false){}
     public function inTransaction():bool{return true;}
+    public function getAttribute(int $attribute):mixed{
+        pYes($attribute===PDO::ATTR_EMULATE_PREPARES);return $this->emulated;
+    }
+    public function setAttribute(int $attribute,mixed $value):bool{
+        pYes($attribute===PDO::ATTR_EMULATE_PREPARES&&is_bool($value));
+        $this->modes[]=$value;$this->emulated=$value;return true;
+    }
     public function prepare(string $sql,array $options=[]):PDOStatement|false{
+        pYes(!$this->emulated);
         $this->commands[]=$sql;return new PreviewWriteStatement(false,$this->count);
     }
     public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false{
         $this->commands[]=$query;
+        if($query==='SHOW WARNINGS'){
+            if($this->diagnosticFails)return false;
+            // Reproduce the native COM_STMT_PREPARE 1295 contaminating
+            // diagnostics before PDO falls back to the text protocol.
+            return new PreviewWriteStatement($this->emulated?$this->warning:['Error',1295,'unsupported prepared statement']);
+        }
         return new PreviewWriteStatement(match($query){
-            'SELECT DATABASE()'=>'web_dev','SELECT 1'=>1,'SHOW WARNINGS'=>$this->warning,
+            'SELECT DATABASE()'=>'web_dev','SELECT 1'=>1,
             default=>throw new LogicException('unexpected query')
         });
     }
@@ -118,9 +134,24 @@ try{
         execRow($writer,$C::SQL,['DNI','ES','17']);
         execRow($writer,$C::SQL,['NIE','ES','18']);
         pYes($writer->commands===['SELECT DATABASE()','EXPLAIN '.$C::SQL,'SELECT 1',$C::SQL,'SHOW WARNINGS',$C::SQL,'SHOW WARNINGS']);
+        pYes($writer->modes===[true,false,true,false]&&!$writer->emulated);
+        $probe1295=new PreviewWritePDO();
+        pYes($probe1295->query('SHOW WARNINGS')->fetch(PDO::FETCH_NUM)[1]===1295);
+        pYes(migrationLastWriteWarning($probe1295)===false&&!$probe1295->emulated);
+        // A genuine database 1295 is NOT ignored if still returned through text mode.
+        $writer=new PreviewWritePDO(['Error',1295,'genuine error']);
+        pReject(fn()=>execRow($writer,$C::SQL,['DNI','ES','17']),'SQL_WARNING_DOC_FIELDS_UPDATE_ERROR_1295');
+        pYes(!$writer->emulated&&$writer->modes===[true,false]);
+        $writer=new PreviewWritePDO(false,1,true);
+        pReject(fn()=>execRow($writer,$C::SQL,['DNI','ES','17']),'SQL_WARNING_UNAVAILABLE');
+        pYes(!$writer->emulated&&$writer->modes===[true,false]);
+        $writer=new PreviewWritePDO();$writer->emulated=true;
+        pYes(migrationLastWriteWarning($writer)===false&&$writer->emulated&&$writer->modes===[]);
+        echo "PDO NATIVE SHOW WARNINGS 1295 REGRESSION PASS\n";
         $writer=new PreviewWritePDO(['Warning',1292,'private data must not be exposed']);
         DevMigrationWebScope::registerWriter($writer,$map);
         pReject(fn()=>execRow($writer,$C::SQL,['DNI','ES','17']),'SQL_WARNING_DOC_FIELDS_UPDATE_WARNING_1292');
+        pYes(!$writer->emulated&&$writer->modes===[true,false]);
         $ledger='INSERT INTO `prisma_migration_v3` (`job_key`) VALUES (?)';
         $writer=new PreviewWritePDO(['Note',1003,'private rewritten statement']);
         DevMigrationWebScope::registerWriter($writer,$map);
