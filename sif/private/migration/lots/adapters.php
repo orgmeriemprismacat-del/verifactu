@@ -41,8 +41,11 @@ function lotInventory(array $c):array{
     if($c['scope']==='INITIAL_WEB'){
         $m=prodEvidence($p['private'],$c['initial_manifest']??'');
         $groups=MigrationInitialSource::groups($m,prodMap(),$p['pins']['gestio']['server']);
+        $focused=lotInitialEnrollmentScope($c);
+        if($focused)$groups=array_values(array_filter($groups,fn($g)=>$g['table']==='inscripcions'));
         $db=prodConnections($p);$map=prodMap();
         foreach($m['tables'] as $t=>$meta){
+            if($focused&&$t!=='inscripcions')continue;
             prodSource($db['gestio'],$t,$map[$t]);schema($db['web'],$t,$map[$t]);schema($db['web'],'prisma_web_origin');
             $n=(int)single($db['gestio'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
             $dst=(int)single($db['web'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
@@ -131,6 +134,7 @@ function lotExecute(array $c,array $s,array $g,bool $write):array{
         ?['kind'=>$c['scope'],'table'=>$g['table'],'after'=>$g['after'],'limit'=>$g['limit']]
         :['kind'=>$c['scope'],'manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit']];
     if($c['scope']==='INITIAL_WEB')$p['request']+=['source_digest'=>$g['source_digest'],'sealed_end'=>$g['sealed_end'],'table_count'=>$g['table_count'],'table_end'=>$g['table_end']];
+    if(lotInitialEnrollmentScope($c))$p['request']['catalogue_mode']='PREIMPORTED_READ_ONLY';
     $hash=production($p,$write?'apply':'preview');
     $r=prodEvidence($p['private'],$hash);
     $v=$r['results'][0];
