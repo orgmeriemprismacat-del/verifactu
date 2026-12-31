@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/autoload.php';
 require_once dirname(__DIR__, 3) . '/web/app/inc/LegacyPaymentToken.php';
+require_once dirname(__DIR__, 2) . '/private/checkout-release/CourseCheckoutToken.php';
+require_once dirname(__DIR__, 2) . '/private/checkout-release/inc/PayBrowserAccess.php';
 
 use Prisma\Sif\Service\HistoricalPaymentAccess as Access;
 use Prisma\Sif\Service\HistoricalPaymentScopeException;
 use Prisma\Sif\Http\HistoricalPaymentAccessController as Controller;
 use Prisma\Sif\Http\PayWebRouter;
+use Prisma\Sif\Http\PayBrowserPrivacy;
 
 $count = 0;
 function check(bool $ok): void {
@@ -80,6 +83,29 @@ foreach (['pagament', 'pagaments', 'regal/pagament'] as $prefix) {
 }
 http_response_code(200);
 $_GET['view'] = $view;
+// A resolved, HMAC-signed native course may use the ordinary locked form.
+// The bridge is request-local and refuses mismatched enrollment/source claims.
+// This is not a real OTP verification or DB-backed native scope test.
+putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('synthetic-course-secret-', 3));
+$bridge = new ReflectionMethod(Controller::class, 'stageNativeCourseView');
+$canonicalToken = CourseCheckoutToken::issue(1234, 5678);
+$courseScope = ['source' => 'CURS', 'idpag' => 1234, 'id_insc' => 5678, 'token' => $canonicalToken];
+$historyCookie = Controller::cookieName($view);
+$canonicalCookie = PayBrowserPrivacy::cookieName('mostrar_pagina_pagament_automatic.php', $view);
+$_COOKIE[$historyCookie] = 'synthetic-historical-cookie';
+foreach ([array_replace($courseScope, ['source' => 'PACK']), array_replace($courseScope, ['idpag' => 2345]), array_replace($courseScope, ['id_insc' => 5679])] as $badScope) {
+    denied(fn() => $bridge->invoke(null, $view, $badScope));
+    check(isset($_COOKIE[$historyCookie]));
+    check(!isset($_COOKIE[$canonicalCookie]));
+}
+denied(fn() => $bridge->invoke(null, $view, array_replace($courseScope, ['token' => 'invalid'])));
+check(!isset($_COOKIE[$canonicalCookie]));
+$beforeSession = $_SESSION ?? null;
+$bridge->invoke(null, $view, $courseScope);
+check(!isset($_COOKIE[$historyCookie]));
+check(PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php') === $canonicalToken);
+check(($_SESSION ?? null) === $beforeSession);
+unset($_COOKIE[$canonicalCookie]);
 // All three public payment shells, covering CURS, PACK/GRUP and REGAL.
 $views = [
     'pagament' => ['mostrar_pagina_pagament_automatic.php', 'Pagament d’inscripció'],

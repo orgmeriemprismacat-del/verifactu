@@ -1,3 +1,7 @@
+## 2026-12-31 · DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01 — Resum CURS abans de l'OTP
+
+**ACORDADA expressament per Meriem:** recuperar el curs, preu, pagat, pendent i import editable abans de sol·licitar el codi; OTP abans de facturació. Només les invitacions CURS ci2 autenticades entren al renderer existent sense grant; CBC i altres circuits mantenen les seves guardes. [Decisió](DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md). PHP WASM 201 PASS i Node PASS; 1501 i format del link concret encara pendents de diagnòstic DEV. Cap flag ni cobrament.
+
 ## 2026-12-31 · DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01 — Continuació OTP sense anar a una nova URL
 
 **ACORDADA expressament per Meriem:** preservar l'enllaç directe i carregar el formulari canònic a la mateixa pàgina després de l'OTP verificat; superar parcialment només la navegació visible de #2173/#2214. [Decisió](DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01.md). PHP WASM 187 PASS i Node PASS; DEV/FTP/SMTP/Redsys NV. Sense flags ni pagaments.
