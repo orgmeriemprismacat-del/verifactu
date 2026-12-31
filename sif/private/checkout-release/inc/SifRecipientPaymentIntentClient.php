@@ -91,6 +91,7 @@ final class SifRecipientPaymentIntentClient
             'status' => $payment['status'], 'receipt_amount' => $payment['receipt_amount'],
             'invoice_count' => $payment['status'] === 'CONFIRMED' ? $payment['invoice_count'] : null,
             'document_status' => $payment['document_status'],
+            'retry_verified' => $payment['status'] === 'CANCELLED' && ($payment['retry_verified'] ?? false) === true,
         ];
     }
 

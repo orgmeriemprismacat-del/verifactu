@@ -170,6 +170,55 @@ final class RecipientScopedIntentTest
         });
     }
 
+    /** Isolated MySQL only; no gateway submission, fiscal issuance or payment. */
+    public function testExpiredPackNeedsVerifiedRetirementAndCanReserveOneSuccessor(): void
+    {
+        Fixture::withRuntime(function (): void {
+            $db=TestDatabase::fresh(); $service=new SharedRecipientPaymentIntentService();
+            $snapshot=Fixture::packSnapshot();
+            $snapshot['payment']['amount']='140.00';
+            foreach($snapshot['items'] as &$item) {
+                foreach(['A_PAGAR','TOTAL','IMPORT_BASE'] as $field) $item['inscription'][$field]='70.00';
+            }
+            unset($item);
+            $input=Fixture::request($service,$db,'PACK',$snapshot,[751,752],'140.00','12345678Z','expired-pack');
+            $input['expires_at']=gmdate('Y-m-d H:i:s',time()+8);
+            $first=$service->create($db,$input,$snapshot);
+            $raw=$db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+            while(gmdate('Y-m-d H:i:s') <= $input['expires_at']) usleep(100000);
+            $status=new \Prisma\Sif\Service\SharedRecipientPaymentStatusService();
+            $read=fn()=>$status->status($db,$first['ds_order'],960,$first['uuid_intent'],'PACK');
+            Assert::same('REVIEW',$read()['status']);
+            Assert::same('REVIEW',$service->create($db,$input,$snapshot)['status']);
+            Assert::throws(SifException::class,fn()=>Fixture::request($service,$db,'PACK',$snapshot,[751,752],'140.00','12345678Z','premature'),409);
+            $retirement=new \Prisma\Sif\Service\VerifiedSharedIntentRetirementService();
+            $proof=['ds_order'=>$first['ds_order'],'bank_verified_unpaid'=>true,'bank_final_closed'=>true,
+                'evidence_sha256'=>str_repeat('a',64),'bank_reference'=>'ISOLATED-TEST-PROOF',
+                'verified_at'=>gmdate('Y-m-d H:i:s')];
+            Assert::throws(SifException::class,fn()=>$retirement->retire($db,array_replace($proof,['bank_final_closed'=>false]),'isolated-test',true),422);
+            Assert::same(true,$retirement->retire($db,$proof,'isolated-test')['eligible']);
+            Assert::same('PENDING',$db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM redsys_verified_intent_retirement')->fetchColumn());
+            Assert::same(true,$retirement->retire($db,$proof,'isolated-test',true)['retired']);
+            $readResult=$read();
+            Assert::same('CANCELLED',$readResult['status']);
+            Assert::same(true,$readResult['retry_verified']);
+            Assert::same('REVIEW',$service->create($db,$input,$snapshot)['status']);
+            $nextInput=Fixture::request($service,$db,'PACK',$snapshot,[751,752],'140.00','12345678Z','successor-pack');
+            $next=$service->create($db,$nextInput,$snapshot);
+            Assert::same(false,$first['ds_order']===$next['ds_order']);
+            Assert::same($first['uuid_operation'],$next['uuid_operation']);
+            Assert::same('PENDING',$next['status']);
+            Assert::same('140.00',$next['expected_amount']);
+            Assert::same($next['ds_order'],$service->create($db,$nextInput,$snapshot)['ds_order']);
+            Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM shared_recipient_payment_request')->fetchColumn());
+            Assert::same($raw,$db->query("SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE STATUS='CANCELLED'")->fetchColumn());
+            foreach(['payment_transaction','factura','redsys_notifications','redsys_callback_queue','payment_external_receipt_claim'] as $table)
+                Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM '.$table)->fetchColumn());
+        });
+    }
+
     public function testOldGenericWriterCannotAcceptTheNewProtocol(): void
     {
         Fixture::withRuntime(function (): void {

@@ -25,7 +25,7 @@ for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-
 for (const literal of [
     'prisma-container container separacio-peu', 'prisma-course-return-spinner',
     'mostrarRespostaOkPagamentAutomatic.min.css', 'mostrarRespostaOkPagamentAutomatic.min.js',
-    'pay-recipient-return.js?ver=4', 'recipient-payment-refresh', 'recipient-payment-continue',
+    'pay-recipient-return.js?ver=5', 'recipient-payment-refresh', 'recipient-payment-continue',
     'recipient_previous_view', 'pack_checkout_token', 'group_checkout_token',
     'RecipientScopedReturnContext::resolve', 'RecipientScopedReturnContext::continuation',
     "form-action 'self'", "script-src 'self'", 'fontawesome-free-7.3.1.min.js'
@@ -92,7 +92,7 @@ function mock(states, search = '?view=' + 'a'.repeat(32)) {
             if (!next) throw Error('SYNTHETIC_NO_MORE_RESPONSES');
             if (next.error) return {ok: false, status: next.error, json: async () => ({})};
             return {ok: true, status: 200, json: async () => ({
-                ok: true, payment: {status: next.status, document_status: next.document || 'PENDING', has_pending_balance: next.balance}
+                ok: true, payment: {status: next.status, document_status: next.document || 'PENDING', has_pending_balance: next.balance, retry_verified: next.verified}
             })};
         },
         setTimeout: (cb, delay) => {
@@ -156,6 +156,18 @@ async function run() {
     const cancelled = mock([{status: 'CANCELLED'}]);
     await settle();
     check(cancelled.continuation.hidden === true, 'cancelled never offers immediate new payment');
+
+    const recovered = mock([{status:'CANCELLED', verified:true, balance:true}]);
+    await settle();
+    check(!recovered.continuation.hidden, 'verified bank retirement permits fresh fiscal confirmation');
+    check(recovered.title.textContent.includes('sense cobrament'), 'verified retirement is not a paid receipt');
+    check(recovered.calls.length === 1 && recovered.calls[0].opts.method === 'GET', 'verified recovery cannot launch another bank order');
+    const noBalance = mock([{status:'CANCELLED', verified:true, balance:false}]);
+    await settle();
+    check(noBalance.continuation.hidden, 'verified retirement with zero balance never offers a new payment');
+    const unverified = mock([{status:'CANCELLED', verified:'true', balance:true}]);
+    await settle();
+    check(unverified.continuation.hidden, 'only a strict server boolean can permit verified renewal');
 
     const expired = mock([{error: 410}]);
     await settle();

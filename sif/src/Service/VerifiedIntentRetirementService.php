@@ -133,23 +133,23 @@ final class VerifiedIntentRetirementService
                     'SELECT 1 FROM course_payment_fiscal_link WHERE DS_ORDER = ? LIMIT 1',
                 ] as $sql) {
                     $check = $db->prepare($sql);
-                    $check->execute([$order]);
+                    if (!$check || $check->execute([$order]) !== true) throw SifException::unavailable('Bank retirement evidence unavailable');
                     if ($check->fetchColumn() !== false) {
                         throw SifException::conflict('Bank evidence or payment already exists; reconcile before renewal');
                     }
                 }
                 $claim = $db->prepare('SELECT 1 FROM payment_external_receipt_claim WHERE RECEIPT_KEY = ? LIMIT 1');
-                $claim->execute(['DS_ORDER|' . $order]);
+                if (!$claim || $claim->execute(['DS_ORDER|' . $order]) !== true) throw SifException::unavailable('Bank retirement claim unavailable');
                 if ($claim->fetchColumn() !== false) {
                     throw SifException::conflict('An external receipt claim prevents verified retirement');
                 }
                 $queued = $db->prepare('SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1');
-                $queued->execute([$intent['UUID_INTENT']]);
+                if (!$queued || $queued->execute([$intent['UUID_INTENT']]) !== true) throw SifException::unavailable('Bank retirement queue unavailable');
                 if ($queued->fetchColumn() !== false) {
                     throw SifException::conflict('A queued receipt prevents verified retirement');
                 }
                 $saved = $db->prepare('SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ? FOR UPDATE');
-                $saved->execute([$intent['UUID_INTENT']]);
+                if (!$saved || $saved->execute([$intent['UUID_INTENT']]) !== true) throw SifException::unavailable('Bank retirement ledger unavailable');
                 $retired = $saved->fetch(\PDO::FETCH_ASSOC);
                 if ($retired) {
                     if ($intent['STATUS'] !== 'CANCELLED'
@@ -176,9 +176,18 @@ final class VerifiedIntentRetirementService
                     throw SifException::conflict('Only an expired pending attempt verified after expiry can retire');
                 }
                 if ($this->shared) {
-                    $fiscal = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
-                        ->lockCoverage($db, $initialOperation);
-                    VerifiedSharedIntentRetirementPolicy::assertCompatible($intent, $initialSnapshot, $sharedOperation, $fiscal);
+                    if (($initialSnapshot['recipient_scoped_protocol'] ?? null) === 'UC088_V1'
+                        && $intent['SOURCE_TYPE'] === 'PACK') {
+                        // UC088 has a selected receipt, not the legacy PACK
+                        // paid_before/total projection. Use its own locked
+                        // scope, request and exact allocations instead.
+                        (new \Prisma\Sif\Repository\SharedRecipientScopeRepository())
+                            ->lockForVerifiedPackRetirement($db,$initialOperation,(int)$intent['IDPAG'],$intent);
+                    } else {
+                        $fiscal = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+                            ->lockCoverage($db, $initialOperation);
+                        VerifiedSharedIntentRetirementPolicy::assertCompatible($intent, $initialSnapshot, $sharedOperation, $fiscal);
+                    }
                     $active = $intents->findUnnotifiedByIdpag($db, (string) $intent['SOURCE_TYPE'], (int) $intent['IDPAG'], true, true);
                 } else {
                     $coverage = $db->prepare("SELECT 1 FROM invoice_before_payment_coverage
@@ -218,14 +227,17 @@ final class VerifiedIntentRetirementService
                     $db->rollBack();
                     return ['eligible' => true, 'retired' => false, 'dry_run' => true];
                 }
-                $db->prepare('INSERT INTO redsys_verified_intent_retirement
+                $insert = $db->prepare('INSERT INTO redsys_verified_intent_retirement
                     (UUID_INTENT, DS_ORDER, UUID_OPERATION, IDPAG, SOURCE_TYPE, SOURCE_ID,
                      SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256, BANK_VERIFIED_AT, VERIFIED_BY)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute([
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+                if (!$insert || $insert->execute([
                         $intent['UUID_INTENT'], $order, $operationUuid, $intent['IDPAG'],
                         $intent['SOURCE_TYPE'], $intent['SOURCE_ID'], hash('sha256', (string) $intent['SNAPSHOT_JSON']),
                         trim($proof['bank_reference']), $proof['evidence_sha256'], $rawVerified, $actor,
-                    ]);
+                    ]) !== true) {
+                    throw SifException::unavailable('Verified retirement proof was not persisted');
+                }
                 $cancel = $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'CANCELLED'
                     WHERE UUID_INTENT = ? AND STATUS = 'PENDING'");
                 $cancel->execute([$intent['UUID_INTENT']]);
@@ -239,7 +251,7 @@ final class VerifiedIntentRetirementService
                     $release->execute([$operationUuid, $intent['UUID_INTENT']]);
                     if ($release->rowCount() !== 1) throw SifException::conflict('Commercial retirement lost its state');
                 }
-                $db->commit();
+                if ($db->commit() !== true) throw SifException::unavailable('Verified retirement commit unconfirmed');
                 return ['retired' => true, 'idempotency_reused' => false];
             } catch (\Throwable $error) {
                 if ($db->inTransaction()) $db->rollBack();

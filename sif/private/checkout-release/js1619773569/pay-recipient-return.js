@@ -136,6 +136,10 @@
                 render('REVIEW', 'Hem de revisar el resultat del pagament',
                     'No podem confirmar automàticament aquest cobrament. Secretaria el pot comprovar.',
                     'No tornis a pagar fins que s’hagi revisat.', true, true, false);
+            } else if (payment.retry_verified === true) {
+                render('CANCELLED', 'Aquest intent de pagament ha finalitzat sense cobrament',
+                    'Pots tornar a consultar la compra i confirmar les dades de facturació abans de preparar un nou pagament.',
+                    'No es repetirà la comanda anterior.', false, false, true, payment.has_pending_balance);
             } else {
                 render('CANCELLED', 'Aquest intent de pagament no està disponible',
                     'Consulta amb secretaria abans d’iniciar un altre intent.', '', true, false, false);

@@ -9,6 +9,8 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\RecipientScopedReceiptEvidence;
+use Prisma\Sif\Service\RedsysPaymentIntentService;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\SharedEnrollmentOrderedNetSharePlanner;
 
 /**
@@ -24,6 +26,40 @@ final class SharedRecipientScopeRepository
     private const UUID = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D';
 
     public function lockScope(PDO $db, string $uuidOperation, int $idpag, ?string $ignoreDsOrder = null): array
+    {
+        return $this->readLockedScope($db,$uuidOperation,$idpag,$ignoreDsOrder,null);
+    }
+
+    /**
+     * Only the administrative bank-verified retirement owner calls this.
+     * Validate the frozen PACK request, all current lines and its exact prior
+     * allocation without treating the candidate as either approved or paid.
+     * No writes, no minting of new commands and no exemption in ordinary checkout.
+     */
+    public function lockForVerifiedPackRetirement(PDO $db,string $uuidOperation,int $idpag,array $intent):void
+    {
+        if (!$db->inTransaction() || ($intent['SOURCE_TYPE']??null)!=='PACK'
+            || ($intent['STATUS']??null)!=='PENDING' || (int)($intent['IDPAG']??0)!==$idpag
+            || !is_string($intent['DS_ORDER']??null))
+            throw SifException::conflict('Invalid scoped PACK retirement candidate');
+        $bank=new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(),new UuidGenerator());
+        $bank->assertNoBankEvidenceForPendingSharedRetirement($db,$intent);
+        $frozen=(new RecipientScopedReceiptEvidence())->frozen($db,$intent['DS_ORDER'],true);
+        $receipt=$frozen['scope'];
+        if($frozen['intent']!==$intent || ($frozen['request']['STATUS']??null)!=='PENDING'
+            || $receipt['uuid_operation']!==$uuidOperation || $receipt['idpag']!==$idpag
+            || $receipt['source_type']!=='PACK')
+            throw SifException::conflict('Scoped PACK retirement differs from its frozen request');
+        $scope=$this->readLockedScope($db,$uuidOperation,$idpag,null,$intent);
+        $plan=$this->selectLockedPayment($scope,$receipt['recipient_key'],$receipt['inscription_ids'],$receipt['receipt_amount']);
+        $hash=$frozen['snapshot']['scoped_receipt']['scope_sha256']??null;
+        $validator=new PayloadIdempotencyValidator();
+        if(!is_string($hash)||!hash_equals($hash,$scope['scope_sha256'])
+            || !hash_equals($validator->calculateHash($receipt['allocations']),$validator->calculateHash($plan['allocations'])))
+            throw SifException::conflict('Scoped PACK retirement no longer matches frozen allocation and balance');
+    }
+
+    private function readLockedScope(PDO $db,string $uuidOperation,int $idpag,?string $ignoreDsOrder,?array $retiringIntent):array
     {
         if (!$db->inTransaction() || preg_match(self::UUID, $uuidOperation) !== 1 || $idpag < 1
             || ($ignoreDsOrder !== null && preg_match('/^[A-Za-z0-9]{4,40}$/D', $ignoreDsOrder) !== 1)) {
@@ -458,7 +494,7 @@ final class SharedRecipientScopeRepository
             if(($fund['MOVEMENT_TYPE']??null)==='COMPENSATION_ALLOCATION'&&isset($verifiedCompensations[$fund['UUID_PAYMENT']??'']))continue;
             if (($fund['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION' || !isset($paymentMap[$fund['UUID_PAYMENT'] ?? ''])) throw SifException::conflict('Recipient operation contains an orphan or adjusted fund movement');
         }
-        $this->assertBankFamily($db,$uuidOperation,$idpag,$source,$paymentMap,$ignoreDsOrder);
+        $this->assertBankFamily($db,$uuidOperation,$idpag,$source,$paymentMap,$ignoreDsOrder,$retiringIntent);
         $invoiceCoverage = []; $paidTotal = 0;
         foreach ($invoiceMap as $uuid => $entry) {
             $paid = $paidByInvoice[$uuid] ?? 0;
@@ -539,7 +575,7 @@ final class SharedRecipientScopeRepository
         return $selected;
     }
 
-    private function assertBankFamily(PDO $db,string $uuidOperation,int $idpag,string $source,array $payments,?string $ignoreOrder): void
+    private function assertBankFamily(PDO $db,string $uuidOperation,int $idpag,string $source,array $payments,?string $ignoreOrder,?array $retiringIntent=null): void
     {
         $intents=$this->all($db,'SELECT * FROM redsys_payment_intent WHERE IDPAG=? ORDER BY DS_ORDER FOR UPDATE',[$idpag]);
         $notifications=$this->all($db,'SELECT * FROM redsys_notifications WHERE IDPAG=? ORDER BY DS_ORDER FOR UPDATE',[$idpag]);
@@ -547,7 +583,7 @@ final class SharedRecipientScopeRepository
         $byNotification=[];foreach($notifications as $row)$byNotification[$row['DS_ORDER']]=$row;
         $byQueue=[];foreach($queues as $row){if(isset($byQueue[$row['DS_ORDER']]))throw SifException::conflict('Repeated bank callback queue identity');$byQueue[$row['DS_ORDER']]=$row;}
         $byOrder=[];foreach($payments as $payment)if(($payment['METODE']??null)==='REDSYS')$byOrder[$payment['DS_ORDER']]=$payment;
-        $seenOwn=false;
+        $seenOwn=false;$seenRetiring=false;
         foreach($intents as $intent){
             $order=$intent['DS_ORDER'];
             if(($intent['SOURCE_TYPE']??null)!==$source)throw SifException::conflict('IDPAG contains a different bank source family');
@@ -568,6 +604,13 @@ final class SharedRecipientScopeRepository
                 $seenOwn=true;unset($byOrder[$order],$byNotification[$order],$byQueue[$order]);continue;
             }
             $payment=$byOrder[$order]??null;$notification=$byNotification[$order]??null;$queue=$byQueue[$order]??null;
+            if($retiringIntent!==null && $order===($retiringIntent['DS_ORDER']??null)){
+                if($intent!==$retiringIntent || $intent['STATUS']!=='PENDING'
+                    || $source!=='PACK' || $payment!==null || $notification!==null || $queue!==null)
+                    throw SifException::conflict('Scoped PACK retirement has unresolved bank evidence');
+                $seenRetiring=true;
+                continue;
+            }
             if($payment!==null){
                 $snapshot=$this->decode($intent['SNAPSHOT_JSON']??null);
                 $committedScoped=false;
@@ -590,11 +633,16 @@ final class SharedRecipientScopeRepository
             if($this->isFinalScopedDecline($db,$uuidOperation,$intent,$notification,$queue,$idpag,$source)) {
                 unset($byNotification[$order],$byQueue[$order]);continue;
             }
-            $retired=$this->all($db,"SELECT UUID_INTENT FROM redsys_verified_intent_retirement
-                WHERE UUID_INTENT=? AND BINARY DS_ORDER=BINARY ? AND IDPAG=? AND SOURCE_TYPE=?
-                  AND SOURCE_ID=? AND SNAPSHOT_SHA256=SHA2(?,256) FOR UPDATE",
-                [$intent['UUID_INTENT'],$order,$idpag,$source,$intent['SOURCE_ID'],$intent['SNAPSHOT_JSON']]);
-            if(($intent['STATUS']??null)==='CANCELLED' && count($retired)===1 && $notification===null && $queue===null)continue;
+            if(($intent['STATUS']??null)==='CANCELLED' && $notification===null && $queue===null){
+                $retired=$this->all($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
+                if(count($retired)===1){
+                    // An earlier verified retirement never excuses late bank
+                    // custody, claims or money. Revalidate under the same lock.
+                    (new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(),new UuidGenerator()))
+                        ->assertVerifiedSharedHistoricalRetirement($db,$intent,$retired[0],['kind'=>$source,'idpag'=>$idpag]);
+                    continue;
+                }
+            }
             throw SifException::conflict('Another recipient bank intent is outstanding; reconcile it before a new payment');
         }
         // The only unsigned external receipts admitted are fully verified
@@ -604,7 +652,7 @@ final class SharedRecipientScopeRepository
             $proof=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
             if($proof!==null&& !isset($byNotification[$order])&&!isset($byQueue[$order]))unset($byOrder[$order]);
         }
-        if(($ignoreOrder!==null&&!$seenOwn)||$byOrder!==[] || $byNotification!==[] || $byQueue!==[])throw SifException::conflict('Recipient scope has orphan bank evidence');
+        if(($ignoreOrder!==null&&!$seenOwn)||($retiringIntent!==null&&!$seenRetiring)||$byOrder!==[] || $byNotification!==[] || $byQueue!==[])throw SifException::conflict('Recipient scope has orphan bank evidence');
     }
 
     /** The UC004 owner may reuse only a definitively refused, original UC088

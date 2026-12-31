@@ -98,6 +98,6 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     </div>
     <footer class="prisma-footer"></footer>
     <script defer src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-    <script defer src="/js1619773569/pay-recipient-return.js?ver=4"></script>
+    <script defer src="/js1619773569/pay-recipient-return.js?ver=5"></script>
 </body>
 </html>
