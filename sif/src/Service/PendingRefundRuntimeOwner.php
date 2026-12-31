@@ -660,6 +660,49 @@ final class PendingRefundRuntimeOwner
     {
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;
+        if(Fac044UsocEntityTransfer::handles($cmd['action']??null)){
+            $actor=self::economicIdentity($identity);
+            [$request,$from,$to,$dni]=Fac044UsocEntityTransfer::parse($cmd);
+            $owner=new UsocEntityPendingRefund($sif,$this->base);
+            if(!UsocEntityPendingRefund::available($this->base)||!$owner->canOperate($actor,true)
+                ||getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+                ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+                ||!CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
+                throw new \DomainException('USOC transfer unavailable');
+            $identity['effective_role']='FAC044_WRITE';
+            $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_USOC_ENTITY');
+            $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+            try{
+                $ids=[$from,$to];sort($ids,SORT_NUMERIC);
+                $discover=static function()use($ids,$web,$dni){
+                    $scopes=[];
+                    foreach($ids as $id){
+                        $f=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+                        if(($f['owner']??null)!=='USOC'||$f['members'][$id]['usoc_model']!=='ENTITY_FINANCING')
+                            throw new \DomainException('USOC financing required');
+                        $scopes[$id]=$f;
+                    }
+                    return $scopes;
+                };
+                $scopes=$discover();$history=StudentWalletFamilyEvidence::historyIds($sif,$ids);
+                if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('USOC transaction unavailable');
+                StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
+                if($discover()!==$scopes)throw new \DomainException('USOC scope changed');
+                $families=StudentWalletFamilyEvidence::transferFamilies($scopes);
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families,true);
+                if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('USOC fence unavailable');
+                $result=Fac044UsocEntityTransfer::run($sif,$web,$owner,$cmd,$baseline,$identity['actor_id'],$audit,
+                    static fn()=>self::withdrawalOwnerConfiguration());
+                StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('USOC fence changed');
+                if($cmd['action']==='confirm_usoc_entity_transfer'&&(!$sif->commit()||$sif->inTransaction()))
+                    throw new \RuntimeException('USOC transfer uncertain');
+                return $result;
+            }finally{
+                try{$this->finish($sif,$web,$attempted);}
+                finally{StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+            }
+        }
         try{return Fac044UsocEntityInvoice::run($sif,$web,$this->base,$identity,$cmd);}
         finally{$this->finish($sif,$web,$attempted);}
     }

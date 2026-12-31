@@ -27,6 +27,7 @@ final class UsocEntityRefundOwner
      * The capability exists only while the owner calls the normal writer. */
     public static function assertRoute(PDO $db,array $payload):void
     {
+        Fac044UsocEntityTransfer::owns($db,$payload);
         if(!self::selected()||strtoupper((string)($payload['movement_type']??''))!=='REFUND')return;
         foreach($payload['allocations']??[] as $part){
             $uuid=$part['uuid_factura']??null;if(!is_string($uuid)||trim($uuid)==='')continue;
@@ -34,6 +35,7 @@ final class UsocEntityRefundOwner
             $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$uuid);
             $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
             if($case===null&&$related===[])continue;
+            self::need(Fac044UsocEntityTransfer::event($db,$uuid)===null);
             ManualLinkedRuntime::assertCoherentFence();
             self::need((self::$active===[$db,$uuid]&&count($payload['allocations'])===1
                 &&!array_key_exists('source_enrollment_id',$payload))||Fac044SpecialistReceipt::owns($db,$uuid,$payload));
@@ -109,9 +111,16 @@ final class UsocEntityRefundOwner
             (SELECT COUNT(*) FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=p.UUID_PAYMENT) AS FUND_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$invoice]);
+        $transfer=Fac044UsocEntityTransfer::posted($db,$invoice);
         $cash=[];$compensated=0;$applications=[];$returned=[];
         foreach($entries as $entry){
             if($entry['TIPUS_MOVIMENT']==='COMPENSATION'){
+                if($transfer!==null){
+                    self::need($transfer['target']===$invoice&&$transfer['target_case']===$case['UUID_CASE']
+                        &&$entry['UUID_PAYMENT']===$transfer['payment']);
+                    $compensated=$transfer['cents'];
+                    continue;
+                }
                 $proof=IndependentInvoiceCompensationOwner::prior($db,$entry['UUID_PAYMENT']);
                 self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
                     &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
@@ -143,6 +152,10 @@ final class UsocEntityRefundOwner
         }
         $compensated-=array_sum($returned);
         $available=self::available(DecimalAmount::cents($header['TOTAL']),$cash);
+        if($transfer!==null&&$transfer['source']===$invoice){
+            self::need($transfer['origin_case']===$case['UUID_CASE']&&$available===$transfer['cents']);
+            $available=0;
+        }
         self::need($available+$compensated<=DecimalAmount::cents($header['TOTAL']));
         return ['enrollment_id'=>$id,'idpag'=>(int)$case['IDPAG'],'financing_case'=>$case['UUID_CASE'],
             'invoice_uuid'=>$invoice,'invoice_hash'=>$frozen['record']['hash'],'total_cents'=>DecimalAmount::cents($header['TOTAL']),

@@ -2061,6 +2061,7 @@
     "public/api/course-changes/transitional-unpaid-invitation.php",
     "src/Service/Fac044UsocEntityInvoice.php",
     "src/Service/Fac044UsocStudentTransfer.php",
+    "src/Service/Fac044UsocEntityTransfer.php",
     "src/Service/HistoricalTpvRecoveryCron.php",
     "src/Service/HistoricalTpvRecoveryManifestStore.php",
     "src/Service/HistoricalTpvRecoveryPlan.php",

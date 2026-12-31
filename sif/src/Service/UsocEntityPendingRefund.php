@@ -155,6 +155,21 @@ final class UsocEntityPendingRefund
         return compact('case','proof','account','display','decision','fiscal','payer');
     }
 
+    /** Reuse the native UC013 proof, ACL, terminal decision and fiscal event. */
+    public function transferSource(string $actor,string $invoice):array
+    {
+        $case=$this->one('SELECT case_id,version FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+            [hash('sha256','UC013|ENTITY|'.$invoice,true)]);
+        $ctx=$this->context($actor,['case_id'=>$case['case_id'],'version'=>(int)$case['version']]);
+        $c=$ctx['case'];$d=$ctx['display'];$r=$ctx['fiscal']['uuid']??null;
+        self::need($c['state']==='CANCELLED'&&$d['resolution']==='ENTITY_NO_RETURN'&&$d['fiscal_status']==='RECTIFIED'
+            &&(int)$c['authorized_cents']===0&&(int)$c['confirmed_cents']===0&&(int)$c['reserved_cents']===0
+            &&$ctx['proof']['deferred_economic']&&$ctx['decision']['amount_cents']===0
+            &&$d['entity_retained_cents']===$ctx['account']['total_cents']&&CourseReceiptOwnershipJournal::uuid($r));
+        $this->assertFiscalRelation($ctx,$r);
+        return $ctx;
+    }
+
     private static function charges(array $account,bool $includeApplied=false):array
     {
         $ids=[];foreach($account['entries'] as $entry)if($entry['TIPUS_MOVIMENT']==='CHARGE'||($includeApplied&&$entry['TIPUS_MOVIMENT']==='COMPENSATION'))$ids[]=$entry['UUID_PAYMENT'];

@@ -67,6 +67,9 @@ try {
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft'];
     $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm', 'wallet_transfer_confirm', 'wallet_transfer_recover'];
+    $postReadActions[]='usoc_entity_transfer_preview';
+    $postActions[]='usoc_entity_transfer_confirm';
+    $postActions[]='usoc_entity_transfer_recover';
     $postReadActions=array_merge($postReadActions,['wallet_multi_origin_draft','wallet_multi_origin_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview']);
     $postActions=array_merge($postActions,['wallet_multi_origin_confirm','wallet_multi_origin_recover','usoc_entity_invoice_confirm','usoc_entity_invoice_recover','usoc_student_invoice_confirm','usoc_student_invoice_recover']);
     $postReadActions=array_merge($postReadActions,['gift_right_draft','gift_right_preview']);
@@ -234,6 +237,15 @@ try {
         if (!$hasExactFields($input,$fields)) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentWalletReader.php';
         $renderJson(IntranetEnrollmentWalletReader::intake($user,$positiveId($input['id']),$studentId($input['dni']),$action,$input));
+        return;
+    }
+    if(in_array($action,['usoc_entity_transfer_preview','usoc_entity_transfer_confirm','usoc_entity_transfer_recover'],true)){
+        $input=$body(1200);$fields=['id','dni','request_id','origin'];
+        if($action==='usoc_entity_transfer_confirm')$fields[]='review_token';
+        if(!$hasExactFields($input,$fields))throw new RuntimeException('Consulta invàlida',422);
+        $input['origin']=$positiveId($input['origin']);
+        require_once $root.'/app/IntranetEnrollmentWalletReader.php';
+        $renderJson(IntranetEnrollmentWalletReader::usocEntityInvoice($user,$positiveId($input['id']),$studentId($input['dni']),$action,$input));
         return;
     }
     if(in_array($action,['usoc_entity_invoice_preview','usoc_entity_invoice_confirm','usoc_entity_invoice_recover','usoc_student_invoice_preview','usoc_student_invoice_confirm','usoc_student_invoice_recover'],true)){

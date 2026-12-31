@@ -301,6 +301,7 @@ final class IndependentInvoiceCompensationOwner
     /** Do not let a generic writer bypass the entity quota or explicit line owner. */
     public static function assertRoute(PDO $db,array $payload):void
     {
+        if(Fac044UsocEntityTransfer::owns($db,$payload))return;
         if(($payload['movement_type']??null)!=='COMPENSATION'||(!UsocEntityRefundOwner::selected()&&!isset($payload['target_invoice_line_id'])))return;
         foreach($payload['allocations']??[] as $a){
             $uuid=$a['uuid_factura'];

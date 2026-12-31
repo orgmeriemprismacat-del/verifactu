@@ -281,6 +281,38 @@ final class IntranetEnrollmentWalletReader
         if(!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id']))
             throw new RuntimeException('Referència invàlida.',422);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        if(str_starts_with($action,'usoc_entity_transfer_')){
+            $from=$input['origin'];
+            if(!is_int($from)||$from<1||$from===$id)throw new RuntimeException('Origen invàlid.',422);
+            IntranetEnrollmentEconomicHistory::assertEnrollment($from,$dni);
+            $cmd=['action'=>match($action){
+                'usoc_entity_transfer_preview'=>'preview_usoc_entity_transfer',
+                'usoc_entity_transfer_confirm'=>'confirm_usoc_entity_transfer',
+                'usoc_entity_transfer_recover'=>'recover_usoc_entity_transfer',
+                default=>throw new RuntimeException('Consulta invàlida.',422)},
+                'selected'=>['id'=>$id,'dni'=>$dni],'origin'=>$from,'request_id'=>$input['request_id']];
+            if($action==='usoc_entity_transfer_confirm'){
+                if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))
+                    throw new RuntimeException('Confirmació invàlida.',422);
+                $cmd['review_token']=$input['review_token'];
+            }
+            $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+            foreach([$from,$id] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+            $preview=($r['status']??null)==='REVIEW';
+            if(($r['ok']??null)!==true||($r['origin']??null)!==$from||($r['destination']??null)!==$id
+                ||($r['request_id']??null)!==$input['request_id']||!is_int($r['amount_cents']??null)
+                ||$r['amount_cents']<=0||$r['amount_cents']>999999999999
+                ||($preview?($action!=='usoc_entity_transfer_preview'||!is_string($r['review_token']??null)
+                    ||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])):
+                    (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment']))))
+                throw new RuntimeException('Reassignació no acreditada.',409);
+            $out=['id'=>$id]+array_intersect_key($r,array_flip(['ok','origin','destination','request_id','status','amount_cents',$preview?'review_token':'payment']));
+            if($preview)foreach(['source_number','target_number'] as $key){
+                if(!is_string($r[$key]??null)||trim($r[$key])===''||strlen($r[$key])>120)throw new RuntimeException('Falta la factura USOC.',409);
+                $out[$key]=$r[$key];
+            }
+            return $out;
+        }
         $cmd=['action'=>match($action){
             'usoc_entity_invoice_preview'=>'preview_usoc_entity_invoice','usoc_entity_invoice_confirm'=>'confirm_usoc_entity_invoice',
             'usoc_entity_invoice_recover'=>'recover_usoc_entity_invoice',

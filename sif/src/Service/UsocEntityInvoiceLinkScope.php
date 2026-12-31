@@ -19,6 +19,18 @@ final class UsocEntityInvoiceLinkScope
     public static function readLocked(PDO $db,PDO $web,string $invoice,array $expected):array
     {
         if(!$db->inTransaction()||$db===$web||$web->inTransaction())throw SifException::conflict('USOC custody requires owning transaction');
+        return self::inspect($db,$web,$invoice,$expected);
+    }
+
+    public static function transferTarget(PDO $db,PDO $web,string $invoice,array $expected):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
+        if(!$db->inTransaction()||!$web->inTransaction())throw SifException::conflict('Missing USOC transfer locks');
+        return self::inspect($db,$web,$invoice,$expected);
+    }
+
+    private static function inspect(PDO $db,PDO $web,string $invoice,array $expected):array
+    {
         $id=(int)$expected['ID_INSC'];$idpag=(int)$expected['IDPAG'];
         if($id<1||$idpag<1)throw SifException::conflict('USOC entity identity invalid');
         (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
