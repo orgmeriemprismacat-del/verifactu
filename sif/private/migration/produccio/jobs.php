@@ -214,7 +214,10 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             $j['source']=$src($entry['invoice']);
             $f=doc($db['factures'],$entry['invoice']);
             guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===$j['source']['num'],'BRIDGE_FAMILY');
-            if(array_key_exists('method_source',$a))
+            if(array_key_exists('bridge_policy',$a)){
+                guard($recordOnly&&MigrationDocumentPlan::optionalBridgeDecision($a,$j['source']),'TRANSFER_BRIDGE_OPTIONAL');
+                $j['bridge_policy']=$a['bridge_policy'];$j['member_count']=$a['member_count'];$j['member_ids']=$a['member_ids'];$j['method_source']=$a['method_source'];
+            }elseif(array_key_exists('method_source',$a))
                 guard($recordOnly&&$a['method_source']==='GESTIO_FACTURES'&&is_string($a['method'])
                     &&$a['method']===MigrationDocumentPlan::originalMethod($j['source']),'TRANSFER_BRIDGE_METHOD_SOURCE');
             $j+=['uuid'=>$f['UUID_FACTURA'],'document'=>$a['document'],'method'=>$a['method']];break;
@@ -227,6 +230,7 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             guard($family>0,'DEV_TRANSFER_BRIDGE_FAMILY');
             $members=rows($db['gestio'],'SELECT * FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]);
             prodInitialMemberProof($entry,$members);
+            if(isset($j['bridge_policy']))guard(array_map('intval',array_column($members,'ID'))===$j['member_ids'],'TRANSFER_BRIDGE_MEMBER_IDS');
         }
         if($kind==='INVOICE'){
             $family=(int)$j['source']['factura_relacionada'];
@@ -266,7 +270,8 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
         $j['rectifies']=$a['rectifies']??[];
         foreach($j['rectifies'] as $r)if(array_key_exists('parent_source_digest',$r)||array_key_exists('details',$r)){
-            guard($recordOnly&&MigrationDocumentPlan::historicalRectification($r)&&$r['invoice']!==$entry['invoice'],'TRANSFER_RECTIFICATION_METADATA');
+            guard($recordOnly&&MigrationDocumentPlan::historicalRectification($r)&&$r['invoice']!==$entry['invoice']
+                &&(!isset($r['details_policy'])||$r['rectifier_invoice']===$entry['invoice']),'TRANSFER_RECTIFICATION_METADATA');
             $parent=$src($r['invoice']);
             guard(MigrationInitialSource::invoice($parent)===$r['parent_source_digest']&&$parent['num']===$r['parent_number']
                 &&cents($parent['import'])===cents($r['parent_total']),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');

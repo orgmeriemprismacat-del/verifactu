@@ -79,7 +79,7 @@ final class SifDevTransfer
         $out=[];foreach($rows as $r){$id=self::id($r['ID']);self::check(!isset($out[$id]),'TRANSFER_DUP_MEMBER');$out[$id]=MigrationInitialSource::digest($r,$columns);}
         ksort($out,SORT_NUMERIC);return $out;
     }
-    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false):array {
+    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false):array {
         self::check(self::uuid($f['UUID_FACTURA']??null),'TRANSFER_UUID');
         self::check(($f['ESTAT_FACTURA']??null)==='HISTORICAL'&&($f['ESTAT_AEAT']??null)==='NO_VERIFACTU'
             &&($f['SOURCE_CHANNEL']??null)==='MIGRACIO','EXCLUDED_NATIVE_OR_TEST');
@@ -93,6 +93,7 @@ final class SifDevTransfer
         // Fields not representable by the current canonical production importer
         // must never be silently discarded or guessed.
         self::check(!$preserveRemainder||($recordOnly&&$preserveReferences),'TRANSFER_REMAINDER_SCOPE');
+        self::check(!$structuredRectification||$preserveRemainder,'TRANSFER_STRUCTURED_SCOPE');
         foreach(['DATA_OPERACIO','BILLING_PROVINCIA','BILLING_EMAIL'] as $c)
             self::check(array_key_exists($c,$f)&&$f[$c]===null,'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
         self::check(array_key_exists('DESCRIPCIO_OPERACIO',$f)&&($f['DESCRIPCIO_OPERACIO']===null
@@ -135,6 +136,10 @@ final class SifDevTransfer
                 $x=['invoice'=>$parent['source_id'],'mode'=>$r['MODE_RECTIFICACIO'],'reason'=>$r['MOTIU'],
                     'details'=>$r['DETAILS'],'parent_source_digest'=>$parent['source_digest'],
                     'parent_number'=>$parent['number'],'parent_total'=>$parent['total']];
+                if($structuredRectification&&is_string($x['details'])&&preg_match('/^\s*[{]/',$x['details'])){
+                    $x['details_policy']=MigrationDocumentPlan::HISTORICAL_RECTIFICATION_DETAILS;
+                    $x['rectifier_invoice']=$id;
+                }
                 self::check(MigrationDocumentPlan::historicalRectification($x),'TRANSFER_RECTIFICATION_METADATA');
                 self::check(!in_array($x['invoice'],array_column($rect,'invoice'),true),'TRANSFER_RECTIFICATION_DUP_PARENT');
                 $rect[]=$x;
@@ -201,7 +206,7 @@ final class SifDevTransfer
         }
         return $out;
     }
-    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false):array {
+    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false):array {
         $uuids=array_column($page,'UUID_FACTURA');$bridges=self::group(self::select($web,'fact_rels','SIF_UUID_FACTURA',$uuids),'SIF_UUID_FACTURA');$claims=self::group(self::select($dev,'historical_invoice_legacy_coverage','UUID_FACTURA',$uuids),'UUID_FACTURA');
         $sources=array_column(self::select($gest,'factures','id',array_column(array_merge(...array_values($claims?:[[]])),'SOURCE_ID')),null,'id');
         $historicalLinks=self::group(array_values(array_filter(self::select($dev,'fact_rels','SOURCE_ID',array_keys($sources)),fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES')),'SOURCE_ID');
@@ -233,7 +238,7 @@ final class SifDevTransfer
             $m=$members[$source['factura_relacionada']??'']??[];
             try{
                 if($source!==null){$links=$historicalLinks[$source['id']]??[];self::check(count($links)===1&&$links[0]['UUID_FACTURA']===$uuid,'TRANSFER_AMBIGUOUS_ORIGINAL_LINK');}
-                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder);
+                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification);
                 // The fingerprint covers the complete selected graph and the
                 // original material, not only count, timestamp or invoice amount.
                 $graph=$g;if($recordOnly)unset($graph['documents']);
@@ -242,11 +247,15 @@ final class SifDevTransfer
                 // WEB uses the newly created PROD UUID, never the DEV one.
                 $b=$bridges[$uuid]??[];
                 [$method,$methodSource]=count($b)===1?self::bridgeMethod($b[0],$source,$preserveReferences):[null,false];
-                if(count($b)===1&&(int)$source['factura_relacionada']>0&&(int)$b[0]['FACTURA_RELACIONADA']===(int)$source['factura_relacionada']
-                    &&$m&&is_string($b[0]['TIPUS_DOCUMENT'])&&$b[0]['TIPUS_DOCUMENT']!==''&&is_string($method)&&$method!==''){
+                $optional=$structuredRectification&&count($b)===1?MigrationDocumentPlan::optionalBridgeMethod($b[0],$source):null;
+                $exact=count($b)===1&&(int)$source['factura_relacionada']>0&&(int)$b[0]['FACTURA_RELACIONADA']===(int)$source['factura_relacionada']
+                    &&is_string($b[0]['TIPUS_DOCUMENT'])&&$b[0]['TIPUS_DOCUMENT']!=='';
+                if($exact&&($structuredRectification?$optional!==null:($m&&is_string($method)&&$method!==''))){
+                    $decision=['approved'=>false,'family'=>(int)$source['factura_relacionada'],'document'=>$b[0]['TIPUS_DOCUMENT']];
+                    if($structuredRectification)$decision+=$optional+['bridge_policy'=>MigrationDocumentPlan::HISTORICAL_BRIDGE_POLICY,'member_count'=>count($m),'member_ids'=>$entry['decision']['family_members']];
+                    else $decision+=['method'=>$method]+($methodSource?['method_source'=>'GESTIO_FACTURES']:[]);
                     $be=['kind'=>'BRIDGE','invoice'=>$entry['invoice'],'source_digest'=>$entry['source_digest'],'member_digests'=>$entry['member_digests'],
-                        'decision'=>['approved'=>false,'family'=>(int)$source['factura_relacionada'],'document'=>$b[0]['TIPUS_DOCUMENT'],'method'=>$method]
-                            +($methodSource?['method_source'=>'GESTIO_FACTURES']:[])]+($recordOnly?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]);
+                        'decision'=>$decision]+($recordOnly?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]);
                     $out[]=['key'=>'BRIDGE:'.$entry['invoice'],'dev_digest'=>self::hash([$be,$digest,$b]),'source_digest'=>$be['source_digest'],'entry'=>$be,'status'=>'CANDIDATE_REVIEW'];
                 }elseif($b)$out[]=['key'=>'DEV_BRIDGE:'.$f['ID'],'status'=>'TRANSFER_BRIDGE_REVIEW']
                     +($preserveRemainder?['review'=>self::remainderReview($f,$source,$g,$m,$b,$pmap)]:[]);

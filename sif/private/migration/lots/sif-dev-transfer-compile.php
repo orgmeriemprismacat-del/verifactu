@@ -28,6 +28,9 @@ try{
     $remainder=isset($manifest['supplement_previous']);
     if($remainder)SifDevTransfer::check($supplement&&MigrationInitialSource::hex($manifest['supplement_previous'])
         &&MigrationLiveAnalysis::validRun($manifest['supplement_previous_run']??null),'TRANSFER_REMAINDER');
+    $structured=isset($manifest['supplement_remainder']);
+    if($structured)SifDevTransfer::check($remainder&&MigrationInitialSource::hex($manifest['supplement_remainder'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_remainder_run']??null),'TRANSFER_STRUCTURED');
     if($records){
         $gRun=$c['initial_run']??$c['run'];
         SifDevTransfer::check(MigrationLiveAnalysis::validRun($gRun),'INITIAL_RUN');
@@ -130,7 +133,8 @@ try{
         'counts'=>['F1'=>$counts[0],'RECTIFICATION'=>$counts[1],'BRIDGE'=>$counts[2],'CHARGE'=>$counts[3],'OTHER'=>$counts[4]],
         'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]+($records?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[])
         +($supplement?['supplement_of'=>$manifest['supplement_of'],'supplement_source_run'=>$manifest['supplement_source_run']]:[])
-        +($remainder?['supplement_previous'=>$manifest['supplement_previous'],'supplement_previous_run'=>$manifest['supplement_previous_run']]:[]));
+        +($remainder?['supplement_previous'=>$manifest['supplement_previous'],'supplement_previous_run'=>$manifest['supplement_previous_run']]:[])
+        +($structured?['supplement_remainder'=>$manifest['supplement_remainder'],'supplement_remainder_run'=>$manifest['supplement_remainder_run']]:[]));
     MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen']),
         'index_sha256'=>hash_file('sha256',$output.'/index.json')]);
     echo "SIF_DEV_TRANSFER_COMPILED\n";
