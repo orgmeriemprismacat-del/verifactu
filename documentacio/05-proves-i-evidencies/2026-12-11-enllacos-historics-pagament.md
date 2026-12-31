@@ -124,3 +124,8 @@ Meriem informa que el pagament no funciona i ha aparegut el botó de codi. [DEC-
 ## 31/12/2026 · Continuació OTP a la mateixa pàgina
 
 Després de #3054 publicat, Meriem informa de la navegació a /pagament?view=. Localitzats start() i window.location.replace(redirect) de la recuperació històrica #2173/#2214. DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01: GET directe continua al shell amb selector intern; després d'OTP, el client usa el successor només en l'AJAX del renderer normal. REGAL privat s'alinea amb WEB. No retirar OTP/validació/revocació. PHP 8.3 WASM 187 assertions PASS, syntax PASS; Node PASS tres loaders, OTP, denegacions i vuit hashes. [Decisió](../../00-control/01-governanca/DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01.md). Hosting i comparació visual real pendents; no es pot confirmar el cobrament. Cap flag, dada o desplegament.
+
+
+## 31/12/2026 — Resum original CURS per a ci2
+
+[Meriem confirma el flux original i autoritza restablir-lo](../../00-control/01-governanca/DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md). #3057 eliminava la navegació post-OTP, però no el panell neutre de #2173/#2214. Les invitacions ci2 autenticades i resoltes entren al renderer canònic existent, sense grant; CBC manté OTP previ. PHP 8.3 WASM 201 assertions PASS i Node PASS. Error 1501 a DEV pendent de línia PAY_CHECKOUT_1501; no hi ha verificació/desplegament físic ni cobrament real.

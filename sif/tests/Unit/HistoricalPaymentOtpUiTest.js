@@ -160,3 +160,18 @@ for (const [script, route, endpoint] of [
 assert.match(controller, /if \(\$method === 'GET'\) \{\s*\$_GET\['view'\] = \$view;\s*return false;/);
 assert.ok(gateway.includes('if (!$historicalInline && \\Prisma\\Sif\\Http\\PayBrowserPrivacy::exchange'));
 console.log('PASS actual three loader callbacks, direct-GET route and private guard');
+
+// A signed-native course recovers the normal summary before OTP; the CBC
+// recovery branch does not get the same access. No alternative fiscal grant.
+const historicalRender = controller.slice(controller.indexOf('public static function renderIfHistorical('), controller.indexOf('private static function requestBounded('));
+assert.ok(historicalRender.includes("if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape("));
+assert.ok(historicalRender.indexOf('$scope = $service->resolve(') < historicalRender.indexOf('self::stageNativeCourseView('));
+assert.match(historicalRender, /self\.stageNativeCourseView|self::stageNativeCourseView\(\$view, \$scope\);\s*return false;/);
+assert.ok(historicalRender.includes("ConnectionFactory::makePaymentAccessWebReader($config)"));
+assert.ok(!historicalRender.includes('->verifiedPayer('));
+const normalCourse = fs.readFileSync(path.resolve(__dirname, '../../private/checkout-release/PagamentCursAutomatic.php'), 'utf8');
+assert.ok(normalCourse.includes('getTemplate_Pagament_VistaCurs'));
+assert.ok(normalCourse.includes('data-otp-locked'));
+assert.ok(normalCourse.includes('if (!$otpEnabled)'));
+assert.ok(gateway.includes('$service->verifiedPayer($token)'));
+console.log('PASS signed native course enters the existing locked summary; legacy privacy and fiscal OTP gate retained');

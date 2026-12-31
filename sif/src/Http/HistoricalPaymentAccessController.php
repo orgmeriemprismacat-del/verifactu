@@ -139,14 +139,21 @@ final class HistoricalPaymentAccessController
             if (PayBrowserPrivacy::TOKEN_ROUTES[$old['prefix']] !== $endpoint)
                 throw new RuntimeException('HISTORICAL_VIEW_INVALID');
             header('Content-Type: text/html; charset=utf-8');
-            // Only a signed native individual invitation may disclose its own
-            // cancellation. A legacy CBC locator remains a constant OTP surface.
+            // A valid signed CURS invitation is already an authenticated locator.
+            // Restore the existing course/amount form (not fiscal data or a grant).
+            // CBC and other historical candidates still get the neutral OTP screen.
             if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])) {
                 try {
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', true);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
-                    $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), ConnectionFactory::make($config), $config);
-                    $service->resolve($old['prefix'], $old['token']);
+                    $service = new HistoricalPaymentAccess(
+                        ConnectionFactory::makePaymentAccessWebReader($config), ConnectionFactory::make($config), $config
+                    );
+                    $scope = $service->resolve($old['prefix'], $old['token']);
+                    // No OTP grant is created here. The canonical renderer and
+                    // ordinary OTP endpoints enforce the current enrollment and payer.
+                    self::stageNativeCourseView($view, $scope);
+                    return false; // Continue the existing gateway/private CURS renderer.
                 } catch (Throwable $error) {
                     $reference = PaymentLinkRevocationNotice::reference($error);
                     if ($reference !== null) {
@@ -175,6 +182,29 @@ final class HistoricalPaymentAccessController
             echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
         }
         return true;
+    }
+
+    /**
+     * Only called after resolve() verifies the signed native invitation, gates,
+     * scope, outstanding debt and revocation. The ordinary checkout still
+     * requires OTP for every fiscal/payment POST. Never send the bridge cookie
+     * or canonical token in a URL; it exists only in this request.
+     */
+    private static function stageNativeCourseView(string $view, array $scope): void
+    {
+        $claims = \CourseCheckoutToken::verify($scope['token'] ?? '');
+        if (($scope['source'] ?? null) !== 'CURS'
+            || $claims['idpag'] !== ($scope['idpag'] ?? null)
+            || $claims['enrollment_id'] !== ($scope['id_insc'] ?? null)) {
+            throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
+        }
+        $historicalCookie = self::cookieName($view);
+        if (!setcookie($historicalCookie, '', self::cookieOptions(true))) {
+            throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
+        }
+        unset($_COOKIE[$historicalCookie]);
+        $endpoint = PayBrowserPrivacy::TOKEN_ROUTES['pagament'];
+        $_COOKIE[PayBrowserPrivacy::cookieName($endpoint, $view)] = $scope['token'];
     }
 
     /** Limit aggregate SMTP challenge creation for legacy candidates as well as per-source OTP limits.
