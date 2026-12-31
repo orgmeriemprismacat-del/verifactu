@@ -46,3 +46,36 @@ Resultat de l'informe real `final-report(3).json`: FINISHED 920/920, 594 jobs de
 Pujar **només** el nou `sif/private/migration/lots/dev-final-full-preview-cron.php` a `htdocs/private/migration/lots/dev-final-full-preview-cron.php` (PAY-DEV). Canviar el cron de primer preview pel nou script CLI sense arguments i deixar-lo repetir fins PREVIEW_OK. No repetir cens, materialització o primer preview; conservar `first-preview-report.json`, dependències actuals i configuració. Es reutilitza el mateix lock, els manifests i els quatre connectors; el primer job es valida de nou com a part del rang complet (no es reobre el cens). 20 jobs màxim per rang (30 rangs en aquest pla), 12 s de pressupost tou per invocació abans d'iniciar un altre rang. Cada rang verifica els fitxers/proves segellats, les files font i DEV i els pins; EXPLAIN exacte amb la connexió aïllada de #3056; després crida `devBatch(engine,false)` amb cada rang complet, mai apply. L'executor conserva comprovació de ledger, locks i rollback. No es creen permisos, no es modifica el pla actiu, ni config, ni flags. Els checkpoints privats es confirmen exclusivament després de completar el rang, amb la seva empremta de rebut; alteració o drift bloqueja. En una interrupció, el següent cron reprèn el rang pendent complet, sense repetir els rangs ja validats. No eliminar els rebuts `check-*.json` del panell durant el preview.
 
 Informe sanejat `private/migration-data/dev-completion/full-preview-report.json`: IN_PROGRESS, PREVIEW_OK o ERROR, jobs/rows checked, next_job, temps real de processament i executor, previsió restant de preview. Si ERROR, conserva el progrés i envia informe; no activar apply. PREVIEW_OK no acredita congelació, vigència de les observacions de tots els rangs ni permet aplicar, copiar DEV a PROD o certificar la resta de projeccions/factures. Revalidació al tall, còpies/retorn, autorització explícita i gates d'aplicació previs mantenen NO_GO. Proves locals: 24 PHP parse, contracte de rang complet/parcial, represa i rebut alterat, pla/càlcul real 594/116.925/30 rangs, regressió del primer preview i executor obsolet. Full preview de MySQL hosting PENDENT; cap DML ni flag.
+
+## Començar l'aplicació efectiva de DEV (no PROD)
+
+[Decisió DEV operativa](../../../../00-control/01-governanca/DEC-MIG-DEV-APLICACIO-2026-12-31-01.md). El primer preview real ja és PASS. El nou cron fa *preview de cada rang i aplicació immediata del mateix rang*; no esperar un segon preview global ni regenerar el pla ni censar catàlegs.
+
+1. Conservar/exportar còpies DEV restaurables de `web_dev`, `gestio_dev`, `sif_dev` (escrits només els dos primers i els seus ledgers), i les proves/manifests/rebuts privats. Confirmar finestra exclusiva DEV i aturar només els escriptors/workers DEV que hi competeixin o puguin enviar correus/cobraments/AEAT; no aturar serveis de producció amb aquest cron. Verificar que `web_dev.prisma_migration_v3` i `gestio_dev.prisma_migration_v3` existeixen; si falta el segon, el SQL **separat** i explícit és [registre_gestio_dev.sql](../incremental-dev/registre_gestio_dev.sql). No recrear una taula existent. No tocar flags ni secrets.
+2. FTP a PAY-DEV: `private/migration/lots/dev-final-apply-cron.php` i, si encara no s'ha pujat #3058, `private/migration/lots/dev-final-full-preview-cron.php` com a dependència. Conservar el primer preview ja instal·lat. No pujar altres canvis d'altres xats. No tocar el cron de producció, SIF documental ni `local.php`. El context `analysis.local.php` i els comptes existents es reutilitzen.
+3. Crear per FTP **només després de verificar els prerequisits** `htdocs/private/migration-data/dev-completion/dev-final-apply-permit.json` amb permisos 0600. Exemple exacte del run actual; els valors true són declaracions de l'operadora i no es poden donar per certes si no s'han complert. Sense permís, WAITING_PERMIT, cap connexió d'escriptura. Expiració explícita màx. 24h.
+
+```json
+{
+  "format": "DEV_FINAL_APPLY_PERMIT_V1",
+  "environment": "development",
+  "run": "inventari-20261230-01",
+  "batch_manifest": "2c8232bf4821436fe54cbfb52957bf3ead914010c276f6ac9097e51bb58be6fb",
+  "document_plan": "e7bd2b43349e12f94c2bb2933cbb7fc48c0f3ca5c5ec6e5e6ba108771f5bd7af",
+  "scope": ["DOC_FIELDS", "ABSENT_ORIGINALS"],
+  "approved_apply": true,
+  "web_dev_backup_verified": true,
+  "gestio_dev_backup_verified": true,
+  "sif_dev_backup_verified": true,
+  "dev_write_window_confirmed": true,
+  "dev_effect_workers_paused": true,
+  "incremental_live_source_acknowledged": true,
+  "valid_until": "2026-12-31T23:59:59+01:00"
+}
+```
+
+4. Substituir el cron de preview DEV per `htdocs/private/migration/lots/dev-final-apply-cron.php`, CLI sense arguments, repetir a l'interval mínim disponible. Els altres crons de **preparació/aplicació DEV del mateix run** no s'han d'executar simultàniament. Es manté el lock. La connexió GESTIO és només lectora; actualització dels camps DOC_FIELDS preservant moderns i antibug. Rang de 5 jobs màxim, pressupost tou 12 s abans d'un altre rang, preview/permís/rebut/rollback-canònic/aplicació transaccional, readback i ledger. Després escaneja els fitxers segellats ja creats sense cens BD, 20 pàgines per checkpoint; agrupa absents originals WEB/GESTIO i usa el compilador ROWS existent, aïlla bloquejos anteriors a escriptura, no sobreescriu discrepàncies. Absències 209/202 candidates, no garanties d'alta: número, intent, edició, família i pagament poden bloquejar. Còpia només a WEB DEV i GESTIO DEV, SIF DEV només lectura, cap factura fiscal ni PDF nou.
+5. Informe sanejat `private/migration-data/dev-completion/apply-dev-report.json`. Primer enviament després d'una invocació: resultats reals per rang amb `apply_ms` i `preview_ms`, confirmats/revisió, per estimar temps d'escriptura. `WAITING_PERMIT` no és error; `IN_PROGRESS` continua; `ERROR` conserva progrés i exigeix revisar causa abans de prosseguir; `FINISHED_WITH_REVIEW` significa que s'han recorregut els candidats, inclosos bloquejats. No equival a reconciliació de totes les files. Índex privat dels 1.178 originals inscripcions i 42 factures divergents `<run>/dev-apply-v1/divergent-review-index.json` (no compartir dades). Recompte de diferències només antibug, rutes i proves; no modifica aquestes files. No exportar DEV ni donar GO PROD.
+6. Aturar cron i retirar permís per pausa/retorn; el rang que ja ha obtingut permís pot acabar, comprovar ledger i rebuts. No eliminar checkpoints, evidències ni registres. Si cal, restaurar conjunt coherent DEV i guardar l'evidència; no fer un rollback massiu improvisat. Al final reactivar escriptors DEV de la finestra, no modificar cap flag. La font viva pot canviar entre els trams: continuar incrementalment i conciliar el tall final posterior.
+
+Provat localment PHP 8.3 WASM, 26 parse i contractes de permís, prova preview→apply amb doble de l'executor, rebuig de falta de còpies/finestra/expiració/pla/entorn, rebut alterat, represa i agrupació transitiva. Entrada directa amb metadata real i sense permís WAITING_PERMIT abans de qualsevol connexió. Primer preview hosting verificat; codi d'aplicació, SQL MySQL real i durada PENDENTS de la primera execució autoritzada. No executat remotament.
