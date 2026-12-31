@@ -36,12 +36,7 @@ try {
     $web=ConnectionFactory::makeLegacy($config);
     if ($web===$db || $web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
         || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') exit(2);
-    $transport=$send?new NotificationPhpMailerTransport([
-        'env'=>'development','host'=>getenv('SIF_SMTP_HOST'),'port'=>getenv('SIF_SMTP_PORT')?:587,
-        'username'=>getenv('SIF_SMTP_USERNAME'),'password'=>getenv('SIF_SMTP_PASSWORD'),
-        'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls','from_email'=>getenv('SIF_SMTP_FROM_EMAIL'),
-        'from_name'=>getenv('SIF_SMTP_FROM_NAME')?:'PrisMa','dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
-    ]):null;
+    $transport=$send?\Prisma\Sif\Service\WorkerSmtpProfile::transport($config, 'CANCELLATION', $web):null;
     $worker=new CancellationQaWorker(new NotificationOutboxDeliveryService(new UuidGenerator()),
         static fn(array $row)=>IntranetCancellationQaMail::prepare($web,$row,$db),$transport);
     if ($batch) {

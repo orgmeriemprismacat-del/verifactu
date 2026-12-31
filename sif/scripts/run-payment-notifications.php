@@ -143,26 +143,17 @@ try {
         exit(0);
     }
     $documentRoot = (string) ($config['documents']['root'] ?? '');
-    $transport = $sendReal ? new NotificationPhpMailerTransport([
-        'env' => (string) ($config['env'] ?? ''),
-        'host' => getenv('SIF_SMTP_HOST') ?: '',
-        'port' => getenv('SIF_SMTP_PORT') ?: '587',
-        'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
-        'username' => getenv('SIF_SMTP_USERNAME') ?: '',
-        'password' => getenv('SIF_SMTP_PASSWORD') ?: '',
-        'from_email' => getenv('SIF_SMTP_FROM_EMAIL') ?: '',
-        'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa',
-        'reply_to' => getenv('SIF_SMTP_REPLY_TO') ?: '',
-        'timeout_seconds' => getenv('SIF_SMTP_TIMEOUT') ?: '15',
-        'dev_test_recipient' => getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: '',
-    ]) : null;
+    // The generic worker owns multiple circuits; choose the sender per template.
+    $transportResolver = $sendReal ? static fn(string $template) =>
+        \Prisma\Sif\Service\WorkerSmtpProfile::transport($config,
+            \Prisma\Sif\Service\WorkerSmtpProfile::genericPaymentRole($template)) : null;
 
     $sif = ConnectionFactory::make($config);
     $legacy = ConnectionFactory::makeLegacy($config);
     $worker = new PrivatePaymentNotificationWorker(
         new NotificationOutboxDeliveryService(new UuidGenerator()),
         new NotificationMailComposer(),
-        $transport
+        null, null, $transportResolver
     );
     $results = $uuid === null
         ? $worker->runBatch($sif, $legacy, $documentRoot, $limit, $sendReal)
@@ -179,7 +170,7 @@ try {
         in_array($entry['status'] ?? '', [
             'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
             'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
-            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND', 'GIFT_SMTP_DISABLED',
+            'SMTP_PROFILE_UNAVAILABLE', 'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND', 'GIFT_SMTP_DISABLED',
             'SENDING', 'FAILED', 'CANCELLED',
         ], true));
     exit($blocked ? 1 : 0);

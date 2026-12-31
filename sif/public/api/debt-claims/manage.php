@@ -181,7 +181,7 @@ try {
                 (int)($claimConfig['defaulter_repeat_days']??30)),$notifications,static fn()=>$intra);
         $worker=new FinalDebtClaimDelivery($db,$intra,
             $final,$cases,$notifications,new NotificationOutboxDeliveryService(new UuidGenerator()),
-            DebtClaimQaTransportFactory::make($payload['mode']==='send_qa'));
+            DebtClaimQaTransportFactory::make($payload['mode']==='send_qa', $config));
         JsonResponse::send(['ok'=>true]+$worker->process((int)$payload['source_id'],$payload['uuid_notification']));
         return;
     }
@@ -268,7 +268,7 @@ try {
         $phase='WEB_CONNECTION';
         $web=ConnectionFactory::makeLegacy($config);
         $phase='QA_TRANSPORT';
-        $transport=DebtClaimQaTransportFactory::make($send);
+        $transport=DebtClaimQaTransportFactory::make($send, $config);
         $phase='DELIVERY';
         $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
             new DebtClaimReminderSource($db,$web,$policy,$providers,static fn()=>ConnectionFactory::makeLegacyIntranet($config)),

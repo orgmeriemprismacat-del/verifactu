@@ -156,15 +156,10 @@ $check(is_string($runner) && str_contains($runner, "getenv('SIF_AEAT_INCIDENT_MA
     && str_contains($runner, "getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'")
     && str_contains($runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
     'sender requires explicit environment and SMTP gates');
-$devBlockStart = is_string($runner)
-    ? strpos($runner, "if (\$environment === 'development') {") : false;
-$devBlockEnd = $devBlockStart !== false
-    ? strpos($runner, '} else {', $devBlockStart) : false;
-$devBlock = $devBlockStart !== false && $devBlockEnd !== false
-    ? substr($runner, $devBlockStart, $devBlockEnd - $devBlockStart) : '';
-$check($devBlock !== ''
-    && str_contains($devBlock, 'ConnectionFactory::makeLegacy($config)')
-    && str_contains($devBlock, 'DiscountSecretaryLegacySmtpProfile')
+$devBlockStart = strpos($runner, "$" . "phase = 'SMTP_SOURCE'");
+$devBlockEnd = strpos($runner, "$" . "phase = 'SIF_DATABASE'");
+$devBlock = substr($runner, $devBlockStart, $devBlockEnd - $devBlockStart);
+$check(str_contains($devBlock, "WorkerSmtpProfile::resolve(\$config, 'AEAT_INCIDENT')")
     && str_contains($devBlock, 'AeatIncidentDevMailPolicy::testRecipient')
     && str_contains($devBlock, 'WEB_DEV_SMTP_MODE')
     && str_contains($devBlock, 'WEB_DEV_SMTP_TEST_RECIPIENT')
@@ -172,7 +167,7 @@ $check($devBlock !== ''
     && !str_contains($devBlock, "getenv('SIF_SMTP_")
     && str_contains($runner, "\$environment !== 'development'")
     && str_contains($runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
-    'DEV AEAT incident SMTP only uses WEB redirect, global SMTP still gates PRE/PROD');
+    'AEAT uses dated Secretaria identity, dedicated WEB QA and existing PRE/PROD gates');
 $check(is_string($runner)
     && str_contains($runner, "\$phase = 'SMTP_SOURCE'")
     && str_contains($runner, "\$phase = 'SIF_DATABASE'")

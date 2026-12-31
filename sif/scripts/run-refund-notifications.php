@@ -79,14 +79,7 @@ try {
         || ($reconcile !== null && getenv('SIF_NOTIFICATION_RECONCILE_ENABLED') !== '1'))) {
         throw new RuntimeException('Manual refund notification recovery is disabled');
     }
-    $transport = $sendReal ? new NotificationPhpMailerTransport([
-        'env' => $environment, 'host' => getenv('SIF_SMTP_HOST') ?: '',
-        'port' => getenv('SIF_SMTP_PORT') ?: '587', 'username' => getenv('SIF_SMTP_USERNAME') ?: '',
-        'password' => getenv('SIF_SMTP_PASSWORD') ?: '', 'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
-        'from_email' => getenv('SIF_SMTP_FROM_EMAIL') ?: '', 'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'PrisMa',
-        'reply_to' => getenv('SIF_SMTP_REPLY_TO') ?: '', 'timeout_seconds' => getenv('SIF_SMTP_TIMEOUT') ?: '15',
-        'dev_test_recipient' => getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: '',
-    ]) : null;
+    $transport = $sendReal ? \Prisma\Sif\Service\WorkerSmtpProfile::transport($config, $incidents || $management ? 'REFUND_INTERNAL' : 'REFUND_RECEIPT') : null;
     $db = ConnectionFactory::make($config);
     $worker = new RefundRegistrationNotificationWorker(
         new NotificationOutboxDeliveryService(new UuidGenerator()),
