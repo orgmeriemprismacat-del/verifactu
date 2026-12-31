@@ -39,7 +39,7 @@ final class PaymentAccessOtpService
         }
         if (getenv('SIF_ENV') === 'production') {
             require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
-            if (!self::giftEnabled()
+            if ((!self::giftEnabled() && !self::courseProductionEnabled())
                 || $sif->inTransaction() || $legacy->inTransaction()
                 || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
                 || $legacy->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
@@ -56,10 +56,28 @@ final class PaymentAccessOtpService
             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
     }
 
+    /** Ordinary CURS only; keep the prior DEV/PRE administration gate unchanged. */
+    public static function courseEnabled(): bool
+    {
+        return self::enabled() || self::courseProductionEnabled();
+    }
+
+    public static function courseProductionEnabled(): bool
+    {
+        if (getenv('SIF_ENV') !== 'production'
+            || getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') !== '1') return false;
+        $otp = (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET');
+        if (strlen($otp) < 32 || trim($otp) === '' || strpbrk($otp, '<>') !== false) return false;
+        try {
+            CoursePaymentContinuationLink::loadPrivateCodec('CourseCheckoutToken.php');
+            return \CourseCheckoutToken::productionInvitationEnabled();
+        } catch (\Throwable) { return false; }
+    }
+
     /** Recovered REGAL access: PRE may opt in after its own schema/QA gate. */
     public static function giftEnabled(): bool
     {
-        return (self::enabled() || self::giftProductionEnabled())
+        return ((getenv('SIF_ENV') !== 'production' && self::enabled()) || self::giftProductionEnabled())
             && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
             && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
             && filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
@@ -118,7 +136,8 @@ final class PaymentAccessOtpService
             return ['idpag'=>(int)$gift[1], 'id_insc'=>(int)$gift[1],
                 'expires_at'=>(int)$gift[2], 'source'=>'REGAL'];
         }
-        self::assertEnabled();
+        if (!self::courseEnabled()) throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+        if (!self::courseProductionEnabled()) self::assertEnabled();
         if (strlen($token) > 256
             || !preg_match('/^v1\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([A-Za-z0-9_-]{43})$/D', $token, $m)) {
             throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
@@ -337,6 +356,12 @@ final class PaymentAccessOtpService
 
     private function assertInvitation(array $claims,string $uuid):?int
     {
+        if (self::courseProductionEnabled()) {
+            // PROD does not enable DEV-only rotated cp2 admission.
+            if (CoursePayerEvents::latest($this->sif, $claims['idpag'], 'LINK') !== null)
+                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
+            return null;
+        }
         if (getenv('SIF_ENV')!=='development') return null;
         $r=CoursePayerEvents::current($this->sif,$claims['idpag']);
         if (!$r) return null;
@@ -419,13 +444,14 @@ final class PaymentAccessOtpService
         $this->diagnosticStage = 'SMTP_PROFILE';
         $environment = (string) getenv('SIF_ENV');
         $giftProd = $environment === 'production' && $claims['source'] === 'REGAL' && self::giftEnabled();
-        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment, false, false, $giftProd);
+        $courseProd = $environment === 'production' && $claims['source'] === 'CURS' && self::courseProductionEnabled();
+        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment, false, false, $giftProd, null, $courseProd);
         $smtp['env'] = $environment;
         $smtp['dev_test_recipient'] =
             strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
         $this->diagnosticStage = 'QA_RECIPIENT';
         $actualDestination = CoursePaymentLegacySmtpProfile::deliveryDestination(
-            $environment, $contact['email'], $giftProd
+            $environment, $contact['email'], $giftProd, $courseProd
         );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);
@@ -573,6 +599,9 @@ final class PaymentAccessOtpService
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
             }
             $this->diagnosticStage = 'SMTP_SEND';
+            if ($environment === 'production' && $claims['source'] === 'CURS' && !self::courseProductionEnabled()) {
+                throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+            }
             $ref = $transport->send([
                 'to' => $contact['email'], 'to_name' => $contact['name'],
                 'subject' => 'Codi temporal d\'accés al pagament · PrisMa',
@@ -833,7 +862,7 @@ final class PaymentAccessOtpService
      */
     public function withCheckoutProof(int $idpag, mixed $proof, callable $operation): mixed
     {
-        if (!self::enabled()) return $operation();
+        if (!self::courseEnabled()) return $operation();
         if (!is_array($proof) || count($proof) !== 6
             || !is_int($proof['enrollment_id'] ?? null) || $proof['enrollment_id'] < 1
             || ($proof['idpag'] ?? null) !== $idpag
@@ -864,6 +893,8 @@ final class PaymentAccessOtpService
             }
             $contact = $this->contact(['id_insc'=>$id, 'idpag'=>$idpag, 'source'=>'CURS'], false);
             $event = getenv('SIF_ENV') === 'development' ? CoursePayerEvents::current($this->sif,$idpag) : null;
+            if (self::courseProductionEnabled() && CoursePayerEvents::latest($this->sif,$idpag,'LINK') !== null)
+                throw SifException::conflict('Payment access verification is stale');
             if ($contact['source'] !== 'CURS'
                 || !hash_equals($contact['uuid'], $proof['authorization_uuid'])
                 || !hash_equals($contact['email_hash'], $proof['recipient_sha256'])

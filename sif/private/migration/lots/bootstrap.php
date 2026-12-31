@@ -57,10 +57,13 @@ function lotNormalizeBasic(array $server):array{
 function lotConfig():array{
     lotAssert(is_file(__DIR__.'/local.php'),'CONFIG');
     $cfg=require __DIR__.'/local.php';
+    lotAssert(is_array($cfg),'CONFIG_LOCAL_RETURN');
     lotValidate($cfg);
+    lotAssert(is_array($cfg['config']??null)&&is_string($cfg['config']['sif_root']??null),'SIF_ROOT');
     $root=realpath($cfg['config']['sif_root']);
     lotAssert($root&&$root===realpath(dirname(__DIR__,3)),'SIF_ROOT');
-    require_once $root.'/config/load-runtime-secrets.php';
+    try{require_once $root.'/config/load-runtime-secrets.php';}
+    catch(Throwable $e){throw new DomainException('RUNTIME_SECRETS',0,$e);}
     lotAssert(getenv('SIF_ENV')===$cfg['environment'],'ENVIRONMENT');
     return $cfg;
 }
@@ -89,4 +92,52 @@ function lotAuthFailure(array $c,array $server,bool $cron):string{
     if(($server['PHP_AUTH_USER']??'')!==($cron?'cron-migracio':$c['user']))return 'USER_REJECTED';
     if(strlen($server['PHP_AUTH_PW']??'')<20)return 'PASSWORD_TOO_SHORT';
     return 'PASSWORD_OR_HASH_REJECTED';
+}
+
+/** Browser form diagnostics. Same origin, a persisted session token and the
+ * explicit action allowlist remain mandatory; never log headers or tokens. */
+function lotBrowserPostFailure(array $server,array $post,mixed $csrf,bool $cookiePresent):?string{
+    if(!isset($server['HTTP_ORIGIN'])||$server['HTTP_ORIGIN']==='')return 'POST_ORIGIN_MISSING';
+    if($server['HTTP_ORIGIN']!=='https://'.($server['HTTP_HOST']??''))return 'POST_ORIGIN_MISMATCH';
+    if(!is_string($csrf)||!preg_match('/^[a-f0-9]{64}$/D',$csrf))
+        return $cookiePresent?'POST_SESSION_TOKEN_MISSING':'POST_SESSION_COOKIE_MISSING';
+    $token=$post['token']??null;
+    if(!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token))return 'POST_TOKEN_MISSING_OR_FORMAT';
+    if(!hash_equals($csrf,$token))return 'POST_TOKEN_MISMATCH';
+    if(!in_array($post['action']??'',[
+        'inventory','preview','sample','survey','arm','armCron','pause','next','recover'
+    ],true))return 'POST_ACTION';
+    return null;
+}
+
+/** Fixed, sanitized action diagnostics, including DB error numbers only. */
+function lotPanelActionFailureCode(Throwable $e):string{
+    if($e instanceof DomainException&&preg_match('/^[A-Z0-9_]{1,80}$/D',$e->getMessage()))return $e->getMessage();
+    if($e instanceof PDOException){
+        $info=$e->errorInfo??[];
+        $state=$info[0]??null;$number=$info[1]??null;
+        $code=is_string($state)&&preg_match('/^[A-Z0-9]{5}$/D',$state)?'DB_SQLSTATE_'.$state:'DB_ERROR';
+        if(is_int($number)&&$number>0&&$number<=99999)$code.='_MYSQL_'.$number;
+        return $code;
+    }
+    if($e instanceof RuntimeException&&$e->getMessage()==='RUNTIME')return 'PHP_RUNTIME_WARNING';
+    if($e instanceof JsonException)return 'JSON_INVALID';
+    return lotPanelFailureCode($e);
+}
+
+/** Sanitized fixed codes for the private PHP log. No paths, raw exceptions, account names or values. */
+function lotPanelFailureCode(Throwable $e):string{
+    if($e instanceof DomainException&&in_array($e->getMessage(),[
+        'CONFIG','CONFIG_LOCAL_RETURN','CONFIG_ENVIRONMENT','CONFIG_SCOPE','CONFIG_RUN','CONFIG_SIZE',
+        'CONFIG_INTERVAL','CONFIG_MARGIN','CONFIG_RESERVE','INITIAL_WEB_TABLES','SIF_ROOT','RUNTIME_SECRETS',
+        'ENVIRONMENT','PRIVATE','LOCKED','METHOD','CRON','POST','STALE','VERSION','PAY_LAYOUT',
+        'SESSION_NAME','SESSION_START','SESSION_CLOSE','POST_ORIGIN_MISSING','POST_ORIGIN_MISMATCH',
+        'POST_SESSION_TOKEN_MISSING','POST_SESSION_COOKIE_MISSING','POST_TOKEN_MISSING_OR_FORMAT','POST_TOKEN_MISMATCH','POST_ACTION'
+    ],true))return $e->getMessage();
+    return match(true){
+        $e instanceof ParseError=>'PHP_PARSE',
+        $e instanceof TypeError=>'PHP_TYPE',
+        $e instanceof Error=>'PHP_ERROR',
+        default=>'BLOCKED'
+    };
 }

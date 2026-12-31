@@ -144,8 +144,7 @@ $blocked(fn () => $resolver->resolve($db, 'production'));
 
 $worker = (string) file_get_contents(dirname(__DIR__) . '/scripts/process-course-notification-outbox.php');
 $inspector = (string) file_get_contents(dirname(__DIR__) . '/src/Service/PostPaymentPipelineInspector.php');
-$assert(str_contains($worker, 'CoursePaymentLegacySmtpProfile')
-    && str_contains($worker, 'ConnectionFactory::makeLegacy($config)')
+$assert(str_contains($worker, "WorkerSmtpProfile::resolve(\$config, 'COURSE_PAYMENT')")
     && str_contains($worker, 'buildMailer($config)'),
     'the existing course outbox worker uses the original WEB profile');
 $assert(str_contains($inspector, 'CoursePaymentLegacySmtpProfile::SOURCE')

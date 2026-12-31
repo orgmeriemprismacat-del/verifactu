@@ -110,20 +110,156 @@ final class TransitionalCourseChangeApprovedRuntime
         return $docs;
     }
 
-    /** Private intake for the NO_DOCUMENT PREPARE route. The scheduler only
-     * receives the three independently signed records. Preserve the same
-     * stable lock inode and original approved scope on renewal. */
-    public static function publishNoDocumentPreparation(array $candidate,array $packet):string
+    /** Private PREPARE intake for every supported fiscal and monetary route.
+     * The captured candidate and independent proof must agree before the
+     * canonical store is touched. A PREPARE packet can never authorize NEW. */
+    public static function publishPreparation(array $candidate,array $packet):string
     {
-        self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development');
         $request=TransitionalCourseChangePreparationPacket::request($candidate);
-        self::need(TransitionalCourseChangePreparationPacket::unpaidPlan($candidate)[0]==='NO_DOCUMENT');
         $key=$request['operation_key'];
         $raw=json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
         $docs=self::verify($raw,$key,true);$a=$docs['APPROVAL']['proof'];
         TransitionalCourseChangePreparationPacket::assertCandidate($candidate,$a);
-        self::need(TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a));
-        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/uc071-preparation');
+        self::need(($a['source_identity_sha256']??null)===($candidate['source_identity_sha256']??null));
+        return self::publishPacket($key,$raw,true,$docs);
+    }
+
+    /** Retain the explicit zero-document entry for existing consumers. */
+    public static function publishNoDocumentPreparation(array $candidate,array $packet):string
+    {
+        self::need(TransitionalCourseChangePreparationPacket::unpaidPlan($candidate)[0]==='NO_DOCUMENT');
+        return self::publishPreparation($candidate,$packet);
+    }
+
+    /** The unpaid fiscal event already has an immutable original format
+     * without route ACL metadata. Those two signed fields authorize the
+     * native route only and must never change its committed event digest. */
+    public static function finalOriginal(array $proof):array
+    {
+        if(($proof['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1')
+            unset($proof['actor_role'],$proof['approval_ref']);
+        return $proof;
+    }
+
+    /** Verify native authority and the exact separately signed original.
+     * Never create a channel attestation from observed amounts or a modal. */
+    public static function assertFinalPacket(array $original,array $packet):array
+    {
+        $raw=json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+        $docs=self::verify($raw,$original['operation_key'],false);
+        self::need(TransitionalCourseChangeEventBinding::digest(self::finalOriginal($docs['APPROVAL']['proof']))
+            ===TransitionalCourseChangeEventBinding::digest($original));
+        return $docs;
+    }
+
+    public static function publishFinal(array $original,array $packet):string
+    {
+        $docs=self::assertFinalPacket($original,$packet);
+        return self::publishPacket($original['operation_key'],
+            json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),false,$docs);
+    }
+
+    /** The independent V2 plan has its own existing native NEW owner.
+     * It is not a two-signature, already-resolved fiscal handoff. */
+    public static function publishNativeFiscal(array $candidate,array $packet):string
+    {
+        $key=$candidate['operation_key'];
+        $raw=json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+        $docs=self::verify($raw,$key,false);
+        TransitionalCourseChangeEvidenceContext::assertNativeFiscalCandidate($candidate,$docs['APPROVAL']['proof']);
+        return self::publishPacket($key,$raw,false,$docs);
+    }
+
+    /** Check all three native expiries as well as the exact original scope.
+     * Missing or busy native evidence is never reported as CURRENT. */
+    public static function finalIsCurrent(array $original):bool
+    {
+        try {
+            $docs=self::readFinalDocuments($original['operation_key'],false);
+            self::need($docs!==null&&TransitionalCourseChangeEventBinding::digest(self::finalOriginal($docs['APPROVAL']['proof']))
+                ===TransitionalCourseChangeEventBinding::digest($original));
+            foreach($docs as $doc)self::need($doc['expires']>time()+120);
+            return true;
+        }catch(\Throwable){return false;}
+    }
+
+    /** CLI historical read only for renewal of an already stored V2 plan.
+     * A historical signature never authorizes execution or supplies a new
+     * plan. It is re-signed by every independent role after locked capture. */
+    public static function historicalNativePlan(string $key):?array
+    {
+        $docs=self::readFinalDocuments($key,true);
+        if($docs===null||!array_key_exists('fiscal_issue_plan',$docs['APPROVAL']['proof']))return null;
+        return ['approval'=>$docs['APPROVAL']['proof'],
+            'issued'=>max(array_column($docs,'issued')),'expires'=>min(array_column($docs,'expires'))];
+    }
+
+    public static function renewNativeFiscal(array $original,array $packet):string
+    {
+        self::need(array_key_exists('fiscal_issue_plan',$original));
+        $docs=self::assertFinalPacket($original,$packet);
+        return self::publishPacket($original['operation_key'],
+            json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),false,$docs);
+    }
+
+    private static function readFinalDocuments(string $key,bool $historical):?array
+    {
+        self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'
+            &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)===1);
+        self::assertOriginalNotWithdrawn($key);
+        $directory=dirname(__DIR__,2).'/private/uc071-approved';
+        if(!file_exists($directory)&&!is_link($directory))return null;
+        $base=RefundRegistrationEvidenceSource::assertPrivateDirectory($directory).'/'.hash('sha256',$key);
+        $lockPath=$base.'.lock';clearstatcache(true);
+        self::need(!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+        if(!file_exists($base.'.json')&&!is_link($base.'.json'))return null;
+        $stat=@lstat($lockPath);
+        self::need(!is_link($lockPath)&&is_array($stat)&&($stat['mode']&0170000)===0100000
+            &&($stat['mode']&0077)===0&&$stat['nlink']===1);
+        $lock=@fopen($lockPath,'rb');self::need(is_resource($lock));
+        try {
+            $open=fstat($lock);
+            self::need(is_array($open)&&$open['dev']===$stat['dev']&&$open['ino']===$stat['ino']
+                &&flock($lock,LOCK_SH|LOCK_NB));
+            clearstatcache(true);$named=@lstat($lockPath);
+            self::need(!is_link($lockPath)&&is_array($named)&&$named['dev']===$open['dev']&&$named['ino']===$open['ino']
+                &&!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+            $raw=RefundRegistrationEvidenceSource::readPrivateFile($base.'.json',self::MAX);
+            if(!$historical)return self::verify($raw,$key,false);
+            $entries=json_decode($raw,true,32,JSON_THROW_ON_ERROR);$issued=[];
+            foreach(self::ROLES as $role) {
+                $doc=json_decode($entries[$role]['json'],true,32,JSON_THROW_ON_ERROR);
+                self::need(is_int($doc['issued']??null)&&$doc['issued']<=time());
+                $issued[]=$doc['issued'];
+            }
+            return self::verifyAt($raw,$key,false,max($issued));
+        }finally{fclose($lock);}
+    }
+
+    /** The old original withdrawal must also fence the native owner.
+     * A native-only V2 plan has its own explicit private withdrawal. */
+    private static function assertOriginalNotWithdrawn(string $key):void
+    {
+        $path=dirname(__DIR__,2).'/private/course-change-evidence/'.hash('sha256',$key).'.withdrawn';
+        clearstatcache(true,$path);
+        self::need(!file_exists($path)&&!is_link($path));
+    }
+
+    public static function withdrawNative(string $key,bool $preparation):void
+    {
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/'
+            .($preparation?'uc071-preparation':'uc071-approved'));
+        TransitionalCourseChangeEvidenceFile::withdraw($directory,$key);
+    }
+
+    /** One stable lock inode and immutable approval for both private stores.
+     * Only the external authorities may renew their signatures. */
+    private static function publishPacket(string $key,string $raw,bool $preparation,array $docs):string
+    {
+        self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'
+            &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)===1);
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/'
+            .($preparation?'uc071-preparation':'uc071-approved'));
         $base=$directory.'/'.hash('sha256',$key);$lockPath=$base.'.lock';
         $mask=umask(0077);
         try{
@@ -143,6 +279,7 @@ final class TransitionalCourseChangeApprovedRuntime
             clearstatcache(true,$lockPath);$again=@lstat($lockPath);
             self::need(!is_link($lockPath)&&is_array($again)&&$again['dev']===$open['dev']&&$again['ino']===$open['ino']);
             self::need(!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+            self::assertOriginalNotWithdrawn($key);
             $path=$base.'.json';
             if(file_exists($path)||is_link($path)){
                 $previous=RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX);
@@ -151,10 +288,12 @@ final class TransitionalCourseChangeApprovedRuntime
                     $env=json_decode($oldRaw[$role]['json'],true,32,JSON_THROW_ON_ERROR);
                     self::need(is_int($env['issued']??null)&&$env['issued']<=time());$issued[]=$env['issued'];
                 }
-                $old=self::verifyAt($previous,$key,true,max($issued));
+                $old=self::verifyAt($previous,$key,$preparation,max($issued));
                 self::need($old['APPROVAL']['approval_sha256']===$docs['APPROVAL']['approval_sha256']);
                 if(hash_equals($previous,$raw)){
-                    self::verify($raw,$key,true);
+                    self::verify($raw,$key,$preparation);
+                    $dir=@fopen($directory,'r');self::need(is_resource($dir));
+                    try{self::need(fsync($dir));}finally{fclose($dir);}
                     return $docs['APPROVAL']['approval_sha256'];
                 }
                 foreach(self::ROLES as $role)
@@ -168,7 +307,7 @@ final class TransitionalCourseChangeApprovedRuntime
                 self::need(chmod($tmp,0600)&&fwrite($file,$raw)===strlen($raw)&&fflush($file)
                     &&function_exists('fsync')&&fsync($file));
                 fclose($file);$file=null;
-                self::verify($raw,$key,true); // renewed signature must still be current
+                self::verify($raw,$key,$preparation); // renewed signature must still be current
                 self::need(rename($tmp,$path)&&hash_equals($raw,RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX)));
                 $dir=@fopen($directory,'r');self::need(is_resource($dir));
                 try{self::need(fsync($dir));}finally{fclose($dir);}
@@ -206,7 +345,7 @@ final class TransitionalCourseChangeApprovedRuntime
      * The lease is retained across the entire driver, not just proof lookup.
      */
     public static function withAuthenticatedPaidPacket(string $directory,array $request,array $actor,
-        EnrollmentCancellationRouteAuthority $authority,array $config,\Closure $run):mixed
+        EnrollmentCancellationRouteAuthority $authority,array $config,\Closure $run,bool $nativeRecovery=false):mixed
     {
         self::need(($_SERVER['REQUEST_METHOD']??null)==='POST'
             &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')==='1'
@@ -216,15 +355,17 @@ final class TransitionalCourseChangeApprovedRuntime
             &&EnrollmentCancellationRouteAuthority::validActor($actor['actor_id']??null)
             &&is_array($actor['roles']??null));
         return self::withPacketLease($directory,$request['operation_key'],$authority,$config,
-            static function(self $runtime)use($actor,$request,$run):mixed {
+            static function(self $runtime)use($actor,$request,$run,$nativeRecovery):mixed {
                 $a=$runtime->approval();
-                self::assertAuthenticatedPaidScope($a,$request,$actor);
+                if($nativeRecovery&&array_key_exists('fiscal_issue_plan',$a))
+                    self::assertAuthenticatedNativeRecoveryScope($a,$request,$actor);
+                else self::assertAuthenticatedPaidScope($a,$request,$actor);
                 return $run($runtime);
             },false);
     }
 
     /** Scope-only validation, never a signature or authentication substitute. */
-    public static function assertAuthenticatedPaidScope(array $a,array $request,array $actor):void
+    private static function assertAuthenticatedPaidIdentity(array $a,array $request,array $actor):void
     {
         self::need(is_int($a['origin']??null)&&$a['origin']===($request['origin']??null)
             &&is_string($a['actor']??null)&&$a['actor']===($actor['actor_id']??null)
@@ -233,10 +374,22 @@ final class TransitionalCourseChangeApprovedRuntime
             &&$a['request_input_hash']===($request['input_hash']??null)
             &&is_string($a['actor_role']??null)&&is_array($actor['roles']??null)
             &&in_array(strtoupper(trim($a['actor_role'])),$actor['roles'],true));
-        // No fiscal-issue plan from HTTP and no unpaid approval:
-        // the dedicated private CLI/unpaid owners retain those roles.
-        self::need(!array_key_exists('fiscal_issue_plan',$a)
-            &&is_int($a['amounts']['paid']??null)&&$a['amounts']['paid']>0);
+        self::need(is_int($a['amounts']['paid']??null)&&$a['amounts']['paid']>0);
+    }
+
+    public static function assertAuthenticatedPaidScope(array $a,array $request,array $actor):void
+    {
+        self::assertAuthenticatedPaidIdentity($a,$request,$actor);
+        // No fiscal-issue plan via the ordinary HTTP execution entry.
+        self::need(!array_key_exists('fiscal_issue_plan',$a));
+    }
+
+    public static function assertAuthenticatedNativeRecoveryScope(array $a,array $request,array $actor):void
+    {
+        self::assertAuthenticatedPaidIdentity($a,$request,$actor);
+        TransitionalCourseChangeFiscalProducer::plan($a);
+        // Only Driver::advanceApprovedRecovery consumes this route. The
+        // driver checks the durable attempt and event inside its mutex.
     }
 
     /** Separate zero-funds final authority; never use the paid event
@@ -277,7 +430,7 @@ final class TransitionalCourseChangeApprovedRuntime
             $q=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
             self::need($q!==false&&$q->execute([$signed['origin']]));
             $jobs=$q->fetchAll(PDO::FETCH_ASSOC);self::need(count($jobs)===1);
-            $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($signed,$jobs[0]);
+            $a=TransitionalCourseChangeUnpaidFiscalPacket::bind(self::finalOriginal($signed),$jobs[0]);
             $repo=new CourseChangeRepository(new UuidGenerator());
             $row=$repo->findByIdempotencyKey($sif,$a['operation_key'],true);
             self::need(is_array($row)&&$row['UUID_EVENT']===$scope['event']
@@ -338,6 +491,9 @@ final class TransitionalCourseChangeApprovedRuntime
                 &&flock($lease,LOCK_EX|LOCK_NB));
             clearstatcache(true,$lockPath);$now=@lstat($lockPath);
             self::need(!is_link($lockPath)&&is_array($now)&&$now['ino']===$opened['ino']&&$now['dev']===$opened['dev']);
+            clearstatcache(true);
+            self::need(!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+            self::assertOriginalNotWithdrawn($key);
             $path=$base.'.json';
             $raw=RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX);
             $docs=self::verify($raw,$key,$preparation);
@@ -350,11 +506,14 @@ final class TransitionalCourseChangeApprovedRuntime
     private function current():array
     {
         self::need(ManualLinkedRuntime::fenceEnabled()&&getenv('SIF_ENV')==='development');
-        clearstatcache(true,$this->path);
+        clearstatcache(true);
+        $withdrawn=substr($this->path,0,-5).'.withdrawn';
+        self::need(!file_exists($withdrawn)&&!is_link($withdrawn));
         $raw=RefundRegistrationEvidenceSource::readPrivateFile($this->path,self::MAX);
         self::need(hash_equals($this->fingerprint,hash('sha256',$raw)));
         foreach($this->documents as $doc)self::need($doc['expires']>time());
         $a=$this->documents['APPROVAL']['proof'];
+        self::assertOriginalNotWithdrawn($a['operation_key']);
         self::need(in_array($a['actor_role'],$this->config['course_change']['write_roles']??[],true)
             &&$this->authority->canPrepare($a['actor']));
         return $a;

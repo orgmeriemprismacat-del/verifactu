@@ -1,0 +1,17 @@
+# DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01 · Continuació del pagament a la mateixa pàgina després d'OTP
+
+**Data:** 31/12/2026. **Aprovació:** Meriem indica que, després de publicar #3054, la pàgina encara és diferent i l'OTP la porta a /pagament?view=; demana tornar al flux anterior. **ACORDADA**, UC014/015/016/017 i #2172. Complementa DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01; supera parcialment només la navegació del navegador a una nova vista especificada a DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i #2173.
+
+## Diagnòstic i criteri
+La recuperació #2173 (13/12), estesa a invitacions natives per #2214 (21/12), feia 303 del GET de la invitació a una vista neutra i el client, en rebre el grant, feia window.location.replace al successor ?view=. #3034/#3054 només alteraven/revertien la presentació. El renderer privat REGAL no tenia el mateix retorn anticipat històric que WEB. No atribuir-hi altres errors de DEV sense evidència.
+
+- GET directe amb candidat vàlid: mateixa ruta original i selector intern al shell; cookie històrica signada, HttpOnly i revalidació existents. No executar un segon intercanvi de bearer ordinari a l'entrada històrica. HEAD, denegació i POST fragment PRG continuen terminals; fragment no es publica a URL. La protecció de la cookie canònica d'un sol ús i la validació server-side no canvien.
+- OTP verificat: validar el successor del mateix prefix i format de selector, cridar el mateix mostrarPaginaPagament del shell, amb el nou selector només a l'AJAX (CURS, PACK/GRUP, REGAL); cap navegació de pàgina ni reescriptura d'enllaços directes. Si la visita venia de POST i tenia el selector a la barra, retirar només l'antic selector consumit; per reobrir un pagament fragment cal l'enllaç original. No exposar cap dada de matrícula abans del grant ni simular-ne la verificació. Si el client desplegat no ofereix el callback o retorna un altre panell històric en lloc del canònic, fallar tancat, no iniciar intents, no degradar. Manté el renderer normal i els handlers econòmics existents.
+- Manté paritat visual de l'embolcall OTP, no restaura el botó no demanat ni el peu SQL defectuós. Es descarten revertir tota la recuperació o exposar directament tokens canònics, que desfarien revocació/OTP, i substituir el formulari de pagament per un de nou.
+
+## Evidència i límits
+PHP 8.3 WASM, HistoricalPaymentAccessTest.php: 187 assertions PASS (GET directe, HEAD i denegació de query, route binding, neutralitat i scope), syntax TOKEN_PARSE PASS de gateway/controlador/tres shells. Node HistoricalPaymentOtpUiTest.js PASS (3 rutes, codi preexistent, 5 denegacions, client incomplet, selectors, callbacks dels tres loaders, OTP normal i vuit hashes privats); node --check PASS. Proves de DOM/HTTP locals mock i no un pagament real. JS WEB/PAY iguals als quatre assets, versions 20261231-otp-inline i manifest actualitzat. No impacte funcional INTRANET.
+
+DOCUMENTAT / IMPLEMENTAT candidat / PROVAT localment. VERIFICAT / DESPLEGAT DEV: NO; cal comprovar el mateix enllaç autoritzat, OTP QA, càrrega canònica, imports i pas a confirmació sense iniciar Redsys ni persistir cobrament. Cap flag, migració, canvi de dades, SMTP, imports, pagament o fiscalitat. No autoritza producció.
+
+**SUPERADA PARCIALMENT PER [DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01](DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md)**: només per a invitacions CURS ci2 autenticades, recuperació del resum normal abans del grant; la neutralitat per a locators CBC i la navegació inline es conserven.

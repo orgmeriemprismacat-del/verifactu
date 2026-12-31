@@ -138,6 +138,35 @@ final class TransitionalCourseChangeDriver
             $runtime->providers(),$audit,$runtime->channelReader(),null,null,$runtime->fiscalRuntimeConfig(),$lease,$a['operation_key']);
     }
 
+    /** Authenticated recovery of a previously committed native V2 plan.
+     * Fiscal NEW remains exclusively private CLI; no HTTP argument can
+     * cause invocation of the fiscal issuer or consume the attempt marker. */
+    public function advanceApprovedRecovery(PDO $journal,int $origin,TransitionalCourseChangeApprovedRuntime $runtime,
+        \Closure $openSessions,array $audit,\Closure $finishMoodle,\Closure $deliverNotice,
+        array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
+    {
+        $a=$runtime->approval();
+        self::check(array_key_exists('fiscal_issue_plan',$a)&&$a['origin']===$origin
+            &&$a['actor']===($audit['actor_id']??null));
+        $seen=new \WeakMap();$seen[$journal]=true;
+        $open=static function()use($openSessions,$seen):array {
+            $pair=$openSessions();
+            foreach(['sif','web'] as $side) {
+                $db=$pair[$side]??null;
+                self::check($db instanceof PDO&&!isset($seen[$db]));$seen[$db]=true;
+            }
+            return $pair;
+        };
+        $started=hrtime(true);$previous=null;
+        for($step=0;$step<7;++$step) {
+            $out=$this->advance($journal,$origin,$open,$runtime->originalReader(),$runtime->providers(),
+                $audit,$runtime->channelReader(),$finishMoodle,$deliverNotice,$payConfig,$lease,null,true);
+            if(!self::canContinue($previous,$out)||hrtime(true)-$started>=3000000000)return $out;
+            $previous=$out;
+        }
+        return $out;
+    }
+
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
         array $audit,?\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
@@ -187,7 +216,7 @@ final class TransitionalCourseChangeDriver
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
         array $evidenceProviders,array $audit,?\Closure $channelProof,?\Closure $finishMoodle,
         ?\Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null,
-        ?string $startKey=null):array
+        ?string $startKey=null,bool $recoveryOnly=false):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -249,6 +278,7 @@ final class TransitionalCourseChangeDriver
             $pair=$open();
             $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
             $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
+            if($recoveryOnly&&$mode==='NEW') return ['status'=>'AWAITING_EVIDENCE'];
             if ($startKey!==null) {
                 self::check($mode==='NEW'&&hash_equals($startKey,$key));
             } else {

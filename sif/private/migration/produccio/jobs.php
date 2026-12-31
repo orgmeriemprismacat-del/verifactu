@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/lots/document-plan.php';
 
-function prodInvoice(array $s,array $a,array $members):array {
+function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):array {
     $id=(int)$s['id'];$family=(int)$s['factura_relacionada'];
-    guard($id>0&&$s['generada']&&$s['entitat']===$a['entity']
+    guard($id>0&&($recordOnly||$s['generada'])&&$s['entitat']===$a['entity']
         &&!($s['any']==='2015'&&strtoupper($s['entitat'])==='SL')
         &&(int)$s['ordre']>0&&$s['num']===$s['tipus'].$s['any'].'/'.(int)$s['ordre']
         &&substr($s['data'],0,4)===$s['any']&&in_array($s['E_FACT'],['0','1'],true)
@@ -162,6 +163,7 @@ function prodDevTransferDocuments(array $entry,array $sources):void{
 function prodDevTransferEntry(array $e):void{
     $t=$e['dev_transfer']??null;$d=$e['decision']??null;
     guard(is_array($t)&&is_array($d)&&MigrationInitialSource::hex($t['dev_digest']??null)&&MigrationInitialSource::hex($t['source_digest']??null),'DEV_TRANSFER_ENTRY');
+    if(isset($e['record_policy']))MigrationDocumentPlan::recordEvidence($e);
     if(in_array($e['kind'],['INVOICE','BRIDGE'],true)){
         guard($t['key']===$e['kind'].':'.$e['invoice']&&$t['source_digest']===$e['source_digest']&&is_array($e['member_digests']??null),'DEV_TRANSFER_ENTRY');
     }else{
@@ -176,7 +178,10 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     $devTransfer=$initial&&isset($entry['dev_transfer']);
     if($devTransfer){prodDevTransferEntry($entry);if($kind==='EVENT')$a=prodDevTransferEvent($entry,$db['factures']);}
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
+    $recordOnly=array_key_exists('record_policy',$entry);
+    guard(!$recordOnly||$devTransfer,'TRANSFER_RECORD_SCOPE');
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
+    if($recordOnly)$j['record_evidence']=MigrationDocumentPlan::recordEvidence($entry);
     $src=static function($id)use($db,$cache){
         guard(is_int($id)&&$id>0,'DOCUMENT_ID');
         if($cache!==null){guard(isset($cache['factures'][$id]),'BATCH_SOURCE_MISSING');return $cache['factures'][$id];}
@@ -218,9 +223,11 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             guard(is_array($a['family_members']??null)&&array_is_list($a['family_members']),'INITIAL_DOCUMENT_MEMBERS');
             prodInitialFamily($members,$a['family_members'],$ids);
             if($devTransfer)prodInitialMemberProof($entry,array_values(prodLookupSource($db['gestio'],'inscripcions','ID',$members)));
-            $generation=$j['source']['generada']??null;
-            $date=is_string($generation)?DateTimeImmutable::createFromFormat('!Y-m-d',$generation):false;
-            guard($date instanceof DateTimeImmutable&&$date->format('Y-m-d')===$generation,'INITIAL_DOCUMENT_GENERATION_REVIEW');
+            if(!$recordOnly){
+                $generation=$j['source']['generada']??null;
+                $date=is_string($generation)?DateTimeImmutable::createFromFormat('!Y-m-d',$generation):false;
+                guard($date instanceof DateTimeImmutable&&$date->format('Y-m-d')===$generation,'INITIAL_DOCUMENT_GENERATION_REVIEW');
+            }
         }
     }
     $j['students']=[];
@@ -245,11 +252,14 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         }
     }
     if($kind==='INVOICE'){
-        $j['payload']=prodInvoice($j['source'],$a,$j['students']);
+        $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
         $j['rectifies']=$a['rectifies']??[];
     }
     $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
-    return $j;
+    // Stable associative-map order for all coordinated initial jobs. List
+    // order (lines, family, allocations) remains material. Thus the same
+    // reviewed decision from either compiler gets the same journal body.
+    return $initial?MigrationDocumentPlan::canonical($j):$j;
 }
 
 /** Explicit reviewed evidence, not the source-only review queue. Never generate
@@ -260,18 +270,25 @@ function prodInitialDocumentManifest(array $m,array $c):void{
         &&($m['environment']??null)==='production'&&($m['snapshot']??null)===$c['snapshot']&&($m['approved']??null)===true
         &&is_array($m['entries']??null)&&array_is_list($m['entries'])&&$m['entries']&&count($m['entries'])<=500,'INITIAL_DOCUMENT_MANIFEST');
     if(isset($m['dev_transfer_manifest']))guard(MigrationInitialSource::hex($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+    $seen=[];
     foreach($m['entries'] as $e){
+        $key=MigrationDocumentPlan::key($e);guard(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
         guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
         guard(isset($e['dev_transfer'])===isset($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+        guard(!isset($e['record_policy'])||isset($m['dev_transfer_manifest']),'TRANSFER_RECORD_SCOPE');
         if(isset($m['dev_transfer_manifest']))prodDevTransferEntry($e);
         if(in_array($e['kind'],['INVOICE','BRIDGE'],true))
             guard(is_int($e['invoice']??null)&&$e['invoice']>0&&MigrationInitialSource::hex($e['source_digest']??null),'INITIAL_DOCUMENT_SOURCE');
     }
 }
 function prodInitialDocumentOrder(array $entry):int{
-    return match($entry['kind']){
-        'INVOICE'=>($entry['decision']['type']??null)==='F1'?0:1,
-        'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>4,
-        default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
+    return MigrationDocumentPlan::stage($entry);
 }
 
+/** Both the controller and standalone production engine require the same
+ * content-addressed, ordered coordination result before any initial job. */
+function prodCoordinatedDocumentPlan(array $c,string $hash):array{
+    $p=prodEvidence($c['private'],$hash);
+    MigrationDocumentPlan::validate($p,$c['snapshot'],$c['pins']['gestio']['server']);
+    return $p;
+}

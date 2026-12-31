@@ -10,7 +10,7 @@ function lotVersion(array $c):string{
         }
     }
     return lotId([$files,hash_file('sha256',dirname(__DIR__).'/incremental-dev/panell/mapa.json'),
-        $c['environment'],$c['scope'],$c['size'],$c['run'],$c['tables'],$c['manifests'],$c['initial_manifest']??null,$c['config']]);
+        $c['environment'],$c['scope'],$c['size'],$c['run'],$c['tables'],$c['manifests'],$c['initial_manifest']??null,$c['document_plan']??null,$c['config']]);
 }
 function lotDevGroups(array $p):array{
     $f=fopen($p['plan'],'rb');$groups=[];$i=0;
@@ -41,8 +41,11 @@ function lotInventory(array $c):array{
     if($c['scope']==='INITIAL_WEB'){
         $m=prodEvidence($p['private'],$c['initial_manifest']??'');
         $groups=MigrationInitialSource::groups($m,prodMap(),$p['pins']['gestio']['server']);
+        $focused=lotInitialEnrollmentScope($c);
+        if($focused)$groups=array_values(array_filter($groups,fn($g)=>$g['table']==='inscripcions'));
         $db=prodConnections($p);$map=prodMap();
         foreach($m['tables'] as $t=>$meta){
+            if($focused&&$t!=='inscripcions')continue;
             prodSource($db['gestio'],$t,$map[$t]);schema($db['web'],$t,$map[$t]);schema($db['web'],'prisma_web_origin');
             $n=(int)single($db['gestio'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
             $dst=(int)single($db['web'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
@@ -53,17 +56,22 @@ function lotInventory(array $c):array{
     }
     if(in_array($c['scope'],['DOCUMENTS','INITIAL_DOCUMENTS'],true)){
         $initial=$c['scope']==='INITIAL_DOCUMENTS';$stage=0;$seen=[];
+        if($initial){
+            $plan=prodCoordinatedDocumentPlan($p,$c['document_plan']??'');
+            lotAssert($c['manifests']===$plan['manifests'],'COORDINATED_MANIFEST_ORDER');
+        }
         lotAssert(count($c['manifests'])===count(array_unique($c['manifests'])),'DUPLICATE');
         foreach($c['manifests'] as $hash){
             $m=prodEvidence($p['private'],$hash);
             lotAssert($m['environment']==='production'&&$m['snapshot']===$p['snapshot']&&$m['approved']===true
                 &&array_is_list($m['entries'])&&$m['entries'],'MANIFEST');
             if($initial)prodInitialDocumentManifest($m,$p);
+            else lotAssert(($m['format']??null)!=='GESTIO_INITIAL_DOCUMENTS_V1','INITIAL_DOCUMENT_SCOPE');
             $i=0;
             foreach($m['entries'] as $e){
                 if($initial){
                     $order=prodInitialDocumentOrder($e);lotAssert($order>=$stage,'INITIAL_DOCUMENT_ORDER');$stage=$order;
-                    $id=lotId([$e['kind'],$e['invoice']??$e['decision']['idpag']??$e['decision']['ref']??null]);
+                    $id=MigrationDocumentPlan::key($e);
                     lotAssert(!isset($seen[$id]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$id]=true;
                 }
                 lotAssert(in_array($e['kind'],['INVOICE','BRIDGE','EVENT','PRICE'],true),'DOCUMENT');
@@ -120,11 +128,13 @@ function lotExecute(array $c,array $s,array $g,bool $write):array{
         }finally{$web->rollBack();}
     }
     $p['authorization']=$write?$s['receipt']:null;
+    if($c['scope']==='INITIAL_DOCUMENTS')$p['document_plan']=$c['document_plan']??'';
     $web=in_array($c['scope'],['WEB','INITIAL_WEB'],true);
     $p['request']=$web
         ?['kind'=>$c['scope'],'table'=>$g['table'],'after'=>$g['after'],'limit'=>$g['limit']]
         :['kind'=>$c['scope'],'manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit']];
     if($c['scope']==='INITIAL_WEB')$p['request']+=['source_digest'=>$g['source_digest'],'sealed_end'=>$g['sealed_end'],'table_count'=>$g['table_count'],'table_end'=>$g['table_end']];
+    if(lotInitialEnrollmentScope($c))$p['request']['catalogue_mode']='PREIMPORTED_READ_ONLY';
     $hash=production($p,$write?'apply':'preview');
     $r=prodEvidence($p['private'],$hash);
     $v=$r['results'][0];

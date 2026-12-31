@@ -141,6 +141,35 @@ final class TransitionalCourseChangeFiscalProducer
         return $out;
     }
 
+    /** Locked read for renewal of the original signed native plan, including
+     * interruption after PREPARED/READY or after the one-shot debit. Never
+     * reclassify fiscal documents, generate a fresh UUID or execute a case. */
+    public static function renewalContext(PDO $sif,PDO $web,array $request,array $job,array $a,?array $row):array
+    {
+        self::need($sif!==$web&&$sif->inTransaction()&&$web->inTransaction()
+            &&getenv('SIF_ENV')==='development');
+        self::plan($a);
+        TransitionalCourseChangeDriver::assertIntent($request,$job,$a);
+        $j=self::checkpoint($sif,$a);
+        $origin=$a['origin'];$destination=$a['destination'];$event=null;$status=null;
+        if($row===null) {
+            self::need($request['sif_attempted_at']===null&&$job['phase']==='PAID_DESTINATION_STAGED');
+            TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,true);
+        } else {
+            self::need(is_string($request['sif_attempted_at'])&&isset($j['UC071_FISCAL_READY']));
+            $event=$row['UUID_EVENT'];$status=$row['STATUS'];
+            TransitionalCourseChangePaidRenewal::assertPhasePair($status,$job['phase']);
+            $resolved=self::resolve($sif,$a);$ack=in_array($status,['COMMUNICATION_PENDING','COMPLETED'],true);
+            TransitionalCourseChangeEventBinding::assertLocked($sif,$resolved+['event'=>$event],$event,$a['actor'],
+                $origin,$destination,$status!=='ECONOMIC_PENDING',$ack,$status==='COMPLETED');
+        }
+        return ['schema'=>'UC071_NATIVE_FISCAL_RENEWAL_V1','status'=>'INDEPENDENT_RENEWAL_REQUIRED',
+            'operation_key'=>$a['operation_key'],'actor'=>$a['actor'],'event'=>$event,'sif_status'=>$status,
+            'preparation_phase'=>$job['phase'],'approval_sha256'=>self::sha($a),'approval'=>$a,
+            'fiscal_checkpoint_sha256'=>self::sha($j),'request_sha256'=>self::sha($request),
+            'job_sha256'=>self::sha($job),'event_sha256'=>$row===null?null:self::sha($row)];
+    }
+
     private static function append(PDO $db,array $a,string $action,array $extra):string
     {
         $body=['approval_sha256'=>self::sha($a)]+$extra;

@@ -40,17 +40,7 @@ try{
     }
     $transport=null;
     if($send){
-        $transport=new NotificationPhpMailerTransport([
-            'env'=>(string)getenv('SIF_ENV'),
-            'host'=>(string)(getenv('SIF_SMTP_HOST')?:''),
-            'username'=>(string)(getenv('SIF_SMTP_USERNAME')?:''),
-            'password'=>(string)(getenv('SIF_SMTP_PASSWORD')?:''),
-            'from_email'=>(string)(getenv('SIF_SMTP_FROM_EMAIL')?:''),
-            'from_name'=>(string)(getenv('SIF_SMTP_FROM_NAME')?:'PrisMa'),
-            'dev_test_recipient'=>(string)(getenv('SIF_DEV_SMTP_TEST_RECIPIENT')?:''),
-            'security'=>(string)(getenv('SIF_SMTP_ENCRYPTION')?:'tls'),
-            'port'=>(int)(getenv('SIF_SMTP_PORT')?:587)
-        ]);
+        $transport=\Prisma\Sif\Service\WorkerSmtpProfile::transport($cfg, 'LATE_DISCOUNT');
     }
     $worker=new LateDiscountFamilyNotificationWorker(
         $db,LateDiscountPayerRuntime::storage(),$transport);

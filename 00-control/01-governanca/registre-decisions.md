@@ -1,3 +1,23 @@
+## 2026-12-31 · DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 — Preparació CURS PROD i compatibilitat legacy
+
+**ACORDADA expressament per Meriem**: adaptar signatura, emissió, recuperació i OTP CURS a PROD mantenint enllaços antics, main, sense activar cap flag. Gate separat absent/0, altres productes i administració intactes, HMAC per entorn, TALLER antic preservat. [Decisió](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md). PHP WASM 47 + 137 PASS; Node PASS. PROD físic NO-GO pendent de qualificació; cap secret, SMTP, intent o cobrament.
+
+## 2026-12-31 · DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01 — Regla de lectura PAY sense guarda d'escriptura
+
+Correctiva tècnica del 1501 aportat per Meriem (WEB_DB_CONNECT, TransitionalLegacyWriterGuard.php:123, 409) i 1401 concurrent. Reproducció exacta amb identitat sintètica, separació de configuració READ_ONLY, guarda d'escriptura intacta i diagnòstic 1401. 15 assertions PHP WASM PASS, quatre miralls i hashes; DEV físic pendent. [Evidència](DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01.md). Cap flag, dada ni cobrament.
+
+## 2026-12-31 · DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01 — Resum CURS abans de l'OTP
+
+**ACORDADA expressament per Meriem:** recuperar el curs, preu, pagat, pendent i import editable abans de sol·licitar el codi; OTP abans de facturació. Només les invitacions CURS ci2 autenticades entren al renderer existent sense grant; CBC i altres circuits mantenen les seves guardes. [Decisió](DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md). PHP WASM 201 PASS i Node PASS; 1501 i format del link concret encara pendents de diagnòstic DEV. Cap flag ni cobrament.
+
+## 2026-12-31 · DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01 — Continuació OTP sense anar a una nova URL
+
+**ACORDADA expressament per Meriem:** preservar l'enllaç directe i carregar el formulari canònic a la mateixa pàgina després de l'OTP verificat; superar parcialment només la navegació visible de #2173/#2214. [Decisió](DEC-PAY-OTP-CONTINUACIO-MATEIXA-PAGINA-2026-12-31-01.md). PHP WASM 187 PASS i Node PASS; DEV/FTP/SMTP/Redsys NV. Sense flags ni pagaments.
+
+## 2026-12-31 · DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01 — Restauració OTP de pagament
+
+**ACORDADA expressament per Meriem:** tornar al flux anterior al botó afegit a #3034; revertir només la presentació històrica, conservar peu corregit, OTP, guardes i diagnòstic. [Decisió](DEC-PAY-RESTAURA-OTP-UI-2026-12-31-01.md). Node PASS; PHP/DEV/SMTP/Redsys pendents. Cap flag ni cobrament.
+
 ## 2026-12-31 · PAY · Desglossament del diagnòstic privat d'abast OTP històric (#2172)
 
 Trace aportat per Meriem amb SCOPE_INVALID: la petició DEV s'atura abans de l'OTP/SMTP. Seguiment tècnic dels acords DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01; codis tancats per absència, cardinalitat, ruta, tipus, activitat, membres, REGAL i candidat, mantenint missatge/codi d'excepció i resposta pública neutres. No canvia cap guard, permís, flag, dada o criteri fiscal. Node PASS; PHP i comprovació física DEV pendents; no es confirma causa concreta ni correu. [Evidència i passos](../../documentacio/05-proves-i-evidencies/2026-12-11-enllacos-historics-pagament.md).
@@ -6918,3 +6938,40 @@ Proves locals Node del formulari i contractes FAC-044. Sense validació visual n
 
 ### 31/12/2026 · DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14
 **ACORDADA expressament per Meriem:** classificar tipus DNI/NIE i emissor ES únicament si format i checksum vàlids, sense inferir domicili ni identitat fiscal. [Decisió i límits](DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14.md). SUPERADA PARCIALMENT DEC-MIG-DEV-PERIMETRE-2026-12-31-13 només per aquesta inferència. Lots reals privats sobre manifests V2, no DEV-only, diferències abans/després i projeccions basades en prova original, pla independent DOC_FIELDS per a files MATCH amb camps buits i timestamp preservat; preview/permís/ledger existents, sense modificar pla actiu. Resta de conflictes i material fiscal segueixen en revisió, no es fabriquen documents, snapshots, pagaments o cues. 84 PHP i deu suites locals PASS; MySQL/FTP no verificat. Cap flag ni DML executat, NO GO.
+
+### 31/12/2026 · DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15
+
+**ACORDADA expressament per Meriem:** coordinar els dos migradors, evitar factures duplicades i preparar el traspàs incremental definitiu DEV → PROD sense PRE; cap flag ni migració. [Decisió, contracte i límits](DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15.md). SUPERADA PARCIALMENT la referència a PRE de DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01 i càrrega independent dels índexs d'INITIAL_DOCUMENTS. Reutilitza #3049, dos manifests revisats segellats, mateix tall i prova original. Identitat GESTIO, deduplicació exacta i conflictes bloquejats, un pla i delta, journal PROD canònic; no confondre pla amb commit. Controlador i motor mantenen gates i exigeixen pla coordinat, cap nou escriptor. 11 lint PHP, 27 contractes coordinació, fixture CLI privada, 40 contractes SIF DEV, regressions PROD, panell i DEV FINAL PASS. NO GO: verificació MySQL/FTP, fiscal, conciliació WEB, rendiment i autorització pendents. Cap flag, DDL, DML, cron real, pagament o migració.
+
+### 31/12/2026 · DEC-PAY-SMTP-PERFIL-CIRCUIT-2026-12-31-01
+
+**ACORDADA per Meriem:** [perfils de correu per circuit PAY/SIF](DEC-PAY-SMTP-PERFIL-CIRCUIT-2026-12-31-01.md). Els workers DEV/PRE/PROD recuperen la identitat vigent original de WEB.params via la connexió WEB definida al runtime; Gestió en tots dos correus de devolució UC028/FAC044. Elimina la dependència del compte global SMTP i adapta les preflights. Manté els gates, QA i destinataris anteriors; acceptació FTP/PROD pendent, sense flags, migracions, pagaments ni lliurament de correu.
+
+### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (MATERIALIZE)
+
+[Incidència i FTP](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#incidència-real-del-31122026-0833-cet-materialize-pàgina-0). Informe real: ERROR, 0/920 pàgines, línia 14, crida a funció nova de l'executor. El lector reutilitza checksum V2 sense dependre de les noves funcions de panell, amb la mateixa regla aprovada i advertiment separat d'executor. Un únic fitxer FTP, represa existent. 85 PHP parse, onze suites i fixture amb helpers absents PASS; hosting pendent. No altera executor, flags, DML o permís d'aplicació. NO GO.
+
+### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (primer preview)
+
+[Procediment de preview](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#primer-preview-real-del-pla-doc_fields-31122026). Informe real FINISHED 920/920 pàgines, 594 jobs i 116.925 files DOC_FIELDS, primer job 200. Meriem encarrega continuar. Cron CLI sense paràmetres revalida exactament font i DEV, pin i prova segellats, EXPLAIN natiu i executor existent exclusivament en preview rollback amb configuració temporal en memòria. No es modifica el pla actiu, els permisos, les credencials ni cap flag. 22 PHP parse, contracte de primer lot, hash/recompte del report real i arrencada amb executor antic PASS local; execució al hosting pendent. Cap migració/DML ni autorització d'aplicar. NO GO.
+
+### 31/12/2026 · DEC-MIG-DEV-CONNEXIO-2026-12-31-12 — Extensió SIF DEV → PROD
+
+Informe real 13:04 CET: SIF transfer RUNNING READ_ONLY_CONNECTIONS, 0 pàgines; es reprodueix el mateix exit(1) d'inclusió privada de #3037. [Correcció](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md): marcador intern CLI, shutdown d'errors també no fatals, subpassos i temps. 42 contractes SIF DEV, dos lint i fixture CLI amb dependència real abans de PDO i exit injectat PASS. Un sol fitxer FTP runtime, cap canvi de flags ni migració, hosting/MySQL pendent. NO GO.
+
+
+### 31/12/2026 · DEC-MIG-PROD-INSC-FIRST-2026-12-31-01 — Primera fase exclusiva de matrícules
+Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 500, 118.986 originals i 0 destí observats); confirma còpies GESTIO/WEB i possibilitat d'aturar escriptors. [Decisió i límits](DEC-MIG-PROD-INSC-FIRST-2026-12-31-01.md). Selector existent INITIAL_WEB, manifest segellat complet, només inscripcions; SUPERADA PARCIALMENT DEC-MIG-PROD-INITIAL-2026-12-31-03 pel perímetre, sense adoptar catàlegs manualment importats. Dependència d'edició verificada només lectura (ANTIBUG preservat a proofs independents, cap adopció), epochs físics d'inscripcions abans del commit, mateixa traça, col·lisions i IDPAG. No camps moderns inferits, flags, SIF, PRE o INTRANET. PHP 8.3 WASM 23 parse i dues suites PASS; hosting, revalidació del tall, pins, còpies/restauració i autorització real pendents; cap lot aplicat.
+
+### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
+
+**Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.
+
+### 31/12/2026 · DEC-MIG-DEV-APLICACIO-2026-12-31-01 — Inici operatiu DEV separat de PROD
+
+**Encarregat per Meriem:** acabar DEV i indicar com començar ja, sense repetir els altres xats. [Decisió i límits](DEC-MIG-DEV-APLICACIO-2026-12-31-01.md). Extensió del pla DOC_FIELDS existent (594 jobs, 116.925), primer preview real PASS, 209/202 originals absents candidats (ROW), 1.178/42 divergents en revisió; no sobreescriure proves/camps moderns ni crear fiscalitat. Permís privat explícit lligat al manifest, còpies restaurables, finestra DEV, workers en repòs, font viva incremental, expiració i receipts; preview immediat per rang seguit d'aplicació canònica, checkpoints, drift i col·lisions en revisió. No tocar PROD, flags, altres crons funcionals ni crear un escriptor duplicat. 26 parse, proves contractuals PHP 8.3 WASM, entrada real metadata WAITING_PERMIT sense connexió. Escriptura al hosting i rendiment PENDENTS; cap migració aplicada des d'aquesta PR, NO GO PROD.
+
+
+### 31/12/2026 · DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01
+
+**ACORDADA per Meriem:** [justificant opcional, sense simular còpies](DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01.md). SUPERADA PARCIALMENT l'obligatorietat de còpia/restauració en DEC-MIG-PROD-INSC-FIRST-2026-12-31-01, DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01 i DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15 només per inscripcions INITIAL_WEB focalitzat i INITIAL_DOCUMENTS coordinat. Renúncia privada explícita, tall/escriptors/expiració vigents, empremta separada del pla i rebut BACKUP_WAIVED. Rebut existent verificat o falla; cap fallback implícit. Resta gates, pins, preview, permís, conciliació, journal i integritat preservats; altres modes no canvien. 26 parse i tres suites locals PASS, cap DML, cron real, flag ni desplegament; MySQL/hosting pendents. NO GO fins controls restants.

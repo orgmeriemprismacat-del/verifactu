@@ -135,7 +135,7 @@ final class TransitionalCourseChangeEvidenceContext
         self::check(($job['phase']??null)==='PAID_DESTINATION_STAGED'&&array_key_exists('paid_academic',$job)&&$job['paid_academic']===null
             &&($job['actor']??null)===$packet['actor']&&(int)$job['source_id']===$id&&(int)$job['target_id']===$dest
             &&(int)$job['old_idpag']===$o['idpag']&&(int)$job['new_idpag']===$d['idpag']
-            &&($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'
+            &&in_array($scope['schema']??null,['PAID_COURSE_CHANGE_PREPARATION_V1','PAID_COURSE_CHANGE_PREPARATION_V2'],true)
             &&($scope['origin']??null)===$id&&($scope['actor']??null)===$packet['actor']
             &&($scope['operation_key']??null)===$packet['operation_key']&&($scope['source_idpag']??null)===$o['idpag']
             &&($scope['paid_cents']??null)===$o['payment_cents']&&$o['payment_cents']>0
@@ -171,17 +171,90 @@ final class TransitionalCourseChangeEvidenceContext
             'stage_sha256'=>$packet['stage_sha256'],'reason'=>$reason];
         $facts=['origin'=>$id,'destination'=>$dest,'actor'=>$packet['actor'],'operation_key'=>$packet['operation_key'],
             'request_input_hash'=>$packet['input_hash'],'source_edition'=>$scope['source_edition'],'target_edition'=>$scope['target_edition'],
-            'fiscal_evidence_ref'=>$scope['fiscal_evidence_ref'],'requires_invoice_scope'=>($scope['requires_invoice_scope']??false)===true,
+            'approval_ref'=>$scope['approval_ref'],'fiscal_evidence_ref'=>$scope['fiscal_evidence_ref'],'requires_invoice_scope'=>($scope['requires_invoice_scope']??false)===true,
             'academic'=>$academic,'notice_data_sha256'=>$noticeHash,
             'baseline'=>[$id=>['idpag'=>$o['idpag'],'before_cents'=>$o['payment_cents']],
                 $dest=>['idpag'=>$d['idpag'],'before_cents'=>0]]];
         foreach (['fiscal_plan','source_fraction_sha256'] as $name)
             if (array_key_exists($name,$scope)) $facts[$name]=$scope[$name];
+        if($scope['schema']==='PAID_COURSE_CHANGE_PREPARATION_V2') {
+            self::check(($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                &&($scope['requires_invoice_scope']??null)===true&&!array_key_exists('fiscal_plan',$scope));
+            $facts['fiscal_action']='RECTIFY_AND_REISSUE';
+        }
         TransitionalCourseChangeAcademicClosure::assertSource($facts,$from,false);
         TransitionalCourseChangeMoodleCheckpoint::assertRoomScope($facts,$from,TransitionalCourseChangeMoodleCheckpoint::receipt($plan));
         TransitionalCourseChangeAcademicClosure::assertStageProofScope($scope,$job,$dest,$d['idpag'],$packet['stage_sha256']);
         $facts['amounts']=array_intersect_key($m,array_flip(['price','fee','paid','due','refund','treatment','fee_prior','fee_increment']));
         return $facts;
+    }
+
+    /** Exact scope of the existing native fiscal producer. No new fiscal
+     * classification: direct, fully allocated receipt roots, no historical
+     * or shared document, no fees or surplus. The issuer rechecks all real
+     * document/case/ownership constraints under its native writer locks. */
+    public static function nativeFiscalGroups(array $packet):array
+    {
+        $m=$packet['intent']['amounts']??null;$groups=$packet['receipt_fiscal_groups']??null;
+        $docs=$packet['source_documents']??null;$origin=$packet['origin']['enrollment_id']??null;
+        self::check(is_array($m)&&is_array($groups)&&array_is_list($groups)&&count($groups)>=1&&count($groups)<=64
+            &&is_array($docs)&&array_is_list($docs)&&count($docs)===count($groups)
+            &&is_int($origin)&&$origin>0&&($packet['destination_documents']??null)===[]
+            &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]
+            &&($m['fee']??null)===0&&($m['reserved_at_origin']??null)===0
+            &&($m['refund']??null)===0&&($m['treatment']??null)===''
+            &&is_int($m['paid']??null)&&$m['paid']>0&&($m['destination_paid']??null)===$m['paid']
+            &&is_int($m['price']??null)&&$m['price']>=$m['paid']);
+        $byDoc=[];$lots=[];$total=0;
+        foreach($docs as $doc) {
+            $id=$doc['uuid_factura']??null;
+            self::check(CourseReceiptOwnershipJournal::uuid($id)&&!isset($byDoc[$id])
+                &&($doc['historical']??null)===false&&($doc['status']??null)==='ATTRIBUTED_CHARGE'
+                &&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET'
+                &&is_int($doc['attributed_charge_cents']??null)&&is_array($doc['receipt_roots']??null));
+            $byDoc[$id]=$doc;
+        }
+        $seen=[];
+        foreach($groups as $g) {
+            $id=$g['current_invoice_uuid']??null;
+            self::check(is_string($id)&&isset($byDoc[$id])&&!isset($seen[$id])&&is_array($g['lots']??null)
+                &&$g['lots']!==[]&&$g['cents']===$byDoc[$id]['attributed_charge_cents']);
+            $seen[$id]=true;$sum=0;
+            $actualRoots=array_column($byDoc[$id]['receipt_roots'],null,'root_movement_uuid');
+            self::check(count($actualRoots)===count($byDoc[$id]['receipt_roots'])
+                &&array_diff_key($actualRoots,$g['lots'])===[]&&array_diff_key($g['lots'],$actualRoots)===[]);
+            foreach($g['lots'] as $lot=>$entry) {
+                $r=$actualRoots[$lot];
+                self::check(!isset($lots[$lot])&&($entry['root']??null)===$lot&&($entry['original_invoice']??null)===$id
+                    &&($entry['original_enrollment']??null)===$origin&&($entry['payment']??null)===($r['uuid_payment']??null)
+                    &&($entry['original_line']??null)===($r['line_id']??null)&&is_int($entry['cents']??null)
+                    &&$entry['cents']>0&&$entry['cents']===($r['original_cents']??null));
+                $lots[$lot]=$id;$sum+=$entry['cents'];
+            }
+            self::check($sum===$g['cents']);$total+=$sum;
+        }
+        self::check($total===$m['paid']&&array_diff_key($byDoc,$seen)===[]);
+        ksort($lots,SORT_STRING);
+        return $lots;
+    }
+
+    /** Native V2 execution plans must be independently signed. Bind every
+     * planned lot to its actual invoice and the durable staged intent. */
+    public static function assertNativeFiscalCandidate(array $packet,array $a):void
+    {
+        $facts=$packet['paid_original_candidate']??null;
+        self::check(($packet['schema']??null)==='UC071_EVIDENCE_CONTEXT_V1'
+            &&($packet['status']??null)==='INDEPENDENT_APPROVAL_REQUIRED'
+            &&($packet['preparation_phase']??null)==='PAID_DESTINATION_STAGED'
+            &&($packet['native_fiscal_intent']??null)===true&&is_array($facts));
+        $lots=self::nativeFiscalGroups($packet);
+        self::assertPaidFacts($facts,$a);
+        TransitionalCourseChangeDriver::assertNativeAmounts($packet['intent']['amounts'],$a['parts']??[]);
+        TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$packet['origin']['price_cents']);
+        $plan=TransitionalCourseChangeFiscalProducer::plan($a);
+        foreach($plan['by_lot'] as $lot=>$pair)
+            self::check(isset($lots[$lot])&&$pair['source_invoice']===$lots[$lot]);
+        self::check(array_diff_key($lots,$plan['by_lot'])===[]&&array_diff_key($plan['by_lot'],$lots)===[]);
     }
 
     /** All known original fragments are supplied to the independent producer.
@@ -298,13 +371,14 @@ final class TransitionalCourseChangeEvidenceContext
      * contains only private internal IDs/digests and the confirmed intent;
      * independent signers must still validate their own evidence. */
     public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false,
-        bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null,?array $paidHistorical=null):array
+        bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null,?array $paidHistorical=null,?array $nativeHistorical=null):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
             ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
         self::check((!$preparation||!$unpaidFiscal)&&($unpaidApproval===null||$unpaidFiscal)
             &&($historical===null||($unpaidFiscal&&$unpaidApproval===null))
-            &&($paidHistorical===null||(!$preparation&&!$unpaidFiscal&&$historical===null)));
+            &&($paidHistorical===null||(!$preparation&&!$unpaidFiscal&&$historical===null))
+            &&($nativeHistorical===null||(!$preparation&&!$unpaidFiscal&&$historical===null&&$paidHistorical===null)));
         $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $locks=[];
         $take=static function(PDO $db,string $name)use(&$locks):void {
@@ -320,7 +394,8 @@ final class TransitionalCourseChangeEvidenceContext
             $take($web,'intra-cc-command-2007:'.$origin);
             $request=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
             self::check($request!==null);
-            $intent=self::intent($request,$origin,$key,$actor,$paidHistorical!==null);
+            $intent=self::intent($request,$origin,$key,$actor,$paidHistorical!==null
+                ||($nativeHistorical!==null&&$request['sif_attempted_at']!==null));
             $job=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$origin]);
             $destination=(int)($job['target_id']??0);
             if ($destination>0) $plan=TransitionalCourseChangeOwner::lockPlan($origin,$destination);
@@ -341,12 +416,18 @@ final class TransitionalCourseChangeEvidenceContext
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
             // Terminal reconciliation may follow a legitimate new destination payment.
             // Renewal checks the pending-projection fence in the original nonterminal branch.
-            if ($historical===null&&$paidHistorical===null) (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            if ($historical===null&&$paidHistorical===null&&$nativeHistorical===null) (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
             $repo=new CourseChangeRepository(new UuidGenerator());
-            if ($historical!==null||$paidHistorical!==null) foreach ($ids as $i) $repo->lockEnrollment($sif,$i);
+            if ($historical!==null||$paidHistorical!==null||$nativeHistorical!==null) foreach ($ids as $i) $repo->lockEnrollment($sif,$i);
             $event=$repo->findByIdempotencyKey($sif,$key,true);
             self::check(self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin])===$request
                 &&self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin])===$job);
+            if ($nativeHistorical!==null) {
+                self::check($job!==null&&$destination>0&&is_array($nativeHistorical['approval']??null));
+                $out=TransitionalCourseChangeFiscalProducer::renewalContext($sif,$web,$request,$job,$nativeHistorical['approval'],$event);
+                $checkpoint();
+                return $out;
+            }
             if ($paidHistorical!==null) {
                 self::check($event!==null&&$job!==null&&$destination>0);
                 $out=TransitionalCourseChangePaidRenewal::captureLocked($sif,$web,$request,$job,$intent,$event,$paidHistorical);
@@ -584,9 +665,11 @@ final class TransitionalCourseChangeEvidenceContext
                     $funds['receipt_attributions_by_lot'],$source['payment_cents']);
                 $packet['receipt_fiscal_groups']=$groups;
                 $packet['paid_fiscal_candidate']=null;
-                if (count($groups)!==1) {
-                    // The current money owner accepts one current fiscal
-                    // scope. A grouped inventory is not a debit permit.
+                // Multiple current documents may only use the established native
+                // V2 fiscal plan, not the single-invoice manual contract.
+                $nativeEligible=false;
+                try {self::nativeFiscalGroups($packet);$nativeEligible=true;}catch (\DomainException) {}
+                if (count($groups)!==1&&!$nativeEligible) {
                     $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                 } elseif (!$preparation&&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED') {
                     self::check($job!==null&&$target!==null);
@@ -612,8 +695,13 @@ final class TransitionalCourseChangeEvidenceContext
                         $rows[$destination],TransitionalCourseChangePaidNoticeRuntime::originalDigest($web,$request))
                         +self::paidReceiptFacts($packet);
                     $scoped=($scope['requires_invoice_scope']??false)===true;
-                    TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,$scoped);
-                    if ($scoped) {
+                    if(($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V2') {
+                        self::check($nativeEligible&&$scoped&&($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE');
+                        $packet['native_fiscal_intent']=true;
+                    } elseif (count($groups)!==1) {
+                        $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
+                    } elseif ($scoped) {
+                        TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,true);
                         $fiscal=TransitionalCourseChangeFiscalResolution::discoverPaidLocked($sif,$scope,$amounts,
                             $destination,$groups,$fiscalWait);
                         if ($fiscal===null) {
@@ -625,7 +713,7 @@ final class TransitionalCourseChangeEvidenceContext
                             $packet['paid_fiscal_candidate']=$fiscal;
                             $packet['paid_original_candidate']+=self::paidFiscalFacts($packet,$packet['paid_original_candidate'],$fiscal);
                         }
-                    }
+                    } else TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,false);
                 }
                 $checkpoint();
             }

@@ -57,6 +57,33 @@ $cron=$c+['cron_hash'=>password_hash(str_repeat('z',24),PASSWORD_BCRYPT,['cost'=
 $incoming=lotNormalizeBasic(['REQUEST_METHOD'=>'POST','HTTP_AUTHORIZATION'=>'Basic '.base64_encode('cron-migracio:'.str_repeat('z',24))]+$origin);
 expectLot(lotAccess($cron,$incoming,true)&&!lotAccess($cron,$incoming,false));
 echo "Basic input normalization OK\n";
+$csrfTest=str_repeat('a',64);
+$postServer=['HTTP_ORIGIN'=>'https://pay.prisma.cat','HTTP_HOST'=>'pay.prisma.cat'];
+$post=['token'=>$csrfTest,'action'=>'inventory'];
+expectLot(lotBrowserPostFailure($postServer,$post,$csrfTest,true)===null);
+foreach([
+    [array_diff_key($postServer,['HTTP_ORIGIN'=>true]),$post,$csrfTest,true,'POST_ORIGIN_MISSING'],
+    [['HTTP_ORIGIN'=>'null']+$postServer,$post,$csrfTest,true,'POST_ORIGIN_MISMATCH'],
+    [['HTTP_ORIGIN'=>'https://pay-dev.prisma.cat']+$postServer,$post,$csrfTest,true,'POST_ORIGIN_MISMATCH'],
+    [$postServer,$post,null,false,'POST_SESSION_COOKIE_MISSING'],
+    [$postServer,$post,null,true,'POST_SESSION_TOKEN_MISSING'],
+    [$postServer,$post,['invalid'],true,'POST_SESSION_TOKEN_MISSING'],
+    [$postServer,array_diff_key($post,['token'=>true]),$csrfTest,true,'POST_TOKEN_MISSING_OR_FORMAT'],
+    [$postServer,['token'=>[]]+$post,$csrfTest,true,'POST_TOKEN_MISSING_OR_FORMAT'],
+    [$postServer,['token'=>str_repeat('b',64)]+$post,$csrfTest,true,'POST_TOKEN_MISMATCH'],
+    [$postServer,['action'=>'cron']+$post,$csrfTest,true,'POST_ACTION'],
+    [$postServer,['action'=>[]]+$post,$csrfTest,true,'POST_ACTION'],
+] as [$server,$form,$token,$cookie,$expected]){
+    expectLot(lotBrowserPostFailure($server,$form,$token,$cookie)===$expected);
+    expectLot(lotPanelFailureCode(new DomainException($expected))===$expected);
+}
+$pdoFailure=new PDOException('private password and database name');
+$pdoFailure->errorInfo=['28000',1045,'private message'];
+expectLot(lotPanelActionFailureCode($pdoFailure)==='DB_SQLSTATE_28000_MYSQL_1045');
+expectLot(lotPanelActionFailureCode(new RuntimeException('RUNTIME'))==='PHP_RUNTIME_WARNING');
+expectLot(lotPanelActionFailureCode(new RuntimeException('private message'))==='BLOCKED');
+expectLot(lotPanelActionFailureCode(new DomainException('PROD_PIN_SCOPE'))==='PROD_PIN_SCOPE');
+echo "Browser POST and safe diagnostic contracts OK\n";
 
 stopLot(fn()=>lotValidate(['scope'=>'WEB']+$c));
 stopLot(fn()=>lotValidate(['size'=>0]+$c));
@@ -183,3 +210,24 @@ lotStep($initial,$recovered,'recover','REVISAR '.substr($recovered['plan'],0,12)
 expectLot(!$recoverWrites&&$recoverReads===1&&!$recovered['busy']&&!$recovered['armed']&&!$recovered['auto']&&$recovered['receipt']==='fresh'&&$recovered['done']===0);
 stopLot(fn()=>lotStep($initial,$recovered,'next','',fn($s)=>null,$recover));
 echo "Packed ETA and read-only recovery OK\n";
+
+expectLot(!lotInitialEnrollmentScope($initial));
+expectLot(!lotInitialEnrollmentScope(['tables'=>['*']]+$initial));
+expectLot(lotInitialEnrollmentScope(['tables'=>['inscripcions']]+$initial));
+stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['curs']]+$initial));
+stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['inscripcions','curs']]+$initial));
+expectLot(!lotInitialEnrollmentScope(['scope'=>'CHECK','tables'=>['inscripcions']]+$initial));
+echo "Focused initial enrollment scope OK\n";
+
+// Fixed diagnostic codes; no raw secrets are returned by the log classifier.
+foreach(['environment'=>'other','scope'=>'BAD','run'=>'x','size'=>499,'interval'=>-1,'margin_percent'=>-1,'reserve_minutes'=>-1] as $key=>$bad){
+    $expected='CONFIG_'.match($key){'margin_percent'=>'MARGIN','reserve_minutes'=>'RESERVE',default=>strtoupper($key)};
+    try{lotValidate([$key=>$bad]+$initial);throw new LogicException('Expected config error');}
+    catch(DomainException $e){expectLot(lotPanelFailureCode($e)===$expected);}
+}
+expectLot(lotPanelFailureCode(new DomainException('SIF_ROOT'))==='SIF_ROOT');
+expectLot(lotPanelFailureCode(new DomainException('RUNTIME_SECRETS'))==='RUNTIME_SECRETS');
+expectLot(lotPanelFailureCode(new DomainException('personal-secret@example.com'))==='BLOCKED');
+expectLot(lotPanelFailureCode(new ParseError('secret in parse message'))==='PHP_PARSE');
+expectLot(lotPanelFailureCode(new TypeError('secret in type message'))==='PHP_TYPE');
+echo "Private startup diagnostics without values OK\n";

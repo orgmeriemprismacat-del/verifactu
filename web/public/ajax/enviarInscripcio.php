@@ -819,7 +819,8 @@ try {
 
 	
 	$uc107Signer = null;
-	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        || (getenv('SIF_ENV') === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1')) {
 		$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
 		$uc107PaymentBase = PrismaPayUrls::url('/pagament/#');
 		$uc107Signer = CourseCheckoutToken::enrollmentSigner($uc107Store->databaseScope(), (string)$keyEncr);

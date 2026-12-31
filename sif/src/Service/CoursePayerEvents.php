@@ -23,7 +23,7 @@ final class CoursePayerEvents
     /** Disabling new writes must not resurrect a revoked legacy invitation. */
     public static function enforce(PDO $db):bool
     {
-        if (self::enabled()) return true;
+        if (self::enabled() || PaymentAccessOtpService::courseProductionEnabled()) return true;
         if (getenv('SIF_ENV')!=='development') return false;
         return (int)self::query($db,"SELECT COUNT(*) FROM information_schema.tables
             WHERE table_schema=DATABASE() AND table_name='course_payer_event'",[])->fetchColumn()===1;

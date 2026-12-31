@@ -61,18 +61,7 @@ try {
     }
 
     $transport = $send
-        ? new NotificationPhpMailerTransport([
-            'env' => $env,
-            'host' => (string) getenv('SIF_SMTP_HOST'),
-            'username' => (string) getenv('SIF_SMTP_USERNAME'),
-            'password' => (string) getenv('SIF_SMTP_PASSWORD'),
-            'from_email' => (string) getenv('SIF_SMTP_FROM_EMAIL'),
-            'from_name' => (string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'),
-            'reply_to' => (string) getenv('SIF_SMTP_REPLY_TO'),
-            'port' => (int) (getenv('SIF_SMTP_PORT') ?: 587),
-            'security' => (string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'),
-            'dev_test_recipient' => (string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'),
-        ])
+        ? \Prisma\Sif\Service\WorkerSmtpProfile::transport($config, 'MANUAL_RECEIPT')
         : null;
     $worker = new ManualCourseReceiptDeliveryWorker(
         new NotificationOutboxDeliveryService(new UuidGenerator()),

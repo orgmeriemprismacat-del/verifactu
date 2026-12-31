@@ -154,6 +154,10 @@ try {
         usocCommercialStager: $usocCommercialStager
     );
 
+    if (getenv('SIF_ENV') === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1'
+        && !\Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled()) {
+        throw SifException::unavailable('Course payment access not qualified');
+    }
     $courseIntentPhase = 'CREATE_SIF_INTENT';
     $courseIntentTimingMarks['create_at_ms'] = (int) round((hrtime(true) - $courseIntentStartedAt) / 1000000);
     $createIntent = fn() => $service->createForPayCheckout($sifDb, $legacyDb, [
@@ -165,7 +169,7 @@ try {
     ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800));
     $intent=\Prisma\Sif\Service\AcademicIdentityCheckoutFence::withPayProof(
         $sifDb,$legacyDb,$idpag,$payload['billing_confirmation']['academic_identity']??null,
-        fn() => \Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+        fn() => \Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled()
             ? (new \Prisma\Sif\Service\PaymentAccessOtpService($sifDb,$legacyDb,$config))->withCheckoutProof(
                 $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
             : $createIntent()

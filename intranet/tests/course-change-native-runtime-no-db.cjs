@@ -34,7 +34,7 @@ assert.match(route,/TransitionalCourseChangeProjectionLease::load\(\$config\)/);
 const manifest=JSON.parse(read('sif/config/pay-domain-deployment.json'));
 for(const file of ['private/course-change-worker.php','private/config/course-change-preparation-publisher.php','scripts/course-change-original-evidence.php']) assert.ok(manifest.sifFiles.includes(file));
 assert.match(worker,/Runtime::withAuthenticatedPaidPacket\(__DIR__\.'\/uc071-approved'/);
-assert.match(worker,/\$proof=\$runtime->channelReader\(\);\s*\$entered=true;\s*return \$run\(\$proof\)/);
+assert.match(worker,/\$proof=\$runtime->channelReader\(\);\s*\$entered=true;\s*if\(array_key_exists\('fiscal_issue_plan',\$runtime->approval\(\)\)\)return \$run\(\$proof,\$runtime\);\s*return \$run\(\$proof\)/);
 assert.match(worker,/if \(\$entered\) throw \$e;/);
 assert.match(worker,/return \$run\(null\)/);
 assert.match(signed,/self::need\(PHP_SAPI==='cli'\);/);

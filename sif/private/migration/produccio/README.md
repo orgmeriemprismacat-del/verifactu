@@ -109,3 +109,7 @@ Per al compilador de decisions original: cada INVOICE té `decision.family_membe
 ## Històric DEV contrastat, via additiva (31/12/2026)
 
 Vegeu [SIF-DEV-TRANSFER](../lots/SIF-DEV-TRANSFER.md) i DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01. SUPERADA parcialment la prohibició de reutilitzar material històric DEV: només candidatura segellada, revisada amb prova original i font GESTIO; NO GO, sense bolcat ni noves autoritzacions. INITIAL_DOCUMENTS manté el servei fiscal i la comprovació de GESTIO; els digests de família/document i la resolució de fons per clau/journal PROD són controls addicionals. El UUID DEV no es fa servir com a identificador PROD.
+
+## 31/12 · Pla documental coordinat DEV → PROD (sense PRE)
+
+[DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15](../../../../00-control/01-governanca/DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15.md) · [runbook i FTP](../lots/DEV-PROD-COORDINATION.md). **SUPERADA** la instrucció d'utilitzar per separat la llista directa de GESTIO o la llista SIF DEV: l'executor INITIAL_DOCUMENTS requereix ara el `document_plan` privat segellat, la seva llista exacta ordenada i cap clau documental repetida. El motor existent manté journaling, preflight, còpia/restauració, tall, preview, permís i mode transitori; les decisions de #3049 es fan servir com a handoff, no com a aprovacions fiscals. No es pot utilitzar DOCUMENTS legacy per esquivar el contracte del manifest inicial. Cap flag, neteja, desplegament ni migració, NO GO.

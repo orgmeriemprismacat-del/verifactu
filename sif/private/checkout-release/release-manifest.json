@@ -47,11 +47,11 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "a3fb918457f78b473a703039500cfa9aca9e4f275edc3f18bc9d505362bbf007"
+      "sha256": "c498bbe324ff7ea1b074b2bad0c24105ab9e98dec9213795789dcf85f93f8d24"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "fd3af4235635d960a184e6bffb3b1ffbb1b143cf95e1d722ff43dc71d468c058"
+      "sha256": "80fe9d629e5e32f82165f12925f59da517e3f1c313550df6313c2872f9614172"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
@@ -71,7 +71,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
-      "sha256": "82305ffff2137de2826688d57af0e4c0cf9e82c5f207eab04dbd30f6f3f00c69"
+      "sha256": "166124d2cf66531f4548d1d9d5583a8f5739aee8e7b8f20e0af4eecca149ecc9"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
@@ -103,7 +103,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "372c7be7b3af9288ad024784e267979d07ba878ab1a59d8ce3ca19597f4a6e0d"
+      "sha256": "e6b3da67b1e2841b44b230d66cfcbdfe7be379348b406bd2bc63de3eccda66cc"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
@@ -239,15 +239,15 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "c76b186921063f4b74c00563cc3924969a82ee47edbf2565bac532110f8709fe"
+      "sha256": "2d18af5c681325d06ab96e5f16e17b57b8eb3341772e58ef924ef1c276ad2532"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "532abc704bfee9e5eea0526752e0815f0b2ed31acb912e26b99d2fab6738fdd6"
+      "sha256": "8502412fe6cd326210509d575deacbf18fe382c041b2efdfec730c7d1113f7c5"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
-      "sha256": "f5802cda26619ac62c97c2b12a8eb7e306928b189879e773da7facda6aaf3a16"
+      "sha256": "48484cf02da8f1cdba2df77618ad4f39facf6fea847f233e34fc7edb46f5b678"
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
@@ -443,15 +443,15 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "0d97fab804dacc906847a6bc450c63f2757f4837418fb1482e1762d0fc91ac18"
+      "sha256": "1933dbe5b5f206361e53b9f6609fa364a249c818cf871fa67e2afdc77dd36bae"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "7ba1d73c422151cf8746e33155db8ef34fd91d53f71b914c611994b911a4c768"
+      "sha256": "a402623c17b7dbf76f9121dc0801213b7b9b5123f4d7697b98e8beac7228ff26"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
-      "sha256": "a9a54af8b8dc9473817a54b37c013e006a4d5e3fb1bc1723e14817ca7896f796"
+      "sha256": "c2897f4916154f9b40aef83220b9bf6d5ec77c1367fd94bd02d81f3fe23c0181"
     },
     {
       "path": "pagina_perfil.php",
@@ -647,7 +647,7 @@
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "f022d50f37f1fe78a345c22e61158a62bddbdab09e2e0f90e0f2de66166d6743"
+      "sha256": "2602df13472628c358570a4539de8e950e8d028100ca08b703170c7789f8d510"
     },
     {
       "path": "CourseCheckoutPostGuard.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "bfdd2c4f59b6cae985586521df6ab02e23d9e9b88fc6e7a56c64e8bc29cd176d"
+      "sha256": "553b7518ecbdb94386546092633aae80f88a9d3f2478326c0e6b08340efd1b67"
     },
     {
       "path": "Curs.php",
@@ -1715,7 +1715,7 @@
     },
     {
       "path": "inc/WebDatabaseConfig.php",
-      "sha256": "38f2bb004970bc4c22eb740b07cfb893579cf74769234758a55934b5ce38160c"
+      "sha256": "650af994cc6f0c273fcde251fdb993c8066e0d63829638962daa5abcd17f9d44"
     },
     {
       "path": "inc/WebRuntimeSecrets.php",
@@ -3859,7 +3859,7 @@
     },
     {
       "path": "js1619773569/fresh-paid-access-code.js",
-      "sha256": "4c1d409d3153b81ce152f09b942df838c56decf88cba918318615483d370ead3"
+      "sha256": "df782e82cb5c90a8c621a3127043d19323ad7211814a8f3a6edcafb12d12b705"
     },
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",
@@ -3963,7 +3963,7 @@
     },
     {
       "path": "inc/WebReadOnlySession.php",
-      "sha256": "c4060fe007fdba325940a39469b369e97d74e275f618403b945c8d37d78c8497"
+      "sha256": "871816138af968a785a15599b9ad24ad4796bc63538042114a76cf9a3d5ded9e"
     },
     {
       "path": "inc/FiscalProvinceProposal.php",

@@ -9,6 +9,7 @@ $nonce=bin2hex(random_bytes(16));
 header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'unsafe-inline'");
 define('PRISMA_BATCH_PRIVATE',true);
 $root=dirname(__DIR__).'/private/migration/lots';
+$stage='BOOTSTRAP';
 try{
     if(!is_file($root.'/bootstrap.php')||!is_file($root.'/local.php')){
         http_response_code(404);exit;
@@ -16,9 +17,12 @@ try{
     require $root.'/bootstrap.php';
     // Normalize before local.php derives or loads the existing operator hash.
     $_SERVER=lotNormalizeBasic($_SERVER);
+    $stage='CONFIG';
     $c=lotConfig();
+    $stage='AUTH';
     // Independent read-only DEV operator form. No fallthrough into batch actions.
     if(($c['form_readonly']??false)===true){
+        $stage='DEV_FORM';
         require $root.'/form-readonly.php';
         lotDevFormRoute($c);
         exit;
@@ -31,33 +35,79 @@ try{
     }
     $method=$_SERVER['REQUEST_METHOD'];
     if($cron){
+        $stage='CRON';
         lotAssert($method==='POST'&&!$_POST&&!isset($_SERVER['HTTP_ORIGIN'])&&!isset($_SERVER['HTTP_SEC_FETCH_SITE']),'CRON');
         lotEngine($c);lotControl($c,'cron');echo 'OK';exit;
     }
     lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
-    session_name('__Host-PrismaLots');
-    session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']);
-    $csrf=$_SESSION['token']??=bin2hex(random_bytes(32));
+    $stage='SESSION';
+    lotAssert(session_name('__Host-PrismaLots')!==false&&session_name()==='__Host-PrismaLots','SESSION_NAME');
+    $cookiePresent=isset($_COOKIE[session_name()]);
+    lotAssert(session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']),'SESSION_START');
+    $csrf=$_SESSION['token']??null;
     $message=$_SESSION['message']??'';unset($_SESSION['message']);
     if($method==='POST'){
-        lotAssert(($_SERVER['HTTP_ORIGIN']??'')==='https://'.$_SERVER['HTTP_HOST']
-            &&hash_equals($csrf,$_POST['token']??'')&&in_array($_POST['action']??'',[
-                'inventory','preview','sample','survey','arm','armCron','pause','next','recover'],true),'POST');
-        session_write_close();
+        // Keep this HTTP boundary self-contained during staged FTP deployment.
+        // Old bootstrap.php versions need not define new diagnostic helpers.
+        $stage='POST_ORIGIN';
+        lotAssert(isset($_SERVER['HTTP_ORIGIN'])&&$_SERVER['HTTP_ORIGIN']!=='','POST_ORIGIN_MISSING');
+        lotAssert($_SERVER['HTTP_ORIGIN']==='https://'.$_SERVER['HTTP_HOST'],'POST_ORIGIN_MISMATCH');
+        $stage='POST_SESSION';
+        lotAssert(is_string($csrf)&&preg_match('/^[a-f0-9]{64}$/D',$csrf),
+            $cookiePresent?'POST_SESSION_TOKEN_MISSING':'POST_SESSION_COOKIE_MISSING');
+        $stage='POST_TOKEN';
+        $token=$_POST['token']??null;
+        lotAssert(is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token),'POST_TOKEN_MISSING_OR_FORMAT');
+        lotAssert(hash_equals($csrf,$token),'POST_TOKEN_MISMATCH');
+        $stage='POST_ACTION';
+        lotAssert(in_array($_POST['action']??'',[
+            'inventory','preview','sample','survey','arm','armCron','pause','next','recover'
+        ],true),'POST_ACTION');
+        lotAssert(session_write_close(),'SESSION_CLOSE');
+        $stage='POST_ENGINE_LOAD';
+        $actionStage='ENGINE_LOAD';
         try{
             lotEngine($c);
+            $stage='POST_CONTROL';
+            $actionStage='CONTROL';
             lotControl($c,$_POST['action'],$_POST['ticket']??'',$_POST['confirm']??'');
         }catch(Throwable $e){
-            session_start();
+            $stage='POST_ACTION_REPORT';
+            $actionCode=function_exists('lotPanelActionFailureCode')?lotPanelActionFailureCode($e):
+                ($e instanceof DomainException&&preg_match('/^[A-Z0-9_]{1,80}$/D',$e->getMessage())
+                    ?$e->getMessage():lotPanelFailureCode($e));
+            error_log('MIGRATION_PANEL_ACTION_REJECTED stage='.$actionStage.' action='.$_POST['action'].' code='.$actionCode);
+            lotAssert(session_start(),'SESSION_START');
             $_SESSION['message']=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'BLOCKED';
             session_write_close();
         }
         header('Location: ./migracio.php',true,303);exit;
     }
-    session_write_close();
+    // Only GET creates a new CSRF token. A POST without the original session
+    // is rejected rather than silently creating a different session token.
+    if(!is_string($csrf)||!preg_match('/^[a-f0-9]{64}$/D',$csrf))$csrf=$_SESSION['token']=bin2hex(random_bytes(32));
+    lotAssert(session_write_close(),'SESSION_CLOSE');
+    $stage='STATUS';
     $s=lotControl($c,'status');
+    $stage='VIEW';
     require $root.'/view.php';
-}catch(Throwable){http_response_code(503);echo 'Accés o configuració no disponible.';}
+}catch(Throwable $e){
+    $code=function_exists('lotPanelFailureCode')?lotPanelFailureCode($e):'BOOTSTRAP_FAILED';
+    // Older bootstrap code has a smaller diagnostic allowlist. These are
+    // fixed local codes; never log raw exception text or submitted values.
+    if($e instanceof DomainException&&in_array($e->getMessage(),[
+        'SESSION_NAME','SESSION_START','SESSION_CLOSE','POST_ORIGIN_MISSING','POST_ORIGIN_MISMATCH',
+        'POST_SESSION_TOKEN_MISSING','POST_SESSION_COOKIE_MISSING','POST_TOKEN_MISSING_OR_FORMAT',
+        'POST_TOKEN_MISMATCH','POST_ACTION'
+    ],true))$code=$e->getMessage();
+    $file=$e->getFile();
+    $location=$file===__FILE__?'migracio.php':(str_starts_with($file,$root.'/')?basename($file):'OTHER');
+    if(!preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$location))$location='OTHER';
+    $reason=$e instanceof Error&&str_starts_with($e->getMessage(),'Call to undefined function ')?'UNDEFINED_FUNCTION':'NONE';
+    error_log('MIGRATION_PANEL_UNAVAILABLE build=POST_COMPAT_2 stage='.$stage.' code='.$code
+        .' location='.$location.':'.$e->getLine().' detail='.$reason);
+    http_response_code(503);echo 'Accés o configuració no disponible.';
+}
 
 
 

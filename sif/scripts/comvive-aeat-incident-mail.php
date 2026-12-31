@@ -61,37 +61,14 @@ try {
     }
 
     $phase = 'SMTP_SOURCE';
-    // Only the AEAT opt-in and WEB redirect QA destination live in DEV runtime.
-    // Reuse WEB.params/autentificacioSecretaria for DEV SMTP credentials,
-    // exactly like the existing USOC and discount-notice workers. No fallback
-    // to SIF_SMTP_* if the active WEB profile is absent or inconsistent.
+    // Keep the existing AEAT opt-in and dedicated WEB QA destination.
     $smtp = null;
     if (!$dryRun) {
-        if (in_array($environment, ['development', 'preproduction'], true)) {
-            $qa = $environment === 'development'
-                ? \Prisma\Sif\Service\AeatIncidentDevMailPolicy::testRecipient(
-                    getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT')
-                ) : '';
-            $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-            $smtp = (new \Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile())
-                ->resolve($web, $environment);
-            $smtp['dev_test_recipient'] = $qa;
-            $smtp['timeout_seconds'] = '15';
-        } else {
-            // Preserve PRE/PROD configuration; their WEB.params credential
-            // source has not been approved for this worker.
-            $smtp = [
-                'host' => getenv('SIF_SMTP_HOST') ?: '',
-                'port' => getenv('SIF_SMTP_PORT') ?: '587',
-                'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
-                'username' => getenv('SIF_SMTP_USERNAME') ?: '',
-                'password' => getenv('SIF_SMTP_PASSWORD') ?: '',
-                'from_email' => getenv('SIF_SMTP_FROM_EMAIL') ?: '',
-                'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'SIF PrisMa',
-                'timeout_seconds' => getenv('SIF_SMTP_TIMEOUT') ?: '15',
-                'dev_test_recipient' => '',
-            ];
-        }
+        $smtp = \Prisma\Sif\Service\WorkerSmtpProfile::resolve($config, 'AEAT_INCIDENT');
+        $smtp['dev_test_recipient'] = $environment === 'development'
+            ? \Prisma\Sif\Service\AeatIncidentDevMailPolicy::testRecipient(
+                getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT')
+            ) : '';
         $smtp['env'] = $environment;
         $smtp['reply_to'] = 'suport.informatic@prisma.cat';
     }

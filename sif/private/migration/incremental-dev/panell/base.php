@@ -7,10 +7,42 @@ function rows(PDO $db,string $sql,array $args=[]):array{
 function single(PDO $db,string $sql,array $args=[]):array{
     $r=rows($db,$sql,$args);guard(count($r)===1,'EXPECTED_ONE');return $r[0];
 }
+function migrationWriteWarningCode(string $sql,array $warning):string{
+    // Do not expose SQL arguments, SQL text or the server's potentially personal message.
+    $op=match(true){
+        $sql==='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=`antibug` WHERE `ID`=?'=>'DOC_FIELDS_UPDATE',
+        str_starts_with($sql,'INSERT INTO `prisma_migration_v3` ')=>'MIGRATION_LEDGER_INSERT',
+        default=>'WRITE'
+    };
+    $level=strtoupper((string)($warning[0]??''));
+    if(!in_array($level,['NOTE','WARNING','ERROR'],true))$level='UNKNOWN';
+    $n=(string)($warning[1]??'');
+    if(!preg_match('/^[0-9]{1,5}$/D',$n))$n='UNKNOWN';
+    return 'SQL_WARNING_'.$op.'_'.$level.'_'.$n;
+}
+function migrationLastWriteWarning(PDO $db):array|false{
+    // PDO MySQL may first send COM_STMT_PREPARE for SHOW WARNINGS. On servers
+    // rejecting that command, fallback to text protocol exposes its own 1295
+    // instead of the DML diagnostics (PHP bug #80827). Only this constant
+    // diagnostic SQL uses text protocol; all parameterized writes stay native.
+    $emulated=(bool)$db->getAttribute(PDO::ATTR_EMULATE_PREPARES);
+    try{
+        if(!$emulated)guard($db->setAttribute(PDO::ATTR_EMULATE_PREPARES,true),'SQL_WARNING_TEXT_PROTOCOL');
+        $warnings=$db->query('SHOW WARNINGS');
+        guard($warnings!==false,'SQL_WARNING_UNAVAILABLE');
+        try{return $warnings->fetch(PDO::FETCH_NUM);}
+        finally{guard($warnings->closeCursor(),'SQL_WARNING_UNAVAILABLE');}
+    }finally{
+        if(!$emulated)guard($db->setAttribute(PDO::ATTR_EMULATE_PREPARES,false),'SQL_WARNING_NATIVE_RESTORE');
+    }
+}
 function execRow(PDO $db,string $sql,array $args):void{
     if(class_exists(DevMigrationWebScope::class,false))DevMigrationWebScope::beforeWrite($db,$sql,$args);
-    $q=$db->prepare($sql);$q->execute($args);guard($q->rowCount()===1,'WRITE_COUNT');
-    guard(!$db->query('SHOW WARNINGS')->fetch(),'SQL_WARNING');
+    $q=$db->prepare($sql);$q->execute($args);$count=$q->rowCount();
+    // Read the actual statement diagnostics before any further non-diagnostic SQL.
+    $warning=migrationLastWriteWarning($db);
+    guard($warning===false,$warning===false?'':migrationWriteWarningCode($sql,$warning));
+    guard($count===1,'WRITE_COUNT');
 }
 function ident(string $c):string {return '`'.str_replace('`','``',$c).'`';}
 function insertRow(PDO $db,string $t,array $a):void{
@@ -87,8 +119,8 @@ function migrationDocumentFields(PDO $d,array $j,array $map,bool $write,bool $co
         if(matches($actual,$after))continue;
         guard(!$committed&&matches($actual,$before),'DOC_FIELDS_DRIFT');
         if(!$write)continue;
-        execRow($d,'UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?',
-            [$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$actual['antibug'],$key[0]]);
+        execRow($d,'UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=`antibug` WHERE `ID`=?',
+            [$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$key[0]]);
         $again=lockedRow($d,'inscripcions',$m,json_encode($key,JSON_THROW_ON_ERROR));
         guard($again!==null&&matches($again,$after)&&MigrationInitialSource::digest($again,$m['cols'])===$x['source_hash'],'DOC_FIELDS_READBACK');
     }

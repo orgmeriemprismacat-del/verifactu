@@ -118,7 +118,12 @@ try {
         $result=$withUnpaidOperation instanceof Closure&&$channelProof===null
             ?$withUnpaidOperation($p,$actor,$config,$advanceUnpaid):$advanceUnpaid($channelProof);
     } else {
-        $advancePaid=static function(?Closure $proof)use($journal,$p,$open,$audit,$deliverNotice,$providers,$config,$auth):array {
+        $prepared=json_decode((string)($jobs[0]['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        // Durable routing hint only. The driver rechecks the signed V2
+        // scope and original attempt under its command/owner locks.
+        $nativeFiscal=($prepared['scope']['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V2';
+        $advancePaid=static function(?Closure $proof,?\Prisma\Sif\Service\TransitionalCourseChangeApprovedRuntime $native=null)use($journal,$p,$open,$audit,$deliverNotice,$providers,$config,$auth,$nativeFiscal):array {
+            if($nativeFiscal&&$native===null)return ['status'=>'AWAITING_EVIDENCE'];
             // Shared #1986 owner. No synthetic lease or new money service.
             $lease=null;
             if ($proof!==null) {
@@ -131,6 +136,9 @@ try {
                 new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
                     new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
             $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
+            if($native!==null)
+                return $driver->advanceApprovedRecovery($journal,$p['origin'],$native,$open,$audit,
+                    TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
             return $driver->advanceSigned($journal,$p['origin'],$open,$audit,
                 $proof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
         };

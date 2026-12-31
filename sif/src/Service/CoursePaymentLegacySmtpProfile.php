@@ -25,12 +25,13 @@ final class CoursePaymentLegacySmtpProfile
     public const SOURCE = 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT';
 
     /** Same destination used by SMTP and the durable OTP challenge. */
-    public static function deliveryDestination(string $environment, string $recipient, bool $giftOtpProduction = false): string
+    public static function deliveryDestination(string $environment, string $recipient, bool $giftOtpProduction = false, bool $courseOtpProduction = false): string
     {
         $destination = match ($environment) {
             'development' => strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))),
             'preproduction' => $recipient,
-            'production' => $giftOtpProduction && getenv('SIF_ENV') === 'production' && PaymentAccessOtpService::giftEnabled()
+            'production' => getenv('SIF_ENV') === 'production' && (($giftOtpProduction && !$courseOtpProduction && PaymentAccessOtpService::giftEnabled())
+                || ($courseOtpProduction && !$giftOtpProduction && PaymentAccessOtpService::courseProductionEnabled()))
                 ? $recipient : throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
             default => throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
         };
@@ -47,22 +48,26 @@ final class CoursePaymentLegacySmtpProfile
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
-    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false, ?string $transitionalScope = null): array
+    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false, ?string $transitionalScope = null, bool $courseOtpProduction = false): array
     {
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         $expectedDatabases = $expectedDatabase === null ? [] : [$expectedDatabase];
-        if ($giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+        if ($courseOtpProduction && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+            && $transitionalScope === null && $environment === 'production'
+            && PaymentAccessOtpService::courseProductionEnabled()) {
+            $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
+        } elseif (!$courseOtpProduction && $giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
             && $environment === 'production' && getenv('SIF_ENV') === 'production'
             && PaymentAccessOtpService::giftEnabled()) {
             $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
-        } elseif (!$giftOtpProduction && $giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
+        } elseif (!$courseOtpProduction && !$giftOtpProduction && $giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady()) {
             $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
-        } elseif (!$giftOtpProduction && $giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
+        } elseif (!$courseOtpProduction && !$giftOtpProduction && $giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::giftSmtpAllowed()) {
             $expectedDatabases = RedsysDeniedPaymentNoticePolicy::webDatabases();
         }
-        if ($environment === 'production' && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+        if ($environment === 'production' && !$courseOtpProduction && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
             && in_array($transitionalScope, ['MANUAL','RECEIPT','LEGACY_COURSE','DENIED'], true)
             && TransitionalCronEnvironment::productionMailReady($transitionalScope)) {
             $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];

@@ -101,7 +101,9 @@ function prodPage(PDO $source,string $t,array $spec,array $after,int $limit):arr
 function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO $sif=null):array {
     $map=prodMap();$t=$request['table'];
     $initial=$request['kind']==='INITIAL_WEB';
-    $extra=$initial?['source_digest','sealed_end','table_count','table_end']:[];
+    $extra=$initial?['source_digest','sealed_end','table_count','table_end','catalogue_mode']:[];
+    $focused=array_key_exists('catalogue_mode',$request);
+    guard(!$focused||($initial&&$t==='inscripcions'&&$request['catalogue_mode']==='PREIMPORTED_READ_ONLY'),'INITIAL_CATALOGUE_SCOPE');
     guard(isset($map[$t])&&!array_diff(array_keys($request),['kind','table','after','limit',...$extra]),'WEB_ALLOWLIST');
     $spec=$map[$t];$after=$request['after'];$limit=$request['limit'];
     prodSource($src,$t,$spec);schema($web,$t,$spec);schema($web,'prisma_web_origin');
@@ -129,7 +131,7 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
             guard((int)single($src,'SELECT COUNT(*) n FROM '.ident($t))['n']===$request['table_count'],'INITIAL_COUNT_CHANGED');
     }
     // Same transaction, digest and approval; only pure insert/unchanged pages use bulk.
-    $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch,$initial);
+    $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch,$initial,$focused);
     if($initial){
         guard($bulk!==null&&!$bulk['counts']['UPDATE'],'INITIAL_UPDATE_FORBIDDEN');
         if($request['table_end']){

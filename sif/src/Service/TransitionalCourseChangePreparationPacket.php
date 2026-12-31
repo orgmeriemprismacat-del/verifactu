@@ -130,10 +130,15 @@ final class TransitionalCourseChangePreparationPacket
             &&($a['paid_cents']??null)===$m['paid']&&($a['source_price_cents']??null)===$o['price_cents']
             &&($a['destination_price_cents']??null)===$m['price']+$m['fee']
             &&($a['destination_notes']??null)===$d['notes']
-            &&($a['fiscal_action']??null)==='NONE'&&is_bool($a['requires_invoice_scope']??null)
+            &&in_array($a['fiscal_action']??null,['NONE','RECTIFY_AND_REISSUE'],true)&&is_bool($a['requires_invoice_scope']??null)
             &&!array_key_exists('manual_fiscal_resolution',$a));
         $manual=array_key_exists('fiscal_plan',$a);$unpaid=$m['paid']===0;
-        if (!$unpaid) {
+        $native=($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
+        if($native) {
+            self::check(!$unpaid&&!$manual&&($a['fiscal_resolved']??null)===false
+                &&$a['requires_invoice_scope']===true);
+            TransitionalCourseChangeEvidenceContext::nativeFiscalGroups($p);
+        } elseif (!$unpaid) {
             self::check(is_array($p['receipt_fiscal_groups']??null));
             TransitionalCourseChangeFiscalResolution::requireReceiptScope($p['receipt_fiscal_groups'],$a['requires_invoice_scope']);
         }
@@ -155,18 +160,19 @@ final class TransitionalCourseChangePreparationPacket
             }
             self::check($mode===$expectedMode&&array_key_exists('source_invoice',$a)&&$a['source_invoice']===$invoice);
         }
-        self::check($manual?(($unpaid||$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
-            &&$a['requires_invoice_scope']===true):(!$unpaid&&($a['fiscal_resolved']??null)===true));
+        self::check($native||($manual?(($unpaid||$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
+            &&$a['requires_invoice_scope']===true):(!$unpaid&&($a['fiscal_resolved']??null)===true)));
         foreach (['approval_ref','fiscal_evidence_ref'] as $f) {
             $v=$a[$f]??null;
             self::check(is_string($v)&&trim($v)===$v&&$v!==''&&strlen($v)<=160&&preg_match('/[\x00-\x1f\x7f]/',$v)===0);
         }
         // This is the exact durable INTRA preparation scope (no new IDPAG).
-        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$r['source_id'],'actor'=>$r['actor'],
+        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':($native?'PAID_COURSE_CHANGE_PREPARATION_V2':'PAID_COURSE_CHANGE_PREPARATION_V1'),'origin'=>$r['source_id'],'actor'=>$r['actor'],
             'operation_key'=>$r['operation_key'],'approval_ref'=>$a['approval_ref'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],
             'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],'source_idpag'=>$r['source_idpag'],
             'paid_cents'=>$m['paid'],'source_price_cents'=>$o['price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
         if ($a['requires_invoice_scope']) $scope['requires_invoice_scope']=true;
+        if ($native) $scope['fiscal_action']='RECTIFY_AND_REISSUE';
         if ($m['fee']>0) {
             $prior=$m['fee_prior']??null;$increment=$m['fee_increment']??null;
             self::check($manual&&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0

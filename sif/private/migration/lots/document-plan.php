@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/initial-source.php';
+
+/** A single identity namespace for reviewed candidates, the coordinator and
+ * the production controller. Neither DEV UUIDs nor enrollment family/IDPAG
+ * identify a fiscal document. Separate event refs match the durable journal. */
+final class MigrationDocumentPlan
+{
+    const FORMAT='SIF_COORDINATED_DOCUMENTS_V1';
+    const MAX_KEYS=200000;
+    const RECORD_POLICY='SIF_DEV_RECORDS_NO_PDF_V1';
+    static function check(bool $ok,string $why):void{MigrationInitialSource::check($ok,$why);}
+    static function key(array $e):string{
+        $k=$e['kind']??null;$d=$e['decision']??[];
+        if(in_array($k,['INVOICE','BRIDGE'],true)){
+            self::check(is_int($e['invoice']??null)&&$e['invoice']>0,'DOCUMENT_ID');
+            return $k.':'.$e['invoice'];
+        }
+        if($k==='PRICE'){
+            self::check(is_int($d['idpag']??null)&&$d['idpag']>0,'DOCUMENT_PRICE_ID');
+            return 'PRICE:'.$d['idpag'];
+        }
+        self::check($k==='EVENT'&&in_array($d['kind']??null,['CHARGE','REFUND','TRANSFER','EXIT','CREDIT','CHANGE'],true)
+            &&is_string($d['ref']??null)&&preg_match('~^[a-zA-Z0-9._/-]{1,64}$~D',$d['ref'])===1,'DOCUMENT_EVENT_ID');
+        return 'EVENT:'.$d['kind'].':'.$d['ref'];
+    }
+    static function stage(array $e):int{
+        return match($e['kind']){
+            'INVOICE'=>($e['decision']['type']??null)==='F1'?0:1,
+            'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>($e['decision']['kind']??null)==='CHARGE'?4:5,
+            default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
+    }
+    static function canonical(mixed $v):mixed{
+        if(!is_array($v))return $v;
+        if(!array_is_list($v))ksort($v,SORT_STRING);
+        foreach($v as &$x)$x=self::canonical($x);unset($x);return $v;
+    }
+    static function digest(array $e):string{return MigrationInitialSource::hash(self::canonical($e));}
+    /** Bind the exact canonical DEV record, not an archival or payment claim. */
+    static function recordEvidence(array $e):array{
+        $t=$e['dev_transfer']??[];
+        $key=self::key($e);
+        self::check(($e['record_policy']??null)===self::RECORD_POLICY&&in_array($e['kind'],['INVOICE','BRIDGE'],true)
+            &&($t['key']??null)===$key&&MigrationInitialSource::hex($t['dev_digest']??null)
+            &&MigrationInitialSource::hex($t['source_digest']??null)&&($e['source_digest']??null)===$t['source_digest']
+            &&($e['decision']['approved']??null)===true&&!isset($e['decision']['document_archive'])
+            &&($e['kind']!=='INVOICE'||!array_key_exists('document',$e['decision'])),'TRANSFER_RECORD_POLICY');
+        unset($e['decision']['proof']);
+        return ['key'=>$key,'dev_digest'=>$t['dev_digest'],'source_digest'=>$t['source_digest'],'entry_digest'=>self::digest($e)];
+    }
+    static function recordProof(array $proof,array $expected):void{
+        self::check(($proof['format']??null)===self::RECORD_POLICY&&($proof['apply_authorized']??null)===false
+            &&is_array($proof['records']??null)&&count($proof['records'])<=100
+            &&isset($proof['records'][$expected['key']])
+            &&self::canonical($proof['records'][$expected['key']])===self::canonical($expected),'TRANSFER_RECORD_PROOF');
+    }
+    /** Strict equality of reviewed content, original digest and proof. Only
+     * DEV verification metadata can be extra. Never choose between different
+     * amounts, fiscal decisions, members, original proofs or document bytes. */
+    static function comparable(array $e):string{
+        unset($e['dev_transfer']);
+        // prodJob already treats absent rectifies as the empty list for F1.
+        if($e['kind']==='INVOICE'&&($e['decision']['type']??null)==='F1'&&!isset($e['decision']['rectifies']))$e['decision']['rectifies']=[];
+        if(in_array($e['kind'],['INVOICE','BRIDGE'],true))unset($e['member_digests']);
+        return self::digest($e);
+    }
+    static function record(array $e,int $file,int $entry,bool $dev):string{
+        $extra=in_array($e['kind'],['INVOICE','BRIDGE'],true)&&isset($e['member_digests'])?self::digest($e['member_digests']):'-';
+        return implode('|',[self::comparable($e),self::digest($e),$extra,$file,$entry,self::stage($e),$dev?'D':'G']);
+    }
+    static function add(array &$selected,array &$stats,array &$eventProofs,array $e,int $file,int $entry,bool $dev):void{
+        $key=self::key($e);$new=self::record($e,$file,$entry,$dev);
+        if($e['kind']==='EVENT'){
+            $proof=$e['decision']['proof'];
+            self::check(!isset($eventProofs[$proof])||$eventProofs[$proof]===$key,'COORDINATED_EVENT_PROOF_REUSED');
+            $eventProofs[$proof]=$key;
+        }
+        if(!isset($selected[$key])){
+            self::check(count($selected)<self::MAX_KEYS,'COORDINATED_CAPACITY');$selected[$key]=$new;return;
+        }
+        $old=explode('|',$selected[$key]);$next=explode('|',$new);
+        self::check($old[6]!==$next[6],'COORDINATED_DUPLICATE_SOURCE');
+        self::check($old[0]===$next[0]&&($old[2]==='-'||$next[2]==='-'||$old[2]===$next[2]),'COORDINATED_CONTENT_CONFLICT');
+        // Both independently approved, same material and proof. Preserve the
+        // stronger DEV verification metadata. No extra entry is generated.
+        if($dev)$selected[$key]=$new;
+        $stats['overlap_identical']++;
+    }
+    static function chosen(array $selected,array $e,int $file,int $entry,int $stage):bool{
+        $r=explode('|',$selected[self::key($e)]??'');
+        return count($r)===7&&(int)$r[3]===$file&&(int)$r[4]===$entry&&(int)$r[5]===$stage;
+    }
+    static function fingerprints(array $selected):array{
+        $out=[];foreach($selected as $k=>$r)$out[$k]=explode('|',$r)[1];return $out;
+    }
+    static function delta(array $old,array $new):array{
+        $out=['new'=>0,'unchanged'=>0,'changed_review'=>0,'not_selected_review'=>0];
+        foreach($new as $k=>$digest)$out[!isset($old[$k])?'new':($old[$k]===$digest?'unchanged':'changed_review')]++;
+        foreach($old as $k=>$digest)if(!isset($new[$k]))$out['not_selected_review']++;
+        return $out;
+    }
+    static function validate(array $p,string $snapshot,string $server):void{
+        self::check(($p['format']??null)===self::FORMAT&&($p['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'
+            &&($p['go']??null)==='NO_GO'&&($p['environment']??null)==='production'&&($p['source']??null)==='gestio'
+            &&($p['snapshot']??null)===$snapshot&&MigrationInitialSource::hex($snapshot)&&($p['source_server']??null)===$server
+            &&MigrationInitialSource::hex($p['dev_final_manifest']??null)&&MigrationInitialSource::hex($p['gestio_index']??null)
+            &&MigrationInitialSource::hex($p['sif_dev_index']??null)&&MigrationInitialSource::hex($p['fingerprint_index']??null)
+            &&is_array($p['manifests']??null)&&array_is_list($p['manifests'])&&count($p['manifests'])===count(array_unique($p['manifests']))
+            &&!array_filter($p['manifests'],fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATED_PLAN_REQUIRED');
+    }
+}

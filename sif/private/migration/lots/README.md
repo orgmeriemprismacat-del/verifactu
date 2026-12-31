@@ -305,3 +305,36 @@ Per agrupar els camps discrepants i separar la revisió fiscal/comercial **sense
 
 ### Lots finals focalitzats (31/12/2026)
 [Procediment FTP i resultats](DEV-FINAL-BATCHES.md). Segons DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14, `dev-final-batches-cron.php` reutilitza el cens segellat i resum V2, materialitza només inscripcions/factures originals, classifica DNI/NIE vàlid amb emissor ES, preserva camps no buits incompatibles i deixa domicili/USOC desconeguts sense inferir. Genera un pla DOC_FIELDS **independent i no autoritzat** per a les files MATCH amb camps buits; la resta són lots de revisió amb valors i empremtes, sense cap escriptura de BD. SIF originari contrastat pel migrador canònic; NO GO. No canviar el pla actiu ni els flags. Consultar el procediment per a les sis rutes FTP i `final-report.json`.
+
+### 31/12 · Handoff #3049 i coordinació documental directa DEV → PROD
+
+[DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15](../../../../00-control/01-governanca/DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15.md) · [DEV-PROD-COORDINATION](DEV-PROD-COORDINATION.md). Reutilitzar els lots finals d'inscripcions/factures i els dos índexs documentals revisats; no repetir la preparació d'altres taules. El cron CLI lector de fitxers privats `document-coordinate-cron.php` exigeix FINISHED i empremtes, mateix tall, proves originals; elimina solapaments exactes i bloqueja conflictes, genera un sol índex ordenat i delta orientatiu. NO GO: no passar per PRE, no obrir connexió PROD, no aplicar, no activar flags. Actualització del motor inicial perquè consumeixi exclusivament el pla coordinat.
+
+
+### Primera fase exclusiva de matrícules (31/12)
+[Runbook operatiu](PROD-INSCRIPCIONS-FIRST.md). INITIAL_WEB accepta `tables=['inscripcions']` amb manifest original complet, checks i gates conservats. No recopiar/adoptar altres taules ni iniciar SIF. Primer lot real només sota previsualització, còpies/retorn, congelació, pins i permís de l'operadora.
+
+
+### 31/12 · Panell PROD HTTP 503 abans de l'autenticació
+
+El GET anònim de `https://pay.prisma.cat/migracio.php` retorna 503 amb «Accés o configuració no disponible.» després de resoldre el 404. La ruta executa PHP; el mateix 503 sense Basic descarta un error de contrasenya com a primera causa. No exposar el motiu al client públic. Pujar a PAY PROD només `sif/public/migracio.php` i `sif/private/migration/lots/{model,bootstrap}.php` a les seves rutes equivalents (no reemplaçar `local.php`, secrets o .htaccess). Recarregar una vegada i buscar al log PHP privat `MIGRATION_PANEL_UNAVAILABLE stage=... code=...`. El codi i l'etapa fixos no contenen valors de configuració, excepcions brutes, paths, comptes o credencials. 
+
+- CONFIG_ENVIRONMENT/SCOPE/RUN/SIZE/INTERVAL/MARGIN/RESERVE: corregir el camp corresponent segons `local.example.php` i [runbook de matrícules](PROD-INSCRIPCIONS-FIRST.md) (p. ex. INITIAL_WEB size=500 enter, margin_percent=25 enter, interval=60 enter, run ≥12 caràcters). No substituir el fitxer privat pel fragment de configuració del runbook.
+- CONFIG_LOCAL_RETURN/PHP_PARSE/PHP_TYPE: verificar que local.php sigui PHP complet que retorna un array i la plantilla del motor carregable. No enviar el fitxer amb secrets al xat.
+- SIF_ROOT: verificar `$environment='production';`, `config` amb `sif_root` apuntant a l'arrel real de PAY PROD, definida per la plantilla productiva, i conservant credencials i pins reals.
+- ENVIRONMENT/RUNTIME_SECRETS: verificar la configuració privada productiva real, no forçar variables ni copiar secrets de DEV.
+- PRIVATE/LOCKED (després d'autenticar): confirmar el directori `htdocs/private/migration-data/state` real, 0700, propietari PHP amb escriptura, cap segon aplicador o procés bloquejant; mai esborrar lock/estat a cegues.
+
+La resposta pública continua genèrica. El diagnòstic no canvia permisos, secrets, autenticació, flags, l'abast dels lots o cap base de dades; l'única diferència és que el validador identifica el camp invalidat i el servidor registra un codi tancat. No actualitzar fitxers d'un run ja actiu sense conciliació de versió. Provat PHP 8.3 WASM, 23 fonts parse i suite de lots amb nous contractes de camp/filtratge PASS; la causa concreta a hosting depèn de la línia privada. Cap migració executada.
+
+## Incidència del formulari PROD (31/12/2026, 15:44 CET)
+
+`stage=POST code=POST` significa que el formulari ha estat rebutjat **abans** d'arribar al motor. No s'ha aplicat cap lot per aquesta petició. El diagnòstic nou diferencia `POST_ORIGIN_MISSING`, `POST_ORIGIN_MISMATCH`, `POST_SESSION_COOKIE_MISSING`, `POST_SESSION_TOKEN_MISSING`, `POST_TOKEN_MISSING_OR_FORMAT`, `POST_TOKEN_MISMATCH`, `POST_ACTION` i els errors d'inici/tancament de sessió. No relaxa Origin, CSRF, autenticació ni llista d'accions. Només GET pot crear un nou token. El log privat d'una acció rebutjada identifica ENGINE_LOAD/CONTROL i codi fix, sense secrets, continguts, SQL o tokens.
+
+FTP de PAY: només `public/migracio.php` i `private/migration/lots/bootstrap.php`, de la mateixa versió. **No actualitzar durant un run actiu**; l'empremta canviaria. Si hi ha estat creat, conciliar-lo abans de canviar el codi. Conservar secrets, config, manifests, evidències i estat. Reobrir el panell en una pestanya privada nova, clicar només el càlcul de volum, aportar el codi del log si es rebutja. En cas de SESSION_* verificar configuració de sessions i permisos del hosting; en cas d'ORIGIN_* verificar el lliurament de la capçalera HTTPS; no rebaixar gates. No s'ha verificat el hosting ni s'ha migrat cap dada.
+
+## Seguiment 31/12/2026, 17:00 CET · POST PHP_ERROR
+
+Reproducció real local PHP 8.3 WASM: GET 200 amb controlador #3069 i bootstrap anterior sense els dos helpers nous, POST 503 amb exactament `stage=POST code=PHP_ERROR`. Amb el bootstrap nou la mateixa petició arriba al motor (sentinella sense BD). Això reprodueix el símptoma, però no acredita la versió carregada pel PHP-FPM real. El controlador ara manté els mateixos controls directament a la frontera web, independentment dels helpers nous i amb diagnòstic de fases i ubicació tancada sense contingut. El log de fallada inclou `build=POST_COMPAT_2`; si no apareix després d'actualitzar, comprovar ruta, hash del fitxer i OPcache/FPM amb hosting. No registrar secrets, capçaleres ni tokens. La prova HTTP `tests/http-compat.mjs` usa PHP WASM i sessió/cookie/token reals, cinc rebuigs per variant, i sentinella abans de dades: 2 variants PASS, més suite lots i regressió producció sense BD. Cap escriptura de negoci ni flag.
+
+**Només substituir `htdocs/public/migracio.php` en PAY PROD** amb el run inactiu i no inicialitzat; si ja té estat, conciliar versió abans de continuar. No tornar a canviar bootstrap, configuració, manifests, estat ni permisos. Obrir una pestanya nova, autenticar i calcular el volum. Si la fallada persisteix, el log nou indicarà fase, codi i ubicació sense ruta absoluta. Si no porta el marcador nou, no és el fitxer que s'està executant. No baixar cap gate ni executar un apply per provar.

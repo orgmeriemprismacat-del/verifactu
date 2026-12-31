@@ -11,7 +11,10 @@ final class MigrationDevFinalBatches
     static function count(array &$counts,string $key,int $n=1):void{$counts[$key]=($counts[$key]??0)+$n;}
     static function document(array $src,?array $dev,?array $extra):array{
         $hint=MigrationDevReviewSummary::documentHint($src['DNI']??null);
-        $type=migrationDocumentType($src['DNI']??null);
+        // The reader uses the very same checksum hint that was sealed in V2.
+        // Do not call a function added to the gated executor: FTP deployments
+        // may upgrade the reader before the executor.
+        $type=match($hint){'DNI_CHECKSUM_HINT'=>'DNI','NIE_CHECKSUM_HINT'=>'NIE',default=>null};
         // Meriem 31/12: ONLY a checksum-derived academic type and issuer.
         // This is not nationality, residence, identity verification or tax identity.
         $values=['TIPUS_DOCUMENT'=>$type,'PAIS_EMISSOR_DOCUMENT'=>$type===null?null:'ES','PAIS_DOMICILI'=>null,'USOC_PAYMENT_MODEL'=>null];
@@ -160,7 +163,12 @@ final class MigrationDevFinalBatches
         foreach($items as $r){
             if($r['status']!=='MATCH'||!$r['document']['dev_fill'])continue;
             $before=array_intersect_key($r['document']['dev_before'],array_fill_keys(['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],true));
-            $after=migrationDocumentFieldValues($r['source_values'],$before);
+            // Recalculate from the original DNI and the precise prior fields.
+            // No executor code is required until the future preview/apply.
+            self::check(array_keys($before)===['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],'FINAL_DOCUMENT_BEFORE');
+            $again=self::document($r['source_values'],$r['source_values'],$r['document']['dev_before']);
+            self::check($again['state']==='DEV_FILL_EMPTY'&&$again['dev_fill']===$r['document']['dev_fill'],'FINAL_DOCUMENT_RECALCULATION');
+            $after=array_intersect_key($again['prod_values'],$before);
             $docs[]=['key'=>$r['key'],'source_hash'=>$r['source_hash'],'before'=>$before,'after'=>$after];
         }
         if(!$docs)return null;
@@ -242,6 +250,10 @@ try{
     $evidence=dirname($base).'/evidencies';MigrationPreparation::privateDir($evidence);
     if($out['status']==='FINISHED'){echo "DEV_FINAL_FINISHED\n";exit;}
     $started=microtime(true);$out['status']='IN_PROGRESS';unset($out['error'],$out['code']);
+    // This is information about the loaded base.php only, not a live preview
+    // or permission for the future document plan.
+    $out['document_executor_helpers']=function_exists('migrationDocumentType')&&function_exists('migrationDocumentFieldValues')
+        &&function_exists('migrationDocumentFields')?'PRESENT_NOT_VALIDATED':'UPDATE_EXECUTOR_BEFORE_PREVIEW';
     $stage='CONNECT_READ_ONLY';$out['stage']=$stage;$out['updated']=gmdate('c');MigrationLiveAnalysis::atomic($path,$out);
     $cfg=__DIR__.'/analysis.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$c=require $cfg;MigrationLiveAnalysis::validate($c);
     $C::check(($c['dev_completion_run']??$c['run'])===$run&&MigrationLiveAnalysis::sourceMode($c)!=='import','FINAL_RUN');
@@ -298,6 +310,8 @@ try{
     echo 'DEV_FINAL_'.$out['status']."\n";
 }catch(Throwable $e){
     $error=MigrationDevCompletion::errorDetails($e);
+    // Useful, sanitized category; never emit the raw exception or any values.
+    if($e instanceof Error&&str_starts_with($e->getMessage(),'Call to undefined function '))$error['code']='FINAL_UNDEFINED_FUNCTION';
     if($active)try{
         $last=is_file($path)?MigrationPreparation::read($path):[];
         if(($last['format']??null)!==MigrationDevFinalBatches::FORMAT)$last=[];

@@ -1,7 +1,7 @@
 /* Shared access-code UI for TALLER/REGAL and recovered payment invitations. PAY remains authoritative. */
 (function (window) {
     'use strict';
-    window.prismaPaidAccessCodeInit = function (root) {
+    window.prismaPaidAccessCodeInit = function (root, historicalRoute, renderCanonical) {
         const panel = root && root.querySelector('.prisma-pay-otp');
         if (!panel) return;
         const codeToken = root.querySelector('#checkout_token') || root.querySelector('#giftToken');
@@ -28,20 +28,29 @@
         }
         function granted(result) {
             if (historical) {
-                // A verified recovery result must point to the same canonical PAY
-                // route and a fresh opaque view. Never navigate an arbitrary URL.
-                const route = window.location.pathname.replace(/\/?$/, '/');
+                // Continue in the original payment shell. The server issues a
+                // one-use scoped cookie; the opaque selector is only for AJAX.
+                const route = historicalRoute;
                 const redirect = result && result.redirect;
-                if (typeof redirect !== 'string' || !redirect.startsWith(route + '?view=')
+                if (!['/pagament/', '/pagaments/', '/regal/pagament/'].includes(route)
+                    || typeof renderCanonical !== 'function'
+                    || typeof redirect !== 'string' || !redirect.startsWith(route + '?view=')
                     || !/^[a-f0-9]{16}$/.test(redirect.slice((route + '?view=').length))) {
                     status('No podem completar l’accés. Torna a obrir l’enllaç original.');
                     return;
                 }
+                const canonicalView = redirect.slice((route + '?view=').length);
                 state.value = '1';
                 requested.disabled = true;
                 verifyButton.disabled = true;
                 status('Accés verificat. Carregant el pagament…');
-                window.location.replace(redirect);
+                // Fragment-origin visits may have an old public selector in
+                // the address bar. It has been consumed; never publish the new one.
+                if (window.location.pathname.replace(/\/?$/, '/') === route
+                    && /^\?view=[a-f0-9]{16}$/.test(window.location.search || '')) {
+                    try { window.history.replaceState(null, '', route); } catch (_) {}
+                }
+                renderCanonical(canonicalView);
                 return;
             }
             state.value = '1';
@@ -95,8 +104,6 @@
         requested.addEventListener('click', function () {
             if (working || state.value === '1') return;
             working = true; requested.disabled = true;
-            const resume = panel.querySelector('#prisma-pay-use-code');
-            if (resume) resume.hidden = true;
             status('Estem preparant el codi d’accés.');
             post('/sollicitarCodiPagament/').then(function (r) {
                 if (r.already_verified === true) { granted(r); return; }
@@ -145,18 +152,10 @@
                 working = false;
                 if (state.value !== '1') {
                     requested.disabled = false;
-                    // Match normal checkout. A returning visitor can use a code without resending.
-                    const resume = panel.querySelector('#prisma-pay-use-code');
-                    if (resume) {
-                        resume.hidden = false;
-                        resume.addEventListener('click', function () {
-                            resume.hidden = true;
-                            step.hidden = false;
-                            codeInput.focus();
-                        });
-                    } else {
-                        step.hidden = false; // Older controller during a rolling release.
-                    }
+                    // Identical UI for every unverified locator: no disclosure
+                    // of whether a challenge or authorized contact exists.
+                    step.hidden = false;
+                    if (!message.textContent) status('Si ja has rebut el codi, introdueix-lo. Si no, sol·licita’n un.');
                 }
             }
         });

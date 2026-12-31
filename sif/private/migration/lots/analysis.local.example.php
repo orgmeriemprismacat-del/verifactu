@@ -19,6 +19,12 @@ return [
     'source_ca'=>'',
     // Alternatives conservades: 'direct' (lector SELECT dedicat), 'import' (manifest FTP).
     'source_run'=>'gestio-20261230-01',
+    // SHA-256 exacte del tall verificat de PROD; només si es vol seleccionar
+    // exclusivament els registres SIF DEV i no hi ha decisions GESTIO revisades.
+    // 'document_snapshot'=>'<64 hex del snapshot productiu>',
+    // 'sif_transfer_run'=>'sif-registres-20261231-01',
+    // Optional only after a prior FINISHED coordinated plan, not a commit receipt.
+    'document_coordination_baseline'=>null,
     'batch_rows'=>500,
     'budget_seconds'=>15,
     'reserve_minutes'=>239,

@@ -8,6 +8,7 @@ define('PRISMA_MIGRATION_ANALYSIS',true);
 ini_set('display_errors','0');umask(0077);
 require_once __DIR__.'/preparation.php';
 require_once __DIR__.'/initial-source.php';
+require_once __DIR__.'/document-plan.php';
 $lock=null;$active=false;$dir=null;
 try{
     $pay=dirname(__DIR__,3);require_once $pay.'/config/load-runtime-secrets.php';
@@ -19,11 +20,31 @@ try{
     MigrationInitialSource::check(!is_link($dir.'/compile.lock'),'PATH');$lock=fopen($dir.'/compile.lock','c');
     MigrationInitialSource::check(is_resource($lock),'PATH');if(!flock($lock,LOCK_EX|LOCK_NB)){echo "INITIAL_DOCUMENTS_BUSY\n";exit;}
     $active=true;
+    MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'IN_PROGRESS','go'=>'NO_GO']);
     $s=MigrationPreparation::read($dir.'/state.json',33554432);
     MigrationInitialSource::check(($s['format']??null)===MigrationInitialSource::FORMAT&&$s['finished']===true&&$s['source']==='gestio','INITIAL_SOURCE_PENDING');
     // Both files are supplied privately by the document reviewer. No default
     // proof, approval, country, issuer, tax treatment or payment is inferred.
     $infoPath=$dir.'/review-info.json';$linePath=$dir.'/reviewed.jsonl';
+    if(!file_exists($infoPath)&&!is_link($infoPath)&&!file_exists($linePath)&&!is_link($linePath)
+        &&MigrationInitialSource::hex($c['document_snapshot']??null)){
+        // Operator requested the DEV record route. An empty GESTIO index
+        // selects no documents or economic events; it is not a review.
+        $compiled=$dir.'/compiled';MigrationPreparation::privateDir($compiled);
+        if(is_file($compiled.'/index.json')){
+            $existing=MigrationPreparation::read($compiled.'/index.json');
+            MigrationInitialSource::check(($existing['manifests']??null)===[],'INITIAL_REVIEW_REQUIRED');
+        }
+        $empty=['format'=>MigrationDocumentPlan::RECORD_POLICY,'snapshot'=>$c['document_snapshot'],'source_server'=>$s['server'],
+            'source_run'=>$run,'selection'=>'NO_DIRECT_GESTIO_DECISIONS','apply_authorized'=>false];
+        MigrationLiveAnalysis::atomic($compiled.'/empty-selection.json',$empty);
+        MigrationLiveAnalysis::atomic($compiled.'/index.json',['status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO',
+            'snapshot'=>$c['document_snapshot'],'source_server'=>$s['server'],'review_sha256'=>hash_file('sha256',$compiled.'/empty-selection.json'),
+            'manifests'=>[],'counts'=>['INVOICE'=>0,'BRIDGE'=>0,'PRICE'=>0,'EVENT'=>0],
+            'source_invoices'=>$s['invoice_count'],'invoice_decisions_not_supplied'=>$s['invoice_count'],'bridge_decisions_not_supplied'=>$s['invoice_count']]);
+        MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','index_sha256'=>hash_file('sha256',$compiled.'/index.json')]);
+        echo "INITIAL_DOCUMENTS_EMPTY_SELECTION\n";exit;
+    }
     MigrationLiveAnalysis::sourceConfigPrivate($infoPath);MigrationLiveAnalysis::sourceConfigPrivate($linePath);
     $info=MigrationPreparation::read($infoPath,16384);
     MigrationInitialSource::check(($info['source']??null)==='gestio'&&($info['environment']??null)==='production'
@@ -74,7 +95,7 @@ try{
                 MigrationInitialSource::check(is_array($members)&&!array_filter($members,fn($v)=>!MigrationInitialSource::hex($v)),'INITIAL_REVIEW_MEMBER_DIGESTS');
             }
             MigrationInitialSource::check(is_int($id)||is_string($id),'INITIAL_REVIEW_KEY');
-            $key=MigrationInitialSource::hash([$k,$id]);MigrationInitialSource::check(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
+            $key=MigrationDocumentPlan::key($e);MigrationInitialSource::check(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
             $entries[]=$e;$counts[$k]++;
             if(count($entries)===100)$flush();
         }
@@ -82,8 +103,10 @@ try{
         $flush();
     }finally{fclose($fh);}
     MigrationLiveAnalysis::atomic($compiled.'/index.json',['status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','snapshot'=>$info['snapshot'],
+        'source_server'=>$s['server'],'review_sha256'=>$info['review_sha256'],
         'manifests'=>$hashes,'counts'=>$counts,'source_invoices'=>count($source),'invoice_decisions_not_supplied'=>count($source)-$counts['INVOICE'],
         'bridge_decisions_not_supplied'=>count($source)-$counts['BRIDGE']]);
+    MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','index_sha256'=>hash_file('sha256',$compiled.'/index.json')]);
     echo "INITIAL_DOCUMENTS_COMPILED\n";
 }catch(Throwable $e){
     $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'INITIAL_COMPILE_ERROR';

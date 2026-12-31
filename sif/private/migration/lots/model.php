@@ -4,16 +4,25 @@ function lotAssert($ok,string $code):void{
     if(!$ok)throw new DomainException($code);
 }
 function lotId(mixed $v):string{return hash('sha256',serialize($v));}
+/** Explicit existing table selector: full initial migration remains the default. */
+function lotInitialEnrollmentScope(array $c):bool{
+    if(($c['scope']??null)!=='INITIAL_WEB')return false;
+    $tables=$c['tables']??[];
+    lotAssert(in_array($tables,[[],['*'],['inscripcions']],true),'INITIAL_WEB_TABLES');
+    return $tables===['inscripcions'];
+}
 function lotValidate(array $c):void{
-    lotAssert(in_array($c['environment'],['development','production'],true)
-        &&in_array($c['scope'],$c['environment']==='development'?['DEV']:['WEB','DOCUMENTS','CHECK','INITIAL_WEB','INITIAL_DOCUMENTS'],true)
-        &&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$c['run'])
-        &&is_int($c['size'])&&$c['size']>=1&&$c['size']<=500
-        &&($c['scope']!=='INITIAL_WEB'||$c['size']===500)
-        &&($c['scope']!=='INITIAL_DOCUMENTS'||$c['size']<=20)
-        &&is_int($c['interval'])&&$c['interval']>=0&&$c['interval']<=86400
-        &&is_int($c['margin_percent'])&&$c['margin_percent']>=0
-        &&($c['reserve_minutes']===null||(is_int($c['reserve_minutes'])&&$c['reserve_minutes']>=0)),'CONFIG');
+    lotInitialEnrollmentScope($c);
+    $env=$c['environment']??null;$scope=$c['scope']??null;$run=$c['run']??null;
+    $size=$c['size']??null;$interval=$c['interval']??null;$margin=$c['margin_percent']??null;$reserve=$c['reserve_minutes']??null;
+    lotAssert(in_array($env,['development','production'],true),'CONFIG_ENVIRONMENT');
+    lotAssert(in_array($scope,$env==='development'?['DEV']:['WEB','DOCUMENTS','CHECK','INITIAL_WEB','INITIAL_DOCUMENTS'],true),'CONFIG_SCOPE');
+    lotAssert(is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run),'CONFIG_RUN');
+    lotAssert(is_int($size)&&$size>=1&&$size<=500&&($scope!=='INITIAL_WEB'||$size===500)
+        &&($scope!=='INITIAL_DOCUMENTS'||$size<=20),'CONFIG_SIZE');
+    lotAssert(is_int($interval)&&$interval>=0&&$interval<=86400,'CONFIG_INTERVAL');
+    lotAssert(is_int($margin)&&$margin>=0,'CONFIG_MARGIN');
+    lotAssert($reserve===null||(is_int($reserve)&&$reserve>=0),'CONFIG_RESERVE');
 }
 function lotPermit(array $c,array $s):bool{
     $p=$c['permit']??null;
