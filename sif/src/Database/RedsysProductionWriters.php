@@ -12,7 +12,13 @@ final class RedsysProductionWriters
     public static function requested(array $config): bool
     {
         return ($config['env'] ?? null) === 'production'
-            && (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1' || ManualLinkedRuntime::fenceRequested());
+            && (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1' || ManualLinkedRuntime::fenceRequested()
+                || self::shared());
+    }
+
+    private static function shared(): bool
+    {
+        return getenv('SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED') === '1';
     }
 
     /** Only the destination may be inherited. Never inherit reader credentials. */
@@ -43,6 +49,29 @@ final class RedsysProductionWriters
             $checks['production_transitional'] = TransitionalCronEnvironment::environment($config) === 'production'
                 && TransitionalCronEnvironment::runtimeTransitional();
         } catch (\Throwable) {}
+        if (self::shared()) {
+            unset($checks['projection_fence_requested'], $checks['projection_fence_qualified']);
+            $checks['shared_cli_only'] = PHP_SAPI === 'cli';
+            $checks['shared_mode_exclusive'] = !ManualLinkedRuntime::fenceRequested();
+            foreach (['SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE'] as $prefix) {
+                foreach (['_DSN','_USER','_PASSWORD'] as $suffix) {
+                    if ((string)getenv($prefix.$suffix) !== '') $checks['shared_mode_exclusive'] = false;
+                }
+            }
+            $checks['shared_web_account'] = false;
+            try {
+                require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+                \SifDatabaseCredentialBoundary::assertSafe($config);
+                $web = $config['legacy_db'];
+                $checks['shared_web_account'] = ($config['legacy_db_profile'] ?? 'reader') === 'reader'
+                    && \SifDatabaseCredentialBoundary::configuredDatabase($config,'legacy_db')
+                        === \SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db')
+                    && $web['dsn'] === getenv('SIF_LEGACY_DB_DSN')
+                    && $web['user'] === getenv('SIF_LEGACY_DB_USER')
+                    && $web['password'] === getenv('SIF_LEGACY_DB_PASSWORD');
+            } catch (\Throwable) {}
+            return $checks;
+        }
         $payment = self::settings($config, 'SIF_REDSYS_WEB_WRITER');
         $summary = self::settings($config, 'SIF_UC047_WEB_WRITE');
         foreach (['redsys_writer_config'=>$payment, 'uc047_writer_config'=>$summary] as $key=>$writer) {
@@ -57,18 +86,23 @@ final class RedsysProductionWriters
         return $checks;
     }
 
-    /** Open both accounts with the existing schema, session and exact grant checks. */
+    /** The dedicated path never falls back to the shared account. */
     public static function open(array $config, \PDO $reader, \PDO $sif, array &$checks): array
     {
         $checks = self::checks($config);
-        if (in_array(false, $checks, true) || !ManualLinkedRuntime::fenceEnabled()) {
+        if (in_array(false, $checks, true) || (!self::shared() && !ManualLinkedRuntime::fenceEnabled())) {
             throw new \RuntimeException('REDSYS_PRODUCTION_WRITERS_NOT_CONFIGURED');
         }
+        if ($reader->inTransaction() || $sif->inTransaction() || $reader === $sif) {
+            throw new \RuntimeException('REDSYS_WRITER_CONTEXT_INVALID');
+        }
         $checks['redsys_writer_session'] = false;
-        $payment = ConnectionFactory::makeRedsysProjectionWriter($config);
+        $payment = self::shared() ? RedsysSharedWebSession::openProjection($config, 'payment')
+            : ConnectionFactory::makeRedsysProjectionWriter($config);
         $checks['redsys_writer_session'] = true;
         $checks['uc047_writer_session'] = false;
-        $summary = Uc047LegacyWebWriterConnection::open($config, $reader);
+        $summary = self::shared() ? RedsysSharedWebSession::openProjection($config, 'summary')
+            : Uc047LegacyWebWriterConnection::open($config, $reader);
         $checks['uc047_writer_session'] = true;
         foreach (['sif'=>[$sif, ['revision','projection','projection_item','projection_event']],
                   'web'=>[$summary, ['state','history']]] as $role=>[$db,$names]) {

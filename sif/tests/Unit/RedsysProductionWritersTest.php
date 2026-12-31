@@ -5,6 +5,7 @@ use Prisma\Sif\Database\RedsysProductionWriters as Writers;
 use Prisma\Sif\Database\Uc047LegacyWebWriterConnection as Summary;
 use Prisma\Sif\Database\TransitionalWebGrantBoundary as Grants;
 require dirname(__DIR__,2).'/src/autoload.php';
+putenv('SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED=0');
 $n=0;
 function verifyWriters(bool $ok):void {
     global $n;
