@@ -3743,7 +3743,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "f6f1ab4c5bb9f349831bd35a0becd4f331fc1268148c42f664713b1325636e16"
+      "sha256": "f538f63b7624c8e2aa47aa052d4e71e6a7d4124760c1cae1ee6ce7908e73b73d"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",
@@ -3843,7 +3843,7 @@
     },
     {
       "path": "inc/FreshConfirmationTicket.php",
-      "sha256": "b6610e1f4f469b6af5909b23d0e4b7552c1f8afbb5400bb40bed780931316740"
+      "sha256": "93457a593cda30908a93092416fa76375599fe7fc5111bc00e99bf2f10918cd5"
     },
     {
       "path": "js1619773569/prisma-email-reentry.js",

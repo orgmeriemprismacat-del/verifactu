@@ -18,8 +18,9 @@ if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entra
         http_response_code(404); exit;
     }
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-        || ($_SERVER['HTTP_HOST'] ?? '') !== 'pay-dev.prisma.cat'
-        || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://web-dev.prisma.cat'
+        || !\Prisma\Sif\Service\FreshConfirmationSession::trustedPair(
+            (string) ($_SERVER['HTTP_HOST'] ?? ''), (string) ($_SERVER['HTTP_ORIGIN'] ?? '')
+        )
         || !in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-site')),
             ['same-site', 'same-origin'], true)) {
         http_response_code(403); exit('No es pot autoritzar aquesta confirmació.');
@@ -224,7 +225,9 @@ if ($route['status'] === 200) {
         $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
     );
     if ($historicalCandidate !== null
-        && (($historicalConfigured && getenv('SIF_ENV') !== 'production')
+        && ((getenv('SIF_ENV') === 'production' && $historicalCandidate['prefix'] === 'pagaments'
+                && \Prisma\Sif\Service\HistoricalPaymentAccess::candidateEnabled('pagaments', $historicalCandidate['token']))
+            || ($historicalConfigured && getenv('SIF_ENV') !== 'production')
             || (getenv('SIF_ENV') === 'production' && $historicalCandidate['prefix'] === 'pagament'
                 && \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())
             || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
