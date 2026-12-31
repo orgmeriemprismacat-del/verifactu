@@ -31,6 +31,47 @@ try {
     check(ProductionServicesReadiness::save($tmp, $denied) === 'PRIVATE_ROOT'
         && file_get_contents($tmp . '/sentinel') === 'untouched', 'no symlink report overwrite');
 
+    require_once $root . '/src/autoload.php';
+    // Release evidence remains byte-exact and reports counts, not arbitrary filenames.
+    $release = $tmp . '/release'; mkdir($release);
+    file_put_contents($release . '/page.php', "<?php\n");
+    file_put_contents($release . '/release-manifest.json', json_encode(['files'=>[
+        ['path'=>'page.php','sha256'=>hash_file('sha256',$release.'/page.php')]]], JSON_THROW_ON_ERROR));
+    check(ProductionServicesReadiness::releaseDetails($release)['status'] === 'READY', 'release bytes match manifest');
+    file_put_contents($release . '/page.php', "<?php\r\n");
+    file_put_contents($release . '/PRIVATE_UNEXPECTED_NAME', 'dummy');
+    $integrity = ProductionServicesReadiness::releaseDetails($release);
+    check($integrity['status'] === 'RELEASE_BYTES_MISMATCH' && $integrity['mismatch_count'] === 1
+        && $integrity['unexpected_count'] === 1 && !str_contains(json_encode($integrity), 'PRIVATE_UNEXPECTED_NAME'),
+        'CRLF mismatch remains denied and unexpected paths redacted');
+
+    foreach (['HOST','FROM_EMAIL','USERNAME','PASSWORD','REPLY_TO','PORT','ENCRYPTION'] as $name) putenv('SIF_SMTP_'.$name);
+    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_HOST_MISSING', 'missing SMTP host identified');
+    putenv('SIF_SMTP_HOST=smtp-relay.gmail.com'); putenv('SIF_SMTP_FROM_EMAIL=synthetic@prisma.cat');
+    $smtpReady = ProductionServicesReadiness::smtpRuntimeDetails();
+    check($smtpReady['status'] === 'READY' && $smtpReady['provider'] === 'WORKSPACE' && !$smtpReady['password_present']
+        && !str_contains(json_encode($smtpReady), 'synthetic@'), 'Workspace relay requires no credential, address redacted');
+    putenv('SIF_SMTP_REPLY_TO=not-an-address');
+    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_REPLY_TO_INVALID', 'course reply-to validity checked');
+    putenv('SIF_SMTP_REPLY_TO'); putenv('SIF_SMTP_HOST=formacio.prisma.cat');
+    putenv('SIF_SMTP_FROM_EMAIL=synthetic@formacio.prisma.cat'); putenv('SIF_SMTP_USERNAME=synthetic@formacio.prisma.cat');
+    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_PASSWORD_MISSING', 'Comvive missing password distinguished');
+    putenv('SIF_SMTP_PASSWORD=TEST_PASSWORD_DO_NOT_REPORT');
+    $smtpReady = ProductionServicesReadiness::smtpRuntimeDetails();
+    check($smtpReady['status'] === 'READY' && !str_contains(json_encode($smtpReady), 'TEST_PASSWORD_DO_NOT_REPORT'), 'Comvive synthetic profile ready without disclosure');
+    putenv('SIF_SMTP_USERNAME=somebody@prisma.cat');
+    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_USERNAME_INVALID', 'SMTP sender/account domain mismatch distinguished');
+    foreach (['HOST','FROM_EMAIL','USERNAME','PASSWORD','REPLY_TO','PORT','ENCRYPTION'] as $name) putenv('SIF_SMTP_'.$name);
+    $key = 'autentificacioPagament';
+    check(ProductionServicesReadiness::webProfileStatus([], $key) === 'PROFILE_NOT_FOUND'
+        && ProductionServicesReadiness::webProfileStatus(['x','y'],$key) === 'MULTIPLE_ACTIVE_PROFILES'
+        && ProductionServicesReadiness::webProfileStatus(['bad'],$key) === 'PROFILE_INVALID'
+        && ProductionServicesReadiness::webProfileStatus(['synthetic@prisma.cat||Synthetic'],$key) === 'READY', 'dated WEB profile outcomes differentiated');
+    $pdf = ProductionServicesReadiness::pdfDependencyDetails(['tfpdf_library'=>$release.'/page.php',
+        'tfpdf_font_directory'=>$release]);
+    check($pdf['tfpdf_library_readable'] && !$pdf['ttfonts_readable'] && !$pdf['dejavu_regular_readable']
+        && !$pdf['dejavu_bold_readable'] && !str_contains(json_encode($pdf),$release), 'PDF dependency checks honor configured paths without exposing them');
+
     // Literal runtime location, effective values and failure cause; no secrets
     // or unknown input can reach the report, and no provider probe can run.
     $app = $tmp . '/htdocs';
