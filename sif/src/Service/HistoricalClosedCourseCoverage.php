@@ -375,7 +375,8 @@ final class HistoricalClosedCourseCoverage
      * and a unique receipt order. Other detached histories remain REVIEW.
      * With a separately verified canonical ORIGIN, the private repair may
      * additionally recognise the exact deterministic keys of the three
-     * central writers, never a prefix, wildcard, or an arbitrary lot key.
+     * central writers and the observed original HIST_FUND_ROOT format.
+     * No prefix, wildcard, or arbitrary lot key can establish identity.
      */
     private static function assertOriginalImport(PDO $db, array $payment, array $lot, int $legacy, int $idInsc, string $suffix, ?callable $trace=null, bool $canonicalRepair=false): void
     {
@@ -395,6 +396,7 @@ final class HistoricalClosedCourseCoverage
             'c51_lot_key_exact'=>($lot['IDEMPOTENCY_KEY']??null)==='C51|HIST_BOOK_FUND|GESTIO:'.$legacy.'|ORDER:'.$order
         ];
         $centralLot=false;
+        $historicRootLot=false;
         if ($canonicalRepair) {
             // These key formats are written by PaymentEnrollmentFundAllocationService,
             // CourseEnrollmentFundAllocationService and InstallmentEnrollmentFundAllocationService.
@@ -404,9 +406,16 @@ final class HistoricalClosedCourseCoverage
             $facts['central_course_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='FUND|CURS|ORDER:'.$order.'|INSC:'.$idInsc;
             $facts['central_installment_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='FUND|INSTALLMENT|PAYMENT:'.$uuid.'|INSC:'.$idInsc;
             $centralLot=$facts['central_payment_lot_exact']||$facts['central_course_lot_exact']||$facts['central_installment_lot_exact'];
+            // DEV inspection of the original MIGRACIO / HISTORIC_TPV receipt
+            // confirmed this root key is exactly the original payment UUID.
+            // Unlike the detached formats, it does not encode a line/member:
+            // accept only with the independently proven canonical line/member
+            // and enforce the single unreversed physical root below.
+            $facts['canonical_historic_root_lot_exact']=($lot['IDEMPOTENCY_KEY']??null)==='HIST_FUND_ROOT|'.$uuid;
+            $historicRootLot=$facts['canonical_historic_root_lot_exact'];
         }
         self::mark($trace,'IMPORT_EXACT_KEYS',$facts);
-        $old=$facts['old_channel'] && $facts['old_receipt_key_exact'] && ($facts['old_lot_key_exact']||$centralLot);
+        $old=$facts['old_channel'] && $facts['old_receipt_key_exact'] && ($facts['old_lot_key_exact']||$centralLot||$historicRootLot);
         $c51=$facts['c51_channel'] && $facts['c51_receipt_key_exact'] && ($facts['c51_lot_key_exact']||$centralLot);
         if (!$old && !$c51) self::reject();
         self::mark($trace,'IMPORT_EXACT_ORDER_UNIQUE');
