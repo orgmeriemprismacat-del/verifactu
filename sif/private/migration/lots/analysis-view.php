@@ -15,6 +15,7 @@ function lotLiveAnalysisView():void{
 <p><strong>Configuració pendent:</strong> cal copiar <code>analysis.local.example.php</code> com <code>analysis.local.php</code> a PAY-DEV, amb el DSN i les credencials de gestio i permisos 0600. El cron CLI verifica una sessió de només lectura; no modifica els grants. Alternativament es pot importar un inventari privat. No cal modificar el local.php d'accés al panell.</p>
 <?php endif; ?>
 <?php if(is_array($error)): ?><p role="alert"><strong>Últim cron aturat:</strong> <?=lotDevFormEscape((string)($error['code']??'ANALYSIS_ERROR'))?> (<?=lotDevFormEscape((string)($error['updated']??''))?>). L'informe anterior, si existeix, no és actualitzat.</p><?php endif; ?>
+<?php lotInitialSourceSummary(); ?>
 <?php if(!$report): ?><p>Encara no hi ha cap informe. Executa el cron privat <code>analysis-cron.php</code> a PAY-DEV sense arguments. Amb el mode directe no cal cap script a producció, ni cap inventari per FTP.</p><?php return; endif; ?>
 <p><strong><?=lotDevFormEscape($report['phase']==='finished'?($report['complete']?'INVENTARI OBSERVACIONAL COMPLET':'INVENTARI AMB INCIDÈNCIES'):'ANÀLISI EN CURS')?></strong> · <?=$report['done_tables']?> / <?=count($report['tables'])?> taules completades. <?=$report['failed_tables']?> amb incidències.</p>
 <?php if(($report['source_mode']??'direct')==='direct-existing-account'):?><p><strong>Font directa gestio · sessió de només lectura verificada.</strong> El cron utilitza el compte existent únicament per inventariar. Les credencials poden conservar permisos d’escriptura; no és un compte MySQL SELECT-only.</p><?php endif;?>
@@ -137,5 +138,21 @@ function lotProductionCheckSummary(string $analysisRun):void{
 <details><summary>Estructures WEB/SIF PROD observades</summary><?php foreach($r['structures'] as $kind=>$tables):?><h5><?=lotDevFormEscape((string)$kind)?></h5><table><?php foreach($tables as $t=>$v):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=lotDevFormEscape(is_bool($v)?($v?'PRESENT':'STRUCTURE_PENDING'):(string)$v)?></td></tr><?php endforeach;?></table><?php endforeach;?></details>
 <?php if($r['partial_scenarios_minutes']):?><p>Escenaris parcials, només candidats de fila, factures/ponts absents i prioritat operativa de preus: <?php foreach($r['partial_scenarios_minutes'] as $k=>$v):?> <?=lotDevFormEscape((string)$k)?> <?=lotDevFormEscape(lotAnalysisTime($v))?>;<?php endforeach;?> No inclouen les discrepàncies sense resoldre, el cost de bloquejos, el tall ni una mesura real d'escriptura.</p><?php endif;?>
 <p>Informe privat: <code>private/migration-data/preparation-live/production-check/report.json</code>. <strong>NO GO</strong>: cal contrastar pins, línia base, còpies/retorn, bloqueig d'escriptors, cobertura i autorització separada. No és un manifest aplicable.</p>
+<?php
+}
+
+function lotInitialSourceSummary():void{
+    $base=dirname(__DIR__,2).'/migration-data/initial-source';$path=$base.'/report.json';$r=null;
+    if(is_file($path)&&!is_link($base)&&!is_link($path)&&filesize($path)<16384)
+        try{$r=json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR);}catch(Throwable){}
+    ?>
+<h4>Càrrega inicial directa de GESTIO · WEB i SIF PROD</h4>
+<p>Cron privat <code>initial-source-cron.php</code>, sense arguments. Només GESTIO, cap connexió DEV, cap escriptura de dades.</p>
+<?php if(!is_array($r)):?><p>Preparació pendent.</p>
+<?php else:?><p><strong><?=lotDevFormEscape((string)($r['status']??'PENDENT'))?></strong><?=isset($r['code'])?' · '.lotDevFormEscape((string)$r['code']):''?> · <?=(int)($r['tables_completed']??0)?> / 62 taules WEB · <?=(int)($r['web_rows']??0)?> files censades · <?=(int)($r['web_pages']??0)?> pàgines.</p>
+<p>Factures font indexades: <?=(int)($r['invoice_rows_reviewed']??0)?> / <?=(int)($r['invoice_rows']??0)?>. Cua de revisió documental, no ordres d'emissió.</p>
+<p>Temps actiu de lectura: <?=round((float)($r['read_seconds']??0),1)?> s; no és una mesura d'escriptura.</p>
+<?php if(($r['status']??null)==='FINISHED'):?><p>Manifest WEB privat preparat: <code><?=lotDevFormEscape((string)$r['web_manifest'])?></code>. Ubicació FTP: <code>private/migration-data/initial-source/<?=lotDevFormEscape((string)$r['run'])?>/</code>.</p><?php endif;?>
+<?php endif;?><p><strong>NO GO.</strong> Es tornarà a comprovar el contingut de cada pàgina en el tall congelat. Les factures, ponts i projeccions necessiten evidència original i decisions aprovades; no s'incorporen proves DEV.</p>
 <?php
 }

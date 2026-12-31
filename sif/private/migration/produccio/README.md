@@ -42,3 +42,31 @@ Vegeu [DEC-MIG-PROD-LOTS-2026-12-31-02](../../../../00-control/01-governanca/DEC
 **NO GO**. No hi ha desplegament, credencials, DDL executat, manifest aprovat, temps d'escriptura mesurat ni flag canviat.
 
 Per a DOCUMENTS, començar amb mida externa 20 o inferior en un assaig equivalent; no assumir que 500 factures caben en la finestra del hosting o de l'autorització. Una vegada mesurat, ajustar el lot sense canviar les proves documentals.
+
+## 31/12 · Càrrega inicial directa GESTIO (INITIAL_WEB / INITIAL_DOCUMENTS)
+
+Decisió [DEC-MIG-PROD-INITIAL-2026-12-31-03](../../../../00-control/01-governanca/DEC-MIG-PROD-INITIAL-2026-12-31-03.md). Les dues fases són independents. No es copia mai una BD DEV de negoci, ni s'activen flags, ni es transfereix INTRANET. La còpia de seguretat i la prova de retorn segueixen incloent l'entorn antic.
+
+### Ara — només PAY-DEV, lectura
+
+Pujar, respectant les rutes dins del directori SIF (arrel FTP de PAY-DEV), aquests fitxers:
+
+- `private/migration/lots/initial-source.php`
+- `private/migration/lots/initial-source-cron.php`
+- `private/migration/lots/analysis-view.php`
+- Opcional quan hi hagi decisions documentals revisades: `private/migration/lots/initial-documents-compile.php`.
+
+El cron nou, sense arguments: `private/migration/lots/initial-source-cron.php`. Reutilitza `analysis.local.php` (0600), el DSN privat de **gestio**, i els fitxers previs del cens ja desplegats. No connecta a web_dev, sif_dev, gestio_dev ni a cap destí productiu. No executa SQL de negoci que no sigui SELECT. Els fitxers generats són privats, 0600, sota `private/migration-data/initial-source/<run>/`; el panell de migració mostra l'informe agregat. Si cal una fotografia nova, afegir un `initial_run` únic de mínim 12 caràcters a `analysis.local.php` (no canvia la resta de censos).
+
+- El manifest `web-<SHA>.json` conté únicament rutes, claus de cursor i empremtes de pàgina de GESTIO, 500 files per pàgina. No és una còpia de valors de negoci i no autoritza l'aplicació. Els valors es llegiran directament del GESTIO congelat.
+- `invoice-index.json` i `invoice-<hash>.json` són **cues de revisió**, no manifests fiscals. Identifiquen documents originals per ID, tipus llegat, família i digest de tota la fila. No acrediten línies, emissor, país, tractament tributari, rectificació, cobrament o l'existència de ponts.
+- L'hora de lectura és una mètrica real del planificador, **no** el temps d'escriptura. Sense una prova en clon equivalent no es pot garantir la finestra del 31/12.
+
+### Més endavant, únicament amb autorització separada
+
+1. **WEB:** transferir en binari el manifest WEB privat al directori privat del motor de PAY PROD, reanomenat exactament amb el SHA (sense prefix ni extensió). A la configuració privada de fase, `environment=production`, `scope=INITIAL_WEB`, `size=500`, `initial_manifest=<SHA>` i un `run` nou; mantenir `permit=null`. Els pins físics són gestio, web, factures i intranet_prisma; la foto, el release i el rebut de còpia/retorn han de coincidir. Inventari de totes les 62 taules; les buides també es comproven. No accepta UPDATE, upsert, fila ja present sense owner o digest diferent. El cursor és el de la pàgina segellada, no un OFFSET ni un cursor calculat per DEV. Primer taules de referència, últim inscripcions. Cada passada comprova la petjada de font i, a final de taula, recompte font/destí/journal. Amb escriptors aturats, el motor optimitza lectures de membres i claims i conserva comprovació exacta de curs, col·lisió i intents/cobraments. Cal CHECK complet i conciliació de totes les taules abans d'obrir WEB.
+2. **SIF:** conservar el servei històric canònic; no fer INSERT directe a factura ni generar numeració fiscal, hash, AEAT, QR, notificació, ni cobrar. L'índex de revisió es pot empaquetar en lots mitjançant el cron privat `initial-documents-compile.php` només després de tenir les decisions revisades de la documentació original. Al directori del run crear `review-info.json` (0600) amb `source=gestio`, `environment=production`, `reviewed=true` (declaració explícita del revisor), `snapshot` del tall i `review_sha256` dels bytes de `reviewed.jsonl`. Aquest segon fitxer privat, també 0600, conté una entrada JSON per línia amb el format de decisió existent del motor PROD, `decision.approved=true` i `decision.proof` SHA-256 del document acreditatiu original. Cada entrada INVOICE/BRIDGE ha de tenir l'ID original; el compilador hi afegeix el digest del cens i rebutja IDs no presents, duplicats i digests discrepants. Ordre global: F1, rectificatives, ponts, preus i moviments; no suposa que una decisió sense evidència es pugui aprovar. Els justificants originals en bytes s'han de transferir prèviament a PAY PROD amb nom exacte SHA; el motor sempre els verifica. `compiled/index.json` indica manifests i cobertura de decisions **aportades**; una decisió no aportada no equival a document absent o pont obligatori. No canviar el fitxer revisat mentre es compila; si hi ha error, no utilitzar índexs d'una execució anterior.
+3. Per a documents, nou run separat, `scope=INITIAL_DOCUMENTS`, `size<=20`, llista de manifests compilats en ordre i `permit=null`. El motor rellegeix cada factura i tots els membres de la família original; els IDs i contingut es revaliden contra GESTIO i WEB. Manté el servei canònic, proves, journal, transaccions i límits de finestres previs. Un manifest parcial només processa decisions aportades; no acredita el total ni habilita obrir SIF.
+4. En els dos modes, el cron autoritzat futur pot fer fins a **32 passos** per tick amb pressupost flexible de 12 s entre passos. Reutilitza connexions només dins la mateixa petició, confirma els pins i locks i no omet preview, empremta, rebut ni autorització. Mida de pàgina i límit de cron no són mesures reals. Si s'interromp en escriptura, no es reprèn a cegues: conciliar journals i restablir l'estat per procediment de retorn. El cron sense autorització continua inert.
+
+**NO GO**. Falta evidència documental i econòmica de l'històric, pins/còpia/restauració verificats en el tall i una mesura real d'escriptura. No s'ha tocat cap base de dades, permís, flag, cron real ni desplegament.

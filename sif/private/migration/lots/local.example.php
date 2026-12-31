@@ -16,8 +16,9 @@ return [
     'run'=>'', // identificador únic del tall i fase, mínim 12 caràcters
     'config'=>$engine,
     'size'=>25,
-    'scope'=>'', // DEV, WEB, DOCUMENTS o CHECK
+    'scope'=>'', // DEV, WEB, DOCUMENTS, CHECK, INITIAL_WEB o INITIAL_DOCUMENTS
     'tables'=>[], // WEB, en ordre de dependència o ['*'] per a totes
+    'initial_manifest'=>null, // INITIAL_WEB: manifest SHA-256 privat generat des de GESTIO; size=500
     'manifests'=>[], // DOCUMENTS, empremtes en ordre de dependència
     'interval'=>60, // segons entre inicis del cron, 0 per a lots consecutius
     'reserve_minutes'=>null, // temps extern de validació i retorn

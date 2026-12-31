@@ -9,7 +9,8 @@ require_once __DIR__.'/jobs.php';
 require_once dirname(__DIR__).'/incremental-dev/panell/runner.php';
 set_error_handler(static function(){throw new RuntimeException('RUNTIME');});
 
-function prodConnections(array $c):array {
+function prodConnections(array $c,bool $reuse=false):array {
+    static $pool=[];$key=prodHash([$c['connections'],$c['pins'],$c['release'],$c['snapshot']]);
     $root=$c['sif_root'];
     require_once $root.'/src/autoload.php';
     $config=require $root.'/config/sif.php';
@@ -18,8 +19,9 @@ function prodConnections(array $c):array {
         &&getenv('SIF_AEAT_PRODUCTION_ENABLED')!=='1','TRANSITIONAL_PRODUCTION_ONLY');
     $code=trim(str_replace("\r\n","\n",file_get_contents($root.'/src/Service/HistoricalInvoiceMigrationService.php')));
     guard(hash('sha256',$code)==='0cc91beb5fd2a7e6fcc06ab5c4d81ca7dff14d7145c6282d8e4663de56054218','SERVICE_VERSION');
-    $db=['factures'=>ConnectionFactory::make($config)];
-    foreach(['gestio','web','intranet_prisma'] as $name){
+    $cached=$reuse&&isset($pool[$key]);
+    $db=$cached?$pool[$key]:['factures'=>ConnectionFactory::make($config)];
+    if(!$cached)foreach(['gestio','web','intranet_prisma'] as $name){
         $p=$c['connections'][$name];
         guard(str_starts_with($p['dsn'],'mysql:'),'DRIVER');
         $db[$name]=new PDO($p['dsn'],$p['user'],$p['password'],[PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false,PDO::ATTR_PERSISTENT=>false]+($p['options']??[]));
@@ -29,9 +31,12 @@ function prodConnections(array $c):array {
         $d->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
         if($name!=='factures')$d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
         prodPin($name,single($d,'SELECT DATABASE() db,@@server_uuid AS `server`,CURRENT_USER() AS `account`,@@character_set_connection cs,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes'),$c['pins'][$name]);
+        guard(!$d->inTransaction(),'TRANSACTION_LEAK');
         if(in_array($name,['gestio','intranet_prisma'],true))$d->exec('SET SESSION TRANSACTION READ ONLY');
+        elseif($cached)guard((int)single($d,'SELECT IS_USED_LOCK(?)=CONNECTION_ID() l',['prisma.migration.prod.'.$name])['l']===1,'BUSY');
         else guard((int)single($d,'SELECT GET_LOCK(?,0) l',['prisma.migration.prod.'.$name])['l']===1,'BUSY');
     }
+    if($reuse)$pool[$key]=$db;
     return $db;
 }
 function production(array $c,string $mode):string {
@@ -46,18 +51,19 @@ function production(array $c,string $mode):string {
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }
-    $db=prodConnections($c);$sif=$db['factures'];$web=$db['web'];$src=$db['gestio'];
+    $db=prodConnections($c,in_array($req['kind']??null,['INITIAL_WEB','INITIAL_DOCUMENTS'],true));$sif=$db['factures'];$web=$db['web'];$src=$db['gestio'];
     $baseline=safety($sif);$results=[];
     if($apply)guard($baseline===$prior['safety'],'FISCAL_CHANGED');
     if($mode==='check'){
         $results[]=prodReconcile($src,$web,$req['table']);
     }else{
-        if($req['kind']==='WEB')$entries=[$req];
+        if(in_array($req['kind'],['WEB','INITIAL_WEB'],true))$entries=[$req];
         else{
-            guard($req['kind']==='DOCUMENTS','REQUEST');
+            guard(in_array($req['kind'],['DOCUMENTS','INITIAL_DOCUMENTS'],true),'REQUEST');
             $m=prodEvidence($dir,$req['manifest']);
             guard($m['environment']==='production'&&$m['snapshot']===$c['snapshot']&&$m['approved']===true,'MANIFEST');
             $entries=$m['entries'];
+            if($req['kind']==='INITIAL_DOCUMENTS')prodInitialDocumentManifest($m,$c);
             if(isset($req['offset'])||isset($req['limit'])){
                 guard(is_int($req['offset'])&&$req['offset']>=0&&is_int($req['limit'])&&$req['limit']>=1&&$req['limit']<=500&&array_is_list($entries),'DOCUMENT_RANGE');
                 $entries=array_slice($entries,$req['offset'],$req['limit']);
@@ -65,11 +71,11 @@ function production(array $c,string $mode):string {
         }
         guard(array_is_list($entries)&&count($entries)>0&&count($entries)<=500,'SIZE');
         if($apply)guard(count($entries)===count($prior['results']),'LENGTH');
-        $isWeb=$req['kind']==='WEB';
+        $isWeb=in_array($req['kind'],['WEB','INITIAL_WEB'],true);
         foreach(prodDocumentWindows($entries,$isWeb) as $window){
             prodFreeze($backup,$c);
             if($apply)prodApproval($prior,$plan);
-            $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window));
+            $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window),$req['kind']==='INITIAL_DOCUMENTS');
             foreach($jobs as $j)if($j)verifyProofs($j,$dir);
             $first=$jobs[0];
             $d=$isWeb||in_array($first['kind'],['PRICE','BRIDGE'],true)||($first['event']['kind']??'')==='CHANGE'?$web:$sif;

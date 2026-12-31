@@ -6,9 +6,11 @@ function lotAssert($ok,string $code):void{
 function lotId(mixed $v):string{return hash('sha256',serialize($v));}
 function lotValidate(array $c):void{
     lotAssert(in_array($c['environment'],['development','production'],true)
-        &&in_array($c['scope'],$c['environment']==='development'?['DEV']:['WEB','DOCUMENTS','CHECK'],true)
+        &&in_array($c['scope'],$c['environment']==='development'?['DEV']:['WEB','DOCUMENTS','CHECK','INITIAL_WEB','INITIAL_DOCUMENTS'],true)
         &&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$c['run'])
         &&is_int($c['size'])&&$c['size']>=1&&$c['size']<=500
+        &&($c['scope']!=='INITIAL_WEB'||$c['size']===500)
+        &&($c['scope']!=='INITIAL_DOCUMENTS'||$c['size']<=20)
         &&is_int($c['interval'])&&$c['interval']>=0&&$c['interval']<=86400
         &&is_int($c['margin_percent'])&&$c['margin_percent']>=0
         &&($c['reserve_minutes']===null||(is_int($c['reserve_minutes'])&&$c['reserve_minutes']>=0)),'CONFIG');
@@ -35,7 +37,7 @@ function lotCurrent(array $c,array $s):array {
     $g=$s['groups'][$s['index']];
     $g['limit']=min($c['size'],$g['n']-$s['offset']);
     $g['start']=($g['base']??0)+$s['offset'];
-    $g['after']=$s['after'];
+    $g['after']=$g['sealed_after']??$s['after'];
     return $g;
 }
 function lotNext(array &$s,array $g,array $r):void{
@@ -54,6 +56,7 @@ function lotStats(array &$s,string $class,string $phase,float $elapsed):void{
     $v['n']++;$v['seconds']+=$elapsed;$s['stats'][$class][$phase]=$v;
 }
 function lotCronCap(array $c):int {
+    if($c['environment']==='production'&&in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true))return 32;
     return $c['environment']==='production'&&in_array($c['scope'],['WEB','DOCUMENTS'],true)?8:1;
 }
 function lotEta(array $c,array $s):array {
