@@ -6938,3 +6938,7 @@ Proves locals Node del formulari i contractes FAC-044. Sense validació visual n
 ### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (primer preview)
 
 [Procediment de preview](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#primer-preview-real-del-pla-doc_fields-31122026). Informe real FINISHED 920/920 pàgines, 594 jobs i 116.925 files DOC_FIELDS, primer job 200. Meriem encarrega continuar. Cron CLI sense paràmetres revalida exactament font i DEV, pin i prova segellats, EXPLAIN natiu i executor existent exclusivament en preview rollback amb configuració temporal en memòria. No es modifica el pla actiu, els permisos, les credencials ni cap flag. 22 PHP parse, contracte de primer lot, hash/recompte del report real i arrencada amb executor antic PASS local; execució al hosting pendent. Cap migració/DML ni autorització d'aplicar. NO GO.
+
+### 31/12/2026 · DEC-MIG-DEV-CONNEXIO-2026-12-31-12 — Extensió SIF DEV → PROD
+
+Informe real 13:04 CET: SIF transfer RUNNING READ_ONLY_CONNECTIONS, 0 pàgines; es reprodueix el mateix exit(1) d'inclusió privada de #3037. [Correcció](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md): marcador intern CLI, shutdown d'errors també no fatals, subpassos i temps. 42 contractes SIF DEV, dos lint i fixture CLI amb dependència real abans de PDO i exit injectat PASS. Un sol fitxer FTP runtime, cap canvi de flags ni migració, hosting/MySQL pendent. NO GO.
