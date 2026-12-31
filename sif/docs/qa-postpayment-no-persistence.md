@@ -31,6 +31,17 @@ també `src/Database/ConnectionFactory.php`.
 
 ## Diagnòstics
 
+Si no apareix `private/qa-postpayment-20261230-r3/`, la revisió
+`R3-PREFLIGHT-20261231` guarda, només si pot verificar DEV i el directori
+privat físic, `private/qa-postpayment-20261230-r3-preflight.json`. Els intents
+posteriors tenen un sufix únic per no sobreescriure informes anteriors. Aquest
+fitxer informa de l’etapa i el codi segur, no conté credencials. Si tampoc
+apareix, consulteu la sortida del cron (`QA_PREFLIGHT_STDOUT_ONLY` o
+`QA_PREFLIGHT_REPORT_NOT_SAVED`); reviseu si l'entrada és realment la revisió
+R3 executada amb PHP CLI sense arguments. No es crea la carpeta d'enviaments
+fins que es compleixen tots els controls; no suprimiu una carpeta R3 existent.
+
+
 `QA_SMTP_WEB_READER_CONTEXT` (crida fora del fitxer QA),
 `QA_SMTP_WEB_READER_CLI_REQUIRED`, `QA_SMTP_WEB_READER_ENVIRONMENT`,
 `QA_SMTP_WEB_READER_MAIL_POLICY`, `QA_SMTP_WEB_READER_ROLE`,

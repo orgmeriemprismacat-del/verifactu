@@ -6,11 +6,8 @@ declare(strict_types=1);
  * The only external operation is test SMTP addressed to the configured QA inbox.
  */
 if (PHP_SAPI!=='cli') { http_response_code(404); exit(2); }
-if (count($argv??[])!==1) { fwrite(STDERR,"QA_NO_ARGUMENTS\n"); exit(2); }
 umask(0077);
 $root=dirname(__DIR__);
-require $root.'/src/autoload.php';
-require __DIR__.'/qa-postpayment-fixtures-20261230.php';
 
 use Prisma\Sif\Qa\PostpaymentFixture as Fixture;
 use Prisma\Sif\Contract\QrCodePngEncoderInterface;
@@ -20,7 +17,10 @@ use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
 
-$stage='CONFIG'; $dir=null; $report=['run'=>Fixture::RUN,'mode'=>'SYNTHETIC_NO_PERSISTENCE',
+$run='QA-POSTPAYMENT-20261230-R3';
+$private=$root.'/private';
+$stage='CLI_ARGUMENTS'; $dir=null; $config=null;
+$report=['run'=>$run,'runner_revision'=>'R3-PREFLIGHT-20261231','mode'=>'SYNTHETIC_NO_PERSISTENCE',
     'bank_call'=>false,'aeat_call'=>false,'invoice_persisted'=>false,'payment_persisted'=>false,'outbox_persisted'=>false,
     'checks'=>[],'status'=>'BLOCKED'];
 $write=static function(string $file,string $bytes): void {
@@ -36,6 +36,12 @@ $write=static function(string $file,string $bytes): void {
     } finally { fclose($h); }
 };
 try {
+    if (count($argv??[])!==1) throw new RuntimeException('QA_NO_ARGUMENTS');
+    $stage='AUTOLOAD';
+    if (!is_readable($root.'/src/autoload.php')) throw new RuntimeException('QA_AUTOLOAD_UNAVAILABLE');
+    require $root.'/src/autoload.php';
+    $stage='CONFIG';
+    if (!is_readable($root.'/config/sif.php')) throw new RuntimeException('QA_CONFIG_UNAVAILABLE');
     $config=require $root.'/config/sif.php';
     if (($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development') throw new RuntimeException('QA_DEV_ONLY');
     $stage='SCHEMA_CONFIG';
@@ -56,13 +62,21 @@ try {
         throw new RuntimeException('QA_AEAT_OR_QR_NOT_EXPLICITLY_OFF');
     }
     $report['checks']['flags']=['aeat'=>false,'qr'=>false,'changed'=>false];
+    $stage='FIXTURE_BOOTSTRAP';
+    if (!is_readable(__DIR__.'/qa-postpayment-fixtures-20261230.php')) throw new RuntimeException('QA_FIXTURE_UNAVAILABLE');
+    require __DIR__.'/qa-postpayment-fixtures-20261230.php';
+    if (Fixture::RUN!==$run) throw new RuntimeException('QA_DEPLOYMENT_REVISION_MISMATCH');
     $stage='PRIVATE_OUTPUT';
-    $private=$root.'/private';
     if (is_link($private)||!is_dir($private)||realpath($private)!==$private) throw new RuntimeException('QA_PRIVATE_DIRECTORY');
     $candidate=$private.'/qa-postpayment-20261230-r3';
     // Atomic one-shot reservation, even if a cron fires concurrently. Never retry
     // SMTP on a previous/ambiguous run; review the stored per-message journal.
-    if (file_exists($candidate)||is_link($candidate)||!mkdir($candidate,0700)) throw new RuntimeException('QA_ALREADY_RUN');
+    if (file_exists($candidate)||is_link($candidate)) throw new RuntimeException('QA_ALREADY_RUN');
+    if (!@mkdir($candidate,0700)) {
+        // A concurrent runner may have reserved the same name meanwhile.
+        if (file_exists($candidate)||is_link($candidate)) throw new RuntimeException('QA_ALREADY_RUN');
+        throw new RuntimeException('QA_OUTPUT_DIRECTORY_CREATE_FAILED');
+    }
     $dir=$candidate;
     $stage='PDF_RENDERER';
     $documents=(array)$config['documents'];
@@ -105,7 +119,7 @@ try {
     $preview=__DIR__.'/qa-confirmation-20261230.html';
     if (!is_file($preview)||is_link($preview)) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_MISSING');
     $html=file_get_contents($preview);
-    if (!is_string($html)||!str_contains($html,'QA-POSTPAYMENT-20261230-R3')) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_INVALID');
+    if (!is_string($html)||!str_contains($html,$run)) throw new RuntimeException('QA_CONFIRMATION_FIXTURE_INVALID');
     $write($dir.'/confirmacio.html',$html);
     $report['checks']['confirmation']='OFFLINE_CANONICAL_JS_FIXTURE_SAVED';
     $stage='SMTP_PREFLIGHT';
@@ -163,13 +177,49 @@ try {
     // No exception text, receipt evidence, config details or recipients.
     $report['status']='REVIEW_REQUIRED';$report['ok']=false;$report['blocked_stage']=$stage;
     $report['exception_class']=get_class($e);
-    if (preg_match('/^QA_[A-Z0-9_]+$/D',$e->getMessage())===1) $report['reason']=$e->getMessage();
+    $cause=$e->getMessage();
+    if (preg_match('/^QA_[A-Z0-9_]+$/D',$cause)===1
+        || ($stage==='CONFIG' && (in_array($cause,[
+            'SIF_TEST_DATABASE_TARGET_NOT_ISOLATED','SIF_DB_ENVIRONMENT_UNKNOWN',
+            'SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES','SIF_DB_USER_REUSED_ACROSS_DATABASES',
+        ],true) || preg_match('/^SIF_DB_(?:CREDENTIAL_CONFIGURATION_(?:INVALID|INCOMPLETE)|WRONG_ENVIRONMENT)_(?:DB|LEGACY_DB|LEGACY_INTRANET_DB)$/D',$cause)===1))) {
+        $report['reason']=$cause;
+    } else {
+        $report['reason']=match($stage) {
+            'AUTOLOAD'=>'QA_AUTOLOAD_FAILED',
+            'CONFIG'=>match($cause) {
+                'Ambiguous private runtime secrets location.'=>'QA_RUNTIME_SECRETS_AMBIGUOUS',
+                'Private runtime secrets file is not readable.'=>'QA_RUNTIME_SECRETS_UNREADABLE',
+                'Private runtime secrets file is invalid.','Private runtime secrets file contains invalid value.'=>'QA_RUNTIME_SECRETS_INVALID',
+                default=>'QA_CONFIG_LOAD_FAILED',
+            },
+            'FIXTURE_BOOTSTRAP'=>'QA_FIXTURE_LOAD_FAILED',
+            default=>'QA_STAGE_FAILED',
+        };
+    }
 }
 $report['finished_utc']=gmdate('c');
 $json=json_encode($report,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)."\n";
 if ($dir!==null) {
     try { $write($dir.'/resultat.json',$json); }
-    catch (Throwable) { fwrite(STDERR,"QA_REPORT_NOT_SAVED\n"); exit(1); }
+    catch (Throwable) { fwrite(STDERR,"QA_REPORT_NOT_SAVED\n"); echo $json; exit(1); }
+} elseif (getenv('SIF_ENV')==='development'
+    && ($config===null || (is_array($config) && ($config['env']??null)==='development'))
+    && !is_link($private) && is_dir($private) && realpath($private)===$private) {
+    // Report failed preflight independently of the one-shot SEND directory.
+    // Never create that directory early, delete it, or reuse its SMTP journal.
+    // Restricted to verified DEV and a physical private directory; no secrets.
+    try {
+        $diagnostic=$private.'/qa-postpayment-20261230-r3-preflight.json';
+        if (file_exists($diagnostic)||is_link($diagnostic)) {
+            $diagnostic=$private.'/qa-postpayment-20261230-r3-preflight-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(6)).'.json';
+        }
+        $write($diagnostic,$json);
+        fwrite(STDERR,'QA_PREFLIGHT_REPORT_SAVED '.basename($diagnostic).PHP_EOL);
+    } catch (Throwable) { fwrite(STDERR,"QA_PREFLIGHT_REPORT_NOT_SAVED\n"); }
+} else {
+    // If DEV identity/private filesystem cannot be proven, do not write files.
+    fwrite(STDERR,"QA_PREFLIGHT_STDOUT_ONLY\n");
 }
 echo $json;
 exit(($report['ok']??false)?0:1);
