@@ -132,6 +132,10 @@ if(realpath((string)($_SERVER['SCRIPT_FILENAME']??''))!==__FILE__) return;
 $args=[];$maintenance=false;$apply=null;$db=null;$locked=false;$exit=0;
 $report=null;$cronLock=null;$jobId=null;$stage='ARGUMENTS';$answer=null;
 $cronMode=count($argv)===1;
+$build='HISTORICAL-CLAIM-101448-R7';$proofStage=null;$proofFacts=[];
+$trace=static function(string $stage,array $facts=[])use(&$proofStage,&$proofFacts):void {
+    $proofStage=$stage;$proofFacts=$facts;
+};
 try {
     foreach(array_slice($argv,1) as $arg) {
         if(preg_match('/^--(enrollment|idpag|legacy)=([1-9][0-9]{0,9})$/D',$arg,$m)&&!isset($args[$m[1]])) $args[$m[1]]=(int)$m[2];
@@ -149,7 +153,7 @@ try {
         $args=['enrollment'=>101448,'idpag'=>18301,'legacy'=>45321];
         $apply=$options['apply'];$jobId=$options['id'];
         claimCronReport($report,['ok'=>false,'status'=>'STARTED','mode'=>$apply===null?'PREVIEW':'APPLY',
-            'job_id'=>$jobId,'enrollment'=>101448,'idpag'=>18301,'legacy_id'=>45321,'at'=>gmdate('c')]);
+            'build'=>$build,'job_id'=>$jobId,'enrollment'=>101448,'idpag'=>18301,'legacy_id'=>45321,'at'=>gmdate('c')]);
     }
     $stage='SIF_CONNECT';
     $db=ConnectionFactory::make($config);
@@ -165,7 +169,7 @@ try {
     $stage='ORIGIN';
     $uuid=invoiceFor($db,$args['legacy'],$args['enrollment'],$args['idpag']);
     $stage='PROOF';
-    $plan=Coverage::previewMissingRedsysClaim($db,$history,$uuid,$args['enrollment'],$args['idpag']);
+    $plan=Coverage::previewMissingRedsysClaim($db,$history,$uuid,$args['enrollment'],$args['idpag'],$trace);
     if($plan===null) {
         $answer=['ok'=>true,'status'=>'ALREADY_VERIFIED_NO_WRITE','enrollment'=>$args['enrollment'],'idpag'=>$args['idpag'],'legacy_id'=>$args['legacy']];
     } elseif($plan['legacy_id']!==$args['legacy']) {
@@ -185,14 +189,15 @@ try {
         $context['changeset']=['index_only'=>'DS_ORDER_CLAIM','legacy_id'=>$args['legacy'],
             'enrollment'=>$args['enrollment'],'idpag'=>$args['idpag'],'manifest_sha256'=>$apply];
         $stage='ATOMIC_REPAIR';
-        $gateway->run($context,static function(PDO $db)use($plan,$uuid,$args,$history,$generator):array {
-            $fresh=Coverage::previewMissingRedsysClaim($db,$history,$uuid,$args['enrollment'],$args['idpag']);
+        $gateway->run($context,static function(PDO $db)use($plan,$uuid,$args,$history,$generator,$trace):array {
+            $fresh=Coverage::previewMissingRedsysClaim($db,$history,$uuid,$args['enrollment'],$args['idpag'],$trace);
             if($fresh!==$plan) throw new RuntimeException('PREVIEW_CHANGED_UNDER_LOCK');
             // The canonical claim writer is deliberately called directly:
             // registerPayment() could create a new CHARGE. This repair cannot.
             $repo=new PaymentRepository($generator,new PaymentStatusCalculator());
             $repo->claimVerifiedExternalReceipts($db,['ds_order'=>$plan['ds_order']],$plan['uuid_payment']);
             HistoricalTpvRecoveryPlan::assertSourceUnchanged($history,$args['legacy'],$plan['source']);
+            $trace('CLAIM_POSTFLIGHT');
             $verified=Coverage::read($db,$uuid,$args['enrollment'],$args['idpag']);
             if($verified['receipts']!==[$plan['uuid_payment']=>$plan['amount_cents']])
                 throw new RuntimeException('CLAIM_POSTFLIGHT');
@@ -212,8 +217,13 @@ try {
         'HISTORIC_ORIGIN_NOT_UNIQUE','LEGACY_SCOPE_MISMATCH','PREVIEW_CHANGED','PREVIEW_CHANGED_UNDER_LOCK','CLAIM_POSTFLIGHT'];
     $answer=['ok'=>false,'status'=>'REVIEW_REQUIRED','stage'=>$stage,'error_class'=>$e::class,
         'reason'=>in_array($e->getMessage(),$safeReasons,true)?$e->getMessage():'CHECK_PRIVATE_RUNTIME_OR_PROOF'];
+    if(in_array($stage,['PROOF','ATOMIC_REPAIR'],true)&&$proofStage!==null) {
+        $answer['proof_check']=$proofStage;
+        $answer['proof_facts']=$proofFacts;
+    }
     $exit=1;
 } finally {
+    $answer=$answer+['build'=>$build];
     if($locked&&$db instanceof PDO) {try {$db->query("SELECT RELEASE_LOCK('prisma:sif_dev:historical-tpv-recovery-v1')");}catch(Throwable){}}
     if($report!==null) {
         $answer=$answer+['mode'=>$apply===null?'PREVIEW':'APPLY','job_id'=>$jobId,'at'=>gmdate('c')];

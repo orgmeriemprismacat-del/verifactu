@@ -261,6 +261,20 @@ $db=$claimCandidate();$historyDb=new HistoricalSourceFixtureDb();
 $preview=H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501);
 $check($preview['legacy_id']===123 && $preview['amount_cents']===3000 && $preview['uuid_payment']===$payment && strlen($preview['sha256'])===64,'exact missing claim preview, no new receipt');
 $check(H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501)===$preview,'stable evidence approval digest');
+$traceStage=null;$traceFacts=[];
+$trace=static function(string $stage,array $facts=[])use(&$traceStage,&$traceFacts):void{$traceStage=$stage;$traceFacts=$facts;};
+$check(H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501,$trace)===$preview && $traceStage==='REPAIR_PROOF_VERIFIED','private trace does not change approval digest');
+$micro=$claimCandidate();$micro->fixture['payments'][0]['DATA_MOVIMENT']='2022-01-01 11:15:00.123456';
+$check(H::previewMissingRedsysClaim($micro,$historyDb,$uuid,101,501,$trace)===$preview,'valid fractional-second receipt datetime');
+foreach(['2022-01-01 24:00:00','2022-01-01 00:60:00','2022-01-01 00:00:60','2022-02-30 00:00:00','2022-01-01 00:00:00.1234567','2022-01-01 00:00:00x1'] as $date){
+    $bad=$claimCandidate();$bad->fixture['payments'][0]['DATA_MOVIMENT']=$date;
+    $deny(fn()=>H::previewMissingRedsysClaim($bad,$historyDb,$uuid,101,501,$trace),'invalid receipt datetime rejected');
+    $check($traceStage==='GESTIO_DATE_MATCH' && $traceFacts===['source_date_valid'=>true,'payment_date_valid'=>false],'private date failure facts contain only booleans');
+}
+$bad=$claimCandidate();$bad->fixture['lots'][0]['IDEMPOTENCY_KEY']='wrong';
+$deny(fn()=>H::previewMissingRedsysClaim($bad,$historyDb,$uuid,101,501,$trace),'mismatching import key remains blocked');
+$check($traceStage==='IMPORT_EXACT_KEYS' && $traceFacts['old_channel']===true && $traceFacts['old_receipt_key_exact']===true && $traceFacts['old_lot_key_exact']===false && count(array_filter($traceFacts,'is_bool'))===count($traceFacts),'exact import diagnostic without original keys');
+
 $deny(fn()=>H::read($db,$uuid,101,501),'live reader never accepts the preview as a claim');
 $db->fixture['receipt_claim']=[['UUID_PAYMENT'=>$payment]];
 $check(H::previewMissingRedsysClaim($db,$historyDb,$uuid,101,501)===null,'already claimed no repair');
@@ -286,6 +300,8 @@ $db=$make();$db->database='factures';
 $deny(fn()=>H::read($db,$uuid,101,501),'wrong schema');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
 $deny(fn()=>H::read($make(),$uuid,101,501),'unqualified mode');
+$deny(fn()=>H::previewMissingRedsysClaim($claimCandidate(),$historyDb,$uuid,101,501,$trace),'private preview retains unqualified mode refusal');
+$check($traceStage==='RUNTIME_FENCE' && $traceFacts['projection_fence_requested']===false && $traceFacts['transitional_fiscal_pause']===true,'runtime fence diagnosis exposes only qualification booleans');
 putenv('SIF_ENV=production');
 $deny(fn()=>H::read($make(),$uuid,101,501),'production excluded');
 echo "PASS $checks historical CURS assertions (fixture only, no MySQL or Redsys)\n";
