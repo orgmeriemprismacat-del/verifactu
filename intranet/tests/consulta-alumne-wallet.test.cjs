@@ -55,7 +55,7 @@ requests[0].success({...valid,transfers:{incoming_cents:0,outgoing_cents:1200}})
 assert.match(incoming.value,/0,00/);assert.match(outgoing.value,/12,00/);assert.match(note.value,/12,00/);
 assert.match(tiles[0].value,/100,00/);assert.equal(tiles[1].value,'No acreditat');
 assert.equal(freeTransfer.lastEvent,'wallet:source-update');
-assert.match(tiles[3].value,/25,00/);assert.match(tiles[4].value,/0,00/);
+assert.match(tiles[2].value,/25,00/);assert.match(tiles[3].value,/25,00/);assert.match(tiles[4].value,/0,00/);
 refresh.handlers.click();assert(tiles.every(x=>x.value==='—'));
 assert.equal(incoming.value,'—');assert.equal(outgoing.value,'—');assert.equal(note.value,'');
 requests[1].success({...valid,id:43});requests[1].finish();assert(tiles.every(x=>x.value==='—'));

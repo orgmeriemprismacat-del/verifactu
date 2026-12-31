@@ -69,3 +69,39 @@ for(const guard of ['beginTransaction','commit']){
     assert(line && line.includes('!$walletMulti') && line.includes('!$usocInvoice'));
 }
 console.log('USOC transfer quota, PAY packaging and both FAC044 transaction guards PASS');
+
+// Exercise the actual modal policy in both directions. Amounts are cents.
+const limit=require('node:vm').runInNewContext(
+    ui.slice(ui.indexOf('function combineBalance('),ui.indexOf('function otherWalletSources('))+
+    usocSource+'\nwalletTransferLimit');
+for(const direction of ['OUT','IN']){
+    const args=direction==='OUT'?['OUT','42','43']:['IN','43','42'];
+    const snapshot={available:{42:5000,43:0},scopes:{42:8,43:9},balances:{}};
+    const cap=(proof=null)=>limit(...args,snapshot,proof,5000);
+    for(const [pending,expected] of [[10000,5000],[2000,2000],[1,1],[0,0]]){
+        snapshot.balances[43]={id:43,status:'SIF_VERIFIED',total_cents:10000,paid_cents:10000-pending,pending_cents:pending};
+        assert.equal(cap(),expected);
+    }
+    snapshot.balances[43]={status:'REVIEW',pending_cents:null};
+    assert.equal(cap(),null);
+    snapshot.balances[43]={status:'RECEIPTS_MATCHED',total_cents:5000,paid_cents:0,pending_cents:5000};
+    if(direction==='IN')assert.equal(cap({status:'SIF_VERIFIED',total_cents:5000,paid_cents:1,pending_cents:4999}),null);
+    snapshot.available[43]='GIFT';assert.equal(cap(),0);
+    snapshot.available[43]=0;snapshot.scopes[43]=8;assert.equal(cap(),0);
+    delete snapshot.scopes[43];assert.equal(cap(),null);
+    assert.equal(limit(...args,null,null,5000),null);
+}
+console.log('FAC044 transfer ceilings, gifts, shared scopes and conflicting debt PASS');
+
+// Execute the button callback itself, including decimal formatting.
+const clickCode=part.slice(part.indexOf("full.on('click'"),part.indexOf("amount.on('input',remainder)"));
+for(const [pending,expected] of [[10000,'50,00'],[2000,'20,00'],[1,'0,01'],[0,null]]){
+    let filled=null;
+    const snapshot={available:{42:5000,43:0},scopes:{42:8,43:9},balances:{43:{status:'SIF_VERIFIED',pending_cents:pending}}};
+    require('node:vm').runInNewContext(clickCode,{
+        full:{on:(ev,cb)=>cb()},counterpart:{val:()=>'43'},remainder:()=>{},
+        transferLimit:other=>limit('OUT','42',other,snapshot,null,5000),
+        amount:{val:value=>{filled=value;return {trigger:()=>{}}}}
+    });
+    assert.equal(filled,expected);
+}
