@@ -535,11 +535,11 @@
     },
     {
       "path": "ajax/consultar_estat_pagament_receptor.php",
-      "sha256": "6a74812a2a4c576641ccd61a4fb2260782d58d415b7eb36990a4fdf3d5d8d63d"
+      "sha256": "2abb3723b730c7bc1ef1e83a91f47ff231de72e047e94941b3448b9b5b6998f4"
     },
     {
       "path": "js1619773569/pay-recipient-return.js",
-      "sha256": "079b2c94ba5d9d24385222497f66c4a757a2d38ee12c4747172fbbbeca2c787f"
+      "sha256": "2ef296b7b56e143ee08b84860e78b848122e4f03e1b5fb427a4ed05b3fb672a1"
     },
     {
       "path": "js1619773569/pay-recipient-handoff.js",
@@ -551,7 +551,7 @@
     },
     {
       "path": "respostaPagamentReceptor.php",
-      "sha256": "062d5601b172af5dce18d5958de03d5fe48520da5801403b1aa4de0e6938c84d"
+      "sha256": "ba3eefd6c9f6ba6f7b1e92d35768a395352a90f0ab13cc28a96ed1c8b8e16807"
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
@@ -3503,11 +3503,11 @@
     },
     {
       "path": "inc/SifRecipientPaymentIntentClient.php",
-      "sha256": "a9c0087dd11545d252749119dd7fc1dbf998f18db6bfa21a23def8f97cbf3374"
+      "sha256": "9c9f3be97e149ce9ccdd6966c24ad2b80a0f170eda24ac07cf39ed420b672063"
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "0e8785f39a649e5298cfa75e7cc3008e6e9a019afe1588f49f7fc563270d067d"
+      "sha256": "612fbe82a3883003f97dbbe61ff706ce742d3d0078f3c2d0b110091067e24d36"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",

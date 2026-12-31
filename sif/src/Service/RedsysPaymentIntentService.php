@@ -43,7 +43,21 @@ final class RedsysPaymentIntentService
      * No status update, retirement creation or new attempt is permitted here. */
     public function assertVerifiedSharedHistoricalRetirement(\PDO $db,array $intent,array $proof,array $scope):void
     {
-        if(!$db->inTransaction()||!in_array($scope['kind']??null,['PACK','GRUP'],true)
+        if (!$db->inTransaction()) throw SifException::conflict('Shared retirement requires a locked payment obligation');
+        self::assertSharedRetirementProof($intent,$proof,$scope);
+        $locked=$this->intents->findByUuid($db,$intent['UUID_INTENT'],true);
+        if(!$locked||$locked!==$intent)throw SifException::conflict('Shared retired intent changed');
+        $this->assertNoBankEvidenceForReuse($db,$locked);
+    }
+
+    /** Pure validation also used in the read-only status endpoint; never grants a payment. */
+    public static function assertSharedRetirementProof(array $intent,array $proof,array $scope):void
+    {
+        $snapshot=json_decode((string)($intent['SNAPSHOT_JSON']??''),true);
+        $operation=is_array($snapshot)?($snapshot['operation']['uuid']??null):null;
+        if(!is_string($operation)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$operation)
+            ||($proof['UUID_OPERATION']??null)!==$operation
+            ||!in_array($scope['kind']??null,['PACK','GRUP'],true)
             ||($intent['STATUS']??null)!=='CANCELLED'||($intent['SOURCE_TYPE']??null)!==$scope['kind']
             ||($proof['SOURCE_TYPE']??null)!==$scope['kind']
             ||($proof['UUID_INTENT']??null)!==$intent['UUID_INTENT']||($proof['DS_ORDER']??null)!==$intent['DS_ORDER']
@@ -60,8 +74,21 @@ final class RedsysPaymentIntentService
         if(!$verified||!$expiry||$verified->format('Y-m-d H:i:s')!==$proof['BANK_VERIFIED_AT']
             ||$expiry->format('Y-m-d H:i:s')!==$intent['EXPIRES_AT']||$verified<$expiry||$verified>new \DateTimeImmutable('now',$utc))
             throw SifException::conflict('Shared retirement bank proof time invalid');
+    }
+
+    /** Administrative UC088 retirement only: requires the canonical locked, expired attempt.
+     * This is a local absence check, not bank clearance; the caller must independently verify closure. */
+    public function assertNoBankEvidenceForPendingSharedRetirement(\PDO $db,array $intent):void
+    {
+        $rawExpiry=$intent['EXPIRES_AT']??null;
+        $utc=new \DateTimeZone('UTC');
+        $expiry=is_string($rawExpiry)?\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$rawExpiry,$utc):false;
+        if (!$db->inTransaction() || ($intent['STATUS']??null)!=='PENDING'
+            || ($intent['SOURCE_TYPE']??null)!=='PACK'
+            || !$expiry || $expiry->format('Y-m-d H:i:s')!==$rawExpiry || $expiry>new \DateTimeImmutable('now',$utc))
+            throw SifException::conflict('Scoped PACK retirement requires a locked expired pending order');
         $locked=$this->intents->findByUuid($db,$intent['UUID_INTENT'],true);
-        if(!$locked||$locked!==$intent)throw SifException::conflict('Shared retired intent changed');
+        if(!$locked||$locked!==$intent)throw SifException::conflict('Scoped PACK retirement intent changed');
         $this->assertNoBankEvidenceForReuse($db,$locked);
     }
 

@@ -46,7 +46,25 @@ final class SharedRecipientPaymentStatusService
         if ($notification === null) {
             if ($charges !== [] || $job !== null || $signed !== [] || ($frozen['request']['STATUS'] ?? null) !== 'PENDING') return $out('REVIEW');
             $state = $intent['STATUS'] ?? null;
-            if ($state === 'CANCELLED') return $out('CANCELLED');
+            if ($state === 'CANCELLED') {
+                // CANCELLED is actionable only with an exact final bank proof,
+                // no late custody and no claim/queue. Status is read-only;
+                // ordinary checkout repeats every check under operation locks.
+                $proof=$this->one($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ?',[$uuidIntent]);
+                if ($proof===null) return $out('REVIEW');
+                try {
+                    RedsysPaymentIntentService::assertSharedRetirementProof($intent,$proof,['kind'=>$sourceType,'idpag'=>$idpag]);
+                } catch (SifException $error) {
+                    if ($error->getCode()===503) throw $error;
+                    return $out('REVIEW');
+                }
+                foreach ([
+                    ['SELECT UUID_INTENT FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1',[$uuidIntent]],
+                    ['SELECT RECEIPT_KEY FROM payment_external_receipt_claim WHERE RECEIPT_KEY = ? LIMIT 1',['DS_ORDER|'.$dsOrder]],
+                    ['SELECT DS_ORDER FROM course_payment_fiscal_link WHERE DS_ORDER = ? LIMIT 1',[$dsOrder]],
+                ] as [$query,$args]) if ($this->rows($db,$query,$args)!==[]) return $out('REVIEW');
+                return $out('CANCELLED') + ['retry_verified' => true];
+            }
             if ($state !== 'PENDING') return $out('REVIEW');
             $expires = $intent['EXPIRES_AT'] ?? null;
             if (!is_string($expires)) return $out('REVIEW');
@@ -123,7 +141,7 @@ final class SharedRecipientPaymentStatusService
         $stmt = $db->prepare($sql);
         if ($stmt === false || $stmt->execute($args) !== true) throw SifException::unavailable('Recipient receipt status unavailable');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (!is_array($rows)) throw SifException::unavailable('Recipient receipt status unavailable');
+        if (!is_array($rows) || !in_array($stmt->errorCode(), ['00000','02000'], true)) throw SifException::unavailable('Recipient receipt status unavailable');
         return $rows;
     }
 }

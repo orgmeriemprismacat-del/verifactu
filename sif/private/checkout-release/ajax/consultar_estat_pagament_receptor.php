@@ -21,7 +21,8 @@ try {
     // Balance visibility is advisory UI only; checkout/SIF revalidates any new payment.
     // Never infer a remaining debt just because this exact receipt is CONFIRMED.
     $payment['has_pending_balance'] = null;
-    if (in_array($payment['status'], ['CONFIRMED', 'REJECTED'], true)
+    if ((in_array($payment['status'], ['CONFIRMED', 'REJECTED'], true)
+        || ($payment['status'] === 'CANCELLED' && ($payment['retry_verified'] ?? false) === true))
         && RecipientScopedReturnContext::continuation($_GET['view']) !== null) {
         try {
             $scope = $client->scope($identity['source_type'], $identity['idpag']);

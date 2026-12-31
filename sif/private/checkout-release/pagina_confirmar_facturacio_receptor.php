@@ -101,8 +101,12 @@ try {
         $handoff = RecipientScopedReturnContext::continuation($previousView);
         if (!is_array($handoff) || $previousIdentity['source_type'] !== $sourceType
             || $previousIdentity['idpag'] !== $idpag || $handoff['checkout_token'] !== $token
-            || !is_string($handoff['request_key'] ?? null)
-            || !in_array($client->status($previousIdentity)['status'] ?? null, ['CONFIRMED', 'REJECTED'], true)) {
+            || !is_string($handoff['request_key'] ?? null)) {
+            throw new RuntimeException('RECIPIENT_PREVIOUS_PAYMENT_NOT_CONFIRMED', 409);
+        }
+        $previousPayment = $client->status($previousIdentity);
+        if (!in_array($previousPayment['status'] ?? null, ['CONFIRMED', 'REJECTED'], true)
+            && !(($previousPayment['status'] ?? null) === 'CANCELLED' && ($previousPayment['retry_verified'] ?? false) === true)) {
             throw new RuntimeException('RECIPIENT_PREVIOUS_PAYMENT_NOT_CONFIRMED', 409);
         }
         $settledRequestKey = $handoff['request_key'];
