@@ -12,6 +12,7 @@ header('Content-Security-Policy: default-src \'none\'; script-src \'self\'; styl
 
 $root = dirname(__DIR__, 2);
 $user = null;
+$reference = '';
 try {
     if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
         || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
@@ -62,15 +63,22 @@ try {
         $roles = IntranetPaymentLinkAuthorization::signedRolesFor($user);
         // The historical OTP screen uses the same canonical PAYER owner
         // as V2 in DEV; PRE keeps its existing configured client contract.
-        $result = SifInternalApiClient::forStudentConsultation('PAYER')->managePaymentAccessContact(
-            $actorId, $roles, $request
-        );
-        if (($result['ok'] ?? false) !== true
-            || ($result['_http_status'] ?? 503) !== 200
-            || !is_array($result['result'] ?? null)) {
-            throw new RuntimeException('El SIF no ha confirmat la gestió del pagador', 503);
+        require_once $root . '/app/IntranetPayerContactResponse.php';
+        $reference=bin2hex(random_bytes(8));
+        try {
+            $result = SifInternalApiClient::forStudentConsultation('PAYER')->managePaymentAccessContact(
+                $actorId, $roles, $request
+            );
+        } catch (Throwable $error) {
+            error_log('INTRA_PAYER_CONTACT_FAIL reference='.$reference.' stage=TRANSPORT class='.get_class($error));
+            throw new RuntimeException('Transport de pagador no disponible',503,$error);
         }
-        echo json_encode(['ok' => true, 'data' => $result['result']],
+        $checked=IntranetPayerContactResponse::inspect($result,$request['id_insc'],$request['action']);
+        if ($checked['status']!==200) {
+            error_log('INTRA_PAYER_CONTACT_FAIL reference='.$reference.' stage='.$checked['stage'].' upstream='.$checked['http']);
+            throw new RuntimeException('El SIF no ha confirmat la gestió del pagador',$checked['status']);
+        }
+        echo json_encode(['ok' => true, 'data' => $checked['data']],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         return;
     }
@@ -83,13 +91,19 @@ try {
         ['options' => ['min_range' => 1]]);
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
-    $status = in_array($code, [401, 403, 405, 422], true) ? $code : 503;
+    $status = in_array($code, [401, 403, 404, 405, 409, 422], true) ? $code : 503;
     http_response_code($status);
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         header('Content-Type: application/json; charset=utf-8');
+        $message=match($status) {
+            401 => 'No s’ha pogut acreditar la sessió per consultar el pagador.',
+            403 => 'No hi ha permís per a aquesta operació.',
+            404,409 => 'No s’ha pogut acreditar la matrícula o l’ordre de pagament. Revisa la selecció.',
+            422 => 'Revisa els camps introduïts.',
+            default => 'La gestió del pagador no està disponible. Si has tramès un canvi, consulta l’historial abans de repetir-lo.',
+        };
         echo json_encode(['ok' => false,
-            'message' => $status === 422 ? 'Revisa els camps introduïts.'
-                : 'La gestió del pagador no està disponible.'], JSON_THROW_ON_ERROR);
+            'message' => $message.($reference!==''?' Referència: '.$reference:'')], JSON_THROW_ON_ERROR);
     } else {
         header('Content-Type: text/plain; charset=utf-8');
         echo 'Gestió de pagadors no disponible o sense permisos.';
@@ -112,13 +126,13 @@ $esc = static fn (mixed $s): string => htmlspecialchars((string) $s, ENT_QUOTES 
 <title>Canviar la persona que paga · PrisMa</title>
 <link rel="stylesheet" href="/css/general.min.css">
 <link rel="stylesheet" href="/assets/css/general_v5.min.css">
-<script defer src="/js/uc1764-payer-contact.js"></script>
+<script defer src="/js/uc1764-payer-contact.js?v=20261231-1"></script>
 </head>
 <body>
 <main class="container" style="max-width:820px;margin:3rem auto;padding:1rem">
   <h1>Canviar la persona que paga</h1>
   <p>Indica qui pot rebre el codi temporal d'accés al pagament de la matrícula.
-     No es modifica el correu acadèmic, la factura ni el cobrament.</p>
+     No es modifica el correu acadèmic, la factura, el cobrament ni l’assumpció del deute.</p>
   <form id="uc1764-payer-form" autocomplete="off">
     <p><label for="uc1764-id">ID de la inscripció del curs</label>
       <input class="form-control" id="uc1764-id" type="number" step="1" min="1"
@@ -133,7 +147,7 @@ $esc = static fn (mixed $s): string => htmlspecialchars((string) $s, ENT_QUOTES 
     <div style="display:flex;flex-wrap:wrap;gap:.7rem">
       <button class="boto-blau" type="submit">Guardar persona pagadora</button>
       <button class="boto-blau" id="uc1764-history" type="button">Consultar historial</button>
-      <button class="boto-blau" id="uc1764-revoke" type="button">Retornar a l'alumne</button>
+      <button class="boto-blau" id="uc1764-revoke" type="button">Retirar accés alternatiu</button>
     </div>
   </form>
   <p id="uc1764-status" role="status" aria-live="polite"></p>

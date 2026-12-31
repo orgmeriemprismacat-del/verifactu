@@ -7,7 +7,17 @@
   const output = document.getElementById('uc1764-result');
   const csrf = document.querySelector('meta[name="uc1764-csrf"]')?.content || '';
   const field = (id) => document.getElementById('uc1764-' + id);
+  const deliveriesContainer = document.getElementById('uc1764-deliveries');
   let busy = false;
+  const uncertain = new Set();
+  function clearHistory() {
+    output.replaceChildren();
+    deliveriesContainer.replaceChildren();
+  }
+  field('id').addEventListener('input', () => {
+    clearHistory();
+    status.textContent = 'Consulta l’historial de la matrícula seleccionada.';
+  });
 
   function render(rows) {
     output.replaceChildren();
@@ -35,14 +45,18 @@
     });
     table.append(body);
     output.append(table);
-    if (!rows || rows.length === 0) status.textContent = 'No hi ha canvis de pagador registrats.';
   }
 
   async function send(action) {
     if (busy) return;
+    clearHistory();
     const id = Number(field('id').value);
     if (!Number.isSafeInteger(id) || id < 1) {
       status.textContent = 'Cal seleccionar una inscripció vàlida.';
+      return;
+    }
+    if (action !== 'READ' && uncertain.has(id)) {
+      status.textContent = 'El resultat del canvi anterior no està acreditat. Consulta l’historial abans de tornar-lo a trametre.';
       return;
     }
     const payload = {action, id_insc: id};
@@ -62,6 +76,8 @@
       }
     }
     busy = true;
+    if (action !== 'READ') uncertain.add(id);
+    field('id').disabled = true;
     status.textContent = 'S’està comprovant la sol·licitud…';
     try {
       const response = await fetch('/alumnes-autoritzar-pagador.php', {
@@ -76,12 +92,20 @@
         body: JSON.stringify(payload)
       });
       const result = await response.json();
-      if (!response.ok || result.ok !== true || !result.data) {
-        status.textContent = result.message || 'No s’ha pogut confirmar el canvi.';
+      if (!response.ok || result?.ok !== true) {
+        status.textContent = result?.message || 'No s’ha pogut confirmar la sol·licitud.';
         return;
       }
-      render(result.data.history);
-      const deliveriesContainer = document.getElementById('uc1764-deliveries');
+      const data = result.data;
+      if (!data || data.id_insc !== id || Number(field('id').value) !== id
+          || !Number.isSafeInteger(data.idpag) || data.idpag <= 0
+          || data.changed !== (action !== 'READ')
+          || !Array.isArray(data.history) || !Array.isArray(data.deliveries)
+          || [...data.history, ...data.deliveries].some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+        status.textContent = 'No s’ha pogut acreditar el resultat de la matrícula seleccionada. Consulta l’historial abans de repetir cap canvi.';
+        return;
+      }
+      render(data.history);
       deliveriesContainer.replaceChildren();
       const mailTable = document.createElement('table');
       mailTable.className = 'table';
@@ -95,7 +119,7 @@
       mailHead.append(header);
       mailTable.append(mailHead);
       const mailBody = document.createElement('tbody');
-      (result.data.deliveries || []).forEach((item) => {
+      data.deliveries.forEach((item) => {
         const tr = document.createElement('tr');
         ['CREATED_AT','RECIPIENT_EMAIL_SNAPSHOT','SMTP_DESTINATION_EMAIL','STATUS','SMTP_ACCEPTED_AT','VERIFIED_AT'].forEach((key) => {
           const td = document.createElement('td');
@@ -106,17 +130,22 @@
       });
       mailTable.append(mailBody);
       deliveriesContainer.append(mailTable);
-      if (action !== 'READ') status.textContent = 'Canvi registrat al SIF. Consulta l’historial.';
+      uncertain.delete(id);
+      status.textContent = action !== 'READ' ? 'Canvi registrat al SIF. Consulta l’historial.'
+        : data.history.length === 0 ? 'No hi ha canvis de pagador registrats.' : 'Historial consultat.';
     } catch (_) {
-      status.textContent = 'No es pot consultar el SIF. No repeteixis el canvi sense revisar l’estat.';
+      clearHistory();
+      status.textContent = action === 'READ' ? 'No es pot consultar l’historial del SIF.'
+        : 'No es pot consultar el SIF. No repeteixis el canvi sense revisar l’estat.';
     } finally {
+      field('id').disabled = false;
       busy = false;
     }
   }
   form.addEventListener('submit', (e) => {e.preventDefault(); send('SET');});
   document.getElementById('uc1764-history').addEventListener('click', () => send('READ'));
   document.getElementById('uc1764-revoke').addEventListener('click', () => {
-    if (confirm('Vols revocar el pagador alternatiu i tornar a enviar els codis a l’alumne?')) {
+    if (confirm('Vols retirar l’accés alternatiu als futurs codis de pagament? No s’envia cap codi ni es retira l’assumpció del deute.')) {
       send('REVOKE');
     }
   });
