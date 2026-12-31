@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/initial-source.php';
+require_once __DIR__.'/pending-issue.php';
 
 /** A single identity namespace for reviewed candidates, the coordinator and
  * the production controller. Neither DEV UUIDs nor enrollment family/IDPAG
@@ -13,7 +14,7 @@ final class MigrationDocumentPlan
     static function check(bool $ok,string $why):void{MigrationInitialSource::check($ok,$why);}
     static function key(array $e):string{
         $k=$e['kind']??null;$d=$e['decision']??[];
-        if(in_array($k,['INVOICE','BRIDGE'],true)){
+        if(in_array($k,['INVOICE','BRIDGE','PENDING_ISSUE'],true)){
             self::check(is_int($e['invoice']??null)&&$e['invoice']>0,'DOCUMENT_ID');
             return $k.':'.$e['invoice'];
         }
@@ -28,7 +29,7 @@ final class MigrationDocumentPlan
     static function stage(array $e):int{
         return match($e['kind']){
             'INVOICE'=>($e['decision']['type']??null)==='F1'?0:1,
-            'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>($e['decision']['kind']??null)==='CHARGE'?4:5,
+            'BRIDGE','PENDING_ISSUE'=>2,'PRICE'=>3,'EVENT'=>($e['decision']['kind']??null)==='CHARGE'?4:5,
             default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
     }
     static function canonical(mixed $v):mixed{
@@ -221,11 +222,12 @@ final class MigrationDocumentPlan
     static function recordEvidence(array $e):array{
         $t=$e['dev_transfer']??[];
         $key=self::key($e);
-        self::check(($e['record_policy']??null)===self::RECORD_POLICY&&in_array($e['kind'],['INVOICE','BRIDGE'],true)
+        self::check(($e['record_policy']??null)===self::RECORD_POLICY&&in_array($e['kind'],['INVOICE','BRIDGE','PENDING_ISSUE'],true)
             &&($t['key']??null)===$key&&MigrationInitialSource::hex($t['dev_digest']??null)
             &&MigrationInitialSource::hex($t['source_digest']??null)&&($e['source_digest']??null)===$t['source_digest']
             &&($e['decision']['approved']??null)===true&&!isset($e['decision']['document_archive'])
             &&($e['kind']!=='INVOICE'||!array_key_exists('document',$e['decision'])),'TRANSFER_RECORD_POLICY');
+        if($e['kind']==='PENDING_ISSUE')MigrationPendingIssue::proof($e);
         unset($e['decision']['proof']);
         return ['key'=>$key,'dev_digest'=>$t['dev_digest'],'source_digest'=>$t['source_digest'],'entry_digest'=>self::digest($e)];
     }
@@ -251,6 +253,7 @@ final class MigrationDocumentPlan
     }
     static function add(array &$selected,array &$stats,array &$eventProofs,array $e,int $file,int $entry,bool $dev):void{
         $key=self::key($e);$new=self::record($e,$file,$entry,$dev);
+        self::pendingDisjoint($selected,[$key=>true]);
         if($e['kind']==='EVENT'){
             $proof=$e['decision']['proof'];
             self::check(!isset($eventProofs[$proof])||$eventProofs[$proof]===$key,'COORDINATED_EVENT_PROOF_REUSED');
@@ -280,8 +283,18 @@ final class MigrationDocumentPlan
         foreach($old as $k=>$digest)if(!isset($new[$k]))$out['not_selected_review']++;
         return $out;
     }
+    static function pendingDisjoint(array $old,array $new):void{
+        foreach($new as $key=>$v){
+            [$kind,$id]=explode(':',$key,2);
+            if($kind==='PENDING_ISSUE')self::check(!isset($old['INVOICE:'.$id])&&!isset($old['BRIDGE:'.$id])
+                &&!isset($new['INVOICE:'.$id])&&!isset($new['BRIDGE:'.$id]),'PENDING_ISSUE_OVERLAP');
+            if(in_array($kind,['INVOICE','BRIDGE'],true))self::check(!isset($old['PENDING_ISSUE:'.$id])
+                &&!isset($new['PENDING_ISSUE:'.$id]),'PENDING_ISSUE_OVERLAP');
+        }
+    }
     static function supplementDisjoint(array $old,array $new):void{
         self::check(!array_intersect_key($old,$new),'SUPPLEMENT_BASELINE_OVERLAP');
+        self::pendingDisjoint($old,$new);
     }
     static function validate(array $p,string $snapshot,string $server):void{
         self::check(($p['format']??null)===self::FORMAT&&($p['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'

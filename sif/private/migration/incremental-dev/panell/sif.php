@@ -49,6 +49,8 @@ function verifyHistoricalExtraMetadata(PDO $d,array $job,array $f):void{
 }
 function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $p=$job['payload'];$s=$job['source'];
+    require_once dirname(__DIR__,2).'/lots/document-plan.php';
+    MigrationPendingIssue::guardNoPendingInvoice($d,$p['legacy_id']);
     guard((int)$s['id']===$p['legacy_id']&&$s['num']===$p['num_visible']&&cents($s['import'])===cents($p['totals']['total'])
       &&$s['cif']===$p['billing']['nif']&&$s['data']===$p['issue_date']&&(int)$s['E_FACT']===$p['legacy_e_fact'],'DOCUMENT_DRIFT');
     if(isset($p['document'])){

@@ -176,7 +176,7 @@ function prodDevTransferEntry(array $e):void{
     $t=$e['dev_transfer']??null;$d=$e['decision']??null;
     guard(is_array($t)&&is_array($d)&&MigrationInitialSource::hex($t['dev_digest']??null)&&MigrationInitialSource::hex($t['source_digest']??null),'DEV_TRANSFER_ENTRY');
     if(isset($e['record_policy']))MigrationDocumentPlan::recordEvidence($e);
-    if(in_array($e['kind'],['INVOICE','BRIDGE'],true)){
+    if(in_array($e['kind'],['INVOICE','BRIDGE','PENDING_ISSUE'],true)){
         guard($t['key']===$e['kind'].':'.$e['invoice']&&$t['source_digest']===$e['source_digest']&&is_array($e['member_digests']??null),'DEV_TRANSFER_ENTRY');
     }else{
         guard($e['kind']==='EVENT'&&in_array($d['kind']??null,['CHARGE','REFUND','TRANSFER','EXIT','CREDIT'],true)
@@ -192,6 +192,16 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
     $recordOnly=array_key_exists('record_policy',$entry);
     guard(!$recordOnly||$devTransfer,'TRANSFER_RECORD_SCOPE');
+    if($kind==='PENDING_ISSUE'){
+        guard($initial&&$devTransfer&&$recordOnly&&$cache===null,'PENDING_ISSUE_SCOPE');
+        MigrationPendingIssue::proof($entry);
+        $evidence=['source_digest'=>$entry['source_digest'],'member_digests'=>$entry['member_digests']];
+        MigrationPendingIssue::recheck($db['gestio'],$db['web'],$a,$evidence,prodMap()['inscripcions']['cols']);
+        unset($a['proof'],$a['approved']);
+        return MigrationDocumentPlan::canonical(['kind'=>$kind,'proof'=>$entry['decision']['proof'],
+            'record_evidence'=>MigrationDocumentPlan::recordEvidence($entry),'pending_issue'=>$a,'pending_evidence'=>$evidence,
+            'id'=>prodHash(['production',$kind,$entry['invoice']])]);
+    }
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
     if($recordOnly)$j['record_evidence']=MigrationDocumentPlan::recordEvidence($entry);
     $src=static function($id)use($db,$cache){
@@ -308,11 +318,12 @@ function prodInitialDocumentManifest(array $m,array $c):void{
     $seen=[];
     foreach($m['entries'] as $e){
         $key=MigrationDocumentPlan::key($e);guard(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
-        guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
+        guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE','PENDING_ISSUE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
         guard(isset($e['dev_transfer'])===isset($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+        if($e['kind']==='PENDING_ISSUE')guard(isset($e['record_policy'],$e['dev_transfer']),'PENDING_ISSUE_SCOPE');
         guard(!isset($e['record_policy'])||isset($m['dev_transfer_manifest']),'TRANSFER_RECORD_SCOPE');
         if(isset($m['dev_transfer_manifest']))prodDevTransferEntry($e);
-        if(in_array($e['kind'],['INVOICE','BRIDGE'],true))
+        if(in_array($e['kind'],['INVOICE','BRIDGE','PENDING_ISSUE'],true))
             guard(is_int($e['invoice']??null)&&$e['invoice']>0&&MigrationInitialSource::hex($e['source_digest']??null),'INITIAL_DOCUMENT_SOURCE');
     }
 }

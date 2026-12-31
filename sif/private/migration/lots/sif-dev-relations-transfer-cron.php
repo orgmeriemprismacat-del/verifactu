@@ -11,7 +11,7 @@ final class SifDevRelationsSupplement
             SifDevTransfer::check(preg_match('/^index-[0-9]{7}\.json$/D',$p['index'])===1,'TRANSFER_PAGE');
             foreach(MigrationPreparation::read($dir.'/'.$p['index'],2097152,$p['index_sha256']) as $row){
                 $k=$row['key'];
-                if(!preg_match('/^(INVOICE|BRIDGE):[1-9][0-9]{0,17}$/D',$k))continue;
+                if(!preg_match('/^(INVOICE|BRIDGE|PENDING_ISSUE):[1-9][0-9]{0,17}$/D',$k))continue;
                 SifDevTransfer::check(!isset($out[$k])&&MigrationInitialSource::hex($row['source_digest']??null),'SUPPLEMENT_PRIOR_DUPLICATE');
                 $out[$k]=$row['source_digest'];
             }
@@ -138,9 +138,19 @@ try{
     }
     $scanPages=$structured?array_map(fn($p)=>[$third,$p,true],$priorRemainder['pages']):array_map(fn($p)=>[$old,$p,false],$input['pages']);
     if($remainder&&!$structured)array_push($scanPages,...array_map(fn($p)=>[$second,$p,true],$priorSupplement['pages']));
+    $pending=$historical?($c['sif_pending_issue_cases']??[]):[];
+    SifDevTransfer::check(is_array($pending)&&array_is_list($pending)&&count($pending)<=50,'PENDING_ISSUE_CONFIG');
+    $pendingIds=[];foreach($pending as $a){
+        MigrationPendingIssue::decision($a);
+        SifDevTransfer::check(!isset($pendingIds[$a['source_id']]),'PENDING_ISSUE_DUPLICATE');
+        $pendingIds[$a['source_id']]=true;
+    }
+    if($pending)$scanPages[]=null;
     $output=$base.'/'.$run;MigrationPreparation::privateDir($output);
     $statePath=$output.'/supplement-state.json';$priorPath=$output.'/prior-index.json';
-    $binding=SifDevTransfer::hash($historical?['SIF_DEV_HISTORICAL_LINKS_TRANSFER_V1',$digest,$run,$secondDigest,$thirdDigest,$fourthDigest]:($structured?['SIF_DEV_STRUCTURED_TRANSFER_V1',$digest,$run,$secondDigest,$thirdDigest]:($remainder?['SIF_DEV_REMAINDER_TRANSFER_V1',$digest,$run,$secondDigest]:[$C::FORMAT,$digest,$run])));$state=is_file($statePath)?MigrationPreparation::read($statePath):null;
+    $binding=SifDevTransfer::hash($historical?['SIF_DEV_HISTORICAL_LINKS_TRANSFER_V1',$digest,$run,$secondDigest,$thirdDigest,$fourthDigest]:($structured?['SIF_DEV_STRUCTURED_TRANSFER_V1',$digest,$run,$secondDigest,$thirdDigest]:($remainder?['SIF_DEV_REMAINDER_TRANSFER_V1',$digest,$run,$secondDigest]:[$C::FORMAT,$digest,$run])));
+    if($pending)$binding=SifDevTransfer::hash([$binding,MigrationPendingIssue::POLICY,$pending]);
+    $state=is_file($statePath)?MigrationPreparation::read($statePath):null;
     if($state===null){
         // Never reuse a normal transfer directory as supplemental output.
         SifDevTransfer::check(!file_exists($output.'/manifest.json')&&!file_exists($output.'/state.json'),'SUPPLEMENT_OUTPUT_EXISTS');
@@ -182,6 +192,25 @@ try{
         SifDevTransfer::check($server===$input['source_server']&&$pin===$input['binding'],'SUPPLEMENT_SOURCE_PIN');
         $stage='SCAN';$start=microtime(true);
         while($state['cursor']<$state['total']){
+            if($scanPages[$state['cursor']]===null){
+                $entries=[];$compact=[];
+                // A sealed pending identity is disjoint both from prior plans
+                // and from the historical-link candidates in this same run.
+                $selected=$C::priorIndex($output,$state['pages']);
+                MigrationDocumentPlan::supplementDisjoint($prior,$selected);
+                foreach($pending as $a){
+                    $e=MigrationPendingIssue::candidate($dev,$gest,$web,$a,$prior+$selected,$cols);
+                    $entries[]=$e;$compact[]=['key'=>$e['key'],'dev_digest'=>$e['dev_digest'],'source_digest'=>$e['source_digest']];
+                    $selected[$e['key']]=$e['source_digest'];
+                    $state['counts']['factura']['CANDIDATE_REVIEW']=($state['counts']['factura']['CANDIDATE_REVIEW']??0)+1;
+                    $state['counts']['selected_kind']['PENDING_ISSUE']=($state['counts']['selected_kind']['PENDING_ISSUE']??0)+1;
+                }
+                $name=sprintf('page-%07d.json',count($state['pages']));$idx='index-'.substr($name,5);
+                MigrationLiveAnalysis::atomic($output.'/'.$name,['format'=>SifDevTransfer::FORMAT,'table'=>'factura','from'=>0,'after'=>0,'entries'=>$entries]);
+                MigrationLiveAnalysis::atomic($output.'/'.$idx,$compact);
+                $state['pages'][]=['file'=>$name,'sha256'=>hash_file('sha256',$output.'/'.$name),'index'=>$idx,'index_sha256'=>hash_file('sha256',$output.'/'.$idx),'n'=>count($entries)];
+                $state['cursor']++;MigrationLiveAnalysis::atomic($statePath,$state);continue;
+            }
             [$scanDir,$p,$previous]=$scanPages[$state['cursor']];SifDevTransfer::check(preg_match('/^page-[0-9]{7}\.json$/D',$p['file'])===1,'TRANSFER_PAGE');
             $page=MigrationPreparation::read($scanDir.'/'.$p['file'],33554432,$p['sha256']);
             SifDevTransfer::check($page['format']===SifDevTransfer::FORMAT&&count($page['entries'])===$p['n'],'TRANSFER_PAGE');
@@ -255,6 +284,7 @@ try{
             $observed=$state['counts']['target_status']??[];ksort($expected);ksort($observed);
             SifDevTransfer::check($observed===$expected,'REMAINDER_TARGET_COUNT');
         }
+        if($pending)SifDevTransfer::check(($state['counts']['selected_kind']['PENDING_ISSUE']??0)===count($pending),'PENDING_ISSUE_COUNT');
         foreach($state['pages'] as $p){
             SifDevTransfer::check(hash_equals($p['sha256'],hash_file('sha256',$output.'/'.$p['file']))
                 &&hash_equals($p['index_sha256'],hash_file('sha256',$output.'/'.$p['index'])),'SUPPLEMENT_OUTPUT_HASH');

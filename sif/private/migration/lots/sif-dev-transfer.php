@@ -504,6 +504,6 @@ final class SifDevTransfer
         return $entry;
     }
     static function stage(array $e):int {
-        return $e['kind']==='INVOICE'?($e['decision']['type']==='F1'?0:1):($e['kind']==='BRIDGE'?2:($e['decision']['kind']==='CHARGE'?3:4));
+        return $e['kind']==='INVOICE'?($e['decision']['type']==='F1'?0:1):($e['kind']==='BRIDGE'?2:(($e['decision']['kind']??null)==='CHARGE'?3:4));
     }
 }
