@@ -9,6 +9,26 @@ require_once __DIR__.'/jobs.php';
 require_once dirname(__DIR__).'/incremental-dev/panell/runner.php';
 set_error_handler(static function(){throw new RuntimeException('RUNTIME');});
 
+/** Only DEV-transfer document manifests were sealed under explicit UTC
+ * in sif-dev-transfer-cron.php. The direct original route keeps its clock. */
+function prodInitialDocumentClock(array $manifest):string{
+    return isset($manifest['dev_transfer_manifest'])?'UTC':'LEGACY';
+}
+/** Dedicated migration connections only. Keep the original session clock
+ * for direct manifests even if the same locked PDO was reused for UTC. */
+function prodSetDocumentClock(PDO $d,string $clock):void{
+    guard(in_array($clock,['UTC','LEGACY'],true)&&!$d->inTransaction(),'INITIAL_DOCUMENT_CLOCK');
+    static $original=null;$original??=new WeakMap();
+    $current=$d->query('SELECT @@session.time_zone')->fetchColumn();
+    guard(is_string($current)&&$current!=='','INITIAL_DOCUMENT_CLOCK');
+    if(!isset($original[$d]))$original[$d]=$current;
+    $desired=$clock==='UTC'?'+00:00':$original[$d];
+    if($desired!==$current){
+        $quoted=$d->quote($desired);
+        guard(is_string($quoted)&&$d->exec('SET SESSION time_zone='.$quoted)!==false,'INITIAL_DOCUMENT_CLOCK');
+    }
+    guard($d->query('SELECT @@session.time_zone')->fetchColumn()===$desired&&!$d->inTransaction(),'INITIAL_DOCUMENT_CLOCK');
+}
 function prodConnections(array $c,bool $reuse=false):array {
     prodScopePins($c);$roles=prodRoles($c);
     static $pool=[];$key=prodHash([$roles,$c['connections'],$c['pins'],$c['release'],$c['snapshot']]);
@@ -36,6 +56,8 @@ function prodConnections(array $c,bool $reuse=false):array {
         // Explicit pins still bind the role, schema, server and account.
         // Initial migration connections alone adopt the strengthened session.
         if(count($roles)===3)MigrationInitialSource::prepareSession($d);
+        if(($c['migration_scope']??null)==='INITIAL_DOCUMENTS')
+            prodSetDocumentClock($d,$c['migration_document_clock']??'LEGACY');
         prodPin($name,single($d,'SELECT DATABASE() db,@@server_uuid AS `server`,CURRENT_USER() AS `account`,@@character_set_connection cs,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes'),$c['pins'][$name]);
         guard(!$d->inTransaction(),'TRANSACTION_LEAK');
         if(in_array($name,['gestio','intranet_prisma'],true))$d->exec('SET SESSION TRANSACTION READ ONLY');
@@ -87,15 +109,22 @@ function production(array $c,string $mode):string {
     guard($dir&&$dir===$c['private']&&!(fileperms($dir)&0077),'PRIVATE');
     prodScopePins($c);$cutover=prodCutoverPolicy($c,$dir);
     $req=$c['request'];$apply=$mode==='apply';
-    $documentPlan=null;
+    $documentPlan=null;$documentManifest=null;$documentClock='LEGACY';
     if(($req['kind']??null)==='INITIAL_DOCUMENTS'){
         $documentPlan=$c['document_plan']??'';$coordinated=prodCoordinatedDocumentPlan($c,$documentPlan);
         guard(in_array($req['manifest']??null,$coordinated['manifests'],true),'COORDINATED_MANIFEST_REQUIRED');
+        // Validate the sealed manifest before opening/reusing a connection:
+        // the compiler's clock contract cannot come from an operator setting.
+        $documentManifest=prodEvidence($dir,$req['manifest']);
+        prodInitialDocumentManifest($documentManifest,$c);
+        $documentClock=prodInitialDocumentClock($documentManifest);
+        $c['migration_document_clock']=$documentClock;
     }
     if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
         ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
     $planParts=['production-batch-v5',$cutover['binding'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)];
     if($documentPlan!==null)$planParts[]=$documentPlan;
+    if($documentClock==='UTC')$planParts[]='DOC_CLOCK_UTC_V1';
     $plan=prodHash($planParts);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
@@ -109,11 +138,10 @@ function production(array $c,string $mode):string {
         if(in_array($req['kind'],['WEB','INITIAL_WEB'],true))$entries=[$req];
         else{
             guard(in_array($req['kind'],['DOCUMENTS','INITIAL_DOCUMENTS'],true),'REQUEST');
-            $m=prodEvidence($dir,$req['manifest']);
+            $m=$documentManifest??prodEvidence($dir,$req['manifest']);
             guard($m['environment']==='production'&&$m['snapshot']===$c['snapshot']&&$m['approved']===true,'MANIFEST');
             $entries=$m['entries'];
-            if($req['kind']==='INITIAL_DOCUMENTS')prodInitialDocumentManifest($m,$c);
-            else guard(($m['format']??null)!=='GESTIO_INITIAL_DOCUMENTS_V1','INITIAL_DOCUMENT_SCOPE');
+            if($req['kind']!=='INITIAL_DOCUMENTS')guard(($m['format']??null)!=='GESTIO_INITIAL_DOCUMENTS_V1','INITIAL_DOCUMENT_SCOPE');
             if(isset($req['offset'])||isset($req['limit'])){
                 guard(is_int($req['offset'])&&$req['offset']>=0&&is_int($req['limit'])&&$req['limit']>=1&&$req['limit']<=500&&array_is_list($entries),'DOCUMENT_RANGE');
                 $entries=array_slice($entries,$req['offset'],$req['limit']);
@@ -125,7 +153,14 @@ function production(array $c,string $mode):string {
         foreach(prodDocumentWindows($entries,$isWeb,$req['kind']==='INITIAL_DOCUMENTS') as $window){
             prodCheckCutover($cutover,$c);
             if($apply)prodApproval($prior,$plan);
-            $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window),$req['kind']==='INITIAL_DOCUMENTS');
+            try{
+                $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window),$req['kind']==='INITIAL_DOCUMENTS');
+            }catch(DomainException $e){
+                if($e->getMessage()==='INITIAL_MEMBER_SOURCE_CHANGED'&&$documentManifest!==null)
+                    error_log('MIGRATION_MEMBER_SOURCE_CHANGED clock='.$documentClock.' manifest='.$req['manifest']
+                        .' offset='.(($req['offset']??0)+$window[0]).' limit='.count($window));
+                throw $e;
+            }
             foreach($jobs as $j)if($j)verifyProofs($j,$dir);
             $first=$jobs[0];
             $d=$isWeb||in_array($first['kind'],['PRICE','BRIDGE'],true)||($first['event']['kind']??'')==='CHANGE'?$web:$sif;
@@ -163,6 +198,7 @@ function production(array $c,string $mode):string {
     // A private report states the actual policy, not a fictional backup hash.
     $report=['mode'=>$mode,'plan'=>$plan,'time'=>time(),'results'=>$results,'safety'=>$baseline,
         'elapsed_ms'=>round((hrtime(true)-$start)/1e6,2)];
+    if($documentClock==='UTC')$report['document_clock']='UTC';
     if($cutover['policy']==='BACKUP_WAIVED')$report+=['backup_policy'=>'BACKUP_WAIVED',
         'cutover_binding'=>$cutover['binding'],'cutover_expires'=>$cutover['waiver']['expires']];
     $bytes=json_encode($report,JSON_THROW_ON_ERROR);
