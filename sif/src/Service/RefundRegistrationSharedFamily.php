@@ -33,23 +33,25 @@ final class RefundRegistrationSharedFamily
     public static function fromParts(PDO $sif,array $parts,int $id,int $idpag):array
     {
         self::need($sif->inTransaction());
-        $case=getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
-            ?(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))->findByInscriptionAndIdpag($sif,$id,$idpag,true):null;
-        if($case!==null){
-            $f=RefundRegistrationSql::rows($sif,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$case['UUID_STUDENT_INVOICE']]);
-            if(count($f)===1&&Fac044UsocStudentTransfer::isKey($f[0]['IDEMPOTENCY_KEY'])){
-                $proof=Fac044UsocStudentTransfer::proof($sif,$case['UUID_STUDENT_INVOICE']);
-                self::need($proof!==null&&$proof['quote']['id']===$id&&$proof['quote']['idpag']===$idpag);
-                $count=0;
-                foreach($parts as $part){
-                    if($part['source_enrollment_id']!==$id)continue;
-                    self::need($part['uuid_factura']===$case['UUID_STUDENT_INVOICE']&&$part['origin_payment_uuids']!==[]
-                        &&array_diff($part['origin_payment_uuids'],$proof['receipts'])===[]);
-                    ++$count;
+        if(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()){
+            $family=null;$ordinary=false;$contract=null;
+            foreach($parts as $part){
+                if($part['source_enrollment_id']!==$id)continue;
+                $doc=$part['uuid_factura']??null;
+                $f=RefundRegistrationSql::rows($sif,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$doc]);
+                if(count($f)!==1||!Fac044UsocStudentTransfer::isKey($f[0]['IDEMPOTENCY_KEY'])){
+                    $ordinary=true;continue;
                 }
-                self::need($count>0);
-                return self::normalize(['owner'=>'USOC','members'=>[$id=>$proof['quote']['edition']]],$id);
+                $proof=Fac044UsocStudentTransfer::proof($sif,$doc);
+                self::need($proof!==null&&$proof['quote']['id']===$id&&$proof['quote']['idpag']===$idpag
+                    &&$part['origin_payment_uuids']!==[]&&array_diff($part['origin_payment_uuids'],$proof['receipts'])===[]);
+                $q=$proof['quote'];unset($q['prior']);
+                $hash=TransitionalCourseChangeEventBinding::digest($q);
+                self::need($contract===null||$contract===$hash);
+                $contract=$hash;
+                $family=self::normalize(['owner'=>'USOC','members'=>[$id=>$q['edition']]],$id);
             }
+            if($family!==null){self::need(!$ordinary);return $family;}
         }
         if(ManualUsocStudentInstallment::familyExists($sif,$id,$idpag)){
             return self::fromStudentInstallments($sif,$parts,$id,$idpag);

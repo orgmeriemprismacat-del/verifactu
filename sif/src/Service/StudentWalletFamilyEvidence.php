@@ -567,8 +567,10 @@ final class StudentWalletFamilyEvidence
             $source=self::lockedMember($web,$id,$baseline[$id]);
             $target=$destination===null?null:self::lockedMember($web,$destination,$baseline[$destination]);
             if (($baseline[$id]['shared_family']['owner']??null)==='USOC') {
-                $first=$id===$firstTarget&&$request!==null&&$destination===null&&$roots===[]
+                $first=$id===$firstTarget&&$request!==null&&$destination===null
                     ?Fac044UsocStudentTransfer::quote($sif,$web,$id,$baseline[$id],$request):null;
+                if($historicalRead!==null&&$destination===null&&$incoming)
+                    $first=Fac044UsocStudentTransfer::quote($sif,$web,$id,$baseline[$id],null);
                 if($first===null)self::assertUsocObligation($sif,$source);
             }
             if ($target!==null&&($baseline[$destination]['shared_family']['owner']??null)==='USOC') {

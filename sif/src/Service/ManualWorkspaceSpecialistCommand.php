@@ -783,7 +783,12 @@ final class ManualWorkspaceSpecialistCommand
                 s.TOTAL AS STUDENT_TOTAL,e.TOTAL AS ENTITY_TOTAL,s.IDEMPOTENCY_KEY AS STUDENT_KEY
                 FROM factura s JOIN factura e ON e.UUID_FACTURA=? WHERE s.UUID_FACTURA=? LIMIT 2",
                 [$case['UUID_ENTITY_INVOICE'],$case['UUID_STUDENT_INVOICE']]);
-            if($state&&ManualUsocStudentInstallment::isKey($state['STUDENT_KEY'])){
+            if($state&&Fac044UsocStudentTransfer::isKey($state['STUDENT_KEY'])){
+                try{
+                    Fac044UsocStudentTransfer::assertPaid($db,$case['UUID_STUDENT_INVOICE'],(int)$case['ID_INSC'],(int)$case['IDPAG'],$case['STUDENT_AMOUNT']);
+                    $state['STUDENT_TOTAL']=$case['STUDENT_AMOUNT'];
+                }catch(\Throwable){$state=null;}
+            }elseif($state&&ManualUsocStudentInstallment::isKey($state['STUDENT_KEY'])){
                 try{
                     ManualUsocStudentInstallment::assertComplete($db,$case['UUID_STUDENT_INVOICE'],(int)$case['ID_INSC'],(int)$case['IDPAG'],$case['STUDENT_AMOUNT']);
                     $state['STUDENT_TOTAL']=$case['STUDENT_AMOUNT'];$state['STUDENT_STATUS']='PAID';

@@ -6817,6 +6817,12 @@ Seguiment de la petició de completar Gestió de diners i de la #2961, sense nov
 
 Gestió de diners, AL-008, AL-025 i FAC-044. Es corregeix el formatador de la proposta i s’inclou Fac044UsocStudentTransfer al manifest PAY. Una matrícula pot aportar diversos originals a la primera F1 íntegra de l’alumne amb correcció per original, comprovació del titular, arrel física i traça de cada arribada anterior. Sense flags ni desplegament. Node PASS en 10 suites, inclosa execució del formatador i contracte de les dues guardes FAC044. Prova PHP ampliada però sense executable local. Chromium local sense binari i pestanyes DEV amb 401. PENDENT VALIDACIÓ FISCAL i DEV. Queden la quota parcial, el destí nou compartit per diverses matrícules simultànies i la reassignació independent de l’entitat. No crear crèdits ni reutilitzar l’assignació de l’alumne.
 
+### 2026-12-31 · FAC-044 · Aportacions a la quota de l’alumne USOC
+
+Seguiment tècnic de DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01 i #3010. Parcial. PENDENT VALIDACIÓ FISCAL.
+En mode transitori, cada origen signat conserva F1, rectificacions i arrels de cobrament. El lot natiu comparteix projecció WEB. Es contrasta l’acumulat amb el contracte aprovat i el registre de moviments. L’emissió d’entitat exigeix cobertura íntegra i ACK. Sense canvis d’ACL, flags ni desplegament.
+Queden fora la barreja amb quotes bancàries i la reassignació de diners de l’entitat. Cal provar en DEV emissió parcial, segon ingrés, lot, recuperació, concurrència i devolució per F1. No s’acrediten operacions reals.
+
 
 ### 31/12/2026 · DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04
 

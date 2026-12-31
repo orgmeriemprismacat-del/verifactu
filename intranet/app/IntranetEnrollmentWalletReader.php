@@ -243,10 +243,7 @@ final class IntranetEnrollmentWalletReader
                 throw new RuntimeException('Proposta no acreditada.',409);
             if(array_key_exists('first_usoc_student',$draft)){
                 $quota=$draft['first_usoc_student'];
-                if(!is_array($quota)||count($quota)!==3||($quota['student_cents']??null)!==$safe['amount_cents']
-                    ||!is_int($quota['entity_cents']??null)||$quota['entity_cents']<=0||$quota['entity_cents']>999999999999
-                    ||($quota['requires_native_fiscal_issue']??null)!==true||$safe['schema']!=='FAC044_FREE_FISCAL_REQUEST_V2')
-                    throw new RuntimeException('Proposta USOC no acreditada.',409);
+                $quota=self::transferQuota($quota,$safe['amount_cents'],$safe['schema']);
                 $safe['first_usoc_student']=$quota;
             }
             $out['draft']=$safe;
@@ -463,7 +460,7 @@ final class IntranetEnrollmentWalletReader
                 &&($d['request_id']??null)===$input['request_id']&&($d['actor_id']??null)===$actor
                 &&($d['destination']??null)===$id&&($d['amount_cents']??null)===$total&&($d['executable']??null)===false
                 &&is_array($d['children']??null)&&array_keys($d['children'])===array_keys($origins));
-            $safe=[];
+            $safe=[];$quota=null;$funded=0;
             foreach($d['children'] as $n=>$c){
                 $valid(is_array($c)&&in_array($c['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
                     &&$uuid($c['request_id']??null)&&($c['actor_id']??null)===$actor&&($c['executable']??null)===false
@@ -475,10 +472,19 @@ final class IntranetEnrollmentWalletReader
                 }
                 $valid(array_sum($c['parts'])===$c['amount_cents']&&array_diff_key($c['parts'],$c['source_invoices_by_lot'])===[]
                     &&array_diff_key($c['source_invoices_by_lot'],$c['parts'])===[]);
+                if(array_key_exists('first_usoc_student',$c)){
+                    $part=self::transferQuota($c['first_usoc_student'],$total,$c['schema']);
+                    $valid($quota===null||$part===$quota);
+                    $quota=$part;++$funded;
+                }
                 $safe[$n]=array_intersect_key($c,array_flip(['schema','request_id','actor_id','origin','destination','scope_sha256',
                     'parts','source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
             }
             $out['draft']=array_intersect_key($d,array_flip(['schema','request_id','actor_id','destination','amount_cents','executable']))+['children'=>$safe];
+            if($quota!==null){
+                $valid($funded===count($safe));
+                $out['draft']['first_usoc_student']=$quota;
+            }
         }elseif(in_array($r['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)){
             $p=$r['preview']??null;
             $valid($action==='wallet_multi_origin_preview'&&$sha($r['review_token']??null)&&is_array($p));
@@ -699,5 +705,20 @@ final class IntranetEnrollmentWalletReader
         if ($response['status']==='REVIEW' && in_array($response['reason']??null,
             ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED','OWNER_NOT_PROVISIONED','OWNER_PERMISSIONS_UNSAFE','OWNER_CONTRACT_INVALID'],true)) $out['reason']=$response['reason'];
         return $out;
+    }
+
+    private static function transferQuota(mixed $quota,int $amount,string $schema):array
+    {
+        if(!is_array($quota)||$schema!=='FAC044_FREE_FISCAL_REQUEST_V2'
+            ||($quota['requires_native_fiscal_issue']??null)!==true
+            ||!is_int($quota['student_cents']??null)||$quota['student_cents']>999999999999
+            ||!is_int($quota['entity_cents']??null)||$quota['entity_cents']<=0||$quota['entity_cents']>999999999999
+            ||$amount<=0)throw new RuntimeException('Proposta USOC no acreditada.',409);
+        $before=array_key_exists('before_cents',$quota)?$quota['before_cents']:0;
+        if(!is_int($before)||$before<0||$amount>$quota['student_cents']-$before
+            ||array_diff_key($quota,array_flip(['student_cents','entity_cents','before_cents','requires_native_fiscal_issue']))!==[])
+            throw new RuntimeException('Import USOC no acreditat.',409);
+        return ['student_cents'=>$quota['student_cents'],'entity_cents'=>$quota['entity_cents'],
+            'before_cents'=>$before,'requires_native_fiscal_issue'=>true];
     }
 }

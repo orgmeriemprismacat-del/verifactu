@@ -45,7 +45,8 @@ final class UsocEntityInvoiceLinkScope
         $line=InvoicePaymentLinkService::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         $total=self::cents($case['ENTITY_AMOUNT']);
         $studentAggregate=ManualUsocStudentInstallment::isKey($headers[$student]['IDEMPOTENCY_KEY']);
-        if(Fac044UsocStudentTransfer::isKey($headers[$student]['IDEMPOTENCY_KEY']))
+        $transferred=Fac044UsocStudentTransfer::isKey($headers[$student]['IDEMPOTENCY_KEY']);
+        if($transferred)
             Fac044UsocStudentTransfer::assertPaid($db,$student,$id,$idpag,$case['STUDENT_AMOUNT']);
         if($studentAggregate)ManualUsocStudentInstallment::assertComplete($db,$student,$id,$idpag,$case['STUDENT_AMOUNT']);
         if(count($rels)!==1||!is_array($frozen)||count($frozen)!==1||!self::matchesRelation($rels[0],$id,$idpag)||!self::matchesRelation(array_change_key_case($frozen[0],CASE_UPPER),$id,$idpag)
@@ -53,7 +54,7 @@ final class UsocEntityInvoiceLinkScope
             ||self::cents($headers[$invoice]['TOTAL'])!==$total||self::cents($f['payload']['totals']['total']??null)!==$total
             ||($nativeStudent!==null?(!$nativeStudent['unchanged']||$nativeStudent['status']!=='PAID'):
                 ($headers[$student]['ESTAT_COBRAMENT']!=='PAID'
-                ||(!$studentAggregate&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
+                ||(!$studentAggregate&&!$transferred&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
                 ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))))))
             throw SifException::conflict('USOC payer allocation or frozen fiscal evidence differs');
         // Lock the allocation ledger, refuse refunds/compensations/unknown states.

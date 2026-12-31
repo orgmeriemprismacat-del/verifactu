@@ -295,7 +295,8 @@ final class StudentWalletDirectTransfer
                 $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator()))->findByInscriptionAndIdpag($db,$target,$baseline['idpag'],true);
                 if($first!==null){
                     self::need($request!==null&&$case===null);
-                    Fac044UsocStudentTransfer::candidate($db,$invoice,$first,$request);
+                    if(isset($first['prior'][$invoice]))continue;
+                    Fac044UsocStudentTransfer::candidate($db,$invoice,$first,null);
                 }else{
                     if (!is_array($case)||$case['UUID_STUDENT_INVOICE']!==$invoice||$case['UUID_ENTITY_INVOICE']===$invoice) continue;
                     RefundRegistrationSharedFamily::assertStudentInvoice($db,$target,$baseline['idpag'],$invoice);
@@ -349,7 +350,7 @@ final class StudentWalletDirectTransfer
         [$source,$held,$terms]=self::lockedCandidate($db,$web,$origin,$target,$baseline,$evidence,$request);
         self::need($amount<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
         $parts=self::selectParts(PendingRefundCases::availabilityForLots($source,$held),$amount);
-        if(isset($terms['first_usoc_student']))self::need($amount===$terms['first_usoc_student']['student_cents']);
+        if(isset($terms['first_usoc_student']))Fac044UsocStudentTransfer::slice($terms['first_usoc_student'],$amount);
         $scope=self::scope($request,$actor,$origin,$target,$baseline,$source,$held,$parts,$terms);
         Fac044UsocStudentTransfer::assertPhysicalRoots($db,$scope);
         $rectified=self::assertSourceDocuments($db,$origin,$scope['attributions'],$parts,true);
@@ -365,7 +366,7 @@ final class StudentWalletDirectTransfer
         }
         return ['schema'=>$fiscal?StudentWalletFiscalHandoff::REQUEST:'FAC044_FREE_SCOPED_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,'destination'=>$target,
             'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope),'parts'=>$parts,
-            'source_invoices_by_lot'=>$invoices,'destination_candidates_cents'=>$candidates,'amount_cents'=>$amount,'executable'=>false]+(isset($terms['first_usoc_student'])?['first_usoc_student'=>['student_cents'=>$terms['first_usoc_student']['student_cents'],'entity_cents'=>$terms['first_usoc_student']['entity_cents'],'requires_native_fiscal_issue'=>true]]:[]);
+            'source_invoices_by_lot'=>$invoices,'destination_candidates_cents'=>$candidates,'amount_cents'=>$amount,'executable'=>false]+(isset($terms['first_usoc_student'])?['first_usoc_student'=>['student_cents'=>$terms['first_usoc_student']['student_cents'],'before_cents'=>$baseline[$target]['before_cents'],'entity_cents'=>$terms['first_usoc_student']['entity_cents'],'requires_native_fiscal_issue'=>true]]:[]);
     }
 
     public static function fiscalScope(PDO $db,PDO $web,array $a,array $baseline,callable $evidence):array
@@ -432,7 +433,8 @@ final class StudentWalletDirectTransfer
         }else self::need(hash_equals($a['scope_sha256'],TransitionalCourseChangeEventBinding::digest($scope)));
         $cents=array_sum($a['parts']);
         if(isset($terms['first_usoc_student'])){
-            self::need($nativeFirstReady&&$parent===null);
+            self::need($nativeFirstReady&&($parent===null?!isset($a['batch_sha256']):
+                (isset($a['batch_sha256'])&&($parent['children'][$origin]??null)===$a)));
             Fac044UsocStudentTransfer::assertPartition($a,$scope);
         }
         self::need($cents<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
@@ -536,7 +538,8 @@ final class StudentWalletDirectTransfer
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
         if($batch!==null)$body['batch_request']=$batch;
         if(isset($fresh['scope']['terms']['first_usoc_student'])){
-            self::need($batch===null&&$parent===null);
+            self::need(($batch===null&&$parent===null&&!isset($a['batch_sha256']))
+                ||($batch!==null&&($parent['children'][$a['origin']]??null)===$a&&isset($a['batch_sha256'])));
             $body['first_usoc_student']=$fresh['scope']['terms']['first_usoc_student'];
         }
         if(($a['schema']??null)==='FAC044_FREE_NATIVE_V1'){
@@ -601,11 +604,15 @@ final class StudentWalletDirectTransfer
         }
         if(isset($body['first_usoc_student'])){
             $ids=array_keys($body['fiscal_facts']['replacement_cents']??[]);
-            self::need(count($ids)===1&&Fac044UsocStudentTransfer::proof($db,$ids[0])!==null);
+            self::need(count($ids)===1);
+            $receipt=Fac044UsocStudentTransfer::proof($db,$ids[0]);
             $q=$body['first_usoc_student'];
+            self::need($receipt!==null&&$receipt['request']===$request
+                &&$receipt['paid_cents']===array_sum(array_column($effects,'cents')));
             $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator()))->findByInscriptionAndIdpag($db,$q['id'],$q['idpag'],true);
-            self::need($case!==null&&$case['UUID_STUDENT_INVOICE']===$ids[0]
-                &&self::moneyCents($case['STUDENT_AMOUNT'])===$q['student_cents']&&self::moneyCents($case['ENTITY_AMOUNT'])===$q['entity_cents']);
+            if($receipt['paid_cents']===$q['student_cents'])self::need($case!==null&&$case['UUID_STUDENT_INVOICE']===$ids[0]);
+            if($case!==null)self::need(self::moneyCents($case['STUDENT_AMOUNT'])===$q['student_cents']
+                &&self::moneyCents($case['ENTITY_AMOUNT'])===$q['entity_cents']);
         }
         $projection=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$body['baseline']);
         if(isset($body['batch_request']))self::need(CourseReceiptOwnershipJournal::uuid($body['batch_request']));

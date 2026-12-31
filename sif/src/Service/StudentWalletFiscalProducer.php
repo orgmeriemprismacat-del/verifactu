@@ -374,7 +374,7 @@ final class StudentWalletFiscalProducer
         }
         foreach($children as $id=>$a){
             if(isset($documents[$id]))continue;
-            $documents[$id]=$a['schema']===self::APPROVAL?self::executeChild($db,$a,$cfg,$identity,$check,$shared):[];
+            $documents[$id]=$a['schema']===self::APPROVAL?self::executeChild($db,$a,$cfg,$identity,$check,$shared,$state['checks'][$id]['usoc_transfer']??false):[];
         }
         ksort($documents,SORT_NUMERIC);return $documents;
     }
@@ -422,10 +422,10 @@ final class StudentWalletFiscalProducer
 
     /** Only invoices recovered by native idempotency key and payload hash
      * can be excluded from a sibling's original signed capacity snapshot. */
-    public static function outputs(PDO $db,array $child,array $cfg,array $identity):array
+    public static function outputs(PDO $db,array $child,array $cfg,array $identity,bool $first=false):array
     {
         [, $issuer]=self::actors($child,$cfg,$identity);
-        return self::existing($db,$child,$issuer);
+        return self::existing($db,$child,$issuer,$first);
     }
 
     private static function assertBatch(array $parent,array $state):void
