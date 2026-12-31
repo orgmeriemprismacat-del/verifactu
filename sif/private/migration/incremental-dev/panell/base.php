@@ -20,13 +20,27 @@ function migrationWriteWarningCode(string $sql,array $warning):string{
     if(!preg_match('/^[0-9]{1,5}$/D',$n))$n='UNKNOWN';
     return 'SQL_WARNING_'.$op.'_'.$level.'_'.$n;
 }
+function migrationLastWriteWarning(PDO $db):array|false{
+    // PDO MySQL may first send COM_STMT_PREPARE for SHOW WARNINGS. On servers
+    // rejecting that command, fallback to text protocol exposes its own 1295
+    // instead of the DML diagnostics (PHP bug #80827). Only this constant
+    // diagnostic SQL uses text protocol; all parameterized writes stay native.
+    $emulated=(bool)$db->getAttribute(PDO::ATTR_EMULATE_PREPARES);
+    try{
+        if(!$emulated)guard($db->setAttribute(PDO::ATTR_EMULATE_PREPARES,true),'SQL_WARNING_TEXT_PROTOCOL');
+        $warnings=$db->query('SHOW WARNINGS');
+        guard($warnings!==false,'SQL_WARNING_UNAVAILABLE');
+        try{return $warnings->fetch(PDO::FETCH_NUM);}
+        finally{guard($warnings->closeCursor(),'SQL_WARNING_UNAVAILABLE');}
+    }finally{
+        if(!$emulated)guard($db->setAttribute(PDO::ATTR_EMULATE_PREPARES,false),'SQL_WARNING_NATIVE_RESTORE');
+    }
+}
 function execRow(PDO $db,string $sql,array $args):void{
     if(class_exists(DevMigrationWebScope::class,false))DevMigrationWebScope::beforeWrite($db,$sql,$args);
     $q=$db->prepare($sql);$q->execute($args);$count=$q->rowCount();
     // Read the actual statement diagnostics before any further non-diagnostic SQL.
-    $warnings=$db->query('SHOW WARNINGS');
-    guard($warnings!==false,'SQL_WARNING_UNAVAILABLE');
-    $warning=$warnings->fetch(PDO::FETCH_NUM);$warnings->closeCursor();
+    $warning=migrationLastWriteWarning($db);
     guard($warning===false,$warning===false?'':migrationWriteWarningCode($sql,$warning));
     guard($count===1,'WRITE_COUNT');
 }
