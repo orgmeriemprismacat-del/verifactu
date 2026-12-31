@@ -9,6 +9,7 @@ final class MigrationDocumentPlan
 {
     const FORMAT='SIF_COORDINATED_DOCUMENTS_V1';
     const MAX_KEYS=200000;
+    const RECORD_POLICY='SIF_DEV_RECORDS_NO_PDF_V1';
     static function check(bool $ok,string $why):void{MigrationInitialSource::check($ok,$why);}
     static function key(array $e):string{
         $k=$e['kind']??null;$d=$e['decision']??[];
@@ -36,6 +37,24 @@ final class MigrationDocumentPlan
         foreach($v as &$x)$x=self::canonical($x);unset($x);return $v;
     }
     static function digest(array $e):string{return MigrationInitialSource::hash(self::canonical($e));}
+    /** Bind the exact canonical DEV record, not an archival or payment claim. */
+    static function recordEvidence(array $e):array{
+        $t=$e['dev_transfer']??[];
+        $key=self::key($e);
+        self::check(($e['record_policy']??null)===self::RECORD_POLICY&&in_array($e['kind'],['INVOICE','BRIDGE'],true)
+            &&($t['key']??null)===$key&&MigrationInitialSource::hex($t['dev_digest']??null)
+            &&MigrationInitialSource::hex($t['source_digest']??null)&&($e['source_digest']??null)===$t['source_digest']
+            &&($e['decision']['approved']??null)===true&&!isset($e['decision']['document_archive'])
+            &&($e['kind']!=='INVOICE'||!array_key_exists('document',$e['decision'])),'TRANSFER_RECORD_POLICY');
+        unset($e['decision']['proof']);
+        return ['key'=>$key,'dev_digest'=>$t['dev_digest'],'source_digest'=>$t['source_digest'],'entry_digest'=>self::digest($e)];
+    }
+    static function recordProof(array $proof,array $expected):void{
+        self::check(($proof['format']??null)===self::RECORD_POLICY&&($proof['apply_authorized']??null)===false
+            &&is_array($proof['records']??null)&&count($proof['records'])<=100
+            &&isset($proof['records'][$expected['key']])
+            &&self::canonical($proof['records'][$expected['key']])===self::canonical($expected),'TRANSFER_RECORD_PROOF');
+    }
     /** Strict equality of reviewed content, original digest and proof. Only
      * DEV verification metadata can be extra. Never choose between different
      * amounts, fiscal decisions, members, original proofs or document bytes. */
