@@ -17,7 +17,7 @@ if (PHP_SAPI !== 'cli' && (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['
 final class ProductionServicesReadiness
 {
     private const NAME = 'production-services-readiness-last.json';
-    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V5';
+    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V6';
     private const CALLBACK = 'https://pay.prisma.cat/api/redsys/callback.php';
 
     /** Never echo arbitrary environment content or a runtime filesystem path. */
@@ -315,55 +315,16 @@ final class ProductionServicesReadiness
     }
 
     /** Presence/shape only; no sender, host, user, password or raw exception. */
-    public static function smtpRuntimeDetails(): array
-    {
-        $host = trim((string)getenv('SIF_SMTP_HOST'));
-        $from = trim((string)getenv('SIF_SMTP_FROM_EMAIL'));
-        $user = trim((string)getenv('SIF_SMTP_USERNAME'));
-        $password = trim((string)getenv('SIF_SMTP_PASSWORD'));
-        $reply = trim((string)(getenv('SIF_SMTP_REPLY_TO') ?: $from));
-        $out = ['host_present'=>$host !== '', 'from_email_valid'=>filter_var($from, FILTER_VALIDATE_EMAIL) !== false,
-            'username_present'=>$user !== '', 'password_present'=>$password !== '',
-            'reply_to_valid'=>filter_var($reply, FILTER_VALIDATE_EMAIL) !== false,
-            'provider'=>'UNKNOWN', 'username_domain_compatible'=>null, 'status'=>'SMTP_CHECK_FAILED'];
-        try {
-            require_once dirname(__DIR__) . '/src/Service/MailConfig.php';
-            $domain = \Prisma\Mail\MailConfig::domain($from);
-            $out['provider'] = match ($domain) {'prisma.cat'=>'WORKSPACE','formacio.prisma.cat'=>'COMVIVE',default=>'OTHER'};
-            if ($out['provider'] !== 'OTHER') {
-                $out['username_domain_compatible'] = ($user === '' && $out['provider'] === 'WORKSPACE')
-                    || \Prisma\Mail\MailConfig::domain($user) === $domain;
-            }
-            $out['status'] = match (true) {
-                !$out['host_present'] => 'SIF_SMTP_HOST_MISSING',
-                !$out['from_email_valid'] => 'SIF_SMTP_FROM_EMAIL_INVALID',
-                $out['username_domain_compatible'] === false => 'SIF_SMTP_USERNAME_INVALID',
-                $out['provider'] !== 'WORKSPACE' && !$out['username_present'] => 'SIF_SMTP_USERNAME_MISSING',
-                $out['provider'] !== 'WORKSPACE' && !$out['password_present'] => 'SIF_SMTP_PASSWORD_MISSING',
-                !$out['reply_to_valid'] => 'SIF_SMTP_REPLY_TO_INVALID',
-                !\Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid() => 'SMTP_EFFECTIVE_SETTINGS_INVALID',
-                default => 'READY',
-            };
-        } catch (Throwable $ignored) { /* fixed failure code */ }
-        return $out;
-    }
-
     /** Classify only the shape/count of values; never return a parameter row. */
     public static function webProfileStatus(array $rows, string $key): string
     {
-        if (count($rows) === 0) return 'PROFILE_NOT_FOUND';
-        if (count($rows) !== 1) return 'MULTIPLE_ACTIVE_PROFILES';
-        if (!is_string($rows[0] ?? null)) return 'PROFILE_INVALID';
-        return \Prisma\Mail\MailConfig::parameterProfile($rows[0], $key) === null ? 'PROFILE_INVALID' : 'READY';
+        return \Prisma\Sif\Service\WorkerSmtpProfile::profileStatus($rows, $key);
     }
 
     /** Existing dated WEB profiles through configured PAY reader only. */
     private static function webProfiles(array $config): array
     {
-        $statuses = array_fill_keys([
-            'autentificacioPagament', 'autentificacioInscripcio',
-            'autentificacioInscripcioCopiaInscripcionsFormacio', 'autentificacioSecretaria',
-        ], 'NOT_CHECKED');
+        $statuses = array_fill_keys(\Prisma\Sif\Service\WorkerSmtpProfile::profileKeys(), 'NOT_CHECKED');
         $state = 'WEB_READER_UNAVAILABLE';
         $db = null;
         $started = false;
@@ -373,7 +334,8 @@ final class ProductionServicesReadiness
             $expected = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'legacy_db');
             $db = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
             $state = 'WEB_READER_IDENTITY_OR_TRANSACTION_INVALID';
-            if ($db->query('SELECT DATABASE()')->fetchColumn() === $expected && !$db->inTransaction()
+            if ($expected === \SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db')
+                && $db->query('SELECT DATABASE()')->fetchColumn() === $expected && !$db->inTransaction()
                 && $db->exec('START TRANSACTION READ ONLY') !== false) {
                 $started = true;
                 $state = 'WEB_PARAMS_QUERY_FAILED';
@@ -495,9 +457,14 @@ final class ProductionServicesReadiness
         });
         $smtp['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php')
             && is_readable($root . '/scripts/process-course-notification-outbox.php');
-        $smtp['runtime_configuration_details'] = self::smtpRuntimeDetails();
-        $smtp['runtime_configuration_ready'] = $smtp['runtime_configuration_details']['status'] === 'READY';
         $profiles = self::webProfiles($config);
+        $workerProfiles = array_intersect_key($profiles['ready'],
+            array_flip(\Prisma\Sif\Service\WorkerSmtpProfile::workerProfileKeys()));
+        $smtp['runtime_configuration_ready'] = !in_array(false, $workerProfiles, true);
+        $smtp['runtime_configuration_details'] = [
+            'source'=>'WEB_PARAMS', 'status'=>$smtp['runtime_configuration_ready'] ? 'READY' : 'PROFILE_UNAVAILABLE',
+            'worker_profiles'=>$workerProfiles,
+        ];
         $smtp['web_reader_status'] = $profiles['reader_status'];
         $smtp['web_profile_status'] = $profiles['profile_status'];
         $smtp['web_profiles_from_configured_reader'] = $profiles['ready'];

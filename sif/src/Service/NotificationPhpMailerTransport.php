@@ -82,16 +82,6 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             && trim((string)($config['password']??''))!=='';
     }
 
-    public static function runtimeSmtpConfigurationValid(): bool
-    {
-        try { $config = MailConfig::corporateSettings([
-            'host'=>getenv('SIF_SMTP_HOST')?:'', 'from_email'=>getenv('SIF_SMTP_FROM_EMAIL')?:'',
-            'port'=>getenv('SIF_SMTP_PORT')?:587, 'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls',
-            'username'=>getenv('SIF_SMTP_USERNAME')?:'', 'password'=>getenv('SIF_SMTP_PASSWORD')?:'',
-        ]); } catch (\RuntimeException $invalid) { return false; }
-        return self::smtpConfigurationValid($config);
-    }
-
     /**
      * Dev QA banner belongs inside the original document, not before DOCTYPE.
      * For legacy HTML fragments without a <body> element, prefix the fragment.

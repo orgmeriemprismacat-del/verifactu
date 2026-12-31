@@ -650,43 +650,9 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
 
 function buildMailer(array $config): PHPMailer
 {
-    if (in_array(($config['env'] ?? ''), ['development', 'preproduction'], true)) {
-        // The original CURS payment email does not store SMTP credentials
-        // in the runtime INI: WEB_DEV.params has the active, dated profile.
-        // Fail closed on missing/overlapping credentials; no fallback to
-        // mutable academic email, production WEB or untrusted request data.
-        $web = ConnectionFactory::makeLegacy($config);
-        $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-            ->resolve($web, (string)getenv('SIF_ENV'));
-        unset($web);
-        $host = $smtp['host'];
-        $port = $smtp['port'];
-        $username = $smtp['username'];
-        $password = $smtp['password'];
-        $fromEmail = $smtp['from_email'];
-        $fromName = $smtp['from_name'];
-        $replyTo = $smtp['reply_to'];
-        $security = $smtp['security'];
-    } else {
-        // PRE/PROD keep the existing explicit/private transport policy until
-        // a separately approved migration of their credential source.
-        $host = trim((string) getenv('SIF_SMTP_HOST'));
-        $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
-        $username = trim((string) getenv('SIF_SMTP_USERNAME'));
-        $password = (string) getenv('SIF_SMTP_PASSWORD');
-        $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
-        $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
-        $replyTo = trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail));
-        $security = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
-    }
-
-    $settings=['host'=>$host,'port'=>$port,'username'=>$username,'password'=>$password,
-        'from_email'=>$fromEmail,'security'=>$security];
-    require_once __DIR__ . '/../src/Service/MailConfig.php';
-    $settings = \Prisma\Mail\MailConfig::corporateSettings($settings);
-    if (!\Prisma\Sif\Service\NotificationPhpMailerTransport::smtpConfigurationValid($settings)) {
-        throw new RuntimeException('SIF_SMTP_NOT_CONFIGURED');
-    }
+    $settings = \Prisma\Sif\Service\WorkerSmtpProfile::resolve($config, 'COURSE_PAYMENT');
+    $fromName = $settings['from_name'];
+    $replyTo = $settings['reply_to'];
 
     if (!in_array('tls', stream_get_transports(), true)) {
         throw new RuntimeException('COURSE_NOTIFICATION_SMTP_TLS_UNAVAILABLE');

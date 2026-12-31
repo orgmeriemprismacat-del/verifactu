@@ -4,6 +4,7 @@ declare(strict_types=1);
 define('PRISMA_PRODUCTION_SERVICES_TEST_IMPORT', true);
 require dirname(__DIR__) . '/scripts/comvive-production-services-readiness.php';
 $root = dirname(__DIR__);
+require_once $root . '/src/autoload.php';
 function check(bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException('FAIL ' . $label);
     echo "PASS $label\n";
@@ -45,23 +46,18 @@ try {
         && $integrity['unexpected_count'] === 1 && !str_contains(json_encode($integrity), 'PRIVATE_UNEXPECTED_NAME'),
         'CRLF mismatch remains denied and unexpected paths redacted');
 
-    foreach (['HOST','FROM_EMAIL','USERNAME','PASSWORD','REPLY_TO','PORT','ENCRYPTION'] as $name) putenv('SIF_SMTP_'.$name);
-    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_HOST_MISSING', 'missing SMTP host identified');
-    putenv('SIF_SMTP_HOST=smtp-relay.gmail.com'); putenv('SIF_SMTP_FROM_EMAIL=synthetic@prisma.cat');
-    $smtpReady = ProductionServicesReadiness::smtpRuntimeDetails();
-    check($smtpReady['status'] === 'READY' && $smtpReady['provider'] === 'WORKSPACE' && !$smtpReady['password_present']
-        && !str_contains(json_encode($smtpReady), 'synthetic@'), 'Workspace relay requires no credential, address redacted');
-    putenv('SIF_SMTP_REPLY_TO=not-an-address');
-    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_REPLY_TO_INVALID', 'course reply-to validity checked');
-    putenv('SIF_SMTP_REPLY_TO'); putenv('SIF_SMTP_HOST=formacio.prisma.cat');
-    putenv('SIF_SMTP_FROM_EMAIL=synthetic@formacio.prisma.cat'); putenv('SIF_SMTP_USERNAME=synthetic@formacio.prisma.cat');
-    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_PASSWORD_MISSING', 'Comvive missing password distinguished');
+    // Readiness must use the same dated identities as the workers, not an INI sender.
+    putenv('SIF_SMTP_HOST=obsoleted.invalid');
     putenv('SIF_SMTP_PASSWORD=TEST_PASSWORD_DO_NOT_REPORT');
-    $smtpReady = ProductionServicesReadiness::smtpRuntimeDetails();
-    check($smtpReady['status'] === 'READY' && !str_contains(json_encode($smtpReady), 'TEST_PASSWORD_DO_NOT_REPORT'), 'Comvive synthetic profile ready without disclosure');
-    putenv('SIF_SMTP_USERNAME=somebody@prisma.cat');
-    check(ProductionServicesReadiness::smtpRuntimeDetails()['status'] === 'SIF_SMTP_USERNAME_INVALID', 'SMTP sender/account domain mismatch distinguished');
-    foreach (['HOST','FROM_EMAIL','USERNAME','PASSWORD','REPLY_TO','PORT','ENCRYPTION'] as $name) putenv('SIF_SMTP_'.$name);
+    check(ProductionServicesReadiness::webProfileStatus(['synthetic@prisma.cat||Synthetic'], 'autentificacioPagament') === 'READY',
+        'Workspace requires no global account or password');
+    check(ProductionServicesReadiness::webProfileStatus(['synthetic@formacio.prisma.cat||Synthetic'], 'autentificacioPagament') === 'PROFILE_INVALID',
+        'Comvive missing password distinguished');
+    check(ProductionServicesReadiness::webProfileStatus(['synthetic@formacio.prisma.cat|synthetic|Synthetic'], 'autentificacioPagament') === 'READY',
+        'Comvive dated profile ready');
+    check(ProductionServicesReadiness::webProfileStatus(['synthetic@prisma.cat||Synthetic'], 'autentificacioGestio') === 'READY',
+        'Gestio profile checked for financial workers');
+    putenv('SIF_SMTP_HOST'); putenv('SIF_SMTP_PASSWORD');
     $key = 'autentificacioPagament';
     check(ProductionServicesReadiness::webProfileStatus([], $key) === 'PROFILE_NOT_FOUND'
         && ProductionServicesReadiness::webProfileStatus(['x','y'],$key) === 'MULTIPLE_ACTIVE_PROFILES'

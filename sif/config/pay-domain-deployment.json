@@ -705,6 +705,7 @@
     "src/Service/CoursePaymentContinuationLink.php",
     "src/Service/CoursePaymentMailPresentation.php",
     "src/Service/CoursePaymentLegacySmtpProfile.php",
+    "src/Service/WorkerSmtpProfile.php",
     "src/Service/CoursePaymentFiscalMailAttachment.php",
     "src/Service/CoursePaymentPostcommitNoticeRecovery.php",
     "src/Service/CronLogFileNamer.php",

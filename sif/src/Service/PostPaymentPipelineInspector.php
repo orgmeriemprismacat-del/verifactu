@@ -335,30 +335,10 @@ final class PostPaymentPipelineInspector
         $mailLibrary = is_file($mailFiles . 'Exception.php')
             && is_file($mailFiles . 'PHPMailer.php')
             && is_file($mailFiles . 'SMTP.php');
-        $smtpSource = 'PRIVATE_RUNTIME_ENV';
-        $smtpConfigured = false;
-        $smtpProfileStatus = 'NOT_INSPECTED';
-        if (($config['env'] ?? '') === 'development') {
-            // Original CURS payment SMTP lives in the currently effective
-            // web_dev.params row (DATAI/DATAF), not in SIF_SMTP_* variables.
-            // This is a credential-availability check only: no mail, no
-            // password/address in returned JSON, no SQL writer.
-            $smtpSource = CoursePaymentLegacySmtpProfile::SOURCE;
-            try {
-                $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-                $profile = (new CoursePaymentLegacySmtpProfile())
-                    ->inspect($web, 'development');
-                $smtpConfigured = ($profile['ready'] ?? false) === true;
-                $smtpProfileStatus = (string) ($profile['status_code'] ?? 'SOURCE_READ_FAILED');
-            } catch (\Throwable) {
-                $smtpConfigured = false;
-                $smtpProfileStatus = 'WEB_CONNECTION_UNAVAILABLE';
-            } finally {
-                unset($web);
-            }
-        } else {
-            $smtpConfigured = NotificationPhpMailerTransport::runtimeSmtpConfigurationValid();
-        }
+        $smtpSource = CoursePaymentLegacySmtpProfile::SOURCE;
+        $profile = WorkerSmtpProfile::inspect($config, 'COURSE_PAYMENT');
+        $smtpConfigured = $profile['ready'];
+        $smtpProfileStatus = $profile['status_code'];
 
         // Constructors validate availability without rendering, writing
         // files or invoking a QR/SMTP/AEAT transport.

@@ -85,11 +85,10 @@ $testInbox = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
 $checks['sif_dev_test_inbox_valid'] = $testInbox !== ''
     && filter_var($testInbox, FILTER_VALIDATE_EMAIL) !== false
     && strpbrk($testInbox, "\r\n") === false;
-$checks['sif_dev_mail_transport_configured'] =
-    trim((string) getenv('SIF_SMTP_HOST')) !== ''
-    && trim((string) getenv('SIF_SMTP_USERNAME')) !== ''
-    && trim((string) getenv('SIF_SMTP_PASSWORD')) !== ''
-    && filter_var(trim((string) getenv('SIF_SMTP_FROM_EMAIL')), FILTER_VALIDATE_EMAIL) !== false;
+if (is_file($root . '/src/autoload.php')) require_once $root . '/src/autoload.php';
+$checks['sif_dev_mail_transport_configured'] = is_array($config)
+    && class_exists(\Prisma\Sif\Service\WorkerSmtpProfile::class)
+    && \Prisma\Sif\Service\WorkerSmtpProfile::inspect($config, 'COURSE_PAYMENT')['ready'];
 $checks['browser_preflight_token_configured'] =
     strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
 

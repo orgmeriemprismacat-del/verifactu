@@ -158,7 +158,8 @@ final class PrivatePaymentNotificationWorker
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
         private ?NotificationMailTransportInterface $transport = null,
-        ?array $scopedCodes = null
+        ?array $scopedCodes = null,
+        private ?\Closure $transportResolver = null
     ) {
         // Only exact, code-owned scopes may be supplied. In particular,
         // the payment receipts cron must NOT claim gifts, invoices, course
@@ -176,6 +177,8 @@ final class PrivatePaymentNotificationWorker
         if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal && !$isManualInvoice) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
+        if ($this->transportResolver !== null && ($scopedCodes !== null || $this->transport !== null))
+            throw new \InvalidArgumentException('Template transport resolver is generic-only');
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
         $this->legacyCourseScope = $isLegacy;
         $this->deniedPaymentScope = $isDeniedPayment;
@@ -278,7 +281,7 @@ final class PrivatePaymentNotificationWorker
         }
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
-        if ($sendReal && $this->transport === null) {
+        if ($sendReal && $this->transport === null && $this->transportResolver === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
         if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
@@ -390,7 +393,7 @@ final class PrivatePaymentNotificationWorker
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
-        if ($sendReal && $this->transport === null) {
+        if ($sendReal && $this->transport === null && $this->transportResolver === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
         if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
@@ -491,6 +494,18 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'NOT_DUE', 'sent' => false];
         }
 
+        // Resolve before any preparation, recovery or claim. An unavailable
+        // profile leaves the notice pending, with no possible SMTP attempt.
+        $transport = $this->transport;
+        if ($sendReal && $this->transportResolver !== null) {
+            try {
+                $transport = ($this->transportResolver)((string)$row['TEMPLATE_CODE']);
+                if (!$transport instanceof NotificationMailTransportInterface)
+                    throw new \RuntimeException('SMTP_PROFILE_UNAVAILABLE');
+            } catch (\Throwable) {
+                return ['uuid_notification'=>$uuid,'status'=>'SMTP_PROFILE_UNAVAILABLE','sent'=>false];
+            }
+        }
         try {
             // Only a real worker invocation can recover a missing authorized
             // invoice link (or publish a missing paid gift card).
@@ -663,7 +678,7 @@ final class PrivatePaymentNotificationWorker
         }
 
         try {
-            $providerRef = $this->transport->send(
+            $providerRef = $transport->send(
                 $prepared,
                 (string) $row['IDEMPOTENCY_KEY']
             );
@@ -682,7 +697,7 @@ final class PrivatePaymentNotificationWorker
                 // Provider acknowledged one SMTP envelope with buyer + BCC,
                 // never a second independent mail. Do not imply inbox delivery.
                 'archive_copy_with_smtp' =>
-                    $this->transport instanceof NotificationPhpMailerTransport
+                    $transport instanceof NotificationPhpMailerTransport
                     && PaymentResguardCopyPolicy::shouldArchive(
                         (string) getenv('SIF_ENV'),
                         ($prepared['archive_payment_copy'] ?? null) === true

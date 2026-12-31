@@ -118,19 +118,7 @@ try {
     );
     // Check private SMTP configuration before creating any new outbox row.
     // No browser-supplied recipient and no fallback to production addresses.
-    $transport = new NotificationPhpMailerTransport([
-        'env' => (string) ($config['env'] ?? ''),
-        'host' => getenv('SIF_SMTP_HOST') ?: '',
-        'port' => getenv('SIF_SMTP_PORT') ?: '587',
-        'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
-        'username' => getenv('SIF_SMTP_USERNAME') ?: '',
-        'password' => getenv('SIF_SMTP_PASSWORD') ?: '',
-        'from_email' => getenv('SIF_SMTP_FROM_EMAIL') ?: '',
-        'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa',
-        'reply_to' => getenv('SIF_SMTP_REPLY_TO') ?: '',
-        'timeout_seconds' => getenv('SIF_SMTP_TIMEOUT') ?: '15',
-        'dev_test_recipient' => getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: '',
-    ]);
+    $transport = \Prisma\Sif\Service\WorkerSmtpProfile::transport($config, 'INVOICE');
     $result = (new Uc049DevQaSendService(
         $preview,
         new NotificationOutboxRepository(new UuidGenerator()),

@@ -53,42 +53,9 @@ try {
     $cooldown = $minutes('SIF_WORKER_ALERT_COOLDOWN_MINUTES', 360, 15, 1440) * 60;
     $stalled = $minutes('SIF_WORKER_ALERT_STALE_MINUTES', 20, 5, 240) * 60;
 
-    // Create the SMTP connection ONLY when there are new failures to notify.
-    // The production SMTP profile is read from existing private SIF_SMTP_*
-    // values. DEV/PRE reuse WEB.params/autentificacioSecretaria when there is
-    // no independent SIF SMTP profile (no credentials stored in this code).
+    // Resolve the original Secretaria profile only when there are failures to notify.
     $send = static function (array $events) use ($environment, $recipient, $config): void {
-        $keys = ['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
-            'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'];
-        $present = 0;
-        foreach ($keys as $key) {
-            if (trim((string) (getenv($key) ?: '')) !== '') {
-                $present++;
-            }
-        }
-        $configured=\Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid();
-        if ($present > 0 && !$configured) {
-            throw new \RuntimeException('WORKER_ALERT_SMTP_PROFILE_INCOMPLETE');
-        }
-        if ($configured) {
-            $smtp = [
-                'host' => getenv('SIF_SMTP_HOST'),
-                'port' => getenv('SIF_SMTP_PORT') ?: '587',
-                'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
-                'username' => getenv('SIF_SMTP_USERNAME'),
-                'password' => getenv('SIF_SMTP_PASSWORD'),
-                'from_email' => getenv('SIF_SMTP_FROM_EMAIL'),
-                'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'PrisMa',
-                'reply_to' => getenv('SIF_SMTP_FROM_EMAIL'),
-            ];
-        } elseif (in_array($environment, ['development', 'preproduction'], true)) {
-            $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-            $smtp = (new \Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile())
-                ->resolve($web, $environment);
-        } else {
-            throw new \RuntimeException('WORKER_ALERT_SMTP_PROFILE_UNAVAILABLE');
-        }
-
+        $smtp = \Prisma\Sif\Service\WorkerSmtpProfile::resolve($config, 'WORKER_ALERT');
         $smtp['env'] = $environment;
         // In DEV the destination is the explicitly configured private
         // operations mailbox; it is never taken from a job/customer payload.

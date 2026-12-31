@@ -479,3 +479,5 @@ i [contracte FTP](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITU
 
 
 **Seguiment FAC-044 / FAC-005 · 30/12/2026:** [Paritat HTML V5.3, revisió/observació i documents d'expedients independents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-fac044-paritat-html-v53-revisio-retorn.md). Codi candidat; lint PHP i contractes locals PASS; DEV/QA física, pins i validació amb casos reals pendents. Estat i gates sense canvi.
+
+> **31/12/2026 · AL-012/FAC-013/FAC-025/FAC-026/FAC-027/FAC-028/FAC-044/DES-001/DES-003:** [Perfils SMTP PAY per circuit](../01-governanca/DEC-PAY-SMTP-PERFIL-CIRCUIT-2026-12-31-01.md). Codi de transport i validació alineat amb WEB.params; sense canvi d'interfície, permís funcional ni enviament. Desplegament i acceptació real pendents.
