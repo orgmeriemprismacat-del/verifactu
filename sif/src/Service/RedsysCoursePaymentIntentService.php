@@ -889,25 +889,41 @@ final class RedsysCoursePaymentIntentService
      */
     private function assertPrePayIntentReusable(array $existing, string $dsOrder): void
     {
-        if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
-            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
-            || !$this->futureUtcExpiry(trim((string) ($existing['EXPIRES_AT'] ?? '')))
-        ) {
-            throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
+        if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
+            throw SifException::conflict('Previous course checkout intent is not pending');
+        }
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Previous course checkout bank order is invalid');
+        }
+        // Classify the existing deadline, without interpreting a local expiry
+        // or missing callback as evidence that the bank did not charge.
+        $state = $this->utcExpiryState(trim((string) ($existing['EXPIRES_AT'] ?? '')));
+        if ($state !== 'VALID') {
+            throw SifException::conflict(match ($state) {
+                'MISSING' => 'Previous course checkout intent has no UTC deadline',
+                'INVALID' => 'Previous course checkout intent has an invalid UTC deadline',
+                'EXPIRED' => 'Previous course checkout intent has expired; bank verification required',
+            });
         }
     }
 
     /** Never let DateTime silently normalize invalid calendar dates. */
     private function futureUtcExpiry(string $raw): bool
     {
+        return $this->utcExpiryState($raw) === 'VALID';
+    }
+
+    private function utcExpiryState(string $raw): string
+    {
         if ($raw === '') {
-            return false;
+            return 'MISSING';
         }
         $utc = new \DateTimeZone('UTC');
         $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
-        return $expiry instanceof \DateTimeImmutable
-            && $expiry->format('Y-m-d H:i:s') === $raw
-            && $expiry > new \DateTimeImmutable('now', $utc);
+        if (!$expiry instanceof \DateTimeImmutable || $expiry->format('Y-m-d H:i:s') !== $raw) {
+            return 'INVALID';
+        }
+        return $expiry > new \DateTimeImmutable('now', $utc) ? 'VALID' : 'EXPIRED';
     }
 
     /**

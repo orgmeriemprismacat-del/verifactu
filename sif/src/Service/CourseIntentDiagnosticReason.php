@@ -43,6 +43,11 @@ final class CourseIntentDiagnosticReason
             'Another unresolved course bank attempt must be reconciled before checkout' => 'OTHER_UNRESOLVED_BANK_ATTEMPT',
             'Course retry does not match persisted SIF intent' => 'RETRY_INTENT_MISMATCH',
             'Unresolved or expired course intent requires reconciliation' => 'UNRESOLVED_OR_EXPIRED_INTENT',
+            'Previous course checkout intent is not pending' => 'PRIOR_CHECKOUT_NOT_PENDING',
+            'Previous course checkout bank order is invalid' => 'PRIOR_CHECKOUT_ORDER_INVALID',
+            'Previous course checkout intent has no UTC deadline' => 'PRIOR_CHECKOUT_DEADLINE_MISSING',
+            'Previous course checkout intent has an invalid UTC deadline' => 'PRIOR_CHECKOUT_DEADLINE_INVALID',
+            'Previous course checkout intent has expired; bank verification required' => 'PRIOR_CHECKOUT_EXPIRED',
             'Stored course bank intent expired or has an invalid UTC deadline' => 'STORED_INTENT_EXPIRED',
             'Course payment intent is not pending and requires reconciliation before retry' => 'PRIOR_INTENT_NOT_PENDING',
             'Redsys payment intent is not pending; reconcile before retry' => 'REDSYS_INTENT_NOT_PENDING',
@@ -160,5 +165,25 @@ final class CourseIntentDiagnosticReason
             'Existing Redsys intent has no expiry field' => 'REDSYS_INTENT_EXPIRY_MISSING',
             default => 'SIF_BUSINESS_REJECTION',
         };
+    }
+
+    /** DEV private server log only; never returned to the browser. */
+    public static function developmentPriorIntentContext(string $reason, mixed $idpag, mixed $environment): string
+    {
+        if ($environment !== 'development' || !is_int($idpag) || $idpag <= 0
+            || !in_array($reason, [
+                'PRIOR_CHECKOUT_NOT_PENDING',
+                'PRIOR_CHECKOUT_ORDER_INVALID',
+                'PRIOR_CHECKOUT_DEADLINE_MISSING',
+                'PRIOR_CHECKOUT_DEADLINE_INVALID',
+                'PRIOR_CHECKOUT_EXPIRED',
+                'UNRESOLVED_OR_EXPIRED_INTENT',
+            ], true)
+        ) {
+            return '';
+        }
+        // Operational enrollment-payment identifier, not the person's
+        // identity, billing data, card, bank order or raw request.
+        return ' idpag=' . $idpag;
     }
 }

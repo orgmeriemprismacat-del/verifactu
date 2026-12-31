@@ -124,7 +124,7 @@ final class SifRedsysCourseIntentClient
             $message = is_array($response) && is_string($response['error'] ?? null)
                 ? $response['error'] : 'Invalid SIF response';
             error_log('UC014_SIF_INTENT_HTTP_REJECTED request_id=' . $requestId . ' status=' . $status);
-            throw new RuntimeException('SIF course intent rejected: ' . $message);
+            throw new RuntimeException('SIF course intent rejected: ' . $message, $status);
         }
 
         $intent = $response['intent'] ?? null;
@@ -151,6 +151,23 @@ final class SifRedsysCourseIntentClient
         }
 
         return $intent;
+    }
+
+    /** A verified 409 from the internal checkout, never an arbitrary raw error. */
+    public static function priorIntentReviewReason(Throwable $error): ?string
+    {
+        if (!$error instanceof RuntimeException || $error->getCode() !== 409) {
+            return null;
+        }
+        return match ($error->getMessage()) {
+            'SIF course intent rejected: Previous course checkout intent is not pending' => 'PRIOR_CHECKOUT_NOT_PENDING',
+            'SIF course intent rejected: Previous course checkout bank order is invalid' => 'PRIOR_CHECKOUT_ORDER_INVALID',
+            'SIF course intent rejected: Previous course checkout intent has no UTC deadline' => 'PRIOR_CHECKOUT_DEADLINE_MISSING',
+            'SIF course intent rejected: Previous course checkout intent has an invalid UTC deadline' => 'PRIOR_CHECKOUT_DEADLINE_INVALID',
+            'SIF course intent rejected: Previous course checkout intent has expired; bank verification required' => 'PRIOR_CHECKOUT_EXPIRED',
+            'SIF course intent rejected: Unresolved or expired course intent requires reconciliation' => 'UNRESOLVED_OR_EXPIRED_INTENT',
+            default => null,
+        };
     }
 
     private function isPositiveAmount(mixed $amount): bool
