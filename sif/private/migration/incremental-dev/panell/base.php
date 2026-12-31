@@ -49,6 +49,50 @@ function lockedRow(PDO $d,string $t,array $spec,string $key):?array{
     $r=rows($d,'SELECT * FROM '.ident($t).' WHERE '.implode('=? AND ',array_map('ident',$spec['pk'])).'=? FOR UPDATE',$ids);
     guard(count($r)<=1,'MULTIPLE_PK');return $r[0]??null;
 }
+// DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14: checksum classification
+// only; no fiscal or residence inference. Shared with the reader.
+function migrationDocumentType(mixed $raw):?string{
+    $v=strtoupper(trim((string)$raw));$letters='TRWAGMYFPDXBNJZSQVHLCKE';
+    if(preg_match('/^([0-9]{8})([A-Z])$/D',$v,$m))return $letters[(int)$m[1]%23]===$m[2]?'DNI':null;
+    if(preg_match('/^([XYZ])([0-9]{7})([A-Z])$/D',$v,$m)){
+        $digits=['X'=>'0','Y'=>'1','Z'=>'2'][$m[1]].$m[2];return $letters[(int)$digits%23]===$m[3]?'NIE':null;
+    }
+    return null;
+}
+function migrationDocumentFieldValues(array $row,array $before):array{
+    guard(array_keys($before)===['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],'DOC_FIELDS_BEFORE');
+    $type=migrationDocumentType($row['DNI']??null);guard($type!==null,'DOC_FIELDS_CHECKSUM');
+    $after=['TIPUS_DOCUMENT'=>$type,'PAIS_EMISSOR_DOCUMENT'=>'ES'];$blank=false;
+    foreach($after as $f=>$v){
+        guard($before[$f]===null||$before[$f]===''||$before[$f]===$v,'DOC_FIELDS_CONFLICT');
+        $blank=$blank||$before[$f]===null||$before[$f]==='';
+    }
+    guard($blank,'DOC_FIELDS_NO_CHANGE');return $after;
+}
+function migrationDocumentFields(PDO $d,array $j,array $map,bool $write,bool $committed=false):void{
+    require_once dirname(__DIR__,2).'/lots/initial-source.php';
+    guard($d->inTransaction()&&single($d,'SELECT DATABASE() db')['db']==='web_dev'&&($j['clock']??null)==='UTC','DOC_FIELDS_SCOPE');
+    $m=$map['inscripcions']??null;guard(is_array($m)&&$m['dest']==='web_dev'&&$m['pk']===['ID'],'DOC_FIELDS_SCOPE');
+    $docs=$j['documents']??null;guard(is_array($docs)&&array_is_list($docs)&&count($docs)>0&&count($docs)<=200,'DOC_FIELDS_RANGE');
+    schema($d,'inscripcions',$m);$seen=[];
+    foreach($docs as $x){
+        $key=$x['key']??null;
+        guard(is_array($key)&&array_is_list($key)&&count($key)===1&&is_string($key[0])&&preg_match('/^[1-9][0-9]{0,9}$/D',$key[0])
+            &&!isset($seen[$key[0]])&&MigrationInitialSource::hex($x['source_hash']??null),'DOC_FIELDS_KEY');$seen[$key[0]]=true;
+        $actual=lockedRow($d,'inscripcions',$m,json_encode($key,JSON_THROW_ON_ERROR));
+        // No changes to legacy fields, including the original timestamp.
+        guard($actual!==null&&MigrationInitialSource::digest($actual,$m['cols'])===$x['source_hash'],'DOC_FIELDS_DRIFT');
+        $before=$x['before'];$after=migrationDocumentFieldValues($actual,$before);
+        guard($after===$x['after'],'DOC_FIELDS_CALCULATION');
+        if(matches($actual,$after))continue;
+        guard(!$committed&&matches($actual,$before),'DOC_FIELDS_DRIFT');
+        if(!$write)continue;
+        execRow($d,'UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?',
+            [$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$actual['antibug'],$key[0]]);
+        $again=lockedRow($d,'inscripcions',$m,json_encode($key,JSON_THROW_ON_ERROR));
+        guard($again!==null&&matches($again,$after)&&MigrationInitialSource::digest($again,$m['cols'])===$x['source_hash'],'DOC_FIELDS_READBACK');
+    }
+}
 function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     $t=$item['table'];$m=$map[$t]??null;
     guard(in_array($db,['gestio_dev','web_dev'],true)&&$m&&$m['dest']===$db&&!in_array($t,['intranet','params'],true),'ROUTE');
