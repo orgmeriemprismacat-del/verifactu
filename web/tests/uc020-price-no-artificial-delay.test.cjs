@@ -267,3 +267,14 @@ const entry = manifest.files.find(f => f.path === 'js1619773569/mostrarInscripci
 assert.ok(entry);
 assert.equal(entry.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, files[1]))).digest('hex'));
 console.log('PASS SHA-256 PAY mirror manifest');
+
+for (const filename of ['web/public/pagina_inscripcions.php', 'sif/private/checkout-release/pagina_inscripcions.php']) {
+    const page = fs.readFileSync(path.join(repo, filename), 'utf8');
+    assert.match(page, /mostrarInscripcions\.min\.js\?ver=[^"]+-uc020-price-cycle-20261231-1"/,
+        'cache key releases the corrected script: ' + filename);
+}
+const pageEntry = manifest.files.find(f => f.path === 'pagina_inscripcions.php');
+assert.ok(pageEntry);
+assert.equal(pageEntry.sha256, crypto.createHash('sha256').update(
+    fs.readFileSync(path.join(repo, 'sif/private/checkout-release/pagina_inscripcions.php'))).digest('hex'));
+console.log('PASS WEB/PAY cache key and PAY page manifest SHA-256');
