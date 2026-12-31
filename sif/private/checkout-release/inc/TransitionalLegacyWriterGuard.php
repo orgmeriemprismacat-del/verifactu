@@ -59,7 +59,8 @@ final class TransitionalLegacyWriterGuard
     public static function assertWebConfig(string $db,string $host,string $user):void
     {
         if(!self::requested())return;
-        $expected=match(getenv('SIF_ENV')){'development'=>'web_dev','preproduction'=>'web_pre','production'=>'gestio',default=>null};
+        require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+        $expected=TransitionalDedicatedWebWriter::schema();
         if($db!==$expected||trim($host)===''||str_starts_with(strtolower($host),'p:')
             ||trim($user)==='')self::blocked();
         foreach(['SIF_LEGACY_DB_USER','SIF_DB_USER','SIF_UC002_WEB_WRITER_USER',
@@ -76,8 +77,8 @@ final class TransitionalLegacyWriterGuard
         if(!$r)self::blocked();
         try{$row=$r->fetch_row();}
         finally{$r->free();}
-        if(($row[0]??null)!==(match(getenv('SIF_ENV')){'development'=>'web_dev','preproduction'=>'web_pre','production'=>'gestio',default=>null}))self::blocked();
         require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+        if(($row[0]??null)!==TransitionalDedicatedWebWriter::schema())self::blocked();
         TransitionalDedicatedWebWriter::assertMysqli($db,'LEGACY_SHARED');
     }
 

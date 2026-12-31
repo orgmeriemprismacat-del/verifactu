@@ -31,6 +31,36 @@ final class SifDatabaseCredentialBoundary
         ],
     ];
 
+    /** The configured DSN selects exactly one approved physical database.
+     * An allowlist is a safety boundary, not a fallback or a choice of target.
+     */
+    public static function configuredDatabase(array $config, string $role): string
+    {
+        $environment = strtolower(trim((string) ($config['env'] ?? '')));
+        $allowed = self::DATABASES[$environment][$role] ?? [];
+        $dsn = trim((string) ($config[$role]['dsn'] ?? ''));
+        if (!str_starts_with(strtolower($dsn), 'mysql:')
+            || preg_match_all('/(?:^|;)\s*dbname\s*=\s*([^;]*)(?=;|$)/i', substr($dsn, 6), $matches) !== 1
+            || !in_array(trim($matches[1][0]), $allowed, true)) {
+            throw new RuntimeException('SIF_DB_WRONG_ENVIRONMENT_' . strtoupper($role));
+        }
+        return trim($matches[1][0]);
+    }
+
+    /** For services that only receive a connection, use the loaded private runtime. */
+    public static function runtimeDatabase(string $role): string
+    {
+        $prefix = match ($role) {
+            'db' => 'SIF_DB', 'legacy_db' => 'SIF_LEGACY_DB',
+            'legacy_intranet_db' => 'SIF_LEGACY_INTRANET_DB',
+            default => throw new RuntimeException('SIF_DB_ROLE_UNKNOWN'),
+        };
+        return self::configuredDatabase([
+            'env' => getenv('SIF_ENV'),
+            $role => ['dsn' => getenv($prefix . '_DSN')],
+        ], $role);
+    }
+
     /** Internal route scope, never an environment flag or posted value.
      * Account sharing is authorized only in DEV with fiscal effects OFF.
      * This is not a proof of least privilege or an all-channel fence. */
@@ -79,7 +109,7 @@ final class SifDatabaseCredentialBoundary
         $shared=self::sharedDevOwner($config);
         $seenPasswords = [];
         $seenUsers=[];
-        foreach (self::DATABASES[$environment] as $role => $allowedDatabases) {
+        foreach (array_keys(self::DATABASES[$environment]) as $role) {
             $connection = $config[$role] ?? [];
             if (!is_array($connection)) {
                 throw new RuntimeException('SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_' . strtoupper($role));
@@ -99,12 +129,7 @@ final class SifDatabaseCredentialBoundary
                 || $password === '' || !str_starts_with(strtolower($dsn), 'mysql:')) {
                 throw new RuntimeException('SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_' . strtoupper($role));
             }
-            $matches = [];
-            preg_match_all('/(?:^|;)\s*dbname\s*=\s*([^;]+)(?=;|$)/i', substr($dsn, 6), $matches);
-            if (count($matches[1] ?? []) !== 1
-                || !in_array(trim((string) $matches[1][0]), $allowedDatabases, true)) {
-                throw new RuntimeException('SIF_DB_WRONG_ENVIRONMENT_' . strtoupper($role));
-            }
+            self::configuredDatabase($config, $role);
             // Never print, hash, return or include a password in any error.
             foreach ($seenPasswords as $earlier) {
                 if (!$shared && hash_equals($earlier, $password)) {

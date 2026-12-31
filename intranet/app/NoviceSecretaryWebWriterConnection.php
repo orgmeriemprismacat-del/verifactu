@@ -9,11 +9,12 @@ final class NoviceSecretaryWebWriterConnection
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
         require_once __DIR__.'/NoviceSecretaryRuntimeGate.php';
+        require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
         $expected = match ((string) getenv('SIF_ENV')) {
             'development' => 'web_dev',
             'test' => 'sif_test_uc001_identity_web',
             'preproduction','production' => NoviceSecretaryRuntimeGate::fromEnvironment()
-                ? (getenv('SIF_ENV')==='preproduction'?'web_pre':'gestio')
+                ? TransitionalDedicatedWebWriter::schema()
                 : throw new RuntimeException('UC111_WEB_WRITER_ENVIRONMENT_DENIED',503),
             default => throw new RuntimeException('UC111_WEB_WRITER_ENVIRONMENT_DENIED', 503),
         };

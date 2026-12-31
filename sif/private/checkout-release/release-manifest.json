@@ -3931,7 +3931,7 @@
     },
     {
       "path": "inc/TransitionalDedicatedWebWriter.php",
-      "sha256": "0f2489b473a1ec8ad9e4232df8ecac85de5a21305d0e81fbfa60696143145eab"
+      "sha256": "41438315b7be027eabcd992872cff2ae90295e4880f738d481d483e5d3695877"
     },
     {
       "path": "inc/WebDevEnrollmentWriter.php",
@@ -3939,7 +3939,7 @@
     },
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",
-      "sha256": "311e9685b59430321b6b87401ce39066aeef27ebe8e63a74f76245e4c1791836"
+      "sha256": "33edbed88dfad83e80ee5e294eb2ef28b7fa8113de1dc7bd27e60d1b372a135c"
     },
     {
       "path": "inc/Cur010PdoEditionLease.php",

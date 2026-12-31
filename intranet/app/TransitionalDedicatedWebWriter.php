@@ -99,8 +99,24 @@ final class TransitionalDedicatedWebWriter
         if(!isset(self::PROFILES[$profile])||!$qualified||(self::courseChange($profile)&&$suffix!=='DEV')
             ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0')self::deny();
     }
-    private static function schema(): string
-    { return match(self::suffix()){'DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio',default=>''}; }
+    public static function schema(): string
+    {
+        if (self::suffix() !== 'PROD') return match(self::suffix()){'DEV'=>'web_dev','PRE'=>'web_pre',default=>''};
+        // This policy is deployed in independent PHP roots. Resolve the
+        // commercial target using the local connector, never the history DB.
+        if (is_file(__DIR__.'/SifDatabaseCredentialBoundary.php')) {
+            require_once __DIR__.'/SifDatabaseCredentialBoundary.php';
+            return SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db');
+        }
+        if (is_file(__DIR__.'/IntranetIdentityEnvironment.php')) {
+            require_once __DIR__.'/IntranetIdentityEnvironment.php';
+            return IntranetIdentityEnvironment::commercialWebSchema();
+        }
+        require_once __DIR__.'/WebRuntimeSecrets.php';
+        $name = trim((string)WebRuntimeSecrets::databaseValue('WEB_DB_NAME'));
+        if (!in_array($name,['gestio','web'],true)) self::deny();
+        return $name;
+    }
     public static function settings(string $profile,array $base): array
     {
         if($profile==='COURSE_TERMS')self::deny(); // central PAY owner, not a dedicated credential
@@ -256,7 +272,7 @@ final class TransitionalDedicatedWebWriter
      */
     public static function assertGrants(array $grants,string $schema,string $profile,bool $literal=false): void
     {
-        if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_dev','web_pre','gestio'],true)||!$grants)self::deny();
+        if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_dev','web_pre','gestio','web'],true)||!$grants)self::deny();
         if(self::intraTable($profile)!==null&&$schema!=='web_dev')self::deny();
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
         $intra=self::intraTable($profile);$intraRead=false;
