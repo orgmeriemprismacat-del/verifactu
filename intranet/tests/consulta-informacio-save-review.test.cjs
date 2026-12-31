@@ -131,3 +131,16 @@ test('eligible PAY proposal is not suppressed just because all administrative fi
     assert.ok(editor.indexOf('PrismaPaymentPreview.mount')>editor.indexOf('response.fields.forEach'));
     assert.match(fragment('function arrangeInfoPayment(','function infoEditorAllowsTab('),/\[data-terms="1"\]/);
 });
+test('payment proposal stays frozen during administrative save and uncertain outcome',()=>{
+    const key='.v3-proposal :input:enabled:disabled';
+    for (const status of [422,409,503]) {
+        const f=fixture('payment');
+        f.save();
+        assert.equal(f.props[key],true);
+        f.reject({status});
+        assert.equal(f.props[key],status!==422);
+    }
+    const other=fixture('enrollment');
+    other.save();
+    assert.equal(other.props[key],undefined);
+});

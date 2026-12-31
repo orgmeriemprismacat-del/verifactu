@@ -4299,6 +4299,10 @@
             return;
         }
         personalSaveInFlight = true;
+        // An acknowledged administrative save replaces this entire tab.
+        // Freeze only previously enabled proposal controls until the reply.
+        var proposalControls = context.scope === 'payment' &&
+            context.section.find('.v3-proposal :input:enabled').prop('disabled', true);
         $('#prisma-personal-save, #prisma-personal-cancel, .prisma-personal-control').prop('disabled', true);
         personalStatus('Desant les dades…', false);
         var payload = {scope: context.scope, id: context.id, dni: context.dni, changes: changes};
@@ -4340,6 +4344,7 @@
                     $('#prisma-personal-save').prop('disabled', !!context.conflict);
                     $('#prisma-personal-cancel').prop('disabled', false);
                     $('.prisma-personal-control').prop('disabled', !!context.saveNeedsReview);
+                    if (proposalControls && !context.saveNeedsReview) proposalControls.prop('disabled', false);
                     if (context.saveNeedsReview) context.section.find('.v3-proposal input, .v3-proposal textarea, .v3-proposal button').prop('disabled', true);
                 }
                 enableVisibleEditors();

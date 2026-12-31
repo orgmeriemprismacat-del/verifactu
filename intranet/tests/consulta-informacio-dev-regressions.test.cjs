@@ -432,7 +432,7 @@ test('editor entry points load the single administrative owner even without the 
  assert.doesNotMatch(shim,/class IntranetStudentAdminWebWriter/);
  assert.match(writer,/method_exists\(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'\)/);
  assert.match(writer,/self::deny\('WRITER_DEPLOYMENT',\$e\)/);
- assert.match(writer,/self::assertGate\(\$scope\);self::assertDeployment\(\)/);
+ assert.match(writer,/self::assertGate\(\$scope\);self::assertDeployment\(\$scope\)/);
  assert.match(writer,/\$s=TransitionalDedicatedWebWriter::studentAdminDevSettings\(\)/);
  const api=read('app/ajax/alumnes/consulta.php');
  const notice=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"));

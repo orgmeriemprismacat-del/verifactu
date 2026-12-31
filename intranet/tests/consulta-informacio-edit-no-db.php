@@ -169,7 +169,11 @@ echo "OK versioned payment evidence and actual readiness key selection\n";
 check(class_exists(IntranetStudentAdminWebWriter::class,false),'stable consultation module loads writer before compatibility include');
 require_once __DIR__.'/../app/IntranetStudentAdminWebWriter.php';
 IntranetStudentAdminWebWriter::assertDeployment();
-check(method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'),'canonical shared WEB settings dependency');
+IntranetStudentAdminWebWriter::assertDeployment('payment');
+check(!class_exists(TransitionalDedicatedWebWriter::class,false),'modal must not load the general profile');
+rejects(fn()=>IntranetStudentAdminWebWriter::assertDeployment('other'),503);
+IntranetStudentAdminWebWriter::assertDeployment('general');
+check(method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'),'general profile unchanged');
 $admin=IntranetStudentAdminWebWriter::class;
 foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'123','value'=>'456']],
           'payment'=>['pag_observacions'=>['old'=>null,'value'=>'Note'],'reclamat'=>['old'=>'Old','value'=>'New'],'data_reclamacio'=>['old'=>null,'value'=>'2026-12-30']]] as $scope=>$changes) {
@@ -223,3 +227,35 @@ $private=new Error('Call to undefined method PRIVATE_DATA::SECRET()');
 $diagnostic=IntranetConsultaInfoEditUnavailable::diagnostic(new IntranetConsultaInfoEditUnavailable('WRITER_SCOPE',$private));
 check(str_contains($diagnostic,'cause1_php_kind=MISSING_METHOD')&&!str_contains($diagnostic,'PRIVATE_DATA')&&!str_contains($diagnostic,'SECRET()'),'PHP classification without raw values');
 echo "OK readiness CAS and private diagnostic regressions\n";
+
+// Isolated process configuration. No connection or write.
+$settings=new ReflectionMethod(IntranetStudentAdminWebWriter::class,'modalSettings');
+$env=['SIF_ENV'=>'development','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'0','INTRA_CONSULTA_INFO_EDIT_DEV'=>'1',
+    'INTRA_PAYMENT_AUDIT_DEV'=>'1','INTRA_COURSE_TERMS_DEV'=>'0',
+    'INTRA_LEGACY_WEB_DB_HOST'=>'localhost','INTRA_LEGACY_WEB_DB_NAME'=>'web_dev',
+    'INTRA_LEGACY_WEB_DB_USER'=>'fixture_web','INTRA_LEGACY_WEB_DB_PASSWORD'=>'fixture_only',
+    'INTRA_LEGACY_WEB_DB_PORT'=>'3306'];
+$cases=['SIF_ENV'=>'production','SIF_AEAT_ENABLED'=>'1','SIF_FISCAL_QR_ENABLED'=>'1',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','INTRA_STUDENT_AUDIT_DB_USER'=>'FIXTURE_WEB',
+    'SIF_TRANSITIONAL_COURSE_TERMS_PRE_PASSWORD'=>'fixture_only','SIF_UC071_WEB_WRITE_USER'=>'fixture_web'];
+$previous=[];
+foreach($env+$cases+['SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'0'] as $key=>$v)$previous[$key]=getenv($key);
+try {
+    foreach($env as $key=>$v)putenv($key.'='.$v);
+    putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=0');
+    foreach(['enrollment','payment'] as $scope) {
+        check($settings->invoke(null,$scope)['user']==='fixture_web','canonical modal settings');
+        foreach($cases as $key=>$v) {
+            $before=getenv($key);
+            putenv($key.'='.$v);
+            rejects(fn()=>$settings->invoke(null,$scope),503);
+            putenv($before===false?$key:$key.'='.$before);
+        }
+    }
+    rejects(fn()=>$settings->invoke(null,'general'),503);
+    putenv('INTRA_CONSULTA_INFO_EDIT_DEV=0');
+    putenv('INTRA_PAYMENT_AUDIT_DEV=0');
+    foreach(['enrollment','payment'] as $scope) rejects(fn()=>$settings->invoke(null,$scope),503);
+} finally {foreach($previous as $key=>$v)putenv($v===false?$key:$key.'='.$v);}
+echo "OK isolated modal settings and denial cases\n";
