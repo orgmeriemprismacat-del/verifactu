@@ -74,13 +74,46 @@ final class MigrationDevCompletion
     static function fiscalCandidate(string $fields,string $bridge):bool{
         return $fields==='DEV_ORIGINAL_FIELDS_MATCH_UNVERIFIED'&&$bridge==='COVERAGE_AND_BRIDGE_PRESENT_UNVERIFIED';
     }
-    static function projectionInventory(PDO $web):array{
+    static function projectionInventoryStart(PDO $web):array{
         $names=array_column(self::read($web,"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'"),'TABLE_NAME');
         $out=[];
         foreach(MigrationInitialReconciliation::PROJECTION_POLICY as $t=>$policy){
             $present=in_array($t,$names,true);
-            $n=$present?(int)self::read($web,'SELECT COUNT(*) n FROM '.self::id($t))[0]['n']:null;
-            $out[$t]=['rows'=>$n,'policy'=>$policy,'status'=>!$present?'STRUCTURE_REVIEW':($n?'EXISTING_REVIEW':'NO_SYNTHETIC_BACKFILL'),'approved'=>false];
+            $out[$t]=['rows'=>null,'policy'=>$policy,'status'=>$present?'COUNT_PENDING':'STRUCTURE_REVIEW','approved'=>false];
+        }
+        return $out;
+    }
+    static function projectionInventoryStep(array &$inventory,PDO $web):bool{
+        foreach($inventory as $t=>&$entry){
+            if($entry['status']!=='COUNT_PENDING')continue;
+            try{
+                $n=(int)self::read($web,'SELECT COUNT(*) n FROM '.self::id($t))[0]['n'];
+                $entry['rows']=$n;$entry['status']=$n?'EXISTING_REVIEW':'NO_SYNTHETIC_BACKFILL';
+            }catch(PDOException $e){
+                // Counts are observational: record the failed table, never
+                // identify an unreadable or timed-out table as empty.
+                $entry['status']='COUNT_REVIEW';$entry['code']=MigrationAnalysisDb::error($e);
+            }
+            unset($entry);return false;
+        }
+        unset($entry);return true;
+    }
+    static function progress(?array $state):array{
+        $i=$state['index']??0;
+        return ['table'=>$state['order'][$i]??null,'direction'=>($state['reverse']??false)?'dev':'source',
+            'tables_completed'=>count(array_filter($state['tables']??[],fn($t)=>($t['finished']??false)===true)),
+            'pages'=>count($state['pages']??[]),'phase'=>$state['phase']??'startup'];
+    }
+    static function errorDetails(Throwable $e):array{
+        $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():
+            ($e instanceof PDOException?MigrationAnalysisDb::error($e):($e instanceof TypeError?'TYPE_ERROR':'DEV_COMPLETION_ERROR'));
+        $out=['code'=>$code,'file'=>basename($e->getFile()),'line'=>$e->getLine()];
+        if($e instanceof PDOException){
+            $n=(int)($e->errorInfo[1]??0);
+            if($n>0&&$n<=65535)$out['mysql_errno']=$n;
+            if(in_array($n,[2002,2003,2006,2013],true))$out['code']='CONNECTION';
+            $sqlstate=(string)($e->errorInfo[0]??'');
+            if(preg_match('/^[A-Z0-9]{5}$/D',$sqlstate))$out['sqlstate']=$sqlstate;
         }
         return $out;
     }
@@ -110,11 +143,23 @@ final class MigrationDevCompletion
         return ['format'=>self::FORMAT,'run'=>$run,'binding'=>self::hash([$map,$pins,$structures,self::CLOCK]),'started'=>gmdate('c'),
             'order'=>$order,'index'=>0,'cursor'=>null,'reverse'=>false,'pages'=>[],'tables'=>[],'projection'=>[],'fiscal'=>[],'phase'=>'scan','structures'=>$structures];
     }
-    static function advance(array &$s,array $db,array $map,string $dir):void{
-        if($s['phase']!=='scan')return;
-        if($s['index']===count($s['order'])){$s['phase']='finished';return;}
+    static function advance(array &$s,array $db,array $map,string $dir,?callable $heartbeat=null):void{
+        $beat=$heartbeat??static function(string $stage):void{};
+        if($s['phase']==='finished')return;
+        if($s['phase']==='projection_inventory'){
+            if(!isset($s['projection_tables'])){
+                $beat('PROJECTION_INVENTORY_STRUCTURE');
+                $s['projection_tables']=self::projectionInventoryStart($db['web_dev']);return;
+            }
+            $beat('PROJECTION_INVENTORY_COUNT');
+            if(self::projectionInventoryStep($s['projection_tables'],$db['web_dev']))$s['phase']='seal';
+            return;
+        }
+        self::check($s['phase']==='scan','DEV_PHASE');
+        if($s['index']===count($s['order'])){$s['phase']='projection_inventory';return;}
         $t=$s['order'][$s['index']];$m=$map[$t];$dest=$m['dest'];
         if(!isset($s['tables'][$t])){
+            $beat('SCAN_SCHEMA');
             try{self::schema($db,$t,$m);}
             catch(DomainException $e){
                 if(!in_array($e->getMessage(),['COLUMNS','PRIMARY_KEY','DEV_TIMESTAMP_TYPE_REVIEW'],true))throw $e;
@@ -124,17 +169,23 @@ final class MigrationDevCompletion
             $s['tables'][$t]=['source'=>0,'match'=>0,'absent'=>0,'different'=>0,'dev_only'=>0,'destination'=>0,'finished'=>false,'origin_candidate'=>0];
         }
         $n=&$s['tables'][$t];$reverse=$s['reverse'];
+        $beat('SCAN_PAGE');
         $page=self::page($db[$reverse?$dest:'gestio'],$t,$m,$s['cursor'],$reverse);
         $keys=array_map(fn($v)=>MigrationInitialSource::key($v,$m['pk']),$page);
+        $beat('SCAN_MATCH');
         $other=$reverse?MigrationLiveAnalysis::index(MigrationAnalysisDb::matching($db['gestio'],$t,$m,$page,true),$m['pk'])
             :self::lookup($db[$dest],$t,$m,$keys);
         $entries=[];
         if($reverse){
             foreach($page as $r){$n['destination']++;$k=MigrationLiveAnalysis::key($r,$m['pk']);if(!isset($other[$k])){$n['dev_only']++;$entries[]=['key'=>MigrationInitialSource::key($r,$m['pk']),'status'=>'DEV_ONLY_EXCLUDED'];}}
         }else{
+            if($t==='inscripcions'&&$page)$beat('SCAN_ENROLLMENT_PROJECTIONS');
             $prices=$t==='inscripcions'&&$page?array_column(MigrationPreparation::enrollments($db,$m,$page,array_values($other),(new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid')))->format('Y-m-d'),$s['structures']),null,'id'):[];
+            if($t==='factures'&&$page)$beat('SCAN_FISCAL_COVERAGE');
             $coverage=$t==='factures'&&$page?array_column(MigrationPreparation::fiscal($db,$page),null,'id'):[];
+            if($t==='factures'&&$page)$beat('SCAN_FISCAL_SOURCE_FIELDS');
             $fiscal=$t==='factures'&&$page?MigrationInitialEvidence::devRows($db['sif_dev'],$keys):[];
+            if($fiscal)$beat('SCAN_FISCAL_CLOSURE');
             $closure=$fiscal?self::fiscalClosure($db,$fiscal):[];
             foreach($page as $r){
                 $k=MigrationLiveAnalysis::key($r,$m['pk']);$cmp=self::compare($r,$other[$k]??null,$m);$n['source']++;$n[strtolower($cmp['status'])]++;
@@ -160,6 +211,7 @@ final class MigrationDevCompletion
             }
         }
         if($entries){
+            $beat('SCAN_SAVE_PAGE');
             $file=sprintf('page-%07d.json',count($s['pages']));$body=['format'=>self::FORMAT,'table'=>$t,'target'=>$dest,'direction'=>$reverse?'dev':'source','entries'=>$entries,'approved'=>false];
             MigrationLiveAnalysis::atomic($dir.'/'.$file,$body);
             $s['pages'][]=['file'=>$file,'sha256'=>hash_file('sha256',$dir.'/'.$file),'table'=>$t,'n'=>count($entries)];

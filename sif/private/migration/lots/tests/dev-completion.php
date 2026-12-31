@@ -57,3 +57,14 @@ $job=MigrationDevCompletion::rowJob(['gestio'=>$a,'web_dev'=>$b],$map,['table'=>
 yes($job['dest']==='web_dev'&&$job['items'][0]['values']===$row&&$job['items'][0]['before']===null);
 yes(!array_filter([...$a->queries,...$b->queries],fn($sql)=>!str_starts_with($sql,'SELECT ')));
 echo "DEV COMPLETION LIVE ROW COMPILER CONTRACT PASS\n";
+$progress=MigrationDevCompletion::progress($s);
+yes($progress['table']==='inscripcions'&&$progress['pages']===0&&$progress['phase']==='scan');
+$inv=['first'=>['status'=>'COUNT_PENDING','rows'=>null],'second'=>['status'=>'COUNT_PENDING','rows'=>null]];
+$d=new DevCompletionPDO([[['n'=>'7']],[['n'=>'0']]]);
+yes(!MigrationDevCompletion::projectionInventoryStep($inv,$d)&&$inv['first']['rows']===7&&$inv['second']['status']==='COUNT_PENDING'&&count($d->queries)===1);
+yes(!MigrationDevCompletion::projectionInventoryStep($inv,$d)&&$inv['second']['status']==='NO_SYNTHETIC_BACKFILL');
+yes(MigrationDevCompletion::projectionInventoryStep($inv,$d));
+$e=new PDOException('private data should not be exposed');$e->errorInfo=['HY000',3024,'private values'];
+$details=MigrationDevCompletion::errorDetails($e);
+yes($details['mysql_errno']===3024&&$details['code']==='TIMEOUT'&&!str_contains(json_encode($details),'private'));
+echo "DEV COMPLETION HEARTBEAT AND BOUNDED INVENTORY PASS\n";
