@@ -5,6 +5,7 @@ namespace Prisma\Sif\Http;
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\HistoricalPaymentAccess;
+use Prisma\Sif\Service\HistoricalPaymentScopeException;
 use Prisma\Sif\Service\PaymentLinkRevocationNotice;
 use PDO;
 use RuntimeException;
@@ -308,6 +309,7 @@ final class HistoricalPaymentAccessController
     private static function requestFailureReason(Throwable $error): string
     {
         if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        if ($error instanceof HistoricalPaymentScopeException) return $error->diagnosticReason();
         return match ($error->getMessage()) {
             'HISTORICAL_VIEW_INVALID' => 'VIEW_INVALID_OR_EXPIRED',
             'HISTORICAL_PRIVATE_ROOT_INVALID' => 'PRIVATE_CODEC_UNAVAILABLE',
