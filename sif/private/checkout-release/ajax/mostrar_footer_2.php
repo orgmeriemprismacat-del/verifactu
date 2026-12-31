@@ -2,11 +2,6 @@
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
-include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
-include PrismaWebLayout::path('inc/missatgesError.php');
-include PrismaWebLayout::path('Text.php');
-
 try {
     $isPayBrowser = preg_match('/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/D', (string) ($_SERVER['HTTP_HOST'] ?? '')) === 1;
 
@@ -73,39 +68,49 @@ try {
 
 	$calendari = "";
 
-	$connexio = new ConnexioBBDDSTMT('READ_ONLY');
-	$connexio->connectarBD();
+	// The calendar belongs to WEB. PAY renders navigation without opening a legacy DB session.
+	if ($isPayBrowser) {
+		$calendarUrl = htmlspecialchars(PrismaPayUrls::webUrl('/#calendari'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$calendari = "<a class='color-white' href='" . $calendarUrl . "'>Consulta el calendari de PrisMa</a>";
+	} else {
+		include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+		include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
+		include PrismaWebLayout::path('inc/missatgesError.php');
+		include PrismaWebLayout::path('Text.php');
+		$connexio = new ConnexioBBDDSTMT('READ_ONLY');
+		$connexio->connectarBD();
 
-	$cns = "SELECT DATA, DESCR FROM events WHERE ESTAT = 1 AND DATAF >= CURRENT_TIME ORDER BY DATA LIMIT 3";
-	$stmt=$connexio->prepare($cns);
-	$stmt->execute();
-	$stmt->bind_result($dataEv, $descrEv);
-	while ( $stmt->fetch() ) {
+		$cns = "SELECT DATA, DESCR FROM events WHERE ESTAT = 1 AND DATAF >= CURRENT_TIME ORDER BY DATA LIMIT 3";
+		$stmt=$connexio->prepare($cns);
+		$stmt->execute();
+		$stmt->bind_result($dataEv, $descrEv);
+		while ( $stmt->fetch() ) {
 
-		$dateTimeEv = new DateTime($dataEv);
+			$dateTimeEv = new DateTime($dataEv);
 
-		$day = $dateTimeEv->format('j');
+			$day = $dateTimeEv->format('j');
 
-		$month = $dateTimeEv->format('m');
-		$objMonth = new Text($month);
-		$monthMaj = new Text( $objMonth->obtenirMesLlarg() );
-		$month = substr($monthMaj->convertirMajPrimParaula(), 0, 3);
+			$month = $dateTimeEv->format('m');
+			$objMonth = new Text($month);
+			$monthMaj = new Text( $objMonth->obtenirMesLlarg() );
+			$month = substr($monthMaj->convertirMajPrimParaula(), 0, 3);
 
-		$year = $dateTimeEv->format('Y');
+			$year = $dateTimeEv->format('Y');
 
-		$calendari .= "<div class='calendari d-flex flex-row align-items-center'>
-			<div class='col-6 d-flex flex-column data align-items-center'>
-				<span>".$day."</span>
-				<span>".$month.", ".$year."</span>
-			</div>
-			<div class='col-6 d-flex flex-column p-0'>
-				<div class='color-footer'>".$descrEv."</div>
-			</div>
-		</div>";
+			$calendari .= "<div class='calendari d-flex flex-row align-items-center'>
+				<div class='col-6 d-flex flex-column data align-items-center'>
+					<span>".$day."</span>
+					<span>".$month.", ".$year."</span>
+				</div>
+				<div class='col-6 d-flex flex-column p-0'>
+					<div class='color-footer'>".$descrEv."</div>
+				</div>
+			</div>";
+		}
+		$connexio->closeStmt();
+
+		$connexio->desconectarBD();
 	}
-	$connexio->closeStmt();
-
-	$connexio->desconectarBD();
 
 	// WEB conserva el formulari original; PAY només enllaça al formulari WEB.
 	// No enviar una sol·licitud de subscripció a PAY: la confirmació és de WEB.
@@ -250,7 +255,9 @@ try {
     }
 	echo $mostrar;
 }
-catch(Exception $e) {
-    echo $e->getMessage();
+catch (Throwable $e) {
+    error_log('PRISMA_FOOTER_RENDER_FAILED');
+    http_response_code(500);
+    echo '<div class="prisma-route-fallback-foot">PrisMa · 972 21 75 65 · secretaria@prisma.cat</div>';
 }
 ?>
