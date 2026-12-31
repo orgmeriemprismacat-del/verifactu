@@ -191,3 +191,16 @@ stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['curs']]+$initial));
 stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['inscripcions','curs']]+$initial));
 expectLot(!lotInitialEnrollmentScope(['scope'=>'CHECK','tables'=>['inscripcions']]+$initial));
 echo "Focused initial enrollment scope OK\n";
+
+// Fixed diagnostic codes; no raw secrets are returned by the log classifier.
+foreach(['environment'=>'other','scope'=>'BAD','run'=>'x','size'=>499,'interval'=>-1,'margin_percent'=>-1,'reserve_minutes'=>-1] as $key=>$bad){
+    $expected='CONFIG_'.match($key){'margin_percent'=>'MARGIN','reserve_minutes'=>'RESERVE',default=>strtoupper($key)};
+    try{lotValidate([$key=>$bad]+$initial);throw new LogicException('Expected config error');}
+    catch(DomainException $e){expectLot(lotPanelFailureCode($e)===$expected);}
+}
+expectLot(lotPanelFailureCode(new DomainException('SIF_ROOT'))==='SIF_ROOT');
+expectLot(lotPanelFailureCode(new DomainException('RUNTIME_SECRETS'))==='RUNTIME_SECRETS');
+expectLot(lotPanelFailureCode(new DomainException('personal-secret@example.com'))==='BLOCKED');
+expectLot(lotPanelFailureCode(new ParseError('secret in parse message'))==='PHP_PARSE');
+expectLot(lotPanelFailureCode(new TypeError('secret in type message'))==='PHP_TYPE');
+echo "Private startup diagnostics without values OK\n";
