@@ -6969,6 +6969,8 @@ Continuació tècnica de #3048 a petició de Meriem. PR separada, sense integrac
 
 Revisió de la PR #3075. La repetició de la confirmació exigeix el mateix resum signat. La recuperació consulta la traça de les dues factures, la rectificativa i els cobraments. La custòdia de la signatura és independent dels proveïdors de traspàs de l’alumne.
 
+01/01/2027 · Ampliació tècnica proposada a la PR #3075, pendent de validació fiscal i DEV. La quota d’entitat USOC es pot repartir entre factures per trams signats. Es conserva la procedència per UUID de cobrament. Quan conflueixen orígens, la proposta consumeix els imports en ordre d’UUID i vincula el repartiment a la signatura. El retorn acreditat identifica un únic cobrament per justificant. Sense activació ni fusió.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.

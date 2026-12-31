@@ -26,10 +26,10 @@ final class UsocEntityInvoiceLinkScope
     {
         CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
         if(!$db->inTransaction()||!$web->inTransaction())throw SifException::conflict('Missing USOC transfer locks');
-        return self::inspect($db,$web,$invoice,$expected);
+        return self::inspect($db,$web,$invoice,$expected,true);
     }
 
-    private static function inspect(PDO $db,PDO $web,string $invoice,array $expected):array
+    private static function inspect(PDO $db,PDO $web,string $invoice,array $expected,bool $transfer=false):array
     {
         $id=(int)$expected['ID_INSC'];$idpag=(int)$expected['IDPAG'];
         if($id<1||$idpag<1)throw SifException::conflict('USOC entity identity invalid');
@@ -69,7 +69,8 @@ final class UsocEntityInvoiceLinkScope
                 ||(!$studentAggregate&&!$transferred&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
                 ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))))))
             throw SifException::conflict('USOC payer allocation or frozen fiscal evidence differs');
-        // Lock the allocation ledger, refuse refunds/compensations/unknown states.
+        // Dedicated transfer allocations have no credit application. Verify both journal copies once.
+        $history=$transfer?Fac044UsocEntityTransfer::posted($db,$invoice):null;
         $paid=0;
         foreach(InvoicePaymentLinkService::rows($db,'SELECT p.UUID_PAYMENT,p.IDPAG,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
@@ -79,7 +80,10 @@ final class UsocEntityInvoiceLinkScope
                 if($joint['case_uuid']!==$case['UUID_CASE'])throw SifException::conflict('USOC joint entity ownership differs');
                 $p['PAYMENT_TOTAL']=$p['IMPORT_ASSIGNAT'];$p['PAYMENT_ALLOCATION_COUNT']=1;
             }
-            if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
+            if($history!==null){
+                if($p['TIPUS_MOVIMENT']!=='COMPENSATION'||!in_array($p['UUID_PAYMENT'],array_column($history['events'],'payment'),true))
+                    throw SifException::conflict('Unexpected reassigned USOC payment');
+            }elseif($p['TIPUS_MOVIMENT']==='COMPENSATION'){
                 $proof=IndependentInvoiceCompensationOwner::prior($db,$p['UUID_PAYMENT']);
                 if($proof['kind']!==self::KIND||$proof['invoice']!==$invoice||$proof['case']!==$case['UUID_CASE']
                     ||$proof['cents']!==self::cents($p['IMPORT_ASSIGNAT']))throw SifException::conflict('USOC entity compensation ownership differs');

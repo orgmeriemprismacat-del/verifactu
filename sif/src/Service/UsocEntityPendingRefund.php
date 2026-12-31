@@ -114,7 +114,7 @@ final class UsocEntityPendingRefund
             &&hash_equals($case['origin_key'],hash('sha256','UC013|ENTITY|'.$proof['invoice_uuid'],true))
             &&$account['financing_case']===$proof['account']&&$account['idpag']===$proof['idpag']
             &&$account['invoice_hash']===$proof['invoice_hash']
-            &&$account['paid_cents']===$proof['available_cents']-(int)$case['confirmed_cents']
+            &&$account['paid_cents']===$proof['available_cents']-(int)$case['confirmed_cents']-($account['entity_transfer']['spent']??0)
             &&(int)$case['requested_cents']===($proof['deferred_economic']?$proof['available_cents']:0)
             &&$this->rows('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? FOR UPDATE',[$id])===[]);
         $display=json_decode($case['display_json'],true,16,JSON_THROW_ON_ERROR);
@@ -198,7 +198,12 @@ final class UsocEntityPendingRefund
             &&$part['uuid_factura']===$account['invoice_uuid']);
         $amount=RefundRegistrationSourceResolver::cents($plan['amount']);
         $app=null;
-        if(isset($part['credit_ownership_bindings'])){
+        if(isset($account['entity_transfer'])){
+            $trace=$account['entity_transfer'];
+            self::need($trace['spent']===0&&!isset($part['credit_ownership_bindings'])
+                &&count($part['origin_payment_uuids'])===1&&$amount>0
+                &&$amount<=($trace['funding'][$part['origin_payment_uuids'][0]]??0));
+        }elseif(isset($part['credit_ownership_bindings'])){
             $app=IndependentInvoiceRefundLedger::select($account['applications']??[],$account['indirect_returns']??[],$part,$evidence);
         }else self::need($part['origin_payment_uuids']===self::charges($account)&&$amount<=$account['available_cents']);
         return ['cents'=>$amount,'application'=>$app,'part'=>$part];
@@ -335,9 +340,16 @@ final class UsocEntityPendingRefund
             $ctx['proof']['invoice_uuid'],$evidence,$cmd['case_id']);
         $paid=(int)$case['confirmed_cents']+$cents;$remaining=$due-$cents;
         $display=$ctx['display'];$display['entity_stage']=$remaining===0?'SETTLED':'RESOLVED';
+        $binding=isset($ctx['account']['entity_transfer'])?['transfer_charge'=>$scope['part']['origin_payment_uuids'][0]]:[];
         $this->append($ctx,$actor,$cmd['name'],'usoc_entity_return','Retorn extern acreditat'.PendingRefundCases::observationSuffix($observation),
-            ['uuid_payment'=>$result['uuid_payment'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256'],'cents'=>$cents,'application'=>$scope['application']['payment']??null],
+            ['uuid_payment'=>$result['uuid_payment'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256'],'cents'=>$cents,'application'=>$scope['application']['payment']??null]+$binding,
             $display,$remaining===0?'COMPLETED':'PARTIAL',(int)$case['authorized_cents'],$paid,$remaining);
+        if($binding){
+            $account=$ctx['account'];
+            $after=UsocEntityRefundOwner::lockedAccount($this->db,$account['enrollment_id'],$account['invoice_uuid']);
+            self::need($after['paid_cents']===$account['paid_cents']-$cents
+                &&$after['entity_transfer']['refunded']===$paid);
+        }
         return ['ok'=>true,'status'=>$remaining===0?'COMPLETED':'PARTIAL'];
     }
 
@@ -410,6 +422,7 @@ final class UsocEntityPendingRefund
             self::need(is_array($ctx['fiscal'])&&is_array($ctx['decision']));
             $this->assertFiscalRelation($ctx,$ctx['fiscal']['uuid']);
             $account=$ctx['account'];$c=$ctx['case'];
+            self::need(!isset($account['entity_transfer']));
             $due=(int)$c['authorized_cents']-(int)$c['confirmed_cents'];
             self::need($due>0&&(int)$c['reserved_cents']===$due&&$ctx['proof']['invoice_uuid']===$root);
             $nif=strtoupper(trim($account['document']['payload']['billing']['nif']));

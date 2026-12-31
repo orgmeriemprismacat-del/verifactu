@@ -241,6 +241,7 @@ try {
     }
     if(in_array($action,['usoc_entity_transfer_preview','usoc_entity_transfer_confirm','usoc_entity_transfer_recover'],true)){
         $input=$body(1200);$fields=['id','dni','request_id','origin'];
+        if($action!=='usoc_entity_transfer_recover'&&array_key_exists('amount_cents',$input))$fields[]='amount_cents';
         if($action==='usoc_entity_transfer_confirm')$fields[]='review_token';
         if(!$hasExactFields($input,$fields))throw new RuntimeException('Consulta invàlida',422);
         $input['origin']=$positiveId($input['origin']);

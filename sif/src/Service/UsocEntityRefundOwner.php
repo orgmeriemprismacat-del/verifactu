@@ -18,6 +18,8 @@ final class UsocEntityRefundOwner
 {
     private static ?array $active=null;
 
+    private static ?array $verifiedTransferRefund=null;
+
     public static function selected():bool
     {
         return getenv('SIF_ENV')==='development' && ManualLinkedRuntime::fenceRequested();
@@ -27,15 +29,22 @@ final class UsocEntityRefundOwner
      * The capability exists only while the owner calls the normal writer. */
     public static function assertRoute(PDO $db,array $payload):void
     {
-        Fac044UsocEntityTransfer::owns($db,$payload);
-        if(!self::selected()||strtoupper((string)($payload['movement_type']??''))!=='REFUND')return;
+        if(Fac044UsocEntityTransfer::owns($db,$payload)||!self::selected())return;
+        $refund=strtoupper((string)($payload['movement_type']??''))==='REFUND';
         foreach($payload['allocations']??[] as $part){
             $uuid=$part['uuid_factura']??null;if(!is_string($uuid)||trim($uuid)==='')continue;
             $uuid=trim($uuid);
             $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$uuid);
+            if(!$refund){
+                if($case!==null)self::need(!Fac044UsocEntityTransfer::hasEvents($db,$uuid));
+                continue;
+            }
             $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
             if($case===null&&$related===[])continue;
-            self::need(Fac044UsocEntityTransfer::event($db,$uuid)===null);
+            if(Fac044UsocEntityTransfer::hasEvents($db,$uuid)){
+                self::need(self::$verifiedTransferRefund===[$db,$uuid,$payload['idempotency_key']??null,$payload['amount']??null]
+                    &&self::$active===[$db,$uuid]&&$part['allocation_type']==='INVOICE_REFUND');
+            }
             ManualLinkedRuntime::assertCoherentFence();
             self::need((self::$active===[$db,$uuid]&&count($payload['allocations'])===1
                 &&!array_key_exists('source_enrollment_id',$payload))||Fac044SpecialistReceipt::owns($db,$uuid,$payload));
@@ -113,54 +122,48 @@ final class UsocEntityRefundOwner
             WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$invoice]);
         $transfer=Fac044UsocEntityTransfer::posted($db,$invoice);
         $cash=[];$compensated=0;$applications=[];$returned=[];
-        foreach($entries as $entry){
-            if($entry['TIPUS_MOVIMENT']==='COMPENSATION'){
-                if($transfer!==null){
-                    self::need($transfer['target']===$invoice&&$transfer['target_case']===$case['UUID_CASE']
-                        &&$entry['UUID_PAYMENT']===$transfer['payment']);
-                    $compensated=$transfer['cents'];
-                    continue;
-                }
-                $proof=IndependentInvoiceCompensationOwner::prior($db,$entry['UUID_PAYMENT']);
-                self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
-                    &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
-                $compensated+=$proof['cents'];$applications[$proof['payment']]=$proof;
-            }elseif($entry['TIPUS_MOVIMENT']==='REFUND'&&($returns=IndependentInvoiceRefundLedger::forInvoice($db,$entry['UUID_PAYMENT'],$invoice))!==[]){
-                $direct=0;$sum=0;
-                foreach($returns as $return){
-                    $app=$return['application'];$sum+=$return['cents'];
-                    if($app===null){
-                        self::need(($return['part']['usoc_entity_account']??null)===true
-                            &&$return['part']['source_enrollment_id']===$id
-                            &&$return['part']['owner_ref']==='NIF:'.strtoupper(trim($frozen['payload']['billing']['nif'])));
-                        $direct+=$return['cents'];
-                    }else{
-                        self::need($app['invoice']===$invoice&&$app['kind']==='USOC_ENTITY'&&$app['case']===$case['UUID_CASE']);
-                        $returned[$app['payment']]=($returned[$app['payment']]??0)+$return['cents'];
+        if($transfer!==null){
+            $available=$transfer['remaining'];
+        }else{
+            foreach($entries as $entry){
+                if($entry['TIPUS_MOVIMENT']==='COMPENSATION'){
+                    $proof=IndependentInvoiceCompensationOwner::prior($db,$entry['UUID_PAYMENT']);
+                    self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
+                        &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
+                    $compensated+=$proof['cents'];$applications[$proof['payment']]=$proof;
+                }elseif($entry['TIPUS_MOVIMENT']==='REFUND'&&($returns=IndependentInvoiceRefundLedger::forInvoice($db,$entry['UUID_PAYMENT'],$invoice))!==[]){
+                    $direct=0;$sum=0;
+                    foreach($returns as $return){
+                        $app=$return['application'];$sum+=$return['cents'];
+                        if($app===null){
+                            self::need(($return['part']['usoc_entity_account']??null)===true
+                                &&$return['part']['source_enrollment_id']===$id
+                                &&$return['part']['owner_ref']==='NIF:'.strtoupper(trim($frozen['payload']['billing']['nif'])));
+                            $direct+=$return['cents'];
+                        }else{
+                            self::need($app['invoice']===$invoice&&$app['kind']==='USOC_ENTITY'&&$app['case']===$case['UUID_CASE']);
+                            $returned[$app['payment']]=($returned[$app['payment']]??0)+$return['cents'];
+                        }
                     }
-                }
-                self::need($sum===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
-                // V3 has already proved the full external receipt and absence
-                // of enrollment funds for this root. Only the cash slice
-                // participates in the independent cash account.
-                if($direct>0)$cash[]=array_replace($entry,['IMPORT'=>RefundRegistrationSourceResolver::amount($direct),
-                    'IMPORT_ASSIGNAT'=>RefundRegistrationSourceResolver::amount($direct),'ALLOCATION_COUNT'=>1,'FUND_COUNT'=>0]);
-            }else $cash[]=$entry;
-        }
-        foreach($returned as $pay=>$cents){
-            self::need(isset($applications[$pay])&&$cents<=$applications[$pay]['cents']);
-        }
-        $compensated-=array_sum($returned);
-        $available=self::available(DecimalAmount::cents($header['TOTAL']),$cash);
-        if($transfer!==null&&$transfer['source']===$invoice){
-            self::need($transfer['origin_case']===$case['UUID_CASE']&&$available===$transfer['cents']);
-            $available=0;
+                    self::need($sum===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
+                    // V3 has already proved the full external receipt and absence
+                    // of enrollment funds for this root. Only the cash slice
+                    // participates in the independent cash account.
+                    if($direct>0)$cash[]=array_replace($entry,['IMPORT'=>RefundRegistrationSourceResolver::amount($direct),
+                        'IMPORT_ASSIGNAT'=>RefundRegistrationSourceResolver::amount($direct),'ALLOCATION_COUNT'=>1,'FUND_COUNT'=>0]);
+                }else $cash[]=$entry;
+            }
+            foreach($returned as $pay=>$cents){
+                self::need(isset($applications[$pay])&&$cents<=$applications[$pay]['cents']);
+            }
+            $compensated-=array_sum($returned);
+            $available=self::available(DecimalAmount::cents($header['TOTAL']),$cash);
         }
         self::need($available+$compensated<=DecimalAmount::cents($header['TOTAL']));
         return ['enrollment_id'=>$id,'idpag'=>(int)$case['IDPAG'],'financing_case'=>$case['UUID_CASE'],
             'invoice_uuid'=>$invoice,'invoice_hash'=>$frozen['record']['hash'],'total_cents'=>DecimalAmount::cents($header['TOTAL']),
             'available_cents'=>$available,'compensated_cents'=>$compensated,'paid_cents'=>$available+$compensated,
-            'entries'=>$entries,'document'=>$frozen,'applications'=>$applications,'indirect_returns'=>$returned];
+            'entries'=>$entries,'document'=>$frozen,'applications'=>$applications,'indirect_returns'=>$returned,'entity_transfer'=>$transfer];
     }
 
     /** Only the FAC044 invoice-account terminal may supply a verified receipt.
@@ -177,24 +180,30 @@ final class UsocEntityRefundOwner
         }
         $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
             new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
+        $key='FAC044|USOC|'.hash('sha256',$caseId.'|'.$evidence['evidence_id']);
+        if(isset($account['entity_transfer']))self::$verifiedTransferRefund=[$db,$invoice,$key,$evidence['amount']];
         self::$active=[$db,$invoice];
         try {
             $result=$writer->registerPaymentInTransaction($db,[
-                'idempotency_key'=>'FAC044|USOC|'.hash('sha256',$caseId.'|'.$evidence['evidence_id']),
+                'idempotency_key'=>$key,
                 'movement_type'=>'REFUND','method'=>$evidence['method'],'source_channel'=>'INTRANET',
                 'amount'=>$evidence['amount'],'movement_date'=>$evidence['settled_at'],
                 'provider_ref'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],
                 'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$evidence['amount'],'allocation_type'=>'INVOICE_REFUND']],
                 'notes'=>'FAC044 USOC entity verified external refund',
             ]);
-        } finally {self::$active=null;}
+        } finally {self::$active=null;self::$verifiedTransferRefund=null;}
         self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
         $uuid=$result['uuid_payment'];
         if($app!==null)IndependentInvoiceRefundLedger::append($db,$uuid,$app,$amount,$evidence,$caseId);
-        $after=self::lockedAccount($db,$id,$invoice);
-        self::need($after['paid_cents']===$account['paid_cents']-$amount
-            &&$after['available_cents']===$account['available_cents']-($app===null?$amount:0)
-            &&$after['compensated_cents']===$account['compensated_cents']-($app!==null?$amount:0));
+        // Reassigned receipts are reconciled by the terminal immediately after
+        // appending the origin binding, within the same transaction.
+        if(!isset($account['entity_transfer'])){
+            $after=self::lockedAccount($db,$id,$invoice);
+            self::need($after['paid_cents']===$account['paid_cents']-$amount
+                &&$after['available_cents']===$account['available_cents']-($app===null?$amount:0)
+                &&$after['compensated_cents']===$account['compensated_cents']-($app!==null?$amount:0));
+        }
         $payment=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         self::need(is_array($payment)&&$payment['PROVIDER_REF']===$evidence['external_refund_id']
             &&$payment['REFERENCIA_BANCARIA']===$evidence['reference']&&$payment['BANK_NAME']===$evidence['bank']

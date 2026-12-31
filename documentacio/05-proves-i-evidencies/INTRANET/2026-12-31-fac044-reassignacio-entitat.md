@@ -2,7 +2,11 @@
 
 Proposta de PR. Sense fusió, desplegament, migracions ni activació. PENDENT VALIDACIÓ FISCAL i DEV.
 
-Des de la matrícula de destí, obriu «Reassigna la quota de l’entitat USOC». Introduïu la matrícula d’origen del mateix alumne i reviseu la proposta. Conserveu la referència. Només s’accepten una F1 original amb un cobrament confirmat íntegre, expedient de baixa UC013 resolt sense devolució, rectificativa íntegra, mateix NIF d’entitat i una altra F1 pendent del mateix import. Cap crèdit o lot de matrícula. No s’ha de confondre l’acord de conservar amb el consentiment per a la reassignació.
+Des de la matrícula de destí, obriu «Reassigna la quota de l’entitat USOC». Introduïu la matrícula d’origen i, si escau, l’import amb un màxim de dos decimals. En blanc es proposa el menor entre el romanent de l’origen i el pendent del destí. Comproveu ambdues factures i els imports resultants. Conserveu la referència per recuperar el justificant. Cada tram nou necessita una referència i una autorització noves.
+
+L’origen ha d’estar cobert íntegrament, amb baixa UC013 resolta sense devolució i rectificativa íntegra. Cal el mateix alumne i NIF d’entitat. La F1 de destí pot estar pendent o parcialment coberta per reassignacions. Es comproven les dues traces de cada operació, els documents congelats i els imports de cada cobrament. La suma de les aplicacions i devolucions no pot superar la procedència acreditada. No es creen crèdits ni lots de matrícula.
+
+Si conflueixen cobraments, la proposta assigna primer els UUID en ordre lexicogràfic i incorpora els trams exactes a la signatura. És un criteri tècnic pendent de validació fiscal. La conservació de la quota no acredita el consentiment per reassignar-la.
 
 ## Custòdia independent
 
@@ -18,6 +22,6 @@ El resum signat incorpora actor, referència, ambdues matrícules i casos, factu
 
 1. Executar `php sif/tests/fac044-usoc-entity-transfer-no-db.php` i les proves PHP FAC044. Revisar la disposició del modal amb Chromium.
 2. En DEV qualificat, revisar una parella real autoritzada. Verificar que la revisió no escriu i que una signatura absent, caducada o d’un altre actor impedeix confirmar.
-3. Provar imports diferents, mateixa matrícula, baixa del destí, NIF diferent, reserva, crèdit, devolució, rectificativa parcial i segon ús de l’origen. Han de quedar bloquejats.
-4. Amb autorització de prova, validar que només hi ha una compensació, dues traces concordants, origen sense disponibilitat, destí conciliat i cap canvi en WEB o moviments de l’alumne. Verificar concurrència, rollback i recuperació després de perdre la resposta.
-5. Les devolucions de quotes reassignades requereixen revisió independent. No utilitzar la via de crèdit ni la devolució genèrica. Les quotes fraccionades o encadenades queden fora de l’abast verificat.
+3. Verificar que es rebutgen imports excessius, mateixa matrícula, baixa del destí, NIF diferent, reserva, crèdit, rectificativa insuficient, cicles i doble consum.
+4. Validar trams successius, diferents imports de factura, diversos cobraments per factura, diversos orígens cap a una F1 i una segona baixa amb reassignació. Cada operació ha de deixar una compensació, dues traces i els romanents previstos. Revisar concurrència, reversió i recuperació després de perdre la resposta. WEB i els moviments de l’alumne han de quedar intactes.
+5. Validar amb UC013 una devolució externa ja acreditada sobre una quota reassignada sense sortides. Cada justificant ha d’identificar un sol cobrament físic i respectar el seu import restant. Comprovar que es rebutgen devolucions genèriques, lots mixtos i cobraments aliens. El circuit no ordena operacions bancàries.

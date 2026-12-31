@@ -291,6 +291,12 @@ final class IntranetEnrollmentWalletReader
                 'usoc_entity_transfer_recover'=>'recover_usoc_entity_transfer',
                 default=>throw new RuntimeException('Consulta invàlida.',422)},
                 'selected'=>['id'=>$id,'dni'=>$dni],'origin'=>$from,'request_id'=>$input['request_id']];
+            if(array_key_exists('amount_cents',$input)){
+                if($action==='usoc_entity_transfer_recover'||!is_int($input['amount_cents'])
+                    ||$input['amount_cents']<=0||$input['amount_cents']>999999999999)
+                    throw new RuntimeException('Import invàlid.',422);
+                $cmd['amount_cents']=$input['amount_cents'];
+            }
             if($action==='usoc_entity_transfer_confirm'){
                 if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))
                     throw new RuntimeException('Confirmació invàlida.',422);
@@ -302,6 +308,7 @@ final class IntranetEnrollmentWalletReader
             if(($r['ok']??null)!==true||($r['origin']??null)!==$from||($r['destination']??null)!==$id
                 ||($r['request_id']??null)!==$input['request_id']||!is_int($r['amount_cents']??null)
                 ||$r['amount_cents']<=0||$r['amount_cents']>999999999999
+                ||(isset($cmd['amount_cents'])&&$cmd['amount_cents']!==$r['amount_cents'])
                 ||($preview?($action!=='usoc_entity_transfer_preview'||!is_string($r['review_token']??null)
                     ||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])):
                     (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment']))))
@@ -313,6 +320,11 @@ final class IntranetEnrollmentWalletReader
                     ||(isset($cmd['review_token'])&&!hash_equals($cmd['review_token'],$scope)))
                     throw new RuntimeException('El justificant no correspon a la proposta.',409);
                 $out['scope_sha256']=$scope;
+            }
+            if($preview)foreach(['remaining_cents','pending_cents'] as $key){
+                if(!is_int($r[$key]??null)||$r[$key]<0||$r[$key]>999999999999)
+                    throw new RuntimeException('Romanent invàlid.',409);
+                $out[$key]=$r[$key];
             }
             if($preview)foreach(['source_number','target_number'] as $key){
                 if(!is_string($r[$key]??null)||trim($r[$key])===''||strlen($r[$key])>120)throw new RuntimeException('Falta la factura USOC.',409);

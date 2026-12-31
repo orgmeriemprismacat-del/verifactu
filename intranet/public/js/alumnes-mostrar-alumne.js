@@ -2588,26 +2588,36 @@
         return !original||(token===original.review_token&&r.amount_cents===original.amount_cents&&
             r.request_id===original.request_id&&r.origin===original.origin&&r.destination===original.destination);
     }
+    function entityTransferCents(value){
+        var input=value.trim();
+        if(!input)return null;
+        var match=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(input);
+        if(!match)return false;
+        return Number(match[1])*100+Number(((match[2]||'')+'00').slice(0,2))||false;
+    }
     function mountEntityReassignment(view,detail){
         var id=String(academicEnrollmentId),dni=currentDni,version=academicDetailVersion;
         var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
         box.append($('<h3 class="v12-money-heading">Reassigna la quota de l’entitat USOC</h3>'),
-            $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura pendent del mateix import. El pagament de l’alumne no canvia.'));
+            $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura amb import pendent. El pagament de l’alumne no canvia.'));
         var origin=$('<input class="form-control form-control-sm" inputmode="numeric" maxlength="10" autocomplete="off">');
+        var amount=$('<input class="form-control form-control-sm" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="Màxim aplicable">');
         var ref=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off">');
         var actions=$('<div class="v12-money-choice-grid"></div>');
         var preview=$('<button type="button" class="btn btn-outline-primary">Revisa la reassignació</button>').appendTo(actions);
         var recover=$('<button type="button" class="btn btn-outline-primary">Consulta el justificant</button>').appendTo(actions);
         var confirmButton=$('<button type="button" class="btn btn-primary" hidden>Confirma la reassignació</button>').appendTo(actions);
+        var another=$('<button type="button" class="btn btn-outline-primary" hidden>Nova reassignació</button>').appendTo(actions);
         var status=$('<p role="status" class="small mt-2"></p>');
         var approval=$('<textarea class="form-control form-control-sm" aria-label="Sol·licitud de signatura" rows="5" readonly hidden></textarea>');
         box.append($('<label class="d-block small mb-2">Matrícula d’origen</label>').append(origin),
+            $('<label class="d-block small mb-2">Import a reassignar en € (opcional)</label>').append(amount),
             $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),actions,status,approval);
         var reviewed=null,submitted=null,busy=false,locked=false,done=false;
         function reset(){
             reviewed=null;approval.val('').prop('hidden',true);confirmButton.prop('hidden',true);status.empty();
         }
-        origin.add(ref).on('input',reset);
+        origin.add(ref).add(amount).on('input',reset);
         function send(kind){
             if(busy||done||mutationBusy()||!box[0].isConnected||version!==academicDetailVersion||currentDni!==dni||String(academicEnrollmentId)!==id)return;
             var from=origin.val().trim(),request=ref.val().trim().toLowerCase();
@@ -2616,6 +2626,9 @@
                 status.text('Indica una matrícula d’origen diferent i una referència vàlida.');return;
             }
             var data={id:id,dni:dni,origin:from,request_id:request};
+            var cents=kind==='recover'?null:entityTransferCents(amount.val());
+            if(cents===false){status.text('Indica un import positiu amb un màxim de dos decimals.');return;}
+            if(cents!==null)data.amount_cents=cents;
             if(kind==='confirm'){
                 if(!reviewed||reviewed.origin!==Number(from)||reviewed.request_id!==request||
                     !window.confirm('Reassignar '+balanceCurrency(reviewed.amount_cents)+' de la matrícula '+from+' a la '+id+' per a la mateixa entitat USOC?'))return;
@@ -2633,24 +2646,37 @@
             req.done(function(r){
                 if(!current())return;
                 if(!r||r.ok!==true||r.id!==Number(id)||r.origin!==Number(from)||r.destination!==Number(id)||r.request_id!==request||
-                    !matchesEntityReview(r,submitted))return failure();
+                    (cents!==null&&r.amount_cents!==cents)||!matchesEntityReview(r,submitted))return failure();
                 var label=balanceCurrency(r.amount_cents)+' · '+from+' → '+id;
                 if(r.status==='APPLIED'&&r.payment){
                     done=locked=true;status.text('Reassignació registrada · '+label+' · Justificant '+r.payment);return;
                 }
                 if(kind!=='preview'||r.status!=='REVIEW')return failure();
                 if(!r.source_number||!r.target_number)return failure();
+                if(!Number.isSafeInteger(r.remaining_cents)||!Number.isSafeInteger(r.pending_cents)||
+                    r.remaining_cents<0||r.pending_cents<0)return failure();
                 reviewed=r;
                 label+=' · Factures '+r.source_number+' → '+r.target_number;
+                label+='. Romanent a l’origen '+balanceCurrency(r.remaining_cents)+'. Pendent al destí '+balanceCurrency(r.pending_cents);
                 status.text(label+'. Encara no s’ha mogut cap import. Cal l’autorització signada de l’entitat per confirmar.');
                 approval.val(JSON.stringify({request_id:request,origin:r.origin,destination:r.destination,amount_cents:r.amount_cents,
                     scope_sha256:r.review_token},null,2)).prop('hidden',false);
                 confirmButton.prop('hidden',false);
             }).fail(failure).always(function(){
                 busy=false;if(!current())return;
-                box.find('button').prop('disabled',done);origin.add(ref).prop('disabled',locked);
+                box.find('button').prop('disabled',done);
+                another.prop('hidden',!done).prop('disabled',!done);
+                origin.add(ref).add(amount).prop('disabled',locked);
             });
         }
+        another.on('click',function(){
+            if(!done||busy)return;
+            submitted=null;done=locked=false;reset();
+            origin.add(ref).add(amount).val('').prop('disabled',false);
+            another.prop('hidden',true).prop('disabled',true);
+            preview.add(recover).add(confirmButton).prop('disabled',false);
+            origin.trigger('focus');
+        });
         preview.on('click',function(){send('preview');});
         recover.on('click',function(){send('recover');});
         confirmButton.on('click',function(){send('confirm');});

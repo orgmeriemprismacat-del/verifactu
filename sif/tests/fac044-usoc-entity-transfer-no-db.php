@@ -6,11 +6,12 @@ require dirname(__DIR__).'/src/autoload.php';
 $request='11111111-1111-4111-8111-111111111111';
 $command=['action'=>'preview_usoc_entity_transfer','selected'=>['id'=>42,'dni'=>'TEST'],'origin'=>43,'request_id'=>$request];
 $confirm=array_replace($command,['action'=>'confirm_usoc_entity_transfer','review_token'=>str_repeat('a',64)]);
-foreach([$command,$confirm,array_replace($command,['action'=>'recover_usoc_entity_transfer'])] as $valid){
+foreach([$command,$confirm,$command+['amount_cents'=>1],$confirm+['amount_cents'=>500],array_replace($command,['action'=>'recover_usoc_entity_transfer'])] as $valid){
     if(Transfer::parse($valid)!==[$request,43,42,'TEST'])throw new RuntimeException('Unexpected USOC command');
 }
 foreach([['origin'=>42],['origin'=>0],['origin'=>'43'],['action'=>'confirm_usoc_entity_transfer'],
-    ['request_id'=>''],['amount_cents'=>500],['payment'=>'foreign'],['review_token'=>'fake'],['actor_id'=>'other'],
+    ['request_id'=>''],['amount_cents'=>0],['amount_cents'=>null],['amount_cents'=>-5],['amount_cents'=>'500'],
+    ['amount_cents'=>1000000000000],['action'=>'recover_usoc_entity_transfer','amount_cents'=>500],['payment'=>'foreign'],['review_token'=>'fake'],['actor_id'=>'other'],
     ['action'=>'confirm_usoc_entity_transfer','review_token'=>str_repeat('a',63)]] as $invalid){
     try{Transfer::parse(array_replace($command,$invalid));}catch(DomainException){continue;}
     throw new RuntimeException('Unexpected USOC input accepted');
@@ -25,3 +26,45 @@ foreach(['actor'=>'another','cents'=>4999,'to'=>44,'from'=>45] as $key=>$value){
     if(Transfer::originalToken(array_replace($body,[$key=>$value]))===$token)throw new RuntimeException('Scope mismatch accepted');
 }
 echo "USOC replay scope PASS\n";
+
+$edge=static fn(string $source,string $target,string $payment,array $funding):array=>
+    compact('source','target','payment','funding')+['cents'=>array_sum($funding)];
+$edges=[
+    $edge('A','C','a1',['first'=>2000]),
+    $edge('A','C','a2',['first'=>1000]),
+    $edge('B','C','b1',['second'=>2000]),
+    $edge('C','D','c1',['first'=>3000,'second'=>500]),
+    $edge('A','E','a3',['first'=>500]),
+];
+$totals=['A'=>5000,'B'=>3000,'C'=>5000,'D'=>4000,'E'=>500];
+$roots=['A'=>['first'=>5000],'B'=>['second'=>3000]];
+$graph=Transfer::reconcileGraph(array_reverse($edges),$totals,$roots,['D'=>['first'=>1000]]);
+if(array_column($graph,'remaining')!==[1500,1000,1500,2500,500]
+    ||array_sum(array_column($graph,'remaining'))!==7000
+    ||Transfer::slices(['second'=>500,'first'=>2000],2100)!==['first'=>2000,'second'=>100])
+    throw new RuntimeException('Partial or chained reconciliation differs');
+$legacy=[['source'=>'A','target'=>'B','payment'=>'old','charge'=>'first','cents'=>100]];
+if(Transfer::reconcileGraph($legacy,['A'=>100,'B'=>100],['A'=>['first'=>100]],[])['B']['remaining']!==100)
+    throw new RuntimeException('Existing full receipt lost');
+$reject=static function(callable $run):void{
+    try{$run();}catch(DomainException){return;}
+    throw new RuntimeException('Unsafe USOC operation accepted');
+};
+$reject(fn()=>Transfer::slices(['first'=>2],3));
+foreach([['C'=>['first'=>1]],['D'=>['second'=>501]],['D'=>['foreign'=>1]],['D'=>['first'=>3001]]] as $returns)
+    $reject(fn()=>Transfer::reconcileGraph($edges,$totals,$roots,$returns));
+foreach([
+    $edge('A','D','a4',['first'=>501]),
+    $edge('B','D','a1',['second'=>1]),
+    $edge('B','D','b2',['first'=>1]),
+    $edge('D','A','d1',['first'=>1]),
+] as $extra)$reject(fn()=>Transfer::reconcileGraph([...$edges,$extra],$totals,$roots,[]));
+$reject(fn()=>Transfer::reconcileGraph([$edge('X','Y','x',['first'=>1]),$edge('Y','X','y',['first'=>1])],
+    ['X'=>1,'Y'=>1],[],[]));
+$reject(fn()=>Transfer::reconcileGraph($edges,array_replace($totals,['C'=>5001]),$roots,[]));
+$reject(fn()=>Transfer::reconcileGraph($edges,array_replace($totals,['A'=>3499]),$roots,[]));
+echo "USOC per-charge conservation, partial, multi-origin, chaining and returns PASS\n";
+
+$split=Transfer::reconcileGraph([$edge('A','B','split',['one'=>60,'two'=>20])],
+    ['A'=>100,'B'=>80],['A'=>['one'=>60,'two'=>40]],[]);
+if($split['A']['remaining']!==20||$split['B']['funding']['two']!==20)throw new RuntimeException('Split payment lost');

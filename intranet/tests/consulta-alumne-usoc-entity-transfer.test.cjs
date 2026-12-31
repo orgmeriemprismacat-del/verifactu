@@ -15,8 +15,8 @@ for(const op of ['preview','confirm','recover']){
     assert.ok(form.includes("send('"+op+"')"));
 }
 assert.ok(form.includes('data.review_token=reviewed.review_token')&&form.includes('window.confirm('));
-assert.ok(form.includes("locked=true")&&form.includes("origin.add(ref).prop('disabled',locked)"));
-assert.ok(!form.includes('data.amount_cents=')&&!form.includes('data.payment='));
+assert.ok(form.includes("locked=true")&&form.includes("origin.add(ref).add(amount).prop('disabled',locked)"));
+assert.ok(form.includes('if(cents!==null)data.amount_cents=cents')&&!form.includes('data.payment='));
 assert.ok(owner.includes('!$owner->canOperate($actor,true)'));
 const circuit=owner.slice(owner.indexOf('if(Fac044UsocEntityTransfer::handles'),owner.indexOf('try{return Fac044UsocEntityInvoice::run'));
 for(const k of ['acquireRequest','lockHistory','capturePreEffectBaseline','->acquire(','::run(','assertRequest','->held(','->commit(','->finish(','releaseRequest']){
@@ -24,9 +24,9 @@ for(const k of ['acquireRequest','lockHistory','capturePreEffectBaseline','->acq
 }
 assert.ok(circuit.indexOf('->held(')<circuit.indexOf('->commit('));
 for(const k of ['openssl_verify','entity_consent','approval_sha256','source_hash','target_hash',
-    'UUID_FACTURA_ORIGEN','transferSource(','transferTarget(','$src[\'available_cents\']===$cents',
-    '$nif($src)===$nif($dst)',"['TOTAL'])===-$cents","['STATUS']==='FINANCING_RECONCILED'",
-    "['available_cents']===0","['paid_cents']===$cents"])assert.ok(transfer.includes(k),k);
+    'UUID_FACTURA_ORIGEN','transferSource(','transferTarget(','$cents<=$maximum',
+    '$nif($src)===$nif($dst)',"['TOTAL'])===-$src['total_cents']","'ENTITY_PARTIAL':'FINANCING_RECONCILED'",
+    "['available_cents']===$remaining","['paid_cents']===$dst['paid_cents']+$cents"])assert.ok(transfer.includes(k),k);
 assert.doesNotMatch(transfer,/INSERT INTO credit_balance|UPDATE inscripcions|INSERT INTO enrollment_fund_movement|'movement_type'=>'CHARGE'/i);
 assert.ok(svc('UsocEntityRefundOwner').includes('Fac044UsocEntityTransfer::posted'));
 assert.ok(svc('IndependentInvoiceCompensationOwner').includes('Fac044UsocEntityTransfer::owns'));
@@ -48,3 +48,17 @@ assert.equal(matches({...before,review_token:'c'.repeat(64)},before),false);
 assert.ok(form.includes('submitted=reviewed')&&form.includes('matchesEntityReview(r,submitted)'));
 assert.ok(transfer.includes("hash_equals(self::originalToken($done),$cmd['review_token'])"));
 console.log('USOC confirmation and recovery scope matching PASS');
+
+const cents=require('node:vm').runInNewContext(js.slice(js.indexOf('function entityTransferCents('),
+    js.indexOf('function mountEntityReassignment('))+'\nentityTransferCents');
+for(const [input,expected] of [['',null],['0,01',1],['12,3',1230],['9.99',999],[' 20 ',2000],
+    ['9999999999,99',999999999999],['0',false],['-1',false],['1e2',false],['1,005',false],['1.000,00',false]]){
+    assert.equal(cents(input),expected,input);
+}
+for(const field of ['remaining_cents','pending_cents']){
+    assert.ok(bridge.includes(field)&&form.includes(field)&&transfer.includes(field));
+}
+assert.ok(form.includes("kind==='recover'?null:entityTransferCents"));
+assert.ok(transfer.includes("$visited===count($nodes)")&&transfer.includes("$received-$spent-$nodes[$id]['refunded']"));
+assert.ok(svc('UsocEntityPendingRefund').includes("['funding'][$part['origin_payment_uuids'][0]]"));
+console.log('USOC partial amounts and residuals PASS');
