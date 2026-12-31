@@ -1383,7 +1383,6 @@
         if (heading.length) heading.after(summary); else payment.prepend(summary);
         $('<div class="info-payment-pills"><span class="info-payment-pending-pill"></span><span class="info-payment-other-pill" title="Consulta Gestió de diners. Cal validar la compatibilitat de cada origen i destí."></span></div>')
             .attr('data-info-enrollment',String(academicEnrollmentId)).insertAfter(summary);
-        refreshPaymentBalance(body);
     }
     // Only the independently authorized selected-enrollment balance may fill
     // missing WEB summary cards. Native SIF values are not labelled as WEB.
@@ -1404,15 +1403,35 @@
     // Each refresh compares the two independent reads from this cycle only.
     // A previous conflict or a legitimate change after a conciliat movement
     // must not permanently invalidate new evidence. Old callbacks cannot win.
-    function refreshPaymentBalance(body) {
+    function cancelPaymentBalanceReads(body) {
+        var reads=body.data('v12-payment-reads')||[];
+        body.removeData('v12-payment-reads');
+        reads.slice().forEach(cancelPending);
+    }
+    function refreshPaymentBalance(body, includeNative) {
         var generation={};
         body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
+        cancelPaymentBalanceReads(body);
+        var reads=[];
+        body.data('v12-payment-reads',reads);
+        function track(req) {
+            reads.push(req);
+            req.always(function(){
+                var index=reads.indexOf(req);
+                if(index!==-1)reads.splice(index,1);
+            });
+            return req;
+        }
         body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
         paintPartialWebAmounts(body,null);
         body.find('.v3-pending').removeClass('v3-overpaid v3-current-debt');
         body.find('.v3-pending-label').text('Pendent');
         body.find('.v3-pending-value').text('—');
         body.find('.v3-pending-source').text('');
+        // Remove stale financial suggestions immediately, not when the next
+        // response eventually arrives. The list and the modal retain their
+        // own scopes and the owner revalidates every proposed operation.
+        syncModalOtherWallets(body);
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         if (!$('meta[name="prisma-economic-history"]').length||!student||!/^([1-9][0-9]{0,9})$/.test(id)) return generation;
         function current(){
@@ -1435,12 +1454,25 @@
                 status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
             syncModalOtherWallets(body);
         }
-        read('payment_balances',{ids:[Number(id)],dni:student},true).done(function(reply){
+        track(read('payment_balances',{ids:[Number(id)],dni:student},true)).done(function(reply){
             if (!current()) return;
             var batch=rowBalanceBatch(reply,[id]);
             if (batch) updatePaymentSummary(body,batch[id],generation);
             else failure(0);
         }).fail(function(xhr,reason){if(reason!=='abort')failure(xhr&&xhr.status);});
+        // Payment itself needs the exact independently authorized obligation
+        // to show excess/current debt as in the mockup. Do not fetch it for
+        // unrelated tabs or when the money view already owns this read.
+        // FAC044 VIEW is independently enforced by the existing endpoint:
+        // its absence/denial cannot erase an otherwise allowed WEB read.
+        if (includeNative && $('meta[name="prisma-refund-summary"]').length) {
+            track(read('wallet_summary',{id:id,dni:student},true)).done(function(reply){
+                if (!current() || body.data('v12-payment-error')) return;
+                var available=rowWalletAvailability(reply,id);
+                var proof=typeof available==='number' && rowPaymentBalance(reply.payment_balance,id,true);
+                if(proof)updatePaymentSummary(body,proof,generation);
+            });
+        }
         return generation;
     }
     function updatePaymentSummary(body,row,generation) {
@@ -3347,6 +3379,7 @@
                 payment.append(history.panel);
                 view.remove();
                 nav.add(payment).removeClass('v3-off');
+                refreshPaymentBalance(body,true);
                 $('#prisma-academic-title').text('Consulta informació');
                 (focus.length ? focus : opener).trigger('focus');
                 body.scrollTop(top);
@@ -3559,6 +3592,7 @@
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
+            if (index===3 && initial!=='money' && !body.data('v12-payment-generation')) refreshPaymentBalance(body,true);
             body.scrollTop(0);
         }
         ['Curs', 'Dades personals', 'Inscripció', 'Pagament'].forEach(function (label, i) {
@@ -4402,6 +4436,7 @@
         releaseEnrollmentInvoicePreview();
         cancelPending(walletRequest);
         walletRequest = null;
+        cancelPaymentBalanceReads(academicModal().find('.modal-body'));
         academicModal().removeClass('cc9-modal').find('.modal-body').removeClass('v12-kind-view')
             .removeData('v12-payment-generation').removeData('v12-payment-proof').removeData('v12-payment-error').empty();
         $('#prisma-academic-context').text('').removeAttr('title');

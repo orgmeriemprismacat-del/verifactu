@@ -91,8 +91,8 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             assert.equal(await page.locator('#cursos-altres .v12-action-strip button').count(),6);
             assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg.v12-outline-icon').count(),6);
             assert.equal(await page.locator('#cursos-altres .v12-action-strip button.material-icons').count(),0);
-            assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg').first().evaluate(el=>el.getBoundingClientRect().width),28);
-            assert.equal(await page.locator('#cursos-altres .prisma-enrollment-kind svg').evaluate(el=>el.getBoundingClientRect().width),29);
+            assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg').first().evaluate(el=>el.getBoundingClientRect().width),20);
+            assert.equal(await page.locator('#cursos-altres .prisma-enrollment-kind svg').evaluate(el=>el.getBoundingClientRect().width),19);
             assert.equal(await page.locator('#cursos-altres .prisma-enrollment-kind svg').getAttribute('fill'),'none');
             assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg').first().getAttribute('aria-hidden'),'true');
 

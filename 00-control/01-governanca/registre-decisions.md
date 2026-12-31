@@ -6905,3 +6905,7 @@ Evidència real 06:12:01 UTC: V1 desat a PRIVATE_LOGS, environment_verified=fals
 
 ### 31/12/2026 · DEC-MIG-DEV-PERIMETRE-2026-12-31-13
 **ACORDADA expressament per Meriem:** les taules packs, filtres, mailing, aula, curs i respGrups ja tenen el contingut original a PROD segons l'operadora; calendaris roman GESTIO. Només inscripcions i factures, més càlcul dels camps afegits. [Decisió i límits](DEC-MIG-DEV-PERIMETRE-2026-12-31-13.md). SUPERADA PARCIALMENT DEC-MIG-DEV-TANCAMENT-2026-12-31-10 i resum V1 #3041 quant a l'abast general. V2 focalitzat reaprofita el cens existent, revalida empremtes, deriva quantitats i referències observades i classifica els quatre camps WEB sense inventar dades històriques ni aprovar cap lot. 82 PHP, nou suites locals PASS; MySQL/FTP del codi nou NV. Cap flag, migració o aprovació fiscal. NO GO.
+
+### 31/12/2026 · Seguiment DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
+
+[Contrast de paritat del resum natiu](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-consulta-alumne-paritat-resum-natiu.md): la pestanya Pagament consulta les fonts WEB/SIF autoritzades de la matrícula exacta i revalida en tornar de Gestió de diners, sense calcular disponibilitat per inferència, sense canviar ACL/gates ni regles. Correcció d'expectatives d'HTML i fixtures; Node --check PASS, simulacions no executades, DEV 401 i verificació real/FTP pendents. Cap flag ni operació econòmica.

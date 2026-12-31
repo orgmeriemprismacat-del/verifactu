@@ -262,7 +262,7 @@ for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','Circle
 vm.runInContext(js.slice(js.indexOf('function partialWebAmounts('),js.indexOf('// Server-projected history.')),ctx);
 let modalData=new Map(), modalText={}, connected={isConnected:true};
 const modal={0:connected,data(k,v){if(arguments.length===1)return modalData.get(k);modalData.set(k,v);return this;},
-    removeData(k){modalData.delete(k);return this;},find(selector){return {text(v){if(v===undefined)return modalText[selector]||'';modalText[selector]=v;return this;},attr(){return this;},toggleClass(){return this;},removeClass(){return this;},find(inner){return modal.find(inner);}};}};
+    removeData(k){modalData.delete(k);return this;},find(selector){return {trigger(){return this;},text(v){if(v===undefined)return modalText[selector]||'';modalText[selector]=v;return this;},attr(){return this;},toggleClass(){return this;},removeClass(){return this;},find(inner){return modal.find(inner);}};}};
 ctx.syncModalOtherWallets=()=>{};
 ctx.technicalNotices=false;ctx.academicDetailActive=true;ctx.academicDetailVersion=1;ctx.academicEnrollmentId='20';enabled=true;
 let first=ctx.refreshPaymentBalance(modal), firstRequest=balanceRequests.at(-1);
@@ -321,3 +321,8 @@ assert.deepEqual(amountLabels(balance(20,'RECEIPTS_MATCHED',8000,2000)),['80,00 
 assert.deepEqual(amountLabels(balance(20,'SIF_VERIFIED',8000,2000)),['—','—']);
 assert.deepEqual(amountLabels({status:'CONFLICT',pending_cents:null}),['—','—']);
 assert.deepEqual(amountLabels({status:'WEB_ONLY',total_cents:8000,paid_cents:2000,pending_cents:1000}),['—','—']);
+
+// Payment loads the existing native read only when selected, while the money view owns its read.
+assert(js.includes("index===3 && initial!=='money' && !body.data('v12-payment-generation')"));
+assert(js.includes("if (includeNative && $('meta[name=\"prisma-refund-summary\"]').length)"));
+assert(js.includes('cancelPaymentBalanceReads(academicModal().find(\'.modal-body\'))'));
