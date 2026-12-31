@@ -13,6 +13,20 @@ use Prisma\Sif\Repository\EnrollmentFamilyHistoryEvidenceReader as Family;
 $n=0;
 function check(bool $valid):void {global $n; ++$n;if(!$valid)throw new RuntimeException('contract assertion '.$n);}
 $request=str_repeat('a',32);
+// Exercise both public entry points before any connection or money operation.
+$session=new class extends PDO {public function __construct() {}};
+$never=static function():never {throw new LogicException('Unexpected callback');};
+foreach ([Lease::runIndividualPreview(...),Lease::runIndividualWrite(...)] as $entry) {
+    foreach (['PACK','GRUP','USOC'] as $owner) {
+        try {
+            $entry($session,new $session(),['owner'=>$owner,'operation_id'=>$request],$never,$never);
+            throw new LogicException('Accepted a mass cancellation as an individual one');
+        } catch (DomainException $error) {
+            check($error->getCode()===409 && $error->getMessage()==='Invalid individual specialist binding');
+        }
+    }
+}
+check(Preview::failure(new DomainException('CUR010_NATIVE_PAYMENT_REVIEW',409))===[409,'SPECIALIST_PENDING_PAY']);
 check(Lease::matchesAdmissionMarker([null],null));
 check(!Lease::matchesAdmissionMarker([$request],null));
 check(!Lease::matchesAdmissionMarker([],null));

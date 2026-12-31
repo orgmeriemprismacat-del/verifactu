@@ -136,7 +136,11 @@ final class EnrollmentCancellationExecutionReplayTest
         [$service, $db, $input] = $this->fixture();
         $db->rollbackThrows = true;
         $input['administrative_reason'] = 'Changed reason';
-        Assert::throws(SifException::class, fn () => $service->execute('cancel-1', 'operator-1', ['GESTIO'], $input), 409);
+        $failure = Assert::throws(\Prisma\Sif\Exception\OwningTransactionRollbackRequired::class,
+            fn () => $service->execute('cancel-1', 'operator-1', ['GESTIO'], $input));
+        Assert::same(true, $failure->getPrevious() instanceof SifException);
+        Assert::same(409, $failure->getPrevious()->getCode());
+        Assert::same(true, $failure->cleanupFailure instanceof \RuntimeException);
     }
 
     private function fixture(string $state = 'ECONOMIC_FISCAL_APPLIED'): array

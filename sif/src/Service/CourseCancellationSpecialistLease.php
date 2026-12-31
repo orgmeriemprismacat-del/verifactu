@@ -30,17 +30,30 @@ final class CourseCancellationSpecialistLease
      * root marker and reject a sibling's orphaned marker before any effect. */
     public static function assertMarkers(PDO $web,array $scope,string $root,string $request):void
     {
+        if (!preg_match('/^[a-f0-9]{32}$/D',$request))
+            throw new \DomainException('CUR010 specialist marker scope unavailable');
+        self::assertMarkerScope($web,$scope,$root,$request);
+    }
+
+    /** Individual withdrawal does not own a CUR010 root. Every edition must
+     * be free of admission markers, including the selected edition. */
+    private static function assertMarkerScope(PDO $web,array $scope,string $root,?string $request):void
+    {
         if ($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
-            || !is_array($scope['editions']??null)||!in_array($root,$scope['editions'],true)
-            || !preg_match('/^[a-f0-9]{32}$/D',$request))
+            || !is_array($scope['editions']??null)||!in_array($root,$scope['editions'],true))
             throw new \DomainException('CUR010 specialist marker scope unavailable');
         foreach ($scope['editions'] as $edition) {
             Roots::editionLock($edition);
             $rows=self::q($web,'SELECT a.REQUEST_ID FROM curs c LEFT JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$edition,3))->fetchAll(PDO::FETCH_COLUMN);
-            if ($rows!==[$edition===$root?$request:null])
+            if (!self::matchesAdmissionMarker($rows,$edition===$root?$request:null))
                 throw new \DomainException('CUR010 specialist edition admission pending',409);
         }
     }
+
+    /** Exactly one real course edition and exactly the required marker.
+     * Null means no marker, not an absent, duplicate or unverified edition. */
+    public static function matchesAdmissionMarker(array $rows,?string $expected):bool
+    {return $rows===[$expected]&&($expected===null||preg_match('/^[a-f0-9]{32}$/D',$expected)===1);}
 
     private static function number(mixed $v):int
     {
@@ -165,6 +178,31 @@ final class CourseCancellationSpecialistLease
      * deadlock with another cancellation already holding a sibling edition. */
     public static function run(PDO $sif,PDO $web,array $binding,\Closure $rootFence,\Closure $run):mixed
     {
+        if (!is_string($binding['operation_id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$binding['operation_id']))
+            throw new \DomainException('CUR010 specialist original request unavailable',409);
+        return self::runScoped($sif,$web,$binding,$rootFence,$run,'COURSE');
+    }
+
+    public static function runIndividualPreview(PDO $sif,PDO $web,array $binding,\Closure $rootFence,\Closure $run):mixed
+    {return self::runScoped($sif,$web,$binding,$rootFence,$run,'INDIVIDUAL_PREVIEW');}
+
+    public static function runIndividualWrite(PDO $sif,PDO $web,array $binding,\Closure $rootFence,\Closure $run):mixed
+    {return self::runScoped($sif,$web,$binding,$rootFence,$run,'INDIVIDUAL_WRITE');}
+
+    private static function assertIndividualWriterCoverage(PDO $web):void
+    {
+        $reason=Cur010PhpAdmissionReadiness::diagnostic($web,false,true);
+        if ($reason!=='QUALIFIED') {
+            error_log('SIF_INDIVIDUAL_SPECIALIST_WRITER_COVERAGE reason='.$reason);
+            throw new \DomainException('FAC044_WRITER_COVERAGE_UNVERIFIED',503);
+        }
+    }
+
+    private static function runScoped(PDO $sif,PDO $web,array $binding,\Closure $rootFence,\Closure $run,string $mode):mixed
+    {
+        $individual=$mode!=='COURSE';
+        if ($individual&&(array_key_exists('operation_id',$binding)||!in_array($binding['owner']??null,['PACK','GRUP','USOC'],true)))
+            throw new \DomainException('Invalid individual specialist binding',409);
         if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
             || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -173,6 +211,8 @@ final class CourseCancellationSpecialistLease
             throw new \DomainException('CUR010 specialist lease unavailable');
         TransitionalBusinessRuntime::assertDatabase($sif,'sif');
         TransitionalBusinessRuntime::assertDatabase($web,'web');
+        $pair=$individual?Cur010ProjectionScope::pair($sif,$web):null;
+        if ($mode==='INDIVIDUAL_WRITE') self::assertIndividualWriterCoverage($web);
         $original=self::load($web,$binding);
         $root=Roots::editionLock($original['edition']);
         $session=self::q($sif,'SELECT CONNECTION_ID()')->fetchColumn();
@@ -196,14 +236,36 @@ final class CourseCancellationSpecialistLease
                 $locks[$name]=true;
                 (new Roots())->assertIngressAvailable($sif,$edition);
             }
+            // Individual owner also participates in the existing CURS and
+            // UC014 receipt exclusion, before acquiring the WEB family locks.
+            // No invented CUR010 admission marker and no re-entrant acquisition.
+            if ($individual) {
+                $ids=array_keys($original['members']);
+                $names=[...array_map(TransitionalProjectionIngress::lockName(...),$ids),
+                    ...array_map(static fn(int $id):string=>'sif:uc014:course:'.$id,$ids)];
+                foreach ($names as $name) {
+                    if (self::q($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==null)
+                        throw new \DomainException('Individual specialist payment scope busy',409);
+                    $locks[$name]=false;
+                    $got=self::q($sif,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn();
+                    if (in_array($got,[0,'0'],true)) {unset($locks[$name]);throw new \DomainException('Individual specialist payment scope busy',409);}
+                    if ((string)$got!=='1'||(string)self::q($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==(string)$session)
+                        throw new \DomainException('Individual specialist payment lease uncertain',409);
+                    $locks[$name]=true;
+                }
+            }
             $webLease=CrossChannelEnrollmentLease::acquire($web,array_keys($original['members']));
-            $current=static function()use($rootFence,$sif,$web,$binding,$original,$session,$root,$locks,$webLease):bool {
+            $current=static function()use($rootFence,$sif,$web,$binding,$original,$session,$root,$locks,$webLease,$individual,$pair,$mode):bool {
                 if ($rootFence()!==true || (string)self::q($sif,'SELECT CONNECTION_ID()')->fetchColumn()!==(string)$session)
                     return false;
                 foreach ([$root,...array_keys($locks)] as $name)
                     if ((string)self::q($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==(string)$session) return false;
                 $webLease->checkpoint();
-                self::assertMarkers($web,$original,$binding['edition_id'],$binding['operation_id']);
+                if ($individual) {
+                    if (Cur010ProjectionScope::pair($sif,$web)!==$pair) return false;
+                    self::assertMarkerScope($web,$original,$binding['edition_id'],null);
+                    if ($mode==='INDIVIDUAL_WRITE') self::assertIndividualWriterCoverage($web);
+                } else self::assertMarkers($web,$original,$binding['edition_id'],$binding['operation_id']);
                 return self::load($web,$binding)===$original;
             };
             if (!$current()) throw new \DomainException('CUR010 specialist commercial graph changed');

@@ -100,6 +100,7 @@ final class LateReceiptStatement extends PDOStatement
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->value;}
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,
         int $cursorOffset=0):mixed {return $this->value[0]??false;}
+    public function closeCursor():bool {$this->value=null;return true;}
     public function errorCode():?string {return '00000';}
 }
 final class LateReceiptSession extends PDO
@@ -139,6 +140,7 @@ final class LateReceiptSession extends PDO
             if (str_contains($query,'FROM inscripcions')) return [
                 ['ID'=>20,'IDPAG'=>60,'TIPUS_INSC'=>'I','PAGAMENT'=>'100.00','A_PAGAR'=>'100.00','INSC CURS'=>'X']];
             if (str_contains($query,'enrollment_cancellation_case')) return [$this->fixture[4]];
+            if (str_contains($query,"i.SOURCE_TYPE='INVOICE_COLLECTION'")) return [];
             if (str_contains($query,'redsys_payment_intent')) return [$this->fixture[5]];
             if (str_contains($query,'redsys_notifications')) return [$this->fixture[6]];
             if (str_contains($query,'redsys_signed_callback_evidence')) return [$this->fixture[7]];
