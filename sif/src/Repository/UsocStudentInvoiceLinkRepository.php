@@ -55,6 +55,11 @@ final class UsocStudentInvoiceLinkRepository
             return;
         }
 
+        if(\Prisma\Sif\Service\Fac044UsocStudentTransfer::isKey($row['IDEMPOTENCY_KEY']??null)){
+            \Prisma\Sif\Service\Fac044UsocStudentTransfer::assertPaid($sifDb,$studentInvoiceUuid,$inscriptionId,$idpag,$studentAmount);
+            return;
+        }
+
         if (\Prisma\Sif\Service\ManualUsocStudentInstallment::isKey($row['IDEMPOTENCY_KEY']??null)) {
             \Prisma\Sif\Service\ManualUsocStudentInstallment::assertComplete($sifDb,$studentInvoiceUuid,$inscriptionId,$idpag,$studentAmount);
             return;

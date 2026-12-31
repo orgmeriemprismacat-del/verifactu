@@ -28,6 +28,7 @@ final class InvoicePaymentReservationGuard
         $ids=[];foreach(($payload['allocations']??[]) as $a){if(is_string($a['uuid_factura']??null))$ids[$a['uuid_factura']]=true;}
         $ids=array_keys($ids);sort($ids,SORT_STRING);
         foreach($ids as $uuid) self::assertAvailable($db,$uuid,$payload['ds_order']??null);
+        Fac044UsocStudentTransfer::assertPayment($db,$payload);
     }
     public static function assertEnrollmentAvailable(PDO $db,int $id):void
     {

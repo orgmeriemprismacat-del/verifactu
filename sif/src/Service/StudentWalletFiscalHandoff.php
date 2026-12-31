@@ -134,7 +134,7 @@ final class StudentWalletFiscalHandoff
             if (!isset($b['shared_family'])) continue;
             $family=RefundRegistrationSharedFamily::normalize($b['shared_family'],$id);
             self::need((in_array($family['owner'],['PACK','GRUP'],true)
-                    ||($family['owner']==='USOC'&&($id===$a['origin']||($a['schema']??null)===self::APPROVAL)))
+                    ||($family['owner']==='USOC'&&($id===$a['origin']||($a['schema']??null)===self::APPROVAL||isset($scope['terms']['first_usoc_student']))))
                 &&!isset($family['members'][$id===$a['origin']?$a['destination']:$a['origin']]));
         }
     }
@@ -366,8 +366,14 @@ final class StudentWalletFiscalHandoff
      * when the complete commercial IDPAG has explicit member documents.
      * An aggregate PACK/GRUP origin, ambiguous relation or unknown line is
      * left to the specialist: it may already invoice the selected member. */
-    public static function assertDestinationSet(PDO $db,int $member,array $baseline,array $expected):void
+    public static function assertDestinationSet(PDO $db,int $member,array $baseline,array $expected,?array $first=null,?string $request=null):void
     {
+        if($first!==null){
+            self::need($request!==null&&$first['id']===$member&&$first['idpag']===$baseline['idpag']&&count($expected)<=1);
+            TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$member,$expected);
+            foreach($expected as $doc)Fac044UsocStudentTransfer::candidate($db,$doc,$first,$request);
+            return;
+        }
         if (($baseline['shared_family']['owner']??null)==='USOC') {
             self::need(count($expected)===1);
             self::memberDocument($db,$expected[0],$member,$baseline);
@@ -521,13 +527,16 @@ final class StudentWalletFiscalHandoff
             $links[$o]=$matching[0];
         }
         $target=$scope['baseline'][$a['destination']];
+        $first=$scope['terms']['first_usoc_student']??null;
+        Fac044UsocStudentTransfer::assertPartition($a,$scope);
         if(isset($target['shared_family'])){
             $expected=$parent===null?array_keys($p['replacement_cents'])
                 :StudentWalletMultiOriginTransfer::fiscalDestinationSet($parent,$a,$target);
-            self::assertDestinationSet($db,$a['destination'],$target,$expected);
+            self::assertDestinationSet($db,$a['destination'],$target,$expected,$first,$a['request_id']);
         }
         foreach($p['replacement_cents'] as $t=>$n){
-            self::memberDocument($db,$t,$a['destination'],$scope['baseline'][$a['destination']]);
+            if($first!==null)Fac044UsocStudentTransfer::candidate($db,$t,$first,$a['request_id']);
+            else self::memberDocument($db,$t,$a['destination'],$scope['baseline'][$a['destination']]);
             self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
                 &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);

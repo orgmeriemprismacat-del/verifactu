@@ -93,6 +93,7 @@ final class PaymentService
 
         // Reject unsupported public recipient selectors before any economic lookup.
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
+        Fac044UsocStudentTransfer::assertPayment($db,$payload);
         Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
         IndependentInvoicePendingRefund::assertRoute($db,$payload);

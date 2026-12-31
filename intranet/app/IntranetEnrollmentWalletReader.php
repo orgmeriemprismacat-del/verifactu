@@ -241,6 +241,14 @@ final class IntranetEnrollmentWalletReader
             if (array_sum($safe['parts'])!==$safe['amount_cents']
                 ||array_diff_key($safe['parts'],$safe['source_invoices_by_lot'])!==[]||array_diff_key($safe['source_invoices_by_lot'],$safe['parts'])!==[])
                 throw new RuntimeException('Proposta no acreditada.',409);
+            if(array_key_exists('first_usoc_student',$draft)){
+                $quota=$draft['first_usoc_student'];
+                if(!is_array($quota)||count($quota)!==3||($quota['student_cents']??null)!==$safe['amount_cents']
+                    ||!is_int($quota['entity_cents']??null)||$quota['entity_cents']<=0||$quota['entity_cents']>999999999999
+                    ||($quota['requires_native_fiscal_issue']??null)!==true||$safe['schema']!=='FAC044_FREE_FISCAL_REQUEST_V2')
+                    throw new RuntimeException('Proposta USOC no acreditada.',409);
+                $safe['first_usoc_student']=$quota;
+            }
             $out['draft']=$safe;
         }
         if (in_array($result['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)) {

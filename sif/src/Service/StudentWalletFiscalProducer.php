@@ -73,6 +73,7 @@ final class StudentWalletFiscalProducer
     {
         $p=self::plan($a);$orig=[];$slots=[];
         StudentWalletFiscalHandoff::assertFamilyScope($a,$scope);
+        Fac044UsocStudentTransfer::assertPartition($a,$scope);
         StudentWalletFiscalHandoff::assertOwnerPartition($a,$scope);
         self::need($a['parts']===$scope['parts']&&$scope['reserved_lots']===[]);
         foreach($a['parts'] as $lot=>$n){
@@ -204,19 +205,19 @@ final class StudentWalletFiscalProducer
         return [InternalFiscalCorrectionScopeResolver::resolveForRectification($cfg,$actor),
             (new InternalInvoiceIssueScopeResolver($cfg['invoice_issue']['write_roles']??[]))->resolve($actor)];
     }
-    private static function replacement(array $a,string $slot,array $v,array $actor):array
+    private static function replacement(array $a,string $slot,array $v,array $actor,bool $first=false):array
     {
-        $v['idempotency_key']=self::key($a,$slot);$v['correlation_id']=self::correlation($a);
+        $v['idempotency_key']=$first?Fac044UsocStudentTransfer::key($a['request_id'],$slot):self::key($a,$slot);$v['correlation_id']=self::correlation($a);
         return (new InvoicePayloadValidator())->validate((new InternalInvoiceIssuePayloadPolicy())->prepare($v,$actor));
     }
     /** Calculate only the native outputs that already exist with exactly
      * the signed idempotency payload; exclude those capacities from the
      * original approval digest, nothing else. */
-    public static function existing(PDO $db,array $a,array $issuer):array
+    public static function existing(PDO $db,array $a,array $issuer,bool $first=false):array
     {
         $repo=new InvoiceRepository(new UuidGenerator(),new HashCalculator());$out=[];
         foreach(self::plan($a)['replacements'] as $slot=>$v){
-            $payload=self::replacement($a,$slot,$v,$issuer);
+            $payload=self::replacement($a,$slot,$v,$issuer,$first);
             $f=$repo->findByIdempotencyKey($db,$payload['idempotency_key'],true);
             if($f===null)continue;
             $payload['year']=(int)$f['ANY_FACT'];
@@ -243,7 +244,9 @@ final class StudentWalletFiscalProducer
         $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);
         $reservation=self::reservationPartition($a,$part,$joint);
         self::assertPreparedPartition($db,$a,$reservation,$j);
-        $existing=self::existing($db,$a,$issuer);
+        $first=$scope['terms']['first_usoc_student']??null;
+        Fac044UsocStudentTransfer::assertPhysicalRoots($db,$scope);
+        $existing=self::existing($db,$a,$issuer,$first!==null);
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
         self::assertScope($a,self::withoutSiblings($scope,$siblings),$existing);
         // No unrelated existing destination F1 may be adopted.
@@ -254,7 +257,7 @@ final class StudentWalletFiscalProducer
         foreach($existingSiblings as $doc)self::need(self::uuid($doc));
         $expected=array_merge(array_values($existing),array_keys($siblings),$existingSiblings);
         self::need(count($expected)===count(array_unique($expected)));
-        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],$expected);
+        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],$expected,$first,$a['request_id']);
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];$nativeRectifications=[];
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
@@ -323,12 +326,12 @@ final class StudentWalletFiscalProducer
 
     /** No new fiscal effect on preview. The caller retains its WEB fence
      * across the native commits and reacquires the SIF row locks per step. */
-    public static function execute(PDO $db,array $a,array $cfg,array $identity,array $audit,callable $check):array
+    public static function execute(PDO $db,array $a,array $cfg,array $identity,array $audit,callable $check,bool $first=false):array
     {
-        return self::executeChild($db,$a,$cfg,$identity,$check);
+        return self::executeChild($db,$a,$cfg,$identity,$check,[],$first);
     }
 
-    private static function executeChild(PDO $db,array $a,array $cfg,array $identity,callable $check,array $shared=[]):array
+    private static function executeChild(PDO $db,array $a,array $cfg,array $identity,callable $check,array $shared=[],bool $first=false):array
     {
         self::need(!$db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);$p=self::plan($a);
         $service=FiscalCorrectionCaseRuntime::make($db,$cfg);$rects=[];$map=[];
@@ -349,7 +352,8 @@ final class StudentWalletFiscalProducer
             new InvoiceRepository(new UuidGenerator(),new HashCalculator()),null,null,new PayloadIdempotencyValidator());
         foreach($p['replacements'] as $slot=>$v){
             $check();
-            $result=$invoices->issueInvoice(self::replacement($a,$slot,$v,$issuer));
+            $payload=self::replacement($a,$slot,$v,$issuer,$first);
+            $result=$first?Fac044UsocStudentTransfer::issue($invoices,$payload):$invoices->issueInvoice($payload);
             self::need(self::uuid($result['uuid_factura']??null));$map[$slot]=$result['uuid_factura'];
         }
         return ['documents'=>['corrections'=>$rects],'map'=>$map];

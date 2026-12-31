@@ -45,6 +45,8 @@ final class UsocEntityInvoiceLinkScope
         $line=InvoicePaymentLinkService::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         $total=self::cents($case['ENTITY_AMOUNT']);
         $studentAggregate=ManualUsocStudentInstallment::isKey($headers[$student]['IDEMPOTENCY_KEY']);
+        if(Fac044UsocStudentTransfer::isKey($headers[$student]['IDEMPOTENCY_KEY']))
+            Fac044UsocStudentTransfer::assertPaid($db,$student,$id,$idpag,$case['STUDENT_AMOUNT']);
         if($studentAggregate)ManualUsocStudentInstallment::assertComplete($db,$student,$id,$idpag,$case['STUDENT_AMOUNT']);
         if(count($rels)!==1||!is_array($frozen)||count($frozen)!==1||!self::matchesRelation($rels[0],$id,$idpag)||!self::matchesRelation(array_change_key_case($frozen[0],CASE_UPPER),$id,$idpag)
             ||!$line||$line['SOURCE_TYPE']!=='INSCRIPCIO'||(int)$line['SOURCE_ID']!==$id||self::cents($line['TOTAL'])!==$total

@@ -94,6 +94,7 @@ final class InvoiceService
 
     private function issueInvoiceCommand(array $payload, ?callable $beforeCommit, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
+        Fac044UsocStudentTransfer::assertIssue($payload);
         Uc004MultilineModel::assertIssueSupported($payload,$initialOwner);
         if(ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
             throw SifException::conflict('USOC installment requires its atomic native terminal');

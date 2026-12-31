@@ -33,8 +33,8 @@ assert(sif.includes('course_change_event')&&sif.includes("!=='COMPLETED'")&&sif.
 assert(sif.includes('Family changed during read')&&sif.includes('contact_fingerprint'));
 assert(intra.includes('hash_equals($fingerprint')&&intra.includes('verifiedOrigins($root,$members,$evidence)'));
 assert(intra.includes('Edicions de la compra (sense dades personals)'));
-assert(client.includes("'action'=>'enrollment_family_history'")&&controller.includes('readEnrollmentFamilyHistory($actorId'));
-assert(api.includes("=== 'enrollment_family_history'")&&api.includes('Full student economic read scope required'));
+assert(client.includes("'STUDENT_READ'=>'student_consultation_family_history'")&&client.includes("default=>'enrollment_family_history'")&&controller.includes('readEnrollmentFamilyHistory($actorId'));
+assert(api.includes("=== 'enrollment_family_history'")&&api.includes("==='student_consultation_family_history'")&&api.includes('StudentConsultationSectionAcl::readResolver')&&api.includes('$resolver->resolveFull($actor)'));
 const personal=read('intranet/app/IntranetStudentPersonalEditor.php');
 const academic=read('intranet/app/IntranetEnrollmentAcademicReader.php');
 assert(personal.includes("if ($key==='obs_cert')"));

@@ -33,6 +33,24 @@ final class RefundRegistrationSharedFamily
     public static function fromParts(PDO $sif,array $parts,int $id,int $idpag):array
     {
         self::need($sif->inTransaction());
+        $case=getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
+            ?(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))->findByInscriptionAndIdpag($sif,$id,$idpag,true):null;
+        if($case!==null){
+            $f=RefundRegistrationSql::rows($sif,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$case['UUID_STUDENT_INVOICE']]);
+            if(count($f)===1&&Fac044UsocStudentTransfer::isKey($f[0]['IDEMPOTENCY_KEY'])){
+                $proof=Fac044UsocStudentTransfer::proof($sif,$case['UUID_STUDENT_INVOICE']);
+                self::need($proof!==null&&$proof['quote']['id']===$id&&$proof['quote']['idpag']===$idpag);
+                $count=0;
+                foreach($parts as $part){
+                    if($part['source_enrollment_id']!==$id)continue;
+                    self::need($part['uuid_factura']===$case['UUID_STUDENT_INVOICE']&&$part['origin_payment_uuids']!==[]
+                        &&array_diff($part['origin_payment_uuids'],$proof['receipts'])===[]);
+                    ++$count;
+                }
+                self::need($count>0);
+                return self::normalize(['owner'=>'USOC','members'=>[$id=>$proof['quote']['edition']]],$id);
+            }
+        }
         if(ManualUsocStudentInstallment::familyExists($sif,$id,$idpag)){
             return self::fromStudentInstallments($sif,$parts,$id,$idpag);
         }

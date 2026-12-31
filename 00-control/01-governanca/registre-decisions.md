@@ -6807,3 +6807,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ## 2026-12-31 · DEC-UC112-AUTOMATED-RECOVERY-2026-12-31-01 — Automatització transversal d'intents caducats
 
 **ACORDADA (objectiu):** Meriem demana completar CURS/PACK/GRUP/USOC/REGAL sense activar flags ni pagar; no disposa del contracte bancari. Cron privat Comvive DEV/sif_dev, descoberta UTC paginada, manifest autentificat de productor i digest de prova privada, comparació d'identitat sota locks, executors originals i ACL de panell/REGAL intactes. PREFLIGHT per defecte, cap nova migració o ruta pública. 76 proves offline CLI + 37/26 retirades + 58 diagnòstic + 25 venciment PASS; actualització fixture compartida preexistent pel journal UC004. No es declara API de Redsys: productor bancari real, contracte/identitat original, MySQL/FTP/QA i activació pendents; cap cobrament, factura ni retirada real. [Decisió](DEC-UC112-AUTOMATED-RECOVERY-2026-12-31-01.md) · [#2995](https://github.com/orgmeriemprismacat-del/verifactu/issues/2995).
+
+
+### 31/12/2026 · Seguiment tècnic FAC044 / USOC (AL-008, AL-025)
+
+Seguiment de la petició de completar Gestió de diners i de la #2961, sense nova decisió fiscal: [primera F1 alumne per traspàs intern](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-fac044-usoc-traspas-alumne.md). Quota d’alumne íntegra, origen directe únic, propietaris WEB/PAY/SIF i aprovació fiscal vigents; sense ingrés/credit fictici, flags o desplegament. Codi candidat, PHP/DEV no verificats; PENDENT VALIDACIÓ FISCAL. La reassignació de quota entitat i les combinacions no suportades segueixen pendents.

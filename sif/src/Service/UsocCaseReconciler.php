@@ -33,6 +33,11 @@ final class UsocCaseReconciler
             $studentInvoice['status']=$multiline['status'];
             if(!$multiline['unchanged']&&$studentInvoice['status']==='PAID')
                 return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+        }elseif(Fac044UsocStudentTransfer::isKey($studentInvoice['key'])&&$studentInvoice['status']==='PAID'){
+            try{Fac044UsocStudentTransfer::assertPaid($db,$case['UUID_STUDENT_INVOICE'],$inscriptionId,$idpag,$case['STUDENT_AMOUNT']);}
+            catch(SifException|\InvalidArgumentException|\DomainException){
+                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+            }
         }elseif(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
             try{
                 ManualUsocStudentInstallment::assertComplete($db,$case['UUID_STUDENT_INVOICE'],$inscriptionId,$idpag,$case['STUDENT_AMOUNT']);
