@@ -70,3 +70,7 @@ ha factura, cobertura ni vincle SIF del mateix source_id. El número original
 és només una referència històrica, no és un número fiscal assignat. El registre
 no habilita un circuit d'emissió: qualsevol emissió posterior requerirà
 resolució explícita i el circuit ordinari, no una reimportació.
+
+## Si no es crea report.json
+
+El llançador CLI escriu `htdocs/private/migration-data/sif-dev-historical-links-transfer/boot-report.json` abans de carregar les dependències. `MISSING_DEPENDENCY` indica el nom exacte (inclòs `pending-issue.php` si la versió de `document-plan.php` o del lector l'exigeix); `SHARED_READER_OUTDATED` indica que falta el lector comú compatible; `DEPENDENCY_PARSE_ERROR`/`READER_BOOT_EXCEPTION` indiquen el fitxer i la línia sense divulgar secrets. `READER_REPORT_AVAILABLE` remet al report del lector. `NO_NEW_READER_REPORT` indica sortida sense nou informe, inclòs un possible lector ocupat. Si tampoc apareix el boot-report, verificar que el cron invoca el PHP CLI privat correcte i té permís d'escriptura en el directori privat. No substituir ni esborrar manifests anteriors. Aquest diagnòstic és independent; no executa cap DML ni activa permisos. Validat localment PHP 8.3 WASM amb cinc escenaris aïllats de boot, sense BD ni hosting real.
