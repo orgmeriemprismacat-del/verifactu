@@ -14,7 +14,8 @@ check($denied['environment_verified'] === false && $denied['ok'] === false
     && $denied['redsys'] === [] && $denied['smtp'] === [] && $denied['pdf'] === [], 'non-PROD cannot probe providers');
 putenv('SIF_ENV=production');
 $denied = ProductionServicesReadiness::inspect($root, ['env' => 'preproduction']);
-check($denied['environment_verified'] === false, 'config/runtime mismatch cannot probe providers');
+check($denied['environment_verified'] === false && $denied['error_code'] === 'CONFIG_ENVIRONMENT_MISMATCH',
+    'config/runtime mismatch cannot probe providers');
 $tmp = sys_get_temp_dir() . '/prod-services-test-' . bin2hex(random_bytes(5));
 mkdir($tmp, 0700); mkdir($tmp . '/private', 0700);
 try {
@@ -29,6 +30,70 @@ try {
     symlink($tmp . '/sentinel', $path);
     check(ProductionServicesReadiness::save($tmp, $denied) === 'PRIVATE_ROOT'
         && file_get_contents($tmp . '/sentinel') === 'untouched', 'no symlink report overwrite');
+
+    // Literal runtime location, effective values and failure cause; no secrets
+    // or unknown input can reach the report, and no provider probe can run.
+    $app = $tmp . '/htdocs';
+    mkdir($app . '/private/config', 0700, true);
+    putenv('SIF_RUNTIME_SECRETS_FILE');
+    putenv('SIF_ENV');
+    $evidence = ProductionServicesReadiness::bootstrapEvidence($app);
+    check($evidence['ini_source'] === 'NONE' && $evidence['ini_state'] === 'NOT_FOUND'
+        && $evidence['process_environment_before'] === 'UNSET', 'missing runtime is distinguishable');
+    $missing = ProductionServicesReadiness::inspect($app, ['env' => 'local'], $evidence);
+    check($missing['error_code'] === 'RUNTIME_ENVIRONMENT_MISSING'
+        && $missing['smtp'] === [] && $missing['redsys'] === [] && $missing['pdf'] === [], 'missing environment refuses all I/O');
+    $ini = $app . '/private/config/runtime-secrets.ini';
+    file_put_contents($ini, "SIF_ENV=\"production\"\nSIF_SMTP_PASSWORD=\"TEST_SECRET_NEVER_REPORT_THIS\"\n");
+    $evidence = ProductionServicesReadiness::bootstrapEvidence($app);
+    check($evidence['ini_source'] === 'APPLICATION_DEFAULT' && $evidence['ini_environment'] === 'production'
+        && $evidence['ini_state'] === 'READABLE_INI', 'default production INI identified without loading it');
+    $notApplied = ProductionServicesReadiness::inspect($app, ['env' => 'local'], $evidence);
+    check($notApplied['error_code'] === 'RUNTIME_INI_ENVIRONMENT_NOT_APPLIED'
+        && $notApplied['environment']['process_environment_after'] === 'UNSET', 'declared production not applied distinguished');
+    check(!str_contains(json_encode($notApplied, JSON_THROW_ON_ERROR), 'TEST_SECRET_NEVER_REPORT_THIS')
+        && !str_contains(json_encode($notApplied, JSON_THROW_ON_ERROR), $ini), 'INI content and filename never disclosed');
+
+    // The existing loader should import the canonical production value in a
+    // synthetic private INI; no inspect() with matching PROD values is run.
+    putenv('SIF_RUNTIME_SECRETS_FILE=' . $ini);
+    $explicit = ProductionServicesReadiness::bootstrapEvidence($app);
+    check($explicit['ini_source'] === 'EXPLICIT' && $explicit['ini_environment'] === 'production', 'explicit INI has precedence');
+    (static function (string $path): void { require $path; })($root . '/config/load-runtime-secrets.php');
+    check(getenv('SIF_ENV') === 'production' && getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+        'canonical loader imports exact production value from explicit INI');
+    $config = ProductionServicesReadiness::inspect($app, ['env' => 'local'], $explicit);
+    check($config['error_code'] === 'CONFIG_ENVIRONMENT_MISMATCH'
+        && $config['environment']['runtime_loader_marker_set'] === true, 'config mismatch after loader remains blocked');
+    putenv('SIF_RUNTIME_SECRETS_FILE=' . $app . '/not-found.ini');
+    $explicitMissing = ProductionServicesReadiness::bootstrapEvidence($app);
+    check($explicitMissing['ini_source'] === 'EXPLICIT' && $explicitMissing['ini_state'] === 'NOT_FOUND'
+        && $explicitMissing['default_application_ini_present'] === true, 'missing explicit override cannot fall back');
+    putenv('SIF_RUNTIME_SECRETS_FILE');
+    mkdir($tmp . '/private/config', 0700);
+    $parentIni = $tmp . '/private/config/runtime-secrets.ini';
+    file_put_contents($parentIni, "SIF_ENV=\"development\"\n");
+    $ambiguous = ProductionServicesReadiness::bootstrapEvidence($app);
+    $failed = ProductionServicesReadiness::bootstrapFailure($ambiguous);
+    check($ambiguous['ini_state'] === 'AMBIGUOUS' && $failed['error_code'] === 'RUNTIME_INI_AMBIGUOUS'
+        && $failed['stage'] === 'BOOTSTRAP' && $failed['production_authorized'] === false, 'ambiguous defaults diagnosed without selection');
+    unlink($ini);
+    check(ProductionServicesReadiness::bootstrapEvidence($app)['ini_source'] === 'PARENT_DEFAULT', 'nested runtime source identified');
+
+    file_put_contents($parentIni, "SIF_ENV=\"Production \"\n");
+    $mixed = ProductionServicesReadiness::bootstrapEvidence($app);
+    putenv('SIF_ENV=Production ');
+    $case = ProductionServicesReadiness::inspect($app, ['env' => 'Production '], $mixed);
+    check($case['environment']['ini_environment'] === 'NON_CANONICAL_PRODUCTION'
+        && $case['environment']['process_environment_after'] === 'NON_CANONICAL_PRODUCTION'
+        && $case['error_code'] === 'RUNTIME_ENVIRONMENT_NOT_PRODUCTION', 'noncanonical capitalization/space is not accepted');
+    file_put_contents($parentIni, "SIF_ENV=\"SECRET_WRONG_ENV_VALUE\"\n");
+    putenv('SIF_ENV=SECRET_WRONG_ENV_VALUE');
+    $unknown = ProductionServicesReadiness::inspect($app, ['env' => 'SECRET_WRONG_ENV_VALUE']);
+    check($unknown['environment']['ini_environment'] === 'UNRECOGNIZED'
+        && !str_contains(json_encode($unknown, JSON_THROW_ON_ERROR), 'SECRET_WRONG_ENV_VALUE'), 'arbitrary values redacted');
+    putenv('SIF_ENV');
+    putenv('SIF_SMTP_PASSWORD');
 } finally {
     $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS),
         RecursiveIteratorIterator::CHILD_FIRST);

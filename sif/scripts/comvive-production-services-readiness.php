@@ -17,7 +17,102 @@ if (PHP_SAPI !== 'cli' && (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['
 final class ProductionServicesReadiness
 {
     private const NAME = 'production-services-readiness-last.json';
+    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V2';
     private const CALLBACK = 'https://pay.prisma.cat/api/redsys/callback.php';
+
+    /** Never echo arbitrary environment content or a runtime filesystem path. */
+    private static function environmentLabel(mixed $value): string
+    {
+        if ($value === false || $value === null || $value === '') return 'UNSET';
+        if (!is_string($value)) return 'UNRECOGNIZED';
+        if (in_array($value, ['production','preproduction','development','test','local'], true)) return $value;
+        return strtolower(trim($value)) === 'production' ? 'NON_CANONICAL_PRODUCTION' : 'UNRECOGNIZED';
+    }
+
+    /** Inspect the same selection as config/load-runtime-secrets.php BEFORE
+     * it runs. No change to source precedence, no fallback across environments,
+     * no returned path, raw INI value or credential. */
+    public static function bootstrapEvidence(string $root): array
+    {
+        $explicit = getenv('SIF_RUNTIME_SECRETS_FILE');
+        $application = $root . '/private/config/runtime-secrets.ini';
+        $parent = dirname($root) . '/private/config/runtime-secrets.ini';
+        // Code hashes, never a hash of the INI or secrets. Useful even if
+        // the cron refuses the environment before opening any connection.
+        $codeHashes = [];
+        foreach (['config/sif.php', 'config/load-runtime-secrets.php', 'src/autoload.php'] as $name) {
+            $code = $root . '/' . $name;
+            $codeHashes[$name] = is_file($code) && is_readable($code) ? hash_file('sha256', $code) : null;
+        }
+        $out = [
+            'php_sapi' => PHP_SAPI,
+            'php_version' => PHP_VERSION,
+            'process_environment_before' => self::environmentLabel(getenv('SIF_ENV')),
+            'ini_source' => 'NONE',
+            'bootstrap_code_sha256' => $codeHashes,
+            'diagnostic_code_sha256' => hash_file('sha256', __FILE__),
+            'default_application_ini_present' => is_file($application),
+            'default_parent_ini_present' => is_file($parent),
+            'ini_state' => 'NOT_FOUND',
+            'ini_environment' => 'UNSET',
+        ];
+        $file = null;
+        if (is_string($explicit) && trim($explicit) !== '') {
+            $out['ini_source'] = 'EXPLICIT';
+            $file = trim($explicit);
+        } elseif ($out['default_application_ini_present'] && $out['default_parent_ini_present']) {
+            $out['ini_source'] = 'AMBIGUOUS_DEFAULT';
+            $out['ini_state'] = 'AMBIGUOUS';
+            return $out;
+        } elseif ($out['default_application_ini_present']) {
+            $out['ini_source'] = 'APPLICATION_DEFAULT';
+            $file = $application;
+        } elseif ($out['default_parent_ini_present']) {
+            $out['ini_source'] = 'PARENT_DEFAULT';
+            $file = $parent;
+        }
+        if ($file === null || !is_file($file)) return $out;
+        if (!is_readable($file)) { $out['ini_state'] = 'UNREADABLE'; return $out; }
+        try {
+            $values = @parse_ini_file($file, false, INI_SCANNER_RAW);
+            if (!is_array($values)) { $out['ini_state'] = 'INVALID_INI'; return $out; }
+            $out['ini_state'] = 'READABLE_INI';
+            $out['ini_environment'] = self::environmentLabel($values['SIF_ENV'] ?? null);
+        } catch (Throwable $ignored) { $out['ini_state'] = 'INVALID_INI'; }
+        return $out;
+    }
+
+    /** Used by normal and failed bootstrap; only allowlisted labels. */
+    private static function reportBase(array $evidence, ?array $config = null): array
+    {
+        return [
+            'scope' => self::SCOPE, 'timestamp_utc' => gmdate('c'),
+            'ok' => false, 'production_authorized' => false, 'environment_verified' => false,
+            'stage' => 'ENVIRONMENT',
+            'environment' => $evidence + [
+                'process_environment_after' => self::environmentLabel(getenv('SIF_ENV')),
+                'config_environment' => self::environmentLabel($config['env'] ?? null),
+                'runtime_loader_initialized' => defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED'),
+                'runtime_loader_marker_set' => getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+            ],
+            'source_sha256' => [], 'release' => [], 'redsys' => [], 'smtp' => [], 'pdf' => [],
+            'limits' => ['NO_PAYMENT', 'NO_SMTP_AUTH_OR_MESSAGE', 'NO_PDF_GENERATION',
+                'NO_FISCAL_OR_COMMERCIAL_WRITE', 'NO_FLAG_CHANGE', 'NO_CUTOVER_AUTHORIZATION'],
+        ];
+    }
+
+    public static function bootstrapFailure(array $evidence): array
+    {
+        $report = self::reportBase($evidence);
+        $report['stage'] = 'BOOTSTRAP';
+        $report['error_code'] = match ($evidence['ini_state'] ?? null) {
+            'AMBIGUOUS' => 'RUNTIME_INI_AMBIGUOUS',
+            'UNREADABLE' => 'RUNTIME_INI_UNREADABLE',
+            'INVALID_INI' => 'RUNTIME_INI_INVALID',
+            default => 'BOOTSTRAP_NOT_READY',
+        };
+        return $report;
+    }
 
     /** No raw exception messages, settings, addresses or provider replies. */
     private static function check(callable $probe): bool
@@ -123,17 +218,22 @@ final class ProductionServicesReadiness
         return $profiles;
     }
 
-    public static function inspect(string $root, array $config): array
+    public static function inspect(string $root, array $config, ?array $evidence = null): array
     {
-        $report = [
-            'scope' => 'PAY_PROD_SERVICES_READINESS_V1', 'timestamp_utc' => gmdate('c'),
-            'ok' => false, 'production_authorized' => false, 'environment_verified' => false,
-            'source_sha256' => [], 'release' => [], 'redsys' => [], 'smtp' => [], 'pdf' => [],
-            'limits' => ['NO_PAYMENT', 'NO_SMTP_AUTH_OR_MESSAGE', 'NO_PDF_GENERATION',
-                'NO_FISCAL_OR_COMMERCIAL_WRITE', 'NO_FLAG_CHANGE', 'NO_CUTOVER_AUTHORIZATION'],
-        ];
-        if (($config['env'] ?? null) !== 'production' || getenv('SIF_ENV') !== 'production') return $report;
+        $report = self::reportBase($evidence ?? self::bootstrapEvidence($root), $config);
+        if (getenv('SIF_ENV') !== 'production') {
+            $report['error_code'] = ($report['environment']['ini_environment'] ?? '') === 'production'
+                ? 'RUNTIME_INI_ENVIRONMENT_NOT_APPLIED'
+                : (self::environmentLabel(getenv('SIF_ENV')) === 'UNSET'
+                    ? 'RUNTIME_ENVIRONMENT_MISSING' : 'RUNTIME_ENVIRONMENT_NOT_PRODUCTION');
+            return $report;
+        }
+        if (($config['env'] ?? null) !== 'production') {
+            $report['error_code'] = 'CONFIG_ENVIRONMENT_MISMATCH';
+            return $report;
+        }
         $report['environment_verified'] = true;
+        $report['stage'] = 'SERVICE_CHECKS';
 
         foreach ([
             'public/api/redsys/callback.php', 'scripts/process-course-notification-outbox.php',
@@ -224,6 +324,7 @@ final class ProductionServicesReadiness
             && !in_array(false, $smtp['web_profiles_from_configured_reader'], true)
             && $smtp['workspace_starttls'] && $smtp['comvive_starttls']
             && $pdf['engine_preflight_ready'] && $pdf['private_document_root_ready'];
+        $report['stage'] = 'COMPLETE';
         return $report;
     }
 
@@ -268,19 +369,19 @@ if (!defined('PRISMA_PRODUCTION_SERVICES_TEST_IMPORT')) {
     $reported = false;
     $bufferLevel = ob_get_level();
     ob_start();
-    $fallback = ['scope'=>'PAY_PROD_SERVICES_READINESS_V1', 'timestamp_utc'=>gmdate('c'),
-        'ok'=>false, 'production_authorized'=>false, 'error_code'=>'BOOTSTRAP_NOT_READY'];
-    register_shutdown_function(static function () use ($root, &$reported, $fallback, $bufferLevel): void {
+    $evidence = [];
+    register_shutdown_function(static function () use ($root, &$reported, &$evidence, $bufferLevel): void {
         if ($reported) return;
         while (ob_get_level() > $bufferLevel) ob_end_clean();
-        ProductionServicesReadiness::emit($root, $fallback);
+        ProductionServicesReadiness::emit($root, ProductionServicesReadiness::bootstrapFailure($evidence));
     });
     try {
+        $evidence = ProductionServicesReadiness::bootstrapEvidence($root);
         if (PHP_VERSION_ID < 80200) throw new RuntimeException('Runtime PHP too old');
         require_once $root . '/src/autoload.php';
         $config = require $root . '/config/sif.php';
-        $report = ProductionServicesReadiness::inspect($root, $config);
-    } catch (Throwable $ignored) { $report = $fallback; }
+        $report = ProductionServicesReadiness::inspect($root, $config, $evidence);
+    } catch (Throwable $ignored) { $report = ProductionServicesReadiness::bootstrapFailure($evidence); }
     while (ob_get_level() > $bufferLevel) ob_end_clean();
     $reported = true;
     exit(ProductionServicesReadiness::emit($root, $report));
