@@ -138,8 +138,9 @@ final class MigrationDevCompletion
     }
     static function count(array &$s,string $k,int $n=1):void{$s[$k]=($s[$k]??0)+$n;}
     static function init(array $map,array $pins,array $structures,string $run):array{
-        // First enrollments/invoices; then the remaining incremental catalog.
-        $order=['inscripcions','factures',...array_diff(MigrationPreparation::ordered($map),['inscripcions','factures'])];
+        // Meriem's focused final scope. Previously sealed runs retain their
+        // original state/manifest; new scans do not revisit imported tables.
+        $order=['inscripcions','factures'];
         return ['format'=>self::FORMAT,'run'=>$run,'binding'=>self::hash([$map,$pins,$structures,self::CLOCK]),'started'=>gmdate('c'),
             'order'=>$order,'index'=>0,'cursor'=>null,'reverse'=>false,'pages'=>[],'tables'=>[],'projection'=>[],'fiscal'=>[],'phase'=>'scan','structures'=>$structures];
     }
@@ -355,6 +356,7 @@ final class MigrationDevCompletion
             $file=$evidence.'/'.$a['proof'];MigrationLiveAnalysis::sourceConfigPrivate($file);
             self::check(filesize($file)>0&&hash_equals($a['proof'],hash_file('sha256',$file)),'DEV_PROOF_REQUIRED');
             $k=$a['kind']??null;self::check(in_array($k,['ROWS','PRICE','INVOICE','BRIDGE','CHANGE'],true),'DEV_KIND');
+            if($k==='ROWS')self::check(in_array($a['table']??null,['inscripcions','factures'],true),'DEV_FOCUSED_SCOPE');
             $j=match($k){'ROWS'=>self::rowJob($db,$map,$a),'CHANGE'=>self::changeJob($db,$map,$a),default=>self::documentJob($db,$map,$a)};
             $targets=match($k){
                 'ROWS'=>array_map(fn($i)=>$i['table'].'|'.$i['key'],$j['items']),
