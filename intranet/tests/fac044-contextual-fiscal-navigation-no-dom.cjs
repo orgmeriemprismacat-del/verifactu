@@ -14,19 +14,25 @@ vm.runInNewContext(segment(b,'    const euro =','    function validProposal')+
     segment(g,'const invoiceUuid =','function invoiceCanQuery').split('\n')[0]+'\n'+
     segment(g,'function caseInvoiceAccountingUrl','function bindInvoiceDocuments')+
     segment(m,'  function rectificationSearchSuggestion','  const suggestedOriginal')+
-    'globalThis.api={nativeRectificationNumber,caseInvoiceAccountingUrl,rectificationSearchSuggestion};',ctx);
-const {nativeRectificationNumber,caseInvoiceAccountingUrl,rectificationSearchSuggestion}=ctx.api;
+    'globalThis.api={nativeRectificationNumber,rectificationNavigationLabel,caseInvoiceAccountingUrl,rectificationSearchSuggestion};',ctx);
+const {nativeRectificationNumber,rectificationNavigationLabel,caseInvoiceAccountingUrl,rectificationSearchSuggestion}=ctx.api;
 const number='A2026/2956', uuid='72ff9f35-bce7-49c1-a851-8c46c2256b0e';
 const reply=()=>({ok:true,phase:'REVIEW',approval_enabled:true,review_stored:true,ticket:'a'.repeat(64),withdrawal_reference:'CANCEL-'+'b'.repeat(32),
     draft:{choice:'REVIEW',paid:18000,refund:0,keep:0,hold:18000},
     review:{pay_clear:true,issues:['CLASSIFY','APPROVAL'],documents:[{role:'ROOT',number,total:'180.00'}]}});
 assert.equal(nativeRectificationNumber(reply()),number);
+assert.equal(rectificationNavigationLabel(reply(),number),'Revisa la factura a Facturació · '+number);
 const fresh=reply();delete fresh.review_stored;assert.equal(nativeRectificationNumber(fresh),number);
 const required=reply();required.review.native_fiscal_check='REQUIRED';assert.equal(nativeRectificationNumber(required),number);
 const auto=reply();auto.review.native_fiscal_check='AUTO';auto.draft={choice:'REFUND_TOTAL',paid:18000,refund:18000,keep:0,hold:0};assert.equal(nativeRectificationNumber(auto),null);
 const manualShape=reply();manualShape.draft=auto.draft;manualShape.review.native_fiscal_check='REQUIRED';
 manualShape.review.fiscal_auto_document='MANUAL_REVIEW';
 assert.equal(nativeRectificationNumber(manualShape),number);
+assert.equal(rectificationNavigationLabel(manualShape,number),'Preparar rectificativa · '+number);
+const advance={...manualShape,draft:{choice:'REFUND_TOTAL',paid:6000,refund:6000,keep:0,hold:0},review:{...manualShape.review,invoiced_outstanding_cents:12000}};
+assert.equal(nativeRectificationNumber(advance),number);
+assert.equal(rectificationNavigationLabel(advance,number),'Revisa la factura a Facturació · '+number);
+
 manualShape.review.native_fiscal_check='SCOPE';manualShape.review.fiscal_auto_document='UNVERIFIED';
 assert.equal(nativeRectificationNumber(manualShape),null);
 
@@ -63,4 +69,6 @@ assert.match(m,/invoiceTotal\?\{invoice_total:true\}/);
 assert.match(m,/scope_kind==='INVOICE_TOTAL'/);
 assert.doesNotMatch(handoff.slice(0,handoff.indexOf('if(!tpvHandoffToken)return;')),/requestSubmit\(|callApi\(|searchEnrollments\(/);
 assert.match(b,/if \(originalNumber && !pendingApplication\)/);
+assert.match(b,/action.textContent=rectificationNavigationLabel\(reply,originalNumber\)/);
+assert.match(b,/action.className=fiscalTreatmentPending\(reply.review,reply.draft\)\?'btn btn-outline-secondary me-2':'btn btn-primary me-2'/);
 console.log('PASS FAC044 independent invoice navigation, exact native rectification suggestion and recovery-first handoff (no mutations)');
