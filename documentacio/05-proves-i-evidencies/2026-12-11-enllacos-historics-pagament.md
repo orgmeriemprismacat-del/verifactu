@@ -129,3 +129,9 @@ Després de #3054 publicat, Meriem informa de la navegació a /pagament?view=. L
 ## 31/12/2026 — Resum original CURS per a ci2
 
 [Meriem confirma el flux original i autoritza restablir-lo](../../00-control/01-governanca/DEC-PAY-CURS-RESUM-ABANS-OTP-2026-12-31-01.md). #3057 eliminava la navegació post-OTP, però no el panell neutre de #2173/#2214. Les invitacions ci2 autenticades i resoltes entren al renderer canònic existent, sense grant; CBC manté OTP previ. PHP 8.3 WASM 201 assertions PASS i Node PASS. Error 1501 a DEV pendent de línia PAY_CHECKOUT_1501; no hi ha verificació/desplegament físic ni cobrament real.
+
+## 31/12/2026 · Reversió del treball de recuperació històrica
+
+Meriem demana desfer els canvis d'aquest fil després d'informar d'incidències de pagament. Abast de la candidata: recuperar la presentació neutra anterior a #2921 per als enllaços antics, recuperar el mètode OTP anterior a #2989 i retirar el diagnòstic detallat de #3028 i la seva excepció. No es modifica el criteri d'unicitat d'IDPAG ni s'autoritza cap cobrament. La interfície de #3034 ja es va retirar a #3054. Es manté provisionalment la correcció del peu que #3054 va conservar expressament, pendent de confirmació. Recuperar la versió anterior del peu reintroduiria la consulta legacy d'events i l'exposició de l'error SQL. No es reverteixen #3057 ni #3059. Es manté l'històric documental de les decisions.
+
+Node HistoricalPaymentOtpUiTest.js PASS local amb simulació i verificació de vuit hashes. PHP, MySQL, SMTP, navegador i desplegament postreversió no verificats. Tornar al lector anterior pot impedir l'accés històric en entorns amb permisos restringits. No emprar el paquet parcial #3028/#3034 per desplegar aquesta versió.
