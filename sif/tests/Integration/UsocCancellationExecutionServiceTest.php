@@ -177,12 +177,16 @@ final class UsocCancellationExecutionServiceTest
         Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'RECTIFICATION_PREVIEW'"
         )->fetchColumn());
-        Assert::same(6, (int) $db->query(
-            "SELECT COUNT(*) FROM document_job
-             WHERE DOCUMENT_TYPE IN ('PDF','QR','XML')
-               AND GENERATOR_VERSION = 'uc013-test-documents-v1'
-               AND UUID_FACTURA IN (SELECT UUID_FACTURA FROM factura WHERE TIPUS_SERIE = 'R')"
-        )->fetchColumn());
+        // InvoiceService owns one PDF job per invoice, including on replay.
+        $jobs = $db->query(
+            "SELECT UUID_FACTURA, DOCUMENT_TYPE FROM document_job
+             WHERE UUID_FACTURA IN (SELECT UUID_FACTURA FROM factura WHERE TIPUS_SERIE = 'R')"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same(2, count($jobs));
+        $byInvoice = array_column($jobs, 'DOCUMENT_TYPE', 'UUID_FACTURA');
+        foreach (['student', 'entity'] as $payer) {
+            Assert::same('PDF', $byInvoice[$first['payers'][$payer]['uuid_rectifying_invoice']]);
+        }
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R4'"
         )->fetchColumn());
@@ -620,14 +624,16 @@ final class UsocCancellationExecutionServiceTest
             ['uuid_factura' => $student['uuid_factura']],
             ['uuid_factura' => $entity['uuid_factura']],
         ], 'USOC-TEST-PREFLIGHT');
-        $funds->insertOrReuseInternalTransfer($db, [
-            'idempotency_key' => 'USOC|TEST|TRANSFER|880|881',
-            'order' => 1,
-            'id_insc_origin' => 880,
-            'id_insc_destination' => 881,
-            'amount' => '10.00',
-            'correlation_id' => 'USOC-TEST-SPENT-FUNDS',
-        ]);
+        (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            fn () => $funds->insertOrReuseInternalTransfer($db, [
+                'idempotency_key' => 'USOC|TEST|TRANSFER|880|881',
+                'order' => 1,
+                'id_insc_origin' => 880,
+                'id_insc_destination' => 881,
+                'amount' => '10.00',
+                'correlation_id' => 'USOC-TEST-SPENT-FUNDS',
+            ])
+        );
 
         $input = $this->approvedExecutionInput(
             $db, $student, $entity, 'uc013-spent-funds-preflight'
@@ -729,24 +735,12 @@ final class UsocCancellationExecutionServiceTest
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
 
-        // This intentionally produces a taxable original WITHOUT a normalized
-        // taxable rectification block. UC-074 can classify the human cause,
-        // but UC-005 must still reject the unsupported fiscal payload.
-        // Build the approval AFTER this isolated test mutation so the
-        // source-fingerprint gate is not the reason for the rejection.
-        $stmt = $db->prepare(
-            'UPDATE factura SET IVA_REGIM = ? WHERE UUID_FACTURA = ?'
-        );
+        // UC074 now validates the fiscal payload before authorizing UC005.
+        $stmt = $db->prepare('UPDATE factura SET IVA_REGIM = ? WHERE UUID_FACTURA = ?');
         $stmt->execute(['GENERAL', $entity['uuid_factura']]);
-        $input = $this->approvedExecutionInput(
-            $db, $student, $entity, 'uc013-second-payer-fiscal-failure'
-        );
-
-        Assert::throws(SifException::class, fn () =>
-            $this->service($db)->execute(
-                $db, 880, 980, 'uc013-second-payer-fiscal-failure',
-                'secretaria-test', ['ADMIN'], $input
-            ), 422);
+        $error = Assert::throws(SifException::class, fn () =>
+            $this->approvedExecutionInput($db, $student, $entity, 'uc013-second-payer-fiscal-failure'), 422);
+        Assert::stringContainsString('explicit fiscal block', $error->getMessage());
 
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
@@ -757,7 +751,7 @@ final class UsocCancellationExecutionServiceTest
             "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
         )->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
-        Assert::same(1, (int) $db->query(
+        Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'RECTIFICATION_PREVIEW'"
         )->fetchColumn());
     }

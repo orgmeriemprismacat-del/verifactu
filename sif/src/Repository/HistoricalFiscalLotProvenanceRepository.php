@@ -294,6 +294,7 @@ final class HistoricalFiscalLotProvenanceRepository
                 (UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,ORDRE,IMPORT,SOURCE_FISCAL_LINE_ID) VALUES (?,?,?,?,?,?)');
             $args=[$consumer,$physical,'CONSUMES',$order,$amount,$line];
         }
-        if(!$q->execute($args)||$q->rowCount()!==1)throw SifException::conflict('Exact source consumption was not persisted');
+        if(!$q->execute($args))throw SifException::unavailable('Exact source consumption could not be written');
+        if($q->rowCount()!==1)throw SifException::conflict('Exact source consumption was not persisted');
     }
 }
