@@ -262,7 +262,7 @@ final class IntranetPaidCourseChangePreparation
             $held=true;
             $read=function() use ($db,$web,$id,$dni,$edition,$actor,$readApproval,$stageFence):array {
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
-                $db->begin_transaction();
+                if (!$db->begin_transaction()) throw new RuntimeException('WEB preparation transaction unavailable');
                 $a=$readApproval($db,$id,$actor,$edition);
                 if (!is_array($a)) throw new DomainException('REVIEW: missing independent approval');
                 $scope=self::scope($a,$actor,$id,$edition);

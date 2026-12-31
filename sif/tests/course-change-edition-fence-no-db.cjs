@@ -24,10 +24,13 @@ const dispatcher=section(paid,'public function run(','private function runLocked
 ordered(dispatcher,'CourseCancellationIngressFence::withStagedCourseChange','CourseCancellationIngressFence::assertStagedCourseChangeApproval',
   '$this->runLocked','$payConfig,$scope,$lease,$newApproval,$markAttempt');
 const execution=section(paid,'private function runLocked(','public function recoverProjection(');
-ordered(execution,'$sessionHeld=$held','EditionCancellationManifestRepository::editionLock($edition)',
-  '$lease->acquire','array_merge($sessionHeld,$locks)','CourseCancellationIngressFence::assertStagedCourseChangeApproval',
-  'self::assertSessions($db,$web,$sessions,$sessionHeld)','$markAttempt()',
-  'SensitiveDiscountPaymentFence::lockAndAssertIds','TransitionalCourseChangeEventBinding::record');
+ordered(execution,'$borrowed[]=[$kind,$name]', '$sessionHeld=array_merge($held,$borrowed)',
+  'EditionCancellationManifestRepository::editionLock($edition)',
+  '$sessionHeld=array_merge($sessionHeld,$locks)', '$lease->acquire',
+  'CourseCancellationIngressFence::assertStagedCourseChangeApproval',
+  'SensitiveDiscountPaymentFence::lockAndAssertIds','self::assertSessions($db,$web,$sessions,$sessionHeld)');
+ordered(execution,'$markAttempt()','SensitiveDiscountPaymentFence::lockAndAssertIds',
+  'TransitionalCourseChangeEventBinding::record');
 assert.ok(!execution.includes('assertSessions($db,$web,$sessions,$held)'));
 const recovery=section(paid,'private function recoverPendingProjection(','public static function assertProjectionRecovery(');
 ordered(recovery,'$lease->openWeb(true)','CourseCancellationIngressFence::withStagedCourseChange($pair[\'sif\'],$projectionWeb',
