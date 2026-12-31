@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/web-prod-phase2-prepare-cron.php';
+function p2(bool $ok):void{if(!$ok)throw new RuntimeException('phase2 assertion');}
+$spec=['pk'=>['ID'],'cols'=>['ID','DNI','IDPAG','FACTURA_RELACIONADA','antibug']];
+$src=['ID'=>'15','DNI'=>'12345678Z','IDPAG'=>'33','FACTURA_RELACIONADA'=>'109','antibug'=>'2026-01-01 00:00:00'];
+$defaults=['TIPUS_DOCUMENT'=>null,'PAIS_EMISSOR_DOCUMENT'=>null,'PAIS_DOMICILI'=>null,'USOC_PAYMENT_MODEL'=>null];
+$prod=$src+$defaults;$dev=$prod;$dev['TIPUS_DOCUMENT']='DNI';$dev['PAIS_EMISSOR_DOCUMENT']='ES';
+$dev['PAIS_DOMICILI']='ES';$dev['USOC_PAYMENT_MODEL']='ENTITY_FINANCING';
+$owner=MigrationInitialSource::digest($src,$spec['cols']);
+$x=MigrationWebProdPhase2::document($src,$dev,$prod,$owner,$spec);
+p2($x['status']==='DOCUMENT_FIELDS_CANDIDATE'&&$x['after']===['TIPUS_DOCUMENT'=>'DNI','PAIS_EMISSOR_DOCUMENT'=>'ES']);
+p2($x['proof']==='ORIGINAL_CHECKSUM_AND_DEV'&&count($x['review'])===2&&!str_contains(json_encode($x),'12345678Z'));
+p2(!isset($x['after']['PAIS_DOMICILI'])&&!isset($x['after']['USOC_PAYMENT_MODEL']));
+p2(MigrationWebProdPhase2::document($src,null,$prod,$owner,$spec)['status']==='DEV_MISSING');
+p2(MigrationWebProdPhase2::document($src,$dev,$prod,null,$spec)['status']==='PROD_ORIGIN_REVIEW');
+$bad=$prod;$bad['antibug']='different';p2(MigrationWebProdPhase2::document($src,$dev,$bad,$owner,$spec)['status']==='PROD_ORIGIN_REVIEW');
+$bad=$dev;$bad['FACTURA_RELACIONADA']='110';p2(MigrationWebProdPhase2::document($src,$bad,$prod,$owner,$spec)['status']==='DEV_IDENTITY_REVIEW');
+$bad=$dev;$bad['TIPUS_DOCUMENT']='NIE';p2(MigrationWebProdPhase2::document($src,$bad,$prod,$owner,$spec)['status']==='DEV_DOCUMENT_CONFLICT');
+$bad=$prod;$bad['PAIS_EMISSOR_DOCUMENT']='FR';p2(MigrationWebProdPhase2::document($src,$dev,$bad,$owner,$spec)['status']==='PROD_DOCUMENT_CONFLICT');
+$filled=array_replace($prod,$x['after']);p2(MigrationWebProdPhase2::document($src,$dev,$filled,$owner,$spec)['status']==='ALREADY_PRESENT');
+$bad=$src;$bad['DNI']='12345678A';$dest=$bad+$defaults;p2(MigrationWebProdPhase2::document($bad,$dest,$dest,MigrationInitialSource::digest($bad,$spec['cols']),$spec)['status']==='DOCUMENT_NOT_INFERABLE');
+p2(MigrationWebProdPhase2::document($src,$prod,$prod,$owner,$spec)['proof']==='ORIGINAL_CHECKSUM');
+p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1']],[],['K'])==='MISSING_PROD_PROOF_REQUIRED');
+p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1']],[['K'=>'1']],['K'])==='SAME_COMPARED_VALUES_NOT_CERTIFIED');
+p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1']],[['K'=>'2']],['K'])==='PROD_DIFFERENT_REVIEW');
+p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1'],['K'=>'1']],[],['K'])==='AMBIGUOUS_NATURAL_KEY');
+p2(!isset(MigrationWebProdPhase2::HISTORY['fact_rels'])&&!isset(MigrationWebProdPhase2::HISTORY['web_sif_resource_link']));
+p2(count(MigrationWebProdPhase2::policies())===22);
+echo "WEB PROD PHASE2 PASS\n";
