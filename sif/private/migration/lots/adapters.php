@@ -10,7 +10,7 @@ function lotVersion(array $c):string{
         }
     }
     return lotId([$files,hash_file('sha256',dirname(__DIR__).'/incremental-dev/panell/mapa.json'),
-        $c['environment'],$c['scope'],$c['size'],$c['run'],$c['tables'],$c['manifests'],$c['config']]);
+        $c['environment'],$c['scope'],$c['size'],$c['run'],$c['tables'],$c['manifests'],$c['initial_manifest']??null,$c['config']]);
 }
 function lotDevGroups(array $p):array{
     $f=fopen($p['plan'],'rb');$groups=[];$i=0;
@@ -37,14 +37,34 @@ function lotDevGroups(array $p):array{
 function lotInventory(array $c):array{
     $p=$c['config'];$groups=[];
     if($c['scope']==='DEV')return lotDevGroups($p);
-    if($c['scope']==='DOCUMENTS'){
+    if($c['scope']==='INITIAL_WEB'){
+        $m=prodEvidence($p['private'],$c['initial_manifest']??'');
+        $groups=MigrationInitialSource::groups($m,prodMap(),$p['pins']['gestio']['server']);
+        $db=prodConnections($p);$map=prodMap();
+        foreach($m['tables'] as $t=>$meta){
+            prodSource($db['gestio'],$t,$map[$t]);schema($db['web'],$t,$map[$t]);schema($db['web'],'prisma_web_origin');
+            $n=(int)single($db['gestio'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
+            $dst=(int)single($db['web'],'SELECT COUNT(*) n FROM '.ident($t))['n'];
+            $claims=(int)single($db['web'],'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t])['n'];
+            lotAssert($n===$meta['count']&&$dst===$claims&&$dst<=$n,'INITIAL_INVENTORY_DRIFT');
+        }
+        return $groups;
+    }
+    if(in_array($c['scope'],['DOCUMENTS','INITIAL_DOCUMENTS'],true)){
+        $initial=$c['scope']==='INITIAL_DOCUMENTS';$stage=0;$seen=[];
         lotAssert(count($c['manifests'])===count(array_unique($c['manifests'])),'DUPLICATE');
         foreach($c['manifests'] as $hash){
             $m=prodEvidence($p['private'],$hash);
             lotAssert($m['environment']==='production'&&$m['snapshot']===$p['snapshot']&&$m['approved']===true
                 &&array_is_list($m['entries'])&&$m['entries'],'MANIFEST');
+            if($initial)prodInitialDocumentManifest($m,$p);
             $i=0;
             foreach($m['entries'] as $e){
+                if($initial){
+                    $order=prodInitialDocumentOrder($e);lotAssert($order>=$stage,'INITIAL_DOCUMENT_ORDER');$stage=$order;
+                    $id=lotId([$e['kind'],$e['invoice']??$e['decision']['idpag']??$e['decision']['ref']??null]);
+                    lotAssert(!isset($seen[$id]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$id]=true;
+                }
                 lotAssert(in_array($e['kind'],['INVOICE','BRIDGE','EVENT','PRICE'],true),'DOCUMENT');
                 $key=$e['kind']==='EVENT'?'EVENT.'.$e['decision']['kind']:$e['kind'];
                 if(!$i||end($groups)['class']!==$key)$groups[]=['class'=>$key,'manifest'=>$hash,'base'=>$i,'n'=>0];
@@ -99,12 +119,15 @@ function lotExecute(array $c,array $s,array $g,bool $write):array{
         }finally{$web->rollBack();}
     }
     $p['authorization']=$write?$s['receipt']:null;
-    $p['request']=$c['scope']==='WEB'
-        ?['kind'=>'WEB','table'=>$g['table'],'after'=>$g['after'],'limit'=>$g['limit']]
-        :['kind'=>'DOCUMENTS','manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit']];
+    $web=in_array($c['scope'],['WEB','INITIAL_WEB'],true);
+    $p['request']=$web
+        ?['kind'=>$c['scope'],'table'=>$g['table'],'after'=>$g['after'],'limit'=>$g['limit']]
+        :['kind'=>$c['scope'],'manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit']];
+    if($c['scope']==='INITIAL_WEB')$p['request']+=['source_digest'=>$g['source_digest'],'sealed_end'=>$g['sealed_end'],'table_count'=>$g['table_count'],'table_end'=>$g['table_end']];
     $hash=production($p,$write?'apply':'preview');
     $r=prodEvidence($p['private'],$hash);
     $v=$r['results'][0];
-    return ['n'=>$c['scope']==='WEB'?array_sum($v['counts']):count($r['results']),
+    return ['n'=>$web?array_sum($v['counts']):count($r['results']),
         'after'=>$v['after']??[],'receipt'=>$hash,'time'=>$r['time']];
 }
+

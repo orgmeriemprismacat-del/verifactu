@@ -19,6 +19,7 @@ function lotStep(array $c,array &$s,string $action,string $confirm,callable $sav
         $action='preview';
     }
     if($action==='survey'){
+        lotAssert(!in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true),'INITIAL_ORDERED_PREVIEW');
         lotAssert(!$s['armed']&&!$s['auto']&&$s['phase']==='apply'&&($s['survey']['done']??0)<$s['total'],'SURVEY');
         $s['auto']='survey';return;
     }
@@ -29,7 +30,7 @@ function lotStep(array $c,array &$s,string $action,string $confirm,callable $sav
         $s['armed']=true;$s['approval']=lotId($c['permit']);$s['auto']=$action==='armCron';return;
     }
     if($action==='sample'){
-        lotAssert(!$s['armed']&&$s['phase']==='apply','SAMPLE');
+        lotAssert(!in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true)&&!$s['armed']&&$s['phase']==='apply','SAMPLE');
         // Recórrer només previsualitzacions. No canvia el cursor d'aplicació.
         $s['survey']=$s['survey']??array_intersect_key($s,array_flip(['index','offset','after','completed','done','phase','receipt','until']));
         $s['survey']['phase']='preview';

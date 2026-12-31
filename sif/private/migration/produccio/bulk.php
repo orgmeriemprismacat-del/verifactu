@@ -101,29 +101,38 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
     $seq=single($web,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
     $max=(int)$seq['LAST_IDPAG'];foreach($page as $r)$max=max($max,(int)$r['IDPAG']);
     if(!$inserts)return [$seq,$max,[],[]];
-    $groups=[];$editions=[];$ids=[];$idpags=[];$active=[];
+    $groups=['IDPAG'=>[],'FACTURA_RELACIONADA'=>[]];$editions=[];$ids=[];$idpags=[];$active=[];$checks=[];
     foreach($inserts as $r){
         $ids[]=$r['ID'];if((int)$r['IDPAG']>0)$idpags[(string)$r['IDPAG']]=$r['IDPAG'];
-        if(empty($r['DATA_BAIXA']))$active[]=$r['ID'];
-        foreach(['IDPAG','FACTURA_RELACIONADA'] as $col){
-            if((int)$r[$col]<=0)continue;
-            $g=prodHash([$col,(string)$r[$col]]);
-            if(isset($groups[$g]))continue;
-            foreach(rows($web,'SELECT ID FROM inscripcions WHERE '.ident($col).'=? FOR UPDATE',[$r[$col]]) as $member){
-                $prior=single($src,'SELECT * FROM inscripcions WHERE ID=?',[$member['ID']]);
-                guard($prior[$col]===$r[$col],'GROUP_COLLISION');
-                $key=prodKey($spec,$prior);$record=lockedRow($web,'inscripcions',$spec,json_encode($key,JSON_THROW_ON_ERROR));
-                $owner=single($web,'SELECT row_hash FROM prisma_web_origin WHERE table_name=? AND key_hash=? FOR UPDATE',['inscripcions',prodHash($key)]);
-                guard($record&&prodRowHash($spec,$record)===$owner['row_hash'],'GROUP_OWNER');
+        foreach(array_keys($groups) as $col)if((int)$r[$col]>0)$groups[$col][(string)$r[$col]]=$r[$col];
+        $args=[$r['ANY'],$r['MES'],$r['CURS']];$editions[prodHash($args)]=$args;
+        if(empty($r['DATA_BAIXA'])){$active[]=$r['ID'];$checks[]=[...$args,$r['DNI'],$r['ID']];}
+    }
+    // Same exact predicates, but fetch all prior family members/owners per
+    // group-window. No N+1 network calls and no change to the collation rules.
+    foreach($groups as $col=>$values){
+        foreach(array_chunk(array_values($values),250) as $chunk){
+            [$where,$args]=prodBulkFilter([$col],array_map(fn($v)=>[$v],$chunk));
+            $members=rows($web,'SELECT ID,'.ident($col).' FROM inscripcions WHERE '.$where.' FOR UPDATE',$args);
+            foreach(array_chunk($members,500) as $part){
+                $originals=prodLookupSource($src,'inscripcions','ID',array_map('intval',array_column($part,'ID')));
+                $keys=[];foreach($part as $member){
+                    $prior=$originals[(int)$member['ID']];
+                    guard((string)$prior[$col]===(string)$member[$col],'GROUP_COLLISION');
+                    $keys[]=prodKey($spec,$prior);
+                }
+                $records=prodBulkRows($web,'inscripcions',$spec,$keys);$owners=prodBulkClaims($web,'inscripcions',array_map('prodHash',$keys));
+                foreach($records as $key=>$record)guard(isset($owners[$key])&&prodRowHash($spec,$record)===$owners[$key],'GROUP_OWNER');
+                guard(count($records)===count($keys)&&count($owners)===count($keys),'GROUP_OWNER');
             }
-            $groups[$g]=true;
         }
-        $args=[$r['ANY'],$r['MES'],$r['CURS']];$edition=prodHash($args);
-        if(!isset($editions[$edition])){
-            single($web,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$args);
-            $editions[$edition]=true;
-        }
-        if(empty($r['DATA_BAIXA']))guard(!rows($web,'SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND UPPER(TRIM(DNI))=UPPER(TRIM(?)) AND ID<>? AND DATA_BAIXA IS NULL FOR UPDATE',[...$args,$r['DNI'],$r['ID']]),'DUPLICATE_STUDENT');
+    }
+    foreach($editions as $edition)
+        single($web,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$edition);
+    foreach(array_chunk($checks,50) as $chunk){
+        $args=[];foreach($chunk as $check)array_push($args,...$check);
+        $where=implode(' OR ',array_fill(0,count($chunk),'(`ANY`=? AND MES=? AND CURS=? AND UPPER(TRIM(DNI))=UPPER(TRIM(?)) AND ID<>?)'));
+        guard(!rows($web,'SELECT ID FROM inscripcions WHERE DATA_BAIXA IS NULL AND ('.$where.') LIMIT 1 FOR UPDATE',$args),'DUPLICATE_STUDENT');
     }
     foreach(['uc107_enrollment_receipt','course_enrollment_attempt_journal'] as $journal){
         schema($web,$journal);

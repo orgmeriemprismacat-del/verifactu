@@ -6797,3 +6797,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 31/12/2026 · DEC-WEB-PREU-CICLE-2026-12-31-01
 
 **ACORDADA EXPRESSAMENT** per Meriem: solucionar les tres incidències de recàlcul WEB, verificar DEV, integrar a main i no recuperar l'espera artificial ni activar flags. [Decisió, contracte i FTP](DEC-WEB-PREU-CICLE-2026-12-31-01.md). SUPERADA PARCIALMENT la deduplicació pendent de DEC-WEB-PREU-SENSE-ESPERA-2026-12-30-01; conservada la supressió dels 3.000 ms. Clau volàtil exacta, control de versió, render segur, tancament d'errors/excepcions, bloqueig temporal del botó, 20 s de límit per preview de lectura sense espera artificial ni reintent genèric. Preservats fallback CJ, regles de descompte i POST autoritatiu. 21 escenaris per còpia WEB/PAY, 11 CJ, modal CJ, 14 ACUM, sintaxi i manifest PASS offline. Verificació real DEV després de FTP separada; no s'han activat flags ni formalitzat matrícules/cobraments.
+
+
+### 31/12/2026 · DEC-MIG-PROD-INITIAL-2026-12-31-03
+
+**ACORDADA expressament per Meriem:** implementar la càrrega massiva inicial de WEB i SIF PROD directament des de gestio, sense arrossegar proves DEV, en mode transitori, cap flag ni migració. [Decisió i controls](DEC-MIG-PROD-INITIAL-2026-12-31-03.md). Lector de GESTIO exclusiu i resum dels manifests; fases INITIAL_WEB (INSERT/SAME acreditat) i INITIAL_DOCUMENTS (decisions revisades i justificants originals) per lots independents, cursors segellats, fins a 32 passos/tick acotats, pins, freezes, previsualització, permís, conciliació i retorn intactes. Proves de contracte PHP WASM i regressions PASS. PENDENT evidència fiscal i econòmica, rendiment real, desplegament i autorització separada. No GO.

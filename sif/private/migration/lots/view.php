@@ -74,7 +74,7 @@ elseif($s['phase']!=='finished'){
         button('preview','Comprova el lot sense aplicar');
         if($c['scope']==='CHECK')button('survey','Permet al cron comprovar la resta');
         if($s['phase']==='apply'){
-            if(($s['survey']['done']??0)<$s['total']){
+            if(!in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true)&&($s['survey']['done']??0)<$s['total']){
                 button('sample','Mesura un lot sense aplicar');
                 button('survey','Permet al cron mesurar sense aplicar');
             }

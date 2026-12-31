@@ -5,6 +5,7 @@ $lib=dirname(__DIR__).'/incremental-dev/panell';
 foreach(['base','sif','canvi','preus','IncrementalHistoricalImport'] as $code)
     require_once $lib.'/'.$code.'.php';
 require_once __DIR__.'/bulk.php';
+require_once dirname(__DIR__).'/lots/initial-source.php';
 function prodHash(mixed $v):string {
     return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
@@ -30,6 +31,7 @@ function prodMapSpec(string $bytes):array {
     return $spec;
 }
 function prodMap():array {
+    static $cached=null;if($cached!==null)return $cached;
     $file=dirname(__DIR__).'/incremental-dev/panell/mapa.json';
     guard(is_file($file)&&!is_link($file)&&filesize($file)<262144,'MAP_FILE');
     $bytes=file_get_contents($file);guard(is_string($bytes),'MAP_FILE');
@@ -40,7 +42,7 @@ function prodMap():array {
         $out[$t]=['pk'=>$r['pk'],'cols'=>$r['cols']];
     }
     guard(count($out)===62,'MAP_REVIEW');
-    return $out;
+    return $cached=$out;
 }
 function disposition(string $source,?string $current,?string $tracked):string {
     if($tracked===null){
@@ -71,10 +73,13 @@ function prodRowHash(array $spec,array $row):string {
     return prodHash($canonical);
 }
 function prodSource(PDO $source,string $t,array $spec):void {
+    static $done=null;$done??=new WeakMap();
+    if(isset($done[$source][$t]))return;
     $cols=array_column(rows($source,'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY ORDINAL_POSITION',[$t]),'COLUMN_NAME');
     guard(!array_diff($cols,$spec['cols'])&&!array_diff($spec['cols'],$cols),'LEGACY_SCHEMA_DRIFT');
     $keys=array_column(rows($source,"SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME='PRIMARY' ORDER BY SEQ_IN_INDEX",[$t]),'COLUMN_NAME');
     guard($keys===$spec['pk'],'LEGACY_KEY_DRIFT');
+    $seen=$done[$source]??[];$seen[$t]=true;$done[$source]=$seen;
 }
 function prodPage(PDO $source,string $t,array $spec,array $after,int $limit):array {
     guard($limit>=1&&$limit<=1000&&array_is_list($after)&&(!$after||count($after)===count($spec['pk'])),'PAGE');
@@ -84,7 +89,9 @@ function prodPage(PDO $source,string $t,array $spec,array $after,int $limit):arr
 }
 function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO $sif=null):array {
     $map=prodMap();$t=$request['table'];
-    guard(isset($map[$t])&&!array_diff(array_keys($request),['kind','table','after','limit']),'WEB_ALLOWLIST');
+    $initial=$request['kind']==='INITIAL_WEB';
+    $extra=$initial?['source_digest','sealed_end','table_count','table_end']:[];
+    guard(isset($map[$t])&&!array_diff(array_keys($request),['kind','table','after','limit',...$extra]),'WEB_ALLOWLIST');
     $spec=$map[$t];$after=$request['after'];$limit=$request['limit'];
     prodSource($src,$t,$spec);schema($web,$t,$spec);schema($web,'prisma_web_origin');
     if(!$after){
@@ -93,8 +100,26 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
         guard($n['n']===$claimed['n'],'UNOWNED_ROWS');
     }
     $page=prodPage($src,$t,$spec,$after,$limit);
+    if($initial){
+        guard(count($page)===$limit&&MigrationInitialSource::hex($request['source_digest']??null)
+            &&hash_equals($request['source_digest'],MigrationInitialSource::page($page,$spec))
+            &&prodKey($spec,end($page))===$request['sealed_end']
+            &&is_int($request['table_count'])&&$request['table_count']>=$limit&&is_bool($request['table_end']),'INITIAL_SOURCE_DRIFT');
+        if(!$after||$request['table_end'])
+            guard((int)single($src,'SELECT COUNT(*) n FROM '.ident($t))['n']===$request['table_count'],'INITIAL_COUNT_CHANGED');
+    }
     // Same transaction, digest and approval; only pure insert/unchanged pages use bulk.
     $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch);
+    if($initial){
+        guard($bulk!==null&&!$bulk['counts']['UPDATE'],'INITIAL_UPDATE_FORBIDDEN');
+        if($request['table_end']){
+            $n=(int)single($web,'SELECT COUNT(*) n FROM '.ident($t))['n'];
+            $claims=(int)single($web,'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t])['n'];
+            // Preview includes the proposed inserts, apply sees committed-in-transaction rows.
+            $pending=$write?0:$bulk['counts']['INSERT'];
+            guard($n===$claims&&$n+$pending===$request['table_count'],'INITIAL_TARGET_COUNT');
+        }
+    }
     if($bulk!==null)return $bulk;
     $counts=['INSERT'=>0,'UPDATE'=>0,'SAME'=>0];$proof=[];$next=$after;
     if($t==='inscripcions'){

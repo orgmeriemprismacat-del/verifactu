@@ -151,3 +151,16 @@ expectLot(count(array_filter($saved,fn($v)=>$v['busy']==='write'))===4);
 $p['permit']['expires']=time()-1;stopLot(fn()=>lotCronCycle($p,$q,$save,$ex));
 expectLot(count($hits)===9);
 echo "Bounded production cron OK\n";
+
+$initial=['environment'=>'production','scope'=>'INITIAL_WEB','size'=>500,'run'=>'initial-1234567','interval'=>60,'margin_percent'=>25,'reserve_minutes'=>30];
+lotValidate($initial);stopLot(fn()=>lotValidate(['environment'=>'development']+$initial));
+stopLot(fn()=>lotValidate(['size'=>499]+$initial));
+stopLot(fn()=>lotValidate(['scope'=>'INITIAL_DOCUMENTS','size'=>21]+$initial));
+$initialGroups=[['class'=>'INITIAL_WEB.curs','n'=>3,'sealed_after'=>['a'],'sealed_end'=>['b']]];
+$is=lotInit($initial,$initialGroups,'v1');
+expectLot(lotCurrent($initial,$is)['after']===['a']&&lotCronCap($initial)===32&&!$is['auto']&&!$is['armed']);
+$initialCalls=0;$initialMock=function()use(&$initialCalls){$initialCalls++;throw new RuntimeException('Unexpected execution');};
+lotStep($initial,$is,'cron','',fn($s)=>null,$initialMock);
+stopLot(fn()=>lotStep($initial,$is,'next','',fn($s)=>null,$initialMock));
+expectLot($initialCalls===0);
+echo "Initial scopes remain gated\n";

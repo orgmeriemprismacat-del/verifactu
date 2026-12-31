@@ -81,8 +81,8 @@ function prodLookupSource(PDO $d,string $t,string $key,array $ids):array {
     guard(count($out)===count($wanted),'BATCH_SOURCE_MISSING');
     return $out;
 }
-function prodJobWindow(array $db,array $entries):array {
-    if(count($entries)===1)return [prodJob($db,$entries[0])];
+function prodJobWindow(array $db,array $entries,bool $initial=false):array {
+    if(count($entries)===1)return [prodJob($db,$entries[0],null,$initial)];
     guard(count($entries)<=20,'DOCUMENT_WINDOW');
     $ids=[];$invoices=[];
     foreach($entries as $e){
@@ -93,9 +93,9 @@ function prodJobWindow(array $db,array $entries):array {
     $cache=['factures'=>prodLookupSource($db['gestio'],'factures','id',$invoices),
         'inscripcions'=>prodLookupSource($db['gestio'],'inscripcions','ID',$ids)];
     // The owning migrationUnit independently re-pins each source and WEB student.
-    return array_map(fn($e)=>prodJob($db,$e,$cache),$entries);
+    return array_map(fn($e)=>prodJob($db,$e,$cache,$initial),$entries);
 }
-function prodJob(array $db,array $entry,?array $cache=null):array {
+function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):array {
     $kind=$entry['kind'];$a=$entry['decision'];
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
@@ -123,6 +123,15 @@ function prodJob(array $db,array $entry,?array $cache=null):array {
             $j+=['uuid'=>$f['UUID_FACTURA'],'document'=>$a['document'],'method'=>$a['method']];break;
         default:throw new DomainException('PROD_JOB');
     }
+    if($initial&&in_array($kind,['INVOICE','BRIDGE'],true)){
+        guard(MigrationInitialSource::hex($entry['source_digest']??null)&&hash_equals($entry['source_digest'],MigrationInitialSource::invoice($j['source'])),'INITIAL_DOCUMENT_SOURCE_CHANGED');
+        if($kind==='INVOICE'){
+            $family=(int)$j['source']['factura_relacionada'];
+            $members=$family>0?array_map('intval',array_column(rows($db['gestio'],'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]),'ID')):[];
+            $declared=$ids;sort($declared,SORT_NUMERIC);
+            guard($declared===$members,'INITIAL_DOCUMENT_MEMBERS');
+        }
+    }
     $j['students']=[];
     foreach(array_unique($ids) as $id){
         guard(is_int($id)&&$id>0,'STUDENT_ID');
@@ -137,4 +146,24 @@ function prodJob(array $db,array $entry,?array $cache=null):array {
     }
     $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
     return $j;
+}
+
+/** Explicit reviewed evidence, not the source-only review queue. Never generate
+ * approved decisions from legacy E_FACT, dates, invoices or DEV data. */
+function prodInitialDocumentManifest(array $m,array $c):void{
+    guard(($m['format']??null)==='GESTIO_INITIAL_DOCUMENTS_V1'&&($m['source']??null)==='gestio'
+        &&($m['source_server']??null)===$c['pins']['gestio']['server']
+        &&($m['environment']??null)==='production'&&($m['snapshot']??null)===$c['snapshot']&&($m['approved']??null)===true
+        &&is_array($m['entries']??null)&&array_is_list($m['entries'])&&$m['entries']&&count($m['entries'])<=500,'INITIAL_DOCUMENT_MANIFEST');
+    foreach($m['entries'] as $e){
+        guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
+        if(in_array($e['kind'],['INVOICE','BRIDGE'],true))
+            guard(is_int($e['invoice']??null)&&$e['invoice']>0&&MigrationInitialSource::hex($e['source_digest']??null),'INITIAL_DOCUMENT_SOURCE');
+    }
+}
+function prodInitialDocumentOrder(array $entry):int{
+    return match($entry['kind']){
+        'INVOICE'=>($entry['decision']['type']??null)==='F1'?0:1,
+        'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>4,
+        default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
 }
