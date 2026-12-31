@@ -44,11 +44,11 @@ test('failed modal read releases navigation, keeps the reference and permits a f
  const handler=source.slice(start,source.indexOf("personalReadRequest = read('personal_fields'",start)).trim();
  const events=[];
  const alert={text(m){events.push(m);return this},insertAfter(){return this},trigger(v){events.push(v)}};
- const run=(message,current=true,scope='enrollment',status='error')=>{
+ const run=(message,current=true,scope='enrollment',status='error',editPresent=true)=>{
    events.length=0;
    const fail=require('node:vm').runInNewContext('('+handler+')',{
      context:{},scope,personalContextCurrent:()=>current,errorMessage:()=>message,
-     clearPersonalEditor:()=>events.push('clear'),section:{find:()=>({})},$:()=>alert,
+     clearPersonalEditor:()=>events.push('clear'),section:{find:()=>({length:editPresent?1:0}),prepend(value){assert.equal(value,alert)}},$:()=>alert,
      personalStatus:()=>events.push('other')
    });
    fail({status:status==='timeout'?0:503},status);
@@ -63,9 +63,10 @@ test('failed modal read releases navigation, keeps the reference and permits a f
  assert.deepEqual(run('',true,'payment','timeout'),['clear','S’ha esgotat el temps d’espera. Torna a prémer «Editar».','focus']);
  assert.deepEqual(run('late payment',false,'payment'),[]);
  assert.deepEqual(run('abort payment',true,'payment','abort'),[]);
- assert.deepEqual(run('general',true,'general'),['other']);
+ assert.deepEqual(run('general',true,'general'),['clear','general Pots tornar-ho a provar amb «Editar».','focus']);
+ assert.deepEqual(run('Ref. ABC',true,'payment','error',false),['clear','Ref. ABC Pots tornar-ho a provar amb «Editar».','focus']);
  assert.ok(source.includes("enrollment.add(payment).children('.info-edit-failure').remove()"));
- assert.ok(source.includes("section.children('.info-edit-failure').remove()"));
+ assert.ok(source.includes("section.find('.info-edit-failure').remove()"));
  assert.ok(!handler.includes('write('));
 });
 
@@ -200,13 +201,13 @@ test('historical document reads follow the WEB group to the GESTIO owner and rev
  assert.match(preflight,/GESTIO_LEGACY_INVOICE_SCHEMA/);
 });
 
-test('modal enrollment and payment snapshot reads have a 25 second limit',()=>{
+test('personal snapshot reads preserve the 25 second limit for the modal and shared request',()=>{
  const source=read('public/js/alumnes-mostrar-alumne.js');
  const fn=source.slice(source.indexOf('function read(action,'),source.indexOf('function readList('));
  const request=require('node:vm').runInNewContext('('+fn+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
  for(const scope of ['general','payment','enrollment']){
    const opts=request('personal_fields',{scope});
-   assert.equal(opts.timeout,scope==='general'?0:25000);
+   assert.equal(opts.timeout,25000);
    assert.equal(opts.method,'POST');
  }
  assert.equal(request('enrollment_academic',{}).timeout,25000);
