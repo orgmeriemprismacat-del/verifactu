@@ -83,10 +83,8 @@ foreach ($views as $prefix => [$endpoint, $title]) {
     // Same visual structure as the canonical payment templates; no payment form yet.
     check(str_contains($html, '<div class="d-flex flex-column"><h1 class="mb-4">' . $title . '</h1>'));
     check(str_contains($html, '<div class="form-dades"><section class="prisma-pay-otp" data-prisma-historical-access="1"'));
-    check(str_contains($html, '</section></div><div class="mb-5">'));
-    check(str_contains($html, 'secretaria@prisma.cat'));
-    check(str_contains($html, 'compra del regal') === ($prefix === 'regal/pagament'));
-    check(substr_count($html, 'id="prisma-pay-use-code"') === 1);
+    check(str_ends_with($html, '</section></div></div>'));
+    check(!str_contains($html, 'prisma-pay-use-code'));
     check(str_contains($html, 'h1.' . $view));
     foreach (['prisma-pay-request-code', 'prisma-pay-verify-code', 'prisma-pay-code', 'prisma-pay-code-step', 'prisma-pay-code-status', 'prisma-pay-otp-verified'] as $id) {
         check(substr_count($html, 'id="' . $id . '"') === 1);

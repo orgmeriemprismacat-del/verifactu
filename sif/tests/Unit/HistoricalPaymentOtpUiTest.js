@@ -7,6 +7,8 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname, '../../../web/public/js1619773569/fresh-paid-access-code.js'), 'utf8');
 const controller = fs.readFileSync(path.resolve(__dirname, '../../src/Http/HistoricalPaymentAccessController.php'), 'utf8');
 const gateway = fs.readFileSync(path.resolve(__dirname, '../../public/pay-web.php'), 'utf8');
+assert.ok(!controller.includes('prisma-pay-use-code'));
+assert.ok(!source.includes('prisma-pay-use-code'));
 const otp = controller.slice(controller.indexOf('public static function otp('));
 assert.ok(gateway.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
 assert.ok(otp.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
@@ -27,8 +29,6 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function setup(historical, prefix, results) {
     const nodes = Object.fromEntries(['checkout_token','prisma-pay-request-code','prisma-pay-verify-code','prisma-pay-code','prisma-pay-code-step','prisma-pay-code-status','prisma-pay-otp-verified','form_enviar_dades'].map(id => ['#' + id, element()]));
     if (historical) {
-        nodes['#prisma-pay-use-code'] = element();
-        nodes['#prisma-pay-use-code'].hidden = true;
         nodes['#prisma-pay-code-step'].hidden = true;
     }
     const panel = element();
@@ -54,13 +54,17 @@ function setup(historical, prefix, results) {
         const t = setup(true, prefix, [{ok:true,verified:false},{ok:true,already_verified:false},{ok:true,verified:true,redirect:next}]);
         await tick();
         assert.deepEqual(t.navigations, []);
-        assert.equal(t.nodes['#prisma-pay-code-step'].hidden, true);
-        assert.equal(t.nodes['#prisma-pay-use-code'].hidden, false);
-        const resume = setup(true, prefix, [{ok:true,verified:false}]);
+        assert.equal(t.nodes['#prisma-pay-code-step'].hidden, false);
+        assert.match(t.nodes['#prisma-pay-code-status'].textContent, /Si ja has rebut el codi/);
+        const resume = setup(true, prefix, [{ok:true,verified:false},{ok:true,verified:true,redirect:next}]);
         await tick();
-        resume.nodes['#prisma-pay-use-code'].click();
         assert.equal(resume.nodes['#prisma-pay-code-step'].hidden, false);
-        assert.equal(resume.requests.length, 1);
+        resume.nodes['#prisma-pay-code'].value = '123456';
+        resume.nodes['#prisma-pay-verify-code'].click();
+        await tick();
+        assert.equal(resume.requests.length, 2);
+        assert.equal(resume.requests[1].url, '/verificarCodiPagament/');
+        assert.deepEqual(resume.navigations, [next]);
         t.nodes['#prisma-pay-request-code'].click();
         await tick();
         assert.deepEqual(t.requests[1].body, {checkout_token:'h1.0123456789abcdef'});
@@ -97,7 +101,7 @@ for (const file of ['ajax/mostrar_footer_2.php', 'js1619773569/fresh-paid-access
         manifest.files.find(f => f.path === file).sha256);
     const original = fs.readFileSync(path.resolve(__dirname, '../../../web/public', file), 'utf8');
     if (file.startsWith('pagina_')) {
-        for (const page of [original, data.toString()]) assert.ok(page.includes('fresh-paid-access-code.js?ver=20261231-historical'));
+        for (const page of [original, data.toString()]) assert.ok(page.includes('fresh-paid-access-code.js?ver=20261231-otp-restore'));
     } else assert.equal(data.toString(), original);
 }
 const footer = fs.readFileSync(path.join(mirror, 'ajax/mostrar_footer_2.php'), 'utf8');
