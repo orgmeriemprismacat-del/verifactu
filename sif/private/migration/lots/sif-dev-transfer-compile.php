@@ -34,6 +34,10 @@ try{
     $historical=isset($manifest['supplement_structured']);
     if($historical)SifDevTransfer::check($structured&&MigrationInitialSource::hex($manifest['supplement_structured'])
         &&MigrationLiveAnalysis::validRun($manifest['supplement_structured_run']??null),'TRANSFER_HISTORICAL_LINKS');
+    $residual=isset($manifest['supplement_historical']);
+    if($residual)SifDevTransfer::check($historical&&MigrationInitialSource::hex($manifest['supplement_historical'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_historical_run']??null)
+        &&MigrationInitialSource::hex($manifest['residual_original_plan']??null),'TRANSFER_RESIDUAL_RECTIFICATIONS');
     if($records){
         $gRun=$c['initial_run']??$c['run'];
         SifDevTransfer::check(MigrationLiveAnalysis::validRun($gRun),'INITIAL_RUN');
@@ -138,7 +142,8 @@ try{
         +($supplement?['supplement_of'=>$manifest['supplement_of'],'supplement_source_run'=>$manifest['supplement_source_run']]:[])
         +($remainder?['supplement_previous'=>$manifest['supplement_previous'],'supplement_previous_run'=>$manifest['supplement_previous_run']]:[])
         +($structured?['supplement_remainder'=>$manifest['supplement_remainder'],'supplement_remainder_run'=>$manifest['supplement_remainder_run']]:[])
-        +($historical?['supplement_structured'=>$manifest['supplement_structured'],'supplement_structured_run'=>$manifest['supplement_structured_run']]:[]));
+        +($historical?['supplement_structured'=>$manifest['supplement_structured'],'supplement_structured_run'=>$manifest['supplement_structured_run']]:[])
+        +($residual?['supplement_historical'=>$manifest['supplement_historical'],'supplement_historical_run'=>$manifest['supplement_historical_run'],'residual_original_plan'=>$manifest['residual_original_plan']]:[]));
     MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen']),
         'index_sha256'=>hash_file('sha256',$output.'/index.json')]);
     echo "SIF_DEV_TRANSFER_COMPILED\n";

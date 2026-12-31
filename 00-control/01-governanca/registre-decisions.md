@@ -6991,3 +6991,8 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 31/12/2026 · DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01
 
 **ACORDADA per Meriem:** [cinquè pla, vincles històrics originals](DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01.md). Separar la vinculació documental de la matrícula actual; preservar valors originals i NULL, remap de línia i DS_ORDER acreditat, prova d'identitat en GESTIO i WEB DEV, pin de GESTIO i WEB PROD, lectura postcommit. 724 casos a reavaluar, no 724 aprovats. Famílies o IDPAG no acreditats i altres tipus en revisió. Quatre plans disjunts intactes, cap execució, flag o cobrament. NO GO fins controls de producció.
+
+
+### 31/12/2026 · DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01
+
+**ACORDADA per Meriem la preparació:** [sisè pla, 10 rectificatives residuals](DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01.md). Recuperar només els 10 IDs segellats al quart lector i els seus ponts; empremta exacta de l'original acreditada pels cinc manifests o entrada GESTIO del primer pla coordinat. Original absent o discrepant en revisió; no reemissió, cobrament o PDF. Cinc plans anteriors intactes. 23 comprovacions de contracte i parse local PHP 8.3 WASM, hosting pendent. NO GO; no flags ni execució.
