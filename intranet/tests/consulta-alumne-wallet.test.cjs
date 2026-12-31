@@ -7,10 +7,10 @@ const end=src.indexOf('    // Incorporate ONLY',start);
 assert(start>0&&end>start);
 const requests=[],created=[],names=['original','returned','retained','available','committed','undecided'];
 let enabled=true;
-const context={academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,walletRequest:null,Intl};
+const context={academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,walletRequest:null,Intl,canEdit:true,refundSummary:null,compatibleOtherWalletSnapshot:()=>null};
 function node(key) {
     return {key,length:1,0:{isConnected:true},value:'',handlers:{},disabled:false,
-        text(v){if(v===undefined)return this.value;this.value=v;return this;},
+        text(v){if(v===undefined)return this.value;this.value=v;return this;},toggleClass(){return this;},attr(){return this;},
         insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;if(k==='hidden')this.hidden=v;return this;},
         on(k,fn){this.handlers[k]=fn;return this;},trigger(k){this.lastEvent=k;return this;},remove(){this.removed=true;return this;}};
 }
@@ -18,8 +18,9 @@ let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute
 const metrics={length:tiles.length,text(v){tiles.forEach(x=>x.text(v));return this;},each(fn){tiles.forEach((x,i)=>fn.call(x,i));}};
 const transferActions=node('transfer-actions'),specialistActions=node('specialist-actions'),specialistPanel=node('specialist-panel'),freeTransfer=node('free-transfer'),giftChoice=Object.assign(node('gift-choice'),{hidden:true}),attrs={};
 const incoming=node('incoming'),outgoing=node('outgoing'),note=node('note');
-const view={closest(){return this;},0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
+const view={length:1,closest(){return this;},data(){return null;},0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
     find(q){
+        if(q.startsWith('.v12-related-case')||q==='.v12-incoming-transfer')return {length:0};
         if(q==='.v12-transfer-amount')return {text(v){incoming.text(v);outgoing.text(v);}};
         if(q==='.v12-transfer-in')return incoming;
         if(q==='.v12-transfer-out')return outgoing;
@@ -41,6 +42,7 @@ context.read=(action,data)=>{
 context.refreshPaymentBalance=()=>({});
 vm.createContext(context);
 vm.runInContext(src.slice(src.indexOf('    function rowWalletAvailability('),src.indexOf('    function rowWalletReviewText(')),context);
+vm.runInContext(src.slice(src.indexOf('    function syncWalletChoices('),start),context);
 vm.runInContext(src.slice(start,end),context);
 context.mountWalletSummary(view);
 assert.equal(requests.length,1);

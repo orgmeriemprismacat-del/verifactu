@@ -544,14 +544,14 @@ final class StudentWalletFamilyEvidence
 
     /** Member-specific commercial evidence, including authenticated consent
      * for the whole candidate lot and same owner at the intended destination. */
-    public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false,?StudentWalletHistoricalReadEvidence $historicalRead=null):\Closure
+    public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false,?StudentWalletHistoricalReadEvidence $historicalRead=null,?int $firstTarget=null,?string $request=null):\Closure
     {
         // A historical wallet reader is source-only. It never uses the
         // commercial destination provider; do not instantiate a writer's
         // consent service for this read. Mutating paths are unchanged.
         $individual=$historicalRead===null?CourseTermsFundEvidence::commercialEvidence($web,$providers):null;
         $consent=$historicalRead===null?$providers['destination_consent_service']->provider():null;
-        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition,$historicalRead):array {
+        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition,$historicalRead,$firstTarget,$request):array {
             if ($historicalRead!==null&&$destination!==null) throw new \DomainException('Historical wallet evidence is read only');
             if (!isset($baseline[$id])||($destination!==null&&!isset($baseline[$destination])))
                 throw new \DomainException('REVIEW: unexpected family endpoint');
@@ -566,8 +566,16 @@ final class StudentWalletFamilyEvidence
             $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
             $source=self::lockedMember($web,$id,$baseline[$id]);
             $target=$destination===null?null:self::lockedMember($web,$destination,$baseline[$destination]);
-            if (($baseline[$id]['shared_family']['owner']??null)==='USOC') self::assertUsocObligation($sif,$source);
-            if ($target!==null&&($baseline[$destination]['shared_family']['owner']??null)==='USOC') self::assertUsocObligation($sif,$target);
+            if (($baseline[$id]['shared_family']['owner']??null)==='USOC') {
+                $first=$id===$firstTarget&&$request!==null&&$destination===null&&$roots===[]
+                    ?Fac044UsocStudentTransfer::quote($sif,$web,$id,$baseline[$id],$request):null;
+                if($first===null)self::assertUsocObligation($sif,$source);
+            }
+            if ($target!==null&&($baseline[$destination]['shared_family']['owner']??null)==='USOC') {
+                $first=$destination===$firstTarget&&$request!==null
+                    ?Fac044UsocStudentTransfer::quote($sif,$web,$destination,$baseline[$destination],$request):null;
+                if($first===null)self::assertUsocObligation($sif,$target);
+            }
             $protection=($providers['protection'])($sif,$web,$source);
             $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
             $verified=[];$owners=[];$byLot=[];

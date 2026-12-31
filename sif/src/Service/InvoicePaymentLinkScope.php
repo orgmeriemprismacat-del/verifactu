@@ -27,6 +27,7 @@ final class InvoicePaymentLinkScope
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $invoice)) {
             throw SifException::conflict('Invoice collection needs a separate WEB reader and owning SIF transaction');
         }
+        Fac044UsocStudentTransfer::assertNoDirectCollection($sif,$invoice);
         $multiline=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$invoice);
         if($multiline!==null){
             if($original!==null)throw SifException::conflict('UC004 mixed receipts require independent reconciliation');
