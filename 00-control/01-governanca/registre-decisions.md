@@ -6888,3 +6888,8 @@ Encàrrec de Meriem: comprovar després del PR #3027, corregir el pendent i inte
 ### 31/12/2026 · Cron DEV: sortida silenciosa en CONNECT_READ_ONLY
 
 [DEC-MIG-DEV-CONNEXIO-2026-12-31-12](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md). Estat real 06:52 CET, 0 pàgines: el cron no definia el marcador privat que exigeix connection-check.php i el guard feia exit(1). Mateix marcador intern CLI dels crons anteriors, sense habilitar cap flag fiscal o escriptura; shutdown també publica UNEXPECTED_EARLY_EXIT. Prova del recorregut real open amb dependència i configuració fixture abans de PDO i sortida injectada PASS; 80 PHP, vuit suites PASS. Només un fitxer FTP, conservar run. MySQL real pendent, cap migració. NO GO.
+
+
+### DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01 — Migrador massiu i incremental SIF DEV contrastat
+
+**ACORDADA expressament per Meriem, 31/12/2026:** preparar el trasllat SIF DEV a PROD contrastant GESTIO, excloure proves, integrar main, cap flag ni migració. [Decisió i límits](DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01.md). SUPERADES PARCIALMENT les restriccions de font DEV de DEC-MIG-PROD-INITIAL-2026-12-31-03, DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04, DEC-MIG-FONT-FACTURES-2026-12-31-05 i DEC-MIG-EXECUTOR-PROD-2026-12-31-06 només per a reutilització del material històric contrastat i revisat; GESTIO i justificants originals conserven autoritat. Inventari lector, grafs de candidats, manifests, delta, compilació amb comprovació de proves, ponts i fons per la via canònica. NO GO: cap prova, operació nativa, seqüència/cadena o cas no qualificat passa automàticament; no aplicació, flags, DDL, desplegament ni rendiment real acreditat. Contracte PHP WASM i regressió PROD sense BD PASS; MySQL/FTP i fiscal pendents.

@@ -15,7 +15,7 @@ function lotLiveAnalysisView():void{
 <p><strong>Configuració pendent:</strong> cal copiar <code>analysis.local.example.php</code> com <code>analysis.local.php</code> a PAY-DEV, amb el DSN i les credencials de gestio i permisos 0600. El cron CLI verifica una sessió de només lectura; no modifica els grants. Alternativament es pot importar un inventari privat. No cal modificar el local.php d'accés al panell.</p>
 <?php endif; ?>
 <?php if(is_array($error)): ?><p role="alert"><strong>Últim cron aturat:</strong> <?=lotDevFormEscape((string)($error['code']??'ANALYSIS_ERROR'))?> (<?=lotDevFormEscape((string)($error['updated']??''))?>). L'informe anterior, si existeix, no és actualitzat.</p><?php endif; ?>
-<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); lotInitialExecutionSummary(); lotInitialReconciliationSummary(); ?>
+<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); lotInitialExecutionSummary(); lotInitialReconciliationSummary(); lotSifDevTransferSummary(); ?>
 <?php if(!$report): ?><p>Encara no hi ha cap informe. Executa el cron privat <code>analysis-cron.php</code> a PAY-DEV sense arguments. Amb el mode directe no cal cap script a producció, ni cap inventari per FTP.</p><?php return; endif; ?>
 <p><strong><?=lotDevFormEscape($report['phase']==='finished'?($report['complete']?'INVENTARI OBSERVACIONAL COMPLET':'INVENTARI AMB INCIDÈNCIES'):'ANÀLISI EN CURS')?></strong> · <?=$report['done_tables']?> / <?=count($report['tables'])?> taules completades. <?=$report['failed_tables']?> amb incidències.</p>
 <?php if(($report['source_mode']??'direct')==='direct-existing-account'):?><p><strong>Font directa gestio · sessió de només lectura verificada.</strong> El cron utilitza el compte existent únicament per inventariar. Les credencials poden conservar permisos d’escriptura; no és un compte MySQL SELECT-only.</p><?php endif;?>
@@ -241,3 +241,35 @@ function lotInitialReconciliationSummary():void{
 <p>Cal tornar a verificar les files al tall congelat: els canvis simultanis amb el mateix recompte no es poden excloure. Les taules amb diferències, camps nous no acreditats, propietat inconsistent o matrícules preimportades no s'adopten automàticament. <strong>NO GO</strong>. Informe: <code>private/migration-data/initial-source/reconciliation-report.json</code>.</p>
 <?php
 }
+
+/** Read only: no button, permission change, secrets or business values. */
+function lotSifDevTransferSummary():void{
+    $dir=dirname(__DIR__,2).'/migration-data/sif-dev-transfer';
+    $read=static function(string $p):?array{
+        if(!is_file($p)||is_link($p)||filesize($p)>2097152)return null;
+        try{$r=json_decode(file_get_contents($p),true,64,JSON_THROW_ON_ERROR);return is_array($r)?$r:null;}catch(Throwable){return null;}
+    };
+    $status=$read($dir.'/status.json');$report=$read($dir.'/report.json');
+    if(!$status&&!$report)return;
+    ?>
+<h3>Trasllat històric SIF DEV → PROD</h3>
+<p>Inventari privat, sense aplicació. Candidats per a revisió contra GESTIO; les proves, cues i registres fiscals natius no es transfereixen.</p>
+<?php if($status): ?>
+<p><strong><?=lotDevFormEscape((string)($status['status']??''))?></strong> · <?=lotDevFormEscape((string)($status['stage']??''))?> · <?=lotDevFormEscape((string)($status['updated']??''))?>
+<?php if(!empty($status['code'])): ?> · <?=lotDevFormEscape((string)$status['code'])?><?php endif; ?></p>
+<?php endif; ?>
+<?php if($report&&(!$status||($status['run']??null)===($report['run']??null))): ?>
+<table><thead><tr><th>Taula</th><th>Candidats a revisar</th><th>Altres resultats</th></tr></thead><tbody>
+<?php foreach(($report['counts']??[]) as $table=>$counts): ?>
+<tr><td><?=lotDevFormEscape((string)$table)?></td><td><?=(int)($counts['CANDIDATE_REVIEW']??0)?></td><td>
+<?php foreach($counts as $why=>$n): if($why==='CANDIDATE_REVIEW')continue; ?>
+<?=lotDevFormEscape((string)$why)?>: <?=(int)$n?>;
+<?php endforeach; ?>
+</td></tr>
+<?php endforeach; ?>
+</tbody></table>
+<p>Pàgines: <?=(int)($report['pages']??0)?> · Aprovats automàticament: 0 · Estat: NO GO.</p>
+<?php endif; ?>
+<?php
+}
+

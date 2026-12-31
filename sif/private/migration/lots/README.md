@@ -284,3 +284,8 @@ Si existeix `dev-completion/lock` buit i la carpeta del run però no hi ha `repo
 ### Resolució del tall CONNECT_READ_ONLY (31/12)
 
 El report i status reals de les 06:52 CET identifiquen la sortida abans de la primera consulta: al cron faltava `PRISMA_BATCH_PRIVATE`, marcador intern d'inclusió privada exigit per `connection-check.php`, que fa `exit(1)` quan és absent. Els altres crons d'anàlisi ja el defineixen. Es restaura el mateix marcador només a l'entrada CLI sense arguments; no és un flag fiscal/funcional, no habilita escriptures ni aplica permisos. Captura també les sortides anticipades no fatals a l'estat (UNEXPECTED_EARLY_EXIT). Validat el recorregut real de `MigrationAnalysisDb::open()` amb la dependència no substituïda i configuració fixture abans de PDO. Només cal substituir `dev-completion-cron.php`; conservar la resta i el run. No hi ha encara prova de connexió MySQL real ni migració executada.
+
+
+## Via SIF DEV → PROD contrastada (31/12/2026)
+
+Vegeu [SIF-DEV-TRANSFER](SIF-DEV-TRANSFER.md). Nou cron lector amb lock propi i fotografia per ID; comparador incremental de digests, compilació per revisió original i executor canònic existent. Cap apply, flag o canvi de dades; NO GO. No és una còpia DEV indiscriminada.

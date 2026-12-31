@@ -125,8 +125,56 @@ function prodInitialMemberProof(array $entry,array $students):void{
         guard(MigrationInitialSource::hex($expected[$id]??null)&&hash_equals($expected[$id],MigrationInitialSource::digest($r,$spec['cols'])),'INITIAL_MEMBER_SOURCE_CHANGED');
     }
 }
+/** Only sealed, explicitly reviewed DEV transfer manifests can supply
+ * provenance keys. Resolve them on PROD; never persist a DEV UUID as a fund
+ * reference. The canonical economic service re-locks the target and checks
+ * availability before consuming it. */
+function prodDevTransferEvent(array $entry,PDO $sif):array{
+    $a=$entry['decision'];$funds=$a['funds']??[];
+    $keys=$entry['fund_keys']??[];
+    guard(is_array($funds)&&is_array($keys)&&count($keys)===count($funds),'DEV_TRANSFER_FUND_KEYS');
+    if(!$funds)return $a;
+    $out=[];
+    foreach($funds as $old=>$amount){
+        $k=$keys[$old]??null;
+        guard(is_array($k)&&is_int($k['amount_cents']??null)&&is_int($k['student']??null)
+            &&$k['student']===(int)$a['origin']&&is_int($amount)&&$amount>0&&$amount<=$k['amount_cents']
+            &&preg_match('~^MIG3\|(?:CHARGE\|[a-zA-Z0-9._/-]{1,64}\|ROOT\|[0-9]+|TRANSFER\|[a-zA-Z0-9._/-]{1,64}\|FUND)$~D',$k['key']??'')===1
+            &&in_array($k['type']??null,['EXTERNAL_ALLOCATION','INTERNAL_TRANSFER'],true),'DEV_TRANSFER_FUND_KEY');
+        guard(MigrationInitialSource::hex($k['evidence']??null)&&preg_match('~^MIG3\|(CHARGE|TRANSFER)\|([a-zA-Z0-9._/-]{1,64})\|(?:ROOT\|[0-9]+|FUND)$~D',$k['key'],$m)===1,'DEV_TRANSFER_PARENT_EVIDENCE');
+        $parent=single($sif,'SELECT job_type,evidence FROM prisma_migration_v3 WHERE job_key=?',[hash('sha256',$m[1].'|'.$m[2])]);
+        guard($parent['job_type']===$m[1]&&$parent['evidence']===$k['evidence'],'DEV_TRANSFER_PARENT_EVIDENCE');
+        $r=single($sif,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT,CURRENCY FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=?',[$k['key']]);
+        guard($r['MOVEMENT_TYPE']===$k['type']&&(int)$r['ID_INSC_DESTI']===$k['student']&&$r['CURRENCY']==='EUR'
+            &&cents($r['IMPORT'])===$k['amount_cents']&&!isset($out[$r['UUID_MOVEMENT']]),'DEV_TRANSFER_FUND_TARGET');
+        $out[$r['UUID_MOVEMENT']]=$amount;
+    }
+    $a['funds']=$out;return $a;
+}
+function prodDevTransferDocuments(array $entry,array $sources):void{
+    $expected=$entry['invoice_digests']??null;
+    guard(is_array($expected)&&count($expected)===count($sources),'DEV_TRANSFER_DOCUMENT_DIGESTS');
+    foreach($sources as $s){
+        $id=(int)$s['id'];guard(MigrationInitialSource::hex($expected[$id]??null)
+            &&hash_equals($expected[$id],MigrationInitialSource::invoice($s)),'DEV_TRANSFER_DOCUMENT_DRIFT');
+    }
+}
+function prodDevTransferEntry(array $e):void{
+    $t=$e['dev_transfer']??null;$d=$e['decision']??null;
+    guard(is_array($t)&&is_array($d)&&MigrationInitialSource::hex($t['dev_digest']??null)&&MigrationInitialSource::hex($t['source_digest']??null),'DEV_TRANSFER_ENTRY');
+    if(in_array($e['kind'],['INVOICE','BRIDGE'],true)){
+        guard($t['key']===$e['kind'].':'.$e['invoice']&&$t['source_digest']===$e['source_digest']&&is_array($e['member_digests']??null),'DEV_TRANSFER_ENTRY');
+    }else{
+        guard($e['kind']==='EVENT'&&in_array($d['kind']??null,['CHARGE','REFUND','TRANSFER','EXIT','CREDIT'],true)
+            &&$t['key']==='EVENT:'.$d['kind'].':'.$d['ref']&&($e['original_evidence']??null)===$d['proof']
+            &&is_array($e['member_digests']??null)&&is_array($e['invoice_digests']??null)
+            &&hash_equals($t['source_digest'],MigrationInitialSource::hash([$e['member_digests'],$e['invoice_digests']])),'DEV_TRANSFER_EVENT_ENTRY');
+    }
+}
 function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):array {
     $kind=$entry['kind'];$a=$entry['decision'];
+    $devTransfer=$initial&&isset($entry['dev_transfer']);
+    if($devTransfer){prodDevTransferEntry($entry);if($kind==='EVENT')$a=prodDevTransferEvent($entry,$db['factures']);}
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
     $src=static function($id)use($db,$cache){
@@ -144,7 +192,8 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             $ids=array_column($a['parts']??[],'student');$docs=array_column($a['parts']??[],'invoice');
             foreach(['target','origin'] as $k)if(isset($a[$k]))$ids[]=$a[$k];
             foreach(['original','rectifier'] as $k)if(isset($a[$k]))$docs[]=$a[$k];
-            $j['sources']=array_map($src,array_values(array_unique($docs)));break;
+            $j['sources']=array_map($src,array_values(array_unique($docs)));
+            if($devTransfer)prodDevTransferDocuments($entry,$j['sources']);break;
         case 'INVOICE':
             $j['source']=$src($entry['invoice']);$ids=$a['students'];
             guard(count($ids)===count(array_unique($ids)),'DUPLICATE_MEMBER');break;
@@ -157,11 +206,18 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     }
     if($initial&&in_array($kind,['INVOICE','BRIDGE'],true)){
         guard(MigrationInitialSource::hex($entry['source_digest']??null)&&hash_equals($entry['source_digest'],MigrationInitialSource::invoice($j['source'])),'INITIAL_DOCUMENT_SOURCE_CHANGED');
+        if($devTransfer&&$kind==='BRIDGE'){
+            $family=(int)$j['source']['factura_relacionada'];
+            guard($family>0,'DEV_TRANSFER_BRIDGE_FAMILY');
+            $members=rows($db['gestio'],'SELECT * FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]);
+            prodInitialMemberProof($entry,$members);
+        }
         if($kind==='INVOICE'){
             $family=(int)$j['source']['factura_relacionada'];
             $members=$family>0?array_map('intval',array_column(rows($db['gestio'],'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]),'ID')):[];
             guard(is_array($a['family_members']??null)&&array_is_list($a['family_members']),'INITIAL_DOCUMENT_MEMBERS');
             prodInitialFamily($members,$a['family_members'],$ids);
+            if($devTransfer)prodInitialMemberProof($entry,array_values(prodLookupSource($db['gestio'],'inscripcions','ID',$members)));
             $generation=$j['source']['generada']??null;
             $date=is_string($generation)?DateTimeImmutable::createFromFormat('!Y-m-d',$generation):false;
             guard($date instanceof DateTimeImmutable&&$date->format('Y-m-d')===$generation,'INITIAL_DOCUMENT_GENERATION_REVIEW');
@@ -203,8 +259,11 @@ function prodInitialDocumentManifest(array $m,array $c):void{
         &&($m['source_server']??null)===$c['pins']['gestio']['server']
         &&($m['environment']??null)==='production'&&($m['snapshot']??null)===$c['snapshot']&&($m['approved']??null)===true
         &&is_array($m['entries']??null)&&array_is_list($m['entries'])&&$m['entries']&&count($m['entries'])<=500,'INITIAL_DOCUMENT_MANIFEST');
+    if(isset($m['dev_transfer_manifest']))guard(MigrationInitialSource::hex($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
     foreach($m['entries'] as $e){
         guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
+        guard(isset($e['dev_transfer'])===isset($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+        if(isset($m['dev_transfer_manifest']))prodDevTransferEntry($e);
         if(in_array($e['kind'],['INVOICE','BRIDGE'],true))
             guard(is_int($e['invoice']??null)&&$e['invoice']>0&&MigrationInitialSource::hex($e['source_digest']??null),'INITIAL_DOCUMENT_SOURCE');
     }
@@ -215,3 +274,4 @@ function prodInitialDocumentOrder(array $entry):int{
         'BRIDGE'=>2,'PRICE'=>3,'EVENT'=>4,
         default=>throw new DomainException('INITIAL_DOCUMENT_KIND')};
 }
+
