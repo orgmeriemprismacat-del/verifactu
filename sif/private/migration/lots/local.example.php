@@ -17,7 +17,7 @@ return [
     'config'=>$engine,
     'size'=>25,
     'scope'=>'', // DEV, WEB, DOCUMENTS, CHECK, INITIAL_WEB o INITIAL_DOCUMENTS
-    'tables'=>[], // WEB, en ordre de dependència o ['*'] per a totes
+    'tables'=>[], // WEB/CHECK, ordre de dependència; INITIAL_WEB: []/['*'] o només ['inscripcions']
     'initial_manifest'=>null, // INITIAL_WEB: manifest SHA-256 privat generat des de GESTIO; size=500
     'manifests'=>[], // DOCUMENTS / INITIAL_DOCUMENTS, empremtes en ordre de dependència
     'document_plan'=>null, // INITIAL_DOCUMENTS: SHA del pla coordinat DEV → PROD; llista exacta de manifests

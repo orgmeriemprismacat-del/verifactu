@@ -123,20 +123,65 @@ function prodBulkEnrollmentDuplicates(PDO $d,array $active,array $ids):void{
 /** Initial enrollment copy uses the commercial WEB catalog (curs).
  * Compare exact source and owned target edition sets, including inherited
  * zero/multiple matches. This does not qualify an ambiguous runtime checkout. */
-function prodInitialEditionSet(PDO $src,PDO $web,array $editions):void{
-    if(!$editions)return;
+/** Check the dependency only, not ownership/adoption of manually imported
+ * catalogue rows. ANTIBUG is retained in both independent full-row proofs;
+ * it is not a course-assignment field and never rewritten by this scope. */
+function prodInitialManualCatalogueProof(array $source,array $target,array $businessSource,array $businessTarget,array $owners):string{
+    guard(prodInitialSameMap($businessSource,$businessTarget)
+        &&prodInitialSameMap(array_fill_keys(array_keys($source),true),array_fill_keys(array_keys($target),true)),'INITIAL_EDITION_SOURCE_DRIFT');
+    foreach($owners as $key=>$hash)guard(isset($target[$key])&&$target[$key]===$hash,'INITIAL_EDITION_OWNER');
+    ksort($source);ksort($target);ksort($owners);
+    return prodHash([$source,$target,$owners]);
+}
+/** Compare physical TIMESTAMP epochs, not merely locally formatted text.
+ * The focused mode must not repeat the timezone damage of manual imports. */
+function prodFocusTimestampCols(PDO $d,string $t,array $spec):array{
+    $cols=array_column(rows($d,"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND DATA_TYPE='timestamp' ORDER BY COLUMN_NAME",[$t]),'COLUMN_NAME');
+    return array_values(array_intersect($cols,$spec['cols']));
+}
+function prodFocusEpochs(PDO $d,string $t,string $pk,array $keys,array $cols,bool $lock=false):array{
+    if(!$keys)return [];
+    $out=[];$select=ident($pk);
+    foreach($cols as $i=>$col)$select.=','.ident($col).',CAST(UNIX_TIMESTAMP('.ident($col).') AS CHAR) AS '.ident('__MIG_EPOCH_'.$i);
+    foreach(array_chunk($keys,500) as $chunk){
+        [$where,$args]=prodBulkFilter([$pk],array_map(fn($id)=>[$id],$chunk));
+        foreach(rows($d,'SELECT '.$select.' FROM '.ident($t).' WHERE '.$where.($lock?' FOR UPDATE':''),$args) as $r){
+            $epochs=[];
+            foreach($cols as $i=>$col){
+                $epoch=$r['__MIG_EPOCH_'.$i];
+                guard(($r[$col]===null&&$epoch===null)||($r[$col]!==null&&is_string($epoch)&&preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D',$epoch)),'INITIAL_TIMESTAMP_UNVERIFIED');
+                $epochs[]=$epoch;
+            }
+            $out[(string)$r[$pk]]=$epochs;
+        }
+    }
+    ksort($out,SORT_STRING);return $out;
+}
+function prodInitialEditionSet(PDO $src,PDO $web,array $editions,bool $focused=false):?string{
+    if(!$editions)return null;
     $spec=prodMap()['curs'];prodSource($src,'curs',$spec);schema($web,'curs',$spec);
-    $keys=[];$hashes=[];
+    $keys=[];$hashes=[];$targetHashes=[];$businessSource=[];$businessTarget=[];
+    $semantic=$spec;$semantic['cols']=array_values(array_diff($spec['cols'],['ANTIBUG']));
     foreach(array_chunk(array_values($editions),250) as $chunk){
         [$where,$args]=prodBulkFilter(['ANY','MES','CURS'],$chunk);
         $sql='SELECT '.prodColumns($spec).' FROM curs WHERE '.$where;
         $a=[];$b=[];
-        foreach(rows($src,$sql,$args) as $r){$k=prodKey($spec,$r);$h=prodHash($k);$a[$h]=prodRowHash($spec,$r);$keys[$h]=$k;$hashes[$h]=$a[$h];}
-        foreach(rows($web,$sql.' FOR UPDATE',$args) as $r){$h=prodHash(prodKey($spec,$r));$b[$h]=prodRowHash($spec,$r);}
-        ksort($a);ksort($b);guard($a===$b,'INITIAL_EDITION_SOURCE_DRIFT');
+        foreach(rows($src,$sql,$args) as $r){$k=prodKey($spec,$r);$h=prodHash($k);$a[$h]=prodRowHash($spec,$r);$keys[$h]=$k;$hashes[$h]=$a[$h];if($focused)$businessSource[$h]=prodRowHash($semantic,$r);}
+        foreach(rows($web,$sql.' FOR UPDATE',$args) as $r){$h=prodHash(prodKey($spec,$r));$b[$h]=prodRowHash($spec,$r);if($focused){$targetHashes[$h]=$b[$h];$businessTarget[$h]=prodRowHash($semantic,$r);}}
+        if(!$focused){ksort($a);ksort($b);guard($a===$b,'INITIAL_EDITION_SOURCE_DRIFT');}
     }
     $owned=prodBulkClaims($web,'curs',array_keys($keys));
+    if($focused){
+        $proof=prodInitialManualCatalogueProof($hashes,$targetHashes,$businessSource,$businessTarget,$owned);
+        $cols=prodFocusTimestampCols($src,'curs',$semantic);
+        guard($cols===prodFocusTimestampCols($web,'curs',$semantic),'INITIAL_TIMESTAMP_TYPE_DRIFT');
+        $ids=array_map(fn($k)=>$k[0],array_values($keys));
+        $epochs=prodFocusEpochs($src,'curs','ID_CURS',$ids,$cols);
+        guard(count($epochs)===count($ids)&&$epochs===prodFocusEpochs($web,'curs','ID_CURS',$ids,$cols,true),'INITIAL_EDITION_TIMESTAMP_DRIFT');
+        return prodHash([$proof,$epochs]);
+    }
     guard($hashes===$owned||prodInitialSameMap($hashes,$owned),'INITIAL_EDITION_OWNER');
+    return null;
 }
 function prodInitialSameMap(array $a,array $b):bool{ksort($a);ksort($b);return $a===$b;}
 /** Match the exact original enrollment predicate using the collation of
@@ -204,10 +249,10 @@ function prodSequenceState(PDO $src,PDO $web,?PDO $sif,bool $initial,bool $first
     }
     return [$seq,$max];
 }
-function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inserts,array $page,bool $initial=false,bool $first=false):array{
+function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inserts,array $page,bool $initial=false,bool $first=false,bool $focused=false):array{
     [$seq,$max]=prodSequenceState($src,$web,$sif,$initial,$first);
     foreach($page as $r)$max=max($max,(int)$r['IDPAG']);
-    if(!$inserts)return [$seq,$max,[],[],[]];
+    if(!$inserts)return [$seq,$max,[],[],[],null];
     $groups=['IDPAG'=>[],'FACTURA_RELACIONADA'=>[]];$editions=[];$ids=[];$idpags=[];$active=[];$checks=[];
     foreach($inserts as $r){
         $ids[]=$r['ID'];if((int)$r['IDPAG']>0)$idpags[(string)$r['IDPAG']]=$r['IDPAG'];
@@ -234,7 +279,8 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
             }
         }
     }
-    if($initial)prodInitialEditionSet($src,$web,$editions);
+    $editionProof=null;
+    if($initial)$editionProof=prodInitialEditionSet($src,$web,$editions,$focused);
     else foreach($editions as $edition)
         single($web,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$edition);
     $sourcePairs=$initial?prodInitialPairs($src,$active):[];
@@ -263,9 +309,9 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
         }
     }
     if(!$initial)prodBulkEnrollmentDuplicates($src,$active,$ids);
-    return [$seq,$max,$active,$ids,$sourcePairs];
+    return [$seq,$max,$active,$ids,$sourcePairs,$editionProof];
 }
-function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $page,array $after,int $limit,bool $write,string $batch,bool $initial=false):?array{
+function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $page,array $after,int $limit,bool $write,string $batch,bool $initial=false,bool $focused=false):?array{
     if(!$page)return null;
     guard($web->inTransaction(),'BULK_TRANSACTION');
     $keys=array_map(fn($r)=>prodKey($spec,$r),$page);$hashes=array_map('prodHash',$keys);
@@ -274,7 +320,18 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
     $plan=prodBulkPlan($spec,$page,prodBulkRows($web,$t,$spec,$keys,$extras),prodBulkClaims($web,$t,$hashes),$allowAdopt,$extras);
     if($plan===null)return null;
     $inserts=$plan['inserts'];$adopts=$plan['adopts'];$newOwners=$inserts+$adopts;
-    $enrollment=$t==='inscripcions'?prodBulkEnrollment($src,$web,$sif,$spec,$inserts,$page,$initial,!$after):null;
+    $enrollment=$t==='inscripcions'?prodBulkEnrollment($src,$web,$sif,$spec,$inserts,$page,$initial,!$after,$focused):null;
+    $epochs=[];$timeCols=[];$ids=[];
+    if($focused){
+        guard($initial&&$t==='inscripcions','INITIAL_CATALOGUE_SCOPE');
+        $timeCols=prodFocusTimestampCols($src,$t,$spec);
+        guard($timeCols===prodFocusTimestampCols($web,$t,$spec),'INITIAL_TIMESTAMP_TYPE_DRIFT');
+        $ids=array_column($page,'ID');
+        $epochs=prodFocusEpochs($src,$t,'ID',$ids,$timeCols);
+        $existing=prodFocusEpochs($web,$t,'ID',$ids,$timeCols,true);
+        guard(count($epochs)===count($page)&&count($existing)===count($page)-count($inserts)
+            &&array_intersect_key($epochs,$existing)===$existing,'INITIAL_TIMESTAMP_DRIFT');
+    }
     if($write&&$newOwners){
         $packet=(int)single($web,'SELECT @@max_allowed_packet n')['n'];
         $journal=[];
@@ -294,6 +351,7 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
             else prodBulkEnrollmentDuplicates($web,$enrollment[2],$enrollment[3]);
         }
     }
+    if($focused&&$write)guard($epochs===prodFocusEpochs($web,$t,'ID',$ids,$timeCols,true),'INITIAL_TIMESTAMP_POSTFLIGHT');
     if($write&&$enrollment){
         [$seq,$max]=$enrollment;
         if($seq===null)insertRow($web,'idpag_sequence',['ID'=>1,'LAST_IDPAG'=>$max]);
@@ -302,5 +360,5 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
         $confirmed=single($web,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
         guard((int)$confirmed['ID']===1&&(int)$confirmed['LAST_IDPAG']===$max,'SEQUENCE_POSTFLIGHT');
     }
-    return ['counts'=>$plan['counts'],'after'=>end($keys)?:$after,'end'=>count($page)<$limit,'digest'=>prodHash($plan['proof'])];
+    return ['counts'=>$plan['counts'],'after'=>end($keys)?:$after,'end'=>count($page)<$limit,'digest'=>prodHash($focused?[$plan['proof'],$enrollment[5],$epochs]:$plan['proof'])];
 }

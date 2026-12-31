@@ -195,3 +195,22 @@ $webFake=new MigrationReconciliationFakePDO([[$a],[]]);
 $part=MigrationInitialReconciliation::page($srcFake,$webFake,'catalog',$sp,[],[],true);
 guard($part['counts']['ADOPTABLE']===1&&str_contains($webFake->queries[0],'FOR UPDATE')&&!str_contains($srcFake->queries[0],'FOR UPDATE'),'RECONCILIATION_FROZEN_LOCKS');
 echo "Initial manual-import page query contracts OK\n";
+
+// Focused enrollment-only dependency proof does not claim or modify manual courses.
+$manualProof=prodInitialManualCatalogueProof(['a'=>'source-full'],['a'=>'dest-full'],['a'=>'business'],['a'=>'business'],[]);
+guard(is_string($manualProof)&&$manualProof!==prodInitialManualCatalogueProof(['a'=>'source-full'],['a'=>'other-full'],['a'=>'business'],['a'=>'business'],[]),'FOCUS_CATALOGUE_PROOF');
+blocked(fn()=>prodInitialManualCatalogueProof(['a'=>'source-full'],['a'=>'dest-full'],['a'=>'business'],['a'=>'changed'],[]));
+blocked(fn()=>prodInitialManualCatalogueProof(['a'=>'source-full'],['b'=>'dest-full'],['a'=>'business'],['a'=>'business'],[]));
+blocked(fn()=>prodInitialManualCatalogueProof(['a'=>'source-full'],['a'=>'dest-full'],['a'=>'business'],['a'=>'business'],['a'=>'wrong-owner']));
+prodInitialManualCatalogueProof(['a'=>'source-full'],['a'=>'dest-full'],['a'=>'business'],['a'=>'business'],['a'=>'dest-full']);
+echo "Focused manual catalogue dependencies remain read-only and proof-bound OK\n";
+
+$epochSpec=['pk'=>['ID'],'cols'=>['ID','antibug']];
+$epochPDO=new MigrationReconciliationFakePDO([[['COLUMN_NAME'=>'antibug'],['COLUMN_NAME'=>'modern_other']]]);
+guard(prodFocusTimestampCols($epochPDO,'inscripcions',$epochSpec)===['antibug'],'FOCUS_EPOCH_COLUMN_SCOPE');
+$epochPDO=new MigrationReconciliationFakePDO([[['ID'=>'2','antibug'=>null,'__MIG_EPOCH_0'=>null],['ID'=>'1','antibug'=>'2025-01-01 01:00:00','__MIG_EPOCH_0'=>'1735689600']]]);
+guard(prodFocusEpochs($epochPDO,'inscripcions','ID',['1','2'],['antibug'],true)===[1=>['1735689600'],2=>[null]],'FOCUS_TIMESTAMP_EPOCHS');
+guard(str_contains($epochPDO->queries[0],'UNIX_TIMESTAMP(`antibug`)')&&str_contains($epochPDO->queries[0],'FOR UPDATE'),'FOCUS_TIMESTAMP_QUERY');
+$invalidPDO=new MigrationReconciliationFakePDO([[['ID'=>'1','antibug'=>'0000-00-00 00:00:00','__MIG_EPOCH_0'=>null]]]);
+blocked(fn()=>prodFocusEpochs($invalidPDO,'inscripcions','ID',['1'],['antibug']));
+echo "Focused timestamp physical epoch contracts OK\n";

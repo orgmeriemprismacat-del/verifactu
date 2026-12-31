@@ -4,7 +4,15 @@ function lotAssert($ok,string $code):void{
     if(!$ok)throw new DomainException($code);
 }
 function lotId(mixed $v):string{return hash('sha256',serialize($v));}
+/** Explicit existing table selector: full initial migration remains the default. */
+function lotInitialEnrollmentScope(array $c):bool{
+    if(($c['scope']??null)!=='INITIAL_WEB')return false;
+    $tables=$c['tables']??[];
+    lotAssert(in_array($tables,[[],['*'],['inscripcions']],true),'INITIAL_WEB_TABLES');
+    return $tables===['inscripcions'];
+}
 function lotValidate(array $c):void{
+    lotInitialEnrollmentScope($c);
     lotAssert(in_array($c['environment'],['development','production'],true)
         &&in_array($c['scope'],$c['environment']==='development'?['DEV']:['WEB','DOCUMENTS','CHECK','INITIAL_WEB','INITIAL_DOCUMENTS'],true)
         &&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$c['run'])

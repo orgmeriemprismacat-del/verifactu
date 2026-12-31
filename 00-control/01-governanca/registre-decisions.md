@@ -6950,3 +6950,7 @@ Proves locals Node del formulari i contractes FAC-044. Sense validació visual n
 ### 31/12/2026 · DEC-MIG-DEV-CONNEXIO-2026-12-31-12 — Extensió SIF DEV → PROD
 
 Informe real 13:04 CET: SIF transfer RUNNING READ_ONLY_CONNECTIONS, 0 pàgines; es reprodueix el mateix exit(1) d'inclusió privada de #3037. [Correcció](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md): marcador intern CLI, shutdown d'errors també no fatals, subpassos i temps. 42 contractes SIF DEV, dos lint i fixture CLI amb dependència real abans de PDO i exit injectat PASS. Un sol fitxer FTP runtime, cap canvi de flags ni migració, hosting/MySQL pendent. NO GO.
+
+
+### 31/12/2026 · DEC-MIG-PROD-INSC-FIRST-2026-12-31-01 — Primera fase exclusiva de matrícules
+Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 500, 118.986 originals i 0 destí observats); confirma còpies GESTIO/WEB i possibilitat d'aturar escriptors. [Decisió i límits](DEC-MIG-PROD-INSC-FIRST-2026-12-31-01.md). Selector existent INITIAL_WEB, manifest segellat complet, només inscripcions; SUPERADA PARCIALMENT DEC-MIG-PROD-INITIAL-2026-12-31-03 pel perímetre, sense adoptar catàlegs manualment importats. Dependència d'edició verificada només lectura (ANTIBUG preservat a proofs independents, cap adopció), epochs físics d'inscripcions abans del commit, mateixa traça, col·lisions i IDPAG. No camps moderns inferits, flags, SIF, PRE o INTRANET. PHP 8.3 WASM 23 parse i dues suites PASS; hosting, revalidació del tall, pins, còpies/restauració i autorització real pendents; cap lot aplicat.

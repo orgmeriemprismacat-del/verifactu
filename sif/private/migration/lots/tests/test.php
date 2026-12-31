@@ -183,3 +183,11 @@ lotStep($initial,$recovered,'recover','REVISAR '.substr($recovered['plan'],0,12)
 expectLot(!$recoverWrites&&$recoverReads===1&&!$recovered['busy']&&!$recovered['armed']&&!$recovered['auto']&&$recovered['receipt']==='fresh'&&$recovered['done']===0);
 stopLot(fn()=>lotStep($initial,$recovered,'next','',fn($s)=>null,$recover));
 echo "Packed ETA and read-only recovery OK\n";
+
+expectLot(!lotInitialEnrollmentScope($initial));
+expectLot(!lotInitialEnrollmentScope(['tables'=>['*']]+$initial));
+expectLot(lotInitialEnrollmentScope(['tables'=>['inscripcions']]+$initial));
+stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['curs']]+$initial));
+stopLot(fn()=>lotInitialEnrollmentScope(['tables'=>['inscripcions','curs']]+$initial));
+expectLot(!lotInitialEnrollmentScope(['scope'=>'CHECK','tables'=>['inscripcions']]+$initial));
+echo "Focused initial enrollment scope OK\n";
