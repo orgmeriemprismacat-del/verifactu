@@ -4,6 +4,10 @@ declare(strict_types=1);
 // No arguments, no apply calls, no database writes or production credentials.
 if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);
+// Internal CLI/private include marker, identical to the existing analysis
+// and preparation readers. It does NOT grant database writes or enable
+// any fiscal/business feature. connection-check.php otherwise exits(1).
+define('PRISMA_BATCH_PRIVATE',true);
 ini_set('display_errors','0');umask(0077);
 $base=dirname(__DIR__,2).'/migration-data/dev-completion';
 $lock=null;$active=false;$done=false;$stage='BOOTSTRAP';$run=null;$checkpoint=null;$started=microtime(true);
@@ -38,12 +42,15 @@ $publish=static function(string $state,array $details=[])use($base,&$run,&$check
 register_shutdown_function(static function()use(&$reserve,&$active,&$done,&$stage,$heartbeat,$publish):void{
     if(!$active||$done)return;
     $reserve=null;$last=error_get_last();
-    if(is_array($last)&&in_array($last['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR],true)){
+    if(is_array($last)&&in_array($last['type'],[E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR],true))
         $details=['code'=>'PHP_FATAL_OR_TIMEOUT','file'=>basename((string)$last['file']),'line'=>(int)$last['line']];
-        try{$heartbeat('ERROR',$stage,$details);}catch(Throwable){}
-        try{$publish('ERROR',$details);}catch(Throwable){}
-        error_log('MIGRATION_DEV_COMPLETION PHP_FATAL_OR_TIMEOUT '.$stage);
-    }
+    else
+        // Explicit exit/die from an included dependency bypasses catch/finally.
+        // Leave an error rather than an indefinitely RUNNING heartbeat.
+        $details=['code'=>'UNEXPECTED_EARLY_EXIT'];
+    try{$heartbeat('ERROR',$stage,$details);}catch(Throwable){}
+    try{$publish('ERROR',$details);}catch(Throwable){}
+    error_log('MIGRATION_DEV_COMPLETION '.$details['code'].' '.$stage);
 });
 try{
     // Private storage and heartbeat precede the expensive dependency/config/DB

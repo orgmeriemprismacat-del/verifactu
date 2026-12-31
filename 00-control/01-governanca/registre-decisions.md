@@ -6884,3 +6884,7 @@ Encàrrec de Meriem: comprovar després del PR #3027, corregir el pendent i inte
 ### 31/12/2026 · Cron DEV: arrencada observable i represa
 
 [DEC-MIG-DEV-ARRANCADA-2026-12-31-11](DEC-MIG-DEV-ARRANCADA-2026-12-31-11.md). Lock i run buits realment observats; causa exacta no determinada. El cron anterior retardava informes fins després del primer lot. Heartbeat i report immediats, etapa/errno sanejats, checkpoint abans de scan i cada pas; recomptes de projeccions al final un per pas i segell per finestres de 50. Substituir dos fitxers FTP, conservar run i configuració. Pausar només crons inventari/migració anteriors, no crons operatius. 80 PHP, vuit suites i arrencada simulada amb error de connexió/configuració PASS. MySQL real pendent. Cap migració, flag, DML o permís modificat; NO GO.
+
+### 31/12/2026 · Cron DEV: sortida silenciosa en CONNECT_READ_ONLY
+
+[DEC-MIG-DEV-CONNEXIO-2026-12-31-12](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md). Estat real 06:52 CET, 0 pàgines: el cron no definia el marcador privat que exigeix connection-check.php i el guard feia exit(1). Mateix marcador intern CLI dels crons anteriors, sense habilitar cap flag fiscal o escriptura; shutdown també publica UNEXPECTED_EARLY_EXIT. Prova del recorregut real open amb dependència i configuració fixture abans de PDO i sortida injectada PASS; 80 PHP, vuit suites PASS. Només un fitxer FTP, conservar run. MySQL real pendent, cap migració. NO GO.
