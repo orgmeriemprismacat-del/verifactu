@@ -602,10 +602,13 @@ final class IntranetCourseChangeCommand
                     // exists, or recover the original reservation/block. The
                     // independently signed PREPARE packet decides eligibility.
                     $nativePreparation=in_array($job['phase']??null,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true);
+                    $nativeUnpaid=($confirmedAmounts['paid']??null)===0&&($confirmedAmounts['fee']??null)===0
+                        &&$job!==null&&$job['paid_preparation']===null
+                        &&in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true);
                     $nativeFinal=(($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null
                         &&$job['paid_preparation']!==null&&in_array($job['phase'],
                             ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
-                    if (($nativePreparation||$nativeFinal)&&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
+                    if (($nativePreparation||$nativeFinal||$nativeUnpaid)&&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated
                         // WEB connection. Release before RPC; never hold across it.
                         self::releaseOwnedLock($db,$locks,'intra-cc-command-2007:'.$id);

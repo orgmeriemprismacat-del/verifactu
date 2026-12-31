@@ -21,11 +21,13 @@ final class TransitionalCourseChangePreparationPacket
     {
         $o=$p['origin']??null;$amounts=$p['intent']['amounts']??null;
         $phase=$p['preparation_phase']??null;
+        $noDoc=($amounts['paid']??null)===0&&($amounts['fee']??null)===0
+            &&($p['source_documents']??null)===[]&&($p['unpaid_legacy_invoice_present']??null)===false;
         self::check(($p['schema']??null)==='UC071_EVIDENCE_CONTEXT_V1'
             &&($p['status']??null)==='INDEPENDENT_APPROVAL_REQUIRED'
             &&array_key_exists('destination',$p)&&$p['destination']===null
             &&array_key_exists('preparation_phase',$p)
-            &&in_array($phase,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true)
+            &&in_array($phase,$noDoc?[null,'PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED']:[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true)
             &&is_array($o)&&is_int($o['enrollment_id']??null)&&is_int($o['idpag']??null)
             &&$o['idpag']>0&&$o['idpag']<=2147483647
             &&TransitionalCourseChangeEvidenceContext::workIdentity($o['enrollment_id'],$p['operation_key']??null,$p['actor']??null)
@@ -39,9 +41,20 @@ final class TransitionalCourseChangePreparationPacket
             &&self::sha($p['target_edition_sha256']??null)
             &&array_key_exists('preparation_scope',$p)&&array_key_exists('reserved_idpag',$p)
             &&($phase===null?($p['preparation_scope']===null&&$p['reserved_idpag']===null):
-                (is_array($p['preparation_scope'])&&is_int($p['reserved_idpag'])&&$p['reserved_idpag']>0
+                (($noDoc?$p['preparation_scope']===null:is_array($p['preparation_scope']))&&is_int($p['reserved_idpag'])&&$p['reserved_idpag']>0
                  &&$p['reserved_idpag']<=2147483647&&$p['reserved_idpag']!==$o['idpag'])));
         if ($amounts['paid']===0) self::unpaidPlan($p);
+        if($noDoc) {
+            $closed=in_array($phase,['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true);
+            self::check(self::sha($p['source_identity_sha256']??null)
+                &&in_array($o['state']??null,$closed?['C']:['0','1'],true));
+            $dest=$p['unpaid_recovery_destination']??null;
+            self::check($closed?(is_array($dest)&&is_int($dest['enrollment_id']??null)
+                &&$dest['enrollment_id']>0&&$dest['enrollment_id']!==$o['enrollment_id']
+                &&($dest['idpag']??null)===$p['reserved_idpag']&&($dest['state']??null)==='0'
+                &&($dest['payment_cents']??null)===0&&($dest['price_cents']??null)===$amounts['price']):
+                !array_key_exists('unpaid_recovery_destination',$p));
+        }
         return ['source_id'=>$o['enrollment_id'],'source_idpag'=>$o['idpag'],'actor'=>$p['actor'],
             'operation_key'=>$p['operation_key'],'input_hash'=>$p['input_hash']];
     }
@@ -60,8 +73,8 @@ final class TransitionalCourseChangePreparationPacket
             &&($p['unpaid_no_money']??null)===true&&is_bool($p['unpaid_legacy_invoice_present']??null)
             &&is_array($docs)&&array_is_list($docs));
         if ($docs===[]) {
-            self::check($p['unpaid_legacy_invoice_present']===false&&$m['fee']>0);
-            return ['MANUAL_UNPAID_NEW',null];
+            self::check($p['unpaid_legacy_invoice_present']===false);
+            return [$m['fee']===0?'NO_DOCUMENT':'MANUAL_UNPAID_NEW',null];
         }
         self::check(count($docs)===1&&is_array($docs[0]));
         $d=$docs[0];$uuid=$d['uuid_factura']??null;
@@ -127,6 +140,19 @@ final class TransitionalCourseChangePreparationPacket
         $mode=$a['fiscal_plan']??null;
         if ($unpaid) {
             [$expectedMode,$invoice]=self::unpaidPlan($p);
+            if($expectedMode==='NO_DOCUMENT'){
+                self::check(TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a)
+                    &&($a['source_identity_sha256']??null)===$p['source_identity_sha256']
+                    &&$p['preparation_scope']===null
+                    &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m)
+                    &&!array_key_exists('event_scope',$d)&&!array_key_exists('source_event_scope',$d));
+                foreach(['approval_ref','fiscal_evidence_ref'] as $f)
+                    self::check(is_string($a[$f]??null)&&trim($a[$f])===$a[$f]
+                        &&$a[$f]!==''&&strlen($a[$f])<=160&&preg_match('/[\x00-\x1f\x7f]/',$a[$f])===0);
+                if(array_key_exists('source_fraction_sha256',$a)||$p['source_fraction_requires_attestation'])
+                    self::check(($a['source_fraction_sha256']??null)===$p['source_fraction_sha256']);
+                return;
+            }
             self::check($mode===$expectedMode&&array_key_exists('source_invoice',$a)&&$a['source_invoice']===$invoice);
         }
         self::check($manual?(($unpaid||$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false

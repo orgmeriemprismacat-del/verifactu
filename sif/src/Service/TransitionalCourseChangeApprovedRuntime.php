@@ -43,6 +43,13 @@ final class TransitionalCourseChangeApprovedRuntime
      * are compared by server-side readers to the current native evidence. */
     public static function verify(string $packet,string $operationKey,bool $preparation=false):array
     {
+        return self::verifyAt($packet,$operationKey,$preparation,time());
+    }
+
+    /** Historical time is private and used only to compare an existing
+     * independently signed PREPARE scope during renewal, never to execute. */
+    private static function verifyAt(string $packet,string $operationKey,bool $preparation,int $now):array
+    {
         self::need(getenv('SIF_ENV')==='development'&&extension_loaded('openssl')
             &&strlen($packet)<=self::MAX&&$operationKey!==''&&trim($operationKey)===$operationKey&&strlen($operationKey)<=160);
         $raw=json_decode($packet,true,32,JSON_THROW_ON_ERROR);
@@ -59,7 +66,7 @@ final class TransitionalCourseChangeApprovedRuntime
             $doc=json_decode($entry['json'],true,32,JSON_THROW_ON_ERROR);
             self::need(is_array($doc)&&count($doc)===5&&($doc['operation_key']??null)===$operationKey
                 &&CourseReceiptOwnershipJournal::sha($doc['approval_sha256']??null)&&is_int($doc['issued']??null)
-                &&is_int($doc['expires']??null)&&$doc['issued']<=time()&&$doc['expires']>time()
+                &&is_int($doc['expires']??null)&&$doc['issued']<=$now&&$doc['expires']>$now
                 &&$doc['expires']-$doc['issued']<=900&&is_array($doc['proof']??null));
             $docs[$role]=$doc;
         }
@@ -101,6 +108,76 @@ final class TransitionalCourseChangeApprovedRuntime
         foreach($ob['protection_by_scope'] as $hash=>$proof)self::need(CourseReceiptOwnershipJournal::sha($hash)&&is_array($proof));
         foreach(['channel_new','channel_recovery'] as $field)self::channel($ob[$field]);
         return $docs;
+    }
+
+    /** Private intake for the NO_DOCUMENT PREPARE route. The scheduler only
+     * receives the three independently signed records. Preserve the same
+     * stable lock inode and original approved scope on renewal. */
+    public static function publishNoDocumentPreparation(array $candidate,array $packet):string
+    {
+        self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development');
+        $request=TransitionalCourseChangePreparationPacket::request($candidate);
+        self::need(TransitionalCourseChangePreparationPacket::unpaidPlan($candidate)[0]==='NO_DOCUMENT');
+        $key=$request['operation_key'];
+        $raw=json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+        $docs=self::verify($raw,$key,true);$a=$docs['APPROVAL']['proof'];
+        TransitionalCourseChangePreparationPacket::assertCandidate($candidate,$a);
+        self::need(TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a));
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/uc071-preparation');
+        $base=$directory.'/'.hash('sha256',$key);$lockPath=$base.'.lock';
+        $mask=umask(0077);
+        try{
+            $lock=@fopen($lockPath,'x+b');
+            if($lock===false){
+                self::need(!is_link($lockPath)&&is_file($lockPath));
+                $lock=@fopen($lockPath,'r+b');
+            }
+        }finally{umask($mask);}
+        self::need(is_resource($lock));
+        try{
+            clearstatcache(true,$lockPath);
+            $stat=@lstat($lockPath);$open=fstat($lock);
+            self::need(!is_link($lockPath)&&is_array($stat)&&is_array($open)
+                &&($stat['mode']&0170000)===0100000&&($stat['mode']&0077)===0&&$stat['nlink']===1
+                &&$stat['dev']===$open['dev']&&$stat['ino']===$open['ino']&&flock($lock,LOCK_EX|LOCK_NB));
+            clearstatcache(true,$lockPath);$again=@lstat($lockPath);
+            self::need(!is_link($lockPath)&&is_array($again)&&$again['dev']===$open['dev']&&$again['ino']===$open['ino']);
+            self::need(!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
+            $path=$base.'.json';
+            if(file_exists($path)||is_link($path)){
+                $previous=RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX);
+                $oldRaw=json_decode($previous,true,32,JSON_THROW_ON_ERROR);$issued=[];
+                foreach(self::ROLES as $role){
+                    $env=json_decode($oldRaw[$role]['json'],true,32,JSON_THROW_ON_ERROR);
+                    self::need(is_int($env['issued']??null)&&$env['issued']<=time());$issued[]=$env['issued'];
+                }
+                $old=self::verifyAt($previous,$key,true,max($issued));
+                self::need($old['APPROVAL']['approval_sha256']===$docs['APPROVAL']['approval_sha256']);
+                if(hash_equals($previous,$raw)){
+                    self::verify($raw,$key,true);
+                    return $docs['APPROVAL']['approval_sha256'];
+                }
+                foreach(self::ROLES as $role)
+                    self::need($docs[$role]['issued']>=$old[$role]['issued']&&$docs[$role]['expires']>=$old[$role]['expires']);
+            }
+            $tmp=$base.'.'.bin2hex(random_bytes(16)).'.tmp';
+            $mask=umask(0077);
+            try{$file=@fopen($tmp,'xb');}finally{umask($mask);}
+            self::need(is_resource($file));
+            try{
+                self::need(chmod($tmp,0600)&&fwrite($file,$raw)===strlen($raw)&&fflush($file)
+                    &&function_exists('fsync')&&fsync($file));
+                fclose($file);$file=null;
+                self::verify($raw,$key,true); // renewed signature must still be current
+                self::need(rename($tmp,$path)&&hash_equals($raw,RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX)));
+                $dir=@fopen($directory,'r');self::need(is_resource($dir));
+                try{self::need(fsync($dir));}finally{fclose($dir);}
+            }finally{
+                if(is_resource($file))fclose($file);
+                if(is_file($tmp))@unlink($tmp);
+            }
+            return $docs['APPROVAL']['approval_sha256'];
+        }finally{fclose($lock);}
     }
 
     private static function channel(array $p):array

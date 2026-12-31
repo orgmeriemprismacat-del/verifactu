@@ -51,6 +51,11 @@ final class TransitionalCourseChangeEvidenceContext
               AND i.PAGAMENT>=0
               AND (j.source_id IS NULL OR (j.phase IN ('PAID_PREPARED','PAID_PAY_BLOCKED')
                    AND j.target_id IS NULL AND j.paid_preparation IS NOT NULL
+                   AND j.actor=r.actor AND j.old_idpag=r.source_idpag)
+                OR (j.phase IN ('PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED')
+                   AND j.paid_preparation IS NULL AND j.unpaid_notice_context IS NOT NULL
+                   AND i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.paid')=0
+                   AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')=0
                    AND j.actor=r.actor AND j.old_idpag=r.source_idpag))
             ORDER BY r.source_id LIMIT "
             : "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
@@ -357,7 +362,11 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($event===null);
             $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin);
             $amounts=$intent['amounts'];
-            self::check($source['idpag']===(int)$request['source_idpag']&&in_array($source['state'],['0','1'],true)
+            $noDocRecovery=$preparation&&$job!==null&&$job['paid_preparation']===null
+                &&in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true);
+            $closedRecovery=$noDocRecovery&&$job['phase']!=='PAY_PENDING';
+            self::check($source['idpag']===(int)$request['source_idpag']
+                &&in_array($source['state'],$closedRecovery?['C']:['0','1'],true)
                 &&$source['payment_cents']===$amounts['paid']
                 &&$source['price_cents']===$intent['input']['draft']['expected'][2]);
             $sourceEvent=$intent['input']['draft']['source_event_scope']??null;
@@ -377,9 +386,12 @@ final class TransitionalCourseChangeEvidenceContext
             // or send the raw fraction history or student's identity to a signer.
             $prep=[];
             if ($preparation) {
-                self::check($destination===0&&$source['payment_cents']>=0
-                    &&($job===null||in_array($job['phase'],['PAID_PREPARED','PAID_PAY_BLOCKED'],true)));
-                $row=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE,
+                self::check(($destination===0||$closedRecovery)&&$source['payment_cents']>=0
+                    &&($job===null||$noDocRecovery||in_array($job['phase'],['PAID_PREPARED','PAID_PAY_BLOCKED'],true)));
+                if($noDocRecovery) self::check($amounts['paid']===0&&$amounts['fee']===0
+                    &&$job['paid_stage']===null&&$job['unpaid_notice_ack']===null
+                    &&($closedRecovery?($destination>0&&$destination!==$origin):$job['target_id']===null));
+                $row=self::one($web,'SELECT ID,IDPAG,DNI,ANY,MES,CURS,Grup,usuari,QUI_BAIXA,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE,
                     FACTURA_RELACIONADA,`DATA PAG` AS paid_at FROM inscripcions WHERE ID=? FOR UPDATE',[$origin]);
                 $t=$intent['input']['target'];
                 $edition=[$t['year'],$t['month'],$t['course']];
@@ -391,8 +403,9 @@ final class TransitionalCourseChangeEvidenceContext
                     $targetRow=CourseCancellationIngressFence::courseChangeEvent($web,$edition,$marker);
                 }
                 self::check($row!==null&&$targetRow!==null
-                    &&$row['DATA_BAIXA']===null&&in_array((string)$row['CERTIFICAT'],['','0'],true)
-                    &&in_array((string)$row['PERENNE'],['0','1'],true)
+                    &&($closedRecovery?($row['DATA_BAIXA']!==null&&$row['QUI_BAIXA']===$actor&&(string)$row['PERENNE']==='X'):
+                        ($row['DATA_BAIXA']===null&&in_array((string)$row['PERENNE'],['0','1'],true)))
+                    &&in_array((string)$row['CERTIFICAT'],['','0'],true)
                     &&($marker!==null||($targetRow['ESTAT']!==null&&(string)$targetRow['ESTAT']!=='0'
                     &&[(int)$targetRow['ANY'],(string)$targetRow['MES'],(string)$targetRow['CURS']]===$edition)));
                 $old=[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
@@ -400,7 +413,17 @@ final class TransitionalCourseChangeEvidenceContext
                 self::check($old!==$edition&&$fraction!==null
                     &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($row,$source['payment_cents'],$source['price_cents'],$fraction));
                 $scope=null;$reserved=null;
-                if ($job!==null) {
+                if ($noDocRecovery) {
+                    $reserved=(int)$job['new_idpag'];
+                    $c=json_decode((string)$job['unpaid_notice_context'],true,16,JSON_THROW_ON_ERROR);
+                    self::check($reserved>0&&$reserved<=2147483647&&$reserved!==$source['idpag']
+                        &&$job['actor']===$actor&&(int)$job['old_idpag']===$source['idpag']
+                        &&($c['schema']??null)==='UC071_UNPAID_WEB_V1'&&$c['origin']===$origin
+                        &&$c['operation_key']===$key&&$c['input_hash']===$request['input_hash']
+                        &&$c['origin_idpag']===$source['idpag']&&$c['destination_idpag']===$reserved
+                        &&$c['source_price']===$source['price_cents']&&$c['price']===$amounts['price']
+                        &&$c['request_hash']===$job['request_hash']&&$c['snapshot_hash']===$job['snapshot_hash']);
+                } elseif ($job!==null) {
                     $stored=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
                     self::check(is_array($stored)&&count($stored)===2&&is_array($stored['scope']??null)
                         &&($stored['reserved_idpag']??null)===(int)$job['new_idpag']
@@ -413,6 +436,7 @@ final class TransitionalCourseChangeEvidenceContext
                 }
                 $prep=['source_edition'=>$old,'target_edition'=>$edition,
                     'target_edition_sha256'=>TransitionalCourseChangeEventBinding::digest($targetRow),
+                    'source_identity_sha256'=>TransitionalCourseChangeAcademicClosure::sourceIdentity($row),
                     'source_fraction_sha256'=>$fraction,
                     'source_fraction_requires_attestation'=>!TransitionalCourseChangeAcademicClosure::sourceFractionTerms(
                         $row,$source['payment_cents'],$source['price_cents']),
@@ -420,12 +444,23 @@ final class TransitionalCourseChangeEvidenceContext
             }
             $target=null;
             if ($destination>0) {
-                self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$job['actor']===$actor
-                    &&(int)$job['old_idpag']===$source['idpag']&&is_string($job['paid_stage']));
+                self::check(($closedRecovery||($job['phase']==='PAID_DESTINATION_STAGED'&&is_string($job['paid_stage'])))
+                    &&$job['actor']===$actor&&(int)$job['old_idpag']===$source['idpag']);
                 $target=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$destination);
                 self::check($target['idpag']===(int)$job['new_idpag']&&$target['idpag']!==$source['idpag']
                     &&$target['state']==='0'&&$target['payment_cents']===0
                     &&$target['price_cents']===$amounts['price']+$amounts['fee']);
+                if($closedRecovery){
+                    $destRow=self::one($web,'SELECT DNI,ANY,MES,CURS,DATA_BAIXA,FACTURA_RELACIONADA,`DATA PAG` AS paid_at
+                        FROM inscripcions WHERE ID=? FOR UPDATE',[$destination]);
+                    self::check($destRow!==null&&$destRow['DNI']===$row['DNI']
+                        &&[(int)$destRow['ANY'],(string)$destRow['MES'],(string)$destRow['CURS']]===$edition
+                        &&$destRow['DATA_BAIXA']===null&&$destRow['paid_at']===null
+                        &&in_array((string)$destRow['FACTURA_RELACIONADA'],['','0'],true));
+                    // Private evidence for renewal. The PREPARE signature
+                    // still contains no destination or fiscal event.
+                    $prep['unpaid_recovery_destination']=$target;
+                }
             }
             if ($unpaidFiscal) {
                 self::check($job!==null&&$target!==null&&$source['payment_cents']===0&&$amounts['fee']>=0);
@@ -502,6 +537,13 @@ final class TransitionalCourseChangeEvidenceContext
                         WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$origin,$origin])===null);
                 $prep['unpaid_no_money']=true;
                 $prep['unpaid_legacy_invoice_present']=!in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true);
+                if($preparation&&$amounts['fee']===0&&$documents===[]&&!$prep['unpaid_legacy_invoice_present']){
+                    self::check($destinationDocuments===[]&&!array_key_exists('event_scope',$intent['input']['draft'])
+                        &&!array_key_exists('source_event_scope',$intent['input']['draft']));
+                    $identities=[$origin=>$source['idpag']];
+                    if($closedRecovery)$identities[$destination]=$target['idpag'];
+                    TransitionalCourseChangeNativeUnpaid::assertNoMoneyLocked($sif,$identities);
+                } elseif($noDocRecovery) self::check(false);
             }
             if ($unpaidFiscal) {
                 $prep['destination_reservations']=(new PendingRefundCases($sif))->reservations($destination);
@@ -531,9 +573,9 @@ final class TransitionalCourseChangeEvidenceContext
             $checkpoint();
             $packet=['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
                 'status'=>$missing===[]&&$reservations===[]?'INDEPENDENT_APPROVAL_REQUIRED':'REVIEW',
-                'operation_key'=>$key,'actor'=>$actor,'origin'=>$source,'destination'=>$target,
+                'operation_key'=>$key,'actor'=>$actor,'origin'=>$source,'destination'=>$closedRecovery?null:$target,
                 'input_hash'=>$request['input_hash'],'intent'=>$intent,
-                'preparation_phase'=>$job['phase']??null,'stage_sha256'=>$destination>0
+                'preparation_phase'=>$job['phase']??null,'stage_sha256'=>$destination>0&&!$closedRecovery
                     ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
                 'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
                 'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations]+$prep;

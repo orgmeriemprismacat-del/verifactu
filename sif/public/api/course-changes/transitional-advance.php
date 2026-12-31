@@ -86,7 +86,11 @@ try {
     $jobs=$phaseQuery->fetchAll(PDO::FETCH_ASSOC);
     if(count($jobs)>1) throw new DomainException('Ambiguous preparation');
     $phase=$jobs[0]['phase']??null;
-    if(in_array($phase,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true)) {
+    $amounts=json_decode($rows[0]['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+    $nativeUnpaid=($amounts['paid']??null)===0&&($amounts['fee']??null)===0
+        &&$jobs!==[]&&$jobs[0]['paid_preparation']===null
+        &&in_array($phase,['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true);
+    if(in_array($phase,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true)||$nativeUnpaid) {
         $prepare=$providers['prepareOperation']??null;
         $result=$prepare instanceof Closure?$prepare($p,$actor,$config):['status'=>'AWAITING_EVIDENCE'];
         if(($result['status']??null)==='AWAITING_EVIDENCE') {
@@ -105,7 +109,6 @@ try {
     $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
         TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
-    $amounts=json_decode($rows[0]['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
     if (($amounts['paid']??null)===0) {
         $advanceUnpaid=static fn(?Closure $proof):array=>(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned(

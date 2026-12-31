@@ -22,8 +22,11 @@ assert.equal([...web.matchAll(/if \(!\$db->commit\(\)\)/g)].length,3);
 ordered(web,'$new = $web->reserveIdPag()','$new<1||$new>2147483647||$new===$old',
     'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE',
     "VALUES (?,?,?,?,?,?,'PAY_PENDING',?,?)",'if (!$db->commit())');
-ordered(web,'$blocked = $client->blockOriginalCoursePaymentLink',
-    'self::verifyCollections($user,$actor,$id,$dni)','self::verifySif($client->previewCourseChange',
+// The legacy authenticated wrapper still invokes both original readers;
+    // the shared owner must repeat its injected verified read after blocking.
+ordered(web,'self::verifyCollections($user,$actor,$id,$dni)','self::verifySif($client->previewCourseChange',
+    '$client->blockOriginalCoursePaymentLink');
+ordered(web,'$blocked = $blockLink($old)','$verifyEvidence($input)',
     'if ($guard($db,$context,$actor,$kind)!==true)','INSERT INTO inscripcions',
     "SET phase='MOODLE_PENDING',target_id=?",'if (!$db->commit())');
 assert.match(paid,/if \(!\$db->begin_transaction\(\)\)/);
