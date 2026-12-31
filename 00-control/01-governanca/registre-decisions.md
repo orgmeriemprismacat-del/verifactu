@@ -6876,3 +6876,45 @@ Encàrrec de Meriem: comprovar després del PR #3027, corregir el pendent i inte
 ### 31/12/2026 · Conciliació WEB PROD: diagnòstic de discrepàncies per columna i temps
 
 [DEC-MIG-PROD-DIFERENCIES-2026-12-31-09](DEC-MIG-PROD-DIFERENCIES-2026-12-31-09.md). Informes reals 05:42 CET: 30.974 files candidates a conservar en taules netes, 31.422 discrepants, 4 exclusives destí, 267.340 absents; SIF buit al cens. Coincidència de TIMESTAMP com a hipòtesi, no prova. Cron lector V2 separa diferències de representació temporal (epoch verificat), contingut i tipus, i comprova les 1.165 evidències preexistents contra snapshots GESTIO, sense acreditar relacions fiscals ni aprovar lots. Mateix cron i informe, únicament dos fitxers FTP. 77 PHP i set suites locals PASS, MySQL real pendent. No altera l'executor ni la política d'adopció, manté NO GO; cap escriptura de BD, migració o flag.
+
+### 31/12/2026 · DEV primer i traspàs manual PROD filtrat
+
+[DEC-MIG-DEV-TANCAMENT-2026-12-31-10](DEC-MIG-DEV-TANCAMENT-2026-12-31-10.md). Segons Meriem, prioritat DEV: 211 matrícules absents, 1.161 diferents al cens, 323 referències sense cobertura i 22 amb camps originals discrepants al contrast. Cron privat lector reprenible sense arguments amb GESTIO/DEV, UTC local, catàleg curs, selecció estrictament candidata d'origen (exclusives DEV excloses), claus i hashes privats, classificació de projeccions i tancament històric SIF observat. Compilació opcional de lots DEV revisats per prova explícita, no aplica. Futur singleton IDPAG només dins transacció autoritzada, màxim font/DEV i SIF; 201 EXPLAIN shapes (revalidació real pendent). 80 PHP, vuit suites, scope WEB i preparació locals PASS; MySQL real, evidències i tall/exportació pendents. PROD manual després; cap flag, cap escriptura de BD, cap migració. NO GO.
+
+### 31/12/2026 · Cron DEV: arrencada observable i represa
+
+[DEC-MIG-DEV-ARRANCADA-2026-12-31-11](DEC-MIG-DEV-ARRANCADA-2026-12-31-11.md). Lock i run buits realment observats; causa exacta no determinada. El cron anterior retardava informes fins després del primer lot. Heartbeat i report immediats, etapa/errno sanejats, checkpoint abans de scan i cada pas; recomptes de projeccions al final un per pas i segell per finestres de 50. Substituir dos fitxers FTP, conservar run i configuració. Pausar només crons inventari/migració anteriors, no crons operatius. 80 PHP, vuit suites i arrencada simulada amb error de connexió/configuració PASS. MySQL real pendent. Cap migració, flag, DML o permís modificat; NO GO.
+
+### 31/12/2026 · Cron DEV: sortida silenciosa en CONNECT_READ_ONLY
+
+[DEC-MIG-DEV-CONNEXIO-2026-12-31-12](DEC-MIG-DEV-CONNEXIO-2026-12-31-12.md). Estat real 06:52 CET, 0 pàgines: el cron no definia el marcador privat que exigeix connection-check.php i el guard feia exit(1). Mateix marcador intern CLI dels crons anteriors, sense habilitar cap flag fiscal o escriptura; shutdown també publica UNEXPECTED_EARLY_EXIT. Prova del recorregut real open amb dependència i configuració fixture abans de PDO i sortida injectada PASS; 80 PHP, vuit suites PASS. Només un fitxer FTP, conservar run. MySQL real pendent, cap migració. NO GO.
+
+### 31/12/2026 · Evidència posterior a la pujada completa PROD de Redsys, SMTP i PDF
+
+Meriem confirma tots els fitxers penjats; encàrrec de revalidar, sense flags ni pagaments. [Evidència externa i regressions](../../documentacio/07-operacio-i-desplegaments/PROD-REDSYS-SMTP-PDF-HOSTING-2026-12-31.md#revalidació-posterior-a-la-pujada-completa-31122026). PAY/WEB/INTRA HTTP 200; callback GET ara 405 + Allow POST; paths privats observats HEAD 404. Resolució observada del bloqueig públic anterior, no nova prova bancària ni confirmació dels recursos privats. main conté #3031; 14 suites focals locals PASS, cap nou defecte de codi detectat. Pendent informe privat del cron existent per qualificar runtime efectiu, TLS sortint, SMTP i PDF; sense GO de tall ni canvi d'inventari funcional INTRANET. Cap nou fitxer FTP requerit per aquesta evidència.
+
+
+### DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01 — Migrador massiu i incremental SIF DEV contrastat
+
+**ACORDADA expressament per Meriem, 31/12/2026:** preparar el trasllat SIF DEV a PROD contrastant GESTIO, excloure proves, integrar main, cap flag ni migració. [Decisió i límits](DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01.md). SUPERADES PARCIALMENT les restriccions de font DEV de DEC-MIG-PROD-INITIAL-2026-12-31-03, DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04, DEC-MIG-FONT-FACTURES-2026-12-31-05 i DEC-MIG-EXECUTOR-PROD-2026-12-31-06 només per a reutilització del material històric contrastat i revisat; GESTIO i justificants originals conserven autoritat. Inventari lector, grafs de candidats, manifests, delta, compilació amb comprovació de proves, ponts i fons per la via canònica. NO GO: cap prova, operació nativa, seqüència/cadena o cas no qualificat passa automàticament; no aplicació, flags, DDL, desplegament ni rendiment real acreditat. Contracte PHP WASM i regressió PROD sense BD PASS; MySQL/FTP i fiscal pendents.
+
+### 31/12/2026 · Primer informe privat PROD serveis PAY — diagnòstic V2
+
+Evidència real 06:12:01 UTC: V1 desat a PRIVATE_LOGS, environment_verified=false, release/Redsys/SMTP/PDF buits. Meriem confirma SIF_ENV="production" al runtime privat. [Seguiment V2 i única ruta FTP](../../documentacio/07-operacio-i-desplegaments/PROD-REDSYS-SMTP-PDF-HOSTING-2026-12-31.md#primer-informe-real-del-cron-i-diagnòstic-v2-31122026). Millorem només l'observabilitat de selecció/lectura INI, valors d'entorn allowlisted i hashes de codi bootstrap, sense secrets, sense forçar entorn ni canviar el carregador/flags, gates o inventari INTRANET. 22 comprovacions offline PASS, desplegament i informe V2 pendents; cap prova de banc/SMTP/PDF acreditada, no GO.
+
+
+### 31/12/2026 · DEC-MIG-DEV-PERIMETRE-2026-12-31-13
+**ACORDADA expressament per Meriem:** les taules packs, filtres, mailing, aula, curs i respGrups ja tenen el contingut original a PROD segons l'operadora; calendaris roman GESTIO. Només inscripcions i factures, més càlcul dels camps afegits. [Decisió i límits](DEC-MIG-DEV-PERIMETRE-2026-12-31-13.md). SUPERADA PARCIALMENT DEC-MIG-DEV-TANCAMENT-2026-12-31-10 i resum V1 #3041 quant a l'abast general. V2 focalitzat reaprofita el cens existent, revalida empremtes, deriva quantitats i referències observades i classifica els quatre camps WEB sense inventar dades històriques ni aprovar cap lot. 82 PHP, nou suites locals PASS; MySQL/FTP del codi nou NV. Cap flag, migració o aprovació fiscal. NO GO.
+
+### 31/12/2026 · Seguiment DEC-INTRA-CONSULTA-ALUMNE-PARITAT-2026-12-30-02
+
+[Contrast de paritat del resum natiu](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-31-consulta-alumne-paritat-resum-natiu.md): la pestanya Pagament consulta les fonts WEB/SIF autoritzades de la matrícula exacta i revalida en tornar de Gestió de diners, sense calcular disponibilitat per inferència, sense canviar ACL/gates ni regles. Correcció d'expectatives d'HTML i fixtures; Node --check PASS, simulacions no executades, DEV 401 i verificació real/FTP pendents. Cap flag ni operació econòmica.
+
+### 2026-12-31 · AL-008, AL-025 i FAC-044 · Límit dels traspassos a Gestió de diners
+
+Seguiment tècnic de #3013 i de l’HTML acordat. En ambdós sentits es limita la proposta al menor import entre disponibilitat acreditada i pendent del destí. El romanent es calcula sobre l’origen. Es preserva la consulta per referència. L’indicador d’excés lliure exclou imports protegits sense alterar la conciliació. El lot contrasta la suma amb el pendent conegut. Es mantenen ACL, validació final PAY, mode transitori i flags.
+Proves locals Node del formulari i contractes FAC-044. Sense validació visual ni operacions DEV. Reassignació d’entitat USOC fora d’aquest canvi. PENDENT VALIDACIÓ FISCAL.
+
+
+### 31/12/2026 · DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14
+**ACORDADA expressament per Meriem:** classificar tipus DNI/NIE i emissor ES únicament si format i checksum vàlids, sense inferir domicili ni identitat fiscal. [Decisió i límits](DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14.md). SUPERADA PARCIALMENT DEC-MIG-DEV-PERIMETRE-2026-12-31-13 només per aquesta inferència. Lots reals privats sobre manifests V2, no DEV-only, diferències abans/després i projeccions basades en prova original, pla independent DOC_FIELDS per a files MATCH amb camps buits i timestamp preservat; preview/permís/ledger existents, sense modificar pla actiu. Resta de conflictes i material fiscal segueixen en revisió, no es fabriquen documents, snapshots, pagaments o cues. 84 PHP i deu suites locals PASS; MySQL/FTP no verificat. Cap flag ni DML executat, NO GO.

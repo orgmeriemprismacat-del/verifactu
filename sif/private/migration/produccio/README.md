@@ -104,3 +104,8 @@ Per al compilador de decisions original: cada INVOICE té `decision.family_membe
 ### Conciliació d'imports manuals (31/12)
 
 [DEC-MIG-PROD-CONCILIACIO-2026-12-31-08](../../../../00-control/01-governanca/DEC-MIG-PROD-CONCILIACIO-2026-12-31-08.md). El cron lector existent de PAY-DEV publica `reconciliation-report.json` amb les coincidències de destí vs GESTIO; NO GO. L'executor inicial només, amb els gates actuals, podrà **ADOPT** les files manuals no matrícula completament idèntiques, incloent camps extra només amb default constant/null; futur journal PROD sense reescriure la fila de negoci. Bloqueja divergències, sobrants, claims inconsistents o extra camps no acreditats. Les matrícules importades manualment no s'adopten; es requereix conciliació especialitzada. No copiar journaling, UUID, seqüències o projeccions DEV. El plan v5 fa caducar previews v4. Cap canvi de runtime, ni de SIF fiscal o econòmic.
+
+
+## Històric DEV contrastat, via additiva (31/12/2026)
+
+Vegeu [SIF-DEV-TRANSFER](../lots/SIF-DEV-TRANSFER.md) i DEC-MIG-SIF-DEV-TRANSFER-2026-12-31-01. SUPERADA parcialment la prohibició de reutilitzar material històric DEV: només candidatura segellada, revisada amb prova original i font GESTIO; NO GO, sense bolcat ni noves autoritzacions. INITIAL_DOCUMENTS manté el servei fiscal i la comprovació de GESTIO; els digests de família/document i la resolució de fons per clau/journal PROD són controls addicionals. El UUID DEV no es fa servir com a identificador PROD.

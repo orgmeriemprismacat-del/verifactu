@@ -987,7 +987,7 @@
             rows[id].push(cell);
         });
         var ids=Object.keys(rows), cursor=0, inflight=0;
-        rowWalletSnapshot={generation:generation,student:student,navigation:version,ids:ids,available:available,scopes:scopes};
+        rowWalletSnapshot={generation:generation,student:student,navigation:version,ids:ids,available:available,scopes:scopes,balances:balances};
         function current(){return generation===rowWalletGeneration && version===navigationVersion && student && currentDni===student;}
         function render(id,value,pending,reason,accredited){
             if (!current()) return;
@@ -1383,7 +1383,6 @@
         if (heading.length) heading.after(summary); else payment.prepend(summary);
         $('<div class="info-payment-pills"><span class="info-payment-pending-pill"></span><span class="info-payment-other-pill" title="Consulta Gestió de diners. Cal validar la compatibilitat de cada origen i destí."></span></div>')
             .attr('data-info-enrollment',String(academicEnrollmentId)).insertAfter(summary);
-        refreshPaymentBalance(body);
     }
     // Only the independently authorized selected-enrollment balance may fill
     // missing WEB summary cards. Native SIF values are not labelled as WEB.
@@ -1404,15 +1403,35 @@
     // Each refresh compares the two independent reads from this cycle only.
     // A previous conflict or a legitimate change after a conciliat movement
     // must not permanently invalidate new evidence. Old callbacks cannot win.
-    function refreshPaymentBalance(body) {
+    function cancelPaymentBalanceReads(body) {
+        var reads=body.data('v12-payment-reads')||[];
+        body.removeData('v12-payment-reads');
+        reads.slice().forEach(cancelPending);
+    }
+    function refreshPaymentBalance(body, includeNative) {
         var generation={};
         body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
+        cancelPaymentBalanceReads(body);
+        var reads=[];
+        body.data('v12-payment-reads',reads);
+        function track(req) {
+            reads.push(req);
+            req.always(function(){
+                var index=reads.indexOf(req);
+                if(index!==-1)reads.splice(index,1);
+            });
+            return req;
+        }
         body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
         paintPartialWebAmounts(body,null);
         body.find('.v3-pending').removeClass('v3-overpaid v3-current-debt');
         body.find('.v3-pending-label').text('Pendent');
         body.find('.v3-pending-value').text('—');
         body.find('.v3-pending-source').text('');
+        // Remove stale financial suggestions immediately, not when the next
+        // response eventually arrives. The list and the modal retain their
+        // own scopes and the owner revalidates every proposed operation.
+        syncModalOtherWallets(body);
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         if (!$('meta[name="prisma-economic-history"]').length||!student||!/^([1-9][0-9]{0,9})$/.test(id)) return generation;
         function current(){
@@ -1435,12 +1454,25 @@
                 status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
             syncModalOtherWallets(body);
         }
-        read('payment_balances',{ids:[Number(id)],dni:student},true).done(function(reply){
+        track(read('payment_balances',{ids:[Number(id)],dni:student},true)).done(function(reply){
             if (!current()) return;
             var batch=rowBalanceBatch(reply,[id]);
             if (batch) updatePaymentSummary(body,batch[id],generation);
             else failure(0);
         }).fail(function(xhr,reason){if(reason!=='abort')failure(xhr&&xhr.status);});
+        // Payment itself needs the exact independently authorized obligation
+        // to show excess/current debt as in the mockup. Do not fetch it for
+        // unrelated tabs or when the money view already owns this read.
+        // FAC044 VIEW is independently enforced by the existing endpoint:
+        // its absence/denial cannot erase an otherwise allowed WEB read.
+        if (includeNative && $('meta[name="prisma-refund-summary"]').length) {
+            track(read('wallet_summary',{id:id,dni:student},true)).done(function(reply){
+                if (!current() || body.data('v12-payment-error')) return;
+                var available=rowWalletAvailability(reply,id);
+                var proof=typeof available==='number' && rowPaymentBalance(reply.payment_balance,id,true);
+                if(proof)updatePaymentSummary(body,proof,generation);
+            });
+        }
         return generation;
     }
     function updatePaymentSummary(body,row,generation) {
@@ -2070,7 +2102,9 @@
                 // fiscal obligation/preview. Neither is authorized by this read.
                 view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',false);
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
-                metrics.each(function(i){var n=this.getAttribute('data-wallet-metric')==='available'?transferAvailable:values[i];$(this).text(n===null?'No acreditat':format.format(n/100));});
+                metrics.each(function(i){var metric=this.getAttribute('data-wallet-metric');
+                    // retained also covers tuition. Show only the unreserved excess here.
+                    var n=metric==='available'?transferAvailable:metric==='retained'?result.metrics.available:values[i];$(this).text(n===null?'No acreditat':format.format(n/100));});
                 var flows=result.transfers;
                 if(flows && ['incoming_cents','outgoing_cents'].every(function(key){
                     return Number.isSafeInteger(flows[key])&&flows[key]>=0&&flows[key]<=999999999999;
@@ -2080,7 +2114,7 @@
                 }
                 var reserved=result.metrics.committed+result.metrics.undecided;
                 if(reserved>0)view.find('.v12-reservation-note').text(format.format(reserved/100)+' bloquejats. La sol·licitud no redueix el pagament WEB. Només se’n descompta el retorn efectiu.');
-                status.text('SIF · El conservat inclou la part protegida. El disponible és el límit que pots proposar per traspassar. Els dos indicadors no se sumen.'+
+                status.text('SIF · L’import lliure exclou la part protegida i les reserves. Els dos indicadors no se sumen.'+
                     (values[1]===null?' Retorn efectiu pendent d’acreditació.':'')+
                     (historicalRestriction?' Procedència acreditada: '+format.format(result.metrics.available/100)+' de disponibilitat comptable; no traspassables fins a la conciliació operativa.':''));
             }).fail(function(xhr,reason){
@@ -2280,6 +2314,25 @@
             '. La quota de l’entitat ('+balanceCurrency(quota.entity_cents)+') es gestiona per separat. No es registra cap ingrés bancari.';
     }
 
+    // The destination can cap a proposal, never establish source funds.
+    // Recheck both amounts against the current snapshot before every draft.
+    function walletTransferLimit(direction,id,other,snapshot,localProof,localFree) {
+        if(!snapshot||!other||other===id)return null;
+        var inbound=direction==='IN',origin=inbound?other:id,target=inbound?id:other;
+        var available=inbound?snapshot.available[origin]:localFree;
+        var free=otherWalletSourceAmount(target,origin,{[origin]:available},snapshot.scopes);
+        if(snapshot.available[target]==='GIFT'||free===0)return 0;
+        var due=walletDestinationDue(target,snapshot,inbound?localProof:null);
+        return Number.isSafeInteger(free)&&due!==null?Math.min(free,due):null;
+    }
+    function walletDestinationDue(target,snapshot,localProof) {
+        if(!snapshot)return null;
+        var debt=snapshot.balances&&snapshot.balances[target];
+        if(localProof)debt=combineBalance(debt,localProof);
+        if(!debt||!['SIF_VERIFIED','RECEIPTS_MATCHED','WEB_ONLY'].includes(debt.status)||
+            !Number.isSafeInteger(debt.pending_cents)||debt.pending_cents<0)return null;
+        return debt.pending_cents;
+    }
     function mountFreeWalletTransfer(view,detail,direction) {
         if (!canEdit || view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT' || !$('meta[name="prisma-wallet-transfer"]').length) return null;
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
@@ -2315,22 +2368,45 @@
             if(direction==='IN')return counterpart.val()?snapshotOtherWalletAmount(id,counterpart.val(),view.closest('.modal-body')):null;
             return view.attr('data-wallet-kind')==='CALCULATED'?Number(view.attr('data-wallet-free-cents')):null;
         }
+        function transferLimit(other){
+            var body=view.closest('.modal-body');
+            return walletTransferLimit(direction,id,other,compatibleOtherWalletSnapshot(id,body),
+                body.data('v12-payment-proof'),direction==='OUT'?sourceLimit():null);
+        }
+        function updateOptions(){
+            if(busy||fixed)return;
+            // Keep the original enrollment selectable for replay even after
+            // payment, when it no longer qualifies for a new proposal.
+            var replay=uuid.test(request.val().trim().toLowerCase());
+            counterpart.find('option[value!=""]').each(function(){
+                var limit=transferLimit(this.value);
+                var eligible=Number.isSafeInteger(limit)&&limit>0;
+                this.hidden=this.disabled=!eligible&&!replay&&!this.selected;
+                if(!this.dataset.title)this.dataset.title=this.textContent;
+                this.textContent=this.dataset.title+(eligible?' · màxim '+balanceCurrency(limit):
+                    replay?' · consulta per referència':limit===0?' · sense import aplicable':' · pendent de verificar');
+            });
+            remainder();
+        }
         function enteredCents(){
             var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
             return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
         }
         function remainder(){
-            var limit=sourceLimit(), n=enteredCents();
-            if(direction==='IN'&&!counterpart.val()){feedback.empty();return;}
-            if(!Number.isSafeInteger(limit)||limit<0){
-                feedback.text('Import d’origen pendent de verificar.');return;
+            var limit=transferLimit(counterpart.val()), n=enteredCents();
+            full.prop('disabled',busy||fixed||!(limit>0));
+            if(!counterpart.val()){
+                feedback.text('Selecciona una matrícula compatible. Per recuperar un traspàs anterior, introdueix primer la referència.');
+                return;
             }
-            if(!limit){feedback.text('No hi ha cap import lliure acreditat per a aquest traspàs.');return;}
-            feedback.text(!n?'Disponible a l’origen: '+balanceCurrency(limit):n>limit?
-                'L’import supera el disponible.':'Romanent lliure previst: '+balanceCurrency(limit-n));
+            if(!Number.isSafeInteger(limit)){feedback.text('Import d’origen o de destí pendent de verificar.');return;}
+            if(!limit){feedback.text('No hi ha cap import aplicable entre aquestes matrícules.');return;}
+            feedback.text(!n?'Disponible a l’origen: '+balanceCurrency(sourceLimit())+' · Màxim aplicable: '+balanceCurrency(limit):
+                n>limit?'L’import supera el màxim aplicable de '+balanceCurrency(limit)+'.':
+                'Romanent lliure previst: '+balanceCurrency(sourceLimit()-n));
         }
         full.on('click',function(){
-            var limit=sourceLimit();
+            var limit=transferLimit(counterpart.val());
             if(!Number.isSafeInteger(limit)||limit<=0){remainder();return;}
             amount.val((limit/100).toFixed(2).replace('.',',')).trigger('input');
         });
@@ -2339,10 +2415,11 @@
         counterpart.on('change',function(){
             if(!fixed){
                 if(previousOther && previousOther!==counterpart.val()){amount.val('');request.val('');}
-                previousOther=counterpart.val();remainder();
+                previousOther=counterpart.val();updateOptions();
             }
         });
-        box.on('wallet:source-update',remainder);
+        box.on('wallet:source-update',updateOptions);
+        request.on('input',updateOptions);
         var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         function call(action,data,done,mutate){
@@ -2366,7 +2443,8 @@
                 if(mutate||originalRecovery) recoveryButton(originalRecovery||data);
             }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
                 if(completed||projectionPending)review.prop('disabled',true);
-                else if(fixed&&correctAmount)amount.prop('disabled',false);}});
+                else if(fixed&&correctAmount)amount.prop('disabled',false);
+                updateOptions();}});
         }
         function recoveryButton(data){
             box.attr('data-preserve-request','1');
@@ -2438,12 +2516,12 @@
             if(!seen.has(other)||other===id||!Number.isSafeInteger(cents)||cents<=0||cents>999999999999){
                 status.text('Selecciona l’altra matrícula i un import vàlid.');return;
             }
-            var limit=sourceLimit();
+            var limit=transferLimit(other);
             if(!Number.isSafeInteger(limit)||limit<=0){
                 status.text('No consta un import disponible acreditat. Actualitza la consulta o recupera una referència existent.');return;
             }
             if(cents>limit){
-                status.text('L’import supera el disponible. Actualitza la consulta o redueix l’import.');return;
+                status.text('L’import supera el màxim aplicable de '+balanceCurrency(limit)+'. Actualitza la consulta o redueix l’import.');return;
             }
             if(ref===''&&window.crypto&&typeof window.crypto.randomUUID==='function'){ref=window.crypto.randomUUID();request.val(ref);}
             if(!uuid.test(ref)){status.text('Cal una referència UUID vàlida.');return;}
@@ -2496,6 +2574,7 @@
                 return renderTransferPreview(r,data);
             });
         });
+        updateOptions();
         return box;
     }
 
@@ -2711,6 +2790,16 @@
                 origins.push(a);
             });
             if(!valid||origins.length<2||origins.length>10){status.text('Indica entre 2 i 10 matrícules diferents amb el seu document identificatiu i, per preparar, un import positiu.');return null;}
+            // External origins are checked by PAY. Bound only a new draft,
+            // never a retry of an already committed or signed operation.
+            if(withAmount&&!fixed){
+                var body=view.closest('.modal-body');
+                var due=walletDestinationDue(id,compatibleOtherWalletSnapshot(id,body),body.data('v12-payment-proof'));
+                if(due!==null&&total>due){
+                    status.text('El total dels orígens supera el pendent del destí de '+balanceCurrency(due)+'.');
+                    return null;
+                }
+            }
             return {id:id,dni:student,request_id:request,origins:origins};
         }
         function disable(){
@@ -3189,7 +3278,8 @@
             if(dates&&dates!=='-')heading.append($('<small class="v12-wallet-dates"></small>').text(dates));
             view.append($('<div class="v12-money-top"></div>').append(heading,back),
                 $('<div class="v12-wallet-metrics" aria-label="Situació dels fons"></div>').append(
-                    [['Cobrat original','original'],['Retornat efectiu','returned'],['Conservat sense reserves','retained'],
+                    [['Cobrat original','original'],['Retornat efectiu','returned'],[body.find('#prisma-academic-field-inscrit').text().trim()==='Baixa [X]' ||
+                        body.find('.info-enrollment-state').text().trim()==='Baixa'?'Conservat sense reserves':'Excés lliure','retained'],
                      ['Disponible per traspassar','available'],['Compromès en devolucions','committed'],['Pendent de decidir','undecided']].map(function(spec){
                         return $('<div></div>').attr('data-wallet-card',spec[1]).append($('<small></small>').text(spec[0]),$('<strong></strong>').attr('data-wallet-metric',spec[1]).text('—'));
                      })),
@@ -3347,6 +3437,7 @@
                 payment.append(history.panel);
                 view.remove();
                 nav.add(payment).removeClass('v3-off');
+                refreshPaymentBalance(body,true);
                 $('#prisma-academic-title').text('Consulta informació');
                 (focus.length ? focus : opener).trigger('focus');
                 body.scrollTop(top);
@@ -3559,6 +3650,7 @@
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
+            if (index===3 && initial!=='money' && !body.data('v12-payment-generation')) refreshPaymentBalance(body,true);
             body.scrollTop(0);
         }
         ['Curs', 'Dades personals', 'Inscripció', 'Pagament'].forEach(function (label, i) {
@@ -4402,6 +4494,7 @@
         releaseEnrollmentInvoicePreview();
         cancelPending(walletRequest);
         walletRequest = null;
+        cancelPaymentBalanceReads(academicModal().find('.modal-body'));
         academicModal().removeClass('cc9-modal').find('.modal-body').removeClass('v12-kind-view')
             .removeData('v12-payment-generation').removeData('v12-payment-proof').removeData('v12-payment-error').empty();
         $('#prisma-academic-context').text('').removeAttr('title');

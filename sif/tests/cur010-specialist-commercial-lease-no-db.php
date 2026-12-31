@@ -37,16 +37,19 @@ final class SpecialistStmt extends PDOStatement {
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
         return $mode===PDO::FETCH_COLUMN?array_map(static fn($r)=>array_values($r)[0],$this->rows):$this->rows;
     }
+    public function errorCode():?string{return "00000";}
+    public function closeCursor():bool{return true;}
     public function fetchColumn(int $column=0):mixed{return $this->rows===[]?false:array_values($this->rows[0])[$column];}
 }
 final class SpecialistDb extends PDO {
-    public array $locks=[]; public array $members=[]; public bool $pendingPay=false;
+    public array $markers=[]; public array $locks=[]; public array $members=[]; public bool $pendingPay=false;
     public function __construct(public string $schema,public int $id){}
     public function getAttribute(int $attr):mixed {return match($attr){PDO::ATTR_DRIVER_NAME=>'mysql',PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false};}
     public function inTransaction():bool{return false;}
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false{$s=$this->prepare($query);$s->execute();return $s;}
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
         return new SpecialistStmt(function(array $args)use($sql):array{
+            if($sql==='SELECT @@server_uuid') return [['fixture-server']];
             if($sql==='SELECT DATABASE()') return [[$this->schema]];
             if($sql==='SELECT CONNECTION_ID()')return [[$this->id]];
             if(str_contains($sql,'GET_LOCK')){if(isset($this->locks[$args[0]]))return [[0]];$this->locks[$args[0]]=$this->id;return [[1]];}
@@ -54,6 +57,8 @@ final class SpecialistDb extends PDO {
             if(str_contains($sql,'IS_USED_LOCK'))return [[$this->locks[$args[0]]??null]];
             if(str_contains($sql,'RELEASE_LOCK')){unset($this->locks[$args[0]]);return [[1]];}
             if(str_contains($sql,'SELECT * FROM edition_lifecycle_event'))return [];
+            if(str_contains($sql,'FROM intra_course_change_2007'))return [];
+            if(str_contains($sql,'LEFT JOIN intra_cur010_edition_admission'))return [[$this->markers[implode(':',$args)]??null]];
             if(str_contains($sql,'SELECT IDPAG FROM inscripcions'))return [[42]];
             if(str_contains($sql,'FROM inscripcions WHERE IDPAG'))return $this->members;
             if(str_contains($sql,'FROM regal g JOIN inscripcions'))return [];
@@ -68,6 +73,9 @@ foreach(['SIF_ENV=development','SIF_AEAT_ENABLED=0','SIF_FISCAL_QR_ENABLED=0','S
 $s=new SpecialistDb('sif_dev',8);$w=new SpecialistDb('web_dev',9);
 $root=Roots::editionLock('2027:01:ACO');$sibling=Roots::editionLock('2027:01:GEST');
 $s->locks[$root]=8;$w->locks['intra-cancel-2008:1']=9;$w->members=[row(1,'ACO'),row(2,'GEST')];
+$individual=$b;
+$b['operation_id']=str_repeat('a',32);
+$w->markers[$b['edition_id']]=$b['operation_id'];
 $ran=0;
 $fence=fn()=>($s->locks[$root]??null)===8;
 $run=function(Closure $held,array $scope)use(&$ran,$s,$w,$sibling):int {
@@ -86,3 +94,22 @@ $s->pendingPay=false;
 rejects(fn()=>Lease::run($s,$w,$b,$fence,function()use($w){$w->members[1]['A_PAGAR']='100.00';}),'changed price is not a successful native receipt');
 check($s->locks===[$root=>8]&&$w->locks===['intra-cancel-2008:1'=>9],'uncertain result releases owned locks');
 echo "CUR010 specialist lease fake PDO PASS\n";
+
+$w->members=[row(1,'ACO'),row(2,'GEST')];
+$w->locks=[];
+rejects(fn()=>Lease::runIndividualPreview($s,$w,$individual,$fence,$run),'individual preview rejects mass admission');
+$w->markers=[];
+check(Lease::runIndividualPreview($s,$w,$individual,$fence,$run)===2,'individual preview without a mass request');
+check($s->locks===[$root=>8]&&$w->locks===[],'individual preview releases all family locks');
+foreach ([\Prisma\Sif\Service\TransitionalProjectionIngress::lockName(2),'sif:uc014:course:2'] as $busy) {
+    $s->locks[$busy]=12;
+    rejects(fn()=>Lease::runIndividualPreview($s,$w,$individual,$fence,$run),'foreign payment lock blocks individual preview');
+    check($s->locks===[$root=>8,$busy=>12]&&$w->locks===[]&&$ran===2,'contention preserves foreign payment lock');
+    unset($s->locks[$busy]);
+}
+try {
+    Lease::runIndividualWrite($s,$w,$individual,$fence,$run);
+    throw new LogicException('Missing writer evidence accepted');
+} catch (DomainException $error) {
+    check($error->getMessage()==='FAC044_WRITER_COVERAGE_UNVERIFIED' && $ran===2,'write requires independent FAC044 evidence');
+}

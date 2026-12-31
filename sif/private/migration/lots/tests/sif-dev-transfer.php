@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+// No database connection, no production flags, no generated business data.
+define('PRISMA_MIGRATION_ANALYSIS',true);
+require_once dirname(__DIR__).'/sif-dev-transfer.php';
+require_once dirname(__DIR__,4).'/src/Exception/SifException.php';
+require_once dirname(__DIR__,4).'/src/Service/HistoricalInvoicePayloadBuilder.php';
+$n=0;
+function ok(bool $v,string $why):void{global $n;if(!$v)throw new RuntimeException($why);$n++;}
+function rejects(callable $f,string $reason):void{try{$f();}catch(DomainException $e){ok($e->getMessage()===$reason,'wrong reason '.$e->getMessage());return;}throw new RuntimeException('accepted '.$reason);}
+$uuid='10000000-0000-4000-8000-000000000001';$root='20000000-0000-4000-8000-000000000002';$other='30000000-0000-4000-8000-000000000003';
+$src=['id'=>'10','factura_relacionada'=>'55','generada'=>'2024-12-01','entitat'=>'ASSOC','any'=>'2024','ordre'=>'4','num'=>'A2024/4','tipus'=>'A',
+    'data'=>'2024-12-01 00:00:00','E_FACT'=>'0','import'=>'100.00','cif'=>'FAKE-EDU','rao'=>'Fixture','adreca'=>'Test','poblacio'=>'Test','cp'=>'00000'];
+$f=['ID'=>'1','UUID_FACTURA'=>$uuid,'IDEMPOTENCY_KEY'=>'HISTORIC_WEB_FACTURES:10','ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO',
+    'NUM_VISIBLE'=>$src['num'],'DATA_EMISSIO'=>$src['data'],'E_FACT'=>'0','TOTAL'=>'100.00','BILLING_NOM_RAO'=>$src['rao'],'BILLING_NIF_CIF'=>$src['cif'],
+    'BILLING_ADRECA'=>$src['adreca'],'BILLING_CP'=>$src['cp'],'BILLING_POBLACIO'=>$src['poblacio'],'DATA_OPERACIO'=>null,'DATA_PAGAMENT'=>null,
+    'BILLING_PROVINCIA'=>null,'BILLING_EMAIL'=>null,'DESCRIPCIO_OPERACIO'=>null,'EMESA_ABANS_COBRAMENT'=>'0','EMISSOR_NIF'=>'TEST-ISSUER','EMISSOR_NOM'=>'Fixture issuer',
+    'BILLING_PAIS'=>'ES','TIPUS_FACTURA'=>'F1','TIPUS_SERIE'=>'A','ANY_FACT'=>'2024','NUM_SEQ'=>'4','IMPORT_BASE'=>'100.00','DESC_IMPORT'=>'0.00',
+    'BASE_IMPOSABLE'=>'100.00','IVA_REGIM'=>'EXEMPT','IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00','INVERSIO_SUBJECTE_PASSIU'=>'0','CAUSA_EXEMPCIO_NO_SUBJECTA'=>'E1',
+    'RECARREC_EQUIVALENCIA_PCT'=>null,'RECARREC_EQUIVALENCIA_IMPORT'=>null];
+$l=['ID'=>'9','UUID_FACTURA'=>$uuid,'ORDRE'=>'1','SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'10','CONCEPTE'=>'Fixture line','DETALL'=>null,
+    'QUANTITAT'=>'1.00','PREU_UNITARI'=>'100.00','IMPORT_BASE'=>'100.00','DESC_ORIGEN'=>null,'DESC_MODE'=>null,'DESC_ID'=>null,'DESC_CODI_PROMO'=>null,
+    'DESC_PCT'=>null,'DESC_IMPORT'=>'0.00','DESC_TEXT_VISIBLE'=>null,'DESC_MOTIU_INTERN'=>null,'BASE_IMPOSABLE'=>'100.00','IVA_REGIM'=>'EXEMPT',
+    'IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00','INVERSIO_SUBJECTE_PASSIU'=>'0','CAUSA_EXEMPCIO_NO_SUBJECTA'=>'E1','RECARREC_EQUIVALENCIA_PCT'=>null,
+    'RECARREC_EQUIVALENCIA_IMPORT'=>null,'TOTAL'=>'100.00'];
+$member=['ID'=>'42','IDPAG'=>'7','FACTURA_RELACIONADA'=>'55','DNI'=>'TEST-PERSON'];$cols=array_keys($member);
+$g=['claims'=>[['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'10','UUID_FACTURA'=>$uuid,'IDEMPOTENCY_KEY'=>$f['IDEMPOTENCY_KEY']]],
+    'lines'=>[$l],'links'=>[
+        ['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>'10','RELATION_TYPE'=>'HISTORIC_LINK','ID_FACTURA_LINIA'=>null,'DS_ORDER'=>null,'VISIBLE_ALUMNE'=>'0','FACTURA_RELACIONADA'=>'55','IDPAG'=>null],
+        ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'42','RELATION_TYPE'=>'ORIGIN','ID_FACTURA_LINIA'=>null,'DS_ORDER'=>null,'VISIBLE_ALUMNE'=>'0','FACTURA_RELACIONADA'=>'55','IDPAG'=>'7']],
+    'rectifies'=>[],'documents'=>[],'native_records'=>[],'queue'=>[]];
+$invoice=fn($f,$g,$s= null)=>SifDevTransfer::invoice($f,$g,$s??$src,[$member],$cols,[],sys_get_temp_dir());
+$e=$invoice($f,$g);
+ok($e['kind']==='INVOICE'&&$e['invoice']===10&&$e['decision']['approved']===false&&$e['decision']['students']===[42],'valid historic candidate');
+ok($e['decision']['lines'][0]['total']==='100.00'&&$e['member_digests'][42]===MigrationInitialSource::digest($member,$cols),'material and family digests');
+rejects(fn()=>$invoice(array_replace($f,['SOURCE_CHANNEL'=>'WEB']),$g),'EXCLUDED_NATIVE_OR_TEST');
+rejects(fn()=>$invoice($f,array_replace($g,['claims'=>[]])),'EXCLUDED_NO_ORIGINAL_CLAIM');
+rejects(fn()=>$invoice($f,$g,array_replace($src,['import'=>'99.99'])),'TRANSFER_ORIGINAL_DIFFERS');
+rejects(fn()=>$invoice($f,$g,array_replace($src,['generada'=>null])),'TRANSFER_ORIGINAL_NOT_GENERATED');
+rejects(fn()=>$invoice($f,array_replace($g,['native_records'=>[['ID'=>1]]])),'EXCLUDED_NATIVE_FISCAL');
+rejects(fn()=>$invoice($f,array_replace($g,['queue'=>[['ID'=>1]]])),'EXCLUDED_NATIVE_FISCAL');
+rejects(fn()=>$invoice(array_replace($f,['BILLING_EMAIL'=>'fixture@test.invalid']),$g),'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
+rejects(fn()=>$invoice($f,array_replace($g,['lines'=>[]])),'TRANSFER_NO_LINES');
+$bad=$g;$bad['links'][1]['SOURCE_ID']='43';rejects(fn()=>$invoice($f,$bad),'TRANSFER_MEMBER_LINK');
+$bad=$g;$bad['lines'][0]['SOURCE_ID']='11';rejects(fn()=>$invoice($f,$bad),'TRANSFER_LINE_ORIGIN');
+$h=str_repeat('a',64);$d=str_repeat('b',64);$cand=['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$e['source_digest'],'dev_digest'=>$d,'entry'=>$e];
+ok(SifDevTransfer::delta(null,$cand)==='NEW','new delta');
+ok(SifDevTransfer::delta($cand,$cand)==='UNCHANGED','unchanged delta');
+ok(SifDevTransfer::delta($cand,array_replace($cand,['dev_digest'=>$h]))==='CHANGED_REVIEW','changed delta');
+ok(SifDevTransfer::delta($cand,null)==='REMOVED_REVIEW','removed delta');
+rejects(fn()=>SifDevTransfer::approve($cand,['approved'=>true,'key'=>'INVOICE:10','source_digest'=>$h,'dev_digest'=>$d,'proof'=>$h],sys_get_temp_dir()),'TRANSFER_APPROVAL_MISMATCH');
+$p=['UUID_PAYMENT'=>$other,'SOURCE_CHANNEL'=>'MIGRATION','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IDEMPOTENCY_KEY'=>'MIG3|CHARGE|001',
+    'NOTES'=>'Historical evidence '.$h,'IDPAG'=>'7','METODE'=>'REDSYS','DS_ORDER'=>'001','REFERENCIA_BANCARIA'=>null,'IMPORT'=>'100.00','DATA_MOVIMENT'=>'2024-12-01 12:00:00'];
+$j=[['job_key'=>hash('sha256','CHARGE|001'),'job_type'=>'CHARGE','evidence'=>$h]];
+$alloc=[['UUID_FACTURA'=>$uuid,'IMPORT_ASSIGNAT'=>'100.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']];
+$roots=[['UUID_MOVEMENT'=>$root,'ID'=>'2','MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','UUID_PAYMENT'=>$other,'UUID_FACTURA'=>$uuid,'ID_FACTURA_LINIA'=>'9',
+    'ID_INSC_DESTI'=>'42','CURRENCY'=>'EUR','IDEMPOTENCY_KEY'=>'MIG3|CHARGE|001|ROOT|0','IMPORT'=>'100.00']];
+$docs=[$uuid=>['source_id'=>10,'family'=>55,'historical'=>true,'source_digest'=>$e['source_digest'],'nif'=>$src['cif']]];
+$charge=fn($p,$j,$a,$r)=>SifDevTransfer::charge($p,$j,$a,$r,$docs,[9=>$l],[42=>$member],$cols);
+$ce=$charge($p,$j,$alloc,$roots);ok($ce['decision']['ref']==='001'&&$ce['original_evidence']===$h&&$ce['decision']['approved']===false,'charge candidate preserves receipt');
+rejects(fn()=>$charge(array_replace($p,['SOURCE_CHANNEL'=>'WEB']),$j,$alloc,$roots),'EXCLUDED_NON_HISTORICAL_PAYMENT');
+rejects(fn()=>$charge($p,[],$alloc,$roots),'TRANSFER_PAYMENT_EVIDENCE');
+rejects(fn()=>$charge($p,$j,[],$roots),'TRANSFER_PAYMENT_TOTAL');
+rejects(fn()=>$charge($p,$j,$alloc,[array_replace($roots[0],['ID_INSC_DESTI'=>'99'])]),'TRANSFER_PAYMENT_ROOT');
+$ce['decision']['approved']=true;$ce['decision']['proof']=$h;$ce['dev_transfer']=['key'=>'EVENT:CHARGE:001','dev_digest'=>$d,
+    'source_digest'=>MigrationInitialSource::hash([$ce['member_digests'],$ce['invoice_digests']])];
+prodDevTransferEntry($ce);ok(true,'prod receives stable evidence');
+$bad=$ce;$bad['invoice_digests'][10]=$h;rejects(fn()=>prodDevTransferEntry($bad),'DEV_TRANSFER_EVENT_ENTRY');
+prodDevTransferDocuments($ce,[$src]);ok(true,'original document recheck');
+rejects(fn()=>prodDevTransferDocuments($ce,[array_replace($src,['import'=>'101.00'])]),'DEV_TRANSFER_DOCUMENT_DRIFT');
+$fund=['ID'=>'3','IDEMPOTENCY_KEY'=>'MIG3|TRANSFER|T1|FUND','MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','CURRENCY'=>'EUR','CORRELATION_ID'=>'MIG3-'.substr(hash('sha256','MIG3|TRANSFER|T1'),0,40),
+    'ID_INSC_ORIGEN'=>'42','ID_INSC_DESTI'=>'43','IMPORT'=>'100.00'];
+$target=array_replace($member,['ID'=>'43']);$fj=[['job_key'=>hash('sha256','TRANSFER|T1'),'job_type'=>'TRANSFER','evidence'=>$h]];
+$prov=[['UUID_SOURCE_MOVEMENT'=>$root,'RELATION_TYPE'=>'CONSUMES','IMPORT'=>'100.00']];
+$roots[0]['parent_evidence']=$h;
+$fe=SifDevTransfer::fund($fund,$fj,$prov,[$root=>$roots[0]],[42=>$member,43=>$target],$cols,[],[],[],[],[],[]);
+ok($fe['fund_keys'][$root]['key']==='MIG3|CHARGE|001|ROOT|0'&&$fe['decision']['funds'][$root]===10000,'stable fund provenance');
+rejects(fn()=>SifDevTransfer::fund($fund,$fj,$prov,[$root=>array_replace($roots[0],['IDEMPOTENCY_KEY'=>'QA:ROOT'])],[42=>$member,43=>$target],$cols,[],[],[],[],[],[]),'TRANSFER_FUND_PROVENANCE');
+ok(SifDevTransfer::stage($e)===0&&SifDevTransfer::stage($ce)===3&&SifDevTransfer::stage($fe)===4,'dependency order');
+// Evidence bytes are never generated by the planner. Here the fixture is
+// an isolated unit-test file; there is no business material or DB connection.
+$dir=sys_get_temp_dir().'/sif-transfer-test-'.bin2hex(random_bytes(5));mkdir($dir,0700);
+try{
+    $bytes='synthetic unit test proof only';$proof=hash('sha256',$bytes);file_put_contents($dir.'/'.$proof,$bytes);chmod($dir.'/'.$proof,0600);
+    $approval=['approved'=>true,'key'=>$cand['key'],'source_digest'=>$cand['source_digest'],'dev_digest'=>$cand['dev_digest'],'proof'=>$proof];
+    $approved=SifDevTransfer::approve($cand,$approval,$dir);
+    ok($approved['decision']['approved']===true&&$approved['decision']['proof']===$proof,'reviewed bytes');
+    prodDevTransferEntry($approved);ok(true,'invoice transfer contract');
+    file_put_contents($dir.'/'.$proof,'changed');
+    rejects(fn()=>SifDevTransfer::approve($cand,$approval,$dir),'TRANSFER_PROOF_BYTES');
+}finally{unlink($dir.'/'.$proof);rmdir($dir);}
+if(class_exists(PDO::class)){
+    class TransferFakeStatement extends PDOStatement{
+        public function __construct(private array $row,private array $expect){}
+        public function execute(?array $params=null):bool{ok($params===$this->expect,'lookup by stable key or journal');return true;}
+        public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return [$this->row];}
+    }
+    class TransferFakePdo extends PDO{
+        public function __construct(private array $row){}
+        public function prepare(string $query,array $options=[]):PDOStatement|false{
+            if(str_starts_with($query,'SELECT job_type,evidence'))return new TransferFakeStatement(['job_type'=>'CHARGE','evidence'=>str_repeat('a',64)],[hash('sha256','CHARGE|001')]);
+            ok(str_starts_with($query,'SELECT UUID_MOVEMENT')&&str_contains($query,'WHERE IDEMPOTENCY_KEY=?'),'read-only target identity');
+            return new TransferFakeStatement($this->row,['MIG3|CHARGE|001|ROOT|0']);
+        }
+    }
+    $targetUuid='40000000-0000-4000-8000-000000000004';$trow=['UUID_MOVEMENT'=>$targetUuid,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','ID_INSC_DESTI'=>'42','IMPORT'=>'100.00','CURRENCY'=>'EUR'];
+    $resolved=prodDevTransferEvent($fe,new TransferFakePdo($trow));
+    ok($resolved['funds']===[$targetUuid=>10000]&&!isset($resolved['funds'][$root]),'PROD funds never use DEV UUID');
+    rejects(fn()=>prodDevTransferEvent($fe,new TransferFakePdo(array_replace($trow,['IMPORT'=>'99.99']))),'DEV_TRANSFER_FUND_TARGET');
+}
+echo "SIF_DEV_TRANSFER {$n} checks PASS\n";

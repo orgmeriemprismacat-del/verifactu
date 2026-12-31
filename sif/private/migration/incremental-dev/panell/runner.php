@@ -23,7 +23,7 @@ function safety(PDO $d):string{
 }
 function actionDb(array $j):string{
     return match($j['kind']){
-        'ROWS'=>$j['dest'],'INVOICE'=>'sif_dev','BRIDGE','PRICE'=>'web_dev',
+        'ROWS'=>$j['dest'],'INVOICE'=>'sif_dev','BRIDGE','PRICE','DOC_FIELDS'=>'web_dev',
         'EVENT'=>$j['event']['kind']==='CHANGE'?'web_dev':'sif_dev',
         default=>throw new DomainException('JOB_TYPE')
     };
@@ -34,6 +34,8 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
             $r=lockedRow($d,$x['table'],$map[$x['table']],$x['key']);
             guard($r&&matches($r,array_replace($x['before']??[],$x['values'])),'COMMITTED_ROW_CHANGED');
         }
+    }elseif($j['kind']==='DOC_FIELDS'){
+        migrationDocumentFields($d,$j,$map,false,true);
     }elseif($j['kind']==='INVOICE'){
         $f=doc($d,$j['payload']['legacy_id']);
         guard($f['NUM_VISIBLE']===$j['payload']['num_visible']&&cents($f['TOTAL'])===cents($j['payload']['totals']['total']),'COMMITTED_INVOICE_CHANGED');
@@ -91,7 +93,16 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     if($event)evidence($d,$event);
     $before=$write&&$d===$sif?safety($sif):null;
     switch($j['kind']){
-        case 'ROWS':processRows($d,$j,$map,$write);break;
+        case 'ROWS':
+            $floor=null;
+            if(($j['clock']??null)==='UTC'&&$j['items'][0]['table']==='inscripcions'){
+                guard(is_int($j['sequence_floor']??null)&&$j['sequence_floor']>=0,'SEQUENCE_FLOOR');
+                $floor=$j['sequence_floor'];
+                foreach(['payment_transaction','redsys_payment_intent'] as $t)
+                    $floor=max($floor,(int)single($sif,'SELECT COALESCE(MAX(IDPAG),0) n FROM '.ident($t))['n']);
+            }
+            processRows($d,$j,$map,$write,$floor);break;
+        case 'DOC_FIELDS':migrationDocumentFields($d,$j,$map,$write);break;
         case 'INVOICE':invoiceJob($d,$j,$write,$vault);break;
         case 'PRICE':pricing($d,$j,$write,$productionInitial);break;
         case 'BRIDGE':bridge($web,$sif,$j,$write);break;
@@ -104,7 +115,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     guard($d->inTransaction(),'LOST_TRANSACTION');
     if($before!==null)guard($before===safety($sif),'FISCAL_DRIFT');
     verifyCommitted($d,$j,$map);
-    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??null]);
+    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??($j['kind']==='DOC_FIELDS'?$j['proof']:null)]);
     return 'COMMITTED';
 }
 function verifyProofs(array $j,string $directory):void{
@@ -118,6 +129,11 @@ function verifyProofs(array $j,string $directory):void{
         guard(preg_match('/^[a-f0-9]{64}$/D',$h),'EVIDENCE_HASH');
         $file=$directory.'/'.$h;
         guard(is_file($file)&&!is_link($file)&&filesize($file)>0&&hash_equals($h,hash_file('sha256',$file)),'EVIDENCE_BYTES');
+        if($j['kind']==='DOC_FIELDS'){
+            $proof=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
+            guard(($proof['format']??null)==='DEV_CHECKSUM_DOCUMENT_FIELDS_V1'&&($proof['rule']??null)==='DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14'
+                &&($proof['apply_authorized']??null)===false&&($proof['documents']??null)===$j['documents'],'DOC_FIELDS_PROOF');
+        }
     }
 }
 function runPanel(bool $apply):void{
@@ -133,6 +149,11 @@ function devBatch(array $c,bool $apply):array{
     $path=$c['plan'];$plan=$c['sha256'];$clock=hrtime(true);
     $start=(int)$c['start'];$limit=(int)$c['limit'];guard($start>=1&&$limit>=1&&$limit<=500,'RANGE');
     $selected=verifiedRange($path,$plan,$start,$limit);
+    // New direct DEV plans use UTC for actual TIMESTAMP instants. Keep old
+    // plans in their original session profile; never mix clock contracts.
+    $clocks=array_values(array_unique(array_map(fn($j)=>$j['clock']??'LEGACY',$selected)));
+    guard(count($clocks)===1&&in_array($clocks[0],['UTC','LEGACY'],true),'PLAN_CLOCK');
+    $utc=$clocks[0]==='UTC';
     $receipt=__DIR__.'/check-'.$plan.'-'.$start.'-'.$limit.'.json';
     if($apply){
         guard(($c['apply_digest']??'')===$plan.':'.$start.':'.$limit&&is_file($receipt),'PREVIEW_REQUIRED');
@@ -148,6 +169,11 @@ function devBatch(array $c,bool $apply):array{
     $dbs['gestio_dev']=new PDO($conn['dsn'],$conn['user'],$conn['password'],[PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false]+($conn['options']??[]));
     foreach($dbs as $b=>$d){
         $d->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);$d->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
+        if($utc){
+            require_once dirname(__DIR__,2).'/lots/initial-source.php';
+            MigrationInitialSource::prepareSession($d);
+            guard($d->exec("SET SESSION time_zone='+00:00'")!==false&&$d->query('SELECT @@session.time_zone')->fetchColumn()==='+00:00','PLAN_CLOCK');
+        }
         $p=single($d,'SELECT DATABASE() db,@@server_uuid srv,@@foreign_key_checks fk,@@unique_checks uq,@@session.sql_mode modes,@@character_set_connection cs');
         guard($p['db']===$b&&$p['srv']===$c['servers'][$b]&&$p['fk']&&$p['uq']&&$p['cs']==='utf8mb4'&&str_contains($p['modes'],'STRICT_'),'PIN_'.$b);
         guard((int)single($d,"SELECT GET_LOCK(?,0) AS l",['prisma.migration.v3.'.$b])['l']===1,'BUSY');

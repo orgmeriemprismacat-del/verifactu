@@ -83,12 +83,12 @@ final class DevMigrationWebScope
                 'respGrups'=>['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],default=>[]
             };
             $catalog[$t]=['read'=>['*'],'insert'=>array_values(array_unique([...$m['cols'],...$extra])),
-                'update'=>array_values(array_diff($m['cols'],$m['pk'])),'keys'=>$m['pk']];
+                'update'=>array_values(array_unique([...array_diff($m['cols'],$m['pk']),...($t==='inscripcions'?['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT']:[])])),'keys'=>$m['pk']];
         }
         $extra=[
             'prisma_migration_v3'=>['read'=>['job_key','body_hash','evidence'],
                 'insert'=>['job_key','body_hash','plan_hash','job_type','evidence']],
-            'idpag_sequence'=>['read'=>['ID','LAST_IDPAG'],'update'=>['LAST_IDPAG'],'keys'=>['ID']],
+            'idpag_sequence'=>['read'=>['ID','LAST_IDPAG'],'insert'=>['ID','LAST_IDPAG'],'update'=>['LAST_IDPAG'],'keys'=>['ID']],
             'uc107_enrollment_receipt'=>['read'=>['ID_INSC','IDPAG']],
             'course_enrollment_attempt_journal'=>['read'=>['ID_INSC','IDPAG']],
             'fact_rels'=>['read'=>['*'],'insert'=>['FACTURA_RELACIONADA','SIF_UUID_FACTURA','TIPUS_DOCUMENT','FORMA_PAGAMENT','SYNC_STATE','IDEMPOTENCY_KEY']],
@@ -183,6 +183,8 @@ final class DevMigrationWebScope
             if(!$allowed||array_diff($cols,$allowed)||count($cols)!==count(array_unique($cols))||
                 count($cols)!==substr_count($m[3],'?')||count($args)!==count($cols))
                 throw new DomainException('WEB_SCOPE_SQL');
+            if($m[1]==='idpag_sequence'&&($cols!==['`ID`','`LAST_IDPAG`']||$args[0]!==1||!is_int($args[1])||$args[1]<0))
+                throw new DomainException('WEB_SCOPE_SQL');
             return;
         }
         if($sql==='UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?'&&count($args)===3&&
@@ -190,6 +192,12 @@ final class DevMigrationWebScope
         if(preg_match('/\AUPDATE `([a-zA-Z0-9_]+)` SET (.+) WHERE (.+)\z/D',$sql,$m)){
             if($m[1]==='idpag_sequence')throw new DomainException('WEB_SCOPE_SQL');
             $entry=$catalog[$m[1]]??[];
+            if($m[1]==='inscripcions'&&(str_contains($m[2],'`TIPUS_DOCUMENT`')||str_contains($m[2],'`PAIS_EMISSOR_DOCUMENT`'))){
+                if($sql!=='UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?'
+                    ||count($args)!==4||!in_array($args[0],['DNI','NIE'],true)||$args[1]!=='ES')
+                    throw new DomainException('WEB_SCOPE_SQL');
+            }
+
             $allowed=array_map(fn($col)=>self::quote($col).'=?',$entry['update']??[]);
             $set=explode(',',$m[2]);
             $where=implode(' AND ',array_map(fn($key)=>self::quote($key).'=?',$entry['keys']??[]));

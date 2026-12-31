@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-require_once __DIR__.'/../src/Exception/SifException.php';
-require_once __DIR__.'/../src/Service/RedsysCancellationCallbackFence.php';
+require_once __DIR__.'/../src/autoload.php';
 
+use Prisma\Sif\Repository\EditionCancellationManifestRepository as Editions;
+const EDITION = ['ANY'=>'2026','MES'=>'04','CURS'=>'GUST'];
+const SCOPE = '2026:04:GUST';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\RedsysCancellationCallbackFence;
 
@@ -20,15 +22,36 @@ final class CancellationFenceStatement extends PDOStatement
     public function fetchColumn(int $column = 0): mixed { return $this->value; }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->value; }
 }
-final class CancellationFenceWeb extends PDO
+abstract class CancellationSession extends PDO
 {
+    public function getAttribute(int $attribute):mixed {
+        if ($attribute!==PDO::ATTR_ERRMODE) throw new LogicException('Unexpected attribute');
+        return PDO::ERRMODE_EXCEPTION;
+    }
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        check($query==='SELECT DATABASE()', 'Unexpected session query');
+        return new CancellationFenceStatement(static fn()=>null,$this instanceof CancellationFenceWeb?'web_dev':'sif_dev');
+    }
+}
+final class CancellationFenceWeb extends CancellationSession
+{
+    public bool $editionHeld = false;
+    public string $editionState = '1';
     public bool $held = false;
     public bool $busy = false;
-    public array $rows = [['ID'=>42,'IDPAG'=>91,'state'=>'1','DATA_BAIXA'=>null]];
+    public array $rows = [EDITION+['ID'=>42,'IDPAG'=>91,'state'=>'1','DATA_BAIXA'=>null]];
     public function __construct() {}
     public function inTransaction(): bool { return false; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (str_contains($query,'FROM curs WHERE')) {
+            return new CancellationFenceStatement(function($params){
+                check($this->editionHeld && $params===array_values(EDITION),'Edition not protected');
+            },[EDITION+['ESTAT'=>$this->editionState]]);
+        }
+        if (str_contains($query,'FROM inscripcions') && !str_contains($query,'DATA_BAIXA')) {
+            return new CancellationFenceStatement(static fn($params)=>check($params===[42],'Wrong membership'),$this->rows);
+        }
         if (str_contains($query,'GET_LOCK')) {
             return new CancellationFenceStatement(function ($params) {
                 if ($params !== ['intra-cancel-2008:42']) throw new RuntimeException('Wrong lock');
@@ -48,7 +71,7 @@ final class CancellationFenceWeb extends PDO
 }
 // The SIF case reader is independent of the WEB session and must run under
 // the WEB cancellation lock. No fiscal or monetary operation is simulated.
-final class CancellationFenceSif extends PDO
+final class CancellationFenceSif extends CancellationSession
 {
     public array $applied = [];
     public bool $unavailable = false;
@@ -57,6 +80,26 @@ final class CancellationFenceSif extends PDO
     public function inTransaction(): bool { return $this->transaction; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (str_contains($query,'_LOCK(')) {
+            return new CancellationFenceStatement(function($params)use($query){
+                check($params===[Editions::editionLock(SCOPE)],'Wrong edition lock');
+                if (str_contains($query,'GET_LOCK')) {
+                    check(!$this->web->editionHeld,'Edition re-entry');
+                    $this->web->editionHeld=true;
+                } else {
+                    check($this->web->editionHeld,'Missing edition lock');
+                    if (str_contains($query,'RELEASE_LOCK')) {
+                        check(!$this->web->held,'Wrong release order');
+                        $this->web->editionHeld=false;
+                    }
+                }
+            },1);
+        }
+        if (str_contains($query,'edition_lifecycle_event')) {
+            return new CancellationFenceStatement(function($params){
+                check($this->web->editionHeld && $params[2]===SCOPE,'Unprotected ledger');
+            },[]);
+        }
         if (!$this->web->held || !str_contains($query,'enrollment_cancellation_case')
             || !str_contains($query,"'ECONOMIC_FISCAL_APPLIED'")) {
             throw new RuntimeException('SIF cancellation state read outside the WEB fence');
@@ -86,10 +129,10 @@ try {
     $web = new CancellationFenceWeb();
     $sif = new CancellationFenceSif($web);
     $job = ['SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'42','DS_ORDER'=>'TEST0042',
-        'SNAPSHOT_JSON'=>json_encode(['inscription'=>['ID'=>42],'payment'=>['idpag'=>91]],JSON_THROW_ON_ERROR)];
+        'SNAPSHOT_JSON'=>json_encode(['inscription'=>EDITION+['ID'=>42],'payment'=>['idpag'=>91]],JSON_THROW_ON_ERROR)];
     $calls = 0;
     $process = function () use ($web,&$calls): array {
-        check($web->held, 'Lost lock while processing');
+        check($web->editionHeld && $web->held, 'Lost lock while processing');
         $calls++;
         return ['ok'=>true];
     };
@@ -122,19 +165,27 @@ try {
     reject($run,409);
     $web->rows=[];
     reject($run,409);
+    $web->rows=[EDITION+['ID'=>42,'IDPAG'=>91,'state'=>'1','DATA_BAIXA'=>null]];
+    $web->editionState='0';
+    reject($run,409);
+    $web->editionState='1';
     $web->busy=true;
     reject($run,503);
     check($calls===1 && !$web->held,'Unexpected settlement during WEB lock contention');
     $web->busy=false;
-    $web->rows=[['ID'=>42,'IDPAG'=>91,'state'=>'1','DATA_BAIXA'=>null]];
+    $web->rows=[EDITION+['ID'=>42,'IDPAG'=>91,'state'=>'1','DATA_BAIXA'=>null]];
     try {
         $fence->run($web,$job,static function (): array { throw new RuntimeException('processor failed'); },$sif);
         throw new LogicException('Expected processor failure');
     } catch (RuntimeException $e) { check($e->getMessage()==='processor failed' && !$web->held,'Lock cleanup failed'); }
-    foreach (['PACK','GRUP','USOC_ALUMNE','WITHDRAWN_COURSE_DEBT'] as $source) {
-        check($fence->run($web,array_replace($job,['SOURCE_TYPE'=>$source]),static fn()=>['bypass'=>true],$sif)
-            === ['bypass'=>true] && !$web->held,'Other source was changed');
+    foreach (['PACK','GRUP'] as $source) {
+        reject(fn()=>$fence->run($web,array_replace($job,['SOURCE_TYPE'=>$source]),$process,$sif),409);
     }
+    $web->rows[0]['state']='X';
+    reject(fn()=>$fence->run($web,array_replace($job,['SOURCE_TYPE'=>'USOC_ALUMNE']),$process,$sif),409);
+    check(!$web->editionHeld && !$web->held && $calls===1,'Leaked lock or unexpected settlement');
+    check($fence->run($web,array_replace($job,['SOURCE_TYPE'=>'WITHDRAWN_COURSE_DEBT']),static fn()=>['bypass'=>true],$sif)
+        === ['bypass'=>true] && !$web->held,'Debt callback was changed');
     putenv('SIF_ENV=production');
     check($fence->run($web,$job,static fn()=>['bypass'=>true],$sif) === ['bypass'=>true],'Production behavior changed');
     echo "OK cancellation callback fence\n";

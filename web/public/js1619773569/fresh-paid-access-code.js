@@ -95,6 +95,8 @@
         requested.addEventListener('click', function () {
             if (working || state.value === '1') return;
             working = true; requested.disabled = true;
+            const resume = panel.querySelector('#prisma-pay-use-code');
+            if (resume) resume.hidden = true;
             status('Estem preparant el codi d’accés.');
             post('/sollicitarCodiPagament/').then(function (r) {
                 if (r.already_verified === true) { granted(r); return; }
@@ -143,10 +145,18 @@
                 working = false;
                 if (state.value !== '1') {
                     requested.disabled = false;
-                    // Identical UI for every unverified locator: no disclosure
-                    // of whether a challenge or authorized contact exists.
-                    step.hidden = false;
-                    if (!message.textContent) status('Si ja has rebut el codi, introdueix-lo. Si no, sol·licita’n un.');
+                    // Match normal checkout. A returning visitor can use a code without resending.
+                    const resume = panel.querySelector('#prisma-pay-use-code');
+                    if (resume) {
+                        resume.hidden = false;
+                        resume.addEventListener('click', function () {
+                            resume.hidden = true;
+                            step.hidden = false;
+                            codeInput.focus();
+                        });
+                    } else {
+                        step.hidden = false; // Older controller during a rolling release.
+                    }
                 }
             }
         });

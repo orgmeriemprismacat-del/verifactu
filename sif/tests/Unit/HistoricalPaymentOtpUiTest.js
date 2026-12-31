@@ -26,6 +26,11 @@ function element(value = '') {
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function setup(historical, prefix, results) {
     const nodes = Object.fromEntries(['checkout_token','prisma-pay-request-code','prisma-pay-verify-code','prisma-pay-code','prisma-pay-code-step','prisma-pay-code-status','prisma-pay-otp-verified','form_enviar_dades'].map(id => ['#' + id, element()]));
+    if (historical) {
+        nodes['#prisma-pay-use-code'] = element();
+        nodes['#prisma-pay-use-code'].hidden = true;
+        nodes['#prisma-pay-code-step'].hidden = true;
+    }
     const panel = element();
     panel.dataset.prismaHistoricalAccess = historical ? '1' : '0';
     panel.querySelector = s => nodes[s] || null;
@@ -49,6 +54,13 @@ function setup(historical, prefix, results) {
         const t = setup(true, prefix, [{ok:true,verified:false},{ok:true,already_verified:false},{ok:true,verified:true,redirect:next}]);
         await tick();
         assert.deepEqual(t.navigations, []);
+        assert.equal(t.nodes['#prisma-pay-code-step'].hidden, true);
+        assert.equal(t.nodes['#prisma-pay-use-code'].hidden, false);
+        const resume = setup(true, prefix, [{ok:true,verified:false}]);
+        await tick();
+        resume.nodes['#prisma-pay-use-code'].click();
+        assert.equal(resume.nodes['#prisma-pay-code-step'].hidden, false);
+        assert.equal(resume.requests.length, 1);
         t.nodes['#prisma-pay-request-code'].click();
         await tick();
         assert.deepEqual(t.requests[1].body, {checkout_token:'h1.0123456789abcdef'});
@@ -75,3 +87,23 @@ function setup(historical, prefix, results) {
     assert.equal(normal.requests.length,1);
     console.log('PASS 3 historic route flows, 5 unsafe redirect denials, normal OTP and repeat initialization');
 })().catch(err => {console.error(err); process.exitCode = 1;});
+
+const mirror = path.resolve(__dirname, '../../private/checkout-release');
+const manifest = JSON.parse(fs.readFileSync(path.join(mirror, 'release-manifest.json'), 'utf8'));
+for (const file of ['ajax/mostrar_footer_2.php', 'js1619773569/fresh-paid-access-code.js',
+    'pagina_pagament_automatic.php', 'pagina_pagament_grup_automatic.php', 'pagina_pagament_regal_automatic.php']) {
+    const data = fs.readFileSync(path.join(mirror, file));
+    assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),
+        manifest.files.find(f => f.path === file).sha256);
+    const original = fs.readFileSync(path.resolve(__dirname, '../../../web/public', file), 'utf8');
+    if (file.startsWith('pagina_')) {
+        for (const page of [original, data.toString()]) assert.ok(page.includes('fresh-paid-access-code.js?ver=20261231-historical'));
+    } else assert.equal(data.toString(), original);
+}
+const footer = fs.readFileSync(path.join(mirror, 'ajax/mostrar_footer_2.php'), 'utf8');
+const split = footer.indexOf('} else {');
+assert.ok(split > 0 && footer.slice(0, split).includes('if ($isPayBrowser)'));
+assert.ok(!footer.slice(0, split).includes('ConnexioBBDD'));
+assert.ok(footer.indexOf('FROM events') > split);
+assert.ok(!footer.includes('getMessage()'));
+console.log('PASS PAY footer, WEB calendar separation and five private hashes');

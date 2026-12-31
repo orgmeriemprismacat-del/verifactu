@@ -23,6 +23,7 @@ final class NativeDb extends PDO {
     public function prepare(string $sql,array $options=[]):PDOStatement|false{
         return new NativeStmt(function(array $args)use($sql):array{
             $this->reads++;
+            if($sql==='SELECT @@server_uuid') return [['fixture-server']];
             if($sql==='SELECT DATABASE()') return [[$this->schema]];
             if($sql==='SELECT CONNECTION_ID()')return [[$this->id]];
             if(str_contains($sql,'GET_LOCK')) {
@@ -58,6 +59,7 @@ foreach(['SIF_ENV=development','SIF_AEAT_ENABLED=0','SIF_FISCAL_QR_ENABLED=0','S
 $s=new NativeDb('sif_dev',8);$w=new NativeDb('web_dev',9);
 ok(Fence::withCurrentEnrollment($s,$w,9,99,fn()=>42)===42&&$s->reads===0&&$w->reads===0,'OFF preserves original owner');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+$w->locks=&$s->locks;
 $ran=0;$run=static function()use(&$ran,$s,$w):array{
     ++$ran;ok(isset($s->locks[Roots::editionLock('2027:01:ACO')],$w->locks['intra-cancel-2008:9']),'SIF edition and native WEB lock held during specialist writer');
     return ['ok'=>true];
@@ -91,15 +93,15 @@ $scope=Fence::withStagedCourseChange($s,$w,9,10,$stage,true);
 ok($scope[9]['idpag']===99&&$scope[10]['idpag']===100&&$s->locks===[]&&$w->locks===[],'USOC M source allowed with exact two scopes');
 $w->enrollmentState='0';
 $before=$ran;
-$s->marker=str_repeat('a',32);
+$w->marker=str_repeat('a',32);
 try{Fence::withCurrentEnrollment($s,$w,9,99,$run);throw new LogicException('orphan marker accepted');}
 catch(SifException){ok($ran===$before&&$s->locks===[]&&$w->locks===[],'orphan WEB admission blocks native write before root');}
-$s->marker=null;
+$w->marker=null;
 foreach([[1142,0,0],[1054,1,0],[1146,1,0],[0,0,1]] as [$errno,$visible,$legacy]){
-    $s->markerError=$errno;$s->markerTable=$visible;$s->legacy=$legacy;
+    $w->markerError=$errno;$w->markerTable=$visible;$w->legacy=$legacy;
     try{Fence::withCurrentEnrollment($s,$w,9,99,$run);throw new LogicException('uncertain marker schema accepted');}
     catch(SifException){ok($ran===$before&&$s->locks===[]&&$w->locks===[],'invalid or mixed marker schema blocked');}
 }
-$s->legacy=0;$s->markerError=1146;$s->markerTable=0;
+$w->legacy=0;$w->markerError=1146;$w->markerTable=0;
 ok(Fence::withCurrentEnrollment($s,$w,9,99,$run)===['ok'=>true]&&$ran===$before+1,'confirmed pre-migration absence preserves native path');
 echo "CUR010 specialist ingress fake PDO PASS\n";

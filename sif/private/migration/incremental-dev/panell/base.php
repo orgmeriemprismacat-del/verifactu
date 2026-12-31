@@ -49,6 +49,50 @@ function lockedRow(PDO $d,string $t,array $spec,string $key):?array{
     $r=rows($d,'SELECT * FROM '.ident($t).' WHERE '.implode('=? AND ',array_map('ident',$spec['pk'])).'=? FOR UPDATE',$ids);
     guard(count($r)<=1,'MULTIPLE_PK');return $r[0]??null;
 }
+// DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14: checksum classification
+// only; no fiscal or residence inference. Shared with the reader.
+function migrationDocumentType(mixed $raw):?string{
+    $v=strtoupper(trim((string)$raw));$letters='TRWAGMYFPDXBNJZSQVHLCKE';
+    if(preg_match('/^([0-9]{8})([A-Z])$/D',$v,$m))return $letters[(int)$m[1]%23]===$m[2]?'DNI':null;
+    if(preg_match('/^([XYZ])([0-9]{7})([A-Z])$/D',$v,$m)){
+        $digits=['X'=>'0','Y'=>'1','Z'=>'2'][$m[1]].$m[2];return $letters[(int)$digits%23]===$m[3]?'NIE':null;
+    }
+    return null;
+}
+function migrationDocumentFieldValues(array $row,array $before):array{
+    guard(array_keys($before)===['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],'DOC_FIELDS_BEFORE');
+    $type=migrationDocumentType($row['DNI']??null);guard($type!==null,'DOC_FIELDS_CHECKSUM');
+    $after=['TIPUS_DOCUMENT'=>$type,'PAIS_EMISSOR_DOCUMENT'=>'ES'];$blank=false;
+    foreach($after as $f=>$v){
+        guard($before[$f]===null||$before[$f]===''||$before[$f]===$v,'DOC_FIELDS_CONFLICT');
+        $blank=$blank||$before[$f]===null||$before[$f]==='';
+    }
+    guard($blank,'DOC_FIELDS_NO_CHANGE');return $after;
+}
+function migrationDocumentFields(PDO $d,array $j,array $map,bool $write,bool $committed=false):void{
+    require_once dirname(__DIR__,2).'/lots/initial-source.php';
+    guard($d->inTransaction()&&single($d,'SELECT DATABASE() db')['db']==='web_dev'&&($j['clock']??null)==='UTC','DOC_FIELDS_SCOPE');
+    $m=$map['inscripcions']??null;guard(is_array($m)&&$m['dest']==='web_dev'&&$m['pk']===['ID'],'DOC_FIELDS_SCOPE');
+    $docs=$j['documents']??null;guard(is_array($docs)&&array_is_list($docs)&&count($docs)>0&&count($docs)<=200,'DOC_FIELDS_RANGE');
+    schema($d,'inscripcions',$m);$seen=[];
+    foreach($docs as $x){
+        $key=$x['key']??null;
+        guard(is_array($key)&&array_is_list($key)&&count($key)===1&&is_string($key[0])&&preg_match('/^[1-9][0-9]{0,9}$/D',$key[0])
+            &&!isset($seen[$key[0]])&&MigrationInitialSource::hex($x['source_hash']??null),'DOC_FIELDS_KEY');$seen[$key[0]]=true;
+        $actual=lockedRow($d,'inscripcions',$m,json_encode($key,JSON_THROW_ON_ERROR));
+        // No changes to legacy fields, including the original timestamp.
+        guard($actual!==null&&MigrationInitialSource::digest($actual,$m['cols'])===$x['source_hash'],'DOC_FIELDS_DRIFT');
+        $before=$x['before'];$after=migrationDocumentFieldValues($actual,$before);
+        guard($after===$x['after'],'DOC_FIELDS_CALCULATION');
+        if(matches($actual,$after))continue;
+        guard(!$committed&&matches($actual,$before),'DOC_FIELDS_DRIFT');
+        if(!$write)continue;
+        execRow($d,'UPDATE `inscripcions` SET `TIPUS_DOCUMENT`=?,`PAIS_EMISSOR_DOCUMENT`=?,`antibug`=? WHERE `ID`=?',
+            [$after['TIPUS_DOCUMENT'],$after['PAIS_EMISSOR_DOCUMENT'],$actual['antibug'],$key[0]]);
+        $again=lockedRow($d,'inscripcions',$m,json_encode($key,JSON_THROW_ON_ERROR));
+        guard($again!==null&&matches($again,$after)&&MigrationInitialSource::digest($again,$m['cols'])===$x['source_hash'],'DOC_FIELDS_READBACK');
+    }
+}
 function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     $t=$item['table'];$m=$map[$t]??null;
     guard(in_array($db,['gestio_dev','web_dev'],true)&&$m&&$m['dest']===$db&&!in_array($t,['intranet','params'],true),'ROUTE');
@@ -71,7 +115,7 @@ function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     }
     if($t==='inscripcions'){
         $args=[$after['ANY'],$after['MES'],$after['CURS']];
-        single($d,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$args);
+        single($d,'SELECT ID_CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$args);
         guard(!rows($d,'SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND UPPER(TRIM(DNI))=UPPER(TRIM(?)) AND ID<>? AND DATA_BAIXA IS NULL FOR UPDATE',[...$args,$after['DNI'],$after['ID']])||!empty($after['DATA_BAIXA']),'DUPLICATE_STUDENT');
         if($prior)foreach(['IDPAG','FACTURA_RELACIONADA','DNI','CURS','ANY','MES'] as $field)
             guard(matches($prior,[$field=>$after[$field]]),'IDENTITY_CHANGE');
@@ -85,13 +129,15 @@ function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     }
     guard(matches(lockedRow($d,$t,$m,$item['key'])??[],$after),'READBACK_'.$t);
 }
-function processRows(PDO $d,array $job,array $map,bool $write):void{
+function processRows(PDO $d,array $job,array $map,bool $write,?int $sequenceFloor=null):void{
     $items=$job['items'];guard(count($items)>0,'EMPTY_BATCH');
     $first=$items[0]['table'];$limit=0;
     if($first==='inscripcions'){
         schema($d,'idpag_sequence');
-        $seq=single($d,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
-        $limit=(int)$seq['LAST_IDPAG'];
+        $seqRows=rows($d,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
+        guard(count($seqRows)<=1&&($seqRows?(string)$seqRows[0]['ID']==='1':$sequenceFloor!==null),'SEQUENCE_SINGLETON');
+        $seq=$seqRows[0]??null;
+        $limit=max((int)($seq['LAST_IDPAG']??0),$sequenceFloor??0);
         $ids=array_map(fn($i)=>(int)json_decode($i['key'],true)[0],$items);
         foreach($items as $item){
             $p=array_replace($item['before']??[],$item['values']);
@@ -110,8 +156,10 @@ function processRows(PDO $d,array $job,array $map,bool $write):void{
     }
     foreach($items as $i){guard($i['table']===$first,'BATCH');patch($d,$job['dest'],$i,$map,$write);}
     if($write&&$first==='inscripcions'){
-        $limit=max($limit,(int)single($d,'SELECT MAX(IDPAG) AS m FROM inscripcions')['m']);
-        if($limit>(int)$seq['LAST_IDPAG'])execRow($d,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$limit,$seq['ID'],$seq['LAST_IDPAG']]);
+        $limit=max($limit,(int)single($d,'SELECT MAX(IDPAG) AS m FROM inscripcions')['m'],
+            (int)single($d,'SELECT MAX(IDPAG) AS m FROM respGrups')['m']);
+        if($seq===null)insertRow($d,'idpag_sequence',['ID'=>1,'LAST_IDPAG'=>$limit]);
+        elseif($limit>(int)$seq['LAST_IDPAG'])execRow($d,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$limit,$seq['ID'],$seq['LAST_IDPAG']]);
     }
 }
 function pinned(PDO $d,string $table,string $field,array $data):void{

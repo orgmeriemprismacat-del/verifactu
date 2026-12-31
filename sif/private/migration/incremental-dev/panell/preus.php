@@ -8,11 +8,8 @@ function pricing(PDO $d,array $job,bool $write,bool $productionInitial=false):vo
     foreach($all as $s){
         $n=(int)$s['ID'];guard(isset($members[$n],$students[$n])&&matches($s,$students[$n]),'MEMBER_DRIFT');
         $m=$members[$n];
-        // Initial production documents are pinned to GESTIO's original WEB catalog;
-        // the incremental DEV plan retains its existing catalog contract.
-        $sql=$productionInitial
-            ?'SELECT ID_CURS AS id_Curs,HORES,ID_PREU FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE'
-            :'SELECT id_Curs,HORES,ID_PREU FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE';
+        // Both environments resolve the commercial edition in the WEB catalog.
+        $sql='SELECT ID_CURS AS id_Curs,HORES,ID_PREU FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE';
         $course=single($d,$sql,[$s['ANY'],$s['MES'],$s['CURS']]);
         $courses[]=$course['id_Curs'];
         $base=cents($m['base']);$discount=cents($m['discount']);$net=cents($s['A_PAGAR']);$total+=$net;

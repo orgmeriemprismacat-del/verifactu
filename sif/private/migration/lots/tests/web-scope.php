@@ -21,6 +21,7 @@ foreach($statements as [$table,$op,$sql]){
 DevMigrationWebScope::assertWriteShape($catalog,'INSERT INTO `prisma_migration_v3` (`job_key`,`body_hash`,`plan_hash`,`job_type`,`evidence`) VALUES (?,?,?,?,?)',[1,2,3,4,5]);
 DevMigrationWebScope::assertWriteShape($catalog,'UPDATE `inscripcions` SET `NOM`=? WHERE `ID`=?',['x',1]);
 DevMigrationWebScope::assertWriteShape($catalog,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[2,1,1]);
+DevMigrationWebScope::assertWriteShape($catalog,'INSERT INTO `idpag_sequence` (`ID`,`LAST_IDPAG`) VALUES (?,?)',[1,184749]);
 foreach([
     ['DELETE FROM `inscripcions` WHERE `ID`=?',[1]],
     ['INSERT INTO `params` (`ID`) VALUES (?)',[1]],

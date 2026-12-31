@@ -91,7 +91,7 @@
     },
     {
       "path": "ajax/mostrar_footer_2.php",
-      "sha256": "2aea11294fb3b39655a8ec9570031c75e53a6f7245662b5aa3ba6b21967c5ff6"
+      "sha256": "268576246e1d21e80c988bec519d112cc3cbd23d762b345ecfd59d7989a7f742"
     },
     {
       "path": "ajax/mostrar_header_2.php",
@@ -443,15 +443,15 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "63d02c45149d8d778975d1768f5818833b1d52b03782081a40fe2b81474bac3b"
+      "sha256": "0d97fab804dacc906847a6bc450c63f2757f4837418fb1482e1762d0fc91ac18"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "57c7dfb362938b5f801791b080d494dd273be66fc43cc082341a79c99bbe0d18"
+      "sha256": "7ba1d73c422151cf8746e33155db8ef34fd91d53f71b914c611994b911a4c768"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
-      "sha256": "967acd36b518c96e8763b138b7b9018ab5640a3cb47ccbd7331823e46fb0e445"
+      "sha256": "a9a54af8b8dc9473817a54b37c013e006a4d5e3fb1bc1723e14817ca7896f796"
     },
     {
       "path": "pagina_perfil.php",
@@ -3859,7 +3859,7 @@
     },
     {
       "path": "js1619773569/fresh-paid-access-code.js",
-      "sha256": "6849140c68bb3ada52ab93bc75649923e0c327301ec52acf8aa9e69cdd529dcb"
+      "sha256": "4c1d409d3153b81ce152f09b942df838c56decf88cba918318615483d370ead3"
     },
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",
