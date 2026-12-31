@@ -925,8 +925,8 @@
             let reserve='';
             if (key === 'KEEP') info = 'Es proposa conservar '+euro(paid)+' a la inscripció original. Cal documentar l’acord abans de tramitar la baixa.';
             if (key === 'REVIEW') {
-                info='La preparació no bloqueja els diners. La decisió econòmica quedarà pendent de revisió.';
-                reserve='Import a reservar quan s’aprovi la decisió · '+euro(paid);
+                info='La preparació no bloqueja els diners ni retira l’accés al curs. Cal validar la reserva abans de confirmar la baixa acadèmica.';
+                reserve='Import a reservar a Gestió de devolucions · '+euro(paid)+'. El retorn queda pendent de decisió.';
             }
             if (partial || key === 'REFUND_TOTAL') {
                 info = warning || 'L’import pagat no es reduirà fins que el retorn sigui efectiu.';
