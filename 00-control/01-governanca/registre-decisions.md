@@ -7005,3 +7005,8 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 01/01/2027 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01
 
 **ACORDADA expressament per Meriem:** preparar una recuperació de l'error VERSION a INITIAL_DOCUMENTS PROD conservant el progrés, sense modificar el migrador ni activar flags. [Decisió, contracte i FTP](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md). Únic CLI a tools fora del fingerprint, run i pla fixats, prova exacta de l'empremta anterior amb canvis independents revisats, lock compartit i còpia 0600, cursor/grups/comptadors/pla preservats; desarmament i nova comprovació/autorització obligatòria. Canvi del motor/config o resultat incert: aturada sense modificar l'estat. Proves locals PHP WASM amb controlador real i fixture privada PASS. Verificació al hosting pendent; no s'han executat lots, DDL, DML, cron productiu o flags. No GO per a escriptures amb l'eina.
+
+
+### 01/01/2027 · DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01
+
+**Preparació autoritzada de les deu rectificatives:** [originals F1 acreditades i recuperació focalitzada](DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01.md). Consultes GESTIO i SIF DEV i deu pàgines v2 coincidents; recuperar exclusivament parelles canòniques en run independent, F1 fase 0 i rectificativa fase 1. No emetre, no inferir dades, generada NULL preservat com a registre històric. Plans previs intactes; 11 contractes PHP WASM locals PASS, hosting pendent. NO GO.
