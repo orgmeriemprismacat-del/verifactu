@@ -369,9 +369,10 @@ final class StudentWalletFiscalHandoff
     public static function assertDestinationSet(PDO $db,int $member,array $baseline,array $expected,?array $first=null,?string $request=null):void
     {
         if($first!==null){
-            self::need($request!==null&&$first['id']===$member&&$first['idpag']===$baseline['idpag']&&count($expected)<=1);
-            TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$member,$expected);
-            foreach($expected as $doc)Fac044UsocStudentTransfer::candidate($db,$doc,$first,$request);
+            self::need($request!==null&&$first['id']===$member&&$first['idpag']===$baseline['idpag']&&count($expected)<=10);
+            $all=array_merge(array_keys($first['prior']??[]),$expected);
+            self::need(count($all)===count(array_unique($all))&&count($all)<=64);
+            TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$member,$all);
             return;
         }
         if (($baseline['shared_family']['owner']??null)==='USOC') {
@@ -530,7 +531,14 @@ final class StudentWalletFiscalHandoff
         $first=$scope['terms']['first_usoc_student']??null;
         Fac044UsocStudentTransfer::assertPartition($a,$scope);
         if(isset($target['shared_family'])){
-            $expected=$parent===null?array_keys($p['replacement_cents'])
+            if($first!==null&&$parent!==null){
+                $expected=[];
+                foreach($parent['children'] as $sibling){
+                    self::need($sibling['schema']===self::APPROVAL&&isset($sibling['batch_sha256'])
+                        &&count(array_unique($sibling['destinations']))===1);
+                    $expected[]=reset($sibling['destinations']);
+                }
+            }else $expected=$parent===null?array_keys($p['replacement_cents'])
                 :StudentWalletMultiOriginTransfer::fiscalDestinationSet($parent,$a,$target);
             self::assertDestinationSet($db,$a['destination'],$target,$expected,$first,$a['request_id']);
         }

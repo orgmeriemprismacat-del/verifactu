@@ -53,7 +53,12 @@ const quotaMessage=require('node:vm').runInNewContext(ui.match(/function balance
 const quota={student_cents:1000,entity_cents:7555,requires_native_fiscal_issue:true};
 const usocDraft={schema:'FAC044_FREE_FISCAL_REQUEST_V2',first_usoc_student:quota};
 assert.match(quotaMessage(usocDraft,1000),/10,00\s*€.*75,55\s*€.*cap ingrés bancari/);
-assert.equal(quotaMessage(usocDraft,999),null);
+assert.match(quotaMessage(usocDraft,999),/9,99.*0,01/);
+assert.equal(quotaMessage(usocDraft,1001),null);
+const joint={schema:'FAC044_MULTI_ORIGIN_REQUEST_V1',first_usoc_student:{...quota,before_cents:350}};
+assert.match(quotaMessage(joint,650),/10,00.*6,50.*0,00.*75,55/);
+assert.equal(quotaMessage(joint,651),null);
+assert.equal(quotaMessage({...joint,first_usoc_student:{...quota,before_cents:-1}},1000),null);
 assert.equal(quotaMessage({...usocDraft,schema:'FAC044_FREE_SCOPED_REQUEST_V1'},1000),null);
 for(const invalid of [null,{...quota,entity_cents:0},{...quota,entity_cents:1.5},{...quota,requires_native_fiscal_issue:false}])
     assert.equal(quotaMessage({...usocDraft,first_usoc_student:invalid},1000),null);

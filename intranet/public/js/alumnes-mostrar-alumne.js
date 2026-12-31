@@ -2268,11 +2268,14 @@
 
     function firstUsocTransferMessage(d,cents) {
         var quota=d.first_usoc_student;
-        if(!quota||d.schema!=='FAC044_FREE_FISCAL_REQUEST_V2'||quota.student_cents!==cents||
-            !Number.isSafeInteger(cents)||cents<=0||cents>999999999999||
+        var before=quota&&quota.before_cents!==undefined?quota.before_cents:0;
+        if(!quota||!['FAC044_FREE_FISCAL_REQUEST_V2','FAC044_MULTI_ORIGIN_REQUEST_V1'].includes(d.schema)||
+            !Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(quota.student_cents)||quota.student_cents>999999999999||
+            !Number.isSafeInteger(cents)||cents<=0||cents>quota.student_cents-before||
             !Number.isSafeInteger(quota.entity_cents)||quota.entity_cents<=0||quota.entity_cents>999999999999||
             quota.requires_native_fiscal_issue!==true)return null;
-        return 'Primera factura USOC de l’alumne per '+balanceCurrency(cents)+
+        return 'Quota USOC de l’alumne de '+balanceCurrency(quota.student_cents)+
+            '. Import del traspàs de '+balanceCurrency(cents)+'. Quedaran pendents '+balanceCurrency(quota.student_cents-before-cents)+
             '. La quota de l’entitat ('+balanceCurrency(quota.entity_cents)+') es gestiona per separat. No es registra cap ingrés bancari.';
     }
 
@@ -2757,6 +2760,11 @@
                 if(result(r))return true;
                 var d=r.draft;
                 if(r.status!=='UNSIGNED_REQUEST'||!d||d.schema!=='FAC044_MULTI_ORIGIN_REQUEST_V1'||d.executable!==false||d.request_id!==c.request_id)return false;
+                if(Object.prototype.hasOwnProperty.call(d,'first_usoc_student')){
+                    var message=firstUsocTransferMessage(d,d.amount_cents);
+                    if(!message)return false;
+                    output.append($('<p class="small mb-2"></p>').text(message));
+                }
                 status.text('Sol·licitud preparada. Cal l’autorització conjunta del propietari fiscal; no s’han mogut diners.');
                 output.append($('<textarea class="form-control form-control-sm" readonly rows="8" aria-label="Sol·licitud conjunta"></textarea>').val(JSON.stringify(d,null,2)));return true;
             });
