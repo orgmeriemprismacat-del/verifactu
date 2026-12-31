@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+define('PRISMA_WEB_PHASE2_LIBRARY',true);
 require_once dirname(__DIR__).'/web-prod-phase2-prepare-cron.php';
 function p2(bool $ok):void{if(!$ok)throw new RuntimeException('phase2 assertion');}
 $spec=['pk'=>['ID'],'cols'=>['ID','DNI','IDPAG','FACTURA_RELACIONADA','antibug']];
@@ -27,4 +28,33 @@ p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1']],[['K'=>'2']],['K'])==='
 p2(MigrationWebProdPhase2::projectionStatus([['K'=>'1'],['K'=>'1']],[],['K'])==='AMBIGUOUS_NATURAL_KEY');
 p2(!isset(MigrationWebProdPhase2::HISTORY['fact_rels'])&&!isset(MigrationWebProdPhase2::HISTORY['web_sif_resource_link']));
 p2(count(MigrationWebProdPhase2::policies())===22);
+// Execution identity and reader identity are intentionally different domains.
+$identity=['db'=>'web','server'=>'12345678-1234-1234-1234-123456789abc','account'=>'reader@example'];
+$ep=MigrationWebProdPhase2::executionPin($identity,'web');
+p2($ep===MigrationInitialSource::hash(['schema'=>'web','server'=>$identity['server'],'account'=>$identity['account']]));
+$rp=hash('sha256',json_encode([['host'=>'db','port'=>'3306','db'=>'web','account'=>$identity['account']]],JSON_THROW_ON_ERROR));
+p2($ep!==$rp);
+MigrationWebProdPhase2::verifyProdPins($ep,$ep,$rp,$rp);
+MigrationWebProdPhase2::verifyProdPins($ep,$ep,'',$rp);
+foreach([
+    [[$ep,$ep,$ep,$rp],'PHASE2_PROD_READER_PIN'],
+    [[$ep,$rp,$rp,$rp],'PHASE2_PROD_EXECUTION_PIN'],
+    [[$ep,$ep,'not-a-pin',$rp],'PHASE2_PROD_PIN_FORMAT'],
+] as [$args,$code]){
+    try{MigrationWebProdPhase2::verifyProdPins(...$args);p2(false);}
+    catch(DomainException $e){p2($e->getMessage()===$code);}
+}
+try{MigrationWebProdPhase2::executionPin($identity,'web_prisma');p2(false);}
+catch(DomainException $e){p2($e->getMessage()==='PHASE2_PROD_IDENTITY');}
+$tmp=sys_get_temp_dir().'/web-phase2-boot-'.bin2hex(random_bytes(5));
+try{
+    MigrationWebProdPhase2::bootDir($tmp);
+    MigrationWebProdPhase2::bootReport($tmp,'ERROR','GESTIO_CONFIG','PHASE2_GESTIO_CONFIG_MISSING','test-phase2-run');
+    $b=json_decode(file_get_contents($tmp.'/boot-report.json'),true,64,JSON_THROW_ON_ERROR);
+    p2($b['status']==='ERROR'&&$b['stage']==='GESTIO_CONFIG'&&$b['code']==='PHASE2_GESTIO_CONFIG_MISSING'&&$b['go']==='NO_GO');
+    p2((fileperms($tmp.'/boot-report.json')&0777)===0600);
+}finally{
+    if(is_file($tmp.'/boot-report.json'))unlink($tmp.'/boot-report.json');
+    if(is_dir($tmp))rmdir($tmp);
+}
 echo "WEB PROD PHASE2 PASS\n";
