@@ -35,6 +35,7 @@ if (!function_exists('curl_init')) {
     }
     function curl_getinfo(object $handle, int $option): int { return $GLOBALS['transport']['status']; }
     function curl_error(object $handle): string { return $GLOBALS['transport']['error']; }
+    function curl_errno(object $handle): int { return $GLOBALS['transport']['errno'] ?? 0; }
     function curl_close(object $handle): void { $GLOBALS['transport']['closed'] = true; }
 }
 
@@ -53,6 +54,7 @@ function responseFor(array $intent): string
 }
 function resetCase(): array
 {
+    putenv('SIF_ENV=test');
     putenv('SIF_INTERNAL_API_BASE_URL=https://pay-test.example.invalid');
     putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-test.example.invalid');
     putenv('SIF_INTERNAL_API_KEY_ID=offline-test-key');
@@ -111,6 +113,50 @@ $tests['failed cURL configuration closes handle without sending request'] = stat
     rejected(static fn() => createIntent(), 1);
     ensure(($GLOBALS['transport']['exec_calls'] ?? 0) === 0, 'Transport ran despite failed options setup');
 };
+$tests['DEV PAY bounded timeout; one signed POST only'] = static function (): void {
+    $intent = resetCase();
+    putenv('SIF_ENV=development');
+    putenv('SIF_INTERNAL_API_BASE_URL=https://pay-dev.prisma.cat');
+    putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-dev.prisma.cat');
+    ensure(createIntent() === $intent, 'DEV canonical response changed');
+    $transport = $GLOBALS['transport'];
+    ensure($transport['options'][CURLOPT_CONNECTTIMEOUT] === 5
+        && $transport['options'][CURLOPT_TIMEOUT] === 30, 'DEV deadline not applied');
+    ensure($transport['options'][CURLOPT_SSL_VERIFYPEER] === true
+        && $transport['options'][CURLOPT_SSL_VERIFYHOST] === 2, 'DEV TLS changed');
+    ensure($transport['calls'] === 1 && $transport['exec_calls'] === 1
+        && $transport['closed'], 'DEV must send exactly one request');
+};
+$tests['DEV timeout is ambiguous and never retried'] = static function (): void {
+    resetCase();
+    putenv('SIF_ENV=development');
+    putenv('SIF_INTERNAL_API_BASE_URL=https://pay-dev.prisma.cat');
+    putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-dev.prisma.cat');
+    $GLOBALS['transport']['raw'] = false;
+    $GLOBALS['transport']['status'] = 0;
+    $GLOBALS['transport']['errno'] = 28;
+    $GLOBALS['transport']['error'] = 'private diagnostic must not escape';
+    try {
+        createIntent();
+        throw new LogicException('Timeout was accepted');
+    } catch (RuntimeException $exception) {
+        ensure($exception->getMessage() === 'SIF course intent request failed: transport error 28',
+            'Transport diagnostic was not safely classified');
+    }
+    ensure($GLOBALS['transport']['calls'] === 1 && $GLOBALS['transport']['exec_calls'] === 1
+        && $GLOBALS['transport']['closed'], 'Ambiguous POST retried or handle left open');
+};
+foreach ([['development', 'pay-test.example.invalid'], ['test', 'pay-dev.prisma.cat'],
+    ['preproduction', 'pay-pre.prisma.cat'], ['production', 'pay.prisma.cat']] as [$env, $host]) {
+    $tests['original deadline preserved ' . $env . '/' . $host] = static function () use ($env, $host): void {
+        resetCase();
+        putenv('SIF_ENV=' . $env);
+        putenv('SIF_INTERNAL_API_BASE_URL=https://' . $host);
+        putenv('SIF_REDSYS_EXPECTED_PAY_HOST=' . $host);
+        createIntent();
+        ensure($GLOBALS['transport']['options'][CURLOPT_TIMEOUT] === 10, 'Unexpected deadline change');
+    };
+}
 $tests['canonical string identity'] = static function (): void {
     $intent = resetCase(); $intent['idpag'] = '12';
     $GLOBALS['transport']['raw'] = responseFor($intent);
