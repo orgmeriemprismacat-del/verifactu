@@ -14,7 +14,10 @@ correus, pagaments, factures o rebuts. No hi ha impacte funcional INTRANET.
    Manté el run `web-prod-phase2-20270101-01`, fotografia renovada
    `bb23f4c638d0c3724d3c054730fb7d57cb8973e06902c355de10b9e3e7950baf`
    i 118986 matrícules. El pin WEB és l'observat a l'informe d'execució del
-   primer pla; ha de coincidir amb el compte WEB PROD de lectura aprovat.
+   primer pla (schema, server UUID, compte). La comparació amb aquesta empremta
+   es fa amb la mateixa codificació de l'informe. El pin opcional del perfil
+   `production-check.local.php` es comprova també, però correspon a una altra
+   identitat (hostname, port, db, compte) i no s'ha de comparar amb el primer.
    Si el compte ha canviat, comprovar la identitat independentment (no
    substituir automàticament el pin per qualsevol valor).
 3. Reutilitza `lots/analysis.local.php` (GESTIO original),
@@ -26,6 +29,17 @@ correus, pagaments, factures o rebuts. No hi ha impacte funcional INTRANET.
 4. Cron PHP CLI cada minut, sense arguments:
    `htdocs/private/migration/tools/web-prod-phase2-prepare-cron.php`.
    Cada tick continua des del cursor privat propi, amb lock i pressupost temporal.
+   Si Comvive invoca el fitxer mitjançant un wrapper CLI privat, el cron també
+   arrenca, sempre després de validar PAY DEV. No és un endpoint HTTP.
+   Si falta alguna dependència/configuració, el diagnòstic d'arrencada és a
+   `htdocs/private/migration-data/web-prod-phase2/boot-report.json`.
+   Conté només status, etapa i codi d'error; no credencials ni dades personals.
+   Si no existeix ni aquest fitxer, revisar la sortida del cron/PHP error log
+   (`MIGRATION_WEB_PHASE2 stage=... code=...`): l'entorn no s'ha pogut verificar,
+   el directori privat no es pot crear o el cron no ha arrencat. No relaxar permisos.
+   El report del run es crea també si el seu identificador és vàlid però hi ha
+   un bloqueig posterior. Si ja existia un estat segellat amb una versió antiga,
+   el binding obliga a preservar-lo i preparar un run nou abans de reprendre.
 5. Resultat:
    `htdocs/private/migration-data/web-prod-phase2/web-prod-phase2-20270101-01/report.json`.
    Quan `status=FINISHED`, parar només aquest cron nou. Enviar primer el

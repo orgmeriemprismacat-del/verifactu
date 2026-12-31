@@ -30,3 +30,17 @@ INTRANET.
 Proves locals PHP 8.3 WASM: contracte de camps, ownership, discrepàncies,
 projeccions i regressions del motor existent. Verificació real de MySQL,
 execució al hosting, segell d'aplicació i executor independent encara pendents.
+
+**Seguiment 01/01/2027:** Meriem comunica que no es crea el directori del run
+malgrat revisar permisos. Corregir només el lector independent: l'empremta
+`candidate_pin_sha256` de la primera inspecció (schema, server UUID, compte)
+no és el fingerprint del lector del cens (hostname, port, db, compte).
+Verificar cadascuna amb el seu contracte, sense substituir ni eliminar cap
+pin. Arrencar també des d'un wrapper CLI privat i generar `boot-report.json`
+després de confirmar PAY DEV, abans de la configuració i dependències;
+diagnosticar errors de run sense credencials o dades personals. No tocar el
+migrador, l'estat SIF, els plans previs, flags o dades. Validació real del
+cron al hosting pendent. Prova local PHP 8.3 WASM: execució directa amb
+dependència absent, configuració absent, wrapper amb GESTIO absent i rebuig
+PROD sense report; comprovació separada de les dues empremtes i suites
+de regressió sense canviar cap fitxer del motor.

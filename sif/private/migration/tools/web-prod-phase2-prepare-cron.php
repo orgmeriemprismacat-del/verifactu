@@ -3,8 +3,7 @@ declare(strict_types=1);
 // Independent, private PAY DEV planner; outside lotVersion() and never a writer.
 if(PHP_SAPI!=='cli')exit(1);
 if(!defined('PRISMA_MIGRATION_ANALYSIS'))define('PRISMA_MIGRATION_ANALYSIS',true);
-require_once __DIR__.'/../lots/initial-reconciliation.php';
-require_once __DIR__.'/../incremental-dev/panell/base.php';
+if(!defined('PRISMA_BATCH_PRIVATE'))define('PRISMA_BATCH_PRIVATE',true);
 
 final class MigrationWebProdPhase2
 {
@@ -26,7 +25,50 @@ final class MigrationWebProdPhase2
             'usoc_enrollment_contract_quote'=>'ORIGINAL_USOC_CONTRACT_EXPLICIT_PROOF',
         ];
     }
-    public static function check(bool $ok,string $why):void{MigrationInitialSource::check($ok,$why);}
+    public static function check(bool $ok,string $why):void{if(!$ok)throw new DomainException($why);}
+    // Keep diagnostics independent of the shared migration dependencies: if a
+    // dependency is missing, we can still give the operator a private report.
+    public static function bootDir(string $path):void{
+        self::check(!is_link($path),'PATH');
+        if(!is_dir($path))self::check(@mkdir($path,0700),'PATH_CREATE');
+        $perms=fileperms($path);
+        self::check(realpath($path)===$path&&is_int($perms)&&($perms&0077)===0&&is_writable($path),'PATH_PERMISSIONS');
+    }
+    public static function bootReport(string $base,string $status,string $stage,?string $code,?string $run):void{
+        $data=['status'=>$status,'stage'=>$stage,'code'=>$code,'run'=>$run,'go'=>'NO_GO','updated_at'=>gmdate('c')];
+        $path=$base.'/boot-report.json';self::check(!is_link($path),'PATH');
+        $temp=$base.'/.boot-'.bin2hex(random_bytes(8));
+        try{
+            self::check(file_put_contents($temp,json_encode($data,JSON_THROW_ON_ERROR),LOCK_EX)!==false,'BOOT_REPORT_WRITE');
+            self::check(chmod($temp,0600)&&rename($temp,$path),'BOOT_REPORT_WRITE');
+        }finally{if(is_file($temp))unlink($temp);}
+    }
+    public static function dependencies():void{
+        foreach([
+            'PHASE2_DEP_INITIAL_RECONCILIATION'=>__DIR__.'/../lots/initial-reconciliation.php',
+            'PHASE2_DEP_BASE'=>__DIR__.'/../incremental-dev/panell/base.php',
+            'PHASE2_DEP_PRODUCTION_CHECK'=>__DIR__.'/../lots/production-check.php',
+            'PHASE2_DEP_ANALYSIS_DB'=>__DIR__.'/../lots/analysis-db.php',
+        ] as $code=>$file){
+            self::check(is_file($file)&&is_readable($file),$code);
+            require_once $file;
+        }
+    }
+    // The execution report seals (schema, server UUID, current account).
+    // The production census independently seals (hostname, port, db, account).
+    // These are different domains and must never be compared to one another.
+    public static function executionPin(array $identity,string $schema):string{
+        self::check(($identity['db']??null)===$schema&&is_string($identity['server']??null)
+            &&preg_match('/^[a-f0-9-]{36}$/D',$identity['server'])===1
+            &&is_string($identity['account']??null)&&$identity['account']!=='','PHASE2_PROD_IDENTITY');
+        return MigrationInitialSource::hash(['schema'=>$schema,'server'=>$identity['server'],'account'=>$identity['account']]);
+    }
+    public static function verifyProdPins(string $expectedExecution,string $actualExecution,string $configuredReader,string $actualReader):void{
+        self::check(MigrationInitialSource::hex($expectedExecution)&&MigrationInitialSource::hex($actualExecution)
+            &&MigrationInitialSource::hex($actualReader)&&($configuredReader===''||MigrationInitialSource::hex($configuredReader)),'PHASE2_PROD_PIN_FORMAT');
+        self::check($configuredReader===''||hash_equals($configuredReader,$actualReader),'PHASE2_PROD_READER_PIN');
+        self::check(hash_equals($expectedExecution,$actualExecution),'PHASE2_PROD_EXECUTION_PIN');
+    }
     public static function blank(mixed $v):bool{return $v===null||$v==='';}
     public static function fields(array $row,array $fields):array{
         $out=[];foreach($fields as $f){self::check(array_key_exists($f,$row),'PHASE2_COLUMNS');$out[$f]=$row[$f];}return $out;
@@ -128,46 +170,97 @@ final class MigrationWebProdPhase2
     }
 }
 
-if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__)return;
-if($argc!==1)exit(1);
-if(!defined('PRISMA_BATCH_PRIVATE'))define('PRISMA_BATCH_PRIVATE',true);
+// The hosting cron may invoke PHP directly or through a private CLI wrapper.
+// Tests alone opt into library mode; including via a CLI wrapper must not
+// silently return without starting. Nothing here is an HTTP endpoint.
+if(defined('PRISMA_WEB_PHASE2_LIBRARY')&&PRISMA_WEB_PHASE2_LIBRARY===true){
+    MigrationWebProdPhase2::dependencies();return;
+}
+if(isset($argc)&&$argc!==1){error_log('MIGRATION_WEB_PHASE2 stage=ENTRY code=PHASE2_ARGUMENTS');echo "WEB_PHASE2_ERROR PHASE2_ARGUMENTS\n";exit(1);}
 ini_set('display_errors','0');umask(0077);
-$lots=__DIR__.'/../lots';require_once $lots.'/production-check.php';require_once $lots.'/analysis-db.php';
-$root=dirname(__DIR__,2).'/migration-data';$dir=null;$lock=null;$active=false;
+$lots=__DIR__.'/../lots';$root=dirname(__DIR__,2).'/migration-data';
+$dir=null;$base=null;$bootLock=null;$lock=null;$active=false;$bootActive=false;$done=false;$stage='RUNTIME';$run=null;
+$boot=static function(string $status,?string $code=null)use(&$base,&$bootActive,&$stage,&$run):void{
+    if($bootActive&&$base!==null)MigrationWebProdPhase2::bootReport($base,$status,$stage,$code,$run);
+};
+$diagnose=static function(string $code)use(&$stage,$boot):void{
+    try{$boot('ERROR',$code);}catch(Throwable){}
+    error_log('MIGRATION_WEB_PHASE2 stage='.$stage.' code='.$code);
+    echo "WEB_PHASE2_ERROR ".$stage.' '.$code."\n";
+};
+register_shutdown_function(static function()use(&$done,&$stage,$diagnose):void{
+    // A dependency/config can still exit() or fail outside Throwable; no silent cron.
+    if(!$done)$diagnose('PHASE2_INTERRUPTED');
+});
 try{
-    $pay=dirname(__DIR__,3);require_once $pay.'/config/load-runtime-secrets.php';
+    $pay=dirname(__DIR__,3);
+    MigrationWebProdPhase2::check(is_file($pay.'/config/load-runtime-secrets.php'),'PHASE2_RUNTIME_MISSING');
+    require_once $pay.'/config/load-runtime-secrets.php';
     MigrationWebProdPhase2::check(getenv('SIF_ENV')==='development','PHASE2_DEV_ONLY');
-    $cfg=__DIR__.'/web-prod-phase2.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$r=require $cfg;
-    MigrationWebProdPhase2::check(is_array($r)&&MigrationLiveAnalysis::validRun($r['run']??null)&&MigrationLiveAnalysis::validRun($r['refresh_run']??null)
-        &&MigrationInitialSource::hex($r['web_manifest']??null)&&MigrationInitialSource::hex($r['expected_web_pin']??null)
-        &&is_int($r['expected_enrollments']??null)&&$r['expected_enrollments']>0,'PHASE2_CONFIG');
-    $ac=$lots.'/analysis.local.php';MigrationLiveAnalysis::sourceConfigPrivate($ac);$c=require $ac;MigrationLiveAnalysis::validate($c);
-    $mode=MigrationLiveAnalysis::sourceMode($c);MigrationWebProdPhase2::check(in_array($mode,['direct','direct-existing-account'],true),'PHASE2_SOURCE_MODE');
-    $pc=$lots.'/production-check.local.php';MigrationLiveAnalysis::sourceConfigPrivate($pc);$p=require $pc;
-    MigrationWebProdPhase2::check(is_array($p)&&is_array($p['web']??null),'PHASE2_PROD_CONFIG');
-    $schema=MigrationProductionCheck::schema($p,'web');
-    MigrationWebProdPhase2::check(empty($p['web']['pin'])||hash_equals($r['expected_web_pin'],$p['web']['pin']),'PHASE2_PROD_PIN');
-    MigrationPreparation::privateDir($root);$base=$root.'/web-prod-phase2';MigrationPreparation::privateDir($base);
-    $dir=$base.'/'.$r['run'];MigrationPreparation::privateDir($dir);
+    $stage='BOOT_DIRECTORY';
+    MigrationWebProdPhase2::bootDir($root);$base=$root.'/web-prod-phase2';MigrationWebProdPhase2::bootDir($base);
+    MigrationWebProdPhase2::check(!is_link($base.'/boot.lock'),'PATH');
+    $bootLock=fopen($base.'/boot.lock','c');MigrationWebProdPhase2::check(is_resource($bootLock),'PATH');
+    if(!flock($bootLock,LOCK_EX|LOCK_NB)){$done=true;echo "WEB_PHASE2_BUSY\n";exit;}
+    $bootActive=true;$stage='DEPENDENCIES';$boot('STARTING');
+    MigrationWebProdPhase2::dependencies();
+    $stage='PHASE2_CONFIG';$boot('STARTING');
+    $cfg=__DIR__.'/web-prod-phase2.local.php';
+    MigrationWebProdPhase2::check(is_file($cfg),'PHASE2_CONFIG_MISSING');
+    MigrationLiveAnalysis::sourceConfigPrivate($cfg);$r=require $cfg;
+    MigrationWebProdPhase2::check(is_array($r)&&MigrationLiveAnalysis::validRun($r['run']??null),'PHASE2_RUN_CONFIG');
+    // Once the run identifier is valid, make its report visible even if the
+    // rest of its configuration or upstream credentials are rejected.
+    $run=$r['run'];$dir=$base.'/'.$run;MigrationWebProdPhase2::bootDir($dir);
     foreach(['lock','state.json','report.json','plan.json'] as $f)MigrationWebProdPhase2::check(!is_link($dir.'/'.$f),'PATH');
     $lock=fopen($dir.'/lock','c');MigrationWebProdPhase2::check(is_resource($lock),'PATH');
-    if(!flock($lock,LOCK_EX|LOCK_NB)){echo "WEB_PHASE2_BUSY\n";exit;}$active=true;
+    if(!flock($lock,LOCK_EX|LOCK_NB)){$done=true;echo "WEB_PHASE2_BUSY\n";exit;}$active=true;
+    MigrationWebProdPhase2::check(MigrationLiveAnalysis::validRun($r['refresh_run']??null)
+        &&MigrationInitialSource::hex($r['web_manifest']??null)&&MigrationInitialSource::hex($r['expected_web_pin']??null)
+        &&is_int($r['expected_enrollments']??null)&&$r['expected_enrollments']>0,'PHASE2_CONFIG');
+    $stage='GESTIO_CONFIG';$boot('STARTING');
+    $ac=$lots.'/analysis.local.php';MigrationWebProdPhase2::check(is_file($ac),'PHASE2_GESTIO_CONFIG_MISSING');
+    MigrationLiveAnalysis::sourceConfigPrivate($ac);$c=require $ac;
+    MigrationWebProdPhase2::check(is_array($c),'PHASE2_SOURCE_CONFIG');
+    $mode=MigrationLiveAnalysis::sourceMode($c);MigrationWebProdPhase2::check(in_array($mode,['direct','direct-existing-account'],true),'PHASE2_SOURCE_MODE');
+    // This tool only needs a validated source connection and its time budget;
+    // unrelated census estimates do not determine the identity of this run.
+    MigrationWebProdPhase2::check(is_array($c['source']??null)&&is_string($c['source_ca']??'')
+        &&is_int($c['budget_seconds']??null)&&$c['budget_seconds']>=1&&$c['budget_seconds']<=20,'PHASE2_SOURCE_CONFIG');
+    MigrationLiveAnalysis::sourceDsn($c['source'],'gestio');
+    $stage='PROD_CONFIG';$boot('STARTING');
+    $pc=$lots.'/production-check.local.php';MigrationWebProdPhase2::check(is_file($pc),'PHASE2_PROD_CONFIG_MISSING');
+    MigrationLiveAnalysis::sourceConfigPrivate($pc);$p=require $pc;
+    MigrationWebProdPhase2::check(is_array($p)&&is_array($p['web']??null),'PHASE2_PROD_CONFIG');
+    $schema=MigrationProductionCheck::schema($p,'web');
+    $readerPin=$p['web']['pin']??'';MigrationWebProdPhase2::check(is_string($readerPin)&&($readerPin===''||MigrationInitialSource::hex($readerPin))
+        &&is_string($p['web']['ca']??''),'PHASE2_PROD_CONFIG');
+    MigrationLiveAnalysis::sourceDsn($p['web'],$schema);
+    $stage='MANIFEST';$boot('STARTING');
     $map=array_map(fn($m)=>['pk'=>$m['pk'],'cols'=>$m['cols']],MigrationProductionCheck::map(MigrationLiveAnalysis::map()));
     $spec=$map['inscripcions'];
     $refresh=$root.'/web-manifest-refresh/'.$r['refresh_run'];MigrationWebProdPhase2::check(realpath($refresh)===$refresh,'PHASE2_MANIFEST_PATH');
     $manifest=MigrationPreparation::read($refresh.'/web-'.$r['web_manifest'].'.json',33554432,$r['web_manifest']);
+    $stage='CONNECT_GESTIO';$boot('STARTING');
     $source=MigrationAnalysisDb::connect($c['source'],'gestio',(string)($c['source_ca']??''));$sourcePin=MigrationAnalysisDb::prepareSource($source,$mode);
     $server=MigrationWebProdPhase2::q($source,'SELECT @@server_uuid AS server')[0]['server'];
     MigrationInitialSource::groups($manifest,$map,$server);
     $enroll=$manifest['tables']['inscripcions'];
     MigrationWebProdPhase2::check($enroll['count']===$r['expected_enrollments'],'PHASE2_ENROLLMENT_COUNT');
+    $stage='CONNECT_WEB_DEV';$boot('STARTING');
     require_once $pay.'/src/autoload.php';require_once $lots.'/connection-check.php';require_once __DIR__.'/../incremental-dev/panell/web-scope.php';
     $runtime=require $pay.'/config/sif.php';
     $dev=DevMigrationWebScope::open($runtime,$runtime['legacy_db']??[]);$devPin=MigrationAnalysisDb::prepareRead($dev,'web_dev');
     MigrationWebProdPhase2::check($dev->exec('START TRANSACTION READ ONLY')!==false&&$dev->inTransaction(),'PHASE2_READ_ONLY');
-    [$prod,$prodPin]=MigrationAnalysisDb::productionRead($p['web'],$schema,(string)($p['web']['ca']??''));
-    MigrationWebProdPhase2::check(hash_equals($r['expected_web_pin'],$prodPin),'PHASE2_PROD_PIN');
-    $binding=MigrationInitialSource::hash([MigrationWebProdPhase2::FORMAT,hash_file('sha256',__FILE__),$r,$sourcePin,$devPin,$prodPin,$server,MigrationInitialSource::hash($map)]);
+    $stage='CONNECT_WEB_PROD';$boot('STARTING');
+    // No application-data read until both independent pin checks pass.
+    [$prod,$prodReaderPin]=MigrationAnalysisDb::productionRead($p['web'],$schema,(string)($p['web']['ca']??''));
+    $stage='VERIFY_WEB_PROD_PINS';$boot('STARTING');
+    $prodIdentity=MigrationWebProdPhase2::q($prod,'SELECT DATABASE() AS db,@@server_uuid AS server,CURRENT_USER() AS account')[0];
+    $prodPin=MigrationWebProdPhase2::executionPin($prodIdentity,$schema);
+    MigrationWebProdPhase2::verifyProdPins($r['expected_web_pin'],$prodPin,$readerPin,$prodReaderPin);
+    $stage='STATE_AND_SCHEMA';$boot('STARTING');
+    $binding=MigrationInitialSource::hash([MigrationWebProdPhase2::FORMAT,hash_file('sha256',__FILE__),$r,$sourcePin,$devPin,$prodPin,$prodReaderPin,$server,MigrationInitialSource::hash($map)]);
     $sp=$dir.'/state.json';
     $s=is_file($sp)?MigrationPreparation::read($sp,33554432):['binding'=>$binding,'phase'=>'documents','page'=>0,'processed'=>0,'counts'=>[],'field_review'=>[],'batches'=>[],'projection_index'=>0,'projection_cursor'=>[],'projections'=>[]];
     MigrationWebProdPhase2::check($s['binding']===$binding&&$s['phase']!=='failed','PHASE2_NEW_RUN_REQUIRED');
@@ -175,6 +268,7 @@ try{
     foreach([$source,$dev,$prod] as $db)MigrationAnalysisDb::schema($db,'inscripcions',$spec);
     foreach([$dev,$prod] as $db)MigrationWebProdPhase2::check(!array_diff($cols,MigrationWebProdPhase2::columns($db,'inscripcions')),'PHASE2_COLUMNS');
     $extra=[];foreach(['DEV'=>$dev,'PROD'=>$prod] as $name=>$db)$extra[$name]=array_values(array_diff(MigrationWebProdPhase2::columns($db,'inscripcions'),$spec['cols']));
+    $stage='PREPARE';$boot('RUNNING');
     $start=microtime(true);
     while($s['phase']!=='finished'&&microtime(true)-$start<min(12,$c['budget_seconds'])){
         if($s['phase']==='documents'){
@@ -258,18 +352,21 @@ try{
         'field_review'=>$s['field_review'],'modern_columns'=>$extra,'projections'=>$s['projections'],'go'=>'NO_GO','updated_at'=>gmdate('c')];
     if($s['phase']==='finished'){
         foreach($s['batches'] as $b)MigrationPreparation::read($dir.'/'.$b['file'],16777216,$b['sha256']);
-        $plan=['format'=>MigrationWebProdPhase2::FORMAT,'run'=>$r['run'],'binding'=>$binding,'source_manifest'=>$r['web_manifest'],'prod_pin'=>$prodPin,
+        $plan=['format'=>MigrationWebProdPhase2::FORMAT,'run'=>$r['run'],'binding'=>$binding,'source_manifest'=>$r['web_manifest'],'prod_pin'=>$prodPin,'prod_reader_pin'=>$prodReaderPin,
             'processed'=>$s['processed'],'web_counts'=>$s['web_counts'],'document_counts'=>$s['counts'],'field_review'=>$s['field_review'],'modern_columns'=>$extra,'projections'=>$s['projections'],
             'batches'=>$s['batches'],'authorization'=>'NONE','executable'=>false];
         MigrationLiveAnalysis::atomic($dir.'/plan.json',$plan);$report['plan_sha256']=hash_file('sha256',$dir.'/plan.json');
         $report['batch_count']=count($s['batches']);
     }
-    MigrationLiveAnalysis::atomic($dir.'/report.json',$report);echo $s['phase']==='finished'?"WEB_PHASE2_FINISHED\n":"WEB_PHASE2_IN_PROGRESS\n";
+    MigrationLiveAnalysis::atomic($dir.'/report.json',$report);$stage='PREPARE';$boot($report['status']);$done=true;echo $s['phase']==='finished'?"WEB_PHASE2_FINISHED\n":"WEB_PHASE2_IN_PROGRESS\n";
 }catch(Throwable $e){
-    $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():(class_exists('MigrationAnalysisDb',false)?MigrationAnalysisDb::error($e):'PHASE2_ERROR');
+    $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():(($e instanceof ParseError)?'PHASE2_PHP_PARSE':(class_exists('MigrationAnalysisDb',false)?MigrationAnalysisDb::error($e):'PHASE2_ERROR'));
     if($active&&$dir!==null)try{
         if(isset($s)&&$code==='PHASE2_SOURCE_DRIFT'){$s['phase']='failed';MigrationLiveAnalysis::atomic($dir.'/state.json',$s);}
-        MigrationLiveAnalysis::atomic($dir.'/report.json',['status'=>'ERROR','code'=>$code,'go'=>'NO_GO','updated_at'=>gmdate('c')]);
+        MigrationLiveAnalysis::atomic($dir.'/report.json',['status'=>'ERROR','stage'=>$stage,'code'=>$code,'run'=>$run,'go'=>'NO_GO','updated_at'=>gmdate('c')]);
     }catch(Throwable){}
-    error_log('MIGRATION_WEB_PHASE2 '.$code);echo "WEB_PHASE2_ERROR ".$code."\n";exit(1);
-}finally{if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}}
+    $diagnose($code);$done=true;exit(1);
+}finally{
+    if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}
+    if(is_resource($bootLock)){flock($bootLock,LOCK_UN);fclose($bootLock);}
+}
