@@ -6792,3 +6792,8 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 ### 31/12/2026 · DEC-MIG-PROD-LOTS-2026-12-31-02
 
 **ACORDADA expressament per Meriem:** corregir els bloquejos del cens PROD i optimitzar la càrrega inicial per lots, en mode transitori, sense activar flags ni executar la migració. Vegeu [DEC-MIG-PROD-LOTS-2026-12-31-02](DEC-MIG-PROD-LOTS-2026-12-31-02.md). Cens de lectura versionat amb represa i diagnòstic d’estructura; insercions WEB agrupades, finestres d’originals fiscals i cron acotat amb les mateixes portes d’autorització. Estat NO_GO per a escriptures fins a validació del servidor i autorització expressa. Proves locals PHP WASM conformes; MySQL/hosting, reparacions físiques i durada d’aplicació NV.
+
+
+### 31/12/2026 · DEC-WEB-PREU-CICLE-2026-12-31-01
+
+**ACORDADA EXPRESSAMENT** per Meriem: solucionar les tres incidències de recàlcul WEB, verificar DEV, integrar a main i no recuperar l'espera artificial ni activar flags. [Decisió, contracte i FTP](DEC-WEB-PREU-CICLE-2026-12-31-01.md). SUPERADA PARCIALMENT la deduplicació pendent de DEC-WEB-PREU-SENSE-ESPERA-2026-12-30-01; conservada la supressió dels 3.000 ms. Clau volàtil exacta, control de versió, render segur, tancament d'errors/excepcions, bloqueig temporal del botó, 20 s de límit per preview de lectura sense espera artificial ni reintent genèric. Preservats fallback CJ, regles de descompte i POST autoritatiu. 21 escenaris per còpia WEB/PAY, 11 CJ, modal CJ, 14 ACUM, sintaxi i manifest PASS offline. Verificació real DEV després de FTP separada; no s'han activat flags ni formalitzat matrícules/cobraments.

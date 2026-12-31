@@ -99,7 +99,7 @@ const outdated = runScenario({stale: true});
 assert.ok(outdated.calls.includes('loading:hide'), 'old spinner closes');
 assert.ok(!outdated.calls.includes('error:show'), 'older response cannot show modal over new quote');
 
-assert.ok(js.includes('mostrarErrorCalculPreuUC020(uc020RequestVersion, jqXHR);'),
+assert.ok(/mostrarErrorCalculPreuUC020\(uc020RequestVersion, jqXHR(?:,|\))/.test(js),
   'AJAX failure uses the safe modal handler');
 assert.ok(js.includes('mostrarErrorCalculPreuUC020(uc020RequestVersion);'),
   'malformed successful AJAX body also closes the spinner');

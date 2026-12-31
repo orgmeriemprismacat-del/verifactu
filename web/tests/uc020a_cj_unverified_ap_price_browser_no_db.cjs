@@ -59,6 +59,11 @@ function scenario({selectedCJ = 1, stale = false} = {}) {
     checkFamNum: 0, checkFamMono: 0, checkVictViolencia: 0,
     tipusPreuAplicat: 0, vectorTipusMsgPreu: null,
     esDocumentEspanyol: () => true, numeroDocumentAlumne: () => '00000000T',
+    tipusDocumentAlumne: () => 'DNI', uc020PriceAjaxTimeoutMs: 20000,
+    // Lifecycle itself is exercised by uc020-price-no-artificial-delay.test.cjs.
+    protegirCalculPreuUC020: (version, fn) => (...args) => {
+      if (version === 7 && !state.stale) fn(...args);
+    },
     esCalculPreuVigentUC020: version => version === 7 && !state.stale,
     finalitzarCalculPreuUC020: (version, valid) => {
       assert.equal(version, 7);
