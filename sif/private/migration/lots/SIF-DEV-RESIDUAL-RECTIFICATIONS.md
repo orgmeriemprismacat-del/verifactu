@@ -1,0 +1,40 @@
+# Sisè pla · 10 rectificatives residuals
+
+[Decisió de Meriem](../../../../00-control/01-governanca/DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01.md).
+L'informe del quart lector (31/12/2026) conté 10 `REMAINDER_RECTIFICATION_PARENT_NOT_IN_PRIOR_PLAN`, i 10 ponts `SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE`. El sisè lector recupera exclusivament aquests 10 IDs originals de les pàgines segellades del quart; només pot incloure el pont del mateix ID si era un dels ponts bloquejats. No torna a censar SIF complet. No es pressuposa que les 10 siguin correctes.
+
+Es verifica la cadena de cinc manifests i els seus índexs de claus/empremtes, la no-superposició, les connexions DEV i GESTIO en transacció READ ONLY, la cobertura històrica única i la mateixa llista de factures originals. Un original també pot haver estat seleccionat directament des de GESTIO al primer pla: s'acredita per entrada real del manifest coordinat, empremta exacta del seu índex i binding amb el primer compilador. No és prova de commit PROD. No es crea una factura original absent de tots cinc plans ni es canvia la relació original. Si falta o difereix, queda en revisió amb l'ID i motiu privats a la pàgina corresponent. No es generen PDFs, pagaments, registres AEAT ni s'executen lots.
+
+## FTP PAY DEV
+
+Després del cinquè **lector** FINISHED, copiar el nou PHP, amb prefix GitHub `sif/` substituït per `htdocs/`:
+- `private/migration/lots/sif-dev-residual-rectifications-cron.php`.
+
+El cinquè compilador/coordinador poden continuar amb els PHP existents. No substituir els PHP comuns fins que hagin acabat. No eliminar ni editar manifests, estats o fitxers dels plans anteriors.
+
+A `htdocs/private/migration/lots/analysis.local.php` afegir dins l'array privat:
+```php
+'sif_residual_rectifications_run' => 'sif-registres-20261231-01-rectificatives-v1',
+```
+Conservar els cinc noms de run (`sif_relations_source_run`, `sif_relations_run`, `sif_remainder_run`, `sif_structured_run`, `sif_historical_links_run`), la configuració, snapshot i baseline del primer pla. Executar directament, per cron CLI privat sense arguments, `htdocs/private/migration/lots/sif-dev-residual-rectifications-cron.php` fins `FINISHED`; després aturar aquest cron. Informe privat: `htdocs/private/migration-data/sif-dev-residual-rectifications/report.json`. Ha de mostrar 10/10 targets, `selected_kind.INVOICE` i `BRIDGE`, i els possibles motius de revisió. No copiar pàgines amb dades personals al xat; només informe agregat. Si no hi ha candidats, no compilar. Si queden pendents, revisar abans de donar el sisè pla per complet.
+
+## Compilació i coordinació (només després que el cinquè acabi)
+
+Actualitzar els dos PHP comuns a PAY DEV:
+- `private/migration/lots/sif-dev-transfer-compile.php`
+- `private/migration/lots/document-coordinate-cron.php`
+
+Conservar les quatre empremtes de coordinació anteriors. Afegir:
+```php
+'document_coordination_historical_baseline' => '<SHA del camp plan del status.json del cinquè coordinador>',
+```
+Canviar `sif_transfer_run` a `sif-registres-20261231-01-rectificatives-v1`. No usar l'empremta del lector en lloc de la del pla coordinat. Executar el compilador fins FINISHED, aturar-lo, després el coordinador fins FINISHED, aturar-lo. És imprescindible que el cinquè pla coordinat existeixi; si no té candidats, revisar el seu informe abans de continuar. El coordinador valida els cinc baselines i que el nou conjunt sigui disjunt. Resultats:
+- `private/migration-data/sif-dev-transfer/sif-registres-20261231-01-rectificatives-v1/compile-status.json`.
+- `private/migration-data/document-coordination/supplements/sif-registres-20261231-01-rectificatives-v1/status.json`.
+- `private/migration-data/document-coordination/supplements/sif-registres-20261231-01-rectificatives-v1/ftp-files.json`.
+
+## PROD
+
+No copiar crons lectors de DEV; el motor INITIAL_DOCUMENTS i les dependències del cinquè pla ja desplegades no es modifiquen per aquesta intervenció. Després de la conciliació dels cinc plans anteriors, copiar només els fitxers privats assenyalats al nou ftp-files.json des de DEV. Mantindre el snapshot acreditat, executar un run diferent amb els manifests en ordre, preflight, autorització temporal pròpia i conciliació. Cap flag ni autorització es concedeix en aquesta PR. NO GO fins controls de producció.
+
+Validació local PHP 8.3 WASM: quatre PHP amb parse correcte; 23 comprovacions de contracte pur (sense BD). MySQL i hosting no executats.
