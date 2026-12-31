@@ -1715,11 +1715,11 @@
     },
     {
       "path": "inc/WebDatabaseConfig.php",
-      "sha256": "75f7c5e7a497949d44b903b897bd571f9cca2ca19198e239facd543ee12e790e"
+      "sha256": "38f2bb004970bc4c22eb740b07cfb893579cf74769234758a55934b5ce38160c"
     },
     {
       "path": "inc/WebRuntimeSecrets.php",
-      "sha256": "6f9c3c8eaad8401a2e2002fcdcb4f36d35bad88c2c073628811024bae3e11751"
+      "sha256": "9fae060076e00af2ca8bf89e228e39de8496367c5f04cff79afdd3a0e6074623"
     },
     {
       "path": "inc/analitics.html",

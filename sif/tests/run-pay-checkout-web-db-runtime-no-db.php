@@ -64,6 +64,13 @@ foreach ([['development', 'web_dev'], ['preproduction', 'web_pre'],
         && $config['password'] === 'synthetic_checkout_password', $env . ' / ' . $db);
 }
 
+configurePayWebDbAliases('production', 'web');
+putenv('SIF_PAY_WEB_DB_PORT');
+putenv('WEB_DB_PORT=3307');
+rejectPayWebDb('PAY_WEB_DB_RUNTIME_CONFLICT', 'PROD omitted alias port cannot borrow another account port');
+putenv('WEB_DB_PORT');
+Boundary::apply();
+checkPayWebDb(getenv('WEB_DB_PORT')==='3306','PROD complete alias gets standard port');
 configurePayWebDbAliases('development', 'web_dev');
 putenv('SIF_PAY_WEB_DB_PASSWORD');
 rejectPayWebDb('PAY_WEB_DB_RUNTIME_INCOMPLETE', 'partial alias set rejected');

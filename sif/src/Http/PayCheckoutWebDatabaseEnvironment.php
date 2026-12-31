@@ -63,6 +63,14 @@ final class PayCheckoutWebDatabaseEnvironment
         }
 
         self::assertCommercialTarget(trim($aliases['NAME']));
+        if ($environment === 'production') {
+            if (str_starts_with(strtolower(trim($aliases['HOST'])), 'p:')) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_INVALID');
+            }
+            // Optional port belongs to the selected alias bundle; omission is
+            // the standard MySQL port, never a field borrowed from WEB_DB_*.
+            $aliases['PORT'] ??= '3306';
+        }
 
         // Do not silently combine credentials from two conflicting sources.
         foreach ($aliases as $key => $value) {
@@ -72,7 +80,12 @@ final class PayCheckoutWebDatabaseEnvironment
             }
         }
         foreach ($aliases as $key => $value) {
-            putenv('WEB_DB_' . $key . '=' . $value);
+            if (!putenv('WEB_DB_' . $key . '=' . $value)) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_INVALID');
+            }
+            if ($environment === 'production' && getenv('WEB_DB_' . $key) !== $value) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_CONFLICT');
+            }
         }
     }
 

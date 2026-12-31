@@ -7,7 +7,7 @@ final class ConnectionFactory
     public static function make(array $config): \PDO
     {
         if (self::sharedDevOwner($config)) return self::makeSharedDevSession($config,'db','sif_dev');
-        return self::makeFromConfig($config['db'] ?? [], 'SIF DB');
+        return self::makePrimary($config,'db','SIF DB');
     }
 
     /** FAC-001 uses the existing GESTIO historical reader identity. No cross-schema grants. */
@@ -53,7 +53,7 @@ final class ConnectionFactory
                 \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
                 return self::makeSharedDevSession($config,'legacy_db','web_dev');
             }
-        $db=self::makeFromConfig($config['legacy_db'] ?? [], 'Legacy DB');
+        $db=self::makePrimary($config,'legacy_db','Legacy DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'web',$config['legacy_db_profile']??'reader');
         return $db;
     }
@@ -146,7 +146,7 @@ final class ConnectionFactory
             \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
             return self::makeSharedDevSession($config,'legacy_intranet_db','intra_dev');
         }
-        $db=self::makeFromConfig($config['legacy_intranet_db'] ?? [], 'Legacy intranet DB');
+        $db=self::makePrimary($config,'legacy_intranet_db','Legacy intranet DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'intranet');
         return $db;
     }
@@ -610,6 +610,29 @@ final class ConnectionFactory
             $db->exec("SET time_zone='+00:00'");
             return $db;
         } catch (\Throwable) { throw new \RuntimeException('Central DEV database unavailable'); }
+    }
+
+    /** Core PROD connections are bound to their actual configured schema,
+     * independently of the optional transitional writer fence. */
+    private static function makePrimary(array $config,string $role,string $label): \PDO
+    {
+        $expected = null;
+        if (($config['env'] ?? null) === 'production' || getenv('SIF_ENV') === 'production') {
+            if (($config['env'] ?? null) !== 'production' || getenv('SIF_ENV') !== 'production') {
+                throw new \RuntimeException('SIF_DATABASE_RUNTIME_ENVIRONMENT_MISMATCH');
+            }
+            require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+            \SifDatabaseCredentialBoundary::assertSafe($config);
+            $expected = \SifDatabaseCredentialBoundary::configuredDatabase($config,$role);
+            if ($expected !== \SifDatabaseCredentialBoundary::runtimeDatabase($role)) {
+                throw new \RuntimeException('SIF_DATABASE_RUNTIME_SCHEMA_MISMATCH');
+            }
+        }
+        $db = self::makeFromConfig($config[$role] ?? [],$label);
+        if ($expected !== null && $db->query('SELECT DATABASE()')->fetchColumn() !== $expected) {
+            throw new \RuntimeException('SIF_DATABASE_SESSION_IDENTITY_MISMATCH');
+        }
+        return $db;
     }
 
     private static function makeFromConfig(array $dbConfig, string $label, array $options=[]): \PDO
