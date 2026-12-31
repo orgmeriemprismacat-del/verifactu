@@ -2,6 +2,71 @@
 declare(strict_types=1);
 // Sixth supplement: only residual rectifiers from the sealed fourth reader.
 // No writes to any database, no live approvals, and no edits to prior runs.
+// Standalone deployment probe, before loading shared migration PHP. It only
+// observes file metadata and syntax; it never includes config or opens a DB.
+final class SifDevFifthDeploymentProbe
+{
+    static function dir(string $path):array {
+        if(is_link($path))return ['status'=>'SYMLINK'];
+        if(!is_dir($path))return ['status'=>'MISSING'];
+        $mode=fileperms($path);
+        return ['status'=>realpath($path)===$path&&($mode&0077)===0?'PRIVATE_OK':'NOT_PRIVATE',
+            'mode'=>sprintf('%04o',$mode&0777),'writable'=>is_writable($path)];
+    }
+    static function file(string $path,?string $expected=null):array {
+        if(is_link($path))return ['status'=>'SYMLINK'];
+        if(!is_file($path))return ['status'=>'MISSING'];
+        if(!is_readable($path))return ['status'=>'UNREADABLE'];
+        $out=['status'=>'PRESENT','bytes'=>filesize($path),'modified_utc'=>gmdate('c',filemtime($path))];
+        if($expected!==null&&$out['bytes']<=1048576){
+            $bytes=file_get_contents($path);
+            if(!is_string($bytes))return ['status'=>'UNREADABLE'];
+            $out['matches_main_bytes']=hash('sha1','blob '.strlen($bytes)."\0".$bytes)===$expected;
+            try{token_get_all($bytes,TOKEN_PARSE);$out['syntax']='OK';}
+            catch(ParseError){$out['syntax']='ERROR';}
+        }
+        return $out;
+    }
+    static function run(string $lots):void {
+        $base=dirname($lots,2).'/migration-data';
+        $out=$base.'/sif-dev-residual-rectifications';
+        if((self::dir($base)['status']??null)!=='PRIVATE_OK')return;
+        if(!is_dir($out)&&!is_link($out))@mkdir($out,0700);
+        if((self::dir($out)['status']??null)!=='PRIVATE_OK'||!is_writable($out))return;
+        // Exact Git blob IDs at the time of this diagnostic, not execution gates.
+        $expected=[
+            'sif-dev-historical-links-transfer-cron.php'=>'a7246c7b46f4065e42d2b158215f07807a383f04',
+            'sif-dev-relations-transfer-cron.php'=>'4c260df3f770bc6c3837660698b1ce0a7d616618',
+            'sif-dev-transfer.php'=>'e3e6ab2954d2bbbec837c4f340f92ce209d5fc78',
+            'document-plan.php'=>'9da5ee2ef9ff8e7bd619a6327452f16632253859',
+            'pending-issue.php'=>'09459ea49d4b7ce5ce47d160bc8924f873eecd20',
+        ];
+        $files=[];foreach($expected as $name=>$sha)$files[$name]=self::file($lots.'/'.$name,$sha);
+        foreach(['sif-dev-pending-review-cron.php','initial-source.php','initial-evidence.php','preparation.php','analysis-db.php','analysis-core.php','analysis.local.php'] as $name)
+            $files[$name]=self::file($lots.'/'.$name);
+        $files['produccio/jobs.php']=self::file(dirname($lots).'/produccio/jobs.php');
+        $files['incremental-dev/panell/base.php']=self::file(dirname($lots).'/incremental-dev/panell/base.php');
+        $fifth=$base.'/sif-dev-historical-links-transfer';$run=$base.'/sif-dev-transfer/sif-registres-20261231-01-vincles-v1';
+        // Do not open the config, pages, manifests or reports (potential private data).
+        $r=['format'=>'SIF_DEV_FIFTH_DEPLOYMENT_PROBE_V1','go'=>'NO_GO','at_utc'=>gmdate('c'),'php_sapi'=>PHP_SAPI,'php_version'=>PHP_VERSION,
+            'files'=>$files,'transfer_root'=>self::dir($base.'/sif-dev-transfer'),
+            'fifth_report_root'=>self::dir($fifth),'fifth_run'=>self::dir($run),
+            'boot_report'=>self::file($fifth.'/boot-report.json'),'boot_lock'=>self::file($fifth.'/boot.lock'),
+            'reader_report'=>self::file($fifth.'/report.json'),'reader_lock'=>self::file($fifth.'/lock'),
+            'manifest'=>self::file($run.'/manifest.json'),'checkpoint'=>self::file($run.'/supplement-state.json'),
+            'production_writes'=>0,'approvals'=>0];
+        $path=$out.'/fifth-reader-preflight.json';if(is_link($path))return;
+        $tmp=$out.'/.probe-'.bin2hex(random_bytes(12));$json=json_encode($r,JSON_THROW_ON_ERROR);
+        try{
+            if(file_put_contents($tmp,$json,LOCK_EX)===strlen($json)&&chmod($tmp,0600))rename($tmp,$path);
+        }finally{if(is_file($tmp))@unlink($tmp);}
+    }
+}
+if(PHP_SAPI==='cli'&&realpath($_SERVER['SCRIPT_FILENAME']??'')===realpath(__FILE__)&&$argc===1){
+    umask(0077);
+    try{SifDevFifthDeploymentProbe::run(__DIR__);}catch(Throwable){error_log('SIF_DEV_FIFTH_DEPLOYMENT_PROBE_FAILED');}
+}
+
 require_once __DIR__.'/sif-dev-relations-transfer-cron.php';
 
 final class SifDevResidualRectifications
