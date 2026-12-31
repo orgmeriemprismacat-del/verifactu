@@ -1,6 +1,57 @@
 <?php
 declare(strict_types=1);
 // CLI PAY-DEV only. No DB connection or application; all outputs private.
+// A skipped *empty* reader is not a coordinated plan. Prove the sealed fifth
+// input and every page/index are empty of selections before omitting its plan.
+final class MigrationEmptyHistoricalSupplement
+{
+    static function prove(array $m,array $r,array $index,string $server,callable $read):string{
+        $C=MigrationDocumentPlan::class;
+        $digest=$m['manifest']??null;unset($m['manifest']);
+        $C::check(MigrationInitialSource::hex($digest)&&$digest===($index['supplement_historical']??null)
+            &&$digest===MigrationInitialSource::hash($m)&&($m['format']??null)===SifDevTransfer::FORMAT
+            &&($m['run']??null)===($index['supplement_historical_run']??null)
+            &&($m['source_server']??null)===$server&&($m['approved']??null)===false
+            &&($m['record_policy']??null)===$C::RECORD_POLICY,'COORDINATE_EMPTY_HISTORICAL_MANIFEST');
+        foreach(['supplement_of','supplement_source_run','supplement_previous','supplement_previous_run',
+            'supplement_remainder','supplement_remainder_run','supplement_structured','supplement_structured_run'] as $key){
+            $C::check(isset($m[$key],$index[$key])&&$m[$key]===$index[$key],'COORDINATE_EMPTY_HISTORICAL_CHAIN');
+        }
+        $C::check(!isset($m['supplement_historical'])&&!isset($m['supplement_historical_run'])
+            &&($r['format']??null)==='SIF_DEV_HISTORICAL_LINKS_TRANSFER_V1'&&($r['status']??null)==='FINISHED'
+            &&($r['go']??null)==='NO_GO'&&($r['run']??null)===$m['run']&&($r['manifest']??null)===$digest
+            &&($r['production_writes']??null)===0&&($r['approvals']??null)===0
+            &&is_int($r['pages_total']??null)&&$r['pages_total']>=0&&($r['pages_processed']??null)===$r['pages_total']
+            &&($r['counts']??null)===($m['counts']??null),'COORDINATE_EMPTY_HISTORICAL_REPORT');
+        $counts=$m['counts']['factura']??[];
+        $selected=$m['counts']['selected_kind']??[];
+        $C::check(is_array($counts)&&($counts['CANDIDATE_REVIEW']??0)===0&&is_array($selected)
+            &&!array_filter($selected,fn($n)=>$n!==0)&&($m['inventory']??null)===[]
+            &&is_array($m['pages']??null)&&array_is_list($m['pages']),'COORDINATE_HISTORICAL_NOT_EMPTY');
+        $actual=[];$seen=[];
+        foreach($m['pages'] as $p){
+            $C::check(is_string($p['file']??null)&&preg_match('/^page-[0-9]{7}\.json$/D',$p['file'])===1
+                &&($p['index']??null)==='index-'.substr($p['file'],5)&&!isset($seen[$p['file']])
+                &&MigrationInitialSource::hex($p['sha256']??null)&&MigrationInitialSource::hex($p['index_sha256']??null)
+                &&is_int($p['n']??null)&&$p['n']>=0,'COORDINATE_EMPTY_HISTORICAL_PAGE');
+            $seen[$p['file']]=true;
+            $page=$read($p['file'],33554432,$p['sha256']);
+            $compact=$read($p['index'],2097152,$p['index_sha256']);
+            $C::check($compact===[]&&($page['format']??null)===SifDevTransfer::FORMAT&&($page['table']??null)==='factura'
+                &&is_array($page['entries']??null)&&array_is_list($page['entries'])&&count($page['entries'])===$p['n'],'COORDINATE_HISTORICAL_NOT_EMPTY');
+            foreach($page['entries'] as $e){
+                $status=$e['status']??null;
+                $C::check(is_string($status)&&$status!=='CANDIDATE_REVIEW'&&!isset($e['entry']),'COORDINATE_HISTORICAL_NOT_EMPTY');
+                $actual[$status]=($actual[$status]??0)+1;
+            }
+        }
+        $C::check(!array_filter($counts,fn($n)=>!is_int($n)||$n<0),'COORDINATE_EMPTY_HISTORICAL_COUNT');
+        $counts=array_filter($counts,fn($n)=>$n>0);ksort($counts);ksort($actual);
+        $C::check($actual===$counts,'COORDINATE_EMPTY_HISTORICAL_COUNT');
+        return $digest;
+    }
+}
+
 if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);
 ini_set('display_errors','0');umask(0077);
@@ -86,6 +137,7 @@ try{
     $remainderBaseline=$structured?($c['document_coordination_remainder_baseline']??null):null;
     $structuredBaseline=$historical?($c['document_coordination_structured_baseline']??null):null;
     $historicalBaseline=$residual?($c['document_coordination_historical_baseline']??null):null;
+    $historicalEmptyManifest=null;
     if($residual)$C::check(($indexes[1]['residual_original_plan']??null)===$baseline,'COORDINATE_RESIDUAL_ORIGINAL_PLAN');
     if($supplement)$C::check(MigrationInitialSource::hex($baseline),'COORDINATE_SUPPLEMENT_BASELINE');
     if($baseline!==null){
@@ -156,7 +208,14 @@ try{
         $C::check(count($old)+count($structuredFingerprints)<=$C::MAX_KEYS&&!array_filter($structuredFingerprints,fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATE_HISTORICAL_BASELINE');
         $C::supplementDisjoint($old,$structuredFingerprints);$old+=$structuredFingerprints;
     }
-    if($residual){
+    if($residual&&$historicalBaseline===null){
+        // No plan hash must be fabricated for a fifth reader with zero jobs.
+        $historicalDir=$dir($parent.'/sif-dev-transfer/'.$indexes[1]['supplement_historical_run']);
+        $historicalReport=$read($dir($parent.'/sif-dev-historical-links-transfer').'/report.json');
+        $historicalManifest=$read($historicalDir.'/manifest.json');
+        $historicalEmptyManifest=MigrationEmptyHistoricalSupplement::prove($historicalManifest,$historicalReport,$indexes[1],$server,
+            static fn(string $name,int $limit,string $sha):array=>$read($historicalDir.'/'.$name,$limit,$sha));
+    }elseif($residual){
         $C::check(MigrationInitialSource::hex($historicalBaseline)&&!in_array($historicalBaseline,[$baseline,$previousBaseline,$remainderBaseline,$structuredBaseline],true),'COORDINATE_RESIDUAL_BASELINE');
         $historicalPlan=$read($root.'/plans/'.$historicalBaseline,16777216,$historicalBaseline);
         $C::validate($historicalPlan,$snapshot,$server);
@@ -180,7 +239,7 @@ try{
     if($remainder)$bindingParts[]=$previousBaseline;
     if($structured)$bindingParts[]=$remainderBaseline;
     if($historical)$bindingParts[]=$structuredBaseline;
-    if($residual)$bindingParts[]=$historicalBaseline;
+    if($residual)$bindingParts[]=$historicalEmptyManifest===null?$historicalBaseline:['SEALED_EMPTY_FIFTH_V1',$historicalEmptyManifest];
     $binding=MigrationInitialSource::hash($bindingParts);
     $work=$root.'/'.$binding;MigrationPreparation::privateDir($work);$plans=$root.'/plans';MigrationPreparation::privateDir($plans);
     $path=$work.'/state.json';$state=is_file($path)?$read($path,134217728):[
@@ -257,14 +316,14 @@ try{
     $plan=['format'=>$C::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','source'=>'gestio','environment'=>'production',
         'source_server'=>$server,'snapshot'=>$snapshot,'dev_final_manifest'=>$fm['manifest'],'gestio_index'=>$gs['index_sha256'],'sif_dev_index'=>$ds['index_sha256'],
         'baseline'=>$baseline,'fingerprint_index'=>$fingerprintSha,'manifests'=>$state['manifest_hashes'],'counts'=>$state['counts'],
-        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]+($supplement?['supplement_of'=>$baseline]:[])+($remainder?['supplement_previous'=>$previousBaseline]:[])+($structured?['supplement_remainder'=>$remainderBaseline]:[])+($historical?['supplement_structured'=>$structuredBaseline]:[])+($residual?['supplement_historical'=>$historicalBaseline]:[]);
+        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]+($supplement?['supplement_of'=>$baseline]:[])+($remainder?['supplement_previous'=>$previousBaseline]:[])+($structured?['supplement_remainder'=>$remainderBaseline]:[])+($historical?['supplement_structured'=>$structuredBaseline]:[])+($residual?($historicalEmptyManifest===null?['supplement_historical'=>$historicalBaseline]:['supplement_historical_empty_manifest'=>$historicalEmptyManifest]):[]);
     $C::validate($plan,$snapshot,$server);$sha=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$save($sha,$plan);
     if(isset($state['transfer_proofs'])){
         MigrationLiveAnalysis::atomic($statusRoot.'/ftp-files.json',['plan'=>$sha,'snapshot'=>$snapshot,
             'manifests'=>$state['manifest_hashes'],'evidencies'=>array_keys($state['transfer_proofs'])]);
     }
     $report('FINISHED',['plan'=>$sha,'snapshot'=>$snapshot,'counts'=>$state['counts'],'selected'=>count($state['selected']),
-        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]);
+        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]+($historicalEmptyManifest!==null?['supplement_historical_empty_manifest'=>$historicalEmptyManifest]:[]));
     echo "DOCUMENT_COORDINATE_FINISHED\n";
 }catch(Throwable $e){
     $why=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'COORDINATE_ERROR';
