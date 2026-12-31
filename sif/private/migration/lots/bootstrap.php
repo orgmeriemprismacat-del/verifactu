@@ -57,10 +57,13 @@ function lotNormalizeBasic(array $server):array{
 function lotConfig():array{
     lotAssert(is_file(__DIR__.'/local.php'),'CONFIG');
     $cfg=require __DIR__.'/local.php';
+    lotAssert(is_array($cfg),'CONFIG_LOCAL_RETURN');
     lotValidate($cfg);
+    lotAssert(is_array($cfg['config']??null)&&is_string($cfg['config']['sif_root']??null),'SIF_ROOT');
     $root=realpath($cfg['config']['sif_root']);
     lotAssert($root&&$root===realpath(dirname(__DIR__,3)),'SIF_ROOT');
-    require_once $root.'/config/load-runtime-secrets.php';
+    try{require_once $root.'/config/load-runtime-secrets.php';}
+    catch(Throwable $e){throw new DomainException('RUNTIME_SECRETS',0,$e);}
     lotAssert(getenv('SIF_ENV')===$cfg['environment'],'ENVIRONMENT');
     return $cfg;
 }
@@ -89,4 +92,19 @@ function lotAuthFailure(array $c,array $server,bool $cron):string{
     if(($server['PHP_AUTH_USER']??'')!==($cron?'cron-migracio':$c['user']))return 'USER_REJECTED';
     if(strlen($server['PHP_AUTH_PW']??'')<20)return 'PASSWORD_TOO_SHORT';
     return 'PASSWORD_OR_HASH_REJECTED';
+}
+
+/** Sanitized fixed codes for the private PHP log. No paths, raw exceptions, account names or values. */
+function lotPanelFailureCode(Throwable $e):string{
+    if($e instanceof DomainException&&in_array($e->getMessage(),[
+        'CONFIG','CONFIG_LOCAL_RETURN','CONFIG_ENVIRONMENT','CONFIG_SCOPE','CONFIG_RUN','CONFIG_SIZE',
+        'CONFIG_INTERVAL','CONFIG_MARGIN','CONFIG_RESERVE','INITIAL_WEB_TABLES','SIF_ROOT','RUNTIME_SECRETS',
+        'ENVIRONMENT','PRIVATE','LOCKED','METHOD','CRON','POST','STALE','VERSION','PAY_LAYOUT'
+    ],true))return $e->getMessage();
+    return match(true){
+        $e instanceof ParseError=>'PHP_PARSE',
+        $e instanceof TypeError=>'PHP_TYPE',
+        $e instanceof Error=>'PHP_ERROR',
+        default=>'BLOCKED'
+    };
 }
