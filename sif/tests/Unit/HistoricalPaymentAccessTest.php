@@ -7,7 +7,6 @@ require_once dirname(__DIR__, 2) . '/private/checkout-release/CourseCheckoutToke
 require_once dirname(__DIR__, 2) . '/private/checkout-release/inc/PayBrowserAccess.php';
 
 use Prisma\Sif\Service\HistoricalPaymentAccess as Access;
-use Prisma\Sif\Service\HistoricalPaymentScopeException;
 use Prisma\Sif\Http\HistoricalPaymentAccessController as Controller;
 use Prisma\Sif\Http\PayWebRouter;
 use Prisma\Sif\Http\PayBrowserPrivacy;
@@ -108,19 +107,17 @@ check(($_SESSION ?? null) === $beforeSession);
 unset($_COOKIE[$canonicalCookie]);
 // All three public payment shells, covering CURS, PACK/GRUP and REGAL.
 $views = [
-    'pagament' => ['mostrar_pagina_pagament_automatic.php', 'Pagament d’inscripció'],
-    'pagaments' => ['mostrar_pagina_pagament_grup_automatic.php', 'Pagament d’inscripció'],
-    'regal/pagament' => ['mostrar_pagina_pagament_regal_automatic.php', 'Pagament d’un regal'],
+    'pagament' => ['mostrar_pagina_pagament_automatic.php'],
+    'pagaments' => ['mostrar_pagina_pagament_grup_automatic.php'],
+    'regal/pagament' => ['mostrar_pagina_pagament_regal_automatic.php'],
 ];
-foreach ($views as $prefix => [$endpoint, $title]) {
+foreach ($views as $prefix => [$endpoint]) {
     $_COOKIE[Controller::cookieName($view)] = Controller::seal($view, ['prefix' => $prefix, 'token' => $token], time());
     ob_start();
     check(Controller::renderIfHistorical(['file' => 'ajax/' . $endpoint], 'GET'));
     $html = ob_get_clean();
-    // Same visual structure as the canonical payment templates; no payment form yet.
-    check(str_contains($html, '<div class="d-flex flex-column"><h1 class="mb-4">' . $title . '</h1>'));
-    check(str_contains($html, '<div class="form-dades"><section class="prisma-pay-otp" data-prisma-historical-access="1"'));
-    check(str_ends_with($html, '</section></div></div>'));
+    check(str_contains($html, '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1"'));
+    check(str_ends_with($html, '</section>'));
     check(!str_contains($html, 'prisma-pay-use-code'));
     check(str_contains($html, 'h1.' . $view));
     foreach (['prisma-pay-request-code', 'prisma-pay-verify-code', 'prisma-pay-code', 'prisma-pay-code-step', 'prisma-pay-code-status', 'prisma-pay-otp-verified'] as $id) {
@@ -139,65 +136,6 @@ $denial = ob_get_clean();
 check(!str_contains($denial, 'h1.'));
 unset($_COOKIE[Controller::cookieName($view)], $_GET['view']);
 check(!Controller::renderIfHistorical(['file' => 'ajax/mostrar_pagina_pagament_automatic.php'], 'GET'));
-
-// DEV observability must never distinguish invalid locators in the public JSON.
-$log = tempnam(sys_get_temp_dir(), 'otp-diagnostic-');
-if ($log === false) throw new RuntimeException('Cannot create diagnostic fixture');
-$previousLog = ini_get('error_log');
-try {
-    ini_set('error_log', $log);
-    check(Controller::otp('request', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'already_verified' => false]);
-    $logged = file_get_contents($log);
-    check(is_string($logged) && preg_match('/PAY_HISTORICAL_OTP_REQUEST trace=[a-f0-9]{16} outcome=NOT_CONFIRMED stage=VIEW reason=VIEW_INVALID_OR_EXPIRED/', $logged) === 1);
-    check(!str_contains($logged, $view) && !str_contains($logged, $token));
-    check(Controller::otp('status', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'verified' => false]);
-    check(file_get_contents($log) === $logged);
-    $classify = new ReflectionMethod(Controller::class, 'requestFailureReason');
-    check($classify->invoke(null, new RuntimeException('HISTORICAL_KEY_OR_TOKEN_INVALID')) === 'KEY_OR_TOKEN_INVALID');
-    check($classify->invoke(null, new RuntimeException('PAY_ACCESS_WEB_READER_READ_ONLY')) === 'WEB_READER_READ_ONLY');
-    check($classify->invoke(null, new RuntimeException('private@example.invalid secret-token')) === 'UNCLASSIFIED');
-    check($classify->invoke(null, new PDOException('private SQL')) === 'DATABASE_FAILURE');
-    // Every denial keeps the old public exception; only private DEV diagnostics differ.
-    $scopeCases = [
-        [[], 'pagament', 'SCOPE_NO_ROWS'],
-        [array_fill(0, 2001, row(1, 'I')), 'pagament', 'SCOPE_ROW_LIMIT'],
-        [[row(0, 'I')], 'pagament', 'SCOPE_MEMBER_ID_INVALID'],
-        [[row(1, 'P'), row(1, 'P')], 'pagaments', 'SCOPE_DUPLICATE_MEMBER'],
-        [[row(1, 'T')], 'pagament', 'SCOPE_UNSUPPORTED_PRODUCT'],
-        [[row(1, 'P'), row(2, 'G')], 'pagaments', 'SCOPE_MIXED_PRODUCTS'],
-        [[row(1, 'G')], 'pagament', 'SCOPE_ROUTE_MISMATCH'],
-        [[row(1, 'I')], 'pagaments', 'SCOPE_ROUTE_MISMATCH'],
-        [[row(1, 'I'), row(2, 'I', 'B')], 'pagament', 'SCOPE_COURSE_NOT_UNIQUE'],
-        [[row(1, 'I', 'B')], 'pagament', 'SCOPE_INACTIVE'],
-        [[row(1, 'P'), row(2, 'P', 'B')], 'pagaments', 'SCOPE_INSUFFICIENT_ACTIVE_MEMBERS'],
-        [[row(1, 'G', 'B')], 'pagaments', 'SCOPE_INSUFFICIENT_ACTIVE_MEMBERS'],
-    ];
-    foreach ($scopeCases as [$rows, $prefix, $expectedReason]) {
-        try {
-            Access::scope($rows, $prefix);
-            check(false);
-        } catch (HistoricalPaymentScopeException $error) {
-            check($error->getMessage() === 'HISTORICAL_SCOPE_INVALID');
-            check($classify->invoke(null, $error) === $expectedReason);
-            check($error->getCode() === 0);
-        }
-    }
-    foreach (['SCOPE_CANDIDATE_DISABLED', 'SCOPE_CANDIDATE_SHAPE', 'SCOPE_GIFT_NOT_FOUND',
-        'SCOPE_GIFT_NOT_UNIQUE', 'SCOPE_GIFT_CODE_MISMATCH', 'SCOPE_SIGNED_PRODUCT_MISMATCH'] as $reason) {
-        $error = new HistoricalPaymentScopeException($reason);
-        check($error->getMessage() === 'HISTORICAL_SCOPE_INVALID');
-        check($classify->invoke(null, $error) === $reason);
-    }
-    check($classify->invoke(null, new HistoricalPaymentScopeException('private@example.invalid secret-token')) === 'SCOPE_INVALID');
-    check($classify->invoke(null, new RuntimeException('HISTORICAL_SCOPE_INVALID')) === 'SCOPE_INVALID');
-    putenv('SIF_ENV=preproduction');
-    check(Controller::otp('request', 'h1.' . $view, null, __DIR__) === ['ok' => true, 'already_verified' => false]);
-    check(file_get_contents($log) === $logged);
-} finally {
-    ini_set('error_log', (string) $previousLog);
-    unlink($log);
-    putenv('SIF_ENV=development');
-}
 
 putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
 denied(fn() => Access::assertCanonicalGates('CURS'));

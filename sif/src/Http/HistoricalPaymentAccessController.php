@@ -5,7 +5,6 @@ namespace Prisma\Sif\Http;
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\HistoricalPaymentAccess;
-use Prisma\Sif\Service\HistoricalPaymentScopeException;
 use Prisma\Sif\Service\PaymentLinkRevocationNotice;
 use PDO;
 use RuntimeException;
@@ -163,20 +162,16 @@ final class HistoricalPaymentAccessController
                     // Ordinary errors are still handled by the existing OTP action.
                 }
             }
-            // Match the ordinary PAY templates and CSS (the OTP selectors require .form-dades).
-            // The public route alone determines the heading; PACK/GRUP remain indistinguishable.
-            $title = $old['prefix'] === 'regal/pagament' ? 'Pagament d’un regal' : 'Pagament d’inscripció';
-            echo '<div class="d-flex flex-column"><h1 class="mb-4">' . $title . '</h1>'
-                . '<div class="form-dades"><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
+            echo '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
                 . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
-                . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat. No cal indicar el nom ni el DNI.</p>'
+                . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.</p>'
                 . '<input type="hidden" id="checkout_token" value="h1.' . $view . '">'
                 . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
                 . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
                 . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
                 . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
                 . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
-                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section></div></div>';
+                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
         } catch (Throwable) {
             http_response_code(403);
             echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
@@ -236,11 +231,6 @@ final class HistoricalPaymentAccessController
         $view = $m[1];
         $nativeAuthenticated = false;
         $stage = 'VIEW';
-        // Same opaque reference on every explicit DEV request, regardless of
-        // whether the untrusted locator is valid. Details stay in private logs.
-        $trace = $action === 'request' && getenv('SIF_ENV') === 'development'
-            ? bin2hex(random_bytes(8)) : null;
-        if ($trace !== null) header('X-Prisma-Payment-Access-Trace: ' . $trace);
         try {
             $old = self::read($view);
             $nativeCourse = $old['prefix'] === 'pagament'
@@ -253,15 +243,10 @@ final class HistoricalPaymentAccessController
                 \CourseCheckoutToken::verifyInvitation($old['token']);
                 $nativeAuthenticated = true;
             }
-            $stage = 'CONFIG';
+            $stage = 'CONNECTION';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
-            $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
-            // The same guarded READ ONLY WEB session as the normal PAY OTP
-            // gateway; do not use the generic legacy grant boundary here.
-            $stage = 'WEB_CONNECTION';
-            $web = ConnectionFactory::makePaymentAccessWebReader($config);
-            $service = new HistoricalPaymentAccess($web, $sif, $config);
+            $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
             $otp = $service->otp($scope);
@@ -270,8 +255,6 @@ final class HistoricalPaymentAccessController
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
                     // Never forward masked_destination or existence to a legacy candidate.
-                    if ($trace !== null) error_log('PAY_HISTORICAL_OTP_REQUEST trace=' . $trace
-                        . ' outcome=SMTP_ACCEPTED');
                     return ['ok' => true, 'already_verified' => false];
                 }
             } elseif ($action === 'verify') {
@@ -326,50 +309,9 @@ final class HistoricalPaymentAccessController
                 throw new RuntimeException('HISTORICAL_NATIVE_OTP_UNAVAILABLE', $status);
             }
             // Legacy/invalid locator request failures retain constant public shape.
-            if ($action === 'request') {
-                if ($trace !== null) {
-                    $reasonStage = $stage === 'OTP' && isset($otp)
-                        ? $otp->diagnosticStage() : $stage;
-                    if ($error->getMessage() === 'HISTORICAL_RATE_LIMITED')
-                        $reasonStage = 'RATE_AND_CHALLENGE';
-                    error_log('PAY_HISTORICAL_OTP_REQUEST trace=' . $trace
-                        . ' outcome=NOT_CONFIRMED stage=' . $reasonStage
-                        . ' reason=' . self::requestFailureReason($error));
-                }
-                return ['ok' => true, 'already_verified' => false];
-            }
+            if ($action === 'request') return ['ok' => true, 'already_verified' => false];
             if ($action === 'status') return ['ok' => true, 'verified' => false];
             throw new RuntimeException('HISTORICAL_ACCESS_UNAVAILABLE', 403);
         }
-    }
-
-    /** Fixed log reasons only: never copy exceptions, locators, or credentials. */
-    private static function requestFailureReason(Throwable $error): string
-    {
-        if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
-        if ($error instanceof HistoricalPaymentScopeException) return $error->diagnosticReason();
-        return match ($error->getMessage()) {
-            'HISTORICAL_VIEW_INVALID' => 'VIEW_INVALID_OR_EXPIRED',
-            'HISTORICAL_PRIVATE_ROOT_INVALID' => 'PRIVATE_CODEC_UNAVAILABLE',
-            'HISTORICAL_KEY_UNAVAILABLE', 'HISTORICAL_KEY_ALLOWLIST_INVALID' => 'KEY_CONFIGURATION',
-            'HISTORICAL_KEY_OR_TOKEN_INVALID' => 'KEY_OR_TOKEN_INVALID',
-            'HISTORICAL_SCOPE_INVALID' => 'SCOPE_INVALID',
-            'HISTORICAL_BALANCE_INVALID', 'HISTORICAL_NO_PENDING_AMOUNT' => 'NO_PAYABLE_BALANCE',
-            'HISTORICAL_INVITATION_SUPERSEDED' => 'INVITATION_SUPERSEDED',
-            'HISTORICAL_RECOVERY_DISABLED', 'PAYMENT_OTP_FEATURE_DISABLED' => 'GATES_DISABLED',
-            'HISTORICAL_RATE_LIMITED', 'PAYMENT_OTP_RATE_LIMITED', 'PAYMENT_OTP_BUSY' => 'RATE_LIMITED',
-            'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
-            'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
-            'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
-            'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
-            'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
-            'Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
-            'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' => 'QA_RECIPIENT_MISSING',
-            'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
-            'Legacy course SMTP profile missing or overlapping' => 'SMTP_PROFILE_NOT_UNIQUE',
-            'Legacy course SMTP profile malformed', 'Legacy course SMTP profile credentials invalid' => 'SMTP_PROFILE_INVALID',
-            'PAYMENT_OTP_DELIVERY_UNAVAILABLE' => 'SMTP_OR_EVIDENCE',
-            default => 'UNCLASSIFIED',
-        };
     }
 }

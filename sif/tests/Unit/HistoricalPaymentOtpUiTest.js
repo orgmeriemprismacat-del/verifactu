@@ -11,12 +11,10 @@ assert.ok(!controller.includes('prisma-pay-use-code'));
 assert.ok(!source.includes('prisma-pay-use-code'));
 const otp = controller.slice(controller.indexOf('public static function otp('));
 assert.ok(gateway.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
-assert.ok(otp.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
-assert.ok(!otp.includes('ConnectionFactory::makeLegacy($config)'));
-assert.ok(otp.indexOf('makePaymentAccessWebReader($config)') < otp.indexOf('$service->resolve('));
-assert.ok(otp.includes("getenv('SIF_ENV') === 'development'"));
+assert.ok(otp.includes('ConnectionFactory::makeLegacy($config)'));
+assert.ok(!otp.includes('PAY_HISTORICAL_OTP_REQUEST'));
 assert.match(otp, /return \['ok' => true, 'already_verified' => false\]/);
-console.log('PASS historical OTP reuses guarded WEB reader and retains neutral response');
+console.log('PASS original historical OTP reader and neutral response');
 
 function element(value = '') {
     return {value, dataset: {}, hidden: false, disabled: false, attrs: {}, events: {},
