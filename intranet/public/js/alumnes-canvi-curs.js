@@ -1129,7 +1129,12 @@
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
                     review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
-                    if(confirmation.execution_provider_present===false) review.append(E('p','alert alert-warning','No s’ha detectat el proveïdor local d’execució. Si la sol·licitud queda pendent, cal reprendre-la amb les evidències independents del circuit.'));
+                    const requiredFence=a.paid===0&&a.fee===0?'unpaid_fence':'paid_fence';
+                    const missingFence=confirmation.execution_capabilities
+                        ?confirmation.execution_capabilities[requiredFence]!==true
+                        :confirmation.execution_provider_present===false;
+                    if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
+                    else if(missingFence) review.append(E('p','alert alert-warning','Encara cal acreditar els bloquejos independents de PAY i SIF per executar el canvi.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{
                         if(commanding||confirm.disabled||!current())return;

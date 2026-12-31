@@ -499,8 +499,7 @@ final class IntranetCourseChangeCommand
         try {
             $db=$web->connexio;
             return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor)
-                +['execution_provider_present'=>self::localProviderPresent(),
-                    'notice_qualification_revision'=>self::NOTICE_QUALIFICATION_REVISION];
+                +self::runtimeDiagnostics()+['notice_qualification_revision'=>self::NOTICE_QUALIFICATION_REVISION];
         } catch (Throwable) { return $off+['availability_code'=>'REQUEST_STATE_UNAVAILABLE']; }
         finally { $web->desconectarBD(); }
     }
@@ -608,8 +607,12 @@ final class IntranetCourseChangeCommand
                         require_once __DIR__.'/SifInternalApiClient.php';
                         require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
                         $roles=IntranetPaymentLinkAuthorization::signedRolesFor($sessionUser);
-                        $reply=(new SifInternalApiClient())->advanceTransitionalCourseChange($actor,$roles,$id,
-                            $request['operation_key'],$request['input_hash']);
+                        $providers=self::localProviders();
+                        $dispatch=$providers['dispatchSif']??null;
+                        // Older private installations retain the existing authenticated dispatch.
+                        $reply=$dispatch instanceof Closure?$dispatch($sessionUser,$request)
+                            :(new SifInternalApiClient())->advanceTransitionalCourseChange($actor,$roles,$id,
+                                $request['operation_key'],$request['input_hash']);
                         if (($reply['_http_status']??null)!==200||($reply['ok']??null)!==true) {
                             if (($reply['status']??null)==='AWAITING_EVIDENCE')
                                 return ['ok'=>true]+self::publicState($db,self::source($db,$id,$dni),
@@ -764,7 +767,44 @@ final class IntranetCourseChangeCommand
     private static function localProviderPresent():bool
     {
         $path=dirname(__DIR__).'/private/course-change-runtime.php';
-        return is_file($path)&&realpath($path)===$path&&!is_link($path)&&is_readable($path);
+        return is_file($path)&&realpath($path)===$path&&!is_link($path)&&is_readable($path)
+            &&(fileperms($path)&0022)===0;
+    }
+
+    private static function localProviders():array
+    {
+        $path=dirname(__DIR__).'/private/course-change-runtime.php';
+        if (!file_exists($path)&&!is_link($path)) return [];
+        self::check(self::localProviderPresent());
+        $providers=require $path;
+        self::check(is_array($providers));
+        return $providers;
+    }
+
+    /** File presence is not independent channel coverage. Report the two
+     * contracts separately; a real owner still re-verifies every live lease. */
+    public static function runtimeCapabilities(array $providers):array
+    {
+        $has=static function(array $names)use($providers):bool {
+            foreach ($names as $name) if (!(($providers[$name]??null) instanceof Closure)) return false;
+            return true;
+        };
+        return [
+            'preparation'=>$has(['prepare']),
+            'sif_dispatch'=>$has(['dispatchSif']),
+            'unpaid_fence'=>$has(['unpaidFence','unpaidGuard']),
+            'paid_fence'=>$has(['sourceFence','stageFence','assertLease']),
+        ];
+    }
+
+    private static function runtimeDiagnostics():array
+    {
+        $present=self::localProviderPresent();
+        try { $caps=self::runtimeCapabilities(self::localProviders()); }
+        catch (Throwable) { $caps=self::runtimeCapabilities([]);$present=false; }
+        return ['execution_runtime_present'=>$present,
+            'execution_provider_present'=>$caps['unpaid_fence']&&$caps['paid_fence'],
+            'execution_capabilities'=>$caps];
     }
 
     /**
@@ -775,13 +815,7 @@ final class IntranetCourseChangeCommand
     private static function advance(LegacyConnexioWeb $web,array $request,string $dni,Usuari $user):void
     {
         $db=$web->connexio;
-        $path=dirname(__DIR__).'/private/course-change-runtime.php';
-        $providers=[];
-        if (file_exists($path)||is_link($path)) {
-            self::check(self::localProviderPresent());
-            $providers=require $path;
-            self::check(is_array($providers));
-        }
+        $providers=self::localProviders();
         $input=self::input(json_decode((string)$request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
         $amounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
         $id=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];$d=$input['draft'];
@@ -932,7 +966,11 @@ final class IntranetCourseChangeCommand
                 };
                 $prep=new IntranetPaidCourseChangePreparation();
                 // One persisted producer phase per call, never manufacture a new key.
-                if ($phase===null) $prep->prepare($id,$dni,$edition,$approval);
+                if ($phase===null) {
+                    $prepare=$providers['prepare']??null;
+                    if ($prepare instanceof Closure) $prepare($id,$dni,$edition,$approval);
+                    else $prep->prepare($id,$dni,$edition,$approval);
+                }
                 elseif ($phase==='PAID_PREPARED') $prep->blockPrepared($id,$dni,$edition,$approval,$providers['sourceFence']);
                 elseif ($phase==='PAID_PAY_BLOCKED') $prep->stageDestination($id,$dni,$edition,$approval,$providers['stageFence'],$providers['assertLease']);
             });

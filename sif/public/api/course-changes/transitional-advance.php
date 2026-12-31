@@ -73,7 +73,7 @@ try {
     $path=$root.'/private/course-change-worker.php';
     $providers=[];
     if (file_exists($path)||is_link($path)) {
-        if (!is_file($path)||is_link($path)||realpath($path)!==$path)
+        if (!is_file($path)||is_link($path)||realpath($path)!==$path||!is_readable($path)||(fileperms($path)&0022)!==0)
             throw new LogicException('Invalid private worker path');
         $providers=require $path;
         if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
@@ -81,15 +81,9 @@ try {
     $channelProof=$providers['channelProof']??null;
     if ($channelProof!==null&&!$channelProof instanceof Closure)
         throw new LogicException('Worker dependency unavailable');
-    // Shared #1986 owner from current main. No synthetic lease or new money
-    // service; missing coverage leaves NEW/RECOVER waiting for evidence.
-    $lease=null;
-    if ($channelProof!==null) {
-        try {$lease=TransitionalCourseChangeProjectionLease::load($config);}
-        catch (RuntimeException|LogicException $e) {
-            error_log('TRANSITIONAL_COURSE_CHANGE_PROJECTION_OWNER '.get_class($e));
-        }
-    }
+    $withPaidOperation=$providers['withPaidOperation']??null;
+    if ($withPaidOperation!==null&&!$withPaidOperation instanceof Closure)
+        throw new LogicException('Worker dependency unavailable');
     $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
         TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
@@ -99,12 +93,27 @@ try {
         $result=(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned($journal,$p['origin'],$open,$audit,
             $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
     } else {
-        $guard=new TransitionalEnrollmentFundTransferGuard(
-            new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
-                new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
-        $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
-        $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
-            $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
+        $advancePaid=static function(?Closure $proof)use($journal,$p,$open,$audit,$deliverNotice,$providers,$config,$auth):array {
+            // Shared #1986 owner. No synthetic lease or new money service.
+            $lease=null;
+            if ($proof!==null) {
+                try {$lease=TransitionalCourseChangeProjectionLease::load($config);}
+                catch (RuntimeException|LogicException $e) {
+                    error_log('TRANSITIONAL_COURSE_CHANGE_PROJECTION_OWNER '.get_class($e));
+                }
+            }
+            $guard=new TransitionalEnrollmentFundTransferGuard(
+                new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
+                    new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
+            $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
+            return $driver->advanceSigned($journal,$p['origin'],$open,$audit,
+                $proof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
+        };
+        // A deployment-specific existing channelProof may still be used;
+        // the canonical worker keeps its independent packet lease over every
+        // paid effect instead of returning an unlocked boolean.
+        $result=$withPaidOperation instanceof Closure&&$channelProof===null
+            ?$withPaidOperation($p,$actor,$config,$advancePaid):$advancePaid($channelProof);
     }
     if (($result['status']??null)==='AWAITING_EVIDENCE') {
         JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
