@@ -395,7 +395,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
-      "sha256": "2de045a71ace5185890ee6e238ba808c501f229e06bbf6629c9bd1fe62f022ce"
+      "sha256": "9d0309362fdd035414cf34ffd684fe377692b2052ae725658df8a34cf6d14d61"
     },
     {
       "path": "pagina_efectuar_pagament_regal_automatic.php",
@@ -403,7 +403,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "1804deede27655eca6235f320a9c10ae51eb9876b5e164678399812e87475b53"
+      "sha256": "4adb9fb8e19cc3ca7d89a5dcc91b506af0d07496129a34727376f73037aecbb0"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",

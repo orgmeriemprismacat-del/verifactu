@@ -111,15 +111,21 @@ try {
         exit;
     }
 
-    $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-    $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
-    $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+    // New SIF orders must use the active verifier's identity. The separate
+    // legacy gift entrypoint keeps its original REDSYS_* runtime.
+    $merchantCode = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+    $merchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
+    $terminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
     $gateway = CourseRedsysGatewayGuard::fromEnvironment();
     $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
-    if ($merchantCode === '' || $merchantKey === ''
+    PrismaPayUrls::assertSignedRedsysCallbackUrl($callback);
+    $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+    if (!preg_match('/^[0-9]{1,12}$/D', $merchantCode) || $merchantKey === ''
         || !preg_match('/^[0-9]{1,3}$/D', $terminal)
         || $gateway !== CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'))
-        || $callback !== PrismaPayUrls::url('/api/redsys/callback.php')) {
+        || !hash_equals((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST), $expectedPayHost)
+        || !function_exists('openssl_encrypt') || !function_exists('openssl_get_cipher_methods')
+        || !in_array('aes-128-cbc', array_map('strtolower', openssl_get_cipher_methods()), true)) {
         throw new RuntimeException('GIFT_REDSYS_SIF_CONFIG_INVALID');
     }
 

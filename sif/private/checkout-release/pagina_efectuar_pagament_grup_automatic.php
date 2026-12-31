@@ -59,9 +59,12 @@ $groupOrder = null;
 $packCallbackUrl = null;
 $groupCallbackUrl = null;
 $groupReturnView = null;
+// Both PACK and GRUP below create SIF intents and use the signed SIF
+// callback. Never compose that identity with legacy WEB credentials or a
+// guessed terminal, even while the old commercial flow is draining.
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
-$packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-$packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+$packMerchantCode = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+$packTerminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -80,6 +83,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('Identificador de pagament no autoritzat. Escriu a suport.informatic@prisma.cat si és el teu enllaç de pagament.');
     }
     if ($preflightIdpag > 0) {
+        try {
+            if (!preg_match('/^[0-9]{1,12}$/D', $packMerchantCode)
+                || !preg_match('/^[0-9]{1,3}$/D', $packTerminal)) {
+                throw new RuntimeException('SIF_GROUPED_MERCHANT_IDENTITY_INVALID');
+            }
+            $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+            if (!hash_equals((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST), $expectedPayHost)) {
+                throw new RuntimeException('SIF_GROUPED_PAY_HOST_INVALID');
+            }
+            require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
+            RecipientScopedGateway::assertCryptoReady($redsysMerchantKey);
+        } catch (Throwable $error) {
+            error_log('PAY grouped merchant configuration unavailable: ' . get_class($error));
+            http_response_code(503);
+            exit('El pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat si el problema continua.');
+        }
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 
         try {

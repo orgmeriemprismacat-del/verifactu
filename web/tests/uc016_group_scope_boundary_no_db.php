@@ -104,7 +104,7 @@ foreach ([
     'bank form has no legacy mail or unnecessary DB includes' =>
         !str_contains($checkout, 'include("./Mail.php");')
         && !str_contains($checkout, 'include("./ConnexioBBDD_PreparedStatment.php");')
-        && str_contains($checkout, "require_once __DIR__ . '/inc/apiRedsys.php';"),
+        && str_contains($checkout, "require_once PrismaWebLayout::path('inc/apiRedsys.php');"),
     'SIF GRUP echoed fields are checked without lossy casts' =>
         str_contains($checkout, 'GroupBillingScopeReader::groupIntentEchoMatches(')
         && str_contains($scope, 'public static function groupIntentEchoMatches(')
@@ -129,7 +129,7 @@ foreach ([
     'unknown classification errors cannot fall back to bank form' =>
         str_contains($checkout, '$knownType ? 409 : 503')
         && str_contains($checkout, 'http_response_code($denialStatus);')
-        && str_contains($checkout, "exit('Aquest pagament no està disponible. Contacta amb secretaria.');"),
+        && str_contains($checkout, "exit('Aquest pagament no està disponible. Escriu a suport.informatic@prisma.cat.');"),
     'forbidden Origin retains HTTP 403' =>
         str_contains($checkout, '$exception->getCode() === 403')
         && str_contains($checkout, '? 403 : ($knownType ? 409 : 503)'),
