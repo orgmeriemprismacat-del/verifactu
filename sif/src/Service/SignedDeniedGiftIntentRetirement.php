@@ -249,9 +249,21 @@ final class SignedDeniedGiftIntentRetirement
     public function retireExternally(\PDO $db,string $order,array $actor,array $proof,bool $apply):array
     {
         \Prisma\Sif\Http\PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return $this->retireExternallyAuthorized($db,$order,$actor['actor_id'],$proof,$apply,null);
+    }
+
+    /** Private cron authority is independent of panel ACL; preserve REGAL business gates. */
+    public function retireAutomatically(\PDO $db,ExpiredRedsysRecoveryProof $proof,string $actor,bool $apply):array
+    {
+        ExpiredRedsysRecoveryPolicy::assertCli($db,$actor,$apply);
+        return $this->retireExternallyAuthorized($db,$proof->dsOrder(),$actor,$proof->canonical(),$apply,$proof);
+    }
+
+    private function retireExternallyAuthorized(\PDO $db,string $order,string $actorId,array $proof,bool $apply,?ExpiredRedsysRecoveryProof $automated):array
+    {
         if(!self::enabled()||$db->inTransaction())throw SifException::unavailable('REGAL external recovery disabled');
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
-        $verifiedBy=self::EXTERNAL_PREFIX.$actor['actor_id'];
+        $verifiedBy=self::EXTERNAL_PREFIX.$actorId;
         if(strlen($verifiedBy)>120||preg_match('/[\x00-\x1f\x7f]/',$verifiedBy))throw SifException::validation('Invalid recovery actor');
         $engine=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB'
             AND TABLE_NAME IN ('redsys_payment_intent','commercial_operation','redsys_verified_intent_retirement')");
@@ -261,13 +273,14 @@ final class SignedDeniedGiftIntentRetirement
             ||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$initial['SOURCE_ID'])||(int)$initial['SOURCE_ID']>2147483647)
             throw SifException::conflict('REGAL recovery order identity differs');
         $id=(int)$initial['SOURCE_ID'];
-        return GiftInvoiceLinkScope::locked($db,$id,function()use($db,$id,$initial,$proof,$apply,$verifiedBy):array{
+        return GiftInvoiceLinkScope::locked($db,$id,function()use($db,$id,$initial,$proof,$apply,$verifiedBy,$automated):array{
             $locks=self::acquireOrders($db,$id);
             try{
                 if(!$db->beginTransaction())throw SifException::unavailable('REGAL recovery transaction unavailable');
                 try{
                     $rows=self::rows($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=? FOR UPDATE',[$initial['UUID_INTENT']]);
                     if(count($rows)!==1||$rows[0]!==$initial)throw SifException::conflict('REGAL original intent changed');
+                    if($automated!==null)$automated->assertMatches($rows[0]);
                     $old=json_decode($initial['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                     $staged=['uuid_intent'=>$initial['UUID_INTENT'],'uuid_operation'=>$old['operation']['uuid']??null,
                         'uuid_operation_line'=>$old['operation']['line_uuid']??null];
@@ -353,3 +366,4 @@ final class SignedDeniedGiftIntentRetirement
         if(!$s || !$s->execute($args) || $s->rowCount()!==1) throw SifException::conflict('REGAL retirement mutation not confirmed');
     }
 }
+

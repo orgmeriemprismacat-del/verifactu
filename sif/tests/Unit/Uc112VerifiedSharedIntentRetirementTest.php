@@ -317,6 +317,8 @@ final class Uc112SharedRetirementStatement extends \PDOStatement
     }
     public function fetchColumn(int $column = 0): mixed { return $this->base->fetchColumn($column); }
     public function rowCount(): int { return $this->base->rowCount(); }
+    public function errorCode(): ?string { return '00000'; }
+    public function closeCursor(): bool { return true; }
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         if (str_contains($this->sql, 'FROM factura f')) return $this->db->fiscal;
@@ -324,6 +326,13 @@ final class Uc112SharedRetirementStatement extends \PDOStatement
     }
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        // These historical receipt fixtures model ordinary non-UC004 coverage.
+        // The current native journal discovery reads the exact invoice key first.
+        if ($this->sql === 'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?') return [['IDEMPOTENCY_KEY'=>'fixture-ordinary-invoice']];
+        // The refund fixture does not establish a complete native movement family.
+        // Its raw bindings exist but the authoritative provenance join does not.
+        if (str_starts_with($this->sql, 'SELECT f.ID AS LINE_ID,l.LINK_TYPE')) return [];
+        if (str_starts_with($this->sql, 'SELECT l.UUID_LINE FROM operation_line_invoice_link')) return array_map(static fn(array $link):array=>['UUID_LINE'=>$link['UUID_LINE']],$this->db->links);
         if (str_contains($this->sql, 'FROM commercial_operation_line col')) return $this->db->links;
         if (str_contains($this->sql, 'FROM commercial_operation_line')) return $this->db->lines;
         if (str_contains($this->sql, 'FROM payment_allocation')) return $this->db->payments;
@@ -340,3 +349,4 @@ final class Uc112SharedRetirementStatement extends \PDOStatement
         return $this->base->fetchAll($mode, ...$args);
     }
 }
+

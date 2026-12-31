@@ -1,0 +1,48 @@
+name: UC-112 authenticated expired intent recovery
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc112-expired-recovery-cron.yml'
+      - 'sif/src/Service/ExpiredRedsysRecovery*.php'
+      - 'sif/src/Service/Verified*IntentRetirementService.php'
+      - 'sif/src/Service/SignedDeniedGiftIntentRetirement.php'
+      - 'sif/scripts/comvive-redsys-expired-intent-recovery.php'
+      - 'sif/tests/run-uc112-expired-recovery-no-db.php'
+      - 'sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/uc112-expired-recovery-cron.yml'
+      - 'sif/src/Service/ExpiredRedsysRecovery*.php'
+      - 'sif/src/Service/Verified*IntentRetirementService.php'
+      - 'sif/src/Service/SignedDeniedGiftIntentRetirement.php'
+      - 'sif/scripts/comvive-redsys-expired-intent-recovery.php'
+      - 'sif/tests/run-uc112-expired-recovery-no-db.php'
+      - 'sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint and test private recovery without bank or database
+        run: |
+          set -euo pipefail
+          for file in sif/src/Service/ExpiredRedsysRecovery*.php sif/src/Service/Verified*IntentRetirementService.php sif/src/Service/SignedDeniedGiftIntentRetirement.php sif/scripts/comvive-redsys-expired-intent-recovery.php sif/tests/run-uc112-expired-recovery-no-db.php sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php; do
+            php -l "$file"
+          done
+          php sif/tests/run-uc112-expired-recovery-no-db.php
+          php sif/tests/run-uc112-verified-retirement-offline.php
+          php sif/tests/run-uc112-verified-shared-retirement-offline.php
+          php sif/tests/run-uc112-course-usoc-expiry-offline.php
