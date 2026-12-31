@@ -54,10 +54,34 @@ final class PreviewExplainPDO extends PDO{
         if($sql==='SELECT @@hostname AS host,@@port AS port,DATABASE() AS db,CURRENT_USER() AS account')return new PreviewExplainStatement(self::IDENTITY);
         pYes($sql==='EXPLAIN '.MigrationDevFinalPreview::SQL);
         if($this->readOnly||$this->deny){$e=new PDOException('fake');$e->errorInfo=$this->readOnly?['25006',1792,'read only']:['42000',1142,'denied'];throw $e;}
-        return new PreviewExplainStatement([],['DNI','ES','2025-01-03 12:00:00','17']);
+        return new PreviewExplainStatement([],['DNI','ES','17']);
     }
 }
 
+// Exercise the real write guard with a PDO double; no database DML.
+final class PreviewWriteStatement extends PDOStatement{
+    function __construct(private mixed $result=false,private int $count=1){}
+    public function execute(?array $params=null):bool{return true;}
+    public function rowCount():int{return $this->count;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->result;}
+    public function fetchColumn(int $column=0):mixed{return $this->result;}
+    public function closeCursor():bool{return true;}
+}
+final class PreviewWritePDO extends PDO{
+    public array $commands=[];
+    function __construct(private mixed $warning=false,private int $count=1){}
+    public function inTransaction():bool{return true;}
+    public function prepare(string $sql,array $options=[]):PDOStatement|false{
+        $this->commands[]=$sql;return new PreviewWriteStatement(false,$this->count);
+    }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false{
+        $this->commands[]=$query;
+        return new PreviewWriteStatement(match($query){
+            'SELECT DATABASE()'=>'web_dev','SELECT 1'=>1,'SHOW WARNINGS'=>$this->warning,
+            default=>throw new LogicException('unexpected query')
+        });
+    }
+}
 $C=MigrationDevFinalPreview::class;
 $m=['pk'=>['ID'],'cols'=>['ID','DNI','antibug'],'dest'=>'web_dev'];
 $a=['ID'=>'17','DNI'=>'12345678Z','antibug'=>'2025-01-03 12:00:00'];$before=['TIPUS_DOCUMENT'=>null,'PAIS_EMISSOR_DOCUMENT'=>''];
@@ -81,9 +105,31 @@ try{
     $engine=$C::executorPreviewConfig('/htdocs',$root,$root.'/evidence',$p,['web_dev'=>'w','gestio_dev'=>'g','sif_dev'=>'s'],[],[]);
     pYes($engine['start']===1&&$engine['limit']===1&&$engine['apply_digest']===null&&$engine['sha256']===$planSHA);
     $map=json_decode(file_get_contents(dirname(__DIR__,2).'/incremental-dev/panell/mapa.json'),true,64,JSON_THROW_ON_ERROR);
-    DevMigrationWebScope::assertWriteShape(DevMigrationWebScope::catalog($map),$C::SQL,['DNI','ES','2025-01-03 12:00:00','17']);
+    DevMigrationWebScope::assertWriteShape(DevMigrationWebScope::catalog($map),$C::SQL,['DNI','ES','17']);
+    $catalog=DevMigrationWebScope::catalog($map);
+    pReject(fn()=>DevMigrationWebScope::assertWriteShape($catalog,str_replace('`antibug`=`antibug`','`antibug`=?',$C::SQL),['DNI','ES','2025-01-03 12:00:00','17']),'WEB_SCOPE_SQL');
+    pReject(fn()=>DevMigrationWebScope::assertWriteShape($catalog,$C::SQL,['DNI','ES','0']),'WEB_SCOPE_SQL');
+    $badCatalog=$catalog;unset($badCatalog['inscripcions']);
+    pReject(fn()=>DevMigrationWebScope::assertWriteShape($badCatalog,$C::SQL,['DNI','ES','17']),'WEB_SCOPE_SQL');
+    $env=getenv('SIF_ENV');putenv('SIF_ENV=development');
+    try{
+        $writer=new PreviewWritePDO();
+        DevMigrationWebScope::registerWriter($writer,$map);
+        execRow($writer,$C::SQL,['DNI','ES','17']);
+        execRow($writer,$C::SQL,['NIE','ES','18']);
+        pYes($writer->commands===['SELECT DATABASE()','EXPLAIN '.$C::SQL,'SELECT 1',$C::SQL,'SHOW WARNINGS',$C::SQL,'SHOW WARNINGS']);
+        $writer=new PreviewWritePDO(['Warning',1292,'private data must not be exposed']);
+        DevMigrationWebScope::registerWriter($writer,$map);
+        pReject(fn()=>execRow($writer,$C::SQL,['DNI','ES','17']),'SQL_WARNING_DOC_FIELDS_UPDATE_WARNING_1292');
+        $ledger='INSERT INTO `prisma_migration_v3` (`job_key`) VALUES (?)';
+        $writer=new PreviewWritePDO(['Note',1003,'private rewritten statement']);
+        DevMigrationWebScope::registerWriter($writer,$map);
+        pReject(fn()=>execRow($writer,$ledger,['private']),'SQL_WARNING_MIGRATION_LEDGER_INSERT_NOTE_1003');
+        pReject(fn()=>execRow(new PreviewWritePDO(false,0),$C::SQL,['DNI','ES','17']),'WRITE_COUNT');
+    }finally{putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);}
+    echo "WRITE WARNING ISOLATION AND REDACTION CONTRACT PASS\n";
     $pin=hash('sha256',json_encode(PreviewExplainPDO::IDENTITY,JSON_THROW_ON_ERROR));
-    $args=['DNI','ES','2025-01-03 12:00:00','17'];$probe=new PreviewExplainPDO();
+    $args=['DNI','ES','17'];$probe=new PreviewExplainPDO();
     try{$probe->prepare('EXPLAIN '.$C::SQL);throw new LogicException('1792 not reproduced');}
     catch(PDOException $e){pYes($e->errorInfo[1]===1792);}
     $probe->commands=[];$C::explain($probe,$map,$args,$pin);
@@ -97,7 +143,7 @@ try{
     $probe=new PreviewExplainPDO(false,true);
     pReject(fn()=>$C::explain($probe,$map,$args,$pin),'PREVIEW_EXPLAIN_TRANSACTION');pYes($probe->commands===[]);
     $probe=new PreviewExplainPDO();
-    pReject(fn()=>$C::explain($probe,$map,['PASSPORT','ES',null,'17'],$pin),'WEB_SCOPE_SQL');pYes($probe->commands===[]);
+    pReject(fn()=>$C::explain($probe,$map,['PASSPORT','ES','17'],$pin),'WEB_SCOPE_SQL');pYes($probe->commands===[]);
     echo "EXPLAIN READ-ONLY 1792 REGRESSION PASS\n";
     $C::save($root.'/status.json',['status'=>'RUNNING','go'=>'NO_GO']);
     pYes(json_decode(file_get_contents($root.'/status.json'),true)['go']==='NO_GO');
@@ -107,7 +153,7 @@ try{
     $source=new FinalPreviewPDO([[$a]]);
     $target=new FinalPreviewPDO([[$a],[['ID'=>'17']+$before]]);
     [$counts,$args]=$C::rows(['gestio'=>$source,'web_dev'=>$target],['inscripcions'=>$m],$j);
-    pYes($counts===['rows'=>1,'empty_or_consistent_before'=>1,'already_classified'=>0]&&$args===['DNI','ES','2025-01-03 12:00:00','17']);
+    pYes($counts===['rows'=>1,'empty_or_consistent_before'=>1,'already_classified'=>0]&&$args===['DNI','ES','17']);
     $source=new FinalPreviewPDO([[array_replace($a,['DNI'=>'98765432M'])]]);
     $target=new FinalPreviewPDO([[$a],[['ID'=>'17']+$before]]);
     pReject(fn()=>$C::rows(['gestio'=>$source,'web_dev'=>$target],['inscripcions'=>$m],$j),'PREVIEW_LIVE_DRIFT');
