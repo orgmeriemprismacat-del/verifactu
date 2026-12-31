@@ -76,6 +76,25 @@ final class MigrationDevFinalPreview
         }
         return [['rows'=>count($keys),'empty_or_consistent_before'=>$before,'already_classified'=>$already],$args];
     }
+    // MySQL rejects native preparation of EXPLAIN UPDATE in a READ ONLY
+    // session (1792). Only this fresh, pinned, nonpersistent DEV probe is
+    // switched temporarily; its entire SQL path is fixed to EXPLAIN, never DML.
+    static function explain(PDO $probe,array $map,array $args,string $pin):void{
+        self::check(!$probe->inTransaction(),'PREVIEW_EXPLAIN_TRANSACTION');
+        DevMigrationWebScope::assertWriteShape(DevMigrationWebScope::catalog($map),self::SQL,$args);
+        self::check(MigrationAnalysisDb::prepareRead($probe,'web_dev')===$pin,'PREVIEW_PIN_CHANGED');
+        self::check($probe->exec('SET SESSION lock_wait_timeout=2')!==false,'PREVIEW_EXPLAIN_TIMEOUT');
+        $q=null;
+        try{
+            self::check($probe->exec('SET SESSION TRANSACTION READ WRITE')!==false,'PREVIEW_EXPLAIN_SESSION');
+            // No EXPLAIN ANALYZE, arbitrary SQL, transaction, DML or commit.
+            $q=$probe->prepare('EXPLAIN '.self::SQL);
+            self::check($q&&$q->execute($args),'PREVIEW_EXPLAIN');
+        }finally{
+            try{if($q)$q->closeCursor();}
+            finally{self::check($probe->exec('SET SESSION TRANSACTION READ ONLY')!==false,'PREVIEW_EXPLAIN_SESSION');}
+        }
+    }
     static function executorPreviewConfig(string $root,string $dir,string $evidence,array $plan,array $servers,array $web,array $history):array{
         foreach(['web_dev','gestio_dev','sif_dev'] as $s)
             self::check(is_string($servers[$s]??null)&&$servers[$s]!=='','PREVIEW_SERVER_UUID');
@@ -88,7 +107,7 @@ if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__)return;
 if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 ini_set('display_errors','0');umask(0077);
 $C=MigrationDevFinalPreview::class;$base=dirname(__DIR__,2).'/migration-data/dev-completion';$path=$base.'/first-preview-report.json';
-$out=['format'=>$C::FORMAT,'status'=>'RUNNING','stage'=>'START','go'=>'NO_GO','approved_apply'=>false,'database_writes'=>false];
+$out=['format'=>$C::FORMAT,'probe_revision'=>'NATIVE_EXPLAIN_1792_FIX','status'=>'RUNNING','stage'=>'START','go'=>'NO_GO','approved_apply'=>false,'database_writes'=>false];
 $lock=null;$active=false;$done=false;$start=hrtime(true);
 $save=static function(string $stage,string $status='RUNNING')use(&$out,$C,$path,$start):void{
     $out['stage']=$stage;$out['status']=$status;$out['updated']=gmdate('c');$out['elapsed_seconds']=round((hrtime(true)-$start)/1e9,3);$C::save($path,$out);
@@ -133,15 +152,10 @@ try{
     [$out['source_dev_comparison'],$args]=$C::rows($db,$map,$job);
     // Exact proposed shape, only a native EXPLAIN: never execute the UPDATE.
     $save('WEB_EXPLAIN');
-    DevMigrationWebScope::assertWriteShape(DevMigrationWebScope::catalog($map),$C::SQL,$args);
     $root=dirname(__DIR__,3);$runtime=(static function($root){return require $root.'/config/sif.php';})($root);
     $C::check(($runtime['env']??null)==='development'&&getenv('SIF_ENV')==='development','DEV_ONLY');
-    // Match the exact sealed reader identity on a fresh isolated session,
-    // instead of explaining a write-shaped statement inside its transaction.
     $probe=DevMigrationWebScope::open($runtime,$runtime['legacy_db']);
-    $C::check(MigrationAnalysisDb::prepareRead($probe,'web_dev')===$pins['web_dev'],'PREVIEW_PIN_CHANGED');
-    $q=$probe->prepare('EXPLAIN '.$C::SQL);
-    $C::check($q&&$q->execute($args),'PREVIEW_EXPLAIN');$q->closeCursor();unset($q,$args,$probe);
+    try{$C::explain($probe,$map,$args,$pins['web_dev']);}finally{unset($probe,$args);}
     $out['web_exact_explain']='OK';
     // Raw executor pins come from these exact reader connections AFTER matching
     // the sealed source/server/account binding. They exist only in this preview
