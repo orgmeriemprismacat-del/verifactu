@@ -15,9 +15,10 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
     await page.addStyleTag({path:asset(name)});
   await page.addScriptTag({path:asset('assets/vendor/jquery-3.6.1.min.js')});
   await page.addScriptTag({content:`var academicEnrollmentId='42',academicDetailVersion=1,academicDetailActive=true,
-   personalEditor=null,personalSaveInFlight=false,currentDni='',refundSummary=null,canEdit=false,walletRequest=null;
+   personalEditor=null,personalSaveInFlight=false,currentDni='',refundSummary=null,canEdit=false,walletRequest=null,
+   rowWalletSnapshot=null,rowWalletGeneration=0,navigationVersion=0;
    function mutationBusy(){return false;}
-   `+part('renderRefunds','loadRefunds')+part('economicHistoryPanel','mountGiftRightTransfer')+part('moneyView','decoratePaymentFields')});
+   `+part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('renderRefunds','loadRefunds')+part('economicHistoryPanel','mountGiftRightTransfer')+part('moneyView','decoratePaymentFields')});
   await page.evaluate(()=>moneyView($('.modal-body'),$('nav'),$('#prisma-academic-payment'),true));
   const card=page.locator('.v3-money');
   assert.equal(await card.locator('[data-wallet-card]').count(),6);
@@ -52,6 +53,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
     canEdit=true;
     $('head').append('<meta name="prisma-wallet-retention" content="1">');
     refundSummary={items:[{id:42,open:true,case_id:'fixture',reserved:500,pending_decision:500,reference:'Test'}]};
+    syncWalletChoices($('.v3-money'));
     window.read=()=>$.Deferred().resolve({ok:true,id:42,case_id:'fixture',version:1,review_token:'test',
         reserved_cents:500,lots:[{short:'aaaaaaaa',cents:300},{short:'bbbbbbbb',cents:200}]});
   });
@@ -77,11 +79,12 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await form.locator('.btn-outline-primary').click();
   assert.equal(await form.count(),0);
   assert.deepEqual(errors,[]);
-  await page.addScriptTag({content:part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('firstUsocTransferMessage','mountUsocEntityInvoice')});
+  await page.addScriptTag({content:part('firstUsocTransferMessage','mountUsocEntityInvoice')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-transfer" content="1">');
     $('body').append('<div id="resultats-cerca"><table id="tots-cursos"><tr><td><button class="cns-academic-enrollment" id="info-academic-43"></button></td><td></td><td></td><td></td><td></td><td>Inscripció de destinació</td></tr></table></div>');
     $('.v3-money').attr({'data-wallet-kind':'CALCULATED','data-wallet-free-cents':'12345'});
+    syncWalletChoices($('.v3-money'));
   });
   await card.locator('[data-wallet-action=OUT]').click();
   const transfer=card.locator('.v12-free-transfer');
