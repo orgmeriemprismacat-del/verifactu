@@ -21,7 +21,7 @@ const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
 const callback = pos('PrismaPayUrls::assertSignedRedsysCallbackUrl($configuredCallback);');
-const firstCatch = pos('} catch (Throwable $error) {');
+const firstCatch = source.indexOf('} catch (Throwable $error) {', gateway);
 const groupIntent = pos('new SifRedsysGroupIntentClient()');
 const packIntent = pos('new SifPaymentIntentClient()');
 const statement = '$webAssetBase = PrismaPayUrls::webBase();';
@@ -56,7 +56,7 @@ check(returnContext.includes('public static function assertSameOriginPost(): voi
   && returnContext.includes('self::assertSameOriginPost();'),
   'remember() must recheck the same Origin/Host invariant at session write');
 check(source.includes("error_log('PAY grouped checkout runtime origin unavailable: '")
-  && source.includes("exit('El pagament no està disponible temporalment.');"),
+  && source.includes("exit('El pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat si el problema continua.');"),
   'runtime configuration failure must return a generic public denial');
 check(source.indexOf(statement, origin + statement.length) === -1,
   'WEB base must be resolved once, not during HTML rendering');
