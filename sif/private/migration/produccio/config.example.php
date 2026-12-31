@@ -3,10 +3,12 @@ if (PHP_SAPI !== 'cli'&&!defined('PRISMA_BATCH_PRIVATE')) exit(1);
 $pay=dirname(__DIR__,3);
 return [
     'sif_root'=>$pay, 'private'=>$pay.'/private/migration-data', 'vault'=>$pay.'/private/documents',
-    // Només els lectors de gestio i intranet_prisma i l'escriptor de web.
+    // INITIAL_WEB / INITIAL_DOCUMENTS / CHECK: lector gestio i escriptor web.
+    // Els altres modes conserven el lector intranet_prisma.
     // factures es resol mitjançant ConnectionFactory::make del PAY productiu.
     'connections'=>[],
-    'pins'=>[], // rol => ['server'=>UUID, 'account'=>CURRENT_USER()]
+    'pins'=>[], // INITIAL_* / CHECK: exactament gestio, web, factures; altres modes: també intranet_prisma.
+    // rol => ['server'=>UUID, 'account'=>CURRENT_USER()]
     // Si es confirma web_prisma com destí físic, pins['web']['schema']='web_prisma'.
     // Ha de coincidir exactament amb DATABASE() i amb els pins del rebut de còpia.
     'release'=>'', // commit de la versió coordinada

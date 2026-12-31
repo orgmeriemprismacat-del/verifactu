@@ -10,7 +10,8 @@ require_once dirname(__DIR__).'/incremental-dev/panell/runner.php';
 set_error_handler(static function(){throw new RuntimeException('RUNTIME');});
 
 function prodConnections(array $c,bool $reuse=false):array {
-    static $pool=[];$key=prodHash([$c['connections'],$c['pins'],$c['release'],$c['snapshot']]);
+    prodScopePins($c);$roles=prodRoles($c);
+    static $pool=[];$key=prodHash([$roles,$c['connections'],$c['pins'],$c['release'],$c['snapshot']]);
     $root=$c['sif_root'];
     require_once $root.'/src/autoload.php';
     $config=require $root.'/config/sif.php';
@@ -21,7 +22,8 @@ function prodConnections(array $c,bool $reuse=false):array {
     guard(hash('sha256',$code)==='0cc91beb5fd2a7e6fcc06ab5c4d81ca7dff14d7145c6282d8e4663de56054218','SERVICE_VERSION');
     $cached=$reuse&&isset($pool[$key]);
     $db=$cached?$pool[$key]:['factures'=>ConnectionFactory::make($config)];
-    if(!$cached)foreach(['gestio','web','intranet_prisma'] as $name){
+    if(!$cached)foreach(array_diff($roles,['factures']) as $name){
+        guard(isset($c['connections'][$name]),'PROD_CONNECTION_SCOPE');
         $p=$c['connections'][$name];
         guard(str_starts_with($p['dsn'],'mysql:'),'DRIVER');
         $db[$name]=new PDO($p['dsn'],$p['user'],$p['password'],[PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false,PDO::ATTR_PERSISTENT=>false]+($p['options']??[]));
@@ -45,9 +47,11 @@ function production(array $c,string $mode):string {
         &&preg_match('/^[0-9a-f]{64}$/D',$c['snapshot']),'MODE_OR_RELEASE');
     $dir=realpath($c['private']);
     guard($dir&&$dir===$c['private']&&!(fileperms($dir)&0077),'PRIVATE');
-    $backup=prodEvidence($dir,$c['backup']);prodFreeze($backup,$c);
+    prodScopePins($c);$backup=prodEvidence($dir,$c['backup']);prodFreeze($backup,$c);
     $req=$c['request'];$apply=$mode==='apply';
-    $plan=prodHash(['production-batch-v2',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot']]);
+    if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
+        ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
+    $plan=prodHash(['production-batch-v3',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }
@@ -72,7 +76,7 @@ function production(array $c,string $mode):string {
         guard(array_is_list($entries)&&count($entries)>0&&count($entries)<=500,'SIZE');
         if($apply)guard(count($entries)===count($prior['results']),'LENGTH');
         $isWeb=in_array($req['kind'],['WEB','INITIAL_WEB'],true);
-        foreach(prodDocumentWindows($entries,$isWeb) as $window){
+        foreach(prodDocumentWindows($entries,$isWeb,$req['kind']==='INITIAL_DOCUMENTS') as $window){
             prodFreeze($backup,$c);
             if($apply)prodApproval($prior,$plan);
             $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window),$req['kind']==='INITIAL_DOCUMENTS');

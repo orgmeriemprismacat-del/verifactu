@@ -164,3 +164,22 @@ lotStep($initial,$is,'cron','',fn($s)=>null,$initialMock);
 stopLot(fn()=>lotStep($initial,$is,'next','',fn($s)=>null,$initialMock));
 expectLot($initialCalls===0);
 echo "Initial scopes remain gated\n";
+
+expectLot(lotPackedSeconds(array_fill(0,32,.1),60,32)===4);
+expectLot(lotPackedSeconds(array_fill(0,33,.1),60,32)===61);
+expectLot(lotPackedSeconds([7,7,1],60,32)===61);
+expectLot(lotPackedSeconds([70,1],60,32)===121);
+$etaConfig=$initial+['samples'=>['INITIAL_WEB.curs'=>['preview'=>.5,'apply'=>.6]]];
+$eta=lotEta($etaConfig,$is);
+expectLot($eta['wall_seconds']===2&&$eta['minutes']===31);
+$recovered=$is;$recovered['busy']='write';$recovered['phase']='apply';
+$recoverWrites=0;$recoverReads=0;
+$recover=function($c,$s,$g,$write)use(&$recoverWrites,&$recoverReads){
+    if($write)$recoverWrites++;else $recoverReads++;
+    return ['n'=>$g['limit'],'receipt'=>'fresh','time'=>time()];
+};
+stopLot(fn()=>lotStep($initial,$recovered,'recover','bad',fn($s)=>null,$recover));
+lotStep($initial,$recovered,'recover','REVISAR '.substr($recovered['plan'],0,12),fn($s)=>null,$recover);
+expectLot(!$recoverWrites&&$recoverReads===1&&!$recovered['busy']&&!$recovered['armed']&&!$recovered['auto']&&$recovered['receipt']==='fresh'&&$recovered['done']===0);
+stopLot(fn()=>lotStep($initial,$recovered,'next','',fn($s)=>null,$recover));
+echo "Packed ETA and read-only recovery OK\n";

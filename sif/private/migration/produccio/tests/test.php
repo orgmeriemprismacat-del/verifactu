@@ -106,3 +106,27 @@ blocked(fn()=>prodInitialDocumentManifest(['entries'=>[['decision'=>['approved'=
 blocked(fn()=>prodInitialDocumentManifest(['entries'=>[['source_digest'=>'']+$decision]]+$dm,$dc));
 guard(prodInitialDocumentOrder($decision)===0&&prodInitialDocumentOrder(['kind'=>'BRIDGE'])===2,'INITIAL_ORDER');
 echo "PROD initial source contracts OK\n";
+
+$three=['gestio'=>$p,'web'=>$p,'factures'=>$p];$four=$three+['intranet_prisma'=>$p];
+$initialConfig=['migration_scope'=>'INITIAL_WEB','pins'=>$three,'release'=>'r','snapshot'=>'t'];
+prodScopePins($initialConfig);
+prodScopePins(['pins'=>$four]);
+blocked(fn()=>prodScopePins(['pins'=>$three]));
+blocked(fn()=>prodScopePins(['pins'=>$four]+$initialConfig));
+$backup=['environment'=>'production','phase'=>'OFFLINE_BEFORE_OPEN','restore_tested'=>true,'frozen'=>true,'writers_stopped'=>true,'expires'=>time()+600,
+    'pins'=>$three,'release'=>'r','snapshot'=>'t','old_intranet'=>['database'=>'gestio','files_and_config_included'=>true],
+    'copies'=>array_fill_keys(['gestio','web','factures','files','config'],str_repeat('a',64))];
+prodFreeze($backup,$initialConfig);
+blocked(fn()=>prodFreeze(['old_intranet'=>['database'=>'separate','files_and_config_included'=>true]]+$backup,$initialConfig));
+blocked(fn()=>prodFreeze(['old_intranet'=>null]+$backup,$initialConfig));
+prodFreeze(['old_intranet'=>['database'=>'separate','files_and_config_included'=>true],'copies'=>$backup['copies']+['legacy_intranet'=>str_repeat('b',64)]]+$backup,$initialConfig);
+prodInitialFamily([1,2],[2,1],[1]);
+prodInitialFamily([],[],[]);
+blocked(fn()=>prodInitialFamily([1,2],[1],[1]));
+blocked(fn()=>prodInitialFamily([1,2],[1,2],[3]));
+blocked(fn()=>prodInitialFamily([1,2],[1,2],[1,1]));
+prodInitialMemberProof(['member_digests'=>[]],[]);
+blocked(fn()=>prodInitialMemberProof(['member_digests'=>[1=>str_repeat('a',64)]],[]));
+echo "Three-role rollback, exact document family and proof controls OK\n";
+
+guard(array_map('count',prodDocumentWindows([...array_fill(0,21,['kind'=>'BRIDGE']),...array_fill(0,21,['kind'=>'PRICE']),['kind'=>'EVENT']],false,true))===[20,1,20,1,1],'INITIAL_HOMOGENEOUS_WINDOWS');

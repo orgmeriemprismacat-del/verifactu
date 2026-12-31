@@ -96,10 +96,28 @@ function prodBulkEnrollmentDuplicates(PDO $d,array $active,array $ids):void{
 }
 /** Batch only absence/unchanged pages; validate the same membership, attempts,
  * payment and course invariants before any bulk write. */
-function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inserts,array $page):array{
+/** Exact canonical singleton (WEB migration 2026_10_14). During an
+ * INITIAL_WEB page only, a structure-only import may have no seed row.
+ * Preview observes it; the same authorized transaction seeds/raises it.
+ * The full source max includes orphan GRUP payers, not just enrollments. */
+function prodSequenceState(PDO $src,PDO $web,?PDO $sif,bool $initial,bool $first):array{
     schema($web,'idpag_sequence');
-    $seq=single($web,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
-    $max=(int)$seq['LAST_IDPAG'];foreach($page as $r)$max=max($max,(int)$r['IDPAG']);
+    $list=rows($web,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
+    guard(count($list)<=1&&($list?(string)$list[0]['ID']==='1':$initial),'SEQUENCE_SINGLETON');
+    $seq=$list[0]??null;
+    $max=(int)($seq['LAST_IDPAG']??0);
+    if($initial&&($first||$seq===null)){
+        foreach([$src,$web] as $db)foreach(['inscripcions','respGrups'] as $t)
+            $max=max($max,(int)single($db,'SELECT COALESCE(MAX(IDPAG),0) n FROM '.ident($t))['n']);
+        guard($sif!==null,'PAYMENT_REVIEW');
+        foreach(['payment_transaction','redsys_payment_intent'] as $t)
+            $max=max($max,(int)single($sif,'SELECT COALESCE(MAX(IDPAG),0) n FROM '.ident($t))['n']);
+    }
+    return [$seq,$max];
+}
+function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inserts,array $page,bool $initial=false,bool $first=false):array{
+    [$seq,$max]=prodSequenceState($src,$web,$sif,$initial,$first);
+    foreach($page as $r)$max=max($max,(int)$r['IDPAG']);
     if(!$inserts)return [$seq,$max,[],[]];
     $groups=['IDPAG'=>[],'FACTURA_RELACIONADA'=>[]];$editions=[];$ids=[];$idpags=[];$active=[];$checks=[];
     foreach($inserts as $r){
@@ -155,14 +173,14 @@ function prodBulkEnrollment(PDO $src,PDO $web,?PDO $sif,array $spec,array $inser
     prodBulkEnrollmentDuplicates($src,$active,$ids);
     return [$seq,$max,$active,$ids];
 }
-function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $page,array $after,int $limit,bool $write,string $batch):?array{
+function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $page,array $after,int $limit,bool $write,string $batch,bool $initial=false):?array{
     if(!$page)return null;
     guard($web->inTransaction(),'BULK_TRANSACTION');
     $keys=array_map(fn($r)=>prodKey($spec,$r),$page);$hashes=array_map('prodHash',$keys);
     $plan=prodBulkPlan($spec,$page,prodBulkRows($web,$t,$spec,$keys),prodBulkClaims($web,$t,$hashes));
     if($plan===null)return null;
     $inserts=$plan['inserts'];
-    $enrollment=$t==='inscripcions'?prodBulkEnrollment($src,$web,$sif,$spec,$inserts,$page):null;
+    $enrollment=$t==='inscripcions'?prodBulkEnrollment($src,$web,$sif,$spec,$inserts,$page,$initial,!$after):null;
     if($write&&$inserts){
         $packet=(int)single($web,'SELECT @@max_allowed_packet n')['n'];
         $journal=[];
@@ -178,9 +196,13 @@ function prodBulkWeb(PDO $src,PDO $web,?PDO $sif,string $t,array $spec,array $pa
         }
         if($enrollment)prodBulkEnrollmentDuplicates($web,$enrollment[2],$enrollment[3]);
     }
-    if($write&&$enrollment&&$enrollment[1]>(int)$enrollment[0]['LAST_IDPAG']){
+    if($write&&$enrollment){
         [$seq,$max]=$enrollment;
-        execRow($web,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$max,$seq['ID'],$seq['LAST_IDPAG']]);
+        if($seq===null)insertRow($web,'idpag_sequence',['ID'=>1,'LAST_IDPAG'=>$max]);
+        elseif($max>(int)$seq['LAST_IDPAG'])
+            execRow($web,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$max,$seq['ID'],$seq['LAST_IDPAG']]);
+        $confirmed=single($web,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
+        guard((int)$confirmed['ID']===1&&(int)$confirmed['LAST_IDPAG']===$max,'SEQUENCE_POSTFLIGHT');
     }
     return ['counts'=>$plan['counts'],'after'=>end($keys)?:$after,'end'=>count($page)<$limit,'digest'=>prodHash($plan['proof'])];
 }

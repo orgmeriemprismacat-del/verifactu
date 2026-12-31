@@ -6843,3 +6843,8 @@ Queden fora la barreja amb quotes bancàries i la reassignació de diners de l�
 ### 31/12/2026 · Seguiment tècnic PROD connexions runtime — diagnòstic V2
 
 Evidència PAY V1 real: `PRODUCTION_DB_CHECK_LAYOUT_AMBIGUOUS`, cap connexió; l'operadora comunica absència d'informe WEB i INTRANET. [Runbook V2](../../documentacio/07-operacio-i-desplegaments/PROD-CONNEXIONS-RUNTIME-2026-12-31.md). Fitxer explícit per portal, prerequisits, PHP/SAPI/extensions, fallback privat i stdout, sense deduir ni canviar destí de BD. Proves PHP WASM de frontera i arrencada PASS; MySQL/FTP pendents de V2 real. Continuació de l'acord existent, cap nova regla funcional, flag, migració o canvi de pin.
+
+
+### 31/12/2026 · DEC-MIG-EXECUTOR-PROD-2026-12-31-06 — Executor inicial WEB/SIF i prioritat operativa
+
+Acord exprés de Meriem: preparar executor massiu WEB/SIF, projeccions imprescindibles i tall, sense flag ni migració, integrar a main. [Decisió](DEC-MIG-EXECUTOR-PROD-2026-12-31-06.md). SUPERADA PER aquesta decisió l'obligatorietat de connexió a intranet_prisma per INITIAL_WEB/INITIAL_DOCUMENTS/CHECK establerta a DEC-MIG-PROD-INITIAL-2026-12-31-03; retorn de l'entorn antic preservat. Preflight únic lector PAY-DEV, classificació activa de GESTIO, IDPAG monotònic dins transacció futura autoritzada, finestres SIF homogènies, família completa diferent de membres documentals acreditats, recuperació només lectura i ETA agrupada. 75 PHP sintaxi 8.3, set suites sense BD PASS. Sense desplegament, cap decisió fiscal ni econòmica inferida, cap aprovació, cap flag, cap aplicació. PENDENT VALIDACIÓ FISCAL i comprovació/mesura real. NO GO.

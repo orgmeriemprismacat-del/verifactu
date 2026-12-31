@@ -59,32 +59,55 @@ function lotCronCap(array $c):int {
     if($c['environment']==='production'&&in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true))return 32;
     return $c['environment']==='production'&&in_array($c['scope'],['WEB','DOCUMENTS'],true)?8:1;
 }
+/** Model the real controller: a cron tick starts at most cap steps,
+ * and does not start one more after 12 s. A running step can overrun.
+ * Durations are measured per class/phase, not invented from read speed. */
+function lotPackedSeconds(array $steps,int $interval,int $cap):int{
+    $elapsed=0.0;$tick=0.0;$n=0;
+    foreach($steps as $seconds){
+        lotAssert(is_numeric($seconds)&&$seconds>0,'ESTIMATE_SAMPLE');
+        if($n&&($n===$cap||$tick>=12)){
+            $elapsed+=max($interval,ceil($tick/max(1,$interval))*$interval);
+            $tick=0.0;$n=0;
+        }
+        $tick+=$seconds;$n++;
+    }
+    return (int)ceil($elapsed+$tick);
+}
 function lotEta(array $c,array $s):array {
-    $out=[];
-    foreach(['preview','apply'] as $phase){
-        $seconds=0;$missing=[];
-        foreach($s['groups'] as $i=>$g){
-            if($i<$s['index'])continue;
-            $n=(int)ceil(($g['n']-($i===$s['index']?$s['offset']:0))/$c['size']);
-            if($i===$s['index']&&$s['phase']==='apply'&&$phase==='preview'&&$s['until']>time())$n--;
-            if(!$n)continue;
+    $out=[];$steps=[];$pending=$s['batches']-$s['completed'];
+    $ready=$s['phase']==='apply'&&$s['until']>time();
+    $packed=$c['interval']>0&&lotCronCap($c)>1;
+    $raw=['preview'=>0.0,'apply'=>0.0];$missing=['preview'=>[],'apply'=>[]];
+    foreach($s['groups'] as $i=>$g){
+        if($i<$s['index'])continue;
+        $n=(int)ceil(($g['n']-($i===$s['index']?$s['offset']:0))/$c['size']);
+        $samples=[];
+        foreach(['preview','apply'] as $phase){
+            if($phase==='apply'&&$c['scope']==='CHECK')continue;
+            $count=$n-(int)($i===$s['index']&&$ready&&$phase==='preview');
+            if(!$count)continue;
             $key=$g['class'];$v=$s['stats'][$key][$phase]??null;
             $sample=$v?$v['seconds']/$v['n']:($c['samples'][$key][$phase]??null);
-            if(!is_numeric($sample)||$sample<=0){$missing[$key]=true;continue;}
-
-            $seconds+=$n*($c['interval']?max(1,ceil($sample/$c['interval']))*$c['interval']:($sample+0.3));
+            if(!is_numeric($sample)||!is_finite((float)$sample)||$sample<=0){$missing[$phase][$key]=true;continue;}
+            $samples[$phase]=(float)$sample;
+            $raw[$phase]+=$count*($packed?$sample:($c['interval']?max(1,ceil($sample/$c['interval']))*$c['interval']:($sample+0.3)));
         }
-        $out[$phase]=$missing?null:(int)ceil($seconds);
-        $out[$phase.'_missing']=array_keys($missing);
+        if($packed)for($j=0;$j<$n;$j++){
+            if(!($i===$s['index']&&$j===0&&$ready)&&isset($samples['preview']))$steps[]=$samples['preview'];
+            if(isset($samples['apply']))$steps[]=$samples['apply'];
+        }
     }
-    if($c['scope']==='CHECK')$out['apply']=0;
-    $pending=$s['batches']-$s['completed'];
-    $ready=$s['phase']==='apply'&&$s['until']>time();
+    foreach(['preview','apply'] as $phase){
+        $out[$phase]=$missing[$phase]?null:(int)ceil($raw[$phase]);
+        $out[$phase.'_missing']=array_keys($missing[$phase]);
+    }
     $out['steps']=max(0,$pending*($c['scope']==='CHECK'?1:2)-(int)$ready);
     $out['cron_cap']=lotCronCap($c);
     $out['cron_floor']=max(0,(int)ceil($out['steps']/$out['cron_cap'])-1)*$c['interval'];
-    $out['minutes']=isset($out['preview'],$out['apply'],$c['reserve_minutes'])
-        ?(int)ceil(($out['preview']+$out['apply'])*(1+$c['margin_percent']/100)/60)+$c['reserve_minutes']:null;
+    $out['wall_seconds']=isset($out['preview'],$out['apply'])
+        ?($packed?lotPackedSeconds($steps,$c['interval'],$out['cron_cap']):$out['preview']+$out['apply']):null;
+    $out['minutes']=isset($out['wall_seconds'],$c['reserve_minutes'])
+        ?(int)ceil($out['wall_seconds']*(1+$c['margin_percent']/100)/60)+$c['reserve_minutes']:null;
     return $out;
 }
-

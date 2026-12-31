@@ -35,7 +35,7 @@ function lotDevGroups(array $p):array{
     return $groups;
 }
 function lotInventory(array $c):array{
-    $p=$c['config'];$groups=[];
+    $p=$c['config'];$p['migration_scope']=$c['scope'];$groups=[];
     if($c['scope']==='DEV')return lotDevGroups($p);
     if($c['scope']==='INITIAL_WEB'){
         $m=prodEvidence($p['private'],$c['initial_manifest']??'');
@@ -92,7 +92,7 @@ function lotInventory(array $c):array{
     return $groups;
 }
 function lotExecute(array $c,array $s,array $g,bool $write):array{
-    $p=$c['config'];
+    $p=$c['config'];$p['migration_scope']=$c['scope'];
     if($c['scope']==='DEV'){
         $p['start']=$g['start']+1;$p['limit']=$g['limit'];
         $p['apply_digest']=null;unset($p['receipt']);
@@ -113,7 +113,7 @@ function lotExecute(array $c,array $s,array $g,bool $write):array{
             if($s['offset']+$g['limit']===$g['n']){
                 foreach([$src,$web] as $d)lotAssert((int)single($d,'SELECT COUNT(*) n FROM '.ident($t))['n']===$g['n'],'COUNT');
                 lotAssert((int)single($web,'SELECT COUNT(*) n FROM prisma_web_origin WHERE table_name=?',[$t])['n']===$g['n'],'ORPHAN');
-                if($t==='inscripcions')lotAssert((int)single($web,'SELECT LAST_IDPAG n FROM idpag_sequence')['n']>=(int)single($web,'SELECT MAX(IDPAG) n FROM inscripcions')['n'],'SEQUENCE');
+                if($t==='inscripcions')lotAssert((int)single($web,'SELECT LAST_IDPAG n FROM idpag_sequence')['n']>=max((int)single($web,'SELECT MAX(IDPAG) n FROM inscripcions')['n'],(int)single($web,'SELECT MAX(IDPAG) n FROM respGrups')['n']),'SEQUENCE');
             }
             return ['after'=>$r['after'],'n'=>$r['counts']['SAME']];
         }finally{$web->rollBack();}

@@ -70,3 +70,29 @@ El cron nou, sense arguments: `private/migration/lots/initial-source-cron.php`. 
 4. En els dos modes, el cron autoritzat futur pot fer fins a **32 passos** per tick amb pressupost flexible de 12 s entre passos. Reutilitza connexions només dins la mateixa petició, confirma els pins i locks i no omet preview, empremta, rebut ni autorització. Mida de pàgina i límit de cron no són mesures reals. Si s'interromp en escriptura, no es reprèn a cegues: conciliar journals i restablir l'estat per procediment de retorn. El cron sense autorització continua inert.
 
 **NO GO**. Falta evidència documental i econòmica de l'històric, pins/còpia/restauració verificats en el tall i una mesura real d'escriptura. No s'ha tocat cap base de dades, permís, flag, cron real ni desplegament.
+
+## Executor final previ al tall (31/12/2026)
+
+[DEC-MIG-EXECUTOR-PROD-2026-12-31-06](../../../../00-control/01-governanca/DEC-MIG-EXECUTOR-PROD-2026-12-31-06.md) supera només els requisits de connexions INTRANET, càlcul de temps agrupat i frontera dels membres de cada document de l'explicació anterior; resta vigent el NO GO.
+
+### Ara mateix: PAY-DEV, no aplicar
+
+Pujar **només** aquests tres fitxers de main dins l'arrel FTP de PAY-DEV (carpeta GitHub `sif/`):
+
+- `private/migration/lots/initial-execution-check.php`
+- `private/migration/lots/initial-execution-check-cron.php`
+- `private/migration/lots/analysis-view.php`
+
+Executar `private/migration/lots/initial-execution-check-cron.php` per cron **sense arguments** fins que `private/migration-data/initial-source/execution-report.json` indiqui FINISHED. Reutilitza `analysis.local.php` i `production-check.local.php`, els manifests inicials i `evidence-v2` ja generats. No cal tornar a posar secrets, bolcats, recomptar el cens general ni crear un usuari diferent. El lector fa només SELECT, EXPLAIN INSERT SELECT natiu (sense ANALYZE i amb transacció READ ONLY) i fitxers privats; un EXPLAIN no conforme és una revisió, no provar DML. Els altres crons de cens es poden aturar si estan FINISHED. Si hi ha ERROR, conservar l'informe i no usar candidatures anteriors. El control d'estructura i les mostres tenen una data pròpia, no es fan passar per revalidació del tall encara que el cron continuï les projeccions.
+
+El panell autenticat mostra resultats agregats. L'informe conté bloquejos diferenciats, ritme WEB mínim exigit pel termini (no mesurat), mostres, numeració original del període i classificació dels grups actius. La carpeta privada del run `execution-v1/` té `pins-candidate.json` (identitats observades, sense secrets, **approved=false**) i `priority-index.json` amb els fitxers de candidats i petjades. No publicar ni incorporar aquests fitxers a GitHub. L'original GESTIO és la font única. No donar per aprovats els pins, no copiar les dades de DEV, no crear fotografies de promoció per a matrícules ordinàries.
+
+### Després i només amb autorització de tall
+
+Instal·lació futura en PAY PROD: `sif/private/migration/` amb les subcarpetes `lots/`, `produccio/`, `incremental-dev/panell/` i dependències ja documentades, i `sif/public/migracio.php` (rutes FTP relatives a `sif/`). No sobreescriure `local.php`, runtime-secrets, manifests ni fer públic el directori privat. Per les fases INITIAL_WEB, INITIAL_DOCUMENTS i CHECK els pins exactes són gestio, web, factures. Confirmar-los *amb els comptes reals de PAY PROD*; la identitat observada des de PAY-DEV pot no ser el mateix CURRENT_USER(). La connexió INTRANET no es carrega. El rebut de retorn de les fases inicials inclou `old_intranet: {"database":"gestio","files_and_config_included":true}` si l'antiga usa GESTIO realment; si usa una BD separada, `"database":"separate"` i `copies.legacy_intranet` ha de tenir el SHA-256 de la seva còpia restaurada. Els altres hashes (gestio, web, factures, files, config), propietats de tall congelat i prova de retorn segueixen obligatoris. Les claus de còpia del mode antic no canvien.
+
+La seqüència web IDPAG buida no requereix executar SQL anticipadament: la via inicial la prepara de manera monotònica dins el primer lot autoritzat de matrícules; no passa per fiscal_sequence. Un resultat incert d'un cron NO es reintenta automàticament. La nova acció de revisió del panell només rellegeix el lot incert, comprova la traça i el ledger, i deixa desarmat el procés. Es requereix confirmació i permís de nou per executar. Manteniu els escriptors aturats fins conciliació i obertura, i no comproveu mitjançant una escriptura de prova a PROD.
+
+Per al compilador de decisions original: cada INVOICE té `decision.family_members` (tots els ID originals de la família, no són automàticament els alumnes que apareixen al document) i `decision.students` (només els ID documentalment acreditats, subconjunt). El motor exigeix data original de generació vàlida a la via automàtica inicial; altres casos són revisió separada. Cada PRICE/EVENT inicial aporta `member_digests` com objecte ID de matrícula → SHA-256 de fila original segellada, a més de `decision.proof` del justificant i l'aprovació real. PRICE només pot processar una promo identificada (tipus UNIQUE/MEETING) o afiliació USOC documentada, coherent amb el codi original; no és projecció automàtica de tots els preus. Les finestres inicials agrupen fins a 20 F1, 20 ponts o 20 PRICE del mateix tipus, sense barrejar; altres esdeveniments/rectificatives mantenen unitats pròpies. El recompte final de documents i saldos s'ha de conciliar independentment; no equival a les referències sense data de l'històric.
+
+**Estat: codi preparat (sense flags, sense aprovacions, sense cap lot executat).** L'informe lector no és certificació de GO; el tall exigeix pins productius contrastats, còpies/retorn provat, font fresca congelada, escriptors aturats i comprovacions reals de la nova WEB i SIF. L'objectiu de finalitzar avui no acredita temps d'aplicació. Les reconstruccions fiscals de DEV no s'utilitzen com a originals.

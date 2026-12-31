@@ -9,6 +9,16 @@ require_once dirname(__DIR__).'/lots/initial-source.php';
 function prodHash(mixed $v):string {
     return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
+/** Initial WEB/SIF and their final CHECK never connect to INTRANET.
+ * The legacy standalone engine keeps its original four-role boundary. */
+function prodRoles(array $c):array {
+    return in_array($c['migration_scope']??null,['INITIAL_WEB','INITIAL_DOCUMENTS','CHECK'],true)
+        ?['gestio','web','factures']:['gestio','web','factures','intranet_prisma'];
+}
+function prodScopePins(array $c):void{
+    $roles=prodRoles($c);$pins=array_keys($c['pins']??[]);
+    guard(!array_diff($roles,$pins)&&!array_diff($pins,$roles),'PROD_PIN_SCOPE');
+}
 function prodPin(string $schema,array $actual,array $pin):void {
     // Logical role remains web. An alternative physical schema is valid only
     // when the private production pin explicitly binds it. The same pin is
@@ -109,7 +119,7 @@ function prodWeb(PDO $src,PDO $web,array $request,bool $write,string $batch,?PDO
             guard((int)single($src,'SELECT COUNT(*) n FROM '.ident($t))['n']===$request['table_count'],'INITIAL_COUNT_CHANGED');
     }
     // Same transaction, digest and approval; only pure insert/unchanged pages use bulk.
-    $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch);
+    $bulk=prodBulkWeb($src,$web,$sif,$t,$spec,$page,$after,$limit,$write,$batch,$initial);
     if($initial){
         guard($bulk!==null&&!$bulk['counts']['UPDATE'],'INITIAL_UPDATE_FORBIDDEN');
         if($request['table_end']){
@@ -193,8 +203,18 @@ function prodFreeze(array $b,array $c):void {
         &&$b['pins']===$c['pins']&&$b['release']===$c['release']&&$b['snapshot']===$c['snapshot']
         &&$b['restore_tested']===true&&$b['frozen']===true&&$b['writers_stopped']===true
         &&$b['expires']>time()&&$b['expires']<=time()+86400,'BACKUP_OR_FREEZE');
-    foreach(['gestio','web','factures','intranet_prisma','files','config'] as $name)
-        guard(preg_match('/^[0-9a-f]{64}$/D',$b['copies'][$name]),'BACKUP_HASH');
+    $copies=['gestio','web','factures','files','config'];
+    if(count(prodRoles($c))===4)$copies[]='intranet_prisma';
+    else{
+        // Do not require the future INTRANET schema if it is not part of this
+        // cutover. Still require real rollback evidence for the old service.
+        $legacy=$b['old_intranet']??null;
+        guard(is_array($legacy)&&in_array($legacy['database']??null,['gestio','separate'],true)
+            &&($legacy['files_and_config_included']??null)===true,'LEGACY_ROLLBACK_SCOPE');
+        if($legacy['database']==='separate')$copies[]='legacy_intranet';
+    }
+    foreach($copies as $name)
+        guard(is_string($b['copies'][$name]??null)&&preg_match('/^[0-9a-f]{64}$/D',$b['copies'][$name]),'BACKUP_HASH');
 }
 function prodApproval(array $r,string $plan):void {
     guard($r['mode']==='preview'&&hash_equals($plan,$r['plan'])&&$r['time']<=time()
