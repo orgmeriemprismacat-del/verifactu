@@ -54,6 +54,26 @@ try {
     check(!str_contains(json_encode($notApplied, JSON_THROW_ON_ERROR), 'TEST_SECRET_NEVER_REPORT_THIS')
         && !str_contains(json_encode($notApplied, JSON_THROW_ON_ERROR), $ini), 'INI content and filename never disclosed');
 
+    $valid = file_get_contents($ini);
+    file_put_contents($ini, "SIF_ENV=\"production\"\nSIF_SMTP_PASSWORD=\"SECRET_SYNTAX_SENTINEL\"\n[broken-section\n");
+    $previousHandler = static fn(): bool => true;
+    set_error_handler($previousHandler);
+    $invalid = ProductionServicesReadiness::bootstrapEvidence($app);
+    $restored = set_error_handler(static fn(): bool => true);
+    restore_error_handler();
+    restore_error_handler();
+    $failure = ProductionServicesReadiness::bootstrapFailure($invalid);
+    check($invalid['ini_state'] === 'INVALID_INI' && $invalid['ini_parse_error_line'] === 3
+        && $failure['error_code'] === 'RUNTIME_INI_INVALID', 'invalid INI identifies the parser line');
+    check($restored === $previousHandler, 'temporary parser warning handler restored');
+    $failureJson = json_encode($failure, JSON_THROW_ON_ERROR);
+    check(!str_contains($failureJson, 'SECRET_SYNTAX_SENTINEL') && !str_contains($failureJson, 'broken-section')
+        && !str_contains($failureJson, $ini) && $failure['redsys'] === [] && $failure['smtp'] === []
+        && $failure['pdf'] === [], 'INI syntax failure redacted and no probes');
+    file_put_contents($ini, $valid);
+    check(ProductionServicesReadiness::bootstrapEvidence($app)['ini_parse_error_line'] === null,
+        'valid INI clears parser error line');
+
     // The existing loader should import the canonical production value in a
     // synthetic private INI; no inspect() with matching PROD values is run.
     putenv('SIF_RUNTIME_SECRETS_FILE=' . $ini);
