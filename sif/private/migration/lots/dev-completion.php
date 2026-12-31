@@ -263,7 +263,13 @@ final class MigrationDevCompletion
             $m=$map[$t];$fields=$ref['fields']??null;
             if($t==='factures')self::check(!($src['any']==='2015'&&strtoupper($src['entitat'])==='SL'),'DEV_SL_2015_REVIEW');
             if($t==='respGrups')self::check((int)$src['IDPAG']>0,'DEV_GROUP');
-            if($dst===null){self::check($fields===null,'DEV_INSERT_FIELDS');$values=$src;}
+            if($dst===null){
+                self::check($fields===null,'DEV_INSERT_FIELDS');$values=$src;
+                if($t==='inscripcions'){
+                    $type=migrationDocumentType($src['DNI']??null);
+                    if($type!==null)$values+=['TIPUS_DOCUMENT'=>$type,'PAIS_EMISSOR_DOCUMENT'=>'ES'];
+                }
+            }
             else{
                 self::check($t!=='factures'&&is_array($fields)&&$fields&&!array_diff($fields,$cmp['fields'])&&!array_intersect($fields,$m['pk']),'DEV_PATCH_FIELDS');
                 if($t==='inscripcions')self::check(!array_intersect($fields,['IDPAG','FACTURA_RELACIONADA','DNI','CURS','ANY','MES']),'DEV_IDENTITY_REVIEW');
