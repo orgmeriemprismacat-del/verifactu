@@ -576,6 +576,13 @@ final class RefundNoticePdo extends \PDO
     }
     public function prepare(string $query, array $options = []): \PDOStatement|false { return new RefundNoticeStatement($this, $query); }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
+    {
+        $statement = $this->prepare($query);
+        $statement->execute();
+        return $statement;
+    }
+
     public function run(string $raw, array $p): array
     {
         ++$this->queries; $sql = preg_replace('/\s+/', ' ', trim($raw));
@@ -638,7 +645,8 @@ final class RefundNoticePdo extends \PDO
             } else throw new \LogicException('Unsupported attempt mutation');
             return [[], 1];
         }
-        if (str_starts_with($sql, 'SELECT') && preg_match('/FROM (?:factura|payment_transaction|payment_allocation|payment_external_receipt_claim|enrollment_fund_movement|enrollment_fund_movement_provenance|credit_balance)\b/', $sql)) {
+        if (str_starts_with($sql, 'SELECT TABLE_NAME FROM information_schema.')
+            || str_starts_with($sql, 'SELECT') && preg_match('/FROM (?:factura|factura_linia|payment_transaction|payment_allocation|payment_external_receipt_claim|enrollment_fund_movement|enrollment_fund_movement_provenance|credit_balance)\b/', $sql)) {
             return [$this->finance->executeSql($sql, $p), 0];
         }
         throw new \LogicException('Unexpected SQL in notification-only test: ' . $sql);
@@ -656,6 +664,7 @@ final class RefundNoticeStatement extends \PDOStatement
         if ($this->db->failInsert && str_contains($this->query, 'INSERT INTO notification_outbox')) { $this->state = 'HY000'; return false; }
         [$this->rows, $this->affected] = $this->db->run($this->query, $params ?? []); return true;
     }
+    public function closeCursor(): bool { $this->rows = []; return true; }
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed { return array_shift($this->rows) ?? false; }
     public function fetchColumn(int $column = 0): mixed { $row = array_shift($this->rows); return is_array($row) ? (array_values($row)[$column] ?? false) : false; }

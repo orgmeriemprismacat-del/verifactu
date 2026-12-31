@@ -384,6 +384,29 @@ final class RefundRegistrationWorkflowTest
         $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
         $settlement = ['case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r1['uuid_payment'], 'cents' => 2000, 'version' => 2, 'action_name' => 'PARTIAL'];
         $before = $this->money($f->db);
+        $f->db->state['pending_settlements'][$p1['case_id']] = $settlement;
+        // A settlement alone cannot release the next refund without the WEB ACK.
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $f->db->beginTransaction();
+        try {
+            $first = $workflow->verifiedTransitionalProjectionPlan($p1['case_id']);
+        } finally {
+            $f->db->rollBack();
+        }
+        $plan = \Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::plan('REFUND', [[
+            'movement_uuid' => $first['enrollments'][0]['movement_uuids'][0], 'origin' => 28, 'cents' => 2000,
+        ]], [28 => ['idpag' => 1028, 'before_cents' => 10000]], $p1['case_id']);
+        $prepared = ['UUID_EVENT' => '00000000-0000-4000-8000-000000000001',
+            'RESOURCE_TYPE' => 'TRANSITIONAL_FUND_PROJECTION', 'RESOURCE_ID' => '28',
+            'CORRELATION_ID' => $plan['operation'], 'ACTION' => 'FUND_PROJECTION_PREPARED',
+            'RESULT' => 'PENDING', 'CAUSATION_ID' => null, 'BEFORE_HASH' => null,
+            'AFTER_HASH' => $plan['sha256'], 'CHANGESET_JSON' => json_encode($plan, JSON_THROW_ON_ERROR)];
+        $f->db->state['sif_audit'][] = $prepared;
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        $f->db->state['sif_audit'][] = ['UUID_EVENT' => '00000000-0000-4000-8000-000000000002',
+            'CAUSATION_ID' => $prepared['UUID_EVENT'], 'ACTION' => 'FUND_PROJECTION_ACK', 'RESULT' => 'APPLIED'] + $prepared;
         foreach ([
             ['case_id' => 'another-case'],
             ['uuid_payment' => RefundWorkflowPdo::CHARGE],
