@@ -648,29 +648,74 @@ final class IntranetStudentAdminWebWriter
         } finally {if ($reader!==null) $reader->desconectarBD();}
     }
 
-    /** The owner is loaded by the already deployed consultation module. The
-     * only additional shared dependency is checked before any DB access.
-     * Never substitute another credential or accept an older contract. */
-    public static function assertDeployment(): void
+    /** The modal only needs the canonical WEB reader configuration. The
+     * general profile retains its own deployment requirement. */
+    public static function assertDeployment(string $scope='enrollment'): void
     {
-        $file=__DIR__.'/TransitionalDedicatedWebWriter.php';
         try {
-            if (!is_file($file)||!is_readable($file))
-                self::deny('WRITER_DEPLOYMENT',new RuntimeException('WEB writer dependency unavailable',503));
-            require_once $file;
-            if (!method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'))
-                self::deny('WRITER_DEPLOYMENT',new RuntimeException('WEB writer dependency outdated',503));
+            if ($scope==='general') {
+                require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+                if (!method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'))
+                    throw new RuntimeException('WEB writer dependency outdated',503);
+                return;
+            }
+            if (!in_array($scope,['enrollment','payment'],true)) self::deny('WRITER_SCOPE');
+            require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
+            if (!is_callable([IntranetLegacyDatabaseConfig::class,'read']))
+                throw new RuntimeException('WEB configuration unavailable',503);
         } catch(Throwable $e) {
             if ($e instanceof IntranetConsultaInfoEditUnavailable) throw $e;
             self::deny('WRITER_DEPLOYMENT',$e);
         }
     }
 
+    /** DEC-INTRA-STUDENT-ADMIN-WEB-REUSE-2026-12-30-01. One source only.
+     * Keep credential isolation even when the shared profile catalogue
+     * is absent or older than the editor. Never try another account. */
+    private static function modalSettings(string $scope): array
+    {
+        if (!in_array($scope,['enrollment','payment'],true)) self::deny('WRITER_SCOPE');
+        self::assertGate($scope);
+        $base=IntranetLegacyDatabaseConfig::read('WEB');
+        self::assertGate($scope);
+        if ($base['name']!=='web_dev'||str_starts_with(strtolower($base['host']),'p:')
+            ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0'
+            ||(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+                &&(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+                    ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'))) self::deny('WRITER_CONFIG');
+
+        // WEB_DB and SIF_LEGACY_DB are validated by the canonical reader
+        // (including the binding to the same web_dev DSN).
+        $prefixes=['SIF_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','INTRA_STUDENT_AUDIT_DB',
+            'SIF_UC002_WEB_WRITER','SIF_CLAIM_WEB_WRITER','SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE',
+            'SIF_UC116_WEB_WRITE','SIF_NOVICE_WEB_WRITE','SIF_ENROLLMENT_CANCELLATION_WEB',
+            'SIF_UC020B_WEB_WRITE','SIF_UC071_WEB_WRITE'];
+        // Explicit catalogue also covers SAPI variables not enumerated by getenv().
+        $profiles=['LEGACY_SHARED','GIFT_RESERVATION','GIFT_REDEMPTION','ENROLLMENT_JOURNAL',
+            'WEB_ALLOCATOR','INTRA_ALLOCATOR','SENSITIVE_ENROLLMENT','EQUAL_CHANGE','COURSE_CHANGE_INTRA',
+            'COURSE_CHANGE_SIF','COURSE_TERMS','CERTIFICATE','CANCELLATION','USOC_CHANGE',
+            'DISCOUNT_DOCUMENTARY','DISCOUNT_SENSITIVE','DISCOUNT_NOVICE'];
+        foreach ($profiles as $profile) foreach (['DEV','PRE','PROD'] as $env)
+            $prefixes[]='SIF_TRANSITIONAL_'.$profile.'_'.$env;
+        foreach (array_keys(getenv()) as $key) {
+            if (preg_match('/^(SIF_TRANSITIONAL_[A-Z0-9_]+_(?:DEV|PRE|PROD))_(?:USER|PASSWORD)$/D',$key,$m))
+                $prefixes[]=$m[1];
+        }
+        foreach (array_unique($prefixes) as $prefix) {
+            $user=getenv($prefix.'_USER');$password=getenv($prefix.'_PASSWORD');
+            if ((is_string($user)&&strcasecmp($user,$base['user'])===0)
+                ||(is_string($password)&&hash_equals($base['password'],$password))) self::deny('WRITER_CONFIG');
+        }
+        return $base;
+    }
+
     private static function open(string $scope,?mysqli $source=null): mysqli
     {
-        self::assertGate($scope);self::assertDeployment();$stage='WRITER_CONFIG';$db=null;
+        self::assertGate($scope);self::assertDeployment($scope);$stage='WRITER_CONFIG';$db=null;
         try {
-            $s=TransitionalDedicatedWebWriter::studentAdminDevSettings();$stage='WRITER_CONNECTION';
+            if ($scope==='general') $s=TransitionalDedicatedWebWriter::studentAdminDevSettings();
+            else $s=self::modalSettings($scope);
+            $stage='WRITER_CONNECTION';
             $db=IntranetMysqliConnection::open($s['host'],$s['user'],$s['password'],$s['name'],$s['port'],'utf8mb4');
             $stage='WRITER_SESSION';$sql=self::SESSION;
             try {$row=self::session($db,$sql,$s['user']);}
