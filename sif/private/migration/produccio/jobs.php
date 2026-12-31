@@ -32,6 +32,10 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         'legacy_e_fact'=>(int)$s['E_FACT'],'emesa_abans_cobrament'=>$a['before'],'issuer'=>$a['issuer'],
         'billing'=>['nif'=>$s['cif'],'name'=>$s['rao'],'address'=>$s['adreca'],'city'=>$s['poblacio'],'cp'=>$s['cp'],'country'=>$a['country']],
         'totals'=>$a['totals'],'lines'=>$lines,'relations'=>$rel,'payment_status'=>'UNKNOWN','idempotency_key'=>'HISTORIC_WEB_FACTURES:'.$id];
+    if(array_key_exists('operation_description',$a)){
+        guard($recordOnly&&MigrationDocumentPlan::historicalDescription($a['operation_description']),'TRANSFER_DESCRIPTION');
+        $p['operation_description']=$a['operation_description'];
+    }
     if(isset($a['document']))$p['document']=$a['document'];
     return $p;
 }
@@ -261,6 +265,13 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     if($kind==='INVOICE'){
         $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
         $j['rectifies']=$a['rectifies']??[];
+        foreach($j['rectifies'] as $r)if(array_key_exists('parent_source_digest',$r)||array_key_exists('details',$r)){
+            guard($recordOnly&&MigrationDocumentPlan::historicalRectification($r)&&$r['invoice']!==$entry['invoice'],'TRANSFER_RECTIFICATION_METADATA');
+            $parent=$src($r['invoice']);
+            guard(MigrationInitialSource::invoice($parent)===$r['parent_source_digest']&&$parent['num']===$r['parent_number']
+                &&cents($parent['import'])===cents($r['parent_total']),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');
+            $j['sources'][]=$parent;
+        }
     }
     $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
     // Stable associative-map order for all coordinated initial jobs. List

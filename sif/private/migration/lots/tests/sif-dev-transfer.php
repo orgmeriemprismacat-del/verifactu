@@ -118,6 +118,40 @@ $selection=SifDevRelationsSupplement::select([$ic,$bc],[],true);
 ok($selection===[$ic,$bc],'new qualified invoice and bridge selected once');
 $selection=SifDevRelationsSupplement::select([$ic,$bc],['INVOICE:10'=>$h],false);
 ok($selection[1]['status']==='SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE','bridge fails changed source');
+// Third plan: explicitly retain canonical descriptions and rectification
+// metadata, requiring an exact parent in a previous sealed plan.
+$remaining=fn($f,$g,$s,$parents=[])=>SifDevTransfer::invoice($f,$g,$s,[$member],$cols,$parents,'/not-a-vault',true,true,true);
+$described=array_replace($f,['DESCRIPCIO_OPERACIO'=>'Descripció original']);
+rejects(fn()=>SifDevTransfer::invoice($described,$g,$original,[$member],$cols,[],sys_get_temp_dir(),true,true),'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
+$desc=$remaining($described,$g,$original);
+ok($desc['decision']['operation_description']==='Descripció original','description retained');
+ok((new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build(prodInvoice($original,$desc['decision'],[$member],true))['operation_description']==='Descripció original','description canonical payload');
+rejects(fn()=>prodInvoice(array_replace($original,['generada'=>'2024-12-01']),$desc['decision'],[$member],false),'TRANSFER_DESCRIPTION');
+rejects(fn()=>$remaining(array_replace($described,['DESCRIPCIO_OPERACIO'=>str_repeat('a',501)]),$g,$original),'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
+rejects(fn()=>$remaining(array_replace($described,['BILLING_EMAIL'=>'other@example.invalid']),$g,$original),'TRANSFER_EXTRA_FISCAL_FIELDS_REVIEW');
+ok(MigrationDocumentPlan::historicalDescription(str_repeat('à',500))&&!MigrationDocumentPlan::historicalDescription(' test '),'exact utf8 description bounds');
+$rs=array_replace($original,['num'=>'R2024/4','tipus'=>'R','import'=>'-100.00']);
+$rf=array_replace($f,['NUM_VISIBLE'=>$rs['num'],'TIPUS_SERIE'=>'R','TIPUS_FACTURA'=>'R1','TOTAL'=>'-100.00','IMPORT_BASE'=>'-100.00','BASE_IMPOSABLE'=>'-100.00']);
+$rr=$g;$rr['lines'][0]=array_replace($l,['TOTAL'=>'-100.00','IMPORT_BASE'=>'-100.00','BASE_IMPOSABLE'=>'-100.00','PREU_UNITARI'=>'-100.00']);
+$rr['rectifies']=[['UUID_FACTURA_RECTIFICATIVA'=>$uuid,'UUID_FACTURA_RECTIFICADA'=>$other,'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'Rectificació històrica','DETAILS'=>'Nota original conservada']];
+$parents=[$other=>['source_id'=>11,'historical'=>true,'eligible'=>true,'nif'=>$f['BILLING_NIF_CIF'],'issuer'=>$f['EMISSOR_NIF'],'source_digest'=>$h,'number'=>'A2024/11','total'=>'100.00']];
+$rx=$remaining($rf,$rr,$rs,$parents);$link=$rx['decision']['rectifies'][0];
+ok($link['mode']==='DIFERENCIES'&&$link['details']==='Nota original conservada'&&$link['invoice']===11&&$link['parent_source_digest']===$h,'canonical rectification metadata and parent digest');
+$rrBad=$rr;$rrBad['rectifies'][0]['DETAILS']='{"uuid":"'.$other.'"}';
+rejects(fn()=>$remaining($rf,$rrBad,$rs,$parents),'TRANSFER_RECTIFICATION_METADATA');
+$rrBad=$rr;$rrBad['rectifies'][0]['MODE_RECTIFICACIO']='UNKNOWN';
+rejects(fn()=>$remaining($rf,$rrBad,$rs,$parents),'TRANSFER_RECTIFICATION_METADATA');
+rejects(fn()=>$remaining($rf,$rr,$rs,[]),'TRANSFER_RECTIFICATION_PARENT');
+$badParent=$parents;$badParent[$other]['issuer']='different';
+rejects(fn()=>$remaining($rf,$rr,$rs,$badParent),'TRANSFER_RECTIFICATION_PARENT');
+$ri=['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$rx['source_digest'],'entry'=>$rx];
+$rb=['key'=>'BRIDGE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$rx['source_digest'],'entry'=>['kind'=>'BRIDGE','invoice'=>10]];
+$sel=SifDevRelationsSupplement::select([$ri,$rb],[],true);
+ok($sel[0]['status']==='REMAINDER_RECTIFICATION_PARENT_NOT_IN_PRIOR_PLAN'&&$sel[1]['status']==='SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE','missing prior parent blocks rectifier and bridge');
+ok(SifDevRelationsSupplement::select([$ri,$rb],['INVOICE:11'=>$h],true)===[$ri,$rb],'exact sealed parent enables rectifier');
+ok(SifDevRelationsSupplement::select([$ri],['INVOICE:11'=>$d],true)[0]['status']==='REMAINDER_RECTIFICATION_PARENT_NOT_IN_PRIOR_PLAN','parent source drift blocks');
+ok(SifDevRelationsSupplement::select([$ri],['INVOICE:10'=>$rx['source_digest'],'INVOICE:11'=>$h],true)[0]['status']==='SUPPLEMENT_PRIOR_SELECTED','prior invoice still excluded');
+ok(MigrationDocumentPlan::historicalRectificationDetail('Nota original')&&!MigrationDocumentPlan::historicalRectificationDetail('UUID '.$other)&&!MigrationDocumentPlan::historicalRectificationDetail('{"id":7}'),'structured or environment-specific detail remains review');
 if(class_exists(PDO::class)){
     require_once dirname(__DIR__,4).'/src/Repository/HistoricalInvoiceMigrationRepository.php';
     class SupplementFakeStatement extends PDOStatement{
@@ -130,6 +164,24 @@ if(class_exists(PDO::class)){
         public function __construct(){}
         public function prepare(string $query,array $options=[]):PDOStatement|false{return new SupplementFakeStatement($this,$query);}
     }
+    require_once dirname(__DIR__,2).'/produccio/core.php';
+    // Exercise the real job compiler for a rectifier without enrollment
+    // membership. No DB reads are possible via this fixture.
+    $soloSrc=array_replace($rs,['factura_relacionada'=>'0']);
+    $soloGraph=$rr;$soloGraph['links']=[$g['links'][0]];$soloGraph['links'][0]['FACTURA_RELACIONADA']=null;
+    $psrc=array_replace($original,['id'=>'11','num'=>'A2024/11','ordre'=>'11']);
+    $soloParents=$parents;$soloParents[$other]['source_digest']=MigrationInitialSource::invoice($psrc);
+    $solo=SifDevTransfer::invoice($rf,$soloGraph,$soloSrc,[],$cols,$soloParents,'/not-a-vault',true,true,true);
+    $soloEntry=SifDevTransfer::recordEntry(['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$solo['source_digest'],'dev_digest'=>$d,'entry'=>$solo]);
+    $soloEntry['decision']['proof']=$h;$fakeRead=new SupplementFakePdo();
+    $cache=['factures'=>[10=>$soloSrc,11=>$psrc],'inscripcions'=>[]];
+    $rectJob=prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$soloEntry,$cache,true);
+    ok($rectJob['sources']=== [MigrationDocumentPlan::canonical($psrc)]
+        &&$rectJob['rectifies'][0]['details']==='Nota original conservada'&&!$fakeRead->calls,'PROD compiler pins exact parent source and details');
+    $cache['factures'][11]['import']='99.99';
+    rejects(fn()=>prodJob(['gestio'=>$fakeRead,'web'=>$fakeRead],$soloEntry,$cache,true),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');
+    verifyHistoricalExtraMetadata($fakeRead,['payload'=>['operation_description'=>'Nota']],[ 'DESCRIPCIO_OPERACIO'=>'Nota']);ok(true,'description verified on readback');
+    rejects(fn()=>verifyHistoricalExtraMetadata($fakeRead,['payload'=>['operation_description'=>'Nota']],[ 'DESCRIPCIO_OPERACIO'=>'Different']),'HISTORICAL_DESCRIPTION_POST');
     $repo=(new ReflectionClass(Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository::class))->newInstanceWithoutConstructor();
     $insert=new ReflectionMethod($repo,'insertRelations');
     $fake=new SupplementFakePdo();$insert->invoke($repo,$fake,$built,$uuid);

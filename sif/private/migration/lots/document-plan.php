@@ -55,6 +55,29 @@ final class MigrationDocumentPlan
         }
         return $original===$order;
     }
+    /** Already-existing metadata, not a change of fiscal classification. Never
+     * silently truncate or normalize the text captured in DEV. */
+    static function historicalDescription(mixed $v):bool{
+        return is_string($v)&&trim($v)===$v&&$v!==''&&preg_match('/^.{1,500}$/usD',$v)===1
+            &&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$v);
+    }
+    static function historicalRectificationDetail(mixed $v):bool{
+        if($v===null)return true;
+        // A text note can be conserved verbatim. Structured data, identifiers
+        // or environment-specific references must be interpreted before copy.
+        return is_string($v)&&strlen($v)<=65535&&preg_match('//u',$v)===1
+            &&!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$v)
+            &&!preg_match('~(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|\buuid\b|\buuid_|\bid[ _-]+(?:factura|factura[ _-]+linia|payment|movement|moviment)\b|https?://|^\s*[\[{])~i',$v);
+    }
+    static function historicalRectification(array $x):bool{
+        return count($x)===7&&is_int($x['invoice']??null)&&$x['invoice']>0
+            &&in_array($x['mode']??null,['DIFERENCIES','SUBSTITUCIO'],true)
+            &&is_string($x['reason']??null)&&trim($x['reason'])!==''&&preg_match('/^.{1,80}$/usD',$x['reason'])===1&&!preg_match('/[\x00-\x1f\x7f]/',$x['reason'])
+            &&array_key_exists('details',$x)&&self::historicalRectificationDetail($x['details'])
+            &&MigrationInitialSource::hex($x['parent_source_digest']??null)
+            &&is_string($x['parent_number']??null)&&$x['parent_number']!==''
+            &&is_string($x['parent_total']??null)&&preg_match('/^-?[0-9]{1,10}(?:\.[0-9]{1,2})?$/D',$x['parent_total'])===1;
+    }
     /** A reference uses the immutable line ORDER, never the DEV auto-ID.
      * Enrich existing canonical links only; no new membership or payment. */
     static function applyRelationReferences(array $rels,array $refs,array $source,int $lineCount):array{
