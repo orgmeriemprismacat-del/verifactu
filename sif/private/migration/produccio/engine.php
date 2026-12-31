@@ -53,9 +53,16 @@ function production(array $c,string $mode):string {
     guard($dir&&$dir===$c['private']&&!(fileperms($dir)&0077),'PRIVATE');
     prodScopePins($c);$backup=prodEvidence($dir,$c['backup']);prodFreeze($backup,$c);
     $req=$c['request'];$apply=$mode==='apply';
+    $documentPlan=null;
+    if(($req['kind']??null)==='INITIAL_DOCUMENTS'){
+        $documentPlan=$c['document_plan']??'';$coordinated=prodCoordinatedDocumentPlan($c,$documentPlan);
+        guard(in_array($req['manifest']??null,$coordinated['manifests'],true),'COORDINATED_MANIFEST_REQUIRED');
+    }
     if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
         ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
-    $plan=prodHash(['production-batch-v5',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)]);
+    $planParts=['production-batch-v5',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)];
+    if($documentPlan!==null)$planParts[]=$documentPlan;
+    $plan=prodHash($planParts);
     if($apply){
         $prior=prodEvidence($dir,$c['authorization']);prodApproval($prior,$plan);
     }
@@ -72,6 +79,7 @@ function production(array $c,string $mode):string {
             guard($m['environment']==='production'&&$m['snapshot']===$c['snapshot']&&$m['approved']===true,'MANIFEST');
             $entries=$m['entries'];
             if($req['kind']==='INITIAL_DOCUMENTS')prodInitialDocumentManifest($m,$c);
+            else guard(($m['format']??null)!=='GESTIO_INITIAL_DOCUMENTS_V1','INITIAL_DOCUMENT_SCOPE');
             if(isset($req['offset'])||isset($req['limit'])){
                 guard(is_int($req['offset'])&&$req['offset']>=0&&is_int($req['limit'])&&$req['limit']>=1&&$req['limit']<=500&&array_is_list($entries),'DOCUMENT_RANGE');
                 $entries=array_slice($entries,$req['offset'],$req['limit']);
