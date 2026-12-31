@@ -45,13 +45,47 @@ function prodConnections(array $c,bool $reuse=false):array {
     if($reuse)$pool[$key]=$db;
     return $db;
 }
+/** The existing verified backup path stays unchanged. An explicit private
+ * operator waiver is available only for the two initial PROD scopes.
+ * It is NOT a backup receipt, and cannot waive the frozen cutover or permit. */
+function prodInitialCutoverWaiver(array $c):array {
+    $waiver=$c['cutover']??null;
+    $scope=$c['migration_scope']??null;$req=$c['request']??[];
+    $initial=($scope==='INITIAL_DOCUMENTS'&&($req['kind']??null)==='INITIAL_DOCUMENTS')
+        ||($scope==='INITIAL_WEB'&&($req['kind']??null)==='INITIAL_WEB'&&($req['table']??null)==='inscripcions'
+            &&($req['catalogue_mode']??null)==='PREIMPORTED_READ_ONLY');
+    guard($initial&&($c['backup']??'')===''&&is_array($waiver)
+        &&($waiver['backup_waived']??null)===true,'BACKUP_OR_WAIVER');
+    guard(($waiver['frozen']??null)===true&&($waiver['writers_stopped']??null)===true
+        &&is_int($waiver['expires']??null)&&$waiver['expires']>time()
+        &&$waiver['expires']<=time()+86400,'CUTOVER_NOT_FROZEN');
+    // Bind the exact private decision, original snapshot, installed release,
+    // database identities and scope. No synthetic evidence or restoration claim.
+    return ['binding'=>prodHash(['initial-cutover-backup-waived-v1',$c['migration_scope'],
+        $c['release'],$c['snapshot'],$c['pins'],$waiver]),'policy'=>'BACKUP_WAIVED','waiver'=>$waiver];
+}
+function prodCutoverPolicy(array $c,string $dir):array {
+    $backup=$c['backup']??'';
+    guard(is_string($backup),'PROOF_FORMAT');
+    if($backup==='')return prodInitialCutoverWaiver($c);
+    // A configured but invalid/missing backup is always an error, never a waiver.
+    $receipt=prodEvidence($dir,$backup);prodFreeze($receipt,$c);
+    return ['binding'=>$backup,'policy'=>'BACKUP_VERIFIED','receipt'=>$receipt];
+}
+function prodCheckCutover(array $policy,array $c):void {
+    if($policy['policy']==='BACKUP_VERIFIED'){
+        guard(($c['backup']??null)===$policy['binding'],'BACKUP_OR_FREEZE');
+        prodFreeze($policy['receipt'],$c);return;
+    }
+    guard($policy['policy']==='BACKUP_WAIVED'&&prodInitialCutoverWaiver($c)===$policy,'CUTOVER_CHANGED');
+}
 function production(array $c,string $mode):string {
     $start=hrtime(true);
     guard(in_array($mode,['preview','apply','check'],true)&&preg_match('/^[0-9a-f]{40}$/D',$c['release'])
         &&preg_match('/^[0-9a-f]{64}$/D',$c['snapshot']),'MODE_OR_RELEASE');
     $dir=realpath($c['private']);
     guard($dir&&$dir===$c['private']&&!(fileperms($dir)&0077),'PRIVATE');
-    prodScopePins($c);$backup=prodEvidence($dir,$c['backup']);prodFreeze($backup,$c);
+    prodScopePins($c);$cutover=prodCutoverPolicy($c,$dir);
     $req=$c['request'];$apply=$mode==='apply';
     $documentPlan=null;
     if(($req['kind']??null)==='INITIAL_DOCUMENTS'){
@@ -60,7 +94,7 @@ function production(array $c,string $mode):string {
     }
     if(count(prodRoles($c))===3)guard(($c['migration_scope']==='CHECK'&&$mode==='check')
         ||$c['migration_scope']===($req['kind']??null),'PROD_REQUEST_SCOPE');
-    $planParts=['production-batch-v5',$c['backup'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)];
+    $planParts=['production-batch-v5',$cutover['binding'],$req,$c['pins'],$c['release'],$c['snapshot'],prodRoles($c)];
     if($documentPlan!==null)$planParts[]=$documentPlan;
     $plan=prodHash($planParts);
     if($apply){
@@ -89,7 +123,7 @@ function production(array $c,string $mode):string {
         if($apply)guard(count($entries)===count($prior['results']),'LENGTH');
         $isWeb=in_array($req['kind'],['WEB','INITIAL_WEB'],true);
         foreach(prodDocumentWindows($entries,$isWeb,$req['kind']==='INITIAL_DOCUMENTS') as $window){
-            prodFreeze($backup,$c);
+            prodCheckCutover($cutover,$c);
             if($apply)prodApproval($prior,$plan);
             $jobs=$isWeb?[null]:prodJobWindow($db,array_map(fn($i)=>$entries[$i],$window),$req['kind']==='INITIAL_DOCUMENTS');
             foreach($jobs as $j)if($j)verifyProofs($j,$dir);
@@ -110,24 +144,28 @@ function production(array $c,string $mode):string {
                 finally{if($d->inTransaction())$d->rollBack();}
                 continue;
             }
-            $done=(new TransactionRunner($d))->run(static function()use($run,$window,$sif,$baseline,$d,$backup,$c,$prior,$plan){
+            $done=(new TransactionRunner($d))->run(static function()use($run,$window,$sif,$baseline,$d,$cutover,$c,$prior,$plan){
                 $out=[];
                 foreach($window as $k=>$i){
-                    prodFreeze($backup,$c);prodApproval($prior,$plan);
+                    prodCheckCutover($cutover,$c);prodApproval($prior,$plan);
                     $r=$run($k,false);
                     guard($prior['results'][$i]===$r,'PREVIEW_CHANGED');
                     guard($run($k,true)===$r&&$d->inTransaction()&&safety($sif)===$baseline,'POSTFLIGHT');
                     $out[]=$r;
                 }
-                prodFreeze($backup,$c);prodApproval($prior,$plan);
+                prodCheckCutover($cutover,$c);prodApproval($prior,$plan);
                 return $out;
             });
             array_push($results,...$done);
         }
     }
     guard($baseline===safety($sif),'FISCAL_DRIFT');
-    $bytes=json_encode(['mode'=>$mode,'plan'=>$plan,'time'=>time(),'results'=>$results,'safety'=>$baseline,
-        'elapsed_ms'=>round((hrtime(true)-$start)/1e6,2)],JSON_THROW_ON_ERROR);
+    // A private report states the actual policy, not a fictional backup hash.
+    $report=['mode'=>$mode,'plan'=>$plan,'time'=>time(),'results'=>$results,'safety'=>$baseline,
+        'elapsed_ms'=>round((hrtime(true)-$start)/1e6,2)];
+    if($cutover['policy']==='BACKUP_WAIVED')$report+=['backup_policy'=>'BACKUP_WAIVED',
+        'cutover_binding'=>$cutover['binding'],'cutover_expires'=>$cutover['waiver']['expires']];
+    $bytes=json_encode($report,JSON_THROW_ON_ERROR);
     $hash=hash('sha256',$bytes);
     $tmp=tempnam($dir,'report-');
     guard(file_put_contents($tmp,$bytes)===strlen($bytes)&&rename($tmp,$dir.'/'.$hash),'REPORT');
