@@ -6926,3 +6926,7 @@ Proves locals Node del formulari i contractes FAC-044. Sense validació visual n
 ### 31/12/2026 · DEC-PAY-SMTP-PERFIL-CIRCUIT-2026-12-31-01
 
 **ACORDADA per Meriem:** [perfils de correu per circuit PAY/SIF](DEC-PAY-SMTP-PERFIL-CIRCUIT-2026-12-31-01.md). Els workers DEV/PRE/PROD recuperen la identitat vigent original de WEB.params via la connexió WEB definida al runtime; Gestió en tots dos correus de devolució UC028/FAC044. Elimina la dependència del compte global SMTP i adapta les preflights. Manté els gates, QA i destinataris anteriors; acceptació FTP/PROD pendent, sense flags, migracions, pagaments ni lliurament de correu.
+
+### 31/12/2026 · Seguiment DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14 (MATERIALIZE)
+
+[Incidència i FTP](../../sif/private/migration/lots/DEV-FINAL-BATCHES.md#incidència-real-del-31122026-0833-cet-materialize-pàgina-0). Informe real: ERROR, 0/920 pàgines, línia 14, crida a funció nova de l'executor. El lector reutilitza checksum V2 sense dependre de les noves funcions de panell, amb la mateixa regla aprovada i advertiment separat d'executor. Un únic fitxer FTP, represa existent. 85 PHP parse, onze suites i fixture amb helpers absents PASS; hosting pendent. No altera executor, flags, DML o permís d'aplicació. NO GO.
