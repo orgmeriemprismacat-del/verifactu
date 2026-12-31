@@ -68,8 +68,17 @@ function prodBulkInsert(PDO $d,string $t,array $list,int $packet):void{
         [$sql,$args]=prodBulkInsertSql($t,$chunk);
         if(class_exists(DevMigrationWebScope::class,false))DevMigrationWebScope::beforeWrite($d,$sql,$args);
         $q=$d->prepare($sql);$q->execute($args);
-        guard($q->rowCount()===count($chunk),'WRITE_COUNT');$q->closeCursor();
-        guard(!$d->query('SHOW WARNINGS')->fetch()&&$d->inTransaction(),'SQL_WARNING');
+        guard($q->rowCount()===count($chunk),'WRITE_COUNT');
+        guard($q->closeCursor(),'BULK_CURSOR');
+        // Same diagnostic path as execRow: native PDO may contaminate SHOW
+        // WARNINGS with its own 1295. Read the DML diagnostics in text mode,
+        // restore native prepares, and still reject every genuine diagnostic.
+        $warning=migrationLastWriteWarning($d);
+        if($warning!==false){
+            $op=match($t){'inscripcions'=>'ENROLLMENT','prisma_web_origin'=>'ORIGIN',default=>'CATALOGUE'};
+            throw new DomainException(str_replace('SQL_WARNING_WRITE_','SQL_WARNING_BULK_'.$op.'_',migrationWriteWarningCode($sql,$warning)));
+        }
+        guard($d->inTransaction(),'BULK_TRANSACTION');
     }
 }
 function prodBulkPlan(array $spec,array $page,array $current,array $claims,bool $allowAdopt=false,array $extras=[]):?array{
