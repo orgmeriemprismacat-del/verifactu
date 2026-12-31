@@ -2128,3 +2128,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
 #prisma-modal-academic-enrollment .v3-price-warning[hidden] {display:none!important}
 #prisma-modal-academic-enrollment .v12-money-choice-grid .v12-wallet-consult-only {border-style:dashed;font-weight:500}
 #prisma-modal-academic-enrollment .v12-money-choice-grid button:disabled {opacity:.55;cursor:not-allowed}
+
+/* Consulta informació: the native field label/value rule uses display:block
+   !important. During editing only the replacement control is visible; retain
+   the original node for Cancel·la and for the owner's exact snapshot. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) .apartat .field-wrap > .prisma-personal-original {
+    display:none!important;
+}

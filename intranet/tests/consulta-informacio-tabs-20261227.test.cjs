@@ -171,7 +171,8 @@ test('Only controls from the selected enrollment group are created, submitted an
     assert.ok(editor.includes("if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus')"));
     const save=js.slice(end,js.indexOf('function academicModal(',end));
     assert.ok(save.includes('context.fields.forEach'));
-    assert.ok(save.includes("tab: context.infoTab === '2'"));
+    assert.ok(save.includes("context.infoTab === '2' ? 'enrollment' : 'identity'"));
+    assert.ok(save.includes("openAcademicDetail(context.id, false, tab, receipt)"));
     assert.ok(js.includes("context.section.attr('data-info-tab') === context.infoTab"));
 });
 

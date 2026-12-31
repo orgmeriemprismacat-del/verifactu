@@ -1,0 +1,53 @@
+'use strict';
+// Local DOM/CSS and HTML datetime contract only. No DEV credentials, endpoints,
+// student data or writes. The real server-owned editor continues to authorize.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const asset=p=>path.join(__dirname,'../public',p);
+const js=fs.readFileSync(asset('js/alumnes-mostrar-alumne.js'),'utf8');
+const css=asset('css/alumnes-mostrar-alumne.css');
+const a=js.indexOf('function personalDraftValue('),b=js.indexOf('function savePersonalEdit(',a);
+const dateHelper=js.slice(a,b).trim();
+const from=js.indexOf("if (scope === 'payment' && key === 'data_reclamacio') {"),to=js.indexOf("if (scope === 'enrollment') control.attr",from);
+assert.ok(a>0&&b>a&&from>0&&to>from);
+const dateControl=js.slice(from,to).trim();
+test('native edit mode has a single visible field, a seconds-preserving date input and the approved buttons',{
+    skip: !process.env.PRISMA_CHROMIUM || !process.env.PRISMA_JQUERY
+},async()=>{
+    const {chromium}=require('playwright');
+    const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,args:['--no-sandbox']});
+    try {
+        const page=await browser.newPage();
+        await page.setContent(`<body data-consulta-alumne-shell="1"><div id="prisma-modal-academic-enrollment"><div class="modal-content"><header class="modal-header">Consulta informació</header><main class="modal-body"><nav class="info-enrollment-tabs"><button aria-pressed="true">Pagament</button></nav><section id="prisma-academic-payment" class="info-payment v12-native-panel"><div class="apartat"><section class="v12-field-group"><div class="v12-field-grid"><div class="field-wrap"><p>RECLAMAT</p><p id="prisma-payment-field-reclamat" class="form-control no-edit">—</p></div><div class="field-wrap"><p>DATA RECLAMACIÓ</p><p id="prisma-payment-field-data_reclamacio" class="form-control no-edit">—</p></div></div></section></div><div id="prisma-personal-editor-actions"><button class="btn btn-secondary">Cancel·la</button><button class="btn btn-primary">Desa</button></div></section><section class="v3-enrollment"><div class="apartat"><div class="field-wrap"><p>NOM</p><p class="form-control no-edit" id="prisma-academic-field-nom">—</p></div></div></section></main></div></div></body>`);
+        await page.addStyleTag({content:'*, *::before, *::after {box-sizing:border-box}'});
+        await page.addStyleTag({path:css});
+        await page.addScriptTag({path:process.env.PRISMA_JQUERY});
+        await page.addScriptTag({content:dateHelper+`\n(function(){var scope='payment',key='data_reclamacio',field={value:'2026-12-31 13:15:00'},control=$('<input type="text" class="form-control prisma-personal-control">').attr('id','prisma-personal-data_reclamacio');${dateControl};$('#prisma-payment-field-data_reclamacio').addClass('prisma-personal-original').hide().after(control);$('#prisma-academic-field-nom').addClass('prisma-personal-original').hide().after('<input class="form-control prisma-personal-control" aria-label="Nom">');})();`});
+        for (const width of [320,390,768,1280]) {
+            await page.setViewportSize({width,height:900});
+            const state=await page.evaluate(()=>{
+                const input=document.querySelector('#prisma-personal-data_reclamacio');
+                const css=e=>getComputedStyle(e);
+                return {type:input.type,step:input.step,canonical:personalDraftValue({key:'data_reclamacio'},$(input)),
+                    original:css(document.querySelector('#prisma-payment-field-data_reclamacio')).display,
+                    personal:css(document.querySelector('#prisma-academic-field-nom')).display,
+                    inputWidth:input.getBoundingClientRect().width,containerWidth:input.parentElement.getBoundingClientRect().width,
+                    primary:css(document.querySelector('.info-payment .btn-primary')).backgroundColor,
+                    secondary:css(document.querySelector('.info-payment .btn-secondary')).backgroundColor};
+            });
+            assert.equal(state.type,'datetime-local');assert.equal(state.step,'1');assert.equal(state.canonical,'2026-12-31 13:15:00');
+            assert.equal(state.original,'none');assert.equal(state.personal,'none');
+            assert.ok(state.inputWidth>0&&state.inputWidth<=state.containerWidth+1,`date fits at ${width}px`);
+            assert.equal(state.primary,'rgb(72, 106, 169)');assert.equal(state.secondary,'rgb(240, 248, 255)');
+        }
+        await page.locator('#prisma-personal-data_reclamacio').fill('2026-12-31T02:05:19');
+        assert.equal(await page.evaluate(()=>personalDraftValue({key:'data_reclamacio'},$('#prisma-personal-data_reclamacio'))),'2026-12-31 02:05:19');
+        await page.locator('#prisma-personal-data_reclamacio').fill('');
+        assert.equal(await page.evaluate(()=>personalDraftValue({key:'data_reclamacio'},$('#prisma-personal-data_reclamacio'))),'');
+        await page.evaluate(()=>$('.prisma-personal-original').removeClass('prisma-personal-original').show());
+        assert.equal(await page.locator('#prisma-payment-field-data_reclamacio').evaluate(e=>getComputedStyle(e).display),'block');
+        assert.equal(await page.locator('#prisma-academic-field-nom').evaluate(e=>getComputedStyle(e).display),'block');
+    } finally {await browser.close();}
+});

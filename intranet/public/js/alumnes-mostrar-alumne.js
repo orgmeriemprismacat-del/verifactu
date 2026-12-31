@@ -3796,7 +3796,8 @@
         function request(commit) {
             if (!personalContextCurrent(context) || !canEdit || personalSaveInFlight || context.conflict) return;
             if (context.fields.some(function (f) {
-                return String($('#prisma-personal-' + f.key).val() || '') !== String(f.old || '').replace(/\r\n?/g, '\n');
+                var value = personalDraftValue(f, $('#prisma-personal-' + f.key));
+                return value === null || value !== String(f.old || '').replace(/\r\n?/g, '\n');
             })) return status.text('Desa o cancel·la primer els canvis administratius.');
             var payload;
             if (commit) {
@@ -4171,9 +4172,12 @@
                     if (appendOnly) control.attr('placeholder','Afegeix una nota sense alterar l’històric')
                         .attr('title','L’observació s’afegeix al registre. Es conserva espai per a una emissió posterior.');
                     if (key === 'telefon') control.attr('inputmode', 'numeric');
-                    if (key === 'data_reclamacio') {
-                        control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
-                            .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
+                    if (scope === 'payment' && key === 'data_reclamacio') {
+                        // The WEB DATETIME has no timezone. Preserve its wall-clock
+                        // value and seconds without passing through Date/UTC.
+                        control.attr({type:'datetime-local',step:'1'})
+                            .attr('title', 'Data i hora de reclamació. Buida per eliminar-la.')
+                            .val(field.value === null ? '' : field.value.replace(' ', 'T'));
                     }
                     if (scope === 'enrollment') control.attr('aria-label', field.label || target.prev().text());
                     if (appendOnly) target.after(control);
@@ -4181,7 +4185,10 @@
                     else target.addClass('prisma-personal-original').hide().after(control);
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline, appendOnly: appendOnly || certificateAction});
                 });
-                if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
+                // An eligible PAY proposal is independent of whether any of the
+                // administrative values can be edited. The verified snapshot and
+                // PAY's existing preview/confirm still authorize both operations.
+                if (scope === 'payment' && window.PrismaPaymentPreview) {
                     window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); }, !!focusTerms);
                     if (focusTerms) context.section.find('.v3-price-edit input').first().trigger('focus');
                 }
@@ -4230,6 +4237,16 @@
         $('#prisma-personal-cancel').text('Torna a consultar');
         personalStatus(context.saveNeedsReview, true);
     }
+    function personalDraftValue(field, control) {
+        var value = String(control.val() || '');
+        if (field.key !== 'data_reclamacio') return value;
+        // A partially typed native date may report an empty string. Do not
+        // mistake it for an explicit deletion or submit other edits with it.
+        if (control[0] && control[0].validity && !control[0].validity.valid) return null;
+        if (value === '') return '';
+        var match = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}:[0-9]{2})(?::([0-9]{2}))?$/.exec(value);
+        return match ? match[1] + ' ' + match[2] + ':' + (match[3] || '00') : null;
+    }
     function savePersonalEdit() {
         var context = personalEditor;
         if (!canEdit || !context || !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
@@ -4237,17 +4254,22 @@
             personalStatus('Hi ha una proposta de pagament pendent. Revisa-la o descarta-la abans de desar les dades administratives.', true);
             return;
         }
-        var changes = {};
+        var changes = {}, invalidDate = false;
         context.fields.forEach(function (field) {
             var control = $('#prisma-personal-' + field.key);
             if (!control.length) return;
-            var value = String(control.val() || '');
+            var value = personalDraftValue(field, control);
+            if (value === null) { invalidDate = true; return; }
             var previous = field.appendOnly || field.old === null ? '' : field.old;
             // Textarea normalizes line endings on display; do not overwrite
             // an unchanged historical value merely because of CRLF.
             if (field.multiline) previous = previous.replace(/\r\n?/g, '\n');
             if (value !== previous) changes[field.key] = {old: field.old, value: value};
         });
+        if (invalidDate) {
+            personalStatus('Revisa la data i hora de reclamació abans de desar.', true);
+            return;
+        }
         if (context.scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
             personalStatus('Desa o cancel·la l’observació general abans d’actualitzar la fitxa.', true);
             return;
@@ -4273,21 +4295,20 @@
                     markModalPersonalSaveReview(context, null, true);
                     return;
                 }
-                var resume = context.scope === 'enrollment' ? {
-                    id: context.id,
-                    tab: context.infoTab === '2'
-                        ? 'enrollment' : 'identity'
-                } : null;
-                clearPersonalEditor();
-                // Re-read the same student's current information instead of
-                // applying local edits to a potentially stale row.
-                if (context.scope === 'payment') {
+                if (context.scope === 'enrollment' || context.scope === 'payment') {
+                    // Acknowledged POST: release only this completed mutation, then
+                    // read the exact same enrollment and tab. Do not depend on the
+                    // general profile's normal/recovery row DOM to reopen it.
+                    personalSaveInFlight = false;
+                    var tab = context.scope === 'payment' ? 'payment' : (context.infoTab === '2' ? 'enrollment' : 'identity');
+                    var receipt = {text:context.scope === 'payment' ? 'Dades administratives de pagament desades correctament.'
+                        : 'Dades de la matrícula desades correctament.',review:false};
+                    clearPersonalEditor();
                     refreshOnClose = true;
-                    openAcademicDetail(context.id, false, 'payment');
-                    notice('Dades administratives de pagament desades correctament.', false);
+                    openAcademicDetail(context.id, false, tab, receipt);
                 } else {
-                    showStudent(context.dni, undefined, context.scope === 'enrollment' && context.editToken
-                        ? 'Dades de la matrícula desades correctament.' : 'Dades personals desades correctament.', resume);
+                    clearPersonalEditor();
+                    showStudent(context.dni, undefined, 'Dades personals desades correctament.', null);
                 }
             }).fail(function (xhr) {
                 if (!personalContextCurrent(context)) return;

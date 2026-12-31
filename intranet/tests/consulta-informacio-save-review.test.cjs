@@ -11,8 +11,8 @@ const fragment = (start,end) => {
 };
 function fixture(scope,infoTab='1') {
     let finishes,success,failure, current=true;
-    const events=[],props={},calls=[],messages=[];
-    const $=selector=>({length:1,val:()=>selector==='#consulta-alumne-note-text'?'':'new value',
+    const events=[],props={},calls=[],messages=[],values={},validity={};
+    const $=selector=>({length:1,0:{validity:{valid:validity[selector]!==false}},val:()=>selector==='#consulta-alumne-note-text'?'':(Object.hasOwn(values,selector)?values[selector]:'new value'),
         prop(key,value){selector.split(',').forEach(part=>props[part.trim()+':'+key]=value);return this;},
         text(value){props[selector+':text']=value;return this;}});
     const editor={scope,infoTab,id:'17',dni:'TEST',section:{find:$},fields:[{key:'obs',old:'old',multiline:false}]};
@@ -34,7 +34,7 @@ function fixture(scope,infoTab='1') {
     const cancelStart="$(document).on('click', '#prisma-personal-cancel', function () {";
     const cancel=fragment(cancelStart,"$('.mainpanel').on('click', '#resultats-cerca .v12-scoped-info'");
     vm.runInContext('var cancelEdit = '+cancel.slice(cancel.indexOf('function ()'),cancel.lastIndexOf('});')+1)+';',c);
-    return {editor,c,events,props,calls,messages,save:()=>c.savePersonalEdit(),cancel:()=>c.cancelEdit(),
+    return {editor,c,events,props,calls,messages,values,validity,save:()=>c.savePersonalEdit(),cancel:()=>c.cancelEdit(),
         resolve(reply){success(reply);finishes();},reject(xhr){failure(xhr);finishes();},stale(){current=false;}};
 }
 test('lost or malformed modal write response locks the draft and never replays the POST',()=>{
@@ -68,7 +68,8 @@ test('known validation rejection stays editable; stale callbacks and successful 
     let f=fixture('payment');f.save();f.reject({status:422,responseJSON:{message:'Revisa el format'}});
     assert.equal(f.editor.saveNeedsReview,undefined);assert.equal(f.props['#prisma-personal-save:disabled'],false);
     assert.equal(f.props['.prisma-personal-control:disabled'],false);assert.equal(f.messages.at(-1).message,'Revisa el format');
-    f.save();assert.equal(f.calls.length,2);f.resolve({ok:true});assert.deepEqual(f.events[1],['open','17',false,'payment']);
+    f.save();assert.equal(f.calls.length,2);f.resolve({ok:true});assert.deepEqual(f.events[1].slice(0,4),['open','17',false,'payment']);
+    assert.equal(f.events[1][4].review,false);assert.match(f.events[1][4].text,/desades correctament/);
     f=fixture('enrollment');f.save();f.stale();f.reject({status:503});assert.equal(f.editor.saveNeedsReview,undefined);
     assert.equal(f.events.length,0);
     f=fixture('general');f.save();f.reject({status:503});assert.equal(f.editor.saveReviewUncertain,true);
@@ -93,4 +94,40 @@ test('unverified modal results guard navigation, tab switching, dismissal and th
     assert.match(js,/!personalEditor\.saveNeedsReview && personalContextCurrent\(personalEditor\)/);
     assert.match(js,/personalEditor && personalEditor\.saveNeedsReview \? personalEditor\.saveNeedsReview/);
     assert.match(js,/personalEditor\.termsUncertain \|\| personalEditor\.saveNeedsReview/);
+});
+
+
+test('acknowledged modal saves re-read the exact same enrollment tab with an in-modal receipt',()=>{
+    for (const [scope,infoTab,tab] of [['enrollment','1','identity'],['enrollment','2','enrollment'],['payment','3','payment']]) {
+        const f=fixture(scope,infoTab);f.save();assert.equal(f.calls.length,1);
+        f.resolve({ok:true});
+        assert.equal(f.c.personalSaveInFlight,false);assert.equal(f.c.refreshOnClose,true);
+        assert.equal(f.events[0],'clear');assert.deepEqual(f.events[1].slice(0,4),['open','17',false,tab]);
+        assert.equal(f.events[1][4].review,false);assert.match(f.events[1][4].text,/desades correctament/);
+        assert.equal(f.events.some(e=>Array.isArray(e)&&e[0]==='student'),false);
+        assert.equal(f.calls.length,1);
+    }
+});
+test('native reclamation datetime preserves seconds, empty intent and unchanged WEB bytes',()=>{
+    const selector='#prisma-personal-data_reclamacio';
+    const f=fixture('payment');f.editor.fields=[{key:'data_reclamacio',old:'2026-12-30 14:35:00',multiline:false}];
+    f.values[selector]='2026-12-30T14:35';f.save();assert.equal(f.calls.length,0);assert.match(f.messages.at(-1).message,/No hi ha canvis/);
+    f.values[selector]='2026-12-31T02:05:19';f.save();assert.equal(f.calls.length,1);
+    assert.equal(f.calls[0][1].changes.data_reclamacio.old,'2026-12-30 14:35:00');
+    assert.equal(f.calls[0][1].changes.data_reclamacio.value,'2026-12-31 02:05:19');
+    const clear=fixture('payment');clear.editor.fields=f.editor.fields;clear.values[selector]='';clear.save();
+    assert.equal(clear.calls[0][1].changes.data_reclamacio.value,'');
+    const absent=fixture('payment');absent.editor.fields=[{key:'data_reclamacio',old:null,multiline:false}];absent.values[selector]='';absent.save();assert.equal(absent.calls.length,0);
+    const invalid=fixture('payment');invalid.editor.fields.push(...f.editor.fields);invalid.values[selector]='';invalid.validity[selector]=false;
+    invalid.save();assert.equal(invalid.calls.length,0);assert.match(invalid.messages.at(-1).message,/data i hora/);
+    invalid.validity[selector]=true;invalid.values[selector]='2026-12-31T02:';invalid.save();assert.equal(invalid.calls.length,0);
+    assert.match(js,/type:'datetime-local',step:'1'/);
+    assert.match(js,/var value = personalDraftValue\(f, \$\('#prisma-personal-' \+ f.key\)\)/);
+});
+test('eligible PAY proposal is not suppressed just because all administrative fields are read-only',()=>{
+    const editor=fragment('function startPersonalEdit(','function markModalPersonalSaveReview(');
+    assert.ok(editor.includes("if (scope === 'payment' && window.PrismaPaymentPreview)"));
+    assert.ok(editor.includes("$('#prisma-personal-save').prop('disabled', !context.fields.length)"));
+    assert.ok(editor.indexOf('PrismaPaymentPreview.mount')>editor.indexOf('response.fields.forEach'));
+    assert.match(fragment('function arrangeInfoPayment(','function infoEditorAllowsTab('),/\[data-terms="1"\]/);
 });
