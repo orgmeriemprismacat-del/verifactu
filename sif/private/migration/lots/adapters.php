@@ -22,6 +22,7 @@ function lotDevGroups(array $p):array{
             $job=json_decode($line,true,128,JSON_THROW_ON_ERROR);
             $class=match($job['kind']){
                 'ROWS'=>'ROWS.'.$job['items'][0]['table'],
+                'DOC_FIELDS'=>'ROWS.inscripcions',
                 'EVENT'=>'EVENT.'.$job['event']['kind'],
                 'INVOICE','BRIDGE','PRICE'=>$job['kind'],
                 default=>throw new DomainException('JOB')
