@@ -34,3 +34,22 @@ if (str_contains($runner,'putenv(')||str_contains($runner,'ConnectionFactory::ma
     ||str_contains($runner,'runtimeSmtpConfigurationValid(')||!str_contains($runner,"'archive_payment_copy'=>false")
     ||!str_contains($runner,"'/qa-postpayment-20261230-r3'")) throw new RuntimeException('QA no-persistence fixture contract changed');
 echo "PASS QA fixture no flag mutations, SIF PDO, operational reader, alternate SMTP or real archive\n";
+
+// Regression: bootstrap failures are caught and get a private DEV-only
+// report, distinct from the exclusive SMTP directory/journal. The runner
+// detects a mismatched fixture revision before reserving the send directory.
+foreach(['R3-PREFLIGHT-20261231','qa-postpayment-20261230-r3-preflight.json',
+    'QA_DEPLOYMENT_REVISION_MISMATCH','QA_OUTPUT_DIRECTORY_CREATE_FAILED',
+    'QA_PREFLIGHT_STDOUT_ONLY','QA_PREFLIGHT_REPORT_SAVED'] as $required) {
+    if (!str_contains($runner,$required)) throw new RuntimeException('Missing preflight reporting contract: '.$required);
+}
+$begin=strpos($runner,"$"."stage='CLI_ARGUMENTS'");
+$bootstrap=strpos($runner,"$"."stage='AUTOLOAD'");
+$revision=strpos($runner,'QA_DEPLOYMENT_REVISION_MISMATCH');
+$reservation=strpos($runner,'!@mkdir($candidate,0700)');
+$attempt=strpos($runner,"'/smtp-'");
+if ($begin===false || $bootstrap===false || $revision===false || $reservation===false || $attempt===false
+    || !($begin<$bootstrap && $bootstrap<$revision && $revision<$reservation && $reservation<$attempt)
+    || !str_contains($runner,"elseif (getenv('SIF_ENV')==='development'")
+    || !str_contains($runner,"fopen($"."file,'xb')")) throw new RuntimeException('Preflight or exclusive send ordering changed');
+echo "PASS private DEV-only bootstrap report and preserved exclusive send reservation\n";
