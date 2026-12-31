@@ -26,6 +26,25 @@ try{
     // Both files are supplied privately by the document reviewer. No default
     // proof, approval, country, issuer, tax treatment or payment is inferred.
     $infoPath=$dir.'/review-info.json';$linePath=$dir.'/reviewed.jsonl';
+    if(!file_exists($infoPath)&&!is_link($infoPath)&&!file_exists($linePath)&&!is_link($linePath)
+        &&MigrationInitialSource::hex($c['document_snapshot']??null)){
+        // Operator requested the DEV record route. An empty GESTIO index
+        // selects no documents or economic events; it is not a review.
+        $compiled=$dir.'/compiled';MigrationPreparation::privateDir($compiled);
+        if(is_file($compiled.'/index.json')){
+            $existing=MigrationPreparation::read($compiled.'/index.json');
+            MigrationInitialSource::check(($existing['manifests']??null)===[],'INITIAL_REVIEW_REQUIRED');
+        }
+        $empty=['format'=>MigrationDocumentPlan::RECORD_POLICY,'snapshot'=>$c['document_snapshot'],'source_server'=>$s['server'],
+            'source_run'=>$run,'selection'=>'NO_DIRECT_GESTIO_DECISIONS','apply_authorized'=>false];
+        MigrationLiveAnalysis::atomic($compiled.'/empty-selection.json',$empty);
+        MigrationLiveAnalysis::atomic($compiled.'/index.json',['status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO',
+            'snapshot'=>$c['document_snapshot'],'source_server'=>$s['server'],'review_sha256'=>hash_file('sha256',$compiled.'/empty-selection.json'),
+            'manifests'=>[],'counts'=>['INVOICE'=>0,'BRIDGE'=>0,'PRICE'=>0,'EVENT'=>0],
+            'source_invoices'=>$s['invoice_count'],'invoice_decisions_not_supplied'=>$s['invoice_count'],'bridge_decisions_not_supplied'=>$s['invoice_count']]);
+        MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','index_sha256'=>hash_file('sha256',$compiled.'/index.json')]);
+        echo "INITIAL_DOCUMENTS_EMPTY_SELECTION\n";exit;
+    }
     MigrationLiveAnalysis::sourceConfigPrivate($infoPath);MigrationLiveAnalysis::sourceConfigPrivate($linePath);
     $info=MigrationPreparation::read($infoPath,16384);
     MigrationInitialSource::check(($info['source']??null)==='gestio'&&($info['environment']??null)==='production'

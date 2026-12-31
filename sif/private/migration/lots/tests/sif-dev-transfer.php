@@ -49,6 +49,42 @@ ok(SifDevTransfer::delta($cand,$cand)==='UNCHANGED','unchanged delta');
 ok(SifDevTransfer::delta($cand,array_replace($cand,['dev_digest'=>$h]))==='CHANGED_REVIEW','changed delta');
 ok(SifDevTransfer::delta($cand,null)==='REMOVED_REVIEW','removed delta');
 rejects(fn()=>SifDevTransfer::approve($cand,['approved'=>true,'key'=>'INVOICE:10','source_digest'=>$h,'dev_digest'=>$d,'proof'=>$h],sys_get_temp_dir()),'TRANSFER_APPROVAL_MISMATCH');
+// Records-only policy imports the canonical existing metadata even when
+// the legacy generation marker and every archived PDF are absent/unusable.
+$recordSource=array_replace($src,['generada'=>null]);
+$recordGraph=array_replace($g,['documents'=>[['PATH_FITXER'=>'absent.pdf','ESTAT'=>'MISSING'],['PATH_FITXER'=>'other.pdf']]]);
+$record=fn($f,$g,$s)=>SifDevTransfer::invoice($f,$g,$s,[$member],$cols,[],'/not-a-vault',true);
+$re=$record($f,$recordGraph,$recordSource);
+ok($re['record_policy']===MigrationDocumentPlan::RECORD_POLICY&&!isset($re['decision']['document']),'records independent of PDF custody');
+ok(!isset(prodInvoice($recordSource,$re['decision'],[$member],true)['document']),'no archive or generation claim');
+rejects(fn()=>$record(array_replace($f,['SOURCE_CHANNEL'=>'WEB']),$recordGraph,$recordSource),'EXCLUDED_NATIVE_OR_TEST');
+rejects(fn()=>$record($f,$recordGraph,array_replace($recordSource,['import'=>'99.99'])),'TRANSFER_ORIGINAL_DIFFERS');
+rejects(fn()=>$record($f,array_replace($recordGraph,['queue'=>[['ID'=>1]]]),$recordSource),'EXCLUDED_NATIVE_FISCAL');
+$rc=['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$re['source_digest'],'dev_digest'=>$d,'entry'=>$re];
+$approvedRecord=SifDevTransfer::recordEntry($rc);
+$expected=MigrationDocumentPlan::recordEvidence($approvedRecord);
+$proofRecord=['format'=>MigrationDocumentPlan::RECORD_POLICY,'apply_authorized'=>false,'records'=>['INVOICE:10'=>$expected]];
+MigrationDocumentPlan::recordProof($proofRecord,$expected);ok(true,'exact sealed record proof');
+$approvedRecord['decision']['proof']=$h;prodDevTransferEntry($approvedRecord);
+ok(MigrationDocumentPlan::recordEvidence($approvedRecord)===$expected,'proof packaging does not alter record evidence');
+require_once dirname(__DIR__,2).'/incremental-dev/panell/runner.php';
+$job=['kind'=>'INVOICE','proof'=>$h,'record_evidence'=>$expected,'payload'=>['legacy_id'=>10]];
+ok(migrationBodyHash($job)===migrationBodyHash(array_replace($job,['proof'=>$d])),'same record has stable replay hash');
+ok(migrationBodyHash($job)!==migrationBodyHash(array_replace($job,['payload'=>['legacy_id'=>11]])),'changed record blocks replay');
+$testDir=sys_get_temp_dir().'/sif-record-evidence-'.bin2hex(random_bytes(5));mkdir($testDir,0700);
+$bytes=json_encode($proofRecord,JSON_THROW_ON_ERROR);$sha=hash('sha256',$bytes);
+file_put_contents($testDir.'/'.$sha,$bytes);chmod($testDir.'/'.$sha,0600);
+try{
+    $job['proof']=$sha;verifyProofs($job,$testDir);ok(true,'production proof verification without PDF');
+    $badJob=$job;$badJob['record_evidence']['key']='INVOICE:11';
+    rejects(fn()=>verifyProofs($badJob,$testDir),'TRANSFER_RECORD_PROOF');
+    file_put_contents($testDir.'/'.$sha,'changed');rejects(fn()=>verifyProofs($job,$testDir),'EVIDENCE_BYTES');
+}finally{unlink($testDir.'/'.$sha);rmdir($testDir);}
+$changed=$approvedRecord;$changed['decision']['lines'][0]['concept']='changed';
+rejects(fn()=>MigrationDocumentPlan::recordProof($proofRecord,MigrationDocumentPlan::recordEvidence($changed)),'TRANSFER_RECORD_PROOF');
+$changed=$approvedRecord;$changed['decision']['document']=['path'=>'false.pdf'];
+rejects(fn()=>prodDevTransferEntry($changed),'TRANSFER_RECORD_POLICY');
+$changed=$approvedRecord;$changed['record_policy']='OTHER';rejects(fn()=>prodDevTransferEntry($changed),'TRANSFER_RECORD_POLICY');
 $p=['UUID_PAYMENT'=>$other,'SOURCE_CHANNEL'=>'MIGRATION','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IDEMPOTENCY_KEY'=>'MIG3|CHARGE|001',
     'NOTES'=>'Historical evidence '.$h,'IDPAG'=>'7','METODE'=>'REDSYS','DS_ORDER'=>'001','REFERENCIA_BANCARIA'=>null,'IMPORT'=>'100.00','DATA_MOVIMENT'=>'2024-12-01 12:00:00'];
 $j=[['job_key'=>hash('sha256','CHARGE|001'),'job_type'=>'CHARGE','evidence'=>$h]];

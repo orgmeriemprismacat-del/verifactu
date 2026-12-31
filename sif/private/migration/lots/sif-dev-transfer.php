@@ -79,7 +79,7 @@ final class SifDevTransfer
         $out=[];foreach($rows as $r){$id=self::id($r['ID']);self::check(!isset($out[$id]),'TRANSFER_DUP_MEMBER');$out[$id]=MigrationInitialSource::digest($r,$columns);}
         ksort($out,SORT_NUMERIC);return $out;
     }
-    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault):array {
+    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false):array {
         self::check(self::uuid($f['UUID_FACTURA']??null),'TRANSFER_UUID');
         self::check(($f['ESTAT_FACTURA']??null)==='HISTORICAL'&&($f['ESTAT_AEAT']??null)==='NO_VERIFACTU'
             &&($f['SOURCE_CHANNEL']??null)==='MIGRACIO','EXCLUDED_NATIVE_OR_TEST');
@@ -88,7 +88,7 @@ final class SifDevTransfer
         self::check($claim['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&$claim['UUID_FACTURA']===$f['UUID_FACTURA']
             &&$claim['IDEMPOTENCY_KEY']===$f['IDEMPOTENCY_KEY']&&(int)$source['id']===$id,'TRANSFER_COVERAGE');
         self::check(self::originalMatch($source,$f),'TRANSFER_ORIGINAL_DIFFERS');
-        self::check(MigrationPreparation::date($source['generada']??null),'TRANSFER_ORIGINAL_NOT_GENERATED');
+        self::check($recordOnly||MigrationPreparation::date($source['generada']??null),'TRANSFER_ORIGINAL_NOT_GENERATED');
         self::check(!$g['native_records']&&!$g['queue'],'EXCLUDED_NATIVE_FISCAL');
         // Fields not representable by the current canonical production importer
         // must never be silently discarded or guessed.
@@ -127,21 +127,21 @@ final class SifDevTransfer
             'type'=>$f['TIPUS_FACTURA'],'issuer'=>['nif'=>$f['EMISSOR_NIF'],'name'=>$f['EMISSOR_NOM']],
             'country'=>$f['BILLING_PAIS'],'totals'=>self::totals($f),'lines'=>$lines,'rectifies'=>$rect];
         sort($decision['students'],SORT_NUMERIC);sort($decision['family_members'],SORT_NUMERIC);
-        self::check(count($g['documents'])<=1,'TRANSFER_MULTIPLE_DOCUMENTS_REVIEW');
-        if($g['documents']){
+        if(!$recordOnly)self::check(count($g['documents'])<=1,'TRANSFER_MULTIPLE_DOCUMENTS_REVIEW');
+        if(!$recordOnly&&$g['documents']){
             $doc=$g['documents'][0];$root=realpath($vault);$path=$root?realpath($root.'/'.$doc['PATH_FITXER']):false;
             self::check($doc['ESTAT']==='ARCHIVED'&&MigrationInitialSource::hex($doc['HASH_FITXER'])&&$root&&$path
                 &&str_starts_with($path,$root.'/')&&is_file($path)&&filesize($path)>0&&hash_equals($doc['HASH_FITXER'],hash_file('sha256',$path)),'TRANSFER_ARCHIVE_REVIEW');
             $decision['document']=['type'=>$doc['TIPUS'],'path'=>$doc['PATH_FITXER'],'hash'=>$doc['HASH_FITXER'],'status'=>'ARCHIVED'];
         }
         // Run exactly the canonical payload builder as a pure validation.
-        $payload=prodInvoice($source,$decision,array_values($students));
+        $payload=prodInvoice($source,$decision,array_values($students),$recordOnly);
         $p=(new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build($payload);
         self::check($p['series']===$f['TIPUS_SERIE']&&$p['year']===(int)$f['ANY_FACT']&&$p['num_seq']===(int)$f['NUM_SEQ'],'TRANSFER_NUMBER');
         return ['kind'=>'INVOICE','invoice'=>$id,'source_digest'=>MigrationInitialSource::invoice($source),
-            'member_digests'=>self::memberDigests($members,$memberColumns),'decision'=>$decision];
+            'member_digests'=>self::memberDigests($members,$memberColumns),'decision'=>$decision]+($recordOnly?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]);
     }
-    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault):array {
+    static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false):array {
         $uuids=array_column($page,'UUID_FACTURA');$bridges=self::group(self::select($web,'fact_rels','SIF_UUID_FACTURA',$uuids),'SIF_UUID_FACTURA');$claims=self::group(self::select($dev,'historical_invoice_legacy_coverage','UUID_FACTURA',$uuids),'UUID_FACTURA');
         $sources=array_column(self::select($gest,'factures','id',array_column(array_merge(...array_values($claims?:[[]])),'SOURCE_ID')),null,'id');
         $historicalLinks=self::group(array_values(array_filter(self::select($dev,'fact_rels','SOURCE_ID',array_keys($sources)),fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES')),'SOURCE_ID');
@@ -166,17 +166,18 @@ final class SifDevTransfer
             $m=$members[$source['factura_relacionada']??'']??[];
             try{
                 if($source!==null){$links=$historicalLinks[$source['id']]??[];self::check(count($links)===1&&$links[0]['UUID_FACTURA']===$uuid,'TRANSFER_AMBIGUOUS_ORIGINAL_LINK');}
-                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault);
+                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly);
                 // The fingerprint covers the complete selected graph and the
                 // original material, not only count, timestamp or invoice amount.
-                $digest=self::hash([$entry,$uuid,$f,$g,$m,array_intersect_key($pmap,array_fill_keys(array_column($g['rectifies'],'UUID_FACTURA_RECTIFICADA'),true))]);
+                $graph=$g;if($recordOnly)unset($graph['documents']);
+                $digest=self::hash([$entry,$uuid,$f,$graph,$m,array_intersect_key($pmap,array_fill_keys(array_column($g['rectifies'],'UUID_FACTURA_RECTIFICADA'),true))]);
                 $out[]=['key'=>'INVOICE:'.$entry['invoice'],'dev_digest'=>$digest,'source_digest'=>$entry['source_digest'],'entry'=>$entry,'status'=>'CANDIDATE_REVIEW'];
                 // WEB uses the newly created PROD UUID, never the DEV one.
                 $b=$bridges[$uuid]??[];
                 if(count($b)===1&&(int)$source['factura_relacionada']>0&&(int)$b[0]['FACTURA_RELACIONADA']===(int)$source['factura_relacionada']
                     &&$m&&is_string($b[0]['TIPUS_DOCUMENT'])&&$b[0]['TIPUS_DOCUMENT']!==''&&is_string($b[0]['FORMA_PAGAMENT'])&&$b[0]['FORMA_PAGAMENT']!==''){
                     $be=['kind'=>'BRIDGE','invoice'=>$entry['invoice'],'source_digest'=>$entry['source_digest'],'member_digests'=>$entry['member_digests'],
-                        'decision'=>['approved'=>false,'family'=>(int)$source['factura_relacionada'],'document'=>$b[0]['TIPUS_DOCUMENT'],'method'=>$b[0]['FORMA_PAGAMENT']]];
+                        'decision'=>['approved'=>false,'family'=>(int)$source['factura_relacionada'],'document'=>$b[0]['TIPUS_DOCUMENT'],'method'=>$b[0]['FORMA_PAGAMENT']]]+($recordOnly?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]);
                     $out[]=['key'=>'BRIDGE:'.$entry['invoice'],'dev_digest'=>self::hash([$be,$digest,$b]),'source_digest'=>$be['source_digest'],'entry'=>$be,'status'=>'CANDIDATE_REVIEW'];
                 }elseif($b)$out[]=['key'=>'DEV_BRIDGE:'.$f['ID'],'status'=>'TRANSFER_BRIDGE_REVIEW'];
 
@@ -378,6 +379,17 @@ final class SifDevTransfer
         if($new===null)return 'REMOVED_REVIEW';
         if($old===null)return 'NEW';
         return hash_equals($old['dev_digest'],$new['dev_digest'])&&hash_equals($old['source_digest'],$new['source_digest'])?'UNCHANGED':'CHANGED_REVIEW';
+    }
+    /** Only sealed, canonical record candidates; the resulting proof records
+     * the graph validation, not PDF existence or a new fiscal issuance. */
+    static function recordEntry(array $candidate):array {
+        self::check(($candidate['status']??null)==='CANDIDATE_REVIEW','TRANSFER_RECORD_CANDIDATE');
+        $entry=$candidate['entry'];
+        self::check(($entry['decision']['approved']??null)===false&&!isset($entry['decision']['proof']),'TRANSFER_RECORD_CANDIDATE');
+        $entry['decision']['approved']=true;
+        $entry['dev_transfer']=['key'=>$candidate['key'],'dev_digest'=>$candidate['dev_digest'],'source_digest'=>$candidate['source_digest']];
+        MigrationDocumentPlan::recordEvidence($entry);
+        return $entry;
     }
     static function approve(array $candidate,array $a,string $evidence):array {
         self::check($candidate['status']==='CANDIDATE_REVIEW'&&($a['approved']??null)===true

@@ -64,11 +64,11 @@ try{
         $old=$read($root.'/plans/'.$prev['fingerprint_index'],67108864,$prev['fingerprint_index']);
         $C::check(count($old)<=$C::MAX_KEYS&&!array_filter($old,fn($h)=>!MigrationInitialSource::hex($h)),'COORDINATE_BASELINE');
     }
-    $binding=MigrationInitialSource::hash([$C::FORMAT,$fm['manifest'],$gs['index_sha256'],$ds['index_sha256'],$baseline]);
+    $binding=MigrationInitialSource::hash([$C::FORMAT,$fm['manifest'],$gs['index_sha256'],$ds['index_sha256'],$baseline,'FTP_PROOF_INVENTORY_V1']);
     $work=$root.'/'.$binding;MigrationPreparation::privateDir($work);$plans=$root.'/plans';MigrationPreparation::privateDir($plans);
     $path=$work.'/state.json';$state=is_file($path)?$read($path,134217728):[
         'binding'=>$binding,'phase'=>'SCAN','cursor'=>0,'stage'=>0,'selected'=>[],'proofs'=>[],'stats'=>['overlap_identical'=>0],
-        'manifest_hashes'=>[],'counts'=>[0,0,0,0,0,0]];
+        'manifest_hashes'=>[],'counts'=>[0,0,0,0,0,0],'transfer_proofs'=>[]];
     $C::check($state['binding']===$binding&&in_array($state['phase'],['SCAN','EMIT','FINISHED'],true),'COORDINATE_RESUME');
     $report=static function(string $status,array $extra=[])use($root,$binding){
         MigrationLiveAnalysis::atomic($root.'/status.json',['status'=>$status,'go'=>'NO_GO','binding'=>$binding]+$extra);
@@ -93,11 +93,19 @@ try{
         }
         $i=$state['cursor'];$m=$load($i);
         if($state['phase']==='SCAN'){
+            $lastProof=null;$recordProof=null;
             foreach($m['entries'] as $n=>$e){
                 // No synthetic or missing evidence; the real executor will
                 // recheck original bytes again in PROD before applying.
                 $proof=$parent.'/evidencies/'.$e['decision']['proof'];MigrationLiveAnalysis::sourceConfigPrivate($proof);
-                $C::check(filesize($proof)>0&&hash_equals($e['decision']['proof'],hash_file('sha256',$proof)),'COORDINATE_PROOF_BYTES');
+                if($lastProof!==$proof){
+                    $C::check(filesize($proof)>0&&hash_equals($e['decision']['proof'],hash_file('sha256',$proof)),'COORDINATE_PROOF_BYTES');
+                    $lastProof=$proof;$recordProof=null;
+                }
+                if(isset($e['record_policy'])){
+                    $recordProof??=$read($proof,1048576,$e['decision']['proof']);
+                    $C::recordProof($recordProof,$C::recordEvidence($e));
+                }
                 try{$C::add($state['selected'],$state['stats'],$state['proofs'],$e,$i,$n,(bool)$files[$i][0]);}
                 catch(DomainException $ex){
                     // Key and input references stay private; only the fixed
@@ -108,7 +116,7 @@ try{
             }
         }else{
             $out=[];foreach($m['entries'] as $n=>$e)if($C::chosen($state['selected'],$e,$i,$n,$state['stage']))$out[]=$e;
-            if($out){$m['entries']=$out;$sha=hash('sha256',json_encode($m,JSON_THROW_ON_ERROR));$save($sha,$m);
+            if($out){foreach($out as $e)$state['transfer_proofs'][$e['decision']['proof']]=true;$m['entries']=$out;$sha=hash('sha256',json_encode($m,JSON_THROW_ON_ERROR));$save($sha,$m);
                 $state['manifest_hashes'][]=$sha;$state['counts'][$state['stage']]+=count($out);}
         }
         $state['cursor']++;
@@ -132,7 +140,12 @@ try{
         'baseline'=>$baseline,'fingerprint_index'=>$fingerprintSha,'manifests'=>$state['manifest_hashes'],'counts'=>$state['counts'],
         'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta];
     $C::validate($plan,$snapshot,$server);$sha=hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));$save($sha,$plan);
-    $report('FINISHED',['plan'=>$sha,'selected'=>count($state['selected']),'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]);
+    if(isset($state['transfer_proofs'])){
+        MigrationLiveAnalysis::atomic($root.'/ftp-files.json',['plan'=>$sha,'snapshot'=>$snapshot,
+            'manifests'=>$state['manifest_hashes'],'evidencies'=>array_keys($state['transfer_proofs'])]);
+    }
+    $report('FINISHED',['plan'=>$sha,'snapshot'=>$snapshot,'counts'=>$state['counts'],'selected'=>count($state['selected']),
+        'overlap_identical'=>$state['stats']['overlap_identical'],'delta'=>$delta]);
     echo "DOCUMENT_COORDINATE_FINISHED\n";
 }catch(Throwable $e){
     $why=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():'COORDINATE_ERROR';

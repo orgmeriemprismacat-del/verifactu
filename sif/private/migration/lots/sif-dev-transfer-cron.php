@@ -68,7 +68,7 @@ try{
     $sourceServer=$gest->query('SELECT @@server_uuid')->fetchColumn();
     SifDevTransfer::check(SifDevTransfer::uuid($sourceServer),'TRANSFER_SOURCE_SERVER');
     $map=MigrationLiveAnalysis::map();$memberColumns=$map['inscripcions']['cols'];
-    $binding=SifDevTransfer::hash([$pins['gestio'],$pins['sif_dev'],$pins['web_dev'],$sourceServer,$memberColumns,SifDevTransfer::FORMAT]);
+    $binding=SifDevTransfer::hash([$pins['gestio'],$pins['sif_dev'],$pins['web_dev'],$sourceServer,$memberColumns,SifDevTransfer::FORMAT,MigrationDocumentPlan::RECORD_POLICY]);
     $statePath=$dir.'/state.json';
     $stage='INVENTORY';$heartbeat('RUNNING');
     $inventory=[];foreach(SifDevTransfer::read($dev,"SELECT TABLE_NAME,ENGINE,TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME") as $row){
@@ -88,7 +88,7 @@ try{
         if($t===null){$state['status']='SEAL';$state['seal_index']=0;MigrationLiveAnalysis::atomic($statePath,$state);break;}
         $page=SifDevTransfer::read($dev,'SELECT * FROM '.ident($t).' WHERE ID>? ORDER BY ID LIMIT '.$limit,[$state['cursor']]);
         if(!$page){$state['table']++;$state['cursor']=0;MigrationLiveAnalysis::atomic($statePath,$state);continue;}
-        if($t==='factura')$entries=SifDevTransfer::stepInvoices($dev,$gest,$web,$page,$memberColumns,$pay.'/private/documents');
+        if($t==='factura')$entries=SifDevTransfer::stepInvoices($dev,$gest,$web,$page,$memberColumns,$pay.'/private/documents',true);
         elseif($t==='payment_transaction')$entries=SifDevTransfer::stepPayments($dev,$gest,$page,$memberColumns);
         elseif($t==='enrollment_fund_movement')$entries=SifDevTransfer::stepFunds($dev,$gest,$page,$memberColumns);
         else $entries=array_map(static fn($r)=>['key'=>'DEV_CREDIT:'.$r['ID'],'status'=>'CREDIT_DEPENDENCY_REVIEW'], $page);
@@ -116,7 +116,7 @@ try{
         $state['seal_index']=$i;
         if($i===count($state['pages'])){
             $manifest=['format'=>SifDevTransfer::FORMAT,'run'=>$run,'binding'=>$binding,'source_server'=>$sourceServer,
-                'pages'=>$state['pages'],'counts'=>$state['counts'],'inventory'=>$state['inventory'],'approved'=>false,'source_frozen'=>false];
+                'record_policy'=>MigrationDocumentPlan::RECORD_POLICY,'pages'=>$state['pages'],'counts'=>$state['counts'],'inventory'=>$state['inventory'],'approved'=>false,'source_frozen'=>false];
             $hash=SifDevTransfer::hash($manifest);
             MigrationLiveAnalysis::atomic($dir.'/manifest.json',$manifest+['manifest'=>$hash]);
             $state['status']='FINISHED';$state['manifest']=$hash;

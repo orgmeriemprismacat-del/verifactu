@@ -66,10 +66,16 @@ function runOne(array $dbs,array $map,array $j,bool $write,string $vault,string 
     $b=actionDb($j);$d=$dbs[$b];$sif=$dbs['sif_dev'];$web=$dbs['web_dev'];$gest=$dbs['gestio_dev'];
     return migrationUnit($d,$gest,$web,$sif,$j,$map,$write,$vault,$plan);
 }
+function migrationBodyHash(array $j):string{
+    // Packaging may change between runs; the exact per-record evidence stays
+    // in the journal body. Legacy jobs retain their existing hash.
+    if(isset($j['record_evidence']))unset($j['proof']);
+    return hash('sha256',serialize($j));
+}
 function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bool $write,string $vault,string $plan,bool $productionInitial=false):string{
     $event=$j['event']??null;
     $key=$event?hash('sha256',$event['kind'].'|'.$event['ref']):$j['id'];
-    $body=hash('sha256',serialize($j));
+    $body=migrationBodyHash($j);
     schema($d,'prisma_migration_v3');
     $ledger=rows($d,'SELECT body_hash FROM prisma_migration_v3 WHERE job_key=? FOR UPDATE',[$key]);
     if($ledger){guard($ledger[0]['body_hash']===$body,'LEDGER_CONFLICT');verifyCommitted($d,$j,$map);return 'ALREADY_COMMITTED';}
@@ -115,7 +121,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     guard($d->inTransaction(),'LOST_TRANSACTION');
     if($before!==null)guard($before===safety($sif),'FISCAL_DRIFT');
     verifyCommitted($d,$j,$map);
-    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??($j['kind']==='DOC_FIELDS'?$j['proof']:null)]);
+    insertRow($d,'prisma_migration_v3',['job_key'=>$key,'body_hash'=>$body,'plan_hash'=>$plan,'job_type'=>$event['kind']??$j['kind'],'evidence'=>$event['proof']??($j['record_evidence']['entry_digest']??($j['kind']==='DOC_FIELDS'?$j['proof']:null))]);
     return 'COMMITTED';
 }
 function verifyProofs(array $j,string $directory):void{
@@ -129,6 +135,11 @@ function verifyProofs(array $j,string $directory):void{
         guard(preg_match('/^[a-f0-9]{64}$/D',$h),'EVIDENCE_HASH');
         $file=$directory.'/'.$h;
         guard(is_file($file)&&!is_link($file)&&filesize($file)>0&&hash_equals($h,hash_file('sha256',$file)),'EVIDENCE_BYTES');
+        if(isset($j['record_evidence'])){
+            require_once dirname(__DIR__,2).'/lots/document-plan.php';
+            guard(filesize($file)<=1048576,'TRANSFER_RECORD_PROOF_SIZE');
+            MigrationDocumentPlan::recordProof(json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR),$j['record_evidence']);
+        }
         if($j['kind']==='DOC_FIELDS'){
             $proof=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);
             guard(($proof['format']??null)==='DEV_CHECKSUM_DOCUMENT_FIELDS_V1'&&($proof['rule']??null)==='DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14'

@@ -63,3 +63,38 @@ La mida lectora és configurable 1..1000, manifests fins a 100, i el motor exist
 ## Correcció d'arrencada PAY-DEV (31/12, 13:04 CET)
 
 En observar `READ_ONLY_CONNECTIONS`, `RUNNING`, zero pàgines i sense codi, s'ha revisat el camí `MigrationAnalysisDb::open()` → `connection-check.php`: faltava el mateix marcador privat CLI que es va corregir al lector DEV completion (#3037). La dependència podia acabar amb `exit(1)` abans d'obrir PDO. **Substituir només `htdocs/private/migration/lots/sif-dev-transfer-cron.php`** a PAY-DEV i tornar a executar el mateix cron privat, sense arguments. Conservar run, lock, fitxers i configuració. Es publica ERROR també si una dependència surt anticipadament; nous subpassos SESSION_UTC, SOURCE_PIN, INVENTORY, LOAD_STATE i temps transcorregut. No hi ha canvi de credencials, flags, SQL de negoci, aprovacions o destins. Si encara falla, aportar només el `status.json` actualitzat (i `report.json` si existeix). La causa al codi i el pas de la dependència s'han reproduït/verificat localment, no s'afirma que MySQL real estigui operatiu. NO GO.
+
+## Registres sense PDF (31/12/2026)
+
+[DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01](../../../../00-control/01-governanca/DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md) supera per a aquesta via el requisit `generada`, PDF arxivat i d'aprovació individual de registres històrics verificats. **No emetre ni fabricar PDFs, ni marcar com pagat, ni modificar seqüències o flags.** Els registres natius/QA i les discrepàncies queden fora. Les revisions econòmiques i la via GESTIO original es mantenen separades. El nou informe dirà quants registres són realment aptes.
+
+### PAY DEV: iniciar la preparació ara
+
+1. Amb FTP binari, actualitzar `htdocs/private/migration/lots/` amb `sif-dev-transfer.php`, `sif-dev-transfer-cron.php`, `sif-dev-transfer-compile.php`, `document-plan.php`, `initial-documents-compile.php`, `document-coordinate-cron.php`; també `htdocs/private/migration/produccio/jobs.php` i `htdocs/private/migration/incremental-dev/panell/runner.php`. No substituir fitxers locals ni secrets. PAY PROD necessita els tres darrers fitxers comuns d'execució: `lots/document-plan.php`, `produccio/jobs.php`, `incremental-dev/panell/runner.php`; esperar que acabi o s'aturi netament un run PROD actiu abans del canvi, perquè canvia l'empremta del codi del controlador.
+2. En `htdocs/private/migration/lots/analysis.local.php` (PAY DEV, array existent), canviar només `'sif_transfer_run' => 'sif-registres-20261231-01'` (o nom nou no utilitzat); preservar `initial_run`, `dev_completion_run`, credencials i resta. Si no hi ha decisions directes GESTIO ja revisades, afegir `'document_snapshot' => '<SHA-256 exacte del snapshot verificat del motor PAY PROD>'`, consignant el mateix tall, no un valor inventat. No és un flag d'aplicació. Si ja hi ha índex i decisions originals, reutilitzar els fitxers reals i el seu snapshot; no esborrar res ni generar PDFs.
+3. Executar per CLI privat `htdocs/private/migration/lots/sif-dev-transfer-cron.php` repetidament fins que `htdocs/private/migration-data/sif-dev-transfer/report.json` indiqui `FINISHED` **del run nou**. Es pot fer mentre avança la càrrega de matrícules; no torna a executar els crons de cens GESTIO/WEB. Conservar les fotografies anteriors.
+4. Si el compilador original GESTIO encara no té el seu índex acabat, executar `htdocs/private/migration/lots/initial-documents-compile.php`. Amb el snapshot indicat i absència de tots dos fitxers de revisió, emet un índex buit explícit (zero decisions GESTIO), no un vistiplau fiscal. Si hi ha decisions, les compila de la manera habitual. Després executar `htdocs/private/migration/lots/sif-dev-transfer-compile.php` repetidament fins a `htdocs/private/migration-data/sif-dev-transfer/sif-registres-20261231-01/compile-status.json FINISHED`. No cal crear `reviewed.jsonl` per a cada registre o preparar el seu PDF.
+5. Quan el `final-report.json` de DEV final ja sigui FINISHED, executar `htdocs/private/migration/lots/document-coordinate-cron.php` fins `htdocs/private/migration-data/document-coordination/status.json FINISHED`. Compartir únicament aquest agregat i recompte. El fitxer privat `document-coordination/ftp-files.json` enumera `plan`, `snapshot`, `manifests` i `evidencies` (noms SHA exactes).
+
+### PAY PROD: primer lot real
+
+Només després de la conciliació d'inscripcions WEB PROD, còpies i restauració verificades, tall d'escriptors i permisos operatius existents. No canviar un run actiu de WEB. Per FTP binari, copiar `document-coordination/plans/<plan>` i cada `document-coordination/plans/<manifests[i]>`, i cada `evidencies/<evidencies[i]>` al directori privat `$engine['private']` de PAY PROD, sense extensió i amb permisos 0600. No copiar PDFs, ni estats ni fitxers de configuració DEV. El fitxer `ftp-files.json` és un inventari per a l'operadora, no un permís.
+
+A `htdocs/private/migration/lots/local.php` (mantenir contrasenyes, pins i configuració efectiva), després del run WEB i en un **nou run**:
+
+```php
+'environment' => 'production',
+'run' => 'prod-sif-registres-20261231-01',
+'scope' => 'INITIAL_DOCUMENTS',
+'tables' => [],
+'size' => 20,
+'initial_manifest' => null,
+'document_plan' => '<plan del status.json FINISHED>',
+'manifests' => [/* llista exacta en ordre de ftp-files.json */],
+'interval' => 60,
+'permit' => null,
+```
+
+Conservar snapshot i rebut de còpies vigents del tall verificat. A `https://pay.prisma.cat/migracio.php`: «Calcula el volum sense migrar» → «Comprova el lot sense aplicar». Si PASS, seguir el procediment d'autorització temporal i primera execució de [PROD-INSCRIPCIONS-FIRST](PROD-INSCRIPCIONS-FIRST.md#3-primer-lot-real-i-continuació); en aquest cas scope documental, no WEB. Només després de validar els registres del lot es pot autoritzar l'execució successiva via `htdocs/private/migration/lots/cron.php`. No usar el lector DEV per escriure PROD. No habilitar cap funcionalitat de facturació. Si apareix conflicte de seqüència fiscal actual, de família, de prova o de font, no el saltis: conserva el run i concilia.
+
+Els registres històrics sense document es poden completar posteriorment amb custòdia real; **no** s'han de tornar a emetre ni duplicar com a factures noves.
