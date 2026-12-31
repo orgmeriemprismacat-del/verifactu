@@ -17,7 +17,7 @@ if (PHP_SAPI !== 'cli' && (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['
 final class ProductionServicesReadiness
 {
     private const NAME = 'production-services-readiness-last.json';
-    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V3';
+    private const SCOPE = 'PAY_PROD_SERVICES_READINESS_V4';
     private const CALLBACK = 'https://pay.prisma.cat/api/redsys/callback.php';
 
     /** Never echo arbitrary environment content or a runtime filesystem path. */
@@ -40,7 +40,8 @@ final class ProductionServicesReadiness
         // Code hashes, never a hash of the INI or secrets. Useful even if
         // the cron refuses the environment before opening any connection.
         $codeHashes = [];
-        foreach (['config/sif.php', 'config/load-runtime-secrets.php', 'src/autoload.php'] as $name) {
+        foreach (['config/sif.php', 'config/load-runtime-secrets.php', 'src/autoload.php',
+            'config/SifDatabaseCredentialBoundary.php', 'src/Service/FiscalRuntimeFlags.php'] as $name) {
             $code = $root . '/' . $name;
             $codeHashes[$name] = is_file($code) && is_readable($code) ? hash_file('sha256', $code) : null;
         }
@@ -121,16 +122,104 @@ final class ProductionServicesReadiness
         ];
     }
 
-    public static function bootstrapFailure(array $evidence): array
+    /** Report only fixed codes from known guards; never a general exception message. */
+    private static function bootstrapReason(?Throwable $error): string
     {
-        $report = self::reportBase($evidence);
+        if ($error === null) return 'BOOTSTRAP_NOT_READY';
+        $message = $error->getMessage();
+        $known = [
+            'SIF_DB_ENVIRONMENT_UNKNOWN', 'SIF_DB_ROLE_UNKNOWN', 'SIF_TEST_DATABASE_TARGET_NOT_ISOLATED',
+            'SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES', 'SIF_DB_USER_REUSED_ACROSS_DATABASES',
+        ];
+        foreach (['DB', 'LEGACY_DB', 'LEGACY_INTRANET_DB'] as $role) {
+            foreach (['SIF_DB_WRONG_ENVIRONMENT_', 'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_',
+                'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_'] as $prefix) $known[] = $prefix . $role;
+        }
+        if (in_array($message, $known, true)) return $message;
+        return match ($message) {
+            'Invalid fiscal runtime flag: SIF_AEAT_ENABLED' => 'INVALID_SIF_AEAT_ENABLED',
+            'Invalid fiscal runtime flag: SIF_FISCAL_QR_ENABLED' => 'INVALID_SIF_FISCAL_QR_ENABLED',
+            'Private fiscal runtime configuration was not initialized.' => 'FISCAL_RUNTIME_NOT_INITIALIZED',
+            'Invalid AEAT queue retry setting.' => 'INVALID_AEAT_RETRY_SETTING',
+            'Invalid AEAT queue retry backoff configuration.' => 'INVALID_AEAT_RETRY_BACKOFF',
+            'Private runtime secrets file contains invalid value.' => 'RUNTIME_INI_INVALID_VALUE',
+            'Runtime PHP too old' => 'PHP_VERSION_UNSUPPORTED',
+            default => 'BOOTSTRAP_NOT_READY',
+        };
+    }
+
+    /** Independently report the named invalid settings without exposing values.
+     * This mirrors only the numeric/boolean syntax, not any authorization. */
+    private static function invalidScalarSettings(): array
+    {
+        $invalid = [];
+        foreach (['SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED'] as $name) {
+            if (!in_array(getenv($name), [false, '0', '1'], true)) $invalid[] = $name;
+        }
+        $numbers = [];
+        foreach (['SIF_AEAT_MAX_ATTEMPTS' => 3, 'SIF_AEAT_BASE_RETRY_SECONDS' => 60,
+            'SIF_AEAT_MAX_RETRY_SECONDS' => 3600] as $name => $default) {
+            $raw = getenv($name);
+            if ($raw === false) { $numbers[$name] = $default; continue; }
+            $digits = ltrim($raw, '0');
+            $limit = (string) PHP_INT_MAX;
+            if ($raw === '' || !ctype_digit($raw) || $digits === '' || strlen($digits) > strlen($limit)
+                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) > 0)) {
+                $invalid[] = $name;
+                continue;
+            }
+            $numbers[$name] = (int) $digits;
+        }
+        if (isset($numbers['SIF_AEAT_BASE_RETRY_SECONDS'], $numbers['SIF_AEAT_MAX_RETRY_SECONDS'])
+            && $numbers['SIF_AEAT_BASE_RETRY_SECONDS'] > $numbers['SIF_AEAT_MAX_RETRY_SECONDS']) {
+            $invalid[] = 'SIF_AEAT_RETRY_BACKOFF_ORDER';
+        }
+        return $invalid;
+    }
+
+    public static function bootstrapFailure(array $evidence, ?Throwable $error = null,
+        string $step = 'BOOTSTRAP', ?array $config = null, ?string $root = null): array
+    {
+        $report = self::reportBase($evidence, $config);
         $report['stage'] = 'BOOTSTRAP';
+        $step = in_array($step, ['BOOTSTRAP', 'RUNTIME_INI', 'AUTOLOAD', 'CONFIG', 'SERVICE_CHECKS'], true)
+            ? $step : 'BOOTSTRAP';
+        $report['bootstrap_step'] = $step;
         $report['error_code'] = match ($evidence['ini_state'] ?? null) {
             'AMBIGUOUS' => 'RUNTIME_INI_AMBIGUOUS',
             'UNREADABLE' => 'RUNTIME_INI_UNREADABLE',
             'INVALID_INI' => 'RUNTIME_INI_INVALID',
-            default => 'BOOTSTRAP_NOT_READY',
+            default => self::bootstrapReason($error),
         };
+        if ($report['error_code'] === 'BOOTSTRAP_NOT_READY' && $step === 'CONFIG') {
+            foreach (['config/SifDatabaseCredentialBoundary.php', 'src/Service/FiscalRuntimeFlags.php'] as $file) {
+                if (array_key_exists($file, $evidence['bootstrap_code_sha256'] ?? [])
+                    && $evidence['bootstrap_code_sha256'][$file] === null) {
+                    $report['error_code'] = 'CONFIG_DEPENDENCY_MISSING_OR_UNREADABLE';
+                    break;
+                }
+            }
+        }
+        if ($step === 'SERVICE_CHECKS' && getenv('SIF_ENV') === 'production' && ($config['env'] ?? null) === 'production') {
+            $report['stage'] = 'SERVICE_CHECKS';
+            $report['environment_verified'] = true;
+            if ($report['error_code'] === 'BOOTSTRAP_NOT_READY') $report['error_code'] = 'SERVICE_CHECK_EXCEPTION';
+        }
+        // If a PHP error is raised inside a known file, expose the source-code
+        // line only. Never return arbitrary filenames, messages, traces or data.
+        $report['failure_code_location'] = null;
+        if ($error !== null && $root !== null) {
+            foreach (['config/sif.php', 'config/load-runtime-secrets.php', 'src/autoload.php',
+                'config/SifDatabaseCredentialBoundary.php', 'src/Service/FiscalRuntimeFlags.php',
+                'scripts/comvive-production-services-readiness.php'] as $file) {
+                if ($error->getFile() === $root . '/' . $file) {
+                    $report['failure_code_location'] = ['file' => $file, 'line' => $error->getLine()];
+                    break;
+                }
+            }
+        }
+        $report['invalid_scalar_settings'] = defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')
+            ? self::invalidScalarSettings() : [];
         return $report;
     }
 
@@ -390,10 +479,13 @@ if (!defined('PRISMA_PRODUCTION_SERVICES_TEST_IMPORT')) {
     $bufferLevel = ob_get_level();
     ob_start();
     $evidence = [];
-    register_shutdown_function(static function () use ($root, &$reported, &$evidence, $bufferLevel): void {
+    $config = null;
+    $step = 'RUNTIME_INI';
+    register_shutdown_function(static function () use ($root, &$reported, &$evidence, &$step, &$config, $bufferLevel): void {
         if ($reported) return;
         while (ob_get_level() > $bufferLevel) ob_end_clean();
-        ProductionServicesReadiness::emit($root, ProductionServicesReadiness::bootstrapFailure($evidence));
+        ProductionServicesReadiness::emit($root, ProductionServicesReadiness::bootstrapFailure($evidence, null, $step,
+            is_array($config) ? $config : null, $root));
     });
     try {
         $evidence = ProductionServicesReadiness::bootstrapEvidence($root);
@@ -401,10 +493,17 @@ if (!defined('PRISMA_PRODUCTION_SERVICES_TEST_IMPORT')) {
             throw new RuntimeException('Runtime INI unavailable');
         }
         if (PHP_VERSION_ID < 80200) throw new RuntimeException('Runtime PHP too old');
+        $step = 'AUTOLOAD';
         require_once $root . '/src/autoload.php';
+        $step = 'CONFIG';
         $config = require $root . '/config/sif.php';
+        if (!is_array($config)) throw new RuntimeException('Unexpected configuration');
+        $step = 'SERVICE_CHECKS';
         $report = ProductionServicesReadiness::inspect($root, $config, $evidence);
-    } catch (Throwable $ignored) { $report = ProductionServicesReadiness::bootstrapFailure($evidence); }
+    } catch (Throwable $error) {
+        $report = ProductionServicesReadiness::bootstrapFailure($evidence, $error, $step,
+            is_array($config) ? $config : null, $root);
+    }
     while (ob_get_level() > $bufferLevel) ob_end_clean();
     $reported = true;
     exit(ProductionServicesReadiness::emit($root, $report));
