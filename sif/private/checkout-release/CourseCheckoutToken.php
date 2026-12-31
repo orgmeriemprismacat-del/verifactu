@@ -26,6 +26,8 @@ final class CourseCheckoutToken
             throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
         }
         $expectedDb = ['development'=>'web_dev', 'preproduction'=>'web_pre'][getenv('SIF_ENV')] ?? null;
+        if (getenv('SIF_ENV') === 'production' && self::productionInvitationEnabled()
+            && in_array($database, ['gestio', 'web'], true)) $expectedDb = $database;
         if ($expectedDb === null || $database !== $expectedDb) {
             throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
         }
@@ -133,15 +135,33 @@ final class CourseCheckoutToken
     {
         $environment = (string) getenv('SIF_ENV');
         $secret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
-        if (!in_array($environment, ['development', 'preproduction'], true)
+        if (!in_array($environment, ['development', 'preproduction'], true) && !self::productionInvitationEnabled()
             || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
         }
         return hash_hmac('sha256', 'UC014|COURSE_INVITATION|' . $environment . '|' . $payload, $secret);
     }
 
+    /** Separate opt-in: PROD is never enabled by promotion or the DEV flags alone. */
+    public static function productionInvitationEnabled(): bool
+    {
+        if (getenv('SIF_ENV') !== 'production') return false;
+        foreach (['SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED', 'SIF_PAYMENT_ACCESS_OTP_ENABLED',
+            'SIF_PAYMENT_LINK_REVOCATION_ENABLED', 'SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+            'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED', 'SIF_NOTIFICATION_ALLOW_PRODUCTION',
+            'SIF_NOTIFICATION_SMTP_ENABLED'] as $name) {
+            if (getenv($name) !== '1') return false;
+        }
+        // WEB shares only its course-signing secret with PAY; the OTP
+        // challenge secret remains exclusively in PAY/SIF.
+        $secret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
+        if (strlen($secret) < 32 || trim($secret) === '' || strpbrk($secret, '<>') !== false) return false;
+        return true;
+    }
+
     public static function invitationEnabled(string $source = 'CURS'): bool
     {
+        if (getenv('SIF_ENV') === 'production') return $source === 'CURS' && self::productionInvitationEnabled();
         if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
             || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') return false;

@@ -41,6 +41,10 @@ final class HistoricalPaymentAccess
 
     public static function candidateEnabled(string $route, string $token): bool
     {
+        if (getenv('SIF_ENV') === 'production') {
+            return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
+                && (self::nativeShape($route, $token) || self::legacyShape($token));
+        }
         return self::nativeShape($route, $token)
             ? in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             : self::enabled();
@@ -100,6 +104,11 @@ final class HistoricalPaymentAccess
 
     public static function assertCanonicalGates(string $source, bool $native = false): void
     {
+        if (getenv('SIF_ENV') === 'production') {
+            if ($source !== 'CURS' || !PaymentAccessOtpService::courseProductionEnabled())
+                throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
+            return;
+        }
         if ((!$native && !self::enabled()) || !PaymentAccessOtpService::enabled()
             || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
             throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
@@ -229,6 +238,28 @@ final class HistoricalPaymentAccess
         }
         if (count($matches)!==1) throw new RuntimeException('HISTORICAL_KEY_OR_TOKEN_INVALID');
         return $matches[0];
+    }
+
+    /** Existing TALLER uses the same legacy /pagament route. Only the exact
+     * active, unique TALLER locator with the current key keeps its old renderer.
+     * No CURS, PACK or GRUP can use this compatibility branch. */
+    public function isProductionLegacyTaller(string $token): bool
+    {
+        if (getenv('SIF_ENV') !== 'production' || !self::candidateEnabled('pagament', $token)
+            || !self::legacyShape($token)) return false;
+        $q = $this->web->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+            AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
+        $q->execute(['keyEncriptar']);
+        $keys = $q->fetchAll(PDO::FETCH_COLUMN);
+        $q->closeCursor();
+        if (count($keys) !== 1 || !is_string($keys[0]) || $keys[0] === '') return false;
+        $idpag = \LegacyPaymentToken::decode($token, $keys[0]);
+        $q = $this->web->prepare('SELECT TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? LIMIT 2');
+        $q->execute([$idpag]);
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        $q->closeCursor();
+        return count($rows) === 1 && ($rows[0]['TIPUS_INSC'] ?? null) === 'T'
+            && in_array((string)($rows[0]['INSC CURS'] ?? ''), ['0','1'], true);
     }
 
     public function resolve(string $route, string $legacyToken): array
