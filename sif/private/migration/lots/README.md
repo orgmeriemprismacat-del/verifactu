@@ -313,3 +313,16 @@ Per agrupar els camps discrepants i separar la revisió fiscal/comercial **sense
 
 ### Primera fase exclusiva de matrícules (31/12)
 [Runbook operatiu](PROD-INSCRIPCIONS-FIRST.md). INITIAL_WEB accepta `tables=['inscripcions']` amb manifest original complet, checks i gates conservats. No recopiar/adoptar altres taules ni iniciar SIF. Primer lot real només sota previsualització, còpies/retorn, congelació, pins i permís de l'operadora.
+
+
+### 31/12 · Panell PROD HTTP 503 abans de l'autenticació
+
+El GET anònim de `https://pay.prisma.cat/migracio.php` retorna 503 amb «Accés o configuració no disponible.» després de resoldre el 404. La ruta executa PHP; el mateix 503 sense Basic descarta un error de contrasenya com a primera causa. No exposar el motiu al client públic. Pujar a PAY PROD només `sif/public/migracio.php` i `sif/private/migration/lots/{model,bootstrap}.php` a les seves rutes equivalents (no reemplaçar `local.php`, secrets o .htaccess). Recarregar una vegada i buscar al log PHP privat `MIGRATION_PANEL_UNAVAILABLE stage=... code=...`. El codi i l'etapa fixos no contenen valors de configuració, excepcions brutes, paths, comptes o credencials. 
+
+- CONFIG_ENVIRONMENT/SCOPE/RUN/SIZE/INTERVAL/MARGIN/RESERVE: corregir el camp corresponent segons `local.example.php` i [runbook de matrícules](PROD-INSCRIPCIONS-FIRST.md) (p. ex. INITIAL_WEB size=500 enter, margin_percent=25 enter, interval=60 enter, run ≥12 caràcters). No substituir el fitxer privat pel fragment de configuració del runbook.
+- CONFIG_LOCAL_RETURN/PHP_PARSE/PHP_TYPE: verificar que local.php sigui PHP complet que retorna un array i la plantilla del motor carregable. No enviar el fitxer amb secrets al xat.
+- SIF_ROOT: verificar `$environment='production';`, `config` amb `sif_root` apuntant a l'arrel real de PAY PROD, definida per la plantilla productiva, i conservant credencials i pins reals.
+- ENVIRONMENT/RUNTIME_SECRETS: verificar la configuració privada productiva real, no forçar variables ni copiar secrets de DEV.
+- PRIVATE/LOCKED (després d'autenticar): confirmar el directori `htdocs/private/migration-data/state` real, 0700, propietari PHP amb escriptura, cap segon aplicador o procés bloquejant; mai esborrar lock/estat a cegues.
+
+La resposta pública continua genèrica. El diagnòstic no canvia permisos, secrets, autenticació, flags, l'abast dels lots o cap base de dades; l'única diferència és que el validador identifica el camp invalidat i el servidor registra un codi tancat. No actualitzar fitxers d'un run ja actiu sense conciliació de versió. Provat PHP 8.3 WASM, 23 fonts parse i suite de lots amb nous contractes de camp/filtratge PASS; la causa concreta a hosting depèn de la línia privada. Cap migració executada.
