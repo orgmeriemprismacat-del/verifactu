@@ -197,6 +197,11 @@ final class HistoricalPaymentAccessController
         $view = $m[1];
         $nativeAuthenticated = false;
         $stage = 'VIEW';
+        // Same opaque reference on every explicit DEV request, regardless of
+        // whether the untrusted locator is valid. Details stay in private logs.
+        $trace = $action === 'request' && getenv('SIF_ENV') === 'development'
+            ? bin2hex(random_bytes(8)) : null;
+        if ($trace !== null) header('X-Prisma-Payment-Access-Trace: ' . $trace);
         try {
             $old = self::read($view);
             $nativeCourse = $old['prefix'] === 'pagament'
@@ -209,10 +214,15 @@ final class HistoricalPaymentAccessController
                 \CourseCheckoutToken::verifyInvitation($old['token']);
                 $nativeAuthenticated = true;
             }
-            $stage = 'CONNECTION';
+            $stage = 'CONFIG';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
+            $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
-            $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), $sif, $config);
+            // The same guarded READ ONLY WEB session as the normal PAY OTP
+            // gateway; do not use the generic legacy grant boundary here.
+            $stage = 'WEB_CONNECTION';
+            $web = ConnectionFactory::makePaymentAccessWebReader($config);
+            $service = new HistoricalPaymentAccess($web, $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
             $otp = $service->otp($scope);
@@ -221,6 +231,8 @@ final class HistoricalPaymentAccessController
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
                     // Never forward masked_destination or existence to a legacy candidate.
+                    if ($trace !== null) error_log('PAY_HISTORICAL_OTP_REQUEST trace=' . $trace
+                        . ' outcome=SMTP_ACCEPTED');
                     return ['ok' => true, 'already_verified' => false];
                 }
             } elseif ($action === 'verify') {
@@ -275,9 +287,49 @@ final class HistoricalPaymentAccessController
                 throw new RuntimeException('HISTORICAL_NATIVE_OTP_UNAVAILABLE', $status);
             }
             // Legacy/invalid locator request failures retain constant public shape.
-            if ($action === 'request') return ['ok' => true, 'already_verified' => false];
+            if ($action === 'request') {
+                if ($trace !== null) {
+                    $reasonStage = $stage === 'OTP' && isset($otp)
+                        ? $otp->diagnosticStage() : $stage;
+                    if ($error->getMessage() === 'HISTORICAL_RATE_LIMITED')
+                        $reasonStage = 'RATE_AND_CHALLENGE';
+                    error_log('PAY_HISTORICAL_OTP_REQUEST trace=' . $trace
+                        . ' outcome=NOT_CONFIRMED stage=' . $reasonStage
+                        . ' reason=' . self::requestFailureReason($error));
+                }
+                return ['ok' => true, 'already_verified' => false];
+            }
             if ($action === 'status') return ['ok' => true, 'verified' => false];
             throw new RuntimeException('HISTORICAL_ACCESS_UNAVAILABLE', 403);
         }
+    }
+
+    /** Fixed log reasons only: never copy exceptions, locators, or credentials. */
+    private static function requestFailureReason(Throwable $error): string
+    {
+        if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        return match ($error->getMessage()) {
+            'HISTORICAL_VIEW_INVALID' => 'VIEW_INVALID_OR_EXPIRED',
+            'HISTORICAL_PRIVATE_ROOT_INVALID' => 'PRIVATE_CODEC_UNAVAILABLE',
+            'HISTORICAL_KEY_UNAVAILABLE', 'HISTORICAL_KEY_ALLOWLIST_INVALID' => 'KEY_CONFIGURATION',
+            'HISTORICAL_KEY_OR_TOKEN_INVALID' => 'KEY_OR_TOKEN_INVALID',
+            'HISTORICAL_SCOPE_INVALID' => 'SCOPE_INVALID',
+            'HISTORICAL_BALANCE_INVALID', 'HISTORICAL_NO_PENDING_AMOUNT' => 'NO_PAYABLE_BALANCE',
+            'HISTORICAL_INVITATION_SUPERSEDED' => 'INVITATION_SUPERSEDED',
+            'HISTORICAL_RECOVERY_DISABLED', 'PAYMENT_OTP_FEATURE_DISABLED' => 'GATES_DISABLED',
+            'HISTORICAL_RATE_LIMITED', 'PAYMENT_OTP_RATE_LIMITED', 'PAYMENT_OTP_BUSY' => 'RATE_LIMITED',
+            'PAY_ACCESS_WEB_READER_CONTEXT' => 'WEB_READER_CONTEXT',
+            'PAY_ACCESS_WEB_READER_CONFIG' => 'WEB_READER_CONFIG',
+            'PAY_ACCESS_WEB_READER_CONNECTION' => 'WEB_READER_CONNECTION',
+            'PAY_ACCESS_WEB_READER_READ_ONLY' => 'WEB_READER_READ_ONLY',
+            'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
+            'Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
+            'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' => 'QA_RECIPIENT_MISSING',
+            'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
+            'Legacy course SMTP profile missing or overlapping' => 'SMTP_PROFILE_NOT_UNIQUE',
+            'Legacy course SMTP profile malformed', 'Legacy course SMTP profile credentials invalid' => 'SMTP_PROFILE_INVALID',
+            'PAYMENT_OTP_DELIVERY_UNAVAILABLE' => 'SMTP_OR_EVIDENCE',
+            default => 'UNCLASSIFIED',
+        };
     }
 }

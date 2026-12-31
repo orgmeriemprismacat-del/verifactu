@@ -1,3 +1,7 @@
+## 2026-12-31 · PAY · Diagnòstic OTP històric DEV i paritat de lector (#2172)
+
+Seguiment tècnic dels acords DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-ACCESS-OTP-2026-11-14-01: Meriem no rep OTP històric a QA; en navegador es verifica redirecció i vista adaptada a PAY-DEV, no reenviament. Reutilització del lector OTP canònic READ ONLY només dins l'acció OTP del controlador; traça aleatòria i motius tancats privats DEV, resposta CBC neutra intacta. Node PASS; PHP i MySQL/SMTP/DEV post-FTP pendents, no causa exacta acreditada. [Evidència i passos](../../documentacio/05-proves-i-evidencies/2026-12-11-enllacos-historics-pagament.md). Sense nova regla, permisos, flags, enviament o cobrament.
+
 ## 2026-12-30 · DEC-UC088-PACK-FRESH-BILLING-2026-12-30-01
 
 [Continuïtat fresh PACK/GRUP en revisió fiscal](./DEC-UC088-PACK-FRESH-BILLING-2026-12-30-01.md). IDPAG 3000069: després del 503 resolt, HTTP 403 al segon POST. La plantilla compartida descartava el proof fresh per a PACK; ara el conserva als dos formularis únicament amb autoritat PAY, font i IDPAG coincidents. OTP, caducitat, revocació, HMAC, CSRF, idempotència i fiscalitat intactes. 3 lints/44 PHP PASS, Node shell 34/34 + handoff + UC118 PASS; contracte transversal preexistent obsolet per GRUP no canviat. FTP i Redsys físics després de desplegament NV. Cap pagament, nova inscripció o flag.
