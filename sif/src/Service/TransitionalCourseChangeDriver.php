@@ -62,21 +62,32 @@ final class TransitionalCourseChangeDriver
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$i['draft']['expected'][2]);
     }
 
-    /** The native producer supports a fully allocated course only.
-     * Reserve and management-fee decisions need their own fiscal owner. */
-    public static function assertNativeAmounts(array $reviewed,array $parts):void
+    /** Native fiscal replacements cover the new course, not retained excess.
+     * Hold the entire surplus on the original receipts through FAC044.
+     * No fee-bearing or retained-credit decision is inferred here. */
+    public static function nativeAmountSplit(array $reviewed):array
     {
-        $paid=$reviewed['paid']??null;
-        self::check(is_int($paid)&&$paid>0&&($reviewed['fee']??null)===0
-            &&($reviewed['destination_paid']??null)===$paid&&($reviewed['reserved_at_origin']??null)===0
-            &&($reviewed['refund']??null)===0&&($reviewed['treatment']??null)===''
-            &&is_int($reviewed['price']??null)&&$paid<=$reviewed['price']
-            &&$parts!==[]&&count($parts)<=256);
-        foreach ($parts as $amount) {
-            self::check(is_int($amount)&&$amount>0&&$amount<=$paid);
-            $paid-=$amount;
+        $split=PendingRefundCourseChange::split($reviewed);
+        $paid=$reviewed['paid'];$price=$reviewed['price'];
+        self::check($paid>0&&$price>0&&$reviewed['fee']===0&&$split['kept']===0
+            &&$split['reserved']===max(0,$paid-$price)
+            &&($reviewed['destination_paid']??null)===min($paid,$price)
+            &&($reviewed['reserved_at_origin']??null)===$split['reserved']);
+        return ['transfer'=>min($paid,$price),'reserve'=>$split['reserved']];
+    }
+
+    public static function assertNativeAmounts(array $reviewed,array $parts,array $reserve=[]):void
+    {
+        $expected=self::nativeAmountSplit($reviewed);
+        self::check($parts!==[]&&count($parts+$reserve)<=256);
+        foreach (['transfer'=>$parts,'reserve'=>$reserve] as $kind=>$lots) {
+            $remaining=$expected[$kind];
+            foreach ($lots as $amount) {
+                self::check(is_int($amount)&&$amount>0&&$amount<=$remaining);
+                $remaining-=$amount;
+            }
+            self::check($remaining===0);
         }
-        self::check($paid===0);
     }
 
     /** Pure decision tested independently of transport. A missing event after
@@ -271,7 +282,7 @@ final class TransitionalCourseChangeDriver
                 }
                 if (array_key_exists('fiscal_issue_plan',$a)&&$fresh['sif_attempted_at']===null) {
                     self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$request['sif_attempted_at']===null);
-                    self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[]);
+                    self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[],$a['reserve_parts']??[]);
                 }
                 return $a;
             };

@@ -52,10 +52,14 @@ final class TransitionalCourseChangeFiscalProducer
             &&is_array($p['by_lot']??null));
         $logical=$a;$logical['fiscal_resolved']=true;
         $logical['invoice_scope']=['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>$p['by_lot']];
-        $partition=TransitionalCourseChangeFunds::approvedPartition($logical+['event'=>$a['uuid_operation']],$a['uuid_operation'],$a['actor'],$a['origin'],$a['destination']);
-        // The existing surplus reservation authority rejects a scoped
-        // fiscal issuance. Do not emit documents for that unsupported path.
-        self::need($partition['reserve_parts']===[]);
+        $partition=TransitionalCourseChangeFunds::unregisteredPartition($logical,$a['actor'],$a['origin'],$a['destination']);
+        TransitionalCourseChangeDriver::assertNativeAmounts(array_replace($a['amounts'],[
+            'destination_paid'=>array_sum($partition['parts']),'reserved_at_origin'=>array_sum($partition['reserve_parts'])]),
+            $partition['parts'],$partition['reserve_parts']);
+        // Validate the real FAC044 identity, display and grants before even
+        // PREPARED can be written. Its event is assigned by the monetary owner.
+        if ($partition['reserve_parts']!==[])
+            PendingRefundCases::normalizedReservationDisplay(PendingRefundCourseChange::reservationAuthority($a,$a['actor']));
         $used=[];$pairs=[];$classes=[];$holder=null;$total=0;$price=$a['amounts']['price'];
         foreach($p['corrections'] as $original=>$c){
             self::need(self::uuid($original)&&is_array($c)&&count($c)===3&&self::uuid($c['case_uuid']??null)
@@ -115,7 +119,7 @@ final class TransitionalCourseChangeFiscalProducer
             $invoice=$r['UUID_FACTURA']??null;$n=self::cents($r['IMPORT_ASSIGNAT']??null);
             self::need(isset($expected[$invoice])&&($r['UUID_PAYMENT']??null)===$payment
                 &&($r['TIPUS_MOVIMENT']??null)==='CHARGE'&&($r['ESTAT']??null)==='CONFIRMED'
-                &&($r['TIPUS_ASSIGNACIO']??null)==='INVOICE_PAYMENT'&&(string)($r['IDPAG']??'')===(string)$idpag
+                &&in_array($r['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)&&(string)($r['IDPAG']??'')===(string)$idpag
                 &&self::cents($r['IMPORT']??null)===$gross&&$n>0&&$n<=$expected[$invoice]-($actual[$invoice]??0));
             $actual[$invoice]=($actual[$invoice]??0)+$n;
         }
@@ -205,7 +209,7 @@ final class TransitionalCourseChangeFiscalProducer
      * handoff. Fully funded plans and already PREPARED recovery are unchanged. */
     public static function assertCollectibleReplacements(array $a,array $p):void
     {
-        if ($a['amounts']['paid']===$a['amounts']['price']) return;
+        if ($a['amounts']['paid']>=$a['amounts']['price']) return;
         foreach ($p['replacements'] as $payload) {
             $lines=$payload['lines'];
             self::need(count($lines)===1&&self::cents($lines[0]['discount_amount']??'0.00')===0
@@ -277,6 +281,8 @@ final class TransitionalCourseChangeFiscalProducer
         $combined=$a['parts'];
         foreach($a['reserve_parts']??[] as $lot=>$n)$combined[$lot]=($combined[$lot]??0)+$n;
         self::need((new PendingRefundCases($db))->reservations($a['origin'])===[]&&(new PendingRefundCases($db))->reservations($a['destination'])===[]);
+        if (($a['reserve_parts']??[])!==[])
+            self::need(RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_case WHERE case_id=? LIMIT 1 FOR UPDATE',[$a['case_id']])===[]);
         $moves=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY ID LIMIT 257 FOR UPDATE',[$a['origin'],$a['origin']]);
         // Require simple untouched, directly allocated roots for the automatic
         // fiscal issuance path; broader graphs remain on the existing handoff.

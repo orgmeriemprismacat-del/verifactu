@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+// No database, real payment, signature or invoice effects.
+require dirname(__DIR__).'/src/autoload.php';
+use Prisma\Sif\Service\TransitionalCourseChangeDriver as Driver;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalProducer as Producer;
+use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
+use Prisma\Sif\Service\PendingRefundCourseChange as Change;
+function same(mixed $expect,mixed $actual):void {
+    if($expect!==$actual)throw new RuntimeException('Unexpected native surplus result');
+}
+function rejects(callable $fn):void {
+    try {$fn();} catch (DomainException) {return;}
+    throw new RuntimeException('Unsafe native surplus accepted');
+}
+function id(int $n):string {return sprintf('00000000-0000-4000-8000-%012d',$n);}
+$l1=id(1);$l2=id(2);$l3=id(3);$f1=id(4);$f2=id(5);$slot=id(6);$payment=id(7);$case=id(8);$event=id(9);
+$m=['paid'=>9000,'price'=>6000,'fee'=>0,'due'=>-3000,'refund'=>0,'treatment'=>'decisio-pendent',
+    'destination_paid'=>6000,'reserved_at_origin'=>3000];
+$parts=[$l1=>3000,$l2=>3000];$reserve=[$l2=>1000,$l3=>2000];$roots=[$l1=>$l1,$l2=>$l2];
+same(['transfer'=>6000,'reserve'=>3000],Driver::nativeAmountSplit($m));
+Driver::assertNativeAmounts($m,$parts,$reserve);
+$refund=array_replace($m,['treatment'=>'devolucio-total','refund'=>3000]);
+Driver::assertNativeAmounts($refund,$parts,$reserve);
+foreach ([
+    ['due'=>-2999],['fee'=>100],['refund'=>100],['destination_paid'=>7000],
+    ['reserved_at_origin'=>2000],['treatment'=>'reserva'],
+    ['treatment'=>'devolucio-parcial','refund'=>1000],
+] as $patch) rejects(static fn()=>Driver::nativeAmountSplit(array_replace($m,$patch)));
+rejects(static fn()=>Driver::assertNativeAmounts($m,$parts,[$l2=>1000]));
+rejects(static fn()=>Driver::assertNativeAmounts($m,[$l1=>3001,$l2=>3000],$reserve));
+rejects(static fn()=>Driver::assertNativeAmounts($m,$parts,[$l2=>1000,$l3=>'2000']));
+$pair=static fn(string $f):array=>['source_invoice'=>$f,'destination_invoice'=>$slot];
+$scope=[$l1=>$pair($f1),$l2=>$pair($f2)];
+$c=static fn(int $i):array=>['case_uuid'=>id($i),'proposal_fingerprint'=>str_repeat('a',64),'confirmed'=>true];
+$payload=['series'=>'A','type'=>'F1','source_channel'=>'INTRANET','billing'=>['nif'=>'TEST'],
+    'totals'=>['total'=>'60.00'],'lines'=>[['source_type'=>'INSCRIPCIO','source_id'=>'20','total'=>'60.00']],
+    'relations'=>[['source_type'=>'INSCRIPCIO','source_id'=>'20','relation_type'=>'ORIGIN','idpag'=>1020]]];
+$display=['reference'=>'R','student'=>'Fixture','dni'=>'TEST','course'=>'C','course_code'=>'TEST','invoices'=>[],'charges'=>[]];
+$plan=['schema'=>Producer::SCHEMA,'corrections'=>[$f1=>$c(10),$f2=>$c(11)],'replacements'=>[$slot=>$payload],'by_lot'=>$scope];
+$a=['origin'=>10,'destination'=>20,'actor'=>'qa','origin_kind'=>'COURSE_CHANGE','approved'=>true,
+    'fiscal_resolved'=>false,'fiscal_action'=>'RECTIFY_AND_REISSUE','requires_invoice_scope'=>true,
+    'uuid_operation'=>id(12),'operation_key'=>'TEST-ONLY-UC071','amounts'=>$m,'parts'=>$parts,'roots'=>$roots,
+    'reserve_parts'=>$reserve,'baseline'=>[10=>['idpag'=>1010,'before_cents'=>9000],20=>['idpag'=>1020,'before_cents'=>0]],
+    'case_id'=>$case,'actor_name'=>'QA','display'=>$display,'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
+    'fiscal_issue_plan'=>$plan];
+same($plan,Producer::plan($a));
+Producer::assertCollectibleReplacements($a,$plan);
+$bad=$a;$bad['grants'][0]['actor_id']='other';rejects(static fn()=>Producer::plan($bad));
+$bad=$a;unset($bad['display']['dni']);rejects(static fn()=>Producer::plan($bad));
+$bad=$a;$bad['fiscal_issue_plan']['corrections'][id(99)]=$c(13);rejects(static fn()=>Producer::plan($bad));
+$bad=$a;$bad['fiscal_issue_plan']['by_lot'][$l2]=$pair($f1);rejects(static fn()=>Producer::plan($bad)); // reserve-only source F1
+$resolved=array_replace($a,['fiscal_resolved'=>true,'event'=>$event,
+    'invoice_scope'=>['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>$scope]]);
+$p=Funds::approvedPartition($resolved,$event,'qa',10,20);
+$receipt=static fn(string $lot,string $invoice,int $n):array=>['current_invoice_uuid'=>$invoice,
+    'root_movement_uuid'=>$lot,'uuid_payment'=>$payment,'uuid_factura'=>$invoice,'line_id'=>1,'root_enrollment_id'=>10,'remaining_cents'=>$n];
+$source=['receipt_attributions_by_lot'=>[$l1=>$receipt($l1,$f1,3000),$l2=>$receipt($l2,$f2,4000),$l3=>$receipt($l3,$f2,2000)]];
+Funds::assertScopedSurplusAttribution($p,$source);
+$cmd=Change::beforeTransferCommand($event,'qa',$resolved);
+same('CANVI:'.$event,$cmd['origin_key']);same(true,$cmd['decision']);
+same([$l2=>['enrollment_id'=>10,'cents'=>1000],$l3=>['enrollment_id'=>10,'cents'=>2000]],$cmd['lots']);
+$resolved['amounts']=$refund;same(false,Change::beforeTransferCommand($event,'qa',$resolved)['decision']);
+foreach ([
+    [$l2,'current_invoice_uuid',$f1],[$l3,'current_invoice_uuid',id(100)],
+    [$l2,'remaining_cents',3000],[$l3,'root_movement_uuid',id(100)],[$l3,'uuid_factura',$f1],
+] as [$lot,$field,$value]){
+    $bad=$source;$bad['receipt_attributions_by_lot'][$lot][$field]=$value;
+    rejects(static fn()=>Funds::assertScopedSurplusAttribution($p,$bad));
+}
+$lot=static fn(string $id,string $invoice,string $n):array=>['UUID_MOVEMENT'=>$id,'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'IMPORT'=>$n];
+$alloc=static fn(string $invoice,string $n,string $type):array=>['UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
+    'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','TIPUS_ASSIGNACIO'=>$type,'IDPAG'=>1010,'IMPORT'=>'90.00','IMPORT_ASSIGNAT'=>$n];
+$lots=[$lot($l1,$f1,'30.00'),$lot($l2,$f2,'40.00'),$lot($l3,$f2,'20.00')];
+$allocs=[$alloc($f1,'30.00','INVOICE_PAYMENT'),$alloc($f2,'60.00','INSTALLMENT_PAYMENT')];
+$integrity=['uuid_payment'=>$payment,'amount'=>'90.00','invoice_count'=>2,'lot_count'=>3];
+Producer::receiptPartition($payment,1010,$lots,$allocs,$integrity);
+foreach (['TIPUS_ASSIGNACIO'=>'REFUND','ESTAT'=>'PENDING','IDPAG'=>999,'IMPORT_ASSIGNAT'=>'59.99'] as $field=>$value) {
+    $bad=$allocs;$bad[1][$field]=$value;
+    rejects(static fn()=>Producer::receiptPartition($payment,1010,$lots,$bad,$integrity));
+}
+echo "PASS native surplus split, fiscal plan, FAC044 authority, original lot scope and installment CHARGE\n";

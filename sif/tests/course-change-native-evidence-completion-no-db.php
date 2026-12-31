@@ -66,11 +66,19 @@ foreach([1=>3000,2=>2000] as $i=>$cents) {
         'root_movement_uuid'=>$lot,'uuid_payment'=>$payment,'line_id'=>$i,'original_cents'=>$cents]]];
     $expected[$lot]=$invoice;
 }
-$scope=['origin'=>['enrollment_id'=>18],'intent'=>['amounts'=>['paid'=>5000,'price'=>6000,
+$scope=['origin'=>['enrollment_id'=>18],'intent'=>['amounts'=>['paid'=>5000,'price'=>6000,'due'=>1000,
     'fee'=>0,'reserved_at_origin'=>0,'refund'=>0,'treatment'=>'','destination_paid'=>5000]],
     'source_documents'=>$docs,'destination_documents'=>[],'receipt_fiscal_groups'=>$groups,
     'unresolved_lots'=>[],'reservations'=>[]];
 same($expected,Context::nativeFiscalGroups($scope));
+$cheaper=$scope;$cheaper['intent']['amounts']=array_replace($scope['intent']['amounts'],[
+    'price'=>4000,'due'=>-1000,'destination_paid'=>4000,'reserved_at_origin'=>1000,'treatment'=>'decisio-pendent']);
+same($expected,Context::nativeFiscalGroups($cheaper));
+$cheaper['intent']['amounts']['treatment']='devolucio-total';
+$cheaper['intent']['amounts']['refund']=1000;
+same($expected,Context::nativeFiscalGroups($cheaper));
+$bad=$cheaper;$bad['intent']['amounts']['treatment']='devolucio-parcial';$bad['intent']['amounts']['refund']=500;
+refuse(static fn()=>Context::nativeFiscalGroups($bad));
 foreach(['fee'=>100,'reserved_at_origin'=>100,'refund'=>100,'destination_paid'=>4900] as $field=>$value) {
     $bad=$scope;$bad['intent']['amounts'][$field]=$value;
     refuse(static fn()=>Context::nativeFiscalGroups($bad));

@@ -191,7 +191,7 @@ final class TransitionalCourseChangeEvidenceContext
 
     /** Exact scope of the existing native fiscal producer. No new fiscal
      * classification: direct, fully allocated receipt roots, no historical
-     * or shared document, no fees or surplus. The issuer rechecks all real
+     * or shared document, no fees or retained excess. The issuer rechecks all real
      * document/case/ownership constraints under its native writer locks. */
     public static function nativeFiscalGroups(array $packet):array
     {
@@ -200,11 +200,8 @@ final class TransitionalCourseChangeEvidenceContext
         self::check(is_array($m)&&is_array($groups)&&array_is_list($groups)&&count($groups)>=1&&count($groups)<=64
             &&is_array($docs)&&array_is_list($docs)&&count($docs)===count($groups)
             &&is_int($origin)&&$origin>0&&($packet['destination_documents']??null)===[]
-            &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]
-            &&($m['fee']??null)===0&&($m['reserved_at_origin']??null)===0
-            &&($m['refund']??null)===0&&($m['treatment']??null)===''
-            &&is_int($m['paid']??null)&&$m['paid']>0&&($m['destination_paid']??null)===$m['paid']
-            &&is_int($m['price']??null)&&$m['price']>=$m['paid']);
+            &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]);
+        TransitionalCourseChangeDriver::nativeAmountSplit($m);
         $byDoc=[];$lots=[];$total=0;
         foreach($docs as $doc) {
             $id=$doc['uuid_factura']??null;
@@ -249,12 +246,18 @@ final class TransitionalCourseChangeEvidenceContext
             &&($packet['native_fiscal_intent']??null)===true&&is_array($facts));
         $lots=self::nativeFiscalGroups($packet);
         self::assertPaidFacts($facts,$a);
-        TransitionalCourseChangeDriver::assertNativeAmounts($packet['intent']['amounts'],$a['parts']??[]);
+        TransitionalCourseChangeDriver::assertNativeAmounts($packet['intent']['amounts'],$a['parts']??[],$a['reserve_parts']??[]);
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$packet['origin']['price_cents']);
         $plan=TransitionalCourseChangeFiscalProducer::plan($a);
+        $combined=$a['parts'];
+        foreach($a['reserve_parts']??[] as $lot=>$n)$combined[$lot]=($combined[$lot]??0)+$n;
+        self::check(array_diff_key($lots,$combined)===[]&&array_diff_key($combined,$lots)===[]);
+        foreach($packet['receipt_fiscal_groups'] as $group) foreach($group['lots'] as $lot=>$entry)
+            self::check($combined[$lot]===$entry['cents']);
         foreach($plan['by_lot'] as $lot=>$pair)
-            self::check(isset($lots[$lot])&&$pair['source_invoice']===$lots[$lot]);
-        self::check(array_diff_key($lots,$plan['by_lot'])===[]&&array_diff_key($plan['by_lot'],$lots)===[]);
+            self::check(isset($lots[$lot])&&$pair['source_invoice']===$lots[$lot]&&$a['roots'][$lot]===$lot);
+        self::check(array_diff(array_unique(array_values($lots)),array_keys($plan['corrections']))===[]
+            &&array_diff(array_keys($plan['corrections']),array_unique(array_values($lots)))===[]);
     }
 
     /** All known original fragments are supplied to the independent producer.
