@@ -2,25 +2,26 @@
 declare(strict_types=1);
 
 /**
- * Private Comvive cron, no arguments. Same source installed in WEB, PAY/SIF
- * and INTRANET scripts/. Uses only each portal's own existing runtime/connectors.
+ * Private Comvive cron, no arguments. Portal is fixed by the distributed file,
+ * never inferred from neighboring files. Uses only its own runtime/connectors.
+ * Keep bootstrap syntax PHP 7.1-compatible to report obsolete cron PHP versions.
  * No HTTP interface, bank/AEAT/email calls, DML, DDL, migrations or flag changes.
  * Reports connection identity and zero-row table reads, not write privileges.
  */
-if (PHP_SAPI !== 'cli' || count($argv ?? []) > 1) {
-    if (PHP_SAPI !== 'cli') http_response_code(404);
-    exit(2);
+// HTTP requests must never run the check or write a report.
+if (PHP_SAPI !== 'cli') {
+    if (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['REMOTE_ADDR'])
+        || isset($_SERVER['SERVER_PROTOCOL'])) {
+        http_response_code(404);
+        exit(2);
+    }
 }
-ini_set('display_errors','0');
-ini_set('log_errors','0');
-set_error_handler(static function (int $severity): never {
-    throw new RuntimeException('PRODUCTION_DB_CHECK_WARNING');
-});
 
 final class ProductionDbConnectionsCheck
 {
     private const SCHEMAS = ['web','gestio','factures','intranet_prisma'];
-    private const VERSION = 'PROD_CONNECTIONS_20261231_V1';
+    private const VERSION = 'PROD_CONNECTIONS_20261231_V2';
+    public const PORTAL = 'WEB';
 
     /** Fixed safe error codes only. No raw database/host/account/path data. */
     private static function code(Throwable $e): string
@@ -31,7 +32,7 @@ final class ProductionDbConnectionsCheck
         return 'CHECK_REJECTED';
     }
 
-    private static function scalar(PDO|mysqli $db,string $sql): mixed
+    private static function scalar($db,string $sql)
     {
         $result=$db->query($sql);
         if ($result===false) throw new RuntimeException('PRODUCTION_DB_CHECK_SELECT_FAILED');
@@ -76,7 +77,7 @@ final class ProductionDbConnectionsCheck
                 $uuid=self::scalar($db,'SELECT @@server_uuid');
                 if (is_string($uuid)&&preg_match('/^[a-f0-9-]{36}$/iD',$uuid)===1)
                     $result['server_schema_sha256']=hash('sha256',strtolower($uuid)."\0".$expected);
-            } catch (Throwable) { /* MySQL variant: identity comparison stays unverified. */ }
+            } catch (Throwable $ignored) { /* MySQL variant: identity comparison stays unverified. */ }
             $result['stage']='TABLE_READS';
             foreach ($tables as $table) {
                 if (preg_match('/^[a-zA-Z0-9_]+$/D',$table)!==1) throw new LogicException('Invalid fixed table');
@@ -87,7 +88,7 @@ final class ProductionDbConnectionsCheck
                     if ($q===false) throw new RuntimeException('PRODUCTION_DB_CHECK_SELECT_FAILED');
                     if ($q instanceof PDOStatement) $q->closeCursor(); else $q->free();
                     $result['tables'][$table]='READ_OK';
-                } catch (Throwable) {
+                } catch (Throwable $ignored) {
                     $result['tables'][$table]='READ_BLOCKED_OR_MISSING';
                 }
             }
@@ -99,17 +100,18 @@ final class ProductionDbConnectionsCheck
         } finally {
             // No COMMIT. Rollback/connection closure is session-local.
             if ($db instanceof PDO) {
-                try {if ($db->inTransaction()) $db->rollBack();} catch (Throwable) {}
+                try {if ($db->inTransaction()) $db->rollBack();} catch (Throwable $ignored) {}
             } elseif ($db instanceof mysqli) {
-                try {$db->rollback();} catch (Throwable) {}
-                try {$db->close();} catch (Throwable) {}
+                try {$db->rollback();} catch (Throwable $ignored) {}
+                try {$db->close();} catch (Throwable $ignored) {}
             }
         }
         return $result;
     }
 
-    private static function mysqliFromWeb(array $config): mysqli
+    private static function mysqliFromWeb(array $config)
     {
+        if (!extension_loaded('mysqli')) throw new RuntimeException('PRODUCTION_DB_CHECK_MYSQLI_UNAVAILABLE');
         $db=mysqli_init();
         if (!$db || !$db->options(MYSQLI_OPT_CONNECT_TIMEOUT,5))
             throw new RuntimeException('PRODUCTION_DB_CHECK_CONNECTION_INVALID');
@@ -119,7 +121,7 @@ final class ProductionDbConnectionsCheck
                 throw new RuntimeException('PRODUCTION_DB_CHECK_CONNECTION_INVALID');
             return $db;
         } catch (Throwable $e) {
-            try {$db->close();} catch (Throwable) {}
+            try {$db->close();} catch (Throwable $ignored) {}
             throw $e;
         }
     }
@@ -147,30 +149,64 @@ final class ProductionDbConnectionsCheck
         return $hashes;
     }
 
+    public static function baseReport(string $root): array
+    {
+        $required=[
+            'WEB'=>['app/PrismaWebLayout.php','app/inc/WebRuntimeSecrets.php',
+                'app/inc/WebDatabaseConfig.php','app/inc/TransitionalLegacyWriterGuard.php'],
+            'PAY_SIF'=>['config/sif.php','config/load-runtime-secrets.php','config/SifDatabaseCredentialBoundary.php',
+                'src/autoload.php','src/Service/FiscalRuntimeFlags.php','src/Database/ConnectionFactory.php',
+                'src/Http/PayCheckoutWebDatabaseEnvironment.php'],
+            'INTRANET'=>['app/IntranetRuntimeEnvironment.php','app/IntranetIdentityEnvironment.php',
+                'app/InvoiceReadDatabaseConnection.php','app/IntranetMysqliConnection.php','app/ConnexioWeb.php',
+                'app/ConnexioIntranet.php','app/ConnexioGestio.php','app/IntranetRbacAuthorization.php',
+                'app/inc/comprovarSessio.php','app/IntranetLegacyDatabaseConfig.php','app/LegacyConnexioWeb.php'],
+        ];
+        $files=[];
+        foreach ($required[self::PORTAL] as $path) {
+            $file=$root.'/'.$path;
+            $files[$path]=is_file($file)&&is_readable($file)&&realpath($file)===$file;
+        }
+        $layout=[
+            'root_canonical'=>realpath($root)===$root,
+            'scripts_canonical'=>realpath(__DIR__)===$root.'/scripts',
+            'public_canonical'=>is_dir($root.'/public')&&realpath($root.'/public')===$root.'/public',
+            'private_canonical'=>is_dir($root.'/private')&&realpath($root.'/private')===$root.'/private',
+            'default_runtime_ini_present'=>is_file($root.'/private/config/runtime-secrets.ini'),
+            'default_runtime_ini_readable'=>is_readable($root.'/private/config/runtime-secrets.ini'),
+            'logs_present'=>is_dir($root.'/private/logs'),
+            'logs_writable'=>is_dir($root.'/private/logs')&&is_writable($root.'/private/logs'),
+            'private_writable'=>is_writable($root.'/private'),
+        ];
+        return ['diagnostic_version'=>self::VERSION,'checked_at_utc'=>gmdate('Y-m-d\TH:i:s\Z'),
+            'portal'=>self::PORTAL,'expected_environment'=>'production','environment'=>null,
+            'mode'=>'READ_ONLY','ok'=>false,'stage'=>'BOOTSTRAP','connections'=>[],'source_sha256'=>[],
+            'flags_changed'=>false,'migrations_executed'=>false,'php_version'=>PHP_VERSION,'sapi'=>PHP_SAPI,
+            'script_sha256'=>hash_file('sha256',__FILE__),
+            'extensions'=>['mysqli'=>extension_loaded('mysqli'),'pdo_mysql'=>extension_loaded('pdo_mysql')],
+            'layout'=>$layout,'required_files'=>$files,'report_written_to'=>'NONE'];
+    }
+
     public static function run(string $root): array
     {
-        $report=['diagnostic_version'=>self::VERSION,'checked_at_utc'=>gmdate('Y-m-d\TH:i:s\Z'),
-            'portal'=>null,'expected_environment'=>'production','environment'=>null,'mode'=>'READ_ONLY','ok'=>false,
-            'connections'=>[],'source_sha256'=>[],'flags_changed'=>false,'migrations_executed'=>false];
+        $report=self::baseReport($root);
         try {
-            if (realpath($root)!==$root||!is_dir($root.'/public')||!is_dir($root.'/private')
-                ||realpath($root.'/public')!==$root.'/public'||realpath($root.'/private')!==$root.'/private'
-                ||realpath(__DIR__)!==$root.'/scripts')
-                throw new RuntimeException('PRODUCTION_DB_CHECK_LAYOUT_INVALID');
-            $markers=[
-                'PAY_SIF'=>is_file($root.'/config/sif.php')&&is_file($root.'/src/autoload.php'),
-                'WEB'=>is_file($root.'/app/PrismaWebLayout.php')&&is_file($root.'/app/inc/WebDatabaseConfig.php'),
-                'INTRANET'=>is_file($root.'/app/IntranetRuntimeEnvironment.php')&&is_file($root.'/app/ConnexioWeb.php'),
-            ];
-            $matches=array_keys(array_filter($markers));
-            if(count($matches)!==1)throw new RuntimeException('PRODUCTION_DB_CHECK_LAYOUT_AMBIGUOUS');
-            $report['portal']=$matches[0];
+            if (PHP_SAPI!=='cli') throw new RuntimeException('PRODUCTION_DB_CHECK_CLI_REQUIRED');
+            if (version_compare(PHP_VERSION,'8.2.0','<')) throw new RuntimeException('PRODUCTION_DB_CHECK_PHP_VERSION_TOO_OLD');
+            foreach (['root_canonical','scripts_canonical','public_canonical','private_canonical'] as $key) {
+                if (!$report['layout'][$key]) throw new RuntimeException('PRODUCTION_DB_CHECK_LAYOUT_INVALID');
+            }
+            if (in_array(false,$report['required_files'],true))
+                throw new RuntimeException('PRODUCTION_DB_CHECK_DEPLOYMENT_FILES_MISSING');
+            $report['stage']='RUNTIME';
             $webTables=['inscripcions','params'];
             $intraTables=['usuaris','apartats'];
-            if ($matches[0]==='WEB') {
+            if (self::PORTAL==='WEB') {
                 require_once $root.'/app/PrismaWebLayout.php';
                 require_once $root.'/app/inc/WebDatabaseConfig.php';
-                self::requireProd();$report['environment']='production';
+                $report['environment']=in_array(getenv('SIF_ENV'),['production','preproduction','development','test','local'],true)?getenv('SIF_ENV'):null;
+                self::requireProd();
+                $report['stage']='CONNECTIONS';
                 $report['source_sha256']=self::sourceHashes($root,[
                     'app/inc/WebRuntimeSecrets.php','app/inc/WebDatabaseConfig.php','app/inc/TransitionalLegacyWriterGuard.php']);
                 $config=null;
@@ -178,10 +214,12 @@ final class ProductionDbConnectionsCheck
                     static function()use(&$config){$config=WebDatabaseConfig::read();return $config['name'];},
                     static function()use(&$config){return self::mysqliFromWeb($config);},$webTables
                 );
-            } elseif ($matches[0]==='PAY_SIF') {
+            } elseif (self::PORTAL==='PAY_SIF') {
                 require_once $root.'/src/autoload.php';
                 $config=require $root.'/config/sif.php';
-                self::requireProd();$report['environment']='production';
+                $report['environment']=in_array(getenv('SIF_ENV'),['production','preproduction','development','test','local'],true)?getenv('SIF_ENV'):null;
+                self::requireProd();
+                $report['stage']='CONNECTIONS';
                 if(($config['env']??null)!=='production')throw new RuntimeException('PRODUCTION_DB_CHECK_ENVIRONMENT_DENIED');
                 require_once $root.'/config/SifDatabaseCredentialBoundary.php';
                 $report['source_sha256']=self::sourceHashes($root,[
@@ -192,8 +230,8 @@ final class ProductionDbConnectionsCheck
                     'INTRANET_READER'=>['legacy_intranet_db','makeLegacyIntranet',$intraTables],
                 ] as $label=>[$role,$method,$tables]) {
                     $report['connections'][$label]=self::probe(
-                        static fn()=>SifDatabaseCredentialBoundary::configuredDatabase($config,$role),
-                        static fn()=>\Prisma\Sif\Database\ConnectionFactory::$method($config),$tables
+                        static function()use($config,$role){return SifDatabaseCredentialBoundary::configuredDatabase($config,$role);},
+                        static function()use($config,$method){if (!extension_loaded('pdo_mysql')) throw new RuntimeException('PRODUCTION_DB_CHECK_PDO_MYSQL_UNAVAILABLE');return \Prisma\Sif\Database\ConnectionFactory::$method($config);},$tables
                     );
                 }
                 $checkoutConfig=null;
@@ -216,7 +254,9 @@ final class ProductionDbConnectionsCheck
                 $report['commercial_same_target']=self::sameTarget($report['connections']['WEB_READER'],$report['connections']['CHECKOUT_WEB']);
             } else {
                 require_once $root.'/app/IntranetRuntimeEnvironment.php';
-                IntranetRuntimeEnvironment::load();self::requireProd();$report['environment']='production';
+                IntranetRuntimeEnvironment::load();$report['environment']=in_array(getenv('SIF_ENV'),['production','preproduction','development','test','local'],true)?getenv('SIF_ENV'):null;
+                self::requireProd();
+                $report['stage']='CONNECTIONS';
                 require_once $root.'/app/IntranetIdentityEnvironment.php';
                 $digest=IntranetIdentityEnvironment::sourceDigest();
                 $pin=getenv('SIF_INTRANET_APPROVED_IDENTITY_CONNECTIONS_SHA256');
@@ -231,7 +271,7 @@ final class ProductionDbConnectionsCheck
                         'GESTIO_HISTORY_READER'=>['SIF_LEGACY_HISTORY_DB','ConnexioGestio',['factures']],
                     ] as $label=>[$prefix,$class,$tables]) {
                         $report['connections'][$label]=self::probe(
-                            static fn()=>IntranetIdentityEnvironment::configuration($prefix)['database'],
+                            static function()use($prefix){return IntranetIdentityEnvironment::configuration($prefix)['database'];},
                             static function()use($root,$class){
                                 require_once $root.'/app/'.$class.'.php';
                                 $reader=new $class();$reader->connectarBD();return $reader->connexio;
@@ -245,11 +285,12 @@ final class ProductionDbConnectionsCheck
                 require_once $root.'/app/IntranetLegacyDatabaseConfig.php';
                 require_once $root.'/app/LegacyConnexioWeb.php';
                 $report['connections']['WEB_LEGACY']=self::probe(
-                    static fn()=>IntranetLegacyDatabaseConfig::read('WEB')['name'],
+                    static function(){return IntranetLegacyDatabaseConfig::read('WEB')['name'];},
                     static function(){ $writer=new LegacyConnexioWeb();$writer->connectarBD();return $writer->connexio; },$webTables
                 );
                 $report['commercial_same_target']=self::sameTarget($report['connections']['WEB_READER'],$report['connections']['WEB_LEGACY']);
             }
+            $report['stage']='COMPLETE';
             $report['ok']=$report['connections']!==[] &&
                 !in_array(false,array_column($report['connections'],'ok'),true)
                 && (!array_key_exists('commercial_same_target',$report)||$report['commercial_same_target']===true);
@@ -259,34 +300,71 @@ final class ProductionDbConnectionsCheck
         return $report;
     }
 
-    public static function save(string $root,string $json): bool
+    private static function saveAt(string $dir,array $report,string $location): bool
     {
-        $private=$root.'/private';$dir=$private.'/logs';$target=$dir.'/production-db-connections-last.json';
+        $target=$dir.'/production-db-connections-last.json';
         $temp=null;
         try {
-            if (realpath($private)!==$private||is_link($private))return false;
-            if (!is_dir($dir)&&!mkdir($dir,0700)&&!is_dir($dir))return false;
-            if (realpath($dir)!==$dir||is_link($dir)||is_link($target))return false;
+            if (!is_dir($dir)||realpath($dir)!==$dir||is_link($dir)||is_link($target)||!is_writable($dir))return false;
+            $report['report_written_to']=$location;
+            $json=json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES);
+            if (!is_string($json)) return false;
+            $json.="\n";
             $temp=$dir.'/.production-db-connections-'.bin2hex(random_bytes(8));
-            $handle=fopen($temp,'x');
+            $handle=@fopen($temp,'x');
             if ($handle===false)return false;
             try {
-                if(!chmod($temp,0600)||fwrite($handle,$json)!==strlen($json)||!fflush($handle))return false;
+                if(!@chmod($temp,0600)||@fwrite($handle,$json)!==strlen($json)||!@fflush($handle))return false;
             } finally {fclose($handle);}
-            return rename($temp,$target);
-        } catch (Throwable) {return false;}
-        finally {if ($temp!==null&&is_file($temp)) {try {unlink($temp);} catch (Throwable) {}}}
+            return @rename($temp,$target);
+        } catch (Throwable $ignored) {return false;}
+        finally {if ($temp!==null&&is_file($temp)) {try {@unlink($temp);} catch (Throwable $ignored) {}}}
+    }
+
+    public static function save(string $root,array $report): string
+    {
+        $private=$root.'/private';$dir=$private.'/logs';
+        if (!is_dir($private)||realpath($private)!==$private||is_link($private)) return 'NONE';
+        try {if (!is_dir($dir)) @mkdir($dir,0700);} catch (Throwable $ignored) {}
+        if (self::saveAt($dir,$report,'PRIVATE_LOGS')) return 'PRIVATE_LOGS';
+        if (self::saveAt($private,$report,'PRIVATE_ROOT')) return 'PRIVATE_ROOT';
+        return 'NONE';
+    }
+
+    public static function emit(string $root,array $report): int
+    {
+        $report['report_written_to']=self::save($root,$report);
+        echo json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),"\n";
+        return $report['ok']&&$report['report_written_to']!=='NONE'?0:1;
     }
 }
 
-// Direct private cron invocation only. Including the class in an offline
-// regression test does not run or save a production report.
-if (realpath((string)($_SERVER['SCRIPT_FILENAME']??''))===__FILE__) {
+// CLI-only application probe; if a scheduler uses an older PHP or non-HTTP
+// CGI interpreter, emit bootstrap evidence but do not load credentials/connect.
+// When included by a CLI wrapper the cron still runs; tests opt out explicitly.
+if (!defined('PRISMA_PRODUCTION_DB_CHECK_TEST_IMPORT')) {
+    if (PHP_SAPI!=='cli' && PHP_SAPI!=='cgi-fcgi' && PHP_SAPI!=='cgi') exit(2);
+    ini_set('display_errors','0');
+    ini_set('log_errors','0');
     $root=dirname(__DIR__);
+    $base=ProductionDbConnectionsCheck::baseReport($root);
+    $reported=false;
+    $bufferLevel=ob_get_level();
+    ob_start();
+    // Includes may contain fatal errors or legacy exit calls. Produce a safe
+    // bootstrap report even then; discard any incidental application output.
+    register_shutdown_function(static function()use($root,$base,&$reported,$bufferLevel){
+        if ($reported) return;
+        while (ob_get_level()>$bufferLevel) ob_end_clean();
+        $base['error_code']='PRODUCTION_DB_CHECK_BOOTSTRAP_ABORTED';
+        ProductionDbConnectionsCheck::emit($root,$base);
+    });
+    set_error_handler(static function (int $severity) {
+        if (!(error_reporting()&$severity)) return true;
+        throw new RuntimeException('PRODUCTION_DB_CHECK_WARNING');
+    });
     $report=ProductionDbConnectionsCheck::run($root);
-    $json=json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
-    // Report on stdout as well, but never include private paths or credentials.
-    $saved=ProductionDbConnectionsCheck::save($root,$json);
-    echo $json;
-    exit($report['ok']&&$saved?0:1);
+    while (ob_get_level()>$bufferLevel) ob_end_clean();
+    $reported=true;
+    exit(ProductionDbConnectionsCheck::emit($root,$report));
 }

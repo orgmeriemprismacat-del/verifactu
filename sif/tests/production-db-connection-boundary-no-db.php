@@ -18,6 +18,7 @@ reject(fn()=>ConnectionFactory::makeLegacy($cfg),'SIF_DATABASE_RUNTIME_SCHEMA_MI
 putenv('SIF_LEGACY_DB_DSN');
 reject(fn()=>ConnectionFactory::makeLegacy($cfg),'SIF_DB_WRONG_ENVIRONMENT_LEGACY_DB');
 
+define('PRISMA_PRODUCTION_DB_CHECK_TEST_IMPORT',true);
 require_once dirname(__DIR__).'/scripts/comvive-production-db-connections.php';
 
 class CheckStatement extends PDOStatement {
