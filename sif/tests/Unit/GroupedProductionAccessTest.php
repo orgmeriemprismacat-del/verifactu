@@ -148,4 +148,37 @@ denyProd(fn()=>$service->authorizeCheckout(PackCheckoutToken::issue(42),$state['
 putenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES=CURS');
 expectProd(FreshConfirmationTicket::issue('GRUP',42,7,$receipt)===null);
 denyProd(fn()=>$service->authorizeCheckout(GroupCheckoutToken::issue(42),$state['proof'],'GRUP'));
+
+require $root.'/private/checkout-release/inc/SifRecipientPaymentIntentClient.php';
+$policy = new Prisma\Sif\Service\RecipientScopedPaymentRuntimePolicy();
+foreach (['SIF_UC088_RECIPIENT_PAYMENTS_ENABLED','SIF_SHARED_RECEIPT_ATOMIC_ENABLED'] as $name) putenv($name.'=1');
+expectProd(RecipientScopedCheckout::enabled() && $policy->enabled());
+$policy->assertDatabase($sif);
+denyProd(fn()=>$policy->assertDatabase(new PayFixtureDb('sif_dev')));
+denyProd(fn()=>$policy->assertDatabase($web));
+foreach (['SIF_UC088_RECIPIENT_PAYMENTS_ENABLED'=>'1','SIF_SHARED_RECEIPT_ATOMIC_ENABLED'=>'1',
+          'SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0','SIF_ENV'=>'production'] as $name=>$value) {
+    putenv($name.'='.($value==='0'?'1':'0'));
+    expectProd(!RecipientScopedCheckout::enabled() && !$policy->enabled());
+    putenv($name.'='.$value);
+}
+putenv('SIF_INTERNAL_API_BASE_URL=https://pay.prisma.cat');
+putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay.prisma.cat');
+putenv('SIF_INTERNAL_API_KEY_ID=fixture');
+putenv('SIF_INTERNAL_API_SECRET='.str_repeat('fixture-',5));
+$seen=null;
+$client=new SifRecipientPaymentIntentClient(static function($url,$body) use (&$seen) {
+    $seen=json_decode($body,true,32,JSON_THROW_ON_ERROR);
+    $uuid='12345678-1234-4123-8123-123456789abc';
+    return ['status'=>200,'body'=>json_encode(['ok'=>true,'scope'=>[
+        'source_type'=>'GRUP','idpag'=>42,'uuid_operation'=>$uuid,'scope_sha256'=>str_repeat('a',64),
+        'lines'=>[['id_insc'=>7,'uuid_line'=>$uuid,'net_amount'=>'20.00','pending_amount'=>'12.50']],
+    ]],JSON_THROW_ON_ERROR)];
+});
+$balance=$client->scope('GRUP',42,$grant['grouped_payment_access']);
+expectProd($seen===['source_type'=>'GRUP','idpag'=>42,'payment_access'=>$grant['grouped_payment_access']]);
+expectProd($balance['pending_before']==='12.50' && $balance['paid_before']==='7.50');
+putenv('SIF_INTERNAL_API_BASE_URL=http://localhost');
+putenv('SIF_INTERNAL_API_ALLOW_HTTP=1');
+denyProd(fn()=>$client->scope('GRUP',42));
 echo "PASS $n grouped production / fresh checks\n";

@@ -75,7 +75,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "31debe5ff1c09b21609cfd59590d51f5900e783225836f9738fb31e9ee96bc72"
+      "sha256": "506aa7516744a123d26b25b044d6a9ea3cd33d52d5ea48dba0529fefefd66a7c"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -3491,7 +3491,7 @@
     },
     {
       "path": "inc/RecipientScopedCheckout.php",
-      "sha256": "d400d14073dd578204a476e93f08eefec27eb13273fbbe6ea9772807907411f2"
+      "sha256": "ae94e3fdf93e75d3ae3fea3fde04ebfc6aea4f22ad3b6340493c224027b8e87b"
     },
     {
       "path": "inc/RecipientScopedGateway.php",
@@ -3503,7 +3503,7 @@
     },
     {
       "path": "inc/SifRecipientPaymentIntentClient.php",
-      "sha256": "9c9f3be97e149ce9ccdd6966c24ad2b80a0f170eda24ac07cf39ed420b672063"
+      "sha256": "45c8e2999cc06ab65f81fe6cc3cf29b77b5e1880279e192ccb685632ed1fb52d"
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
