@@ -68,3 +68,10 @@ $e=new PDOException('private data should not be exposed');$e->errorInfo=['HY000'
 $details=MigrationDevCompletion::errorDetails($e);
 yes($details['mysql_errno']===3024&&$details['code']==='TIMEOUT'&&!str_contains(json_encode($details),'private'));
 echo "DEV COMPLETION HEARTBEAT AND BOUNDED INVENTORY PASS\n";
+$entry=file_get_contents(dirname(__DIR__).'/dev-completion-cron.php');
+$dependency=file_get_contents(dirname(__DIR__).'/connection-check.php');
+yes(str_contains($dependency,"if (!defined('PRISMA_BATCH_PRIVATE')) exit(1)"));
+$marker=strpos($entry,"define('PRISMA_BATCH_PRIVATE',true);");$open=strpos($entry,'MigrationAnalysisDb::open($c)');
+yes($marker!==false&&$open!==false&&$marker<$open);
+yes(str_contains($entry,'UNEXPECTED_EARLY_EXIT'));
+echo "DEV COMPLETION PRIVATE INCLUDE AND EARLY EXIT CONTRACT PASS\n";
