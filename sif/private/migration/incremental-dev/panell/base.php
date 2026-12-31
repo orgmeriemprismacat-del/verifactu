@@ -71,7 +71,7 @@ function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     }
     if($t==='inscripcions'){
         $args=[$after['ANY'],$after['MES'],$after['CURS']];
-        single($d,'SELECT id_Curs FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$args);
+        single($d,'SELECT ID_CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE',$args);
         guard(!rows($d,'SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND UPPER(TRIM(DNI))=UPPER(TRIM(?)) AND ID<>? AND DATA_BAIXA IS NULL FOR UPDATE',[...$args,$after['DNI'],$after['ID']])||!empty($after['DATA_BAIXA']),'DUPLICATE_STUDENT');
         if($prior)foreach(['IDPAG','FACTURA_RELACIONADA','DNI','CURS','ANY','MES'] as $field)
             guard(matches($prior,[$field=>$after[$field]]),'IDENTITY_CHANGE');
@@ -85,13 +85,15 @@ function patch(PDO $d,string $db,array $item,array $map,bool $write):void{
     }
     guard(matches(lockedRow($d,$t,$m,$item['key'])??[],$after),'READBACK_'.$t);
 }
-function processRows(PDO $d,array $job,array $map,bool $write):void{
+function processRows(PDO $d,array $job,array $map,bool $write,?int $sequenceFloor=null):void{
     $items=$job['items'];guard(count($items)>0,'EMPTY_BATCH');
     $first=$items[0]['table'];$limit=0;
     if($first==='inscripcions'){
         schema($d,'idpag_sequence');
-        $seq=single($d,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
-        $limit=(int)$seq['LAST_IDPAG'];
+        $seqRows=rows($d,'SELECT ID,LAST_IDPAG FROM idpag_sequence FOR UPDATE');
+        guard(count($seqRows)<=1&&($seqRows?(string)$seqRows[0]['ID']==='1':$sequenceFloor!==null),'SEQUENCE_SINGLETON');
+        $seq=$seqRows[0]??null;
+        $limit=max((int)($seq['LAST_IDPAG']??0),$sequenceFloor??0);
         $ids=array_map(fn($i)=>(int)json_decode($i['key'],true)[0],$items);
         foreach($items as $item){
             $p=array_replace($item['before']??[],$item['values']);
@@ -110,8 +112,10 @@ function processRows(PDO $d,array $job,array $map,bool $write):void{
     }
     foreach($items as $i){guard($i['table']===$first,'BATCH');patch($d,$job['dest'],$i,$map,$write);}
     if($write&&$first==='inscripcions'){
-        $limit=max($limit,(int)single($d,'SELECT MAX(IDPAG) AS m FROM inscripcions')['m']);
-        if($limit>(int)$seq['LAST_IDPAG'])execRow($d,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$limit,$seq['ID'],$seq['LAST_IDPAG']]);
+        $limit=max($limit,(int)single($d,'SELECT MAX(IDPAG) AS m FROM inscripcions')['m'],
+            (int)single($d,'SELECT MAX(IDPAG) AS m FROM respGrups')['m']);
+        if($seq===null)insertRow($d,'idpag_sequence',['ID'=>1,'LAST_IDPAG'=>$limit]);
+        elseif($limit>(int)$seq['LAST_IDPAG'])execRow($d,'UPDATE idpag_sequence SET LAST_IDPAG=? WHERE ID=? AND LAST_IDPAG=?',[$limit,$seq['ID'],$seq['LAST_IDPAG']]);
     }
 }
 function pinned(PDO $d,string $table,string $field,array $data):void{
