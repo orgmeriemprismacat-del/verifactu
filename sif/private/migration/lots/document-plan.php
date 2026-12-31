@@ -37,6 +37,44 @@ final class MigrationDocumentPlan
         foreach($v as &$x)$x=self::canonical($x);unset($x);return $v;
     }
     static function digest(array $e):string{return MigrationInitialSource::hash(self::canonical($e));}
+    /** Historical method is display metadata from the exact GESTIO invoice,
+     * not settlement evidence. Empty or conflicting values are never invented. */
+    static function originalMethod(array $source):?string{
+        $method=$source['forma_pagament']??null;
+        if(!is_string($method)||trim($method)===''||strlen($method)>40||preg_match('/[\x00-\x1f\x7f]/',$method))return null;
+        return $method;
+    }
+    static function originalOrderMatches(array $source,string $order):bool{
+        $raw=$source['num_comanda']??null;
+        if(!is_string($raw)&&!is_int($raw))return false;
+        $original=(string)$raw;
+        if(!preg_match('~^[A-Za-z0-9._/-]{1,40}$~D',$order)||$original==='')return false;
+        if(ctype_digit($original)&&ctype_digit($order)){
+            $a=ltrim($original,'0');$b=ltrim($order,'0');
+            return $a!==''&&$a===$b;
+        }
+        return $original===$order;
+    }
+    /** A reference uses the immutable line ORDER, never the DEV auto-ID.
+     * Enrich existing canonical links only; no new membership or payment. */
+    static function applyRelationReferences(array $rels,array $refs,array $source,int $lineCount):array{
+        self::check(array_is_list($refs)&&$refs&&count($refs)<=count($rels),'TRANSFER_RELATION_REFERENCES');
+        $positions=[];foreach($rels as $i=>$rel)$positions[$rel['source_type'].':'.$rel['source_id']]=$i;
+        $seen=[];
+        foreach($refs as $ref){
+            self::check(is_array($ref),'TRANSFER_RELATION_REFERENCE');
+            $key=($ref['source_type']??'').':'.($ref['source_id']??'');
+            $line=$ref['line_order']??null;$order=$ref['ds_order']??null;
+            self::check(is_array($ref)&&count($ref)===4&&is_int($ref['source_id']??null)
+                &&array_key_exists('line_order',$ref)&&array_key_exists('ds_order',$ref)&&isset($positions[$key])&&!isset($seen[$key])
+                &&($line!==null||$order!==null)&&($line===null||(is_int($line)&&$line>=1&&$line<=$lineCount))
+                &&($order===null||(is_string($order)&&self::originalOrderMatches($source,$order))),'TRANSFER_RELATION_REFERENCE');
+            $i=$positions[$key];$seen[$key]=true;
+            if($line!==null)$rels[$i]['line_order']=$line;
+            if($order!==null)$rels[$i]['ds_order']=$order;
+        }
+        return $rels;
+    }
     /** Bind the exact canonical DEV record, not an archival or payment claim. */
     static function recordEvidence(array $e):array{
         $t=$e['dev_transfer']??[];
@@ -99,6 +137,9 @@ final class MigrationDocumentPlan
         foreach($new as $k=>$digest)$out[!isset($old[$k])?'new':($old[$k]===$digest?'unchanged':'changed_review')]++;
         foreach($old as $k=>$digest)if(!isset($new[$k]))$out['not_selected_review']++;
         return $out;
+    }
+    static function supplementDisjoint(array $old,array $new):void{
+        self::check(!array_intersect_key($old,$new),'SUPPLEMENT_BASELINE_OVERLAP');
     }
     static function validate(array $p,string $snapshot,string $server):void{
         self::check(($p['format']??null)===self::FORMAT&&($p['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'

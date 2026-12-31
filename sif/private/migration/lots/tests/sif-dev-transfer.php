@@ -85,6 +85,60 @@ rejects(fn()=>MigrationDocumentPlan::recordProof($proofRecord,MigrationDocumentP
 $changed=$approvedRecord;$changed['decision']['document']=['path'=>'false.pdf'];
 rejects(fn()=>prodDevTransferEntry($changed),'TRANSFER_RECORD_POLICY');
 $changed=$approvedRecord;$changed['record_policy']='OTHER';rejects(fn()=>prodDevTransferEntry($changed),'TRANSFER_RECORD_POLICY');
+// Supplemental route: preserve actual original metadata without changing
+// earlier candidate bodies, issuing documents, or creating money events.
+require_once dirname(__DIR__).'/sif-dev-relations-transfer-cron.php';
+$original=array_replace($src,['generada'=>null,'num_comanda'=>'1234','forma_pagament'=>'TPV']);
+$rg=$g;$rg['links'][1]['ID_FACTURA_LINIA']='9';$rg['links'][1]['DS_ORDER']='000000001234';
+rejects(fn()=>SifDevTransfer::invoice($f,$rg,$original,[$member],$cols,[],sys_get_temp_dir(),true),'TRANSFER_LINK_EXTRA');
+$refEntry=SifDevTransfer::invoice($f,$rg,$original,[$member],$cols,[],sys_get_temp_dir(),true,true);
+ok($refEntry['decision']['relation_references']===[['source_type'=>'INSCRIPCIO','source_id'=>42,'line_order'=>1,'ds_order'=>'000000001234']],'stable line order, exact DS_ORDER');
+$payload=prodInvoice($original,$refEntry['decision'],[$member],true);
+$built=(new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build($payload);
+ok($built['relations'][1]['line_order']===1&&$built['relations'][1]['ds_order']==='000000001234'&&!isset($built['document'])&&$built['payment_status']==='UNKNOWN','reference survives canonical payload, not a payment');
+$bad=$rg;$bad['links'][1]['ID_FACTURA_LINIA']='999';
+rejects(fn()=>SifDevTransfer::invoice($f,$bad,$original,[$member],$cols,[],sys_get_temp_dir(),true,true),'TRANSFER_RELATION_LINE_REFERENCE');
+$bad=$rg;$bad['links'][1]['DS_ORDER']='000000009999';
+rejects(fn()=>SifDevTransfer::invoice($f,$bad,$original,[$member],$cols,[],sys_get_temp_dir(),true,true),'TRANSFER_RELATION_ORDER_REFERENCE');
+$badDecision=$refEntry['decision'];$badDecision['relation_references'][0]['line_order']=2;
+rejects(fn()=>prodInvoice($original,$badDecision,[$member],true),'TRANSFER_RELATION_REFERENCE');
+ok(SifDevTransfer::bridgeMethod(['FORMA_PAGAMENT'=>null],$original,true)===['TPV',true],'bridge method from exact original invoice');
+ok(SifDevTransfer::bridgeMethod(['FORMA_PAGAMENT'=>null],$original,false)===[null,false],'old route unchanged');
+ok(SifDevTransfer::bridgeMethod(['FORMA_PAGAMENT'=>'TRANSFERENCIA'],$original,true)===['TRANSFERENCIA',false],'no overwrite of existing bridge choice');
+ok(SifDevTransfer::bridgeMethod(['FORMA_PAGAMENT'=>null],array_replace($original,['forma_pagament'=>'']),true)===[null,false],'no invented method');
+ok(!MigrationDocumentPlan::originalOrderMatches(['num_comanda'=>'0'],'000000000000'),'zero not a receipt');
+$prior=['INVOICE:10'=>$refEntry['source_digest']];
+$ic=['key'=>'INVOICE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$refEntry['source_digest'],'entry'=>$refEntry];
+$bc=['key'=>'BRIDGE:10','status'=>'CANDIDATE_REVIEW','source_digest'=>$refEntry['source_digest'],'entry'=>['kind'=>'BRIDGE','invoice'=>10]];
+$selection=SifDevRelationsSupplement::select([$ic,$bc],$prior,false);
+ok($selection[0]['status']==='SUPPLEMENT_PRIOR_SELECTED'&&$selection[1]===$bc,'existing invoice excluded while its bridge is selected');
+$selection=SifDevRelationsSupplement::select([$ic,$bc],[],false);
+ok($selection[0]['status']==='SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE'&&$selection[1]['status']==='SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE','changed bridge cannot generate invoice');
+$selection=SifDevRelationsSupplement::select([$ic,$bc],[],true);
+ok($selection===[$ic,$bc],'new qualified invoice and bridge selected once');
+$selection=SifDevRelationsSupplement::select([$ic,$bc],['INVOICE:10'=>$h],false);
+ok($selection[1]['status']==='SUPPLEMENT_SOURCE_DRIFT_OR_MISSING_INVOICE','bridge fails changed source');
+if(class_exists(PDO::class)){
+    require_once dirname(__DIR__,4).'/src/Repository/HistoricalInvoiceMigrationRepository.php';
+    class SupplementFakeStatement extends PDOStatement{
+        public function __construct(private SupplementFakePdo $owner,private string $sql){}
+        public function execute(?array $params=null):bool{$this->owner->calls[]=[$this->sql,$params];return true;}
+        public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return [['ID'=>'777','ORDRE'=>'1']];}
+    }
+    class SupplementFakePdo extends PDO{
+        public array $calls=[];
+        public function __construct(){}
+        public function prepare(string $query,array $options=[]):PDOStatement|false{return new SupplementFakeStatement($this,$query);}
+    }
+    $repo=(new ReflectionClass(Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository::class))->newInstanceWithoutConstructor();
+    $insert=new ReflectionMethod($repo,'insertRelations');
+    $fake=new SupplementFakePdo();$insert->invoke($repo,$fake,$built,$uuid);
+    ok(count($fake->calls)===3&&str_contains($fake->calls[2][0],'ID_FACTURA_LINIA')
+        &&$fake->calls[2][1][6]==='000000001234'&&$fake->calls[2][1][8]==='777','actual repository maps line reference to target ID');
+    $idempotency=new ReflectionMethod($repo,'idempotencyPayload');
+    $hashPayload=$idempotency->invoke($repo,$built);
+    ok(in_array(1,array_column($hashPayload['relations'],'line_order'),true),'line reference bound in idempotency payload');
+}
 $p=['UUID_PAYMENT'=>$other,'SOURCE_CHANNEL'=>'MIGRATION','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IDEMPOTENCY_KEY'=>'MIG3|CHARGE|001',
     'NOTES'=>'Historical evidence '.$h,'IDPAG'=>'7','METODE'=>'REDSYS','DS_ORDER'=>'001','REFERENCIA_BANCARIA'=>null,'IMPORT'=>'100.00','DATA_MOVIMENT'=>'2024-12-01 12:00:00'];
 $j=[['job_key'=>hash('sha256','CHARGE|001'),'job_type'=>'CHARGE','evidence'=>$h]];

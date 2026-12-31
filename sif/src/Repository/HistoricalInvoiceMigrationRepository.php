@@ -197,8 +197,10 @@ final class HistoricalInvoiceMigrationRepository
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
+        $lineStmt = null;
+        $lineIds = null;
         foreach ($payload['relations'] as $rel) {
-            $stmt->execute([
+            $values = [
                 $uuid,
                 $rel['factura_relacionada'] ?? null,
                 $rel['source_type'],
@@ -207,7 +209,33 @@ final class HistoricalInvoiceMigrationRepository
                 $rel['idpag'] ?? null,
                 $rel['ds_order'] ?? null,
                 $rel['visible_alumne'] ?? 0,
-            ]);
+            ];
+            if (isset($rel['line_order'])) {
+                if ($lineIds === null) {
+                    $lookup = $db->prepare('SELECT ID, ORDRE FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE');
+                    $lookup->execute([$uuid]);
+                    $lineIds = [];
+                    foreach ($lookup->fetchAll(\PDO::FETCH_ASSOC) as $line) {
+                        $order = (int) $line['ORDRE'];
+                        if (isset($lineIds[$order])) {
+                            throw \Prisma\Sif\Exception\SifException::conflict('Duplicate historical line order');
+                        }
+                        $lineIds[$order] = $line['ID'];
+                    }
+                    $lineStmt = $db->prepare(
+                        'INSERT INTO fact_rels (UUID_FACTURA, FACTURA_RELACIONADA, SOURCE_TYPE, SOURCE_ID,
+                         RELATION_TYPE, IDPAG, DS_ORDER, VISIBLE_ALUMNE, ID_FACTURA_LINIA)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    );
+                }
+                $order = $rel['line_order'];
+                if (!is_int($order) || !isset($lineIds[$order])) {
+                    throw \Prisma\Sif\Exception\SifException::validation('Historical relation line does not belong to imported invoice');
+                }
+                $lineStmt->execute([...$values, $lineIds[$order]]);
+            } else {
+                $stmt->execute($values);
+            }
         }
     }
 
@@ -241,7 +269,7 @@ final class HistoricalInvoiceMigrationRepository
                 'idpag' => $rel['idpag'] ?? null,
                 'ds_order' => $rel['ds_order'] ?? null,
                 'visible_alumne' => $rel['visible_alumne'] ?? 0,
-            ],
+            ] + (isset($rel['line_order']) ? ['line_order' => $rel['line_order']] : []),
             $payload['relations']
         );
         usort($relations, static function (array $a, array $b): int {
