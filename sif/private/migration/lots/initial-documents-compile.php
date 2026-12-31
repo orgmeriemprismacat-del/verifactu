@@ -61,7 +61,18 @@ try{
                 $id=$e['invoice']??null;
                 MigrationInitialSource::check(is_int($id)&&isset($source[$id])&&(!isset($e['source_digest'])||$e['source_digest']===$source[$id]),'INITIAL_REVIEW_SOURCE');
                 $e['source_digest']=$source[$id];
-            }else $id=$d['idpag']??$d['ref']??null;
+                if($k==='INVOICE'){
+                    $family=$d['family_members']??null;$students=$d['students']??null;
+                    MigrationInitialSource::check(is_array($family)&&array_is_list($family)&&is_array($students)&&array_is_list($students)
+                        &&!array_filter([...$family,...$students],fn($v)=>!is_int($v)||$v<1)
+                        &&count($family)===count(array_unique($family))&&count($students)===count(array_unique($students))
+                        &&!array_diff($students,$family),'INITIAL_REVIEW_FAMILY');
+                }
+            }else{
+                $id=$d['idpag']??$d['ref']??null;
+                $members=$e['member_digests']??null;
+                MigrationInitialSource::check(is_array($members)&&!array_filter($members,fn($v)=>!MigrationInitialSource::hex($v)),'INITIAL_REVIEW_MEMBER_DIGESTS');
+            }
             MigrationInitialSource::check(is_int($id)||is_string($id),'INITIAL_REVIEW_KEY');
             $key=MigrationInitialSource::hash([$k,$id]);MigrationInitialSource::check(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
             $entries[]=$e;$counts[$k]++;

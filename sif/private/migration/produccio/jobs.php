@@ -55,15 +55,21 @@ function prodEvent(array $a):void {
     foreach($a['funds'] as $key=>$v)guard(preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',$key)&&is_int($v)&&$v>0,'FUND');
     guard(array_sum($a['funds'])===$n,'FUNDS');
 }
-/** Only original historical invoices share a bounded transaction. Other kinds,
- * rectifications and dependent economic events keep an independent unit. */
-function prodDocumentWindows(array $entries,bool $web):array {
+/** F1 and independent initial BRIDGE/PRICE entries share bounded homogeneous
+ * windows. Rectifications and dependent economic events stay independent. */
+function prodDocumentWindows(array $entries,bool $web,bool $initial=false):array {
     if($web)return array_map(fn($i)=>[$i],array_keys($entries));
-    $out=[];$window=[];
+    $out=[];$window=[];$class=null;
     foreach($entries as $i=>$entry){
-        $eligible=($entry['kind']??null)==='INVOICE'&&($entry['decision']['type']??null)==='F1'&&empty($entry['decision']['rectifies']);
-        if(!$eligible||count($window)===20){if($window){$out[]=$window;$window=[];}}
-        if($eligible)$window[]=$i;else $out[]=[$i];
+        $kind=$entry['kind']??null;
+        $next=match(true){
+            $kind==='INVOICE'&&($entry['decision']['type']??null)==='F1'&&empty($entry['decision']['rectifies'])=>'F1',
+            $initial&&in_array($kind,['BRIDGE','PRICE'],true)=>$kind,
+            default=>null
+        };
+        if($next===null||$next!==$class||count($window)===20){if($window){$out[]=$window;$window=[];}}
+        if($next!==null)$window[]=$i;else $out[]=[$i];
+        $class=$next;
     }
     if($window)$out[]=$window;
     return $out;
@@ -84,16 +90,40 @@ function prodLookupSource(PDO $d,string $t,string $key,array $ids):array {
 function prodJobWindow(array $db,array $entries,bool $initial=false):array {
     if(count($entries)===1)return [prodJob($db,$entries[0],null,$initial)];
     guard(count($entries)<=20,'DOCUMENT_WINDOW');
-    $ids=[];$invoices=[];
+    $ids=[];$invoices=[];$kind=$entries[0]['kind']??null;
     foreach($entries as $e){
-        guard(($e['kind']??null)==='INVOICE'&&($e['decision']['type']??null)==='F1'&&empty($e['decision']['rectifies']),'DOCUMENT_WINDOW');
-        $invoices[]=$e['invoice'];array_push($ids,...$e['decision']['students']);
+        guard(($e['kind']??null)===$kind,'DOCUMENT_WINDOW');
+        if($kind==='INVOICE'){
+            guard(($e['decision']['type']??null)==='F1'&&empty($e['decision']['rectifies']),'DOCUMENT_WINDOW');
+            $invoices[]=$e['invoice'];array_push($ids,...$e['decision']['students']);
+        }elseif($initial&&$kind==='BRIDGE')$invoices[]=$e['invoice'];
+        elseif($initial&&$kind==='PRICE')array_push($ids,...array_column($e['decision']['members'],'student'));
+        else throw new DomainException('DOCUMENT_WINDOW');
     }
     guard(count($invoices)===count(array_unique($invoices)),'DUPLICATE_DOCUMENT');
     $cache=['factures'=>prodLookupSource($db['gestio'],'factures','id',$invoices),
         'inscripcions'=>prodLookupSource($db['gestio'],'inscripcions','ID',$ids)];
-    // The owning migrationUnit independently re-pins each source and WEB student.
+    // The owning migrationUnit independently re-pins each source and WEB student,
+    // validates each decision and records each durable job in the same window.
     return array_map(fn($e)=>prodJob($db,$e,$cache,$initial),$entries);
+}
+/** The original family is the membership fence, not proof that each
+ * document in that family covers every enrollment. Fractional and shared
+ * documents can have different explicitly reviewed recipients. */
+function prodInitialFamily(array $actual,array $declared,array $students):void{
+    foreach([$actual,$declared,$students] as $list)guard(array_is_list($list)&&!array_filter($list,fn($id)=>!is_int($id)||$id<1)
+        &&count($list)===count(array_unique($list)),'INITIAL_DOCUMENT_MEMBERS');
+    sort($actual,SORT_NUMERIC);sort($declared,SORT_NUMERIC);
+    guard($actual===$declared&&!array_diff($students,$actual),'INITIAL_DOCUMENT_MEMBERS');
+}
+function prodInitialMemberProof(array $entry,array $students):void{
+    $expected=$entry['member_digests']??null;
+    guard(is_array($expected)&&count($expected)===count($students),'INITIAL_MEMBER_EVIDENCE');
+    $spec=prodMap()['inscripcions'];
+    foreach($students as $r){
+        $id=(int)$r['ID'];
+        guard(MigrationInitialSource::hex($expected[$id]??null)&&hash_equals($expected[$id],MigrationInitialSource::digest($r,$spec['cols'])),'INITIAL_MEMBER_SOURCE_CHANGED');
+    }
 }
 function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):array {
     $kind=$entry['kind'];$a=$entry['decision'];
@@ -128,8 +158,11 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         if($kind==='INVOICE'){
             $family=(int)$j['source']['factura_relacionada'];
             $members=$family>0?array_map('intval',array_column(rows($db['gestio'],'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]),'ID')):[];
-            $declared=$ids;sort($declared,SORT_NUMERIC);
-            guard($declared===$members,'INITIAL_DOCUMENT_MEMBERS');
+            guard(is_array($a['family_members']??null)&&array_is_list($a['family_members']),'INITIAL_DOCUMENT_MEMBERS');
+            prodInitialFamily($members,$a['family_members'],$ids);
+            $generation=$j['source']['generada']??null;
+            $date=is_string($generation)?DateTimeImmutable::createFromFormat('!Y-m-d',$generation):false;
+            guard($date instanceof DateTimeImmutable&&$date->format('Y-m-d')===$generation,'INITIAL_DOCUMENT_GENERATION_REVIEW');
         }
     }
     $j['students']=[];
@@ -139,6 +172,19 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         else $student=single($db['gestio'],'SELECT * FROM inscripcions WHERE ID=?',[$id]);
         pinned($db['web'],'inscripcions','ID',$student);
         $j['students'][]=$student;
+    }
+    if($initial&&in_array($kind,['PRICE','EVENT'],true))prodInitialMemberProof($entry,$j['students']);
+    if($initial&&$kind==='PRICE'){
+        $sourceById=array_column($j['students'],null,'ID');
+        foreach($a['members'] as $member){
+            $r=$sourceById[$member['student']]??null;guard($r!==null,'INITIAL_PRICE_MEMBER');
+            if(isset($member['affiliate']))guard((int)$r['TIPUS_DESC']===4&&is_int($member['affiliate'])&&$member['affiliate']>0,'INITIAL_PRICE_USOC');
+            else guard((int)$r['TIPUS_DESC']>=11&&(int)$r['TIPUS_DESC']<=99
+                &&is_int($member['promotion']??null)&&$member['promotion']>0
+                &&in_array($member['kind']??null,['UNIQUE','MEETING'],true)
+                &&in_array($member['mode']??null,['PERCENT','AMOUNT','FIXED'],true)
+                &&is_string($member['code']??null)&&$member['code']!=='','INITIAL_PRICE_PROMOTION_ONLY');
+        }
     }
     if($kind==='INVOICE'){
         $j['payload']=prodInvoice($j['source'],$a,$j['students']);

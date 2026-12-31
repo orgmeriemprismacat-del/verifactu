@@ -42,7 +42,7 @@ try{
     if($method==='POST'){
         lotAssert(($_SERVER['HTTP_ORIGIN']??'')==='https://'.$_SERVER['HTTP_HOST']
             &&hash_equals($csrf,$_POST['token']??'')&&in_array($_POST['action']??'',[
-                'inventory','preview','sample','survey','arm','armCron','pause','next'],true),'POST');
+                'inventory','preview','sample','survey','arm','armCron','pause','next','recover'],true),'POST');
         session_write_close();
         try{
             lotEngine($c);
@@ -58,5 +58,6 @@ try{
     $s=lotControl($c,'status');
     require $root.'/view.php';
 }catch(Throwable){http_response_code(503);echo 'Accés o configuració no disponible.';}
+
 
 

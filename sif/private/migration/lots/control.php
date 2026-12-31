@@ -8,6 +8,21 @@ function lotSave(string $file,array $s):void{
     lotAssert(file_put_contents($tmp,$bytes)===strlen($bytes)&&rename($tmp,$file),'STATE');
 }
 function lotStep(array $c,array &$s,string $action,string $confirm,callable $save,callable $execute):void{
+    if($action==='recover'){
+        // A crash after COMMIT but before saving the cursor is uncertain.
+        // Re-run the exact same scoped unit read-only, not an automatic retry.
+        // Unowned/mismatched rows still fail; committed document jobs verify
+        // their canonical ledgers. Re-arming requires a separate operator action.
+        lotAssert($c['environment']==='production'&&in_array($c['scope'],['INITIAL_WEB','INITIAL_DOCUMENTS'],true)
+            &&$s['busy']==='write'&&!$s['auto']&&!$s['armed']
+            &&hash_equals('REVISAR '.substr($s['plan'],0,12),$confirm),'RECOVERY_CONFIRM');
+        $g=lotCurrent($c,$s);
+        $r=$execute($c,$s,$g,false);
+        lotAssert($r['n']===$g['limit'],'COUNT_CHANGED');
+        $s['receipt']=$r['receipt'];$s['until']=$r['time']+1800;$s['phase']='apply';
+        $s['busy']=false;$s['auto']=$s['armed']=false;unset($s['approval']);
+        return;
+    }
     lotAssert(!$s['busy']&&$s['phase']!=='finished','STOPPED');
     if($action==='pause'){
         $s['auto']=$s['armed']=false;return;
@@ -93,6 +108,10 @@ function lotControl(array $c,string $action,string $ticket='',string $confirm=''
                 if($action==='cron'){
                     $s['error']='REVIEW';lotSave($file,$s);return $s;
                 }
+            }
+            if($s['busy']==='write'&&($s['auto']||$s['armed'])){
+                $s['auto']=$s['armed']=false;unset($s['approval']);lotSave($file,$s);
+                if($action==='cron')return $s;
             }
             try{
                 if($action==='cron')lotCronCycle($c,$s,fn($x)=>lotSave($file,$x),'lotExecute');

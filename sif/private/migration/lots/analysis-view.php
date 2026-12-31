@@ -15,7 +15,7 @@ function lotLiveAnalysisView():void{
 <p><strong>Configuració pendent:</strong> cal copiar <code>analysis.local.example.php</code> com <code>analysis.local.php</code> a PAY-DEV, amb el DSN i les credencials de gestio i permisos 0600. El cron CLI verifica una sessió de només lectura; no modifica els grants. Alternativament es pot importar un inventari privat. No cal modificar el local.php d'accés al panell.</p>
 <?php endif; ?>
 <?php if(is_array($error)): ?><p role="alert"><strong>Últim cron aturat:</strong> <?=lotDevFormEscape((string)($error['code']??'ANALYSIS_ERROR'))?> (<?=lotDevFormEscape((string)($error['updated']??''))?>). L'informe anterior, si existeix, no és actualitzat.</p><?php endif; ?>
-<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); ?>
+<?php lotInitialSourceSummary(); lotInitialEvidenceSummary(); lotInitialExecutionSummary(); ?>
 <?php if(!$report): ?><p>Encara no hi ha cap informe. Executa el cron privat <code>analysis-cron.php</code> a PAY-DEV sense arguments. Amb el mode directe no cal cap script a producció, ni cap inventari per FTP.</p><?php return; endif; ?>
 <p><strong><?=lotDevFormEscape($report['phase']==='finished'?($report['complete']?'INVENTARI OBSERVACIONAL COMPLET':'INVENTARI AMB INCIDÈNCIES'):'ANÀLISI EN CURS')?></strong> · <?=$report['done_tables']?> / <?=count($report['tables'])?> taules completades. <?=$report['failed_tables']?> amb incidències.</p>
 <?php if(($report['source_mode']??'direct')==='direct-existing-account'):?><p><strong>Font directa gestio · sessió de només lectura verificada.</strong> El cron utilitza el compte existent únicament per inventariar. Les credencials poden conservar permisos d’escriptura; no és un compte MySQL SELECT-only.</p><?php endif;?>
@@ -190,5 +190,32 @@ function lotInitialEvidenceSummary():void{
 <?php if(!empty($r['dev_by_document_state'])):?><details><summary>Coincidències DEV segons la data de generació original</summary><table><?php foreach($r['dev_by_document_state'] as $k=>$n):?><tr><td><?=lotDevFormEscape((string)$k)?></td><td><?=(int)$n?></td></tr><?php endforeach;?></table></details><?php endif;?>
 <p>La font documental és <code>gestio.factures</code>; la família de matrícula es consulta amb <code>FACTURA_RELACIONADA</code>. No s'exigeix el pont del model nou a GESTIO. La data de generació no acredita per si sola emissió fiscal ni absència d'emissió.</p>
 <p>Les còpies històriques generades a PAY-DEV només poden ajudar a revisar la procedència; no s'incorporen a la font de producció. Vegeu també la cobertura observada DEV al cens. <strong>NO GO:</strong> zero decisions aprovades, zero cobraments verificats per aquesta tasca. Una fotografia de lectura per pàgines no equival a un tall congelat ni a una estimació real d'escriptura.</p>
+<?php
+}
+
+function lotInitialExecutionSummary():void{
+    $base=dirname(__DIR__,2).'/migration-data/initial-source';$r=null;$src=null;
+    foreach(['execution-report.json'=>'r','report.json'=>'src'] as $name=>$key){
+        $path=$base.'/'.$name;
+        if(!is_file($path)||is_link($base)||is_link($path)||filesize($path)>262144)continue;
+        try{$$key=json_decode(file_get_contents($path),true,64,JSON_THROW_ON_ERROR);}catch(Throwable){}
+    }
+    ?>
+<h4>Executor WEB i SIF PROD · verificació prèvia</h4>
+<p>Cron lector: <code>private/migration/lots/initial-execution-check-cron.php</code>. No necessita INTRANET, no executa lots.</p>
+<?php if(!is_array($r)||($r['format']??null)!=='INITIAL_EXECUTION_READINESS_V1'):?><p>Informe pendent.</p><?php return;endif;?>
+<p><strong><?=lotDevFormEscape((string)$r['status'])?></strong><?=isset($r['code'])?' · '.lotDevFormEscape((string)$r['code']):''?> · <?=lotDevFormEscape((string)($r['updated']??''))?> UTC</p>
+<?php if($r['status']==='ERROR'||!is_array($src)||($src['status']??null)!=='FINISHED'||($src['run']??null)!==($r['run']??null)||($src['web_manifest']??null)!==($r['web_manifest']??null)):?>
+<p role="alert">Informe no utilitzable: execució aturada o fotografia diferent.</p><?php return;endif;?>
+<p>Control d'estructura fet el <?=lotDevFormEscape((string)$r['inspected_at'])?> UTC. Mostres segellades: <?=(int)$r['inspection']['sampled_pages']?> pàgines / <?=(int)$r['inspection']['sampled_rows']?> files en <?=(float)$r['inspection']['sample_seconds']?> s de lectura (no escriptura).</p>
+<table><tr><th>Connexió</th><th>Sessió lectora</th><th>Perfil executor observat</th></tr><?php foreach($r['connections'] as $v):?><tr><td><?=lotDevFormEscape((string)$v['schema'])?></td><td>LECTURA_OK</td><td><?=$v['session_compatible']?'COMPATIBLE':'REVISIÓ'?></td></tr><?php endforeach;?></table>
+<?php foreach(['web_blockers'=>'WEB','sif_document_blockers'=>'SIF documental','sif_economic_blockers'=>'SIF econòmic'] as $key=>$label):?>
+<p><b><?=lotDevFormEscape($label)?></b>: <?=count($r['inspection'][$key])?> controls amb incidència.</p>
+<?php if($r['inspection'][$key]):?><table><?php foreach($r['inspection'][$key] as $t=>$codes):?><tr><td><?=lotDevFormEscape((string)$t)?></td><td><?=lotDevFormEscape(implode(', ',$codes))?></td></tr><?php endforeach;?></table><?php endif;?>
+<?php endforeach;?>
+<p>Projeccions prioritàries: <?=(int)$r['projection_shards']?> / <?=(int)$r['projection_shards_total']?> lots de revisió, <?=(int)$r['priority_target']['groups']?> grups objectiu.</p>
+<table><tr><th>Ruta de revisió</th><th>Grups</th><th>Matrícules</th></tr><?php foreach($r['projection_routes'] as $route=>$n):?><tr><td><?=lotDevFormEscape((string)$route)?></td><td><?=(int)$n['groups']?></td><td><?=(int)$n['members']?></td></tr><?php endforeach;?></table>
+<p>Sense aprovacions ni escriptures. El temps real d'aplicació segueix pendent d'una mesura equivalent. <strong>NO GO</strong> per a l'obertura fins a conciliació, còpia/retorn, pins, tall i proves d'entorn.</p>
+<p>Informe privat: <code>private/migration-data/initial-source/execution-report.json</code>.</p>
 <?php
 }
