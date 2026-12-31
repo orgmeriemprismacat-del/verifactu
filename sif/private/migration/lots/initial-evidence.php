@@ -4,7 +4,8 @@ declare(strict_types=1);
 require_once __DIR__.'/initial-source.php';
 final class MigrationInitialEvidence
 {
-    const FORMAT='GESTIO_INITIAL_EVIDENCE_DRAFT_V1';
+    const FORMAT='GESTIO_INITIAL_EVIDENCE_DRAFT_V2';
+    const DIRECTORY='evidence-v2';
     const RENDERER='original/intranet/Intranet.php@b4b3ee742c705d823f79533bdf295a61484daf4b:generaFactura';
     const SHARDS=16;
     public static function check(bool $ok,string $code):void{MigrationInitialSource::check($ok,$code);}
@@ -70,31 +71,18 @@ final class MigrationInitialEvidence
             'price_profile'=>$match&&count($members)===1?'DATED_SINGLE_PRICE_CANDIDATE':'ORIGINAL_TERMS_REQUIRED',
             'approved'=>false,'settlement'=>null];
     }
-    public static function identity(array $r,bool $relation=false):string{
-        $v=[];foreach(['tipus','any','ordre','entitat'] as $k)$v[]=strtoupper(trim((string)($r[$relation?strtoupper($k):$k]??'')));
+    public static function identity(array $r):string{
+        $v=[];foreach(['tipus','any','ordre','entitat'] as $k)$v[]=strtoupper(trim((string)($r[$k]??'')));
         return self::hash($v);
     }
-    public static function fiscal(array $r,string $digest,array $relations,int $identityCount):array{
-        $family=(int)$r['factura_relacionada'];$reasons=[];$relationDigest=null;$state=null;
+    public static function fiscal(array $r,string $digest,int $identityCount):array{
+        // GESTIO legacy uses factures itself and the FACTURA_RELACIONADA key
+        // shared with inscripcions. The future WEB/SIF bridge is not a source.
+        $family=(int)$r['factura_relacionada'];$reasons=[];
         if($identityCount!==1)$reasons[]='DUPLICATE_OR_AMBIGUOUS_INVOICE_IDENTITY';
-        if(!$relations)$reasons[]='RELATION_NOT_FOUND';
-        else{
-            // Same fiscal identity may have several distinct legacy relation
-            // IDs. Coherent members are not duplicates; mixed states are.
-            usort($relations,fn($a,$b)=>strcmp(self::hash($a),self::hash($b)));
-            $relationDigest=self::hash($relations);$ids=[];$states=[];
-            foreach($relations as $rel){
-                foreach(['tipus','any','ordre','entitat','forma_pagament','factura_relacionada'] as $k)
-                    if((string)$r[$k]!== (string)$rel[strtoupper($k)]){$reasons[]='RELATION_MISMATCH';break;}
-                if((string)$r['E_FACT']!==(string)$rel['E_FACT'])$reasons[]='RELATION_E_FACT_MISMATCH';
-                if(!MigrationPreparation::positive($rel['ID'])||isset($ids[$rel['ID']]))$reasons[]='DUPLICATE_OR_INVALID_RELATION_ID';
-                $ids[$rel['ID']]=true;$states[(string)$rel['ESTAT']]=true;
-            }
-            if(count($states)!==1)$reasons[]='MIXED_RELATION_STATES';
-            if(!$reasons)$state=(string)array_key_first($states);
-            if($state!=='generada')$reasons[]=$state==='verifactu'?'EXISTING_VERIFACTU_REVIEW':'RELATION_NOT_CONFIRMED_GENERATED';
-        }
-        if(!MigrationPreparation::date($r['generada']))$reasons[]='GENERATION_DATE_MISSING';
+        $generationObserved=MigrationPreparation::date($r['generada']);
+        $generationAbsent=in_array($r['generada'],[null,'','0000-00-00'],true);
+        if(!$generationObserved)$reasons[]=$generationAbsent?'GENERATION_DATE_MISSING':'GENERATION_DATE_INVALID';
         if(!self::validTime($r['data'])||substr((string)$r['data'],0,4)!==(string)$r['any']
             ||!MigrationPreparation::positive($r['ordre'])||$r['num']!==$r['tipus'].$r['any'].'/'.(int)$r['ordre'])$reasons[]='INVOICE_NUMBER_OR_DATE_REVIEW';
         if($family<=0)$reasons[]='FAMILY_NOT_IDENTIFIED';
@@ -110,19 +98,20 @@ final class MigrationInitialEvidence
         if($concept===''||strlen($concept)>180||str_contains($concept,'<')||str_contains($concept,'>'))$reasons[]='CONCEPT_REVIEW';
         foreach(['rao','cif','adreca','cp','poblacio'] as $k)if(trim((string)$r[$k])===''){$reasons[]='BILLING_FIELDS_REVIEW';break;}
         $candidate=!$reasons;
-        // A no_generada relation + absent generation date is a source reference
-        // requiring preservation/review, not an instruction to issue a document.
-        $notGenerated=$state==='no_generada'&&in_array($r['generada'],[null,'','0000-00-00'],true);
+        // The marker is evidence of a date recorded by legacy, not proof
+        // of original issuance, delivery, settlement, or a VeriFactu state.
         $documentState=match(true){
-            $notGenerated=>'REFERENCE_NOT_GENERATED_CANDIDATE',
-            $state==='generada'&&MigrationPreparation::date($r['generada'])=>'GENERATED_NON_VERIFACTU_OBSERVED',
-            $state==='verifactu'=>'VERIFACTU_REVIEW',
+            $generationObserved=>'GENERATION_DATE_OBSERVED',
+            $generationAbsent=>'REFERENCE_WITHOUT_GENERATION_DATE_CANDIDATE',
             default=>'DOCUMENT_STATE_REVIEW',
         };
-        return ['invoice'=>(int)$r['id'],'family'=>$family?:null,'source_digest'=>$digest,'relation_digest'=>$relationDigest,
-            'document_state'=>$documentState,'profile'=>$notGenerated?'REFERENCE_ONLY_REVIEW':($candidate?'ASSO_ORDINARY_RENDERER_CANDIDATE':'EXCEPTION_REVIEW'),'renderer'=>$candidate?self::RENDERER:null,
+        return ['invoice'=>(int)$r['id'],'family'=>$family>0?$family:null,'source_digest'=>$digest,
+            'document_state'=>$documentState,'profile'=>$generationAbsent?'REFERENCE_ONLY_REVIEW':($candidate?'ASSO_ORDINARY_RENDERER_CANDIDATE':'EXCEPTION_REVIEW'),'renderer'=>$candidate?self::RENDERER:null,
+            'generation_date_observed'=>$generationObserved?$r['generada']:null,
             'observed_total_cents'=>$amount,'printed_exemption_candidate'=>$candidate?'20.1.9':null,
-            'reasons'=>array_values(array_unique($reasons)),'still_required'=>$notGenerated?['REFERENCE_DISPOSITION_AND_SEQUENCE_RECONCILIATION','ECONOMIC_EVIDENCE_SEPARATE']:['ORIGINAL_ISSUER_AND_RENDERER_SCOPE','FISCAL_LINES_AND_COUNTRY','ISSUE_BEFORE_PAYMENT_EVIDENCE','EXACT_FAMILY_AND_BRIDGE_PROOF'],
+            'reasons'=>array_values(array_unique($reasons)),
+            'still_required'=>$generationAbsent?['ORIGINAL_DOCUMENT_STATUS_REVIEW','REFERENCE_DISPOSITION_AND_SEQUENCE_RECONCILIATION','ECONOMIC_EVIDENCE_SEPARATE']:
+                ['ORIGINAL_DOCUMENT_STATUS_REVIEW','ORIGINAL_ISSUER_AND_RENDERER_SCOPE','FISCAL_LINES_AND_COUNTRY','ISSUE_BEFORE_PAYMENT_EVIDENCE','EXACT_FAMILY_AND_BRIDGE_PROOF'],
             'approved'=>false,'country'=>null,'before'=>null,'settlement'=>null];
     }
     // DEV reconstruction is a comparison only. Never copy a DEV UUID,
@@ -133,13 +122,12 @@ final class MigrationInitialEvidence
         $rows=MigrationAnalysisDb::query($db,"SELECT h.SOURCE_ID,f.UUID_FACTURA,f.ESTAT_FACTURA,f.ESTAT_AEAT,f.SOURCE_CHANNEL,f.NUM_VISIBLE,f.DATA_EMISSIO,f.E_FACT,f.TOTAL,f.BILLING_NOM_RAO,f.BILLING_NIF_CIF,f.BILLING_ADRECA,f.BILLING_CP,f.BILLING_POBLACIO FROM historical_invoice_legacy_coverage h LEFT JOIN factura f ON f.UUID_FACTURA=h.UUID_FACTURA WHERE h.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND h.".$where,$args);
         $out=[];foreach($rows as $r)$out[(string)$r['SOURCE_ID']][]=$r;return $out;
     }
-    public static function devObservation(array $r,array $matches,string $documentState):string{
+    public static function devObservation(array $r,array $matches):string{
         if(!$matches)return 'DEV_NO_HISTORICAL_CLAIM';
         if(count($matches)!==1)return 'DEV_MULTIPLE_CLAIMS_REVIEW';
         $v=$matches[0];
         if(!$v['UUID_FACTURA']||$v['ESTAT_FACTURA']!=='HISTORICAL'||$v['ESTAT_AEAT']!=='NO_VERIFACTU'||$v['SOURCE_CHANNEL']!=='MIGRACIO')
             return 'DEV_NOT_ISOLATED_HISTORICAL_REVIEW';
-        if($documentState==='REFERENCE_NOT_GENERATED_CANDIDATE')return 'DEV_RECONSTRUCTION_OF_NOT_GENERATED_REFERENCE_REVIEW';
         $map=['num'=>'NUM_VISIBLE','data'=>'DATA_EMISSIO','E_FACT'=>'E_FACT','rao'=>'BILLING_NOM_RAO','cif'=>'BILLING_NIF_CIF',
             'adreca'=>'BILLING_ADRECA','cp'=>'BILLING_CP','poblacio'=>'BILLING_POBLACIO'];
         foreach($map as $a=>$b)if(($r[$a]===null)!==($v[$b]===null)||(string)$r[$a]!==(string)$v[$b])return 'DEV_ORIGINAL_FIELDS_DIFFER_REVIEW';
@@ -154,12 +142,6 @@ final class MigrationInitialEvidence
     public static function save(string $dir,string $name,array $v):array{
         self::check(preg_match('/^(members|groups|families|fiscal)-[0-9]{6}\.json$/D',$name)===1,'EVIDENCE_PATH');
         MigrationLiveAnalysis::atomic($dir.'/'.$name,$v);return ['file'=>$name,'sha256'=>hash_file('sha256',$dir.'/'.$name)];
-    }
-    public static function relationIndex(PDO $db,string $year):array{
-        // Only identity metadata; OBS is hashed instead of exposing free text.
-        $rows=MigrationAnalysisDb::query($db,'SELECT ID,FACTURA_RELACIONADA,TIPUS,`ANY`,ORDRE,ENTITAT,FORMA_PAGAMENT,ESTAT,E_FACT,SHA2(OBS,256) AS obs_digest FROM facts_rels WHERE `ANY`=?',[$year]);
-        $out=[];foreach($rows as $r)$out[self::identity($r,true)][]=$r;
-        return $out;
     }
     public static function invoiceCounts(PDO $db,string $year):array{
         $rows=MigrationAnalysisDb::query($db,'SELECT tipus,`any`,ordre,entitat,COUNT(*) n FROM factures WHERE `any`=? GROUP BY tipus,`any`,ordre,entitat',[$year]);

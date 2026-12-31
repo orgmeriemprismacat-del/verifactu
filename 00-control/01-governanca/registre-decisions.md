@@ -6830,3 +6830,8 @@ Queden fora la barreja amb quotes bancàries i la reassignació de diners de l�
 ### 31/12/2026 · DEC-DB-RUNTIME-COMERCIAL-2026-12-31-01
 
 **ACORDADA expressament per Meriem:** corregir les validacions perquè utilitzin les connexions dels runtimes. [Decisió i controls](DEC-DB-RUNTIME-COMERCIAL-2026-12-31-01.md). Una única destinació comercial explícita per runtime, WEB nou web en PROD i GESTIÓ històric separat; cap fallback a gestio. Guard de grants, segregació de credencials, entorn i aprovacions intactes. Proves focals offline; validació MySQL/FTP real i aprovació del pin candidat pendents. Cap flag, migració o cobrament.
+
+
+### 31/12/2026 · DEC-MIG-FONT-FACTURES-2026-12-31-05
+
+**ACORDADA expressament per Meriem:** la font original és gestio.factures; el pont fact_rels/facts_rels no és una taula requerida de GESTIO, es disposarà en el model posterior. [Decisió](DEC-MIG-FONT-FACTURES-2026-12-31-05.md). SUPERADA PARCIALMENT DEC-MIG-EVIDENCIA-HISTORICA-2026-12-31-04 únicament quant a la dependència de relacions noves per evidència font. V2 classifica marcador de generació observat/absent/invàlid, conserva excepcions i família original, compara DEV sense convertir-la en font PROD. El cens V1 ha detectat 64.674 RELATION_NOT_FOUND per l'assumpció superada. Estat V2 privat separat, mateix manifest, no repetir cens inicial. Escenaris parcials, cap aprovació fiscal ni disposició automàtica de referències. PHP 8.3 WASM contractes PASS. MySQL, FTP, validació fiscal, temps d'escriptura i retorn pendents; cap flag, DDL, DML o migració. NO GO.
