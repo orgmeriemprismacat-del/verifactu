@@ -89,22 +89,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $this->footer($pdf);
     }
 
-    private function header(\tFPDF $pdf, string $type, string $number,
-        array $dates, float $headerBottom): void
+    /** Same private asset check for the worker preflight and the renderer. */
+    public static function assertBrandLogoReady(string $applicationRoot): array
     {
-        // Quiet, solid PrisMa header. The previous two-tone Bézier wash
-        // looked like an uneven gradient and is intentionally not painted.
-        // Keep the A4 fill, the approved logo and the blue baseline intact.
-        $pdf->SetFillColor(248, 250, 253);
-        $pdf->Rect(0, 0, 210, $headerBottom, 'F');
-        $pdf->SetDrawColor(...self::BLUE);
-        $pdf->SetLineWidth(0.30);
-        $pdf->Line(0, $headerBottom, 210, $headerBottom);
-
         // Display the unchanged PNG supplied and approved by PrisMa.
         // Never substitute a generated logo, and never flatten its alpha
         // channel or attempt to remove text dynamically.
-        $resourceRoot = dirname(__DIR__, 2) . '/resources';
+        $resourceRoot = $applicationRoot . '/resources';
         $assetDir = $resourceRoot . '/branding';
         $logoPath = $assetDir . '/logo_prisma_sense_subtitol.png';
         if (!is_dir($resourceRoot) || is_link($resourceRoot)
@@ -124,6 +115,22 @@ final class PrismaBrandedTfpdfInvoiceLayout
             // transparent wordmark, not a white-background image.
             throw SifException::validation('Bundled PrisMa logo must be a transparent RGBA PNG');
         }
+        return [$logoPath, $logo];
+    }
+
+    private function header(\tFPDF $pdf, string $type, string $number,
+        array $dates, float $headerBottom): void
+    {
+        // Quiet, solid PrisMa header. The previous two-tone Bézier wash
+        // looked like an uneven gradient and is intentionally not painted.
+        // Keep the A4 fill, the approved logo and the blue baseline intact.
+        $pdf->SetFillColor(248, 250, 253);
+        $pdf->Rect(0, 0, 210, $headerBottom, 'F');
+        $pdf->SetDrawColor(...self::BLUE);
+        $pdf->SetLineWidth(0.30);
+        $pdf->Line(0, $headerBottom, 210, $headerBottom);
+
+        [$logoPath, $logo] = self::assertBrandLogoReady(dirname(__DIR__, 2));
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];

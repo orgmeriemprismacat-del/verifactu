@@ -182,6 +182,7 @@ final class TfpdfPdfEngine implements PdfEngineInterface
             throw SifException::unavailable('Branded PDF layout runtime is not deployed');
         }
         self::privateRobotoDirectory(dirname(__DIR__, 2));
+        PrismaBrandedTfpdfInvoiceLayout::assertBrandLogoReady(dirname(__DIR__, 2));
     }
 
     private static function privateRobotoDirectory(string $applicationRoot): string

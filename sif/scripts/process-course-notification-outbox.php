@@ -279,7 +279,7 @@ function processCourseNotification(
     // never within htdocs/public and without reaching across to WEB.
     $mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';
     foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $sourceFile) {
-        if (!is_file($mailerDir . '/' . $sourceFile)) {
+        if (!is_file($mailerDir . '/' . $sourceFile) || !is_readable($mailerDir . '/' . $sourceFile)) {
             throw new RuntimeException('COURSE_NOTIFICATION_PHPMAILER_NOT_DEPLOYED');
         }
         require_once $mailerDir . '/' . $sourceFile;
@@ -293,7 +293,9 @@ function processCourseNotification(
     );
     if ($devRecipient !== null) {
         // DEV always redirects the buyer to the configured QA mailbox.
-        $mail->addAddress($devRecipient, 'Proves PrisMa');
+        if ($mail->addAddress($devRecipient, 'Proves PrisMa') !== true) {
+            throw new RuntimeException('COURSE_NOTIFICATION_RECIPIENT_INVALID');
+        }
         $mail->Subject = '[DEV] ' . $rendered['subject'];
         $original = htmlspecialchars($recipient['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $mail->isHTML(true);
@@ -305,7 +307,9 @@ function processCourseNotification(
         $mail->AltBody = 'DEV · destinatari original previst: '
             . $recipient['email'] . "\n" . $rendered['text'];
     } else {
-        $mail->addAddress($recipient['email'], $recipient['name']);
+        if ($mail->addAddress($recipient['email'], $recipient['name']) !== true) {
+            throw new RuntimeException('COURSE_NOTIFICATION_RECIPIENT_INVALID');
+        }
         $mail->Subject = $rendered['subject'];
         $mail->isHTML(true);
         $mail->Body = $rendered['html'];
@@ -684,12 +688,17 @@ function buildMailer(array $config): PHPMailer
         throw new RuntimeException('SIF_SMTP_NOT_CONFIGURED');
     }
 
+    if (!in_array('tls', stream_get_transports(), true)) {
+        throw new RuntimeException('COURSE_NOTIFICATION_SMTP_TLS_UNAVAILABLE');
+    }
     $mail = new PHPMailer(true);
     $mail->CharSet = 'UTF-8';
     \Prisma\Mail\MailConfig::applyTransport($mail, $settings);
     $mail->Timeout = 15;
-    $mail->setFrom($fromEmail, $fromName);
-    $mail->addReplyTo($replyTo, $fromName);
+    if ($mail->setFrom((string) $settings['from_email'], $fromName) !== true
+        || $mail->addReplyTo($replyTo, $fromName) !== true) {
+        throw new RuntimeException('COURSE_NOTIFICATION_SMTP_ENVELOPE_INVALID');
+    }
 
     return $mail;
 }

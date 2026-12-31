@@ -5,6 +5,7 @@ require_once __DIR__ . '/../src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\TfpdfPdfEngine;
+use Prisma\Sif\Service\PrismaBrandedTfpdfInvoiceLayout;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\PostPaymentCronResultRecorder;
 
@@ -33,6 +34,22 @@ try {
     file_put_contents($tmp . '/private/assets/fonts/Roboto-Regular.ttf', str_repeat('x', 10000));
     $expectUnavailable('Roboto TTF has an unsupported font format');
 
+    // Check the renderer's real logo admission before any document is claimed.
+    // No fabricated invoice or PDF, and no replacement logo is installed.
+    $expectLogoError = static function (string $expected, int $code) use ($tmp): void {
+        try {
+            PrismaBrandedTfpdfInvoiceLayout::assertBrandLogoReady($tmp);
+            throw new LogicException('Invalid/missing brand asset accepted');
+        } catch (SifException $e) {
+            check($e->getCode() === $code && $e->getMessage() === $expected, 'Wrong logo preflight error');
+        }
+    };
+    $expectLogoError('Bundled PrisMa invoice logo is not deployed', 503);
+    mkdir($tmp . '/resources/branding', 0700, true);
+    $expectLogoError('Bundled PrisMa invoice logo is not deployed', 503);
+    file_put_contents($tmp . '/resources/branding/logo_prisma_sense_subtitol.png', 'not an image');
+    $expectLogoError('Bundled PrisMa logo must be a transparent RGBA PNG', 422);
+
     // The real diagnostic writer must retain the safe wrapper blocker.
     mkdir($tmp . '/private/logs', 0700);
     PostPaymentCronResultRecorder::blocked($tmp, 'PDF', 'PDF_RUNTIME_CONFIG_FAILED');
@@ -49,6 +66,16 @@ try {
     }
     $factory = $read('src/Service/PdfEngineFactory.php');
     check(str_contains($factory, '$engine->assertFiscalRuntimeReady()'), 'Factory skips private branded font preflight');
+    $engine = $read('src/Service/TfpdfPdfEngine.php');
+    check(str_contains($engine, 'PrismaBrandedTfpdfInvoiceLayout::assertBrandLogoReady(dirname(__DIR__, 2))'), 'Worker skips approved logo preflight');
+    $layout = $read('src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
+    check(str_contains($layout, '[$logoPath, $logo] = self::assertBrandLogoReady('), 'Renderer and preflight use different logo policies');
+    $courseWorker = $read('scripts/process-course-notification-outbox.php');
+    check(strpos($courseWorker, 'COURSE_NOTIFICATION_RECIPIENT_INVALID') < strpos($courseWorker, '$delivery->claim(')
+        && str_contains($courseWorker, 'COURSE_NOTIFICATION_SMTP_TLS_UNAVAILABLE')
+        && str_contains($courseWorker, 'COURSE_NOTIFICATION_SMTP_ENVELOPE_INVALID')
+        && strpos($courseWorker, '$mail = buildMailer($config)') < strpos($courseWorker, '$delivery->claim('),
+        'CURS SMTP deterministic validation must precede claim');
     $wrapper = $read('scripts/comvive-batch-postpayment-pdf.php');
     check(strpos($wrapper, 'PostPaymentCronResultRecorder.php') < strpos($wrapper, 'config/sif.php'), 'Recorder initialized too late');
     check(str_contains($wrapper, '$recorder::blocked($root, \'PDF\', $stage)'), 'Missing wrapper failure report');

@@ -29,11 +29,15 @@ try {
     $merchant = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
     $terminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
     $key = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
-    $callback = trim((string) (getenv('SIF_REDSYS_CALLBACK_URL') ?: PrismaPayUrls::url('/api/redsys/callback.php')));
+    $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
     if (!preg_match('/^[0-9]{1,12}$/D', $merchant) || !preg_match('/^[0-9]{1,3}$/D', $terminal) || $key === '') {
         throw new RuntimeException('RECIPIENT_GATEWAY_UNAVAILABLE', 503);
     }
-    PrismaPayUrls::assertPayUrl($callback);
+    $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+    if (!hash_equals((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST), $expectedPayHost)) {
+        throw new RuntimeException('RECIPIENT_GATEWAY_UNAVAILABLE', 503);
+    }
+    PrismaPayUrls::assertSignedRedsysCallbackUrl($callback);
     RecipientScopedGateway::assertCryptoReady($key);
     $request = RecipientScopedBillingConfirmation::forLaunch($sourceType, (int) $rawIdpag, $token, $nonce);
     $request['terminal'] = $terminal;
