@@ -41,8 +41,12 @@ final class WebDatabaseConfig
         }
         if ($host === '') $invalid[] = 'WEB_DB_HOST_MISSING';
         if ($user === '') $invalid[] = 'WEB_DB_USER_MISSING';
-        if ($password === false || ($environment === 'development' && $password === '')) {
+        if ($password === false || (in_array($environment,['development','production'],true) && $password === '')) {
             $invalid[] = 'WEB_DB_PASSWORD_MISSING';
+        }
+        if ($environment === 'production' && (str_starts_with(strtolower($host),'p:')
+            || preg_match('/[\x00-\x1F\x7F]/',$host.$user.(string)$password) !== 0)) {
+            $invalid[] = 'WEB_DB_IDENTITY_INVALID';
         }
         if (!ctype_digit((string)$port) || (int)$port < 1 || (int)$port > 65535) {
             $invalid[] = 'WEB_DB_PORT_INVALID';

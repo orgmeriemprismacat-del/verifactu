@@ -96,20 +96,23 @@ final class WebRuntimeSecrets
         // environment is incomplete. Keep it in request-local memory: an SAPI
         // may shadow putenv(), so raw getenv() is not the canonical connection.
         $dev = $environment === 'development' && self::isWebDev();
+        $prod = $environment === 'production';
         $raw = $local = [];
-        if ($dev) {
+        if ($dev || $prod) {
             foreach (self::DB_KEYS as $key) {
                 $raw[$key] = getenv($key);
                 $local[$key] = getenv($key, true);
             }
-            self::$databaseBundle = self::selectDevDatabaseBundle($accepted, $raw, $local);
+            self::$databaseBundle = $prod
+                ? self::selectProductionDatabaseBundle($accepted, $raw, $local)
+                : self::selectDevDatabaseBundle($accepted, $raw, $local);
         }
 
         // All other settings (in particular flags) retain old precedence.
         // On DEV do not combine an incomplete private DB bundle with a partial
         // process account. The selected complete bundle owns all DB fields.
         foreach ($accepted as $name => $value) {
-            if ($dev && in_array($name, self::DB_KEYS, true)) continue;
+            if (($dev || $prod) && in_array($name, self::DB_KEYS, true)) continue;
             if (getenv($name) === false || ($name === 'SIF_ENV' && getenv($name) === '')) {
                 if (!putenv($name . '=' . $value)) {
                     throw new RuntimeException('WEB private runtime configuration import failed.');
@@ -153,7 +156,12 @@ final class WebRuntimeSecrets
             throw new InvalidArgumentException('Unknown WEB database configuration key.');
         }
         if (self::$databaseBundle === null) return getenv($name);
-        if (!self::isWebDev() || getenv('SIF_ENV') !== 'development') {
+        $environment = getenv('SIF_ENV');
+        $valid = self::$databaseBundle['WEB_DB_NAME'] === 'web_dev'
+            ? self::isWebDev() && $environment === 'development'
+            : basename(dirname(__DIR__)) === 'app' && $environment === 'production'
+                && in_array(self::$databaseBundle['WEB_DB_NAME'], ['gestio','web'], true);
+        if (!$valid) {
             throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID', 503);
         }
         // Preserve the writer's revalidation: a request cannot switch to a
@@ -186,6 +194,71 @@ final class WebRuntimeSecrets
     private static function sameDb(string $name, string $expected, string $actual): bool
     {
         return $name === 'WEB_DB_PASSWORD' ? hash_equals($expected, $actual) : trim($expected) === trim($actual);
+    }
+
+    /**
+     * PROD selects one complete source (private INI, SAPI or process-local).
+     * A partial competing source may only corroborate it; never assemble two
+     * accounts field by field. This also handles empty FastCGI masks safely.
+     */
+    private static function selectProductionDatabaseBundle(array $accepted, array $raw, array $local): ?array
+    {
+        $required = ['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER','WEB_DB_PASSWORD'];
+        $complete = static function (array $source) use ($required): bool {
+            foreach ($required as $key) {
+                if (!is_string($source[$key] ?? null) || self::blankDb($key,$source[$key])) return false;
+            }
+            return true;
+        };
+        $source = null;
+        foreach ([$accepted,$raw,$local] as $candidate) {
+            if ($complete($candidate)) { $source = $candidate; break; }
+        }
+        if ($source === null) {
+            // No account at all is safe to leave unloaded; a DB consumer
+            // will deny it. Never import a partial account.
+            foreach ([$accepted,$raw,$local] as $candidate) {
+                foreach (self::DB_KEYS as $key) {
+                    if (is_string($candidate[$key] ?? null) && !self::blankDb($key,$candidate[$key])) {
+                        throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID',503);
+                    }
+                }
+            }
+            return null;
+        }
+        $bundle = [];
+        foreach ($required as $key) $bundle[$key] = $source[$key];
+        $bundle['WEB_DB_NAME'] = trim($bundle['WEB_DB_NAME']);
+        $port = $source['WEB_DB_PORT'] ?? false;
+        $bundle['WEB_DB_PORT'] = is_string($port) && trim($port) !== '' ? trim($port) : '3306';
+        if (!in_array($bundle['WEB_DB_NAME'],['gestio','web'],true)
+            || str_starts_with(strtolower(trim($bundle['WEB_DB_HOST'])),'p:')
+            || preg_match('/[\x00-\x1F\x7F]/',implode('', $bundle)) !== 0
+            || !ctype_digit($bundle['WEB_DB_PORT'])
+            || (int)$bundle['WEB_DB_PORT'] < 1 || (int)$bundle['WEB_DB_PORT'] > 65535) {
+            throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID',503);
+        }
+        foreach ([$accepted,$raw,$local] as $sourceIndex=>$candidate) {
+            // An explicitly empty private/process-local password in a configured account is not
+            // permission to replace it with a different source's password.
+            $hasIdentity = false;
+            foreach (['WEB_DB_NAME','WEB_DB_HOST','WEB_DB_USER'] as $key) {
+                if (is_string($candidate[$key] ?? null) && !self::blankDb($key,$candidate[$key])) $hasIdentity = true;
+            }
+            // A blank raw SAPI value can mask a valid complete bundle, as
+            // on DEV; never treat it as a different account by itself.
+            if ($sourceIndex!==1 && $hasIdentity && ($candidate['WEB_DB_PASSWORD'] ?? null) === '') {
+                throw new RuntimeException('Conflicting WEB private database configuration.',503);
+            }
+            foreach ($bundle as $key => $value) {
+                $present = $candidate[$key] ?? false;
+                if ($present === false || self::blankDb($key,$present)) continue;
+                if (!self::sameDb($key,$value,$present)) {
+                    throw new RuntimeException('Conflicting WEB private database configuration.',503);
+                }
+            }
+        }
+        return $bundle;
     }
 
     /**
