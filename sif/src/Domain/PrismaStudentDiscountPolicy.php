@@ -14,6 +14,36 @@ final class PrismaStudentDiscountPolicy
 {
     public const RULE_VERSION = 'ALUMNE_PRISMA_WEB_LEGACY_V2';
 
+    public const APPROVED_CHECKOUT_RULE_VERSION = 'ALUMNE_PRISMA_WEB_APPROVED_V1';
+
+    /**
+     * Payment honours an already approved WEB contract; this is not an
+     * eligibility decision for a new inscription or a documentary review.
+     */
+    public function approvedCheckout(array $enrollment): array
+    {
+        if (!in_array($enrollment['TIPUS_DESC'] ?? null, [1, '1'], true)
+            || !in_array($enrollment['VALID_DESC'] ?? null, [1, '1'], true)
+            || !preg_match('/^[1-9][0-9]*$/D', (string) ($enrollment['ID'] ?? ''))
+            || !preg_match('/^[1-9][0-9]*$/D', (string) ($enrollment['IDPAG'] ?? ''))
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict('Alumne PrisMa WEB approval is missing');
+        }
+        return [
+            'eligible' => true,
+            'discount_type' => 'ALUMNE_PRISMA',
+            'rule_version' => self::APPROVED_CHECKOUT_RULE_VERSION,
+            'reason' => 'PERSISTED_WEB_APPROVAL',
+            'evidence' => [
+                'source_type' => 'LEGACY_INSCRIPCIO',
+                'source_id' => (int) $enrollment['ID'],
+                'idpag' => (int) $enrollment['IDPAG'],
+                'approved_type' => 1,
+                'approved_state' => 1,
+            ],
+        ];
+    }
+
     public function evaluate(array $history): array
     {
         foreach ($history as $row) {
