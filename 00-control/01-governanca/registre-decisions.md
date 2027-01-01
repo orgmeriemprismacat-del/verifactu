@@ -7070,3 +7070,6 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01 — Recuperació sense bloqueig indefinit
 
 **ACORDADA (objectiu) per Meriem:** completar recuperació automàtica de cinc circuits sense flags ni cobrament. [Decisió i límits](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md). Protocol de no-exposició de dues fases PENDENT; mai inferir prova de no-exposició d'absència de registre històric, timeout o caducitat. Productor bancari segueix pendent del contracte; no tocar regles UC112/owners. Implementat només SQL de contrast exacte de custòdia i owner, 61 fixtures SQLite PASS; MySQL/ordre real no resolta, cap mutació, cobrament o activació.
+
+
+**01/01/2027 · Seguiment DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01:** Meriem reitera completar la recuperació dels cinc circuits sense flags ni cobrar. [Nucli de custòdia](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md#seguiment-01012027--nucli-de-custòdia-de-lliurament) implementat candidat, INSERT nou i capacitat opaca, estats monotònics i transaccions/locks, marca local separada del banc, DDL no aplicat. 115 proves PHP WASM offline PASS. Pendent integració indivisible emissors/replays/owners/callback i font bancària per exposats/històrics. Cap desplegament, dada real, flag o cobrament; no retirada de l'ordre PROD.
