@@ -175,41 +175,95 @@ final class EconomicFinalPreparation
             $out[$rank][]=['lane'=>$g['lane'],'invoice_ids'=>$g['invoice_ids'],'reference_hint'=>$g['reference_hint'],'requires_original'=>true];
         }return $out;
     }
-    /** Strict identity uniqueness. No lot mixes targets or overlapping families,
-     * no shared order split, and specialized routes alone. Document dependencies
-     * belong to the unchanged sealed chain; PREVIEW proves their live coverage. */
-    static function seal(array $rows,array $map,array $plans,string $snapshot,callable $save):array{
+    /** A residual inference run may additionally restore reviewed derived
+     * WEB/SIF records, never import reviewed monetary instructions into the
+     * same run as sign-based receipts. Ordinary evidence runs still exist. */
+    static function residualInputs(string $vault,array $items):array{
+        foreach($items as $item){
+            self::need(isset($item['proof'])&&!isset($item['export']),'RESIDUAL_DERIVED_ONLY');
+            $h=$item['proof'];$p=EconomicFinalBatch::proof(EconomicFinalFiles::json($vault.'/'.$h,1048576,$h),$h);
+            self::need(($p['reviewed']??false)===true&&in_array($p['decision']['kind']??null,
+                ['PRICE','CHANGE','BEFORE_PAYMENT','FUND_PARTITION','OPERATION_LINK','TEMPORAL_RESTORE'],true),'RESIDUAL_DERIVED_ONLY');
+        }
+        return $items;
+    }
+    static function verifiedExclusion(string $private,array $export,string $sha):void{
+        self::need(MigrationLiveAnalysis::validRun($export['graph_verify_run']??null)&&MigrationEconomic::hex($export['graph_verified_manifest']??null),'DEV_GRAPH_VERIFY_REQUIRED');
+        $root=$private.'/migration-dev-graph-data/'.$export['graph_verify_run'];
+        $v=EconomicFinalFiles::json($root.'/verify-report.json',67108864);
+        self::need(($v['format']??null)==='PRISMA_DEV_HISTORICAL_GRAPH_V1'&&($v['environment']??null)==='production'
+            &&($v['mode']??null)==='VERIFY'&&($v['run']??null)===$export['graph_verify_run']&&($v['status']??null)==='FINISHED'
+            &&($v['manifest_sha256']??null)===$export['graph_verified_manifest']&&($v['residual_exclusion_sha256']??null)===$sha
+            &&is_int($v['total']??null)&&($v['verified']??null)===$v['total']&&($v['processed']??null)===$v['total']
+            &&($v['flags_changed']??null)===0&&MigrationEconomic::hex($v['report_sha256']??null),'DEV_GRAPH_VERIFY_REQUIRED');
+        $proof=EconomicFinalFiles::json($root.'/'.$v['report_sha256'],67108864,$v['report_sha256']);
+        unset($v['report_sha256']);self::need($proof===$v,'DEV_GRAPH_VERIFY_REQUIRED');
+        // V1 exclusions produced before cutoff was recorded use this same
+        // fixed policy. Never broaden a historical run to current operations.
+        self::need(($export['cutoff']??'2026-10-30')==='2026-10-30','RESIDUAL_CUTOFF');
+    }
+    static function residualClass(array $src,array $occupied):string{
+        $id=MigrationEconomic::dbId($src['id']);if(isset($occupied[$id]))return 'DEV_EXCLUDED';
+        $date=substr((string)($src['data']??''),0,10);
+        self::need(preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)===1&&checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4)),'RESIDUAL_ORIGINAL_DATE');
+        if($date>='2026-10-30')return 'OUTSIDE_CUTOFF';
+        return 'CANDIDATE';
+    }
+    /** Page-level orphan exclusions read both authorities with indexed IN
+     * probes; the canonical candidate still checks the exact live membership. */
+    static function residualOrphans(array $db,array $families,array $orphans):array{
+        $blocked=[];
+        if(!$orphans)return $blocked;
+        foreach(['GESTIO','WEB'] as $role){
+            $rows=MigrationCoverageSupport::in($db[$role],'SELECT FACTURA_RELACIONADA,IDPAG FROM inscripcions WHERE FACTURA_RELACIONADA IN',$families);
+            foreach($rows as $m)if(isset($orphans[(int)$m['IDPAG']]))$blocked[(int)$m['FACTURA_RELACIONADA']]=true;
+        }
+        return $blocked;
+    }
+    /** Strict global identity uniqueness, independent of the tick size.
+     * Seal only after all inputs and manifest dependencies are enumerated. */
+    static function sealStart(array $rows):array{
         $keyCounts=[];$aliases=[];
         foreach($rows as $r){
             $keyCounts[$r['key']]=($keyCounts[$r['key']]??0)+1;
             if(($r['alias']??null)!==null)$aliases[$r['alias']]=($aliases[$r['alias']]??0)+1;
         }
         usort($rows,fn($a,$b)=>($a['rank']<=>$b['rank'])?:strcmp($a['role'],$b['role'])?:strcmp($a['kind'],$b['kind'])?:strcmp($a['proof'],$b['proof']));
-        $current=[];$out=[];$reviews=[];
-        $flush=static function()use(&$current,&$out,$plans,$snapshot,$save):void{
-            if(!$current)return;
+        return ['rows'=>$rows,'keys'=>$keyCounts,'aliases'=>$aliases,'cursor'=>0,'current'=>[],'finished'=>false];
+    }
+    static function sealStep(array &$s,array $map,array $plans,string $snapshot,callable $save,array &$out,array &$reviews,int $limit,float $deadline):void{
+        $flush=static function()use(&$s,&$out,$plans,$snapshot,$save):void{
+            $current=$s['current'];if(!$current)return;
             $docs=[];foreach($current as $r)foreach($r['manifests'] as $h)$docs[$h]=true;
             $p=EconomicFinalBatch::layout(['format'=>EconomicFinalBatch::OPERATIONAL_FORMAT,'environment'=>'production','snapshot'=>$snapshot,
                 'prior_plans'=>$plans,'document_manifests'=>array_keys($docs),'reviewed_proofs'=>array_column($current,'proof')]);
             $h=$save($p);
-            $out[]=['batch'=>$h,'run'=>'econ-batch-'.$h,'role'=>$current[0]['role'],'priority'=>$current[0]['rank'],'proofs'=>count($current),'state'=>'SEALED_PENDING_PREVIEW'];
-            $current=[];
+            $out[]=['batch'=>$h,'run'=>'econ-batch-'.$h,'role'=>$current[0]['role'],'kind'=>$current[0]['kind'],'priority'=>$current[0]['rank'],'proofs'=>count($current),'state'=>'SEALED_PENDING_PREVIEW'];
+            $s['current']=[];
         };
-        foreach($rows as $r){
-            if($keyCounts[$r['key']]!==1||(($r['alias']??null)!==null&&$aliases[$r['alias']]!==1)){$reviews[]=['proof'=>$r['proof'],'code'=>'PREPARE_DUPLICATE_DECISION'];continue;}
+        $n=count($s['rows']);
+        while($s['cursor']<$n&&$limit-->0&&microtime(true)<$deadline){
+            $r=$s['rows'][$s['cursor']++];
+            if($s['keys'][$r['key']]!==1||(($r['alias']??null)!==null&&$s['aliases'][$r['alias']]!==1)){$reviews[]=['proof'=>$r['proof'],'code'=>'PREPARE_DUPLICATE_DECISION'];continue;}
             $docs=[];$missing=false;foreach($r['documents'] as $k){
                 if(!isset($map[$k])){$missing=true;break;}$docs[$map[$k]]=true;
             }
             if($missing||count($docs)>EconomicFinalBatch::MAX){$reviews[]=['proof'=>$r['proof'],'code'=>'PRIORITY_DOCUMENT_NOT_IN_SELECTED_MANIFESTS'];continue;}
-            $r['manifests']=array_keys($docs);$overlap=false;$all=$docs;
+            $r['manifests']=array_keys($docs);$overlap=false;$all=$docs;$current=$s['current'];
             foreach($current as $x){
                 if(array_intersect($x['idpags'],$r['idpags'])||array_intersect($x['documents'],$r['documents']))$overlap=true;
                 foreach($x['manifests'] as $h)$all[$h]=true;
             }
             if($current&&($r['single']||$current[0]['single']||$current[0]['rank']!==$r['rank']||$current[0]['role']!==$r['role']
                 ||$current[0]['kind']!==$r['kind']||$overlap||count($all)>EconomicFinalBatch::MAX||count($current)>=self::MAX_BATCH))$flush();
-            $current[]=$r;if($r['single'])$flush();
+            $s['current'][]=$r;if($r['single'])$flush();
         }
-        $flush();return [$out,$reviews];
+        if($s['cursor']===$n){$flush();$s['finished']=true;}
+    }
+    /** Compatible pure entry used by existing contract checks. */
+    static function seal(array $rows,array $map,array $plans,string $snapshot,callable $save):array{
+        $s=self::sealStart($rows);$out=[];$reviews=[];
+        self::sealStep($s,$map,$plans,$snapshot,$save,$out,$reviews,PHP_INT_MAX,INF);
+        return [$out,$reviews];
     }
 }

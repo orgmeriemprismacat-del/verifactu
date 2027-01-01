@@ -10,6 +10,7 @@ require_once $private.'/migration-coverage/coverage.php';
 require_once $private.'/migration-economics/economic.php';
 require_once $private.'/migration-economic-final/batch.php';require_once $private.'/migration-economic-final/private-files.php';
 require_once __DIR__.'/graph.php';
+require_once __DIR__.'/transport.php';
 function devGraphConfig(string $file,string $env):array{
     MigrationLiveAnalysis::sourceConfigPrivate($file);$c=require $file;
     DevHistoricalGraph::need(is_array($c)&&($c['environment']??null)===$env&&MigrationLiveAnalysis::validRun($c['run']??null)&&is_int($c['budget_seconds']??null)&&$c['budget_seconds']>=3&&$c['budget_seconds']<=20,'GRAPH_CONFIG');return $c;
@@ -21,7 +22,7 @@ function devGraphLock(string $private,string $base,string $run):array{
     DevHistoricalGraph::need(is_resource($l)&&flock($l,LOCK_EX|LOCK_NB),'GRAPH_BUSY');return [$root,$l];
 }
 function devGraphCode():string{
-    $a=[];foreach(['bootstrap.php','graph.php','export.php','target.php','export-cron.php','cron.php'] as $p)$a[$p]=hash_file('sha256',__DIR__.'/'.$p);return DevHistoricalGraph::hash($a);
+    $a=[];foreach(['bootstrap.php','graph.php','export.php','target.php','export-cron.php','cron.php','transport.php'] as $p)$a[$p]=hash_file('sha256',__DIR__.'/'.$p);return DevHistoricalGraph::hash($a);
 }
 function devGraphError(Throwable $e):string{
     $c=$e->getMessage();return $e instanceof DomainException&&preg_match('/^[A-Za-z0-9_]{2,100}$/D',$c)?strtoupper($c):'GRAPH_RUNTIME';

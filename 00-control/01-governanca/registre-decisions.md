@@ -7274,3 +7274,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01 · Recuperació PDF postpagament sense caches de DEV
 
 **Acordada per encàrrec tècnic de Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-PDF-FONT-CACHE-2027-01-01.md). tFPDF ignora caches PHP/binàries de fonts d'altres entorns, mètriques per font actual en memòria, errors del parser capturables i report PDF amb estats i comptadors de cua. Custòdia, idempotència, portes SMTP, cobrament, factura, flags i migracions intactes. Reproducció antiga i regressió PHP 8.3 WASM PASS; causa concreta, hosting i lliurament SMTP pendents.
+
+
+### DEC-MIG-BULK-RESIDUAL-2027-01-01-01 · Traspàs optimitzat i preparació residual WEB/SIF
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-BULK-RESIDUAL-2027-01-01-01.md). Consultes i INSERT compatibles per lots dins de cada graf, transport gzip verificat, PREVIEW paginat i preparació residual per pàgines amb proves revisades dels propietaris. Mestre, crons, transaccions, gates, plans i originals fiscals preservats. NO GO operatiu: MySQL/hosting, volum i conciliació final pendents; cap dada ni flag modificat.

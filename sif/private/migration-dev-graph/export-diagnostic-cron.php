@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-// Recovery-only entrypoint for dev-graph-export. Do not change any of the six
-// files in devGraphCode(): the existing run remains bound to exactly those bytes.
+// Recovery-only entrypoint for dev-graph-export. The sealed files in
+// devGraphCode() must remain unchanged during a run.
 // Only fixed, redacted metadata leaves the Throwable; no SQL, values or DSNs.
 function devGraphDiagnostic(Throwable $e,string $stage,string $pay,?array $state,?array $schema,int $checkpoint):array{
     $type=get_class($e);
@@ -52,7 +52,7 @@ try{
     $s=DevHistoricalGraphExport::checkpoint($s,$pins,$counts,$m,devGraphCode(),$cfg);
     $stage='EXPORT_TICK';if(empty($s['blocked']))DevHistoricalGraphExport::tick($db,$m,$root,$s,$cfg['budget_seconds']);
     $stage='CHECKPOINT_WRITE';MigrationLiveAnalysis::atomic($file,$s);
-    $stage='REPORT_WRITE';EconomicFinalFiles::report($root,['diagnostic_runner'=>true,'format'=>DevHistoricalGraph::FORMAT,'environment'=>'development','run'=>$cfg['run'],'status'=>!empty($s['blocked'])?'BLOCKED':($s['finished']?'FINISHED':'IN_PROGRESS'),'phase'=>'PASS_'.$s['pass'],'source_routes'=>['originals'=>'gestio_dev.factures','enrollments'=>'web_dev.inscripcions','graph'=>'sif_dev'],'processed'=>($s['pass']-1)*array_sum($counts)+$s['processed'],'total'=>2*array_sum($counts),'components'=>count($s['components']),'hold_counts'=>$s['holds'],'transferable_components'=>$s['transferable_components']??0,'max_component_rows'=>$s['max_component_rows']??0,'hold_edges'=>$s['hold_edges']??[],'code'=>$s['blocked']??null,'manifest_sha256'=>$s['manifest']??null,'unresolved_scope'=>$s['unresolved_scope'],'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')]);exit(0);
+    $stage='REPORT_WRITE';EconomicFinalFiles::report($root,['diagnostic_runner'=>true,'format'=>DevHistoricalGraph::FORMAT,'environment'=>'development','run'=>$cfg['run'],'status'=>!empty($s['blocked'])?'BLOCKED':($s['finished']?'FINISHED':'IN_PROGRESS'),...DevHistoricalGraphExport::progress($s),'source_routes'=>['originals'=>'gestio_dev.factures','enrollments'=>'web_dev.inscripcions','graph'=>'sif_dev'],'components'=>count($s['components']),'hold_counts'=>$s['holds'],'transferable_components'=>$s['transferable_components']??0,'max_component_rows'=>$s['max_component_rows']??0,'hold_edges'=>$s['hold_edges']??[],'code'=>$s['blocked']??null,'manifest_sha256'=>$s['manifest']??null,'unresolved_scope'=>$s['unresolved_scope'],'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')]);exit(0);
 }catch(Throwable $e){
     $c=function_exists('devGraphError')?devGraphError($e):'GRAPH_BOOT';
     $detail=devGraphDiagnostic($e,$stage,$pay??dirname(__DIR__,2),$s,$m,$checkpoint);

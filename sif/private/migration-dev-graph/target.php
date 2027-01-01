@@ -25,7 +25,7 @@ final class DevHistoricalGraphTarget
         }
         return [true,$r];
     }
-    static function document(PDO $d,string $t,array $r,array $g,array $s,bool $lock):array{
+    static function document(PDO $d,string $t,array $r,array $g,array $s,bool $lock,?DevHistoricalGraphReads $reads=null):array{
         if($t==='factura'){
             $id=null;foreach($g['rows'] as $n)if($n['table']==='historical_invoice_legacy_coverage'&&$n['row']['UUID_FACTURA']===$r['UUID_FACTURA'])$id=$n['row']['SOURCE_ID'];
             DevHistoricalGraph::need($id!==null&&isset($g['evidence']['originals'][$id]),'GRAPH_DEV_CLAIM');
@@ -39,7 +39,7 @@ final class DevHistoricalGraphTarget
             foreach(['TIPUS_FACTURA','EMESA_ABANS_COBRAMENT'] as $c)DevHistoricalGraph::need(($dst[$c]??null)===($r[$c]??null),'GRAPH_DOCUMENT_DRIFT');
             return $dst;
         }
-        $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock);
+        $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock,$reads);
         DevHistoricalGraph::need($dst!==null,'GRAPH_PENDING_DOCUMENT_RELATION');
         if($t==='factura_linia'){
             foreach(['ORDRE','SOURCE_TYPE','SOURCE_ID','TOTAL','IVA_IMPORT','BASE_IMPOSABLE'] as $c)
@@ -80,21 +80,38 @@ final class DevHistoricalGraphTarget
         foreach($g['evidence']['originals'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::original($gestio,(string)$id)===$row,'GRAPH_ORIGINAL_CHANGED');
         foreach($g['evidence']['members'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::enrollment($gestio,(string)$id)===$row&&DevHistoricalGraph::enrollment($web,(string)$id)===$row,'GRAPH_MEMBER_CHANGED');
         $mapped=[];$all=$g['rows'];$out=[];$pending=$all;$remaps=[];$byTable=[];$seen=[];
+        $reads=$lock?null:new DevHistoricalGraphReads($d);
         while($pending){
-            $before=count($pending);
+            // Ready nodes are independent of every node in this wave. No
+            // child sees a prospective numeric ID: map only confirmed writes.
+            $wave=[];$requests=[];$serial=[];
             foreach($pending as $k=>$n){
                 $t=$n['table'];$src=$n['row'];$s=$schema[$t]??null;
                 DevHistoricalGraph::need(is_array($s)&&array_keys(DevHistoricalGraph::row($src))===array_keys(DevHistoricalGraph::row(array_fill_keys(array_keys($s['cols']),null))),'GRAPH_SCHEMA_DRIFT');
                 [$ready,$r]=self::joined($d,$n,$schema,$g,$mapped,$lock);
                 if(!$ready)continue;
+                // Receipt/profile checks must see earlier writes within the
+                // same transaction; leave at most one of each in a wave.
+                if($write&&in_array($t,['payment_transaction','billing_profile_history'],true)){
+                    if(isset($serial[$t]))continue;$serial[$t]=true;
+                }
+                $wave[$k]=[$t,$src,$s,$r];
+                if(!$lock&&$t!=='factura'&&!($t==='operational_event'&&($r['OPERATION_TYPE']??null)==='HISTORICAL_ALIAS_IMPORT'))
+                    foreach(DevHistoricalGraph::identities($t,$r,$s) as $id)$requests[]=['table'=>$t,'key'=>$id,'limit'=>3];
+                if(count($wave)>=32)break;
+            }
+            DevHistoricalGraph::need($wave!==[],'GRAPH_CYCLE_OR_NEW_NUMERIC_PARENT');
+            if($reads!==null)$reads->prefetch($requests);
+            $prepared=[];$inserts=[];
+            foreach($wave as $k=>[$t,$src,$s,$r]){
                 if(in_array($t,DevHistoricalGraph::DOC,true)){
-                    $dst=self::document($d,$t,$r,$g,$s,$lock);$action='ANCHOR';
+                    $dst=self::document($d,$t,$r,$g,$s,$lock,$reads);$action='ANCHOR';
                 }else{
                     if($t==='operational_event'&&($r['OPERATION_TYPE']??null)==='HISTORICAL_ALIAS_IMPORT'){
                         $dst=DevHistoricalGraph::one(DevHistoricalGraph::find($d,$t,DevHistoricalGraph::pick($r,['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','OPERATION_TYPE','REASON_CODE']),$lock),'GRAPH_PENDING_DOCUMENT_EVENT');
                         foreach(['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','OPERATION_TYPE','REASON_CODE','FISCAL_IMPACT','ECONOMIC_IMPACT','STATUS'] as $c)DevHistoricalGraph::need($r[$c]===$dst[$c],'GRAPH_DOCUMENT_EVENT_DRIFT');
                         $r=$dst;
-                    }else $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock);
+                    }else $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock,$reads);
                     if($t==='payment_transaction')self::checkReceipt($d,$r,$dst,$lock,$s);
                     if($t==='billing_profile_history')self::checkProfile($d,$r,$dst,$lock);
                     if($dst!==null){
@@ -103,19 +120,25 @@ final class DevHistoricalGraphTarget
                     }else{
                         $action='INSERT';$dst=$r;
                         if(isset($s['auto']))unset($dst[$s['auto']]);
-                        if($write){self::jsonReferences($r,$remaps);$dst=DevHistoricalGraph::insert($d,$t,$r,$s);}
+                        if($write){self::jsonReferences($r,$remaps);$inserts[$t][$k]=$r;}
                     }
-                    // No two source rows may resolve to the same natural key.
                     foreach(DevHistoricalGraph::identities($t,$r,$s) as $id){
                         $h=$t.':'.DevHistoricalGraph::hash($id);DevHistoricalGraph::need(!isset($seen[$h]),'GRAPH_DUPLICATE_SOURCE_IDENTITY');$seen[$h]=true;
                     }
                 }
+                $prepared[$k]=[$t,$src,$s,$r,$dst,$action];
+            }
+            // One target transaction per full graph; never mix different
+            // components, never bypass triggers/FKs or generate fiscal docs.
+            $written=[];
+            foreach($inserts as $table=>$rows)$written+=DevHistoricalGraph::insertMany($d,$table,$rows,$schema[$table]);
+            foreach($prepared as $k=>[$t,$src,$s,$r,$dst,$action]){
+                if(isset($written[$k]))$dst=$written[$k];
                 $mapped[$k]=$dst;
                 foreach($src as $c=>$v)if(is_string($v)&&isset($dst[$c])&&$v!==$dst[$c]&&(str_starts_with($c,'UUID_')||($t==='factura_linia'&&$c==='ID')))$remaps[]=[$v,$dst[$c]];
                 $out[$k]=['table'=>$t,'action'=>$action,'body'=>DevHistoricalGraph::hash(self::normalized($t,$r,$s))];
                 $byTable[$t][]=[$r,$dst,$action];unset($pending[$k]);
             }
-            DevHistoricalGraph::need(count($pending)<$before,'GRAPH_CYCLE_OR_NEW_NUMERIC_PARENT');
         }
         // PROD can contain legitimate new activity. It is never overwritten:
         // if a payment/fund already has extra children or a historical invoice

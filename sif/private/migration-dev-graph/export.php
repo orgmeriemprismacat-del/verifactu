@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/transport.php';
 final class DevHistoricalGraphExport
 {
     static function seeds(array $m):array{return ['historical_invoice_legacy_coverage',...array_values(array_intersect(DevHistoricalGraph::ROOTS,array_keys($m)))];}
@@ -21,6 +22,7 @@ final class DevHistoricalGraphExport
         DevHistoricalGraph::need(!array_diff(array_map('strtoupper',$required),$cols),$code);
     }
     static function sourceSchema(PDO $history,PDO $web):void{
+        DevHistoricalGraph::need(function_exists('gzencode')&&function_exists('gzdecode'),'GRAPH_BUNDLE_ZLIB');
         self::sourceColumns($history,'factures',['id','num','import','E_FACT','data','factura_relacionada','num_comanda','data_pagament'],'GRAPH_DEV_HISTORY_FACTURES_SCHEMA');
         self::sourceColumns($web,'inscripcions',['ID','IDPAG','FACTURA_RELACIONADA','DATA_INSC','DATA_BAIXA','A_PAGAR','PAGAMENT','ANY'],'GRAPH_DEV_WEB_INSCRIPCIONS_SCHEMA');
     }
@@ -31,13 +33,17 @@ final class DevHistoricalGraphExport
     // release may be rebound. Any processed root, pin/count/schema/config
     // change, or other run remains fail-closed. No checkpoint is deleted.
     const PREVIOUS_CODE='ad54bf5e379a0689f6096bf26abcc360e25441c76e27680ca43e4a26bccaab1d';
+    const ROUTED_CODE='0bf722f34e5161810fead5c2b1a5174bf0e4428b17d9e7ccd8cc16d38f8e26c5';
     static function checkpoint(?array $state,array $pins,array $counts,array $schema,string $code,array $cfg):array{
         $binding=DevHistoricalGraph::hash([$pins,$counts,$schema,$code,$cfg]);
         $fresh=self::initial($binding,$cfg['run'],$counts);
         if($state===null)return $fresh;
         if(($state['binding']??null)===$binding)return $state;
-        $old=DevHistoricalGraph::hash([$pins,$counts,$schema,self::PREVIOUS_CODE,$cfg]);
-        DevHistoricalGraph::need($cfg['run']==='dev-historical-graph-20270101-02'&&$state===self::initial($old,$cfg['run'],$counts),'GRAPH_SOURCE_CHANGED_NEW_RUN');
+        $pristine=false;foreach([self::PREVIOUS_CODE,self::ROUTED_CODE] as $priorCode){
+            $old=DevHistoricalGraph::hash([$pins,$counts,$schema,$priorCode,$cfg]);
+            if($state===self::initial($old,$cfg['run'],$counts))$pristine=true;
+        }
+        DevHistoricalGraph::need($cfg['run']==='dev-historical-graph-20270101-02'&&$pristine,'GRAPH_SOURCE_CHANGED_NEW_RUN');
         return $fresh;
     }
     static function priority(PDO $web,array $e):bool{
@@ -53,27 +59,58 @@ final class DevHistoricalGraphExport
         $rows=DevHistoricalGraph::read($web,'SELECT IDPAG FROM inscripcions WHERE ID=?',[$id]);
         return !empty($rows[0]['IDPAG'])?$rows[0]['IDPAG']:null;
     }
+    static function progress(array $s):array{
+        $packing=isset($s['pack_cursor']);
+        return ['phase'=>$packing?'PACK':'PASS_'.$s['pass'],'processed'=>$packing?$s['pack_cursor']:($s['pass']-1)*array_sum($s['counts'])+$s['processed'],
+            'total'=>$packing?count($s['components']):2*array_sum($s['counts']),
+            'root_processed'=>($s['pass']-1)*array_sum($s['counts'])+$s['processed'],'root_total'=>2*array_sum($s['counts']),
+            'lookup_queries'=>$s['lookup_queries']??0,'batched_lookups'=>$s['batched_lookups']??0,
+            'bundle_count'=>$s['bundle_count']??0,'direct_components'=>$s['direct_components']??0,'transport'=>DevHistoricalGraphTransport::FORMAT];
+    }
     static function tick(array $db,array $m,string $dir,array &$s,int $seconds):void{
-        $d=$db['sif_dev'];$g=$db['gestio_dev'];$w=$db['web_dev'];$seeds=self::seeds($m);$start=microtime(true);$page=[];
+        $d=$db['sif_dev'];$g=$db['gestio_dev'];$w=$db['web_dev'];$seeds=self::seeds($m);$start=microtime(true);$page=[];$window=0;$prefetched=[];$reads=new DevHistoricalGraphReads($d);
         while(!$s['finished']&&microtime(true)-$start<$seconds){
             if($s['table']===count($seeds)){
                 DevHistoricalGraph::need($s['processed']===array_sum($s['counts']),'GRAPH_SOURCE_COUNT_CHANGED');
                 if($s['pass']===1){$s['first']=$s['digest'];$s['pass']=2;$s['table']=0;$s['cursor']=null;$s['processed']=0;$s['seen']=[];$s['digest']=str_repeat('0',64);continue;}
                 DevHistoricalGraph::need($s['first']===$s['digest'],'GRAPH_SOURCE_CHANGED_NEW_RUN');
-                // The component artifacts (not the checkpoint) are transferred.
-                usort($s['components'],static fn($a,$b)=>[$b['priority'],$a['sha']]<=>[$a['priority'],$b['sha']]);
-                $s['manifest']=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'environment'=>'development','run'=>$s['run'],'cutoff'=>DevHistoricalGraph::CUT,'stable_two_passes'=>true,'schema'=>$m,'components'=>$s['components'],'occupied'=>$s['occupied'],'orphan_idpags'=>array_keys($s['orphans']),'unresolved_scope'=>$s['unresolved_scope'],'holds'=>$s['holds'],'counts'=>$s['counts'],'digest'=>$s['digest'],'database_writes'=>0,'flags_changed'=>0]);
-                $s['finished']=true;break;
+                // Keep the original component hashes. Package whole graphs
+                // only after the stable second pass and in priority order.
+                if(!isset($s['pack_cursor'])){
+                    usort($s['components'],static fn($a,$b)=>[$b['priority'],$a['sha']]<=>[$a['priority'],$b['sha']]);
+                    $s['pack_cursor']=0;
+                    // The two-pass digest and occupancy remain pinned; the
+                    // read cache and packaging cursor are not evidence.
+                    $s['seen']=[];
+                }
+                DevHistoricalGraphTransport::pack($dir,$s,$start+$seconds);
+                if($s['pack_cursor']===count($s['components'])){
+                    $s['manifest']=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'transport'=>DevHistoricalGraphTransport::FORMAT,'environment'=>'development','run'=>$s['run'],'cutoff'=>DevHistoricalGraph::CUT,'stable_two_passes'=>true,'schema'=>$m,'components'=>$s['components'],'occupied'=>$s['occupied'],'orphan_idpags'=>array_keys($s['orphans']),'unresolved_scope'=>$s['unresolved_scope'],'holds'=>$s['holds'],'counts'=>$s['counts'],'digest'=>$s['digest'],'database_writes'=>0,'flags_changed'=>0]);
+                    $s['finished']=true;
+                }
+                break;
             }
-            $t=$seeds[$s['table']];if(!$page)$page=self::query($d,$m,$t,$s['cursor']);$rr=$page?[array_shift($page)]:[];
+            $t=$seeds[$s['table']];
+            if(!$page){$page=self::query($d,$m,$t,$s['cursor']);$window=0;}
+            if(!$window&&$page){
+                $window=min(16,count($page));$req=[];$ids=[];
+                foreach(array_slice($page,0,$window) as $seed){
+                    if(isset($s['seen'][DevHistoricalGraph::key($t,$seed,$m)]))continue;
+                    array_push($req,...DevHistoricalGraph::edgeRequests($m,$t,$seed));
+                    if($t==='historical_invoice_legacy_coverage')$ids[]=$seed['SOURCE_ID'];
+                }
+                $reads->prefetch($req);
+                $prefetched=['ids'=>$ids,'originals'=>DevHistoricalGraph::sourceRows($g,$ids,true),'coverage'=>MigrationCoverageSupport::coverage($d,array_map('intval',$ids))];
+            }
+            $rr=$page?[array_shift($page)]:[];if($window>0)$window--;
             if(!$rr){$s['table']++;$s['cursor']=null;continue;}
             $r=$rr[0];$s['cursor']=$r[$m[$t]['keys']['PRIMARY'][0]];$s['processed']++;
             $key=DevHistoricalGraph::key($t,$r,$m);
             if(isset($s['seen'][$key]))continue;
             $graph=null;$hold=null;$priority=false;$e=null;$diag=null;
             try{
-                $graph=DevHistoricalGraph::closure($d,$m,$t,$r,$diag);
-                $e=DevHistoricalGraph::evidence($d,$g,$w,$graph,$m);$graph['evidence']=$e;
+                $graph=DevHistoricalGraph::closure($d,$m,$t,$r,$diag,$reads);
+                $e=DevHistoricalGraph::evidence($d,$g,$w,$graph,$m,$prefetched);$graph['evidence']=$e;
                 // Document-only components with no extra nodes are existing
                 // documentary work: do not schedule them for economic APPLY.
                 $useful=false;foreach($graph['rows'] as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))$useful=true;
@@ -121,5 +158,7 @@ final class DevHistoricalGraphExport
             if(!$useful)continue;
             $h=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'root'=>$key,'graph'=>$graph]);$s['components'][]=['sha'=>$h,'priority'=>$priority,'hold'=>null];
         }
+        $s['lookup_queries']=($s['lookup_queries']??0)+$reads->queries;
+        $s['batched_lookups']=($s['batched_lookups']??0)+$reads->batched;
     }
 }

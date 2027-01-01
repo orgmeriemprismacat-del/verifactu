@@ -42,6 +42,29 @@ try{
     prepOk(count($holds)===5,'missing documents and conflicting proofs');
     prepOk(EconomicFinalPreparation::seal(array_reverse($rows),['INVOICE:53'=>$m],$plans,$snapshot,$save)[0]===$lots,'deterministic');
     foreach($lots as $lot){$b=EconomicFinalBatch::layout(EconomicFinalFiles::json($dir.'/'.$lot['batch'],65536,$lot['batch']));prepOk($lot['run']==='econ-batch-'.$lot['batch']&&count($b['reviewed_proofs'])===$lot['proofs'],'sealed format');}
+    // Resuming seal across arbitrary tick sizes must preserve all boundaries
+    // and globally reject the same duplicates across separate pages.
+    foreach([1,7,50] as $limit){
+        $state=EconomicFinalPreparation::sealStart($rows);$got=[];$rejected=[];
+        do{
+            EconomicFinalPreparation::sealStep($state,['INVOICE:53'=>$m],$plans,$snapshot,$save,$got,$rejected,$limit,INF);
+            $state=json_decode(json_encode($state,JSON_THROW_ON_ERROR),true,128,JSON_THROW_ON_ERROR);
+        }while(!$state['finished']);
+        prepOk($got===$lots&&$rejected===$holds,'seal replay '.$limit);
+    }
+    prepOk(EconomicFinalPreparation::residualClass(['id'=>'7','data'=>'2020-01-01'],[7=>['hold'=>'DEV_GRAPH_OCCUPIED']])==='DEV_EXCLUDED','exclude even held');
+    prepOk(EconomicFinalPreparation::residualClass(['id'=>'7','data'=>'2026-10-29'],[])==='CANDIDATE','historical only');
+    prepOk(EconomicFinalPreparation::residualClass(['id'=>'7','data'=>'2026-10-30'],[])==='OUTSIDE_CUTOFF','native cutoff');
+    prepReject(fn()=>EconomicFinalPreparation::residualClass(['id'=>'7','data'=>'0000-00-00'],[]),'RESIDUAL_ORIGINAL_DATE');
+    $review=['format'=>MigrationEconomic::PROOF_FORMAT,'reviewed'=>true,'reviewer'=>'test','reviewed_at'=>'2027-01-01 00:00:00',
+        'original_artifact'=>$original,'artifact_kind'=>'ORIGINAL_WEB_PROMOTION_SNAPSHOT','decision'=>['kind'=>'TEMPORAL_RESTORE']];
+    $reviewHash=$save($review);
+    prepOk(EconomicFinalPreparation::residualInputs($dir,[['proof'=>$reviewHash]])===[['proof'=>$reviewHash]],'reviewed derived WEB route');
+    $review['decision']['kind']='FUND_PARTITION';$reviewHash=$save($review);
+    prepOk(EconomicFinalPreparation::residualInputs($dir,[['proof'=>$reviewHash]])===[['proof'=>$reviewHash]],'reviewed derived SIF route');
+    $review['decision']['kind']='CHARGE';$reviewHash=$save($review);
+    prepReject(fn()=>EconomicFinalPreparation::residualInputs($dir,[['proof'=>$reviewHash]]),'RESIDUAL_DERIVED_ONLY');
+    prepReject(fn()=>EconomicFinalPreparation::residualInputs($dir,[['export'=>$eh,'row'=>0]]),'RESIDUAL_DERIVED_ONLY');
     $t=require $private.'/migration-master/tasks.php';
     prepOk($t['economic-prepare']['write']===false&&$t['economic-prepare']['done']===['FINISHED','REVIEW_REQUIRED'],'master registration');
     echo "economic preparation $n assertions PASS\n";

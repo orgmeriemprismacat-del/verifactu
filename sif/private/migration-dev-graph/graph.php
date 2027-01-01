@@ -88,14 +88,36 @@ final class DevHistoricalGraph
     static function refKey(array $r,array $map):?array{
         $k=[];foreach($map as $c=>$p){if(($r[$c]??null)===null)return null;$k[$p]=$r[$c];}return $k;
     }
-    static function original(PDO $g,string $id):array{
-        $r=self::one(self::read($g,'SELECT id,num,import,E_FACT,data,factura_relacionada,num_comanda,data_pagament FROM factures WHERE id=?',[$id]),'GRAPH_ORIGINAL_MISSING');
+    static function originalRow(array $r):array{
         self::need(preg_match('/^\d{4}-\d{2}-\d{2}/D',$r['data']??'')===1&&!str_starts_with($r['data'],'0000-')&&substr($r['data'],0,10)<self::CUT,'GRAPH_NOT_HISTORICAL');
         return $r;
     }
-    static function enrollment(PDO $g,string $id):array{
-        $r=self::one(self::read($g,'SELECT ID,IDPAG,FACTURA_RELACIONADA,DATA_INSC FROM inscripcions WHERE ID=?',[$id]),'GRAPH_ENROLLMENT_MISSING');
+    static function enrollmentRow(array $r):array{
         self::need(preg_match('/^\d{4}-\d{2}-\d{2}/D',$r['DATA_INSC']??'')===1&&!str_starts_with($r['DATA_INSC'],'0000-')&&substr($r['DATA_INSC'],0,10)<self::CUT,'GRAPH_ENROLLMENT_NOT_HISTORIC');return $r;
+    }
+    static function original(PDO $g,string $id):array{
+        return self::originalRow(self::one(self::read($g,'SELECT id,num,import,E_FACT,data,factura_relacionada,num_comanda,data_pagament FROM factures WHERE id=?',[$id]),'GRAPH_ORIGINAL_MISSING'));
+    }
+    static function enrollment(PDO $g,string $id):array{
+        return self::enrollmentRow(self::one(self::read($g,'SELECT ID,IDPAG,FACTURA_RELACIONADA,DATA_INSC FROM inscripcions WHERE ID=?',[$id]),'GRAPH_ENROLLMENT_MISSING'));
+    }
+    /** Bulk original/member reads are exact by the original primary key.
+     * Keep absent and duplicate identities distinguishable until evidence. */
+    static function sourceRows(PDO $d,array $ids,bool $invoices):array{
+        $ids=array_values(array_unique(array_map('strval',$ids)));$out=[];
+        $sql=$invoices?'SELECT id,num,import,E_FACT,data,factura_relacionada,num_comanda,data_pagament FROM factures WHERE id':'SELECT ID,IDPAG,FACTURA_RELACIONADA,DATA_INSC FROM inscripcions WHERE ID';
+        $field=$invoices?'id':'ID';
+        foreach(array_chunk($ids,128) as $chunk){
+            $q=count($chunk)===1?$sql.'=?':$sql.' IN ('.implode(',',array_fill(0,count($chunk),'?')).')';
+            foreach(self::read($d,$q,$chunk) as $r)$out[$r[$field]][]=$r;
+        }
+        return $out;
+    }
+    static function memberIds(string $t,array $r):array{
+        $ids=[];foreach(['ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_ENROLLMENT_ID','RESULT_ENROLLMENT_ID','ENROLLMENT_ID','TARGET_ENROLLMENT_ID'] as $c)if(!empty($r[$c]))$ids[]=$r[$c];
+        if($t==='fact_rels'&&preg_match('/^INSCRIPC(?:IO|IONS)$/i',(string)($r['SOURCE_TYPE']??''))&&!empty($r['SOURCE_ID']))$ids[]=$r['SOURCE_ID'];
+        if($t==='billing_profile_history'&&preg_match('/^(ENROLLMENT|INSCRIPCIO|INSCRIPCIONS)$/i',(string)$r['SUBJECT_TYPE'])&&ctype_digit($r['SUBJECT_ID']))$ids[]=$r['SUBJECT_ID'];
+        return array_values(array_unique($ids));
     }
     // A run header is a shared historical container, not the identity of
     // every item in it. Keep the child's FK, but do not traverse siblings.
@@ -103,7 +125,23 @@ final class DevHistoricalGraph
     static function reverseEdge(string $parent,string $child):bool{
         return !($parent==='enrollment_import_run'&&$child==='enrollment_import_item');
     }
-    static function closure(PDO $d,array $m,string $table,array $seed,?array &$diagnostic=null):array{
+    /** Exact typed requests, in the same order as the scalar traversal. */
+    static function edgeRequests(array $m,string $t,array $r):array{
+        $out=[];
+        foreach($m[$t]['refs']??[] as $ref){
+            $k=self::refKey($r,$ref['map']);$p=$ref['table'];
+            if($k===null||!isset($m[$p]))continue;
+            $out[]=['table'=>$p,'key'=>$k,'limit'=>3,'parent'=>true,'map'=>$ref['map']];
+        }
+        foreach($m as $child=>$spec)foreach($spec['refs']??[] as $ref){
+            if($ref['table']!==$t||!self::reverseEdge($t,$child))continue;
+            $k=[];foreach($ref['map'] as $c=>$p){if(($r[$p]??null)===null)continue 2;$k[$c]=$r[$p];}
+            $out[]=['table'=>$child,'key'=>$k,'limit'=>self::LIMIT+1,'parent'=>false];
+        }
+        return $out;
+    }
+    static function closure(PDO $d,array $m,string $table,array $seed,?array &$diagnostic=null,?DevHistoricalGraphReads $reads=null):array{
+        $reads??=new DevHistoricalGraphReads($d);
         $all=[];$queue=[];$scheduled=[];$edges=[];$deadline=microtime(true)+45;
         $diagnostic=['rows'=>0,'edge'=>'ROOT','tables'=>[]];
         $enqueue=static function(string $t,array $r)use(&$queue,&$scheduled,$m,&$diagnostic):void{
@@ -113,29 +151,30 @@ final class DevHistoricalGraph
             $diagnostic['tables'][$t]=($diagnostic['tables'][$t]??0)+1;
         };
         $enqueue($table,$seed);
-        for($i=0;$i<count($queue);$i++){
+        for($i=0;$i<count($queue);){
             self::need(microtime(true)<$deadline,'GRAPH_COMPONENT_BUDGET');
-            [$t,$r]=$queue[$i];$key=self::key($t,$r,$m);
-            $all[$key]=['table'=>$t,'row'=>$r];
-            foreach($m[$t]['refs']??[] as $ref){
-                $k=self::refKey($r,$ref['map']);if($k===null)continue;
-                $p=$ref['table'];if(!isset($m[$p]))continue;
-                $diagnostic['edge']=$t.'>'.$p;
-                $parent=self::one(self::find($d,$p,$k,false,3),'GRAPH_PARENT_MISSING');
-                $pk=self::key($p,$parent,$m);$edges[$key][]=[$pk,$ref['map']];
-                $enqueue($p,$parent);
+            // Prefetch a bounded frontier. A broad edge is never truncated:
+            // the reader falls back to the original full bounded lookup.
+            $end=min(count($queue),$i+16);$requests=[];
+            for($j=$i;$j<$end;$j++){
+                [$t,$r]=$queue[$j];$requests[$j]=self::edgeRequests($m,$t,$r);
             }
-            foreach($m as $child=>$spec)foreach($spec['refs']??[] as $ref){
-                if($ref['table']!==$t||!self::reverseEdge($t,$child))continue;
-                $k=[];foreach($ref['map'] as $c=>$p){if(($r[$p]??null)===null)continue 2;$k[$c]=$r[$p];}
-                $diagnostic['edge']=$t.'<'.$child;
-                foreach(self::find($d,$child,$k) as $v)$enqueue($child,$v);
+            $reads->prefetch(array_merge(...array_values($requests)));
+            for(;$i<$end;$i++){
+                self::need(microtime(true)<$deadline,'GRAPH_COMPONENT_BUDGET');
+                [$t,$r]=$queue[$i];$key=self::key($t,$r,$m);
+                $all[$key]=['table'=>$t,'row'=>$r];
+                foreach($requests[$i] as $request){
+                    $other=$request['table'];$parent=$request['parent'];
+                    $diagnostic['edge']=$t.($parent?'>':'<').$other;
+                    $rows=$reads->get($request);
+                    if($parent){
+                        $p=self::one($rows,'GRAPH_PARENT_MISSING');
+                        $edges[$key][]=[self::key($other,$p,$m),$request['map']];
+                    }
+                    foreach($rows as $v)$enqueue($other,$v);
+                }
             }
-            // CORRELATION_ID (including import-wide correlations) is audit
-            // metadata only. Retain the original value. Never sweep siblings
-            // by it. Typed FK/resource relationships still join real records.
-            // Likewise a repeated receipt label is a duplicate check, not an
-            // economic edge: genuine shared payments use UUID_PAYMENT/allocations.
         }
         ksort($all);ksort($edges);$diagnostic['edge']='COMPLETE';return ['rows'=>$all,'edges'=>$edges];
     }
@@ -160,13 +199,23 @@ final class DevHistoricalGraph
     }
     // DEV imported source is split by the canonical mapa.json: invoices in
     // gestio_dev, enrollments in web_dev. PROD independently compares both.
-    static function evidence(PDO $d,PDO $history,PDO $web,array $graph,array $schema=[]):array{
-        $docs=[];$members=[];$occupied=false;$idpags=[];
+    static function evidence(PDO $d,PDO $history,PDO $web,array $graph,array $schema=[],array $prefetched=[]):array{
+        $docs=[];$members=[];$occupied=false;$idpags=[];$originalIds=[];$memberIds=[];
+        foreach($graph['rows'] as $n){
+            if($n['table']==='historical_invoice_legacy_coverage'&&$n['row']['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES')$originalIds[]=$n['row']['SOURCE_ID'];
+            array_push($memberIds,...self::memberIds($n['table'],$n['row']));
+        }
+        // Only reuse evidence read during the current read-only tick.
+        $originalRows=$prefetched['originals']??[];$covered=$prefetched['coverage']??[];
+        $origMissing=array_values(array_diff($originalIds,$prefetched['ids']??[]));
+        $originalRows+=self::sourceRows($history,$origMissing,true);
+        $covered+=MigrationCoverageSupport::coverage($d,array_map('intval',$origMissing));
+        $memberRows=self::sourceRows($web,$memberIds,false);
         foreach($graph['rows'] as $n){
             $t=$n['table'];$r=$n['row'];
             if($t==='historical_invoice_legacy_coverage'){
                 self::need($r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES','GRAPH_FOREIGN_CLAIM');$id=$r['SOURCE_ID'];
-                $orig=self::original($history,$id);$f=MigrationCoverageSupport::coverage($d,[(int)$id])[(int)$id]??[];
+                $orig=self::originalRow(self::one($originalRows[$id]??[],'GRAPH_ORIGINAL_MISSING'));$f=$covered[$id]??[];
                 self::need(MigrationCoverageSupport::goodCoverage($f,(int)$id)&&MigrationCoverageSupport::fieldMatch($f[0],['NUM_VISIBLE'=>$orig['num'],'TOTAL'=>$orig['import'],'E_FACT'=>$orig['E_FACT']],['TOTAL']),'GRAPH_DEV_ORIGINAL_DRIFT');
                 $docs[$id]=$orig;
             }
@@ -177,15 +226,8 @@ final class DevHistoricalGraph
             }
             if($t==='enrollment_import_run')self::need(in_array(strtoupper((string)($r['STATUS']??'')),['COMPLETED','FINISHED','DONE','APPLIED','SUCCESS','SUCCEEDED','COMPLETED_WITH_ERRORS','COMPLETED_WITH_WARNINGS','COMPLETED_WITH_HOLDS'],true)&&!empty($r['COMPLETED_AT']),'GRAPH_IMPORT_RUN_NOT_CLOSED');
             if($t==='commercial_operation')self::need(empty($r['UUID_INTENT'])&&!in_array($r['STATUS'],['DRAFT','PENDING','EXPIRED'],true),'GRAPH_NATIVE_OPERATION');
-            foreach(['ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_ENROLLMENT_ID','RESULT_ENROLLMENT_ID','ENROLLMENT_ID','TARGET_ENROLLMENT_ID'] as $c){
-                if(!empty($r[$c])){$id=$r[$c];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);}
-            }
-            if($t==='fact_rels'&&preg_match('/^INSCRIPC(?:IO|IONS)$/i',(string)($r['SOURCE_TYPE']??''))&&!empty($r['SOURCE_ID'])){
-                $id=$r['SOURCE_ID'];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);
-            }
-            if($t==='billing_profile_history'&&preg_match('/^(ENROLLMENT|INSCRIPCIO|INSCRIPCIONS)$/i',(string)$r['SUBJECT_TYPE'])&&ctype_digit($r['SUBJECT_ID'])){
-                $id=$r['SUBJECT_ID'];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);
-            }
+            foreach(self::memberIds($t,$r) as $id)
+                if(!isset($members[$id]))$members[$id]=self::enrollmentRow(self::one($memberRows[$id]??[],'GRAPH_ENROLLMENT_MISSING'));
             if(!empty($r['IDPAG']))$idpags[$r['IDPAG']]=true;
             foreach(['IDEMPOTENCY_KEY','SOURCE_CHANNEL','SOURCE_TYPE'] as $c)
                 self::need(!preg_match('/(^|[|:_-])(QA|TEST|DEMO|SIMULATION)([|:_-]|$)/i',(string)($r[$c]??'')),'GRAPH_QA');
@@ -238,13 +280,40 @@ final class DevHistoricalGraph
         foreach($wanted as $k=>$v)if(!in_array($k,$ignore,true)&&(!array_key_exists($k,$actual)||$actual[$k]!==$v))return false;
         return true;
     }
-    static function candidate(PDO $d,string $t,array $r,array $s,bool $lock):?array{
+    static function candidate(PDO $d,string $t,array $r,array $s,bool $lock,?DevHistoricalGraphReads $reads=null):?array{
         $matches=[];$ids=self::identities($t,$r,$s);self::need($ids!==[],'GRAPH_NO_IDENTITY');
-        foreach($ids as $key){
-            $rows=self::find($d,$t,$key,$lock,3);self::need(count($rows)<=1,'GRAPH_AMBIGUOUS_IDENTITY');
+        $requests=array_map(static fn($key)=>['table'=>$t,'key'=>$key,'limit'=>3],$ids);
+        if(!$lock){$reads??=new DevHistoricalGraphReads($d);$reads->prefetch($requests);}
+        foreach($requests as $request){
+            $rows=$lock?self::find($d,$t,$request['key'],true,3):$reads->get($request);
+            self::need(count($rows)<=1,'GRAPH_AMBIGUOUS_IDENTITY');
             if($rows)$matches[self::hash(self::pick($rows[0],$s['keys']['PRIMARY']))]=$rows[0];
         }
         self::need(count($matches)<=1,'GRAPH_IDENTITY_COLLISION');return $matches?reset($matches):null;
+    }
+    /** Batch INSERT only for rows whose identity is already known. AUTO IDs
+     * need lastInsertId per row; do not assume sequence/contiguity. */
+    static function insertMany(PDO $d,string $t,array $rows,array $s):array{
+        self::need($d->inTransaction()&&in_array($t,array_diff(self::TABLES,self::DOC),true)&&$rows!==[],'GRAPH_INSERT_BATCH');
+        if(isset($s['auto'])||in_array($t,['payment_transaction','billing_profile_history'],true)||count($rows)===1){
+            $out=[];foreach($rows as $k=>$r)$out[$k]=self::insert($d,$t,$r,$s);return $out;
+        }
+        $clean=[];foreach($rows as $k=>$r){
+            foreach($s['generated']??[] as $c)unset($r[$c]);
+            $clean[$k]=self::row($r);
+        }
+        $cols=array_keys(reset($clean));self::need($cols!==[],'GRAPH_INSERT_BATCH');
+        $out=[];$size=max(1,min(32,intdiv(2000,count($cols))));
+        foreach(array_chunk($clean,$size,true) as $chunk){
+            $args=[];$values=[];$tuple='('.implode(',',array_fill(0,count($cols),'?')).')';
+            foreach($chunk as $k=>$r){
+                self::need(array_keys($r)===$cols,'GRAPH_INSERT_BATCH_SCHEMA');
+                array_push($args,...array_values($r));$values[]=$tuple;$out[$k]=$r;
+            }
+            $q='INSERT INTO '.self::q($t).' ('.implode(',',array_map([self::class,'q'],$cols)).') VALUES '.implode(',',$values);
+            $st=$d->prepare($q);$st->execute($args);self::need($st->rowCount()===count($chunk),'GRAPH_INSERT_BATCH_COUNT');
+        }
+        return $out;
     }
     static function insert(PDO $d,string $t,array $row,array $s):array{
         foreach([...($s['generated']??[]),$s['auto']??''] as $c)unset($row[$c]);
@@ -252,5 +321,78 @@ final class DevHistoricalGraph
         $st->execute(array_values($row));self::need($st->rowCount()===1,'GRAPH_INSERT');
         if(isset($s['auto']))$row[$s['auto']]=$d->lastInsertId();
         return self::row($row);
+    }
+}
+
+/** Tick-local bounded lookup cache. The SQL server labels each indexed probe,
+ * so collation, NULL-safe equality and composite key semantics are unchanged.
+ * Only read-only lookups use this reader; APPLY locking reads remain scalar. */
+final class DevHistoricalGraphReads
+{
+    const PROBE=65;
+    const BATCH=24;
+    private array $cache=[];
+    private int $rows=0;
+    public int $queries=0;
+    public int $batched=0;
+    public function __construct(private PDO $db){}
+    static function id(array $r):string{
+        $key=$r['key'];ksort($key);return DevHistoricalGraph::hash([$r['table'],$key,$r['limit']]);
+    }
+    private function put(string $h,array $rows):void{
+        if(count($rows)>4096)return;
+        if(isset($this->cache[$h]))return;
+        while($this->cache&&(count($this->cache)>=2048||$this->rows+count($rows)>8192)){
+            $k=array_key_first($this->cache);$this->rows-=count($this->cache[$k]);unset($this->cache[$k]);
+        }
+        $this->cache[$h]=$rows;$this->rows+=count($rows);
+    }
+    /** Build one UNION ALL of exact LIMITed indexed probes for a single
+     * table. Each wide branch is probed to 65, not to 20k simultaneously. */
+    static function sql(array $requests):array{
+        DevHistoricalGraph::need(count($requests)>0&&count($requests)<=self::BATCH,'GRAPH_BATCH_SIZE');
+        $sql=[];$args=[];$table=$requests[0]['table'];
+        foreach(array_values($requests) as $i=>$req){
+            DevHistoricalGraph::need($req['table']===$table&&in_array($table,DevHistoricalGraph::TABLES,true)&&$req['key']!==[]&&in_array($req['limit'],[3,DevHistoricalGraph::LIMIT+1],true),'GRAPH_QUERY');
+            $w=[];foreach($req['key'] as $c=>$v){$w[]=DevHistoricalGraph::q($c).' <=> ?';$args[]=$v;}
+            $sql[]='(SELECT '.$i.' AS __prisma_graph_probe, t.* FROM '.DevHistoricalGraph::q($table).' t WHERE '.implode(' AND ',$w).' LIMIT '.min(self::PROBE,$req['limit']).')';
+        }
+        return [implode(' UNION ALL ',$sql),$args];
+    }
+    function prefetch(array $requests):void{
+        $by=[];
+        foreach($requests as $r){
+            $h=self::id($r);if(!isset($this->cache[$h]))$by[$r['table']][$h]=$r;
+        }
+        foreach($by as $group)foreach(array_chunk($group,self::BATCH,true) as $chunk){
+            // Singleton requests are left to get(); avoid extra work on
+            // preloaded seeds later discovered in another connected graph.
+            if(count($chunk)<2)continue;
+            [$sql,$args]=self::sql(array_values($chunk));
+            $result=DevHistoricalGraph::read($this->db,$sql,$args);$this->queries++;$this->batched+=count($chunk);
+            $buckets=array_fill(0,count($chunk),[]);
+            foreach($result as $row){
+                $tag=$row['__prisma_graph_probe']??null;
+                DevHistoricalGraph::need(is_string($tag)&&ctype_digit($tag)&&isset($buckets[(int)$tag]),'GRAPH_BATCH_TAG');
+                unset($row['__prisma_graph_probe']);$buckets[(int)$tag][]=$row;
+            }
+            $i=0;foreach($chunk as $h=>$r){
+                $rows=$buckets[$i++];$max=min(self::PROBE,$r['limit']);
+                DevHistoricalGraph::need(count($rows)<=$max,'GRAPH_BATCH_LIMIT');
+                // A full probe of a wide edge is inconclusive; get() performs
+                // the original scalar lookup (and original fan-out guard).
+                if($r['limit']>$max&&count($rows)===$max)continue;
+                $this->put($h,$rows);
+            }
+        }
+    }
+    function get(array $r):array{
+        $h=self::id($r);
+        if(isset($this->cache[$h])){
+            $rows=$this->cache[$h];DevHistoricalGraph::need(count($rows)<$r['limit'],'GRAPH_FANOUT');return $rows;
+        }
+        $this->queries++;
+        $rows=DevHistoricalGraph::find($this->db,$r['table'],$r['key'],false,$r['limit']);
+        $this->put($h,$rows);return $rows;
     }
 }
