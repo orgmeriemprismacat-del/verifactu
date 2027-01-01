@@ -1,0 +1,19 @@
+# DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01 — Recuperació sense bloqueig indefinit
+
+**ACORDADA (objectiu, 01/01/2027, Meriem):** completar l'automatització de recuperació de CURS, PACK, GRUP, USOC i REGAL i resoldre el bloqueig actual sense activar flags ni efectuar cobrament. Preservar la traçabilitat i les garanties contra duplicats. No s'autoritza inventar una prova bancària o inferir impagament d'un timeout.
+
+## Situació acreditada i límits
+
+El cron PROD executat en PREFLIGHT ha publicat una petició CURS; cap prova, retirada ni error. El codi de comerç de vuit dígits ja no bloqueja. La data de venciment és compatible amb un timeout reportat de la petició PAY→SIF, però no acredita que el checkout no hagi lliurat l'ordre en un altre moment. No versionar la comanda real, credencials o dades de matrícula. L'usuari no ha aportat encara el resultat de la consulta de contrast ni prova de tancament bancari.
+
+**No canvia DEC-UC112-RENEWAL-2026-10-16-01, DEC-UC112-AUTOMATED-RECOVERY-2026-12-31-01 ni els gates PROD.** El SIF crea `PENDING` i les lectures/replays estan protegides; el registre actual no acredita una fase irrevocable de no-exposició. Un zero a totes les fonts de custòdia només és un estat local. Una denegació terminal signada s'ha de tractar pels propietaris existents. Una ordre potencialment exposada necessita prova bancària definitiva. S'ha revisat la documentació pública Redsys d'administració i reporting i REST; no s'ha acreditat contracte de consulta i tancament definitiu específic del terminal. No utilitzar una operació de cobrament com a consulta.
+
+## Disseny pendent d'implementar i qualificar
+
+- Protocol de dues fases: reserva local amb format/versionat immutable, estat inicial explícit NO_EXPOSAT només per productors nous compatibles; cap valor signat, payload TPV, URL cobrable o autorització fora del servidor fins a una transició atòmica a potencialment exposat. Tots els canals i replays han de passar pel mateix guard sota locks; no deduir NO_EXPOSAT de l'absència d'una fila. Les ordres històriques són desconegudes i no adquireixen una prova retroactiva.
+- Retirada no-exposada: contrast de snapshot, owner, saldo, comprovacions de custòdia i cap reserva publicable sota els locks dels propietaris canònics. Registrar un tipus propi de prova interna, mai fabricar un manifest de banc. Revalidar-la en la renovació i en el callback; si sorgeix evidència contradictòria, reconciliar. Aplicació només quan els cinc emissors i totes les versions/replays són acreditats i el contracte de persistència i concurrència està provat. No implementar una excepció parcial que relaxi una frontera.
+- Ordres exposades: completar el productor bancari independent amb contracte oficial, resposta autenticada que acrediti les tres garanties, identitat exacta, custòdia i HMAC existent. El cron ja descobreix i consumeix proves autenticades per als cinc circuits. Sense font bancària no és possible qualificar automàticament el resultat ni retirar l'ordre actual. No modificar l'INI, activar APPLY, fer pagaments ni cancel·lar per SQL.
+
+## Lliurament parcial d'aquest tall
+
+[Consulta de contrast de només lectura](../../sif/database/diagnostics/2027_01_01_uc112_order_custody_readonly.sql) i [fixture](../../sif/tests/uc112-order-custody-readonly-test.py): correlació exacta de l'ordre amb IDPAG, origen, owner i vuit recomptes, classificació no autoritzativa. No mostra snapshots o dades fiscals. 61 proves sintètiques SQLite amb adaptació de paràmetre i funcions, no MySQL real. El resultat no és prova de no-exposició. **DOCUMENTAT:** objectiu i disseny pendent. **IMPLEMENTAT:** diagnòstic SQL, no protocol nou ni productor bancari. **PROVAT:** fixture offline 61 PASS. **VERIFICAT/DESPLEGAT:** no acreditat per aquesta consulta; l'ordre real no retirada; cap mutació de BD, flag o cobrament. No impacte INTRANET: només consulta PAY privada i governança. Issue #2995.
