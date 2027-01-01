@@ -63,3 +63,8 @@ No sobrecarregar PROD: executar DEV primer i, si hi ha un lot actiu, esperar una
 
 ## Estat
 Catàleg contrastat contra les SHA dels 221 fitxers SQL del commit ancorat. Proves de contracte PHP sense BD a tests/contract.php; prova estàtica de catàleg/guard a tests/static_contract.py. Entorn de preparació sense binari PHP ni MySQL: no s'ha executat el runner PHP, lint PHP ni cron al hosting. No desplegat; NO GO. No afecta funcionalitats INTRANET ni codi runtime WEB/SIF.
+
+
+## Seguiment 01/01/2027 · autorització de fusió i desplegament manual
+
+Meriem autoritza integrar el lector amb `main` i demana els passos exactes per obtenir els dos informes. No és autorització de desplegar nosaltres ni d'executar cap cron real, escriptura de BD o flag. Primer executar DEV, comprovar boot-report/report FINISHED i recollir els dos informes; després repetir a PROD quan la càrrega sigui compatible. Si falta una dependència comuna a PROD, **no substituir-la durant el lot actiu**. No hi ha cap canvi en el fingerprint del migrador. Aturar cadascun dels crons quan FINISHED o ERROR. Les eventuals proves PHP/hosting i l'observació real es registren separadament.
