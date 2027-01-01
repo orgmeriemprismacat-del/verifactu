@@ -904,9 +904,15 @@ final class PendingRefundRuntimeOwner
                 if($native!==null){
                     if(!in_array($action,['draft_wallet_transfer','confirm_wallet_transfer'],true)||!is_int($amount)||$amount<=0)
                         throw new \DomainException('FAC044: prepara el traspàs amb l’import desitjat');
-                    $targetEvidence=$baseline[$target]['before_cents']>0
-                        ?StudentWalletFamilyEvidence::transferEvidence($web,self::withdrawalOwnerConfiguration()['providers'],$baseline)
-                        :null;
+                    $targetEvidence=null;
+                    if($baseline[$target]['before_cents']>0){
+                        // This reads the destination's prior receipts only. Authority to
+                        // debit the source still comes from the sealed retention above.
+                        $providers=self::withdrawalOwnerConfiguration(true)['providers'];
+                        $targetEvidence=array_key_exists('destination_consent_service',$providers)
+                            ?StudentWalletFamilyEvidence::transferEvidence($web,$providers,$baseline)
+                            :CourseTermsFundEvidence::commercialEvidence($web,$providers+['ownership_receipt_only'=>true]);
+                    }
                     $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native,$targetEvidence);
                     $fresh=$plan['fresh'];$approval=$plan['approval'];
                     $review=TransitionalCourseChangeEventBinding::digest($fresh);

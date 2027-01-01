@@ -4,7 +4,20 @@ declare(strict_types=1);
 if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require_once __DIR__.'/../app/IntranetRuntimeEnvironment.php';
 IntranetRuntimeEnvironment::load();
+// Promotion diagnostics must never execute a DEV writer probe against PRE/PROD.
+if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
+    try {
+        require_once __DIR__.'/../app/IntranetIdentityEnvironment.php';
+        IntranetIdentityEnvironment::assertPrepared();
+        echo "IDENTITY_SETTINGS VERIFIED\n";
+    } catch (Throwable) {
+        echo "IDENTITY_SETTINGS NOT_VERIFIED\n";
+    }
+    echo "CONSULTA_INFO NO_GO SESSION_AND_ROUTE_DEV_ONLY JOURNAL_AND_WRITER_DEV_ONLY\n";
+    exit(2);
+}
 if (getenv('SIF_ENV')!=='development') {fwrite(STDERR,"DEV only\n");exit(2);}
+require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/../app/IntranetEnrollmentPaymentReader.php';
@@ -112,6 +125,7 @@ if ($personalAudit || $paymentAudit) {
             // Preparation only, checks effective privileges and schema without
             // inserting an intent or updating any real audit row.
             foreach ([
+                "SELECT request_key FROM intra_student_edit_audit WHERE enrollment_id=? AND outcome='UNKNOWN' LIMIT 1",
                 "INSERT INTO intra_student_edit_audit (audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome) VALUES (?,?,?,?,?,?,?,?,?,'UNKNOWN')",
                 "UPDATE intra_student_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP WHERE audit_kind=? AND request_key=? AND outcome='UNKNOWN'",
             ] as $sql) {
@@ -154,7 +168,10 @@ if ($personalAudit) {
             IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio);
         } finally {$db->desconectarBD();}
     });
-} else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
+} elseif (!IntranetStudentConsultationAccess::editorAvailable('enrollment')) {
+    ++$failures;
+    echo "EDITOR_READ_ONLY projection fence requires INTRA_CONSULTA_INFO_EDIT_DEV\n";
+} else echo "EDITOR_AUDITED_GATE OFF\n";
 if ($paymentAudit) {
     consultaInfoProbe('PAYMENT_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
@@ -163,7 +180,10 @@ if ($paymentAudit) {
             $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
         IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields);
     });
-} else echo "PAYMENT_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
+} elseif (!IntranetStudentConsultationAccess::editorAvailable('payment')) {
+    ++$failures;
+    echo "PAYMENT_READ_ONLY projection fence requires INTRA_PAYMENT_AUDIT_DEV or INTRA_COURSE_TERMS_DEV\n";
+} else echo "PAYMENT_AUDITED_GATE OFF\n";
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
     require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);

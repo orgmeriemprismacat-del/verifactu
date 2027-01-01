@@ -1,0 +1,18 @@
+# DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01 — Accés al panell de migració de PAY PROD
+
+**Estat:** ACORDADA quant al canvi de codi i integració. **Data:** 01/01/2027.
+**Aprovació:** Meriem, petició explícita d'adaptar el formulari d'accés de DEV a PROD i integrar-ho a main, sense modificar dades, repetir cap migració ni activar flags.
+
+## Contracte i abast
+
+El bucle de repte HTTP Basic torna a impedir l'accés de l'operadora al panell PAY PROD. Se substitueix, només per a l'operadora de PROD, el repte Basic pel formulari HTTPS a la mateixa URL `/migracio.php`. Es conserva `user` i el `password_hash` fix configurat a `private/migration/lots/local.php`, no es publica ni s'introdueix cap secret nou. No es requereix cap flag. La decisió anterior de #2929, documentada a DEC-MIG-LOTS-FTP-2026-12-30-01, continua vigent en DEV: el formulari DEV és només diagnòstic i no accedeix al motor. Queda superat l'ús de Basic per a l'operadora de PROD, no la verificació de credencials, ni el Basic independent `cron-migracio` (POST buit i les restriccions preexistents), ni els controls dels lots.
+
+El mòdul privat valida PAY PROD, HTTPS, entorn i configuració. Cookie de sessió independent, Secure, HttpOnly, SameSite Strict, host-only, caducitat absoluta de 15 minuts, regeneració d'identificador, vinculació al hash/usuari/entorn/run/scope/state. Login i logout POST amb Origin, cookie i token exclusiu. Els POST operatius continuen exigint el token original separat, les accions permeses, revisió, autorització del propietari i la cua/els gates originals. Login/logout o un POST no autenticat no arriben al motor. No es desa la contrasenya; el limitador privat restringeix a 8 intents per peer i 60 totals per finestra de cinc minuts, amb fingerprint HMAC del peer directe, sense registrar IP ni entrades. El directori privat d'autenticació ha de poder crear-se amb permisos restrictius; errors es tanquen de manera segura. No es relaxen guards per resoldre el login. Es descarten secrets a URL, flags, acceptació del Basic d'operadora com a bypass o reutilització del formulari DEV com a porta de mutacions.
+
+## FTP i recuperació
+
+Només dos fitxers runtime: `sif/private/migration-master/form-operator.php` i `sif/public/migracio.php`, a les rutes equivalents sota htdocs de PAY PROD. Primer el mòdul. **No substituir el controlador públic fins que tots els lots previs estiguin finalitzats i conciliats, o no iniciats amb cap execució pendent; no hi hagi cap tasca de la cua encomanada, escriptura parcial o resultat incert; i tots els crons coordinats estiguin aturats.** lotVersion inclou el controlador en la versió fixada pel run. Revisar els checkpoints i l'estat de la cua per FTP de només lectura si no es pot entrar per Basic. No editar ni eliminar cap estat, manifest, permit, local.php, secret, .htaccess ni modificar la versió fixada. En cas de dubte o recuperació, preservar el controlador anterior exacte i seguir el runbook canònic; no reprendre automàticament ni activar cap cron. El primer GET serveix per verificar el formulari; el POST de login només autentica, no encomana tasques.
+
+## Evidència i estat
+
+Implementat i provat en PHP 8.3 WASM amb fixtures: 138 comprovacions del formulari, 29 prioritat, 56 reconstrucció, 20 panell i 41 cua. Regressió HTTP (bootstrap actual i anterior): login/logout, rotació de cookie, cinc denegacions POST, sentinel del motor i cron Basic separat. Parser PASS. Pendent acceptació PHP-FPM, sessions i permisos reals del hosting; no s'han desplegat fitxers, consultat MySQL, executat crons o migracions ni canviat dades o flags. No acredita GO operatiu.

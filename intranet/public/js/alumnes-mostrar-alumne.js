@@ -8,6 +8,15 @@
     var permission = $('meta[name="prisma-student-edit"]').attr('content');
     var technicalNotices = $('meta[name="prisma-student-technical"]').attr('content') === '1';
     var canEdit = permission === '1';
+    function editorDisabled(scope) {
+        return $('meta[name="prisma-editor-disabled"][content="' + scope + '"]').length > 0;
+    }
+    function hideUnavailableEditors() {
+        ['general','enrollment','payment'].forEach(function (scope) {
+            if (editorDisabled(scope)) $('.prisma-edit-' + scope).hide();
+        });
+        if (editorDisabled('payment')) $('.info-payment-price').hide();
+    }
     var currentDni = '';
     var searchLabel = 'RESULTATS DE LA CERCA';
     var currentIds = [];
@@ -4054,6 +4063,7 @@
         // Identity correction belongs to Editar, not to the read-only profile header.
         $('.prisma-identity-preview-open, .prisma-identity-projection-open').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        hideUnavailableEditors();
         syncEnrollmentMutationActions();
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit && !noteReadOnly && !noteReadFailed);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
@@ -4145,6 +4155,7 @@
             previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions, .prisma-identity-preview-editor').remove();
         }
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open, .prisma-identity-projection-open').toggle(canEdit && !personalSaveInFlight);
+        hideUnavailableEditors();
     }
     function mountTerms(context, fields) {
         var section = context.section;
@@ -4491,6 +4502,7 @@
             }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No es pot consultar la identitat.'));});
     }
     function startPersonalEdit(scope, focusTerms) {
+        if (editorDisabled(scope)) return;
         if (mutationBusy()) return;
         if (scope === 'payment' && payerWithdrawalActive(academicModal().find('#prisma-academic-payment'))) return;
         if (scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
@@ -4609,6 +4621,8 @@
                     control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
                         .attr('maxlength', String(field.max)).prop('required', !!field.required)
                         .val(certificateAction || appendOnly || field.value === null ? '' : field.value);
+                    // HTML maxlength counts UTF-16 units. PHP counts Unicode code points.
+                    if (key === 'observacions_humanes') control.removeAttr('maxlength');
                     if (appendOnly) control.attr('placeholder','Afegeix una nota sense alterar l’històric')
                         .attr('title','L’observació s’afegeix al registre. Es conserva espai per a una emissió posterior.');
                     if (key === 'telefon') control.attr('inputmode', 'numeric');
@@ -4694,18 +4708,24 @@
             personalStatus('Hi ha una proposta de pagament pendent. Revisa-la o descarta-la abans de desar les dades administratives.', true);
             return;
         }
-        var changes = {}, invalidDate = false;
+        var changes = {}, invalidDate = false, longNote = false;
         context.fields.forEach(function (field) {
             var control = $('#prisma-personal-' + field.key);
             if (!control.length) return;
             var value = personalDraftValue(field, control);
             if (value === null) { invalidDate = true; return; }
+            if (field.key === 'observacions_humanes' && Array.from(value).length > 4000) longNote = true;
             var previous = field.appendOnly || field.old === null ? '' : field.old;
             // Textarea normalizes line endings on display; do not overwrite
             // an unchanged historical value merely because of CRLF.
             if (field.multiline) previous = previous.replace(/\r\n?/g, '\n');
             if (value !== previous) changes[field.key] = {old: field.old, value: value};
         });
+        if (longNote) {
+            personalStatus('Les observacions humanes admeten com a màxim 4.000 caràcters.', true);
+            $('#prisma-personal-observacions_humanes').trigger('focus');
+            return;
+        }
         if (invalidDate) {
             personalStatus('Revisa la data i hora de reclamació abans de desar.', true);
             return;

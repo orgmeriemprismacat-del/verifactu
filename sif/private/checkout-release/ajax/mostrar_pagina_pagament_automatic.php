@@ -212,7 +212,11 @@ try {
 	}
 
 	$connexio->desconectarBD();
-	echo $mostrar;
+	if (($tipusInsc??'')!=='T') {
+        require_once PrismaWebLayout::path('inc/PayReturnNavigation.php');
+        PayReturnNavigation::capture('course',(int)$originalIdPag,$accessToken);
+    }
+    echo $mostrar;
 }
 catch(Throwable $e) {
 	if (isset($connexio) && is_object($connexio)) {

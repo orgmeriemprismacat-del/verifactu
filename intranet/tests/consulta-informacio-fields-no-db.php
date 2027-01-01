@@ -72,6 +72,11 @@ $pack='PACK|10 PACK_ORDINAL|1 PACK_BASE|200.00 PACK_DISCOUNT|0.00 PACK_DISCOUNT_
 $check(Fields::isTechnicalPackObservation($pack),'recognized complete technical record');
 $check(!Fields::isTechnicalPackObservation($pack.' Nota humana'),'mixed historical text retained');
 $check(!Fields::isTechnicalPackObservation('Nota PACK|10'),'human text preserved');
+$giftHtml=IntranetEnrollmentAcademicReader::render(array_replace($e,
+    ['OBSERVACIONS'=>'REGAL SIF PENDENT','INSCRIT'=>null,'TIPUS_INSC'=>'R']),$c,[],2,
+    ['status'=>'pending','fingerprint'=>'pending-test']);
+$check(str_contains($giftHtml,'alta provisional') && !str_contains($giftHtml,'REGAL SIF PENDENT')
+    && !str_contains($giftHtml,'data-gift-right-candidate') && !str_contains($giftHtml,'data-campus-fingerprint'),'pending gift is not a consumed right');
 $packHtml=IntranetEnrollmentAcademicReader::render(array_replace($e,['OBSERVACIONS'=>$pack]),$c,[],2);
 $check(str_contains($packHtml,'Mostra el registre tècnic original') && str_contains($packHtml,$pack),'raw technical bytes remain visible on demand');
 $campusError=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'unavailable','stage'=>'CONNECTION','reference'=>'0123456789abcdef'],null,true);
@@ -148,3 +153,27 @@ $nativeOperator=IntranetEnrollmentAcademicReader::render($nativeRow,$c,[],2,[],n
 $check(str_contains($nativeOperator,'Mostra el marcador tècnic de la baixa')&&substr_count($nativeOperator,$marker)===1,'operator raw marker only on demand');
 $nativePack=IntranetEnrollmentAcademicReader::render(array_replace($nativeRow,['OBSERVACIONS'=>$pack.' '.$marker]),$c,[],2,[],null,true);
 $check(str_contains($nativePack,'Registre tècnic PACK')&&str_contains($nativePack,$pack)&&str_contains($nativePack,$marker),'PACK and native marker separated');
+
+require_once dirname(__DIR__).'/app/IntranetEnrollmentKindReader.php';
+use IntranetEnrollmentKindReader as Kind;
+foreach (['I','R'] as $type) {
+    $root=['TIPUS_INSC'=>$type];
+    $gift=['ORIGEN'=>'SenderTest','DESTI'=>'TargetTest','CODE_SUFFIX'=>'1234','CODE_SNAPSHOT'=>'NotForDisplay'];
+    $pending=Kind::render($root+['MARKERS'=>'REGAL SIF PENDENT'],[],[],$gift,'CONSUMED_VERIFIED');
+    $check(str_contains($pending,'alta provisional') && !str_contains($pending,'SenderTest') && !str_contains($pending,'1234'),'pending gift privacy');
+    $check(!str_contains(Kind::render($root,[],[],$gift,'UNAVAILABLE'),'SenderTest'),'unverified gift privacy');
+    $verified=Kind::render($root,[],[],$gift,'CONSUMED_VERIFIED');
+    $check(str_contains($verified,'••••1234') && !str_contains($verified,'NotForDisplay'),'masked gift');
+}
+foreach (['P','G'] as $type) {
+    $root=['TIPUS_INSC'=>$type,'ID'=>11,'IDPAG'=>123,'DNI'=>'TEST-X','ANY'=>2026,'MES'=>'12','CURS'=>'TEST'];
+    $member=array_replace($root,['ID'=>12]);
+    Kind::validateMembers($root,[$root,$member]);
+    foreach ([['IDPAG'=>999],['ID'=>11],$type==='G'?['MES'=>'11']:['DNI'=>'TEST-Y']] as $invalid) {
+        try {
+            Kind::validateMembers($root,[$root,array_replace($member,$invalid)]);
+            $check(false,'ambiguous family accepted');
+        } catch(RuntimeException $error) { $check($error->getCode()===409,'ambiguous family blocked'); }
+    }
+}
+echo "CONSULTA_INFORMACIO_GIFT_PACK_GROUP PASS (no DB)\n";

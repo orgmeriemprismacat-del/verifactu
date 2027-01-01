@@ -94,9 +94,9 @@ try {
     );
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status(
+        'payment' => \Prisma\Sif\Service\RedsysReturnOutcome::decorate($db, $service->status(
             $db, $input['ds_order'], (int) $idpagText, $intentUuid
-        ),
+        )),
     ]);
 } catch (\Throwable $error) {
     // Public error output must not echo internal PDO exceptions, IDs or HMAC

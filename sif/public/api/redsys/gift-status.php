@@ -71,7 +71,7 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $payload['ds_order'], $giftId),
+        'payment' => \Prisma\Sif\Service\RedsysReturnOutcome::decorate($db, $service->status($db, $payload['ds_order'], $giftId)),
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);

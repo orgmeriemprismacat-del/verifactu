@@ -7189,3 +7189,18 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01 — Reconstrucció específica i recuperació del mateix run
 
 **ACORDADA quant a programació/integració per Meriem, 01/01/2027.** [Decisió i límits](DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Candidats originals de fons amb partició exclusiva, link/slices append-only, vincle d'una línia comercial/fiscal existent, recuperació de fotos originals temporal i combinada WEB. Una prova revisada per lot, mateix propietari i PREVIEW/APPLY/VERIFY, set plans, auditoria, backup/freeze. VERIFY després de resultat incert del mateix run; cap repetició cega. 31 proves noves, 25 anteriors, 20 panell i 41 cua PASS PHP 8.3 WASM, lint PASS. Sense MySQL ni hosting, cap DML, DDL, flag, run o desplegament real. No es declara completitud de 33 taules; els propietaris no derivables i credit_balance es mantenen en revisió/diferit. PENDENT VALIDACIÓ FISCAL, NO GO.
+
+## DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01 — Primer operativa WEB/SIF, després històric
+
+**ACORDADA quant a prioritat, programació i integració per Meriem, 01/01/2027.** [Decisió](DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01.md) · [A](../../sif/private/migration-priority/README.md) · [B custòdia](../../sif/private/migration-custody-preview/README.md). Cens per IDPAG de només lectura, camps actius i deutes, intents no processats, originals/ponts, indicis econòmics i PACK. Cua A/B, mateix panell i cron. Custòdia PREVIEW d'un original exacte; cap custòdia PROD autoritzada. No depèn dels set plans per llegir, no canvia portes d'APPLY, manifests ni ordres. 29 proves noves, 56 reconstrucció, 20 panell i 41 cua PASS PHP 8.3 WASM, parser PASS. Cap MySQL, prova real, DML, DDL, flag, run o desplegament, ni repetició. PENDENT VALIDACIÓ FISCAL, NO GO.
+
+### DEC-PAY-RETURN-STATUS-NAVIGATION-2027-01-01-01
+
+- Retorns CURS, PACK, GRUP, USOC (via CURS) i REGAL, inclòs el retorn per receptor de PACK/GRUP: recuperar el disseny comú i les còpies privades, preservar els missatges aprovats de confirmació, correu (5 minuts) i imports confirmats.
+- Retorn OK: mostrar «Torna a la pàgina de pagament» únicament amb cobrament CONFIRMED/PARTIAL_CONFIRMED verificat i accés original encara disponible. KO: incentivar la consulta del pagament, distingint rebuig/cancel·lació signada, intents substituïts i pendents locals sense afirmar que el banc no ha cobrat. Conservació de REVIEW davant evidència ambigua.
+- Navegació per sessió local acotada; revalidació d'accés original, OTP i saldo al checkout. No es creen comandes, no s'activen flags, no s'efectuen cobraments ni consultes bancàries. Vegeu `documentacio/07-operacio-i-desplegaments/PAY-RETORNS-CINC-CIRCUITS-2027-01-01.md`.
+
+
+## DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01 — Formulari HTML d'accés a PAY PROD
+
+**ACORDADA quant a programació i integració per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Substitueix el repte Basic de l'operadora de PROD, mateix URL, usuari i hash, no el Basic independent del cron ni el formulari diagnòstic DEV de #2929. Sessió de 15 min i CSRF separat, limitador privat, sense secrets a URL ni bypass. Es mantenen gates i cues originals. 138 + 29 + 56 + 20 + 41 comprovacions i regressió HTTP amb bootstrap actual/anterior PASS PHP 8.3 WASM. Pendent acceptació hosting; no desplegament, migració, MySQL, dades, flags, crons ni permisos. No substituir el controlador fixat a VERSION fins a conciliar runs previs i verificar absència de tasques pendents.

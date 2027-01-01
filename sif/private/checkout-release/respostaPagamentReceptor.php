@@ -48,7 +48,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/header.min.css?ver=5.0">
     <link rel="stylesheet" media="screen and (min-width: 769px)" href="<?= $escape($webAssets) ?>/css1619773569/header_wind.min.css?ver=5.0">
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/footer.min.css?ver=5.0">
-    <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0">
+    <link rel="stylesheet" href="/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=20270101-return-2">
     <link rel="shortcut icon" type="image/x-icon" href="<?= $escape($webAssets) ?>/favicon.ico">
     <style>
         #recipient-payment-status { display:flex; flex-direction:column; align-items:center; gap:.75rem; width:100%; }
@@ -70,7 +70,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
         <div class="container">
             <div class="col-md-12">
                 <div id="pay-course-return-status" class="page-error-content prisma-course-return text-center"
-                     role="status" aria-live="polite" aria-atomic="false" data-state="PROCESSING">
+                     role="status" aria-live="polite" aria-atomic="false" data-state="PROCESSING" data-return-mode="shared">
                     <span class="prisma-course-return-spinner" aria-hidden="true"></span>
                     <section id="recipient-payment-status">
                         <h1>Estem confirmant el teu pagament</h1>
@@ -87,6 +87,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
                     <p class="prisma-course-return-document-note" hidden></p>
                     <p class="prisma-course-return-progress">Actualitzant l’estat automàticament…</p>
                     <button type="button" id="recipient-payment-refresh" class="prisma-course-return-retry" hidden>Torna a consultar l’estat</button>
+                    <a id='pay-return-continue' class='prisma-course-return-retry prisma-pay-return-continue' hidden>Torna a la pàgina de pagament</a>
                     <p class="prisma-course-return-contact" hidden><a href="<?= $contact ?>">Contacta amb secretaria</a></p>
                     <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria si necessites comprovar el cobrament. No tornis a pagar.</p><p><a href="<?= $contact ?>">Contacta amb secretaria</a></p></noscript>
                 </div>
@@ -95,6 +96,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     </div>
     <footer class="prisma-footer"></footer>
     <script defer src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-    <script defer src="/js1619773569/pay-recipient-return.js?ver=6"></script>
+    <script defer src="/js1619773569/pay-return-ui.js?ver=1"></script>
+    <script defer src="/js1619773569/pay-recipient-return.js?ver=20270101-return-2"></script>
 </body>
 </html>

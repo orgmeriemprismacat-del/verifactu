@@ -75,7 +75,7 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $dsOrder, $idpag),
+        'payment' => \Prisma\Sif\Service\RedsysReturnOutcome::decorate($db, $service->status($db, $dsOrder, $idpag)),
     ]);
 } catch (\Throwable $exception) {
     // Preserve only deliberate client-side auth/validation codes. No raw

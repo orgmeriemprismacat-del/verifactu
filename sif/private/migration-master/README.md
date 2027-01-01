@@ -176,3 +176,26 @@ Proves de contracte: `php sif/private/migration-master/tests/workflow-contract.p
 Fixtures, sense BD, xarxa o executors reals; la funció launch s'injecta
 amb un rebut de fixture. Cal verificar proc_open, autenticació i
 concurrència al hosting en mode de lectura abans de qualsevol APPLY.
+
+
+## Prioritat immediata (01/01/2027)
+El selector ara separa A i B i ofereix primer `priority-check` en PROD.
+[Procediment únic](../migration-priority/README.md). Cens per IDPAG i proves
+existents, només lectura, sense dependència dels set plans. Revisar famílies
+i originals concrets abans d'escollir el següent pla necessari. Les portes
+existents d'APPLY econòmic i PACK final **no canvien**. No hi ha cap
+execució automàtica de B. El mateix panell conserva els informes de tots
+els plans ja executats: registra només els hashes exactes; no els repeteix.
+
+Quan es reprengui B, la tasca `custody-preview` permet comprovar un
+original PDF/XML acreditat (claim, pont, hash i metadades/bytes) sense
+custodiar, reemetre ni alterar una factura. Veure
+[procediment](../migration-custody-preview/README.md). El propietari natiu
+de custòdia manté la negativa a executar en PROD; no es concedeix permís.
+
+
+## Accés HTTPS de l'operadora PAY PROD (01/01/2027)
+
+[DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01.md). El formulari HTML substitueix el repte Basic de l'operadora de PROD, conservant l'usuari i el hash existents i el mateix URL. No es canvien els controls de la cua o dels lots ni el cron Basic independent. DEV continua només diagnòstic en el seu mode de formulari.
+
+FTP de **només aquests dos fitxers** per al canvi d'accés: `sif/private/migration-master/form-operator.php` → `htdocs/private/migration-master/form-operator.php`, i, després de la comprovació de seguretat de més amunt, `sif/public/migracio.php` → `htdocs/public/migracio.php`. En el cas d'un run anterior no finalitzat/conciliat o un encàrrec de la cua pendent, preservar la versió anterior exacta. Si l'operadora no té accés al panell antic, consultar per FTP en lectura `private/migration-data/state/` (tots els runs: phase, auto, armed, busy) i `private/migration-master-data/state.json` si existeix (job.status, write, ticks); verificar conciliació i absència de crons actius. No eliminar ni editar estats. No canviar local.php, permisos de migració, flag, .htaccess o crons. El mòdul crea exclusivament estat privat de seguretat d'autenticació, separat dels checkpoints. Pendent de comprovar sessions PHP-FPM i permisos del directori privat en hosting. Login no executa ni prepara cap tasca.

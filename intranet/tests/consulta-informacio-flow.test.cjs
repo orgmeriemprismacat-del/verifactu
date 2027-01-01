@@ -24,7 +24,7 @@ test('full information modal reads back each exact edit and refreshes the profil
     const html=`<!doctype html><meta charset="utf-8"><meta name="csrf-token-alumne-consulta" content="local">
         <meta name="prisma-student-edit" content="1"><body data-consulta-alumne-shell="1">
         <div class="mainpanel"><div id="consulta-alumne-content"></div></div>${template.slice(start,template.indexOf('<link',start))}`;
-    let step=0, conflict=false, retryRead=false, readOnly=false;
+    let pendingAudit=false, step=0, conflict=false, retryRead=false, readOnly=false;
     await page.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
         const send=body=>route.fulfill({contentType:'text/html; charset=utf-8',body});
@@ -42,9 +42,12 @@ test('full information modal reads back each exact edit and refreshes the profil
             if(retryRead){retryRead=false;return route.fulfill({status:503,json:{message:'Lectura interrompuda'}});}
             return send(steps[step].html.replace('<!--info-enrollment-', '<button data-resume-baixa>Recupera la baixa pendent</button><!--info-enrollment-'));
         }
+        if(action==='personal_fields' && pendingAudit)
+            return route.fulfill({status:409,json:{message:'Cal revisar l’auditoria abans de continuar.'}});
         if(action==='personal_fields')return route.fulfill({json:steps[step][input.scope]});
         if(action==='personal_save'){
             writes.push(input);
+            if(input.changes.observacions_humanes?.value==='Seguiment 🙂')return route.fulfill({status:422,json:{message:'Revisa el text de les observacions.'}});
             if(conflict)return route.fulfill({status:409,json:{message:'Conflicte de prova'}});
             step++;
             return route.fulfill({json:{ok:true}});
@@ -65,10 +68,28 @@ test('full information modal reads back each exact edit and refreshes the profil
     try {
         await openInfo();
         const modal=page.locator('#prisma-modal-academic-enrollment');
-        for(const [tab,scope,key,value] of [['Dades personals','enrollment','nom','Prova'],['Inscripció','enrollment','comentaris','Seguiment'],['Pagament','payment','pag_observacions','Revisat']]){
+        for(const [tab,scope,key,value] of [['Dades personals','enrollment','nom','Prova'],['Inscripció','enrollment','comentaris','Seguiment'],['Inscripció','enrollment','observacions_humanes','Revisió vàlida'],['Pagament','payment','pag_observacions','Revisat']]){
             const button=modal.getByRole('button',{name:tab,exact:true});
             await button.click();
             await modal.locator('.prisma-edit-'+scope).click();
+            if(key==='observacions_humanes'){
+                const draft=modal.locator('#prisma-personal-'+key);
+                await draft.fill('');
+                await page.keyboard.insertText('🙂'.repeat(4000));
+                assert.equal(Array.from(await draft.inputValue()).length,4000);
+                await page.keyboard.insertText('à');
+                const count=writes.length;
+                await modal.locator('#prisma-personal-save').click();
+                await modal.getByText(/admeten com a màxim 4.000/).waitFor();
+                assert.equal(writes.length,count);
+                assert.equal(Array.from(await draft.inputValue()).length,4001);
+                await draft.fill('Seguiment 🙂');
+                await modal.locator('#prisma-personal-save').click();
+                await modal.getByText('Revisa el text de les observacions.',{exact:true}).waitFor();
+                assert.equal(await draft.inputValue(),'Seguiment 🙂');
+                assert.equal(await draft.isEnabled(),true);
+                assert.equal(await modal.locator('#prisma-personal-save').isEnabled(),true);
+            }
             await modal.locator('#prisma-personal-'+key).fill(value);
             await modal.locator('#prisma-personal-save').click();
             const field=(scope==='payment'?'#prisma-payment-field-':'#prisma-academic-field-')+key;
@@ -105,9 +126,25 @@ test('full information modal reads back each exact edit and refreshes the profil
         await modal.locator('.btn-close').click();
         await modal.waitFor({state:'hidden'});
         await page.waitForSelector('#info-academic-11');
-        assert.equal(writes.length,4);
+        assert.equal(writes.length,6);
         assert.equal(reads.filter(x=>x==='student').length,2);
-        assert.equal(reads.filter(x=>x==='enrollment_academic').length,6);
+        assert.equal(reads.filter(x=>x==='enrollment_academic').length,7);
+        await page.evaluate(()=>document.head.insertAdjacentHTML('beforeend','<meta name="prisma-editor-disabled" content="payment">'));
+        await page.click('#info-academic-11');
+        await modal.getByRole('button',{name:'Pagament',exact:true}).click();
+        assert.equal(await modal.locator('.prisma-edit-payment:visible,.info-payment-price:visible').count(),0);
+        await modal.getByRole('button',{name:'Inscripció',exact:true}).click();
+        assert.equal(await modal.locator('.prisma-edit-enrollment:visible').count(),1);
+        pendingAudit=true;
+        await modal.locator('.prisma-edit-enrollment').click();
+        await modal.getByText('Cal revisar l’auditoria abans de continuar.',{exact:true}).waitFor();
+        assert.equal(await modal.locator('#prisma-personal-save').count(),0);
+        assert.equal(writes.length,6);
+        pendingAudit=false;
+        await modal.locator('.prisma-edit-enrollment').click();
+        await modal.locator('#prisma-personal-cancel').click();
+        await modal.getByRole('button',{name:'Pagament',exact:true}).click();
+        assert.equal(await modal.locator('.prisma-edit-payment:visible').count(),0);
         readOnly=true;
         const before=reads.length;
         await openInfo();

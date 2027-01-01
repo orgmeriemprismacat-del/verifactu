@@ -34,10 +34,13 @@ header('X-Content-Type-Options: nosniff');
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
       <div class='container' id='notfound'>
          <div class='col-md-12'>
-            <div id='pay-course-return-status' class='page-error-content text-center' aria-live='polite'>
+            <div id='pay-course-return-status' class='page-error-content prisma-course-return text-center' aria-live='polite' data-state='PROCESSING' data-return-mode='ok'>
+               <span class='prisma-course-return-spinner' aria-hidden='true'></span>
                <h1>Estem confirmant el teu pagament</h1>
                <p class='mb-4'>Estem comprovant que el pagament s'hagi registrat correctament. No cal que el tornis a fer.</p>
-               <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
+               <p class='prisma-course-return-advice' hidden></p>
+               <a id='pay-return-continue' class='prisma-course-return-retry prisma-pay-return-continue' hidden>Torna a la pàgina de pagament</a>
+               <p class='prisma-course-return-contact'><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
             </div>
          </div>
       </div>
@@ -47,7 +50,7 @@ header('X-Content-Type-Options: nosniff');
       $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
          <div class='container'>
             <div class='col-md-12'>
-               <div id='pay-course-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING'>
+               <div id='pay-course-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING' data-return-mode='ok'>
                   <span class='prisma-course-return-spinner' aria-hidden='true'></span>
                   <h1>Estem confirmant el teu pagament</h1>
                   <p class='prisma-course-return-message'>Estem comprovant que el pagament s'hagi registrat correctament. Aquest procés pot trigar uns instants.</p>
@@ -55,6 +58,7 @@ header('X-Content-Type-Options: nosniff');
                   <p class='prisma-course-return-document-note' hidden></p>
                   <p class='prisma-course-return-progress'>Actualitzant l'estat automàticament…</p>
                   <button id='pay-course-return-retry' class='prisma-course-return-retry' type='button' hidden>Torna a consultar l'estat</button>
+                  <a id='pay-return-continue' class='prisma-course-return-retry prisma-pay-return-continue' hidden>Torna a la pàgina de pagament</a>
                   <p class='prisma-course-return-contact' hidden><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
                   <noscript><p>La consulta automàtica requereix JavaScript. Si necessites comprovar el cobrament, contacta amb secretaria. No tornis a pagar.</p></noscript>
                </div>
@@ -81,11 +85,13 @@ header('X-Content-Type-Options: nosniff');
    <script async src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0"/>
+   <link rel="stylesheet" href="/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=20270101-return-2"/>
    <?php if (isset($_GET['groupview'])): ?>
-   <script defer src="/js1619773569/pay-group-return.js?ver=2"></script>
+   <script defer src="/js1619773569/pay-return-ui.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-group-return.js?ver=20270101-return-2"></script>
    <?php else: ?>
-   <script defer src="/js1619773569/pay-course-return.js?ver=3"></script>
+   <script defer src="/js1619773569/pay-return-ui.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-course-return.js?ver=20270101-return-2"></script>
    <?php endif; ?>
 </body>
 </html>

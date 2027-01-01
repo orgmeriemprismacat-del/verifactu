@@ -141,7 +141,11 @@ if ($original_idInsc > 0) {
 	$connexio->desconectarBD();
 	$groupPaymentStage = 'COMPLETE';
 
-	echo $mostrar;
+	if ($original_idInsc>0) {
+        require_once PrismaWebLayout::path('inc/PayReturnNavigation.php');
+        PayReturnNavigation::capture('group',(int)$original_idInsc,$encr);
+    }
+    echo $mostrar;
 }
 catch(Throwable $e) {
     // An Error 1501 is a presentation fallback, not a diagnosis. Correlate

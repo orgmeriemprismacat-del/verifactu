@@ -12,6 +12,8 @@ final class MigrationMasterPanel
         'PREVIEW_COMPLETE','VERIFIED','NO_GO','SCHEMA_READY_NO_SEND','SCHEMA_DRIFT_INSPECTED','PARTIAL_INSPECTION'];
     private const LOT_ROWS = ['enrollment','plan1','plan2','plan3','plan4','plan5','plan6','plan7'];
     private const FORMATS = [
+        'custody-preview'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1',
+        'priority-check'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1',
         'coverage'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1',
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
@@ -104,6 +106,8 @@ final class MigrationMasterPanel
     }
     public static function report(string $private,string $env,string $id): ?array {
         $paths=[
+            'custody-preview'=>['migration-custody-preview-data','report.json'],
+            'priority-check'=>['migration-priority-data','report.json'],
             'coverage'=>['migration-coverage-data','report.json'],
             'complement'=>['migration-complement-data','report.json'],
             'economics'=>['migration-economics-data','report.json'],
@@ -128,7 +132,7 @@ final class MigrationMasterPanel
         } elseif ($env==='development' && isset($dev[$id])) {
             $rel='migration-data/'.$dev[$id].'/report.json';
             if ($r=self::json($private,$rel)) $hit=[$r,self::name($r['run']??null)?$r['run']:null,@filemtime($private.'/'.$rel)];
-        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['audit','web-fields','pack-final'],true))) {
+        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['custody-preview','priority-check','audit','web-fields','pack-final'],true))) {
             $hit=self::latest($private,...$paths[$id]);
         }
         if (!$hit) return null;
@@ -140,6 +144,23 @@ final class MigrationMasterPanel
         if (!in_array($status,self::STATES,true)) $status='REVISIÓ';
         $detail='Informe observat; no autoritza ni acredita una aplicació.';
         if ($id==='readiness') $detail='Resultat de diagnòstic de serveis; no és GO de producció.';
+        if ($id==='custody-preview') {
+            if (($r['environment']??null)!=='production'||($r['go']??null)!=='NO_GO'||($r['database_writes']??null)!==0||($r['apply_authorized']??null)!==false) return null;
+            $assessment=$r['assessment']??null;
+            if(!is_string($assessment)||!preg_match('/^[A-Z0-9_]{2,80}$/D',$assessment))return null;
+            $detail=$assessment.' · contrast d’un original privat; no autoritza la custòdia PROD.';
+        }
+        if ($id==='priority-check') {
+            if (($r['environment']??null)!=='production'||($r['go']??null)!=='NO_GO'||($r['database_writes']??null)!==0||($r['apply_authorized']??null)!==false) return null;
+            $n=$r['counts']??[];$parts=[];
+            foreach(['families'=>'famílies','review'=>'revisió','document_families'=>'documents','economic_families'=>'economia','pack_families'=>'PACK','intent_families'=>'intents'] as $key=>$label){
+                if(!is_int($n[$key]??null)||$n[$key]<0)return null;
+                $parts[]=$n[$key].' '.$label;
+            }
+            $nokey=$r['no_key']??null;if(!is_array($nokey))return null;
+            foreach($nokey as $v)if(!is_int($v)||$v<0)return null;
+            $detail=implode(' · ',$parts).' · '.array_sum($nokey).' files sense IDPAG vàlid (pot haver-hi coincidències entre entorns). Diagnòstic parcial/rolling, no GO. Fitxers per família només a private.';
+        }
         if ($id==='audit') {
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
@@ -216,7 +237,7 @@ final class MigrationMasterPanel
         }
         foreach ($catalog as $group=>$rows) {
             $out.=$group==='operational'
-                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Validar les dades dels fluxos vigents abans d’obrir-los. No cal importar tot l’arxiu tancat si les dependències actives estan acreditades. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
+                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Validar les dades dels fluxos vigents abans d’obrir-los. Comença amb priority-check PROD, diagnòstic de només lectura; els plans documentals existents no es reexecuten. No cal importar tot l’arxiu tancat si les dependències actives estan acreditades. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
                 :'<h3>B · Històric i reconstrucció de registres</h3><p>Conservar els set plans, ordre i proves existents. No confondre originals importats amb cobraments o registres que s’han de reconstruir. La conciliació final és posterior.</p>';
             foreach ($rows as [$id,$title,$desc,$lane,$cron,$doc,$report]) {
                 $known=null;
@@ -249,3 +270,4 @@ final class MigrationMasterPanel
         return substr_replace($page,$panel,strrpos($page,'</main>'),0);
     }
 }
+
