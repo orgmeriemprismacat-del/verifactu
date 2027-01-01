@@ -7,7 +7,7 @@ ini_set('display_errors','0');umask(0077);
 define('PRISMA_MIGRATION_ANALYSIS',true);
 define('PRISMA_BATCH_PRIVATE',true);
 $pay=dirname(__DIR__,2);$lots=dirname(__DIR__).'/migration/lots';
-$base=$pay.'/private/pack-final-dev-check-data';$lock=null;$raw=[];$state=null;$stage='BOOT';$ownsLock=false;
+$base=$pay.'/private/pack-final-dev-check-data';$lock=null;$raw=[];$state=null;$stage='BOOT';$ownsLock=false;$runtimeChecks=[];
 try{
     require_once $lots.'/analysis-db.php';
     require_once $lots.'/initial-source.php';
@@ -17,12 +17,27 @@ try{
     PackFinalPlan::check(!is_link($base.'/lock'),'DEV_CHECK_LOCK');
     $lock=fopen($base.'/lock','c');PackFinalPlan::check(is_resource($lock),'DEV_CHECK_LOCK');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "PACK_DEV_CHECK_BUSY\n";exit;}
-    $ownsLock=true;$stage='RUNTIME';
+    $ownsLock=true;$stage='RUNTIME_ENV';
     require_once $pay.'/config/load-runtime-secrets.php';
-    PackFinalPlan::check(getenv('SIF_ENV')==='development','DEV_ONLY');
-    // Import mode is deliberate: this cannot open a live GESTIO connection.
-    [$raw,$pins]=MigrationAnalysisDb::open(['source_mode'=>'import']);
-    $clock=null;
+    $runtimeChecks['environment_is_development']=getenv('SIF_ENV')==='development';
+    PackFinalPlan::check($runtimeChecks['environment_is_development'],'DEV_CHECK_ENV_NOT_DEVELOPMENT');
+    $stage='RUNTIME_CONFIG';
+    require_once $pay.'/src/autoload.php';
+    require_once dirname(__DIR__).'/migration/incremental-dev/panell/web-scope.php';
+    $cfg=(static function($root){return require $root.'/config/sif.php';})($pay);
+    $runtimeChecks+=PackFinalDevCheck::runtimePolicy(getenv('SIF_ENV'),$cfg,getenv('SIF_AEAT_PRODUCTION_ENABLED'));
+    $stage='DB_SCOPE';
+    $bundles=PackFinalDevCheck::connectionBundles($cfg,MigrationAnalysisDb::bundle('SIF_LEGACY_HISTORY_DB_'));
+    $pins=[];
+    foreach($bundles as $schema=>$bundle){
+        // No migration-owner open()/writer factory; local DEV identities only.
+        $stage='DB_CONNECT_'.strtoupper($schema);
+        $raw[$schema]=MigrationAnalysisDb::connect($bundle,$schema);
+        $stage='DB_READ_ONLY_'.strtoupper($schema);
+        $pins[$schema]=MigrationAnalysisDb::prepareRead($raw[$schema],$schema);
+    }
+    unset($bundles,$bundle,$cfg);
+    $stage='DB_SNAPSHOT';$clock=null;
     foreach(['gestio_dev','web_dev','sif_dev'] as $schema){
         $d=$raw[$schema];
         PackFinalPlan::check($d->query('SELECT DATABASE()')->fetchColumn()===$schema&&!$d->inTransaction(),'DEV_CHECK_SCHEMA');
@@ -66,14 +81,14 @@ try{
     }
     $report=$state;unset($report['binding']);
     $report+=['format'=>'PACK_FINAL_DEV_READ_ONLY_V1','status'=>$state['finished']?'FINISHED':'IN_PROGRESS',
-        'environment'=>'development','schemas'=>['gestio_dev','web_dev','sif_dev'],'source_catalog_available'=>$source,
+        'environment'=>'development','runtime_checks'=>$runtimeChecks,'schemas'=>['gestio_dev','web_dev','sif_dev'],'source_catalog_available'=>$source,
         'legacy_session_clock'=>$clock,'web_origin_table'=>$owner,'web_normalization_journal'=>$webJournal,'sif_normalization_journal'=>$sifJournal,
         'no_idpag'=>PackFinalReader::noKey($db['web']),'database_writes'=>0,'flags_changed'=>0,'apply_executed'=>false,
         'reconciliation_scope'=>'IN_MEMORY_PROJECTION_OF_OBSERVED_DEV_GRAPH','go'=>'NO_GO','updated_utc'=>gmdate('c')];
     MigrationLiveAnalysis::atomic($base.'/report.json',$report);echo 'PACK_DEV_CHECK '.$report['status']."\n";
 }catch(Throwable $e){
     $reason=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]{2,100}$/D',$e->getMessage())?$e->getMessage():($e instanceof PDOException?'PDO_'.(int)($e->errorInfo[1]??0):'DEV_CHECK_RUNTIME_ERROR');
-    if($ownsLock)try{MigrationLiveAnalysis::atomic($base.'/report.json',['format'=>'PACK_FINAL_DEV_READ_ONLY_V1','status'=>'ERROR','stage'=>$stage,'reason'=>$reason,'database_writes'=>0,'flags_changed'=>0,'apply_executed'=>false]);}catch(Throwable){}
+    if($ownsLock)try{MigrationLiveAnalysis::atomic($base.'/report.json',['format'=>'PACK_FINAL_DEV_READ_ONLY_V1','status'=>'ERROR','stage'=>$stage,'reason'=>$reason,'runtime_checks'=>$runtimeChecks,'database_writes'=>0,'flags_changed'=>0,'apply_executed'=>false]);}catch(Throwable){}
     echo 'PACK_DEV_CHECK_ERROR '.$reason."\n";exit(1);
 }finally{
     foreach($raw as $d)if($d->inTransaction())$d->rollBack();
