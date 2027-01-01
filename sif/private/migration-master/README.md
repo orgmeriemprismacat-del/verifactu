@@ -176,3 +176,19 @@ Proves de contracte: `php sif/private/migration-master/tests/workflow-contract.p
 Fixtures, sense BD, xarxa o executors reals; la funció launch s'injecta
 amb un rebut de fixture. Cal verificar proc_open, autenticació i
 concurrència al hosting en mode de lectura abans de qualsevol APPLY.
+
+
+## Prioritat immediata (01/01/2027)
+El selector ara separa A i B i ofereix primer `priority-check` en PROD.
+[Procediment únic](../migration-priority/README.md). Cens per IDPAG i proves
+existents, només lectura, sense dependència dels set plans. Revisar famílies
+i originals concrets abans d'escollir el següent pla necessari. Les portes
+existents d'APPLY econòmic i PACK final **no canvien**. No hi ha cap
+execució automàtica de B. El mateix panell conserva els informes de tots
+els plans ja executats: registra només els hashes exactes; no els repeteix.
+
+Quan es reprengui B, la tasca `custody-preview` permet comprovar un
+original PDF/XML acreditat (claim, pont, hash i metadades/bytes) sense
+custodiar, reemetre ni alterar una factura. Veure
+[procediment](../migration-custody-preview/README.md). El propietari natiu
+de custòdia manté la negativa a executar en PROD; no es concedeix permís.
