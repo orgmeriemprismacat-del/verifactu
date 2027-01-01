@@ -2100,13 +2100,13 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-di
     container-type:inline-size;
     min-width:0;
 }
-#prisma-modal-academic-enrollment .v3-money .v12-specialist-money .btn {
+#prisma-modal-academic-enrollment .v3-money :is(.v12-specialist-money,.v12-free-transfer) .btn {
     max-width:100%;
     white-space:normal;
     overflow-wrap:anywhere;
     height:auto;
 }
-#prisma-modal-academic-enrollment .v3-money .v12-specialist-money .v12-money-choice-grid {
+#prisma-modal-academic-enrollment .v3-money :is(.v12-specialist-money,.v12-free-transfer) .v12-money-choice-grid {
     grid-template-columns:minmax(0,1fr);
 }
 @container (max-width: 640px) {
@@ -2180,4 +2180,16 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-e
         grid-row:3;
         margin-block:6px!important;
     }
+}
+
+#prisma-modal-academic-enrollment .v3-money .v12-free-transfer :is(input,select) {
+    max-width:100%;
+    min-width:0;
+    width:100%;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-free-transfer .v12-wallet-remainder:not(:empty) {
+    background:#f0f8ff;
+    border-left:3px solid #486aa9;
+    padding:.6rem .8rem;
+    margin:.5rem 0;
 }

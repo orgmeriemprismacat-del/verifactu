@@ -453,7 +453,9 @@ final class IntranetEnrollmentAcademicReader
                 ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''), ['CODI CURS'=>'codi_curs']);
         // Candidate only; SIF separately verifies the consumed right, its
         // recipient, exact course change, signed approval and current link.
-        if(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
+        if((string)($e['TIPUS_DESC']??'')==='4')
+            $html=str_replace('<section id="prisma-academic-course"','<section data-wallet-usoc="1" id="prisma-academic-course"',$html);
+        elseif(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
             ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false)
             $html=str_replace('<section id="prisma-academic-course"','<section data-gift-right-candidate="1" id="prisma-academic-course"',$html);
         $fields = [

@@ -6979,6 +6979,8 @@ PR #3075 · Després d’una confirmació incerta, la consulta del justificant U
 
 PR #3075 · La confirmació ordinària torna a contrastar la selecció i el límit vigent. Els terminis de consulta i confirmació no activen reintents. L’historial de l’entitat exigeix el mateix vincle entre expedient, factura original i operador que la recuperació.
 
+PR #3075 · S’admet completar un destí parcialment pagat amb diners conservats si WEB, llibre SIF, titularitat i F1 coincideixen. No es pot superar el pendent ni la capacitat fiscal. Els traspassos històrics esgotats amb una sola arrel es verifiquen separadament dels lots vius. Els imports amb atribució pendent segueixen bloquejats. El motiu de confirmació es conserva en la traça del moviment. Sense canvis de flags ni d’exercici fiscal real.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.

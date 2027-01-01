@@ -873,6 +873,7 @@ final class PendingRefundRuntimeOwner
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
         $identity['effective_role']='FAC044_WRITE';
         $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_FREE_TRANSFER');
+        if(isset($cmd['reason']))$audit['wallet_reason']=$cmd['reason'];
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;$status=null;$ids=[$origin,$target];sort($ids,SORT_NUMERIC);
         $discovered=[];
@@ -903,7 +904,10 @@ final class PendingRefundRuntimeOwner
                 if($native!==null){
                     if(!in_array($action,['draft_wallet_transfer','confirm_wallet_transfer'],true)||!is_int($amount)||$amount<=0)
                         throw new \DomainException('FAC044: prepara el traspàs amb l’import desitjat');
-                    $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native);
+                    $targetEvidence=$baseline[$target]['before_cents']>0
+                        ?StudentWalletFamilyEvidence::transferEvidence($web,self::withdrawalOwnerConfiguration()['providers'],$baseline)
+                        :null;
+                    $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native,$targetEvidence);
                     $fresh=$plan['fresh'];$approval=$plan['approval'];
                     $review=TransitionalCourseChangeEventBinding::digest($fresh);
                     if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 free transfer fence changed');

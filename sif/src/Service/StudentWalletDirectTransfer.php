@@ -25,6 +25,12 @@ final class StudentWalletDirectTransfer
         $action=$cmd['action']??null;$confirm=$action==='confirm_wallet_transfer';$draft=$action==='draft_wallet_transfer';
         $selected=PendingRefundRuntimeOwner::directSelection($cmd['selected']??null);
         $other=$cmd['counterpart']??null;
+        // Older signed clients may omit the note. New intranet confirmations require it.
+        if(array_key_exists('reason',$cmd)){
+            self::need($confirm&&is_string($cmd['reason'])&&trim($cmd['reason'])===$cmd['reason']
+                &&preg_match('/^[^\x00-\x1f\x7f]{1,130}$/uD',$cmd['reason'])===1);
+            unset($cmd['reason']);
+        }
         self::need(in_array($action,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true)
             && count($cmd)===(($confirm||$draft)?6:5)+($confirm&&array_key_exists('amount_cents',$cmd)?1:0) && $selected!==null
             && is_int($other)&&$other>0&&$other<=2147483647&&$other!==$selected['id']
@@ -144,10 +150,9 @@ final class StudentWalletDirectTransfer
             'available_cents'=>$view['available_cents'],'parts'=>$parts,'attributions'=>$roots,'terms'=>$terms]+$partition;
     }
 
-    private static function lockedCandidate(PDO $db,PDO $web,int $origin,int $target,array $baseline,callable $evidence,string $request):array
+    private static function verifiedTarget(PDO $db,PDO $web,int $target,array $baseline,callable $evidence):array
     {
         $cases=new PendingRefundCases($db);
-        $first=Fac044UsocStudentTransfer::quote($db,$web,$target,$baseline[$target],$request);
         // A prior paid target is supported only with its own fully reconciled
         // ledger and explicit fiscal scopes. No capacity is restored merely
         // because a previous lot was transferred out, returned or reversed.
@@ -166,6 +171,15 @@ final class StudentWalletDirectTransfer
             &&$targetRow['price_cents']>=$targetRow['payment_cents']);
         foreach ($targetSnapshot['receipt_attributions_by_lot'] as $root)
             self::need(CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null));
+        return [$targetRow,$targetSnapshot];
+    }
+
+    private static function lockedCandidate(PDO $db,PDO $web,int $origin,int $target,array $baseline,callable $evidence,string $request):array
+    {
+        $cases=new PendingRefundCases($db);
+        $first=Fac044UsocStudentTransfer::quote($db,$web,$target,$baseline[$target],$request);
+        [$targetRow,$targetSnapshot]=self::verifiedTarget($db,$web,$target,$baseline,$evidence);
+        $snapshot=new TransitionalEnrollmentFundSnapshot();
         $source=$snapshot->read($db,$origin,$evidence,$target);
         return [$source,$cases->reservations($origin),
             ['origin'=>StudentWalletFamilyEvidence::lockedMember($web,$origin,$baseline[$origin]),'destination'=>$targetRow,
@@ -378,12 +392,20 @@ final class StudentWalletDirectTransfer
         return $scope;
     }
 
+    public static function nativeTargetAfter(array $row,int $before,int $amount):int
+    {
+        self::need(in_array($row['state']??null,['0','1','M'],true)&&$before>=0
+            &&($row['payment_cents']??null)===$before&&is_int($row['price_cents']??null)
+            &&$amount>0&&$amount<=$row['price_cents']-$before);
+        return $before+$amount;
+    }
+
     /** A retained, fully rectified direct receipt can be applied to an
      * existing exclusive invoice of the same student. The originating case
      * and actual fiscal journal replace an independently signed selector.
      * Both the preview and confirmation recalculate this under FLOW. */
     public static function nativeFreePlan(PDO $db,PDO $web,string $request,string $actor,int $origin,int $target,
-        string $dni,int $amount,array $baseline,array $native):array
+        string $dni,int $amount,array $baseline,array $native,?callable $targetEvidence=null):array
     {
         self::need($db->inTransaction()&&$web->inTransaction()&&$origin!==$target&&$amount>0
             &&!isset($baseline[$origin]['shared_family'])&&!isset($baseline[$target]['shared_family'])
@@ -393,11 +415,20 @@ final class StudentWalletDirectTransfer
         StudentWalletFiscalProducer::assertNoPreparation($db,$request);
         $targetRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$target);
         Fac044NativeDisposition::assertStudent($web,$target,$dni,$native['fiscal']);
-        self::need(in_array($targetRow['state'],['0','1','M'],true)&&$targetRow['payment_cents']===0
-            &&$baseline[$target]['before_cents']===0&&is_int($targetRow['price_cents'])
-            &&$amount<=$targetRow['price_cents']&&(new PendingRefundCases($db))->reservations($target)===[]);
+        $before=$baseline[$target]['before_cents'];
+        $after=self::nativeTargetAfter($targetRow,$before,$amount);
+        $paidScope=[];
+        if($before>0){
+            self::need($targetEvidence!==null);
+            [$member,$snapshot]=self::verifiedTarget($db,$web,$target,$baseline,$targetEvidence);
+            self::need($member['payment_cents']===$before&&$member['price_cents']===$targetRow['price_cents']);
+            $paidScope=['destination_attributions'=>$snapshot['receipt_attributions_by_lot'],
+                'destination_history'=>$snapshot['movement_diagnostic']];
+        }else self::need((new PendingRefundCases($db))->reservations($target)===[]);
         $parts=self::selectParts($native['view'],$amount);
         $invoice=Fac044NativeDisposition::destination($db,$target,$baseline[$target],$native['fiscal'],$dni,$amount);
+        foreach($paidScope['destination_attributions']??[] as $root)
+            self::need($root['current_invoice_uuid']===$invoice);
         $destinations=array_fill_keys(array_keys($parts),$invoice);
         StudentWalletFiscalProducer::assertReservation($db,$native['fiscal']['uuid'],null);
         StudentWalletFiscalProducer::assertReservation($db,$invoice,null);
@@ -410,13 +441,13 @@ final class StudentWalletDirectTransfer
         PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         $scope=['baseline'=>$baseline,'case_id'=>$native['case_id'],'event_version'=>$native['event_version'],
             'retention'=>$native['seal'],'source_fiscal'=>$native['fiscal'],'target'=>$targetRow,'parts'=>$parts,
-            'destinations'=>$destinations,'held'=>$native['held'],'available_cents'=>$native['view']['available_cents']];
+            'destinations'=>$destinations,'held'=>$native['held'],'available_cents'=>$native['view']['available_cents']]+$paidScope;
         $a=['schema'=>'FAC044_FREE_NATIVE_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,
             'destination'=>$target,'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope)];
         return ['approval'=>$a,'fresh'=>['plan'=>$plan,'scope'=>$scope,
             'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),
             'preview'=>['cents'=>$amount,'retained_cents'=>$baseline[$origin]['before_cents']-$amount,
-                'target_after_cents'=>$amount,'invoice_count'=>1,'lot_count'=>count($parts)]]];
+                'target_after_cents'=>$after,'invoice_count'=>1,'lot_count'=>count($parts)]]];
     }
 
     public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence,?array $parent=null,array $batchOutputs=[],bool $nativeFirstReady=false):array
@@ -536,6 +567,10 @@ final class StudentWalletDirectTransfer
         $body=['request_id'=>$request,'actor_id'=>$a['actor_id'],'uuid_operation'=>self::operation($request),
             'approval_sha256'=>$fresh['approval_sha256'],'baseline'=>$fresh['scope']['baseline'],
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+        if(isset($audit['wallet_reason'])){
+            $body['reason']=$audit['wallet_reason'];
+            unset($audit['wallet_reason']);
+        }
         if($batch!==null)$body['batch_request']=$batch;
         if(isset($fresh['scope']['terms']['first_usoc_student'])){
             self::need(($batch===null&&$parent===null&&!isset($a['batch_sha256']))

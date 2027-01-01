@@ -860,6 +860,9 @@ final class IssueInvoiceTest
 
     public static function serviceFor(\PDO $db, ?FiscalYearResolver $fiscalYears = null): InvoiceService
     {
+        // The shared issuance fixtures and their expected series are dated 2026.
+        // Explicit clocks still exercise rejection and replay across fiscal years.
+        $fiscalYears ??= new FiscalYearResolver(new \DateTimeImmutable('2026-10-04T12:00:00+02:00'));
         return new InvoiceService(
             new TransactionRunner($db),
             new InvoicePayloadValidator(),

@@ -289,7 +289,7 @@ try {
         $input=$body(1200);
         $fields=['id','dni','counterpart','direction','request_id'];
         if ($action==='wallet_transfer_confirm') {
-            $fields[]='review_token';
+            $fields[]='review_token';$fields[]='reason';
             if(array_key_exists('amount_cents',$input))$fields[]='amount_cents';
         }
         if ($action==='wallet_transfer_draft') $fields[]='amount_cents';

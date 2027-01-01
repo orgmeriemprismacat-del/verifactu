@@ -27,7 +27,9 @@ jobs:
           done
       - name: Funding and replay
         if: always()
-        run: php sif/tests/fac044-usoc-entity-transfer-no-db.php
+        run: |
+          php sif/tests/fac044-usoc-entity-transfer-no-db.php
+          php sif/tests/student-wallet-summary-no-db.php
       - name: Invoice and verified return
         if: always()
         run: |

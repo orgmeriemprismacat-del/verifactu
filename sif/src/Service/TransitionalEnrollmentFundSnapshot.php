@@ -65,7 +65,15 @@ final class TransitionalEnrollmentFundSnapshot
                 $roots[$id]=self::compensationRoot($db,$row,$historicalRead);
             } else {
                 $visited=0;
-                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$historicalRead,isset($lots[$id]));
+                // Keep auditing exhausted transfers. A completed legacy link with
+                // no residual must not mark unrelated, active receipts as legacy.
+                $active=isset($lots[$id]);
+                $reader=$historicalRead!==null&&!$active?clone $historicalRead:$historicalRead;
+                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$reader,$active);
+                if(!$active&&$reader!==null){
+                    if(isset($root['historical_receipt_parts']))$hasMixedHistorical=true;
+                    if(isset($root['compensation_receipt_uuid']))$hasCompensation=true;
+                }
                 $roots[$id]=$root+['incoming_transfer_uuid'=>$id];
             }
         }
@@ -111,7 +119,12 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
-        if ($historicalRead!==null&&($hasCompensation||$hasMixedHistorical||$historicalRead->restricted())) $result['wallet_transfer_restricted']=true;
+        if ($historicalRead!==null&&($hasCompensation||$hasMixedHistorical||$historicalRead->restricted())) {
+            if($hasCompensation)$historicalRead->restrict();
+            if($hasMixedHistorical)$historicalRead->restrict('MIXED_ROOTS');
+            $result['wallet_transfer_restricted']=true;
+            $result['wallet_restriction_reasons']=$historicalRead->restrictions();
+        }
         if(array_key_exists('reservation_owner_keys',$proof)){
             $owners=$proof['reservation_owner_keys'];
             if($destination!==null||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence||!$ownerVerified

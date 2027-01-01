@@ -128,3 +128,10 @@ for(const direction of ['OUT','IN']){
     scope.transferLimit=()=>null;assert(!check(data,500));
     scope.fixed=true;assert(check(data,500));assert(!check({...data,request_id:'other'},500));
 }
+for(const flow of ['wallet_case','wallet_intake','wallet_retention','withdrawal_transfer']){
+    assert.equal(ajaxWallet.read(flow+'_preview',{}).timeout,25000);
+    assert.equal(ajaxWallet.write(flow+'_confirm',{}).timeout,45000);
+}
+assert(part.includes('Motiu o acord') && part.includes('reason:note') && part.includes('Cancel·la'));
+assert(transfer.includes("$body['reason']=$audit['wallet_reason']") && reader.includes("$cmd['reason']=trim($input['reason'])"));
+assert(transfer.includes("'target_after_cents'=>$after") && transfer.includes('self::verifiedTarget($db,$web,$target,$baseline,$targetEvidence)'));

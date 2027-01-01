@@ -204,7 +204,12 @@ final class IntranetEnrollmentWalletReader
             'wallet_transfer_confirm'=>'confirm_wallet_transfer','wallet_transfer_recover'=>'recover_wallet_transfer','wallet_transfer_draft'=>'draft_wallet_transfer',
             default=>throw new RuntimeException('Traspàs invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
-        if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
+        if ($action==='wallet_transfer_confirm') {
+            if(!is_string($input['reason']??null)||!preg_match('/^[^\x00-\x1f\x7f]{1,130}$/uD',trim($input['reason'])))
+                throw new RuntimeException('Motiu o acord invàlid.',422);
+            $cmd['review_token']=$input['review_token'];
+            $cmd['reason']=trim($input['reason']);
+        }
         if ($action==='wallet_transfer_draft'||($action==='wallet_transfer_confirm'&&isset($input['amount_cents']))) $cmd['amount_cents']=$input['amount_cents'];
         $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         $result=PendingRefundInbox::dispatch($actor,$grants,$cmd);
@@ -806,6 +811,14 @@ final class IntranetEnrollmentWalletReader
                 throw new UnexpectedValueException('Invalid historical wallet transfer restriction');
             $out['transfer_available_cents']=0;
             $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+            if(isset($response['restriction_reasons'])){
+                $reasons=$response['restriction_reasons'];
+                if(!is_array($reasons)||!array_is_list($reasons)||count($reasons)>4)
+                    throw new UnexpectedValueException('Invalid transfer reasons');
+                foreach($reasons as $reason)if(!in_array($reason,['SHARED_RECEIPT','MIXED_ROOTS','COMPENSATION','LEGACY_SCOPE'],true))
+                    throw new UnexpectedValueException('Unexpected transfer reason');
+                $out['restriction_reasons']=$reasons;
+            }
         }
         if ($response['status']==='CALCULATED'&&isset($response['payment_balance'])) {
             require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';

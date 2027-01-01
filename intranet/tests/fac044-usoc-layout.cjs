@@ -4,6 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../public');
 const script=fs.readFileSync(path.join(root,'js/alumnes-mostrar-alumne.js'),'utf8');
+const ordinary=script.slice(script.indexOf('function currentRowWalletSnapshot('),script.indexOf('function snapshotOtherWalletAmount('))+
+    script.slice(script.indexOf('function walletTransferLimit('),script.indexOf('function matchesEntityReview('));
 const form=script.slice(script.indexOf('function mountEntityReassignment('),script.indexOf('function mountUsocEntityInvoice('));
 const page=fs.readFileSync(path.resolve(root,'../app/pages/alumnes-mostrar-alumne.php'),'utf8');
 const start=page.indexOf('<div class="modal modal-info" id="prisma-modal-academic-enrollment"');
@@ -14,12 +16,14 @@ try{
     for(const f of ['assets/vendor/jquery-3.6.1.min.js','assets/vendor/bootstrap.min.css','css/modals.min.css','css/alumnes-mostrar-alumne.css'])
         fs.copyFileSync(path.join(root,f),path.join(tmp,path.basename(f)));
     const file=path.join(tmp,'form.html');
-    fs.writeFileSync(file,`<!doctype html><meta charset="utf-8">
+    fs.writeFileSync(file,`<!doctype html><meta charset="utf-8"><meta name="prisma-wallet-transfer" content="1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
         <link rel="stylesheet" href="bootstrap.min.css"><link rel="stylesheet" href="modals.min.css"><link rel="stylesheet" href="alumnes-mostrar-alumne.css">
         <body data-consulta-alumne-shell="1">${shell}
         <script src="jquery-3.6.1.min.js"></script><script>
         const academicEnrollmentId='',currentDni='',academicDetailVersion=0;
+        const canEdit=true,rowWalletSnapshot=null;
+        ${ordinary}
         ${form}
         const modal=$('#prisma-modal-academic-enrollment').addClass('show').show();
         const header=modal.find('.modal-header')[0],title=modal.find('.modal-title').text('Gestió de diners')[0];
@@ -29,6 +33,8 @@ try{
         const grid=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
         const action=$('<button class="btn btn-outline-primary">Reassigna la quota de l’entitat USOC</button>').appendTo(grid);
         const panel=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
+        const free=mountFreeWalletTransfer(detail,panel,'OUT');
+        if(free.find('input[required][maxlength="130"]').length!==1||!free.text().includes('Cancel·la'))throw Error('Missing ordinary controls');
         const box=mountEntityReassignment(detail,panel);
         if(getComputedStyle(header).backgroundColor!=='rgb(72, 106, 169)')throw Error('Incorrect header color');
         const secondary=box.find('.btn-outline-primary').first()[0],primary=box.find('.btn-primary')[0];
@@ -41,7 +47,7 @@ try{
             const close=modal.find('.btn-close')[0].getBoundingClientRect();
             const fields=box.find('input:visible');
             const oneColumn=width>480||panel.offset().top>=choices.offset().top+choices.outerHeight()-1;
-            const valid=oneColumn&&fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
+            const valid=free[0].scrollWidth<=free[0].clientWidth+1&&oneColumn&&fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
                 &&centered&&close.left>=label.right-2&&secondary.offsetWidth>0
                 &&detail[0].scrollWidth<=detail[0].clientWidth+1&&modal[0].scrollWidth<=width+1
                 &&box[0].scrollWidth<=box[0].clientWidth+1;
