@@ -95,6 +95,7 @@ final class WorkerSmtpProfile
             'SMTP_CIRCUIT_UNKNOWN','SMTP_TEMPLATE_UNKNOWN','SMTP_PROFILE_UNKNOWN',
             'WEB_RUNTIME_MISMATCH','WEB_READER_INVALID','PROFILE_NOT_FOUND',
             'MULTIPLE_ACTIVE_PROFILES','PROFILE_INVALID','PROFILE_QUERY_FAILED',
+            'CRON_WEB_READER_CONTEXT','CRON_WEB_READER_CONFIG','CRON_WEB_READER_CONNECTION','CRON_WEB_READER_READ_ONLY',
         ], true) ? $error->getMessage() : 'SOURCE_READ_FAILED';
     }
 
@@ -109,7 +110,8 @@ final class WorkerSmtpProfile
             $expected = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'legacy_db');
             if ($expected !== \SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db'))
                 throw new \RuntimeException('WEB_RUNTIME_MISMATCH');
-            $web ??= ConnectionFactory::makeLegacy($config);
+            $web ??= ConnectionFactory::cronWebReaderContext()
+                ? ConnectionFactory::makeCronWebReader($config) : ConnectionFactory::makeLegacy($config);
             if ($web->inTransaction() || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
                 || $web->query('SELECT DATABASE()')->fetchColumn() !== $expected)
                 throw new \RuntimeException('WEB_READER_INVALID');

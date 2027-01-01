@@ -60,7 +60,8 @@ try {
         } catch (\Throwable $error) {
             $reason = $error->getMessage();
             if (!in_array($reason, ['WEB_RUNTIME_MISMATCH','WEB_READER_INVALID','PROFILE_NOT_FOUND',
-                'MULTIPLE_ACTIVE_PROFILES','PROFILE_INVALID','PROFILE_QUERY_FAILED','SOURCE_READ_FAILED'], true)) {
+                'MULTIPLE_ACTIVE_PROFILES','PROFILE_INVALID','PROFILE_QUERY_FAILED','SOURCE_READ_FAILED',
+                'CRON_WEB_READER_CONTEXT','CRON_WEB_READER_CONFIG','CRON_WEB_READER_CONNECTION','CRON_WEB_READER_READ_ONLY'], true)) {
                 $reason = 'SOURCE_READ_FAILED';
             }
             throw new \RuntimeException('WORKER_ALERT_SMTP_' . $reason);

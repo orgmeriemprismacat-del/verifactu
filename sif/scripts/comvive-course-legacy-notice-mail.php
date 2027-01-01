@@ -52,9 +52,9 @@ try {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_NOTICES_CUTOFF_REQUIRED');
         exit(1);
     }
-    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
     try {
-        $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $web=\Prisma\Sif\Database\ConnectionFactory::makeCronWebReader($config);
         $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
             ->resolve($web,$env,false,false,false,'LEGACY_COURSE');
     } catch (\Throwable) {

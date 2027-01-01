@@ -68,9 +68,10 @@ if ($mode === 'PREFLIGHT') {
     try {
         // PROD checks both database identities in makePrimary inside the recorded
         // preflight. Keep grant failures visible in the private JSON report.
-        if ($env === 'preproduction') $policy::assertDatabases($config, true);
-    } catch (\Throwable) {
-        $fail('REDSYS_CRON_DATABASE_MISMATCH');
+        if ($env === 'preproduction') $policy::assertCronDatabases($config, true);
+    } catch (\Throwable $error) {
+        $reason = $error->getMessage();
+        $fail(in_array($reason, ['CRON_WEB_READER_CONTEXT','CRON_WEB_READER_CONFIG','CRON_WEB_READER_CONNECTION','CRON_WEB_READER_READ_ONLY'], true) ? $reason : 'REDSYS_CRON_DATABASE_MISMATCH');
     }
     // The canonical preflight calls exit(0/1) itself. Register a shutdown
     // recorder BEFORE including it so both successful and failed results
@@ -105,9 +106,10 @@ if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_' . $suffix . '_ENABLED') !== '1'
 // all validated, eligible receipts and the retry/backoff of prior attempts.
 // The production worker enforces its own job locks and fiscal idempotency.
 try {
-    if ($env !== 'development') $policy::assertDatabases($config, true);
-} catch (\Throwable) {
-    $fail('REDSYS_CRON_DATABASE_MISMATCH');
+    if ($env !== 'development') $policy::assertCronDatabases($config, true);
+} catch (\Throwable $error) {
+    $reason = $error->getMessage();
+    $fail(in_array($reason, ['CRON_WEB_READER_CONTEXT','CRON_WEB_READER_CONFIG','CRON_WEB_READER_CONNECTION','CRON_WEB_READER_READ_ONLY'], true) ? $reason : 'REDSYS_CRON_DATABASE_MISMATCH');
 }
 $workerPath = __DIR__ . '/process-redsys-callback-queue.php';
 if (!is_file($workerPath)) {

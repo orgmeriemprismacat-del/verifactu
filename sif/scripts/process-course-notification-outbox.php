@@ -248,7 +248,7 @@ function processCourseNotification(
     // Neither WEB nor notification_outbox is mutated by these reads.
     $mailWeb = null;
     try {
-        $mailWeb = ConnectionFactory::makeLegacy($config);
+        $mailWeb = ConnectionFactory::makeCronWebReader($config);
     } catch (\Throwable $webAccessError) {
         // A missing optional historic registration policy must never delay
         // a legally required paid-invoice confirmation in PRE/PROD. In DEV

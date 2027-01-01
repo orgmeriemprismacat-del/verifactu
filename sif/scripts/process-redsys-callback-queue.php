@@ -119,7 +119,7 @@ try {
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
     $stage = 'WEB_DATABASE';
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = ConnectionFactory::makeCronWebReader($config);
     $productionWriters = \Prisma\Sif\Database\RedsysProductionWriters::requested($config);
     if ($productionWriters) {
         $stage = 'WORKER_SETUP_UC047_WRITER';

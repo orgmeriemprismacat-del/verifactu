@@ -215,7 +215,7 @@ try {
 }
 
 try {
-    $reader = ConnectionFactory::makeLegacy($config);
+    $reader = ConnectionFactory::makeCronWebReader($config);
     $checks['legacy_database_connectivity'] = true;
 } catch (Throwable $exception) {
     $errors['legacy_database'] = 'LEGACY_DATABASE_CONNECTIVITY_FAILED';

@@ -7239,3 +7239,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01 · Repartiment únicament de PACK íntegrament actius
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). **SUPERADA PARCIALMENT** l'excepció C/X de DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 i el repartiment històric massiu de DEC-MIG-PACK-FINAL-2027-01-01-01/02: diferir tota família mixta i pack sense prova de conjunt actual publicat; canvi de curs futur, no implementat aquí. A només OPERATIONAL_UNPAID amb membres 0/1/M íntegrament actius, prova original exacta i portes existents. Bloqueig de noves tasques B, PREVIEW nou, sense alterar runs anteriors, conciliacions, migracions, dades ni flags. Contractes PHP 8.3 WASM PASS; pendent PROD. NO GO.
+
+### DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01 · Connexió segura compartida per crons PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01.md). Compatibilitat de fence coherent i compte compartit només a Redsys CLI; sessions WEB de lectura verificades pels crons revisats, escriptors específics i gates intactes. Sense efectes reals, flags, dades ni migracions. Validació hosting pendent.

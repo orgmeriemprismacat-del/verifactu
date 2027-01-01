@@ -27,7 +27,7 @@ try{
     }
     if($env==='production') $policy::assertTransitional($config);
     $stage='DATABASE_CONNECT';
-    $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeLegacy($config);
+    $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeCronWebReader($config);
     $stage='DATABASE_SCOPE';
     if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!==$policy::expectedSchema('sif')
         ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!==$policy::expectedSchema('web')){
