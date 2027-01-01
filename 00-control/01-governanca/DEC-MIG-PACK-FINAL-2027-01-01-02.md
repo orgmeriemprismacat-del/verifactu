@@ -9,3 +9,5 @@
 - No s'edita res a sif/private/migration/; ni es toca GESTIO, les dades, DDL, secrets, flags o crons en executar aquest canvi de codi. La DDL nova es lliura com a fitxer independent **no executat**. L'inventari funcional d'INTRANET no canvia: no hi ha nova pantalla; el delta econòmic es projecta a les dades WEB i al propietari de fons SIF existent, no a una font duplicada de cobraments.
 
 Proves locals PHP 8.3 WASM: aritmètica, 10.000 propietats i contractes purs, inclosa reatribució simulada de dos lots per la mateixa factura i denegació de procedència incorrecta. Pendent prova d'integració MySQL real i desplegament coordinat WEB/PAY. Runbook: [PROD PACK final](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
+
+> **SUPERADA PARCIALMENT PER [DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md)** quant al moment i perímetre d'execució del repartiment històric en bloc: diferit al canvi de curs. No es cancel·len originals, reconstrucció econòmica ni conciliacions ja executades. Es conserva la decisió tècnica anterior com a traçabilitat.

@@ -5,8 +5,16 @@ function test(bool $x,string $why):void{if(!$x)throw new RuntimeException($why);
 test(PackFinalPlan::scopeMode([])==='HISTORICAL','legacy scope preserved');
 test(PackFinalPlan::scopeMode(['scope'=>'OPERATIONAL_UNPAID'])==='OPERATIONAL_UNPAID','early scope explicit');
 try{PackFinalPlan::scopeMode(['scope'=>'anything']);throw new RuntimeException('invalid scope accepted');}catch(DomainException $e){test($e->getMessage()==='PACK_SCOPE','invalid scope blocked');}
-$p=['status'=>'CANDIDATE_COMMERCIAL_ONLY','totals'=>['before_pagament_cents'=>0,'proposed_pagament_cents'=>0,'fees_cents'=>0]];
-test(PackFinalPlan::operationalCandidate($p),'unpaid commercial case');
+$p=['status'=>'CANDIDATE_COMMERCIAL_ONLY','operational'=>true,'active_members'=>2,'history_ids'=>[],'composition_evidence'=>['gestio'=>'EXACT_PUBLISHED_CHECKOUT','web'=>'EXACT_PUBLISHED_CHECKOUT'],'totals'=>['before_pagament_cents'=>0,'proposed_pagament_cents'=>0,'fees_cents'=>0]];
+test(PackFinalPlan::operationalCandidate($p),'unpaid active commercial case');
+foreach(['history_ids'=>[5],'active_members'=>1,'composition_evidence'=>['gestio'=>'EXACT_CATALOG','web'=>'EXACT_PUBLISHED_CHECKOUT']] as $k=>$v)
+    test(!PackFinalPlan::operationalCandidate(array_replace($p,[$k=>$v])),'reject '.$k);
+foreach(['PREVIEW','PREPARE','APPLY'] as $phase){
+    PackFinalPlan::productionScope('OPERATIONAL_UNPAID',$phase);
+    try{PackFinalPlan::productionScope('HISTORICAL',$phase);throw new RuntimeException('historical allowed');}
+    catch(DomainException $e){test($e->getMessage()==='PACK_HISTORICAL_DEFERRED','historical deferred '.$phase);}
+}
+PackFinalPlan::productionScope('HISTORICAL','RECONCILE');
 foreach(['before_pagament_cents','proposed_pagament_cents','fees_cents'] as $k){
     $bad=$p;$bad['totals'][$k]=1;test(!PackFinalPlan::operationalCandidate($bad),'reject '.$k);
 }
@@ -20,3 +28,4 @@ test(PackFinalExecutor::previewRows('/not-used',$report)===[],'valid one-pass op
 try{PackFinalExecutor::previewRows('/not-used',array_replace($report,['scope'=>'HISTORICAL']));throw new RuntimeException('historical bypass');}
 catch(DomainException $e){test($e->getMessage()==='PREVIEW_NOT_STABLE','historical still requires stable two passes');}
 echo "OK operational pack contracts\n";
+

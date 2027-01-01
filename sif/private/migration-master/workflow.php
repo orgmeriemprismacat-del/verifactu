@@ -238,6 +238,9 @@ final class MigrationMasterWorkflow
         if($t['runKey']!==null)self::need(($cfg[$t['runKey']]??null)===$run,'MASTER_OWNER_RUN');
         if(isset($cfg['environment']))self::need($cfg['environment']===$env,'MASTER_OWNER_ENV');
         if($t['mode']!==null)self::need(($cfg[$t['mode'][0]]??null)===$t['mode'][1],'MASTER_OWNER_MODE');
+        if(in_array($t['entry'],['pack-final-normalization/preview-cron.php','pack-final-normalization/final-cron.php'],true)
+            &&($t['mode'][1]??null)!=='RECONCILE')
+            self::need(($cfg['scope']??null)==='OPERATIONAL_UNPAID','MASTER_PACK_HISTORICAL_DEFERRED');
         if($t['entry']==='migration/lots/document-coordinate-cron.php'){
             $delta=!empty($cfg['document_coordination_baseline']);
             self::need($delta===str_contains($t['report'],'supplements'),'MASTER_COORDINATION_MODE');

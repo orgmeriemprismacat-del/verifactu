@@ -378,10 +378,11 @@ final class MigrationMasterPanel
                 if(is_string($code)&&preg_match('~^[A-Z0-9_/]{2,100}$~D',$code)&&is_int($count)&&$count>=0)$out.='<li>'.$h($code).' · '.$h($count).'</li>';
             $out.='</ul>';
         }
-        $protected=$r['protected_members']??null;
-        if(is_int($protected)&&$protected>=0)$out.='<p>'.$h($protected).' membres històrics C/X protegits en el contrast de famílies. No entren en el recàlcul.</p>';
-        if(($r['version']??null)!=='20270101-PACK-COMPOSITION-03')
-            return $out.'<p>PREVIEW anterior a la correcció de composició. Conserva el run i executa un PREVIEW nou; no facis PREPARE ni APPLY amb aquest informe.</p></details>';
+        $deferred=($statuses['DEFERRED_HISTORICAL_MEMBERS']??0)+($statuses['DEFERRED_INACTIVE_PACK']??0);
+        $out.='<p><b>'.$h($deferred).' famílies diferides</b> per membres C/X o manca de prova de composició vigent. No es reparteix cap import d’aquestes famílies.</p>';
+        if($r['scope']==='HISTORICAL')return $out.'<p>Normalització històrica diferida al circuit de canvi de curs. No facis PREPARE ni APPLY amb aquest informe. Conserva els runs ja aplicats.</p></details>';
+        if(($r['version']??null)!=='20270101-PACK-ACTIVE-ONLY-04')
+            return $out.'<p>PREVIEW anterior al criteri de només packs actius. Conserva el run i executa un PREVIEW nou; no facis PREPARE ni APPLY amb aquest informe.</p></details>';
         if($status!=='FINISHED')return $out.'<p>Espera el final del PREVIEW.</p></details>';
         if($n===0&&$r['scope']==='OPERATIONAL_UNPAID')return $out.'<p>No hi ha candidats operatius. No facis PREPARE ni APPLY; revisa els motius.</p></details>';
         $prepared=self::latest($private,$base,'prepare-report.json');

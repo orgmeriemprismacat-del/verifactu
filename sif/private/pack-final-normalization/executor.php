@@ -38,7 +38,7 @@ final class PackFinalExecutor
     }
     static function compile(array $db,array $p,array $fees,array $cols,bool $operational=false):array{
         if($operational&&!PackFinalPlan::operationalCandidate($p)){
-            $status=in_array($p['status'],['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true)?$p['status']
+            $status=in_array($p['status'],['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES','DEFERRED_HISTORICAL_MEMBERS','DEFERRED_INACTIVE_PACK'],true)?$p['status']
                 :(($p['status']==='REVIEW_FISCAL_OR_PAYMENT'||($p['code']??null)==='OPERATIONAL_PACK_LEGACY_EVIDENCE')?'DEFERRED_FISCAL_REVIEW':'REVIEW');
             return ['idpag'=>$p['idpag'],'status'=>$status,'reason'=>$p['code']??$p['status']];
         }
@@ -77,11 +77,13 @@ final class PackFinalExecutor
     /** No new receipt can be inferred from absent member links. Check direct
      * family identity as well, both at prepare and again under writer freeze. */
     static function operationalFence(array $db,array $case):void{
+        PackFinalPlan::check(PackFinalPlan::activeOnly($case),'OPERATIONAL_PACK_ACTIVE_ONLY');
         $id=$case['idpag'];$s=$db['factures'];
         foreach(['fact_rels','payment_transaction','redsys_payment_intent','redsys_notifications'] as $table)
             PackFinalPlan::check(!PackFinalReconciliation::rows($s,'SELECT IDPAG FROM '.$table.' WHERE IDPAG=? LIMIT 1',[$id]),'OPERATIONAL_PACK_DIRECT_EVIDENCE');
         foreach(PackFinalReader::cohort($db['gestio'],$id) as $row){
             if(PackFinalPlan::state($row)==='D')continue;
+            PackFinalPlan::check(PackFinalPlan::active(PackFinalPlan::state($row)),'OPERATIONAL_PACK_ACTIVE_ONLY');
             PackFinalPlan::check(in_array($row['FACTURA_RELACIONADA'],[null,'','0'],true)&&$row['DATA_PAG']===null&&$row['FORMA_PAGAMENT_PRESENT']==='0'
                 &&PackFinalPlan::cents($row['PAGAMENT'])===0,'OPERATIONAL_PACK_LEGACY_EVIDENCE');
         }
