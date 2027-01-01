@@ -117,6 +117,7 @@ function provenance(PDO $d,array $e):void{
 function audit(PDO $d,array $e,string $corr,string $resource,?string $payment):void{
     $event=['source_channel'=>'MIGRACIO','actor_type'=>'PROCESS','correlation_id'=>$corr,'reason_code'=>'HISTORICAL_EVIDENCE'];
     $snap=['evidence'=>$e['proof'],'kind'=>$e['kind'],'amount'=>$e['amount']];
+    if(isset($e['legacy_policy']))$snap+=['policy'=>$e['legacy_policy'],'basis'=>$e['legacy_basis'],'bank_verified'=>false];
     (new OperationalEventRepository(new UuidGenerator()))->append($d,$event+[
         'operation_type'=>'HISTORICAL_'.$e['kind'],'source_type'=>'INSCRIPCIO','source_id'=>(string)($e['origin']??$e['parts'][0]['student']),
         'uuid_payment'=>$payment,'fiscal_impact'=>'NONE','economic_impact'=>'HISTORICAL_BOOK_ENTRY','status'=>'COMPLETED','after_snapshot'=>$snap,
@@ -145,13 +146,18 @@ function economic(PDO $d,array $job,bool $write):void{
             &&!rows($d,'SELECT ID FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$rect['UUID_FACTURA']]),'PRIOR_SETTLEMENT');
     }
     if($k==='CHARGE'||$k==='REFUND'){
-        guard($e['settled']===true&&in_array($e['method'],['TRANSFERENCIA','REDSYS'],true)&&!in_array((int)$e['idpag'],[19680,23968,101224,183833],true),'NOT_SETTLED');
+        guard($e['settled']===true&&(in_array($e['method'],['TRANSFERENCIA','REDSYS'],true)||($e['method']==='MANUAL'&&($e['legacy_policy']??null)==='DEV_FIRST_INVOICE_SIGN_V1'&&$ref==='LEGACY-INVOICE-'.($e['legacy_invoice']??0)))&&!in_array((int)$e['idpag'],[19680,23968,101224,183833],true),'NOT_SETTLED');
         if($e['method']==='REDSYS'){
             guard(!rows($d,'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER=? FOR UPDATE',[$ref]),'PRIOR_TPV_INTENT');
             guard(!rows($d,'SELECT UUID_PAYMENT FROM course_payment_fiscal_link WHERE DS_ORDER=? FOR UPDATE',[$ref]),'PRIOR_TPV_LINK');
         }
         guard(!rows($d,'SELECT ID FROM payment_transaction WHERE DS_ORDER=? OR PROVIDER_REF=? OR REFERENCIA_BANCARIA=? OR IDEMPOTENCY_KEY=? FOR UPDATE',[$ref,$ref,$ref,$key]),'RECEIPT_EXISTS');
         guard(!rows($d,'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?,?,?) FOR UPDATE',['DS_ORDER|'.$ref,'PROVIDER_REF|'.$ref,'BANK_REF|'.$ref,'BANK_REFERENCE|'.$ref]),'PRIOR_CLAIM');
+        if(($e['legacy_policy']??null)==='DEV_FIRST_INVOICE_SIGN_V1'){
+            $source=$docs[$e['legacy_invoice']];$u=$source['UUID_FACTURA'];
+            guard(!rows($d,'SELECT ID FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$u]),'LEGACY_ALREADY_SETTLED');
+            guard(!rows($d,'SELECT ID FROM enrollment_fund_movement WHERE UUID_FACTURA=? FOR UPDATE',[$u]),'LEGACY_EXISTING_FUND');
+        }
         $alloc=[];$lots=[];$totals=[];$recipients=[];
         foreach($e['parts'] as $a){
             $f=$docs[$a['invoice']];$u=$f['UUID_FACTURA'];$student=$students[$a['student']];
@@ -169,7 +175,8 @@ function economic(PDO $d,array $job,bool $write):void{
         guard(count($recipients)===1&&array_sum($alloc)===cents($amount),'SPLIT_REQUIRED');
         $payload=['idempotency_key'=>$key,'movement_type'=>$k,'method'=>$e['method'],'amount'=>$amount,'source_channel'=>'MIGRATION',
           'movement_date'=>$e['date'],'idpag'=>(int)$e['idpag'],'notes'=>'Historical evidence '.$e['proof'],'allocations'=>[]];
-        $payload[$e['method']==='REDSYS'?'ds_order':'reference']=$ref;
+        if(isset($e['legacy_policy']))$payload['notes']='Historical accounting reconstruction (not bank verified) '.$e['legacy_basis'].' '.$e['proof'];
+        if($e['method']!=='MANUAL')$payload[$e['method']==='REDSYS'?'ds_order':'reference']=$ref;
         foreach($alloc as $u=>$n){
             $prior=rows($d,'SELECT p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT,p.DATA_MOVIMENT,p.IDPAG FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE',[$u]);
             $used=0;

@@ -9,6 +9,7 @@ final class EconomicPriorityDocuments
         $kind=$p['decision']['kind']??null;
         // A future sealed document plan may contain a receipt, PRICE, CHANGE
         // or BRIDGE. Reserve all seven indexes before such an independent job.
+        if(EconomicLegacySource::isProof($p)){self::need($count>=1,'PRIORITY_SEAL_DOCUMENT_CHAIN');return;}
         if(!in_array($kind,['BEFORE_PAYMENT','FUND_PARTITION','OPERATION_LINK','TEMPORAL_RESTORE'],true))
             self::need($count===FinalSifAudit::PLAN_COUNT,'PRIORITY_SEAL_DOCUMENT_CHAIN');
     }
@@ -73,3 +74,4 @@ final class EconomicPriorityDocuments
         }
     }
 }
+

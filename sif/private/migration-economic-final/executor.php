@@ -67,7 +67,7 @@ final class EconomicFinalExecutor
     /** Bind installed code and all canonical writers used by this executor.
      * Hashes are calculated from bytes, not a configurable label. */
     static function code(string $pay):array{
-        $local=['cron.php','private-files.php','batch.php','settlement.php','reconstruction.php','owners.php','executor.php','schema.php','priority-documents.php'];
+        $local=['cron.php','private-files.php','batch.php','legacy-source.php','settlement.php','reconstruction.php','owners.php','executor.php','schema.php','priority-documents.php'];
         $files=array_map(fn($p)=>'private/migration-economic-final/'.$p,$local);
         foreach(['economic.php','runtime.php','projection.php'] as $p)$files[]='private/migration-economics/'.$p;
         foreach(['audit-support.php','coverage.php'] as $p)$files[]='private/migration-coverage/'.$p;
@@ -91,7 +91,7 @@ final class EconomicFinalExecutor
         $s=self::prior($pay,$c,$batch);$proofs=[];$role=null;
         foreach($batch['reviewed_proofs'] as $h){
             $p=EconomicFinalBatch::proof(EconomicFinalFiles::json($dir.'/'.$h,1048576,$h),$h);
-            EconomicFinalFiles::bytes($dir.'/'.$p['original_artifact'],33554432,$p['original_artifact']);
+            $original=EconomicFinalFiles::bytes($dir.'/'.$p['original_artifact'],33554432,$p['original_artifact']);if(EconomicLegacySource::isProof($p))EconomicLegacySource::artifact($p,$original);
             $r=EconomicFinalOwners::type($p);self::need($role===null||$role===$r,'FINAL_BATCH_ONE_DATABASE');$role=$r;
             if(in_array($p['decision']['kind'],EconomicFinalReconstruction::KINDS,true))self::need(count($batch['reviewed_proofs'])===1,'FINAL_REBUILD_SINGLE_PROOF');
             if(EconomicFinalBatch::operational($batch))EconomicPriorityDocuments::proofScope($p,count($batch['prior_plans']));
@@ -214,4 +214,5 @@ final class EconomicFinalExecutor
             'apply_authorized'=>false,'credit_balance'=>'DEFERRED','backup_policy'=>'BACKUP_VERIFIED'];
     }
 }
+
 

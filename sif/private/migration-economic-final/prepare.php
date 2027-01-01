@@ -134,7 +134,7 @@ final class EconomicFinalPreparation
         if(isset($item['proof'])){
             $h=$item['proof'];$p=EconomicFinalBatch::proof(EconomicFinalFiles::json($vault.'/'.$h,1048576,$h),$h);
         }else [$h,$p]=self::exportProof($db,$vault,$item);
-        EconomicFinalFiles::bytes($vault.'/'.$p['original_artifact'],33554432,$p['original_artifact']);
+        $original=EconomicFinalFiles::bytes($vault.'/'.$p['original_artifact'],33554432,$p['original_artifact']);if(EconomicLegacySource::isProof($p))EconomicLegacySource::artifact($p,$original);
         $role=EconomicFinalOwners::type($p);$kind=$p['decision']['kind'];
         EconomicPriorityDocuments::proofScope($p,$planCount);
         if($kind==='MATCH_REDSYS')$p=EconomicFinalOwners::matchRedsys($db,$p);

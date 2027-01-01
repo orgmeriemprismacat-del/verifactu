@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/legacy-source.php';
 /** Private sealed batches. No SQL or generic INSERT descriptions accepted. */
 final class EconomicFinalBatch
 {
@@ -29,6 +30,7 @@ final class EconomicFinalBatch
         return $b;
     }
     static function proof(array $p,string $h):array{
+        if(EconomicLegacySource::isProof($p))return EconomicLegacySource::proof($p,$h);
         MigrationEconomic::keys($p,['format','reviewed','reviewer','reviewed_at','original_artifact','artifact_kind','decision']);
         self::need(MigrationEconomic::hex($h)&&$p['format']===MigrationEconomic::PROOF_FORMAT&&$p['reviewed']===true
             &&is_string($p['reviewer'])&&trim($p['reviewer'])!==''&&strlen($p['reviewer'])<=120&&MigrationEconomic::timestamp($p['reviewed_at'])
@@ -133,4 +135,5 @@ final class EconomicFinalBatch
         return ['summary'=>$summary,'groups'=>$finished];
     }
 }
+
 

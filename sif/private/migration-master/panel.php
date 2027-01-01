@@ -19,6 +19,7 @@ final class MigrationMasterPanel
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
         'economic-prepare'=>'PRISMA_ECONOMIC_PREPARATION_V1',
+        'economic-dev-export'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1',
         'audit'=>'PROD_SIF_FINAL_RECONCILIATION_V1',
         'pack-preview'=>'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1',
     ];
@@ -116,6 +117,7 @@ final class MigrationMasterPanel
             'economics'=>['migration-economics-data','report.json'],
             'economic-final'=>['migration-economic-final-data','report.json'],
             'economic-prepare'=>['migration-economic-prepare-data','report.json'],
+            'economic-dev-export'=>['migration-economic-dev-export-data','report.json'],
             'audit'=>['migration-data/final-sif-audit','report.json'],
             'web-fields'=>['migration-data/web-prod-phase2','execution/online/report.json'],
             'pack-final'=>['migration-data/pack-final-normalization','reconciliation-report.json'],
@@ -187,12 +189,17 @@ final class MigrationMasterPanel
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
         }
+        if ($id==='economic-dev-export') {
+            if($env!=='development'||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return null;
+            $detail='Export DEV · '.(int)($r['graphs']??0).' grafs privats · cap aplicació.';
+            if($status==='FINISHED'&&self::digest($r['artifact']??null))$detail.=' SHA artefacte: '.$r['artifact'];
+        }
         if ($id==='economic-prepare') {
             if (($r['environment']??null)!=='production'||($r['go']??null)!=='NO_GO'||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return null;
             $n=$r['sealed_batches']??0;$p=$r['sealed_proofs']??0;$e=$r['evidence_items']??0;
-            foreach([$n,$p,$e] as $v)if(!is_int($v)||$v<0||$v>20000)return null;
+            foreach([$n,$p,$e] as $v)if(!is_int($v)||$v<0||$v>200000)return null;
             $detail=$n.' lots segellats · '.$p.' proves de '.$e.' entrades · cap aplicació.';
-            if($n===0&&$status==='REVIEW_REQUIRED')$detail.=' No hi ha cap lot executable: cal aportar originals revisats o resoldre dependències.';
+            if($n===0&&$status==='REVIEW_REQUIRED')$detail.=' Cap lot executable en aquest abast; consulta els motius i les dependències.';
             $c=$r['code']??null;if(is_string($c)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$c))$detail.=' · '.$c;
         }
         if ($id==='economic-final') {
@@ -427,6 +434,7 @@ final class MigrationMasterPanel
         if(($r['format']??null)!==self::FORMATS['economic-prepare']||($r['environment']??null)!==$env
             ||($r['run']??null)!==$run||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return '';
         $h=[self::class,'h'];$out='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>Lots econòmics preparats</b></summary>';
+        if(in_array($r['legacy_scope']??null,['DEV','RESIDUAL'],true))$out.='<p>Font: '.$h($r['legacy_scope']).' · omesos (fora d’abast o ja presents): '.$h((int)($r['skipped']??0)).' · cap confirmació bancària.</p>';
         $counts=$r['priority_requests']??[];
         if(is_array($counts)&&count($counts)===3&&count(array_filter($counts,fn($v)=>is_int($v)&&$v>=0))===3)
             $out.='<p>Peticions de prova: '.$h($counts[0]).' prioritàries amb pendent observat · '.$h($counts[1]).' actives · '.$h($counts[2]).' resta. No acrediten un cobrament.</p>';

@@ -7243,3 +7243,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01 · Connexió segura compartida per crons PAY PROD
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01.md). Compatibilitat de fence coherent i compte compartit només a Redsys CLI; sessions WEB de lectura verificades pels crons revisats, escriptors específics i gates intactes. Sense efectes reals, flags, dades ni migracions. Validació hosting pendent.
+
+### DEC-MIG-DEV-FIRST-2027-01-01-01 · DEV primer i signe residual
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-DEV-FIRST-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01 i DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01 **SUPERADES PARCIALMENT PER DEC-MIG-DEV-FIRST-2027-01-01-01**, només criteri de font de la reconstrucció comptable disjunta. DEV històric primer, residual per signe, no banc verificat, propietaris i portes canòniques intactes. PENDENT VALIDACIÓ FISCAL i MySQL real; cap dades, flags, plans anteriors ni GO.
