@@ -137,6 +137,12 @@ if ($personalAudit || $paymentAudit) {
     });
 }
 if ($personalAudit) {
+    consultaInfoProbe('GENERAL_WEB_SCHEMA',static function():void {
+        $fields=[];
+        foreach(IntranetStudentAdminWebWriter::columns('general') as $key=>$column)
+            $fields[]=['key'=>$key,'value'=>match($key){'telefon'=>'1','cp'=>'08001',default=>'A'},'editable'=>true];
+        IntranetStudentAdminWebWriter::probe('general',1,'PREFLIGHT',$fields,null,true);
+    });
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $db=new ConnexioWeb();
@@ -162,10 +168,10 @@ if ($personalAudit) {
             $fields=[];
             foreach(IntranetStudentAdminWebWriter::columns('enrollment') as $key=>$column) {
                 if (($key==='observacions_humanes'&&!$notes)||($key==='obs_cert'&&!$mail)||($key==='pais_domicili'&&!$postal)) continue;
-                $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'Preflight'};
+                $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'A'};
                 $fields[]=['key'=>$key,'value'=>$value,'editable'=>true];
             }
-            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio);
+            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio,true);
         } finally {$db->desconectarBD();}
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('enrollment')) {
@@ -177,8 +183,8 @@ if ($paymentAudit) {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $fields=[];
         foreach(IntranetStudentAdminWebWriter::columns('payment') as $key=>$column)
-            $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
-        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields);
+            $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'A','editable'=>true];
+        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields,null,true);
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('payment')) {
     ++$failures;

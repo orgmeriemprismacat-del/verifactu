@@ -307,3 +307,70 @@ try {
     foreach(['enrollment','payment'] as $scope) rejects(fn()=>$settings->invoke(null,$scope),503);
 } finally {foreach($previous as $key=>$v)putenv($v===false?$key:$key.'='.$v);}
 echo "OK isolated modal settings and denial cases\n";
+
+// Verify real SET order and final normalized values for every audited scope.
+// The certificate note contains the full append, not just the input fragment.
+$combined=IntranetConsultaInformacioEdit::plan($id,$dni,[
+    'nom'=>['old'=>'Nom','value'=>'Nou'],
+    'observacions_humanes'=>['old'=>null,'value'=>'Nota'],
+    'obs_cert'=>['old'=>'Històric','value'=>'Text']
+],$row);
+check($admin::storageValues('enrollment',$id,$dni,$combined)===
+    ['NOM'=>'Nou','OBS CERT'=>'Històric - Nota: Text','OBSERVACIONS_HUMANES'=>'Nota'],
+    'storage validation checks complete bound modal values');
+$general=IntranetStudentPersonalEditor::plan('general',$id,$dni,['adreca'=>['old'=>null,'value'=>'Carrer A']]);
+check($admin::storageValues('general',$id,$dni,$general)===['ADRECA'=>'Carrer A'],'general exact storage');
+$payment=IntranetStudentPersonalEditor::plan('payment',$id,$dni,
+    ['data_reclamacio'=>['old'=>'2026-01-01 12:00:00','value'=>''],'pag_observacions'=>['old'=>null,'value'=>'Revisió']]);
+check($admin::storageValues('payment',$id,$dni,$payment)===['data_reclamacio'=>null,'pag_observacions'=>'Revisió'],
+    'payment actual NULL and note');
+$text=static fn(string $charset,int $chars,int $bytes):array=>['varchar',$charset,$chars,$bytes,'YES','',"varchar($chars)"];
+$checkStorage=$admin::assertStorageValue(...);
+$checkStorage('general','NOM','À€',$text('latin1',2,2));
+$checkStorage('enrollment','Poblacio','Київ',$text('utf8mb4',150,600));
+rejects(fn()=>$checkStorage('enrollment','Poblacio','Київ',$text('latin1',150,150)),422);
+rejects(fn()=>$checkStorage('enrollment','Poblacio','À🙂',$text('utf8mb4',2,5)),422);
+rejects(fn()=>$checkStorage('general','ADRECA','Carrer A',$text('latin1',5,5)),422);
+rejects(fn()=>$checkStorage('payment','pag_observacions','Revisió',$text('latin1',6,6)),422);
+rejects(fn()=>$checkStorage('enrollment','OBS CERT','Històric - Nota: Text',$text('latin1',18,18)),422);
+rejects(fn()=>$checkStorage('general','NOM',"\xff",$text('utf8mb4',10,40)),422);
+rejects(fn()=>$checkStorage('general','NOM','A',$text('unknown',10,40)),503);
+$phone=['int',null,null,null,'NO','','int(11)'];
+$checkStorage('general','TELEFON','612345678',$phone);
+$small=['smallint',null,null,null,'YES','','smallint unsigned'];
+$checkStorage('enrollment','TELEFON','65535',$small);
+rejects(fn()=>$checkStorage('enrollment','TELEFON','65536',$small),422);
+$date=['datetime',null,null,null,'YES','DEFAULT_GENERATED','datetime'];
+$checkStorage('payment','data_reclamacio',null,$date);
+$date[4]='NO';
+rejects(fn()=>$checkStorage('payment','data_reclamacio',null,$date),422);
+$date[0]='date';
+rejects(fn()=>$checkStorage('payment','data_reclamacio','2026-01-01 12:00:00',$date),503);
+$generated=$text('latin1',50,50);$generated[5]='VIRTUAL GENERATED';
+rejects(fn()=>$checkStorage('general','NOM','Nom',$generated),503);
+rejects(fn()=>$checkStorage('payment','IDPAG','1',$text('latin1',4,4)),503);
+echo "OK validate actual bound storage for all three scopes before audit\n";
+
+// Payment and enrollment notes must not delete or introduce a machine marker,
+// even when legacy records concatenate it with punctuation instead of spaces.
+foreach (['[RID|12]','Comentari;PACK_GRUP|9','(RH1|4)','CURS REGAL','REGAL SIF PENDENT','REVISAT DUPLICAT'] as $marker) {
+    foreach (['enrollment'=>['observacions','comentaris'],'payment'=>['pag_observacions','reclamat']] as $scope=>$keys) {
+        foreach ($keys as $key) {
+            rejects(fn()=>IntranetStudentPersonalEditor::plan($scope,$id,$dni,[$key=>['old'=>$marker,'value'=>'Nota']]),422);
+            rejects(fn()=>IntranetStudentPersonalEditor::plan($scope,$id,$dni,[$key=>['old'=>'Nota','value'=>$marker]]),422);
+        }
+    }
+}
+// A protected payment note cannot be edited or posted back from the snapshot.
+foreach (['[RID|12]','Comentari;PACK_GRUP|9','(RH1|4)','REVISAT DUPLICAT'] as $marker) {
+    $snapshot=IntranetStudentPersonalEditor::snapshotFromExactValues('payment',$id,[
+        'pag_observacions'=>$marker,'reclamat'=>'Recordatori','data_reclamacio'=>null,
+    ]);
+    $fields=array_column($snapshot['fields'],null,'key');
+    check($fields['pag_observacions']['editable']===false && $fields['pag_observacions']['value']===null,
+        'protected payment note kept read-only');
+    check($fields['reclamat']['editable']===true && $fields['data_reclamacio']['editable']===true,
+        'independent payment metadata stays editable');
+}
+echo "OK technical marker protection in all legacy notes\n";
+
