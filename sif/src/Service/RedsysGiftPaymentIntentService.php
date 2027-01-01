@@ -166,7 +166,7 @@ final class RedsysGiftPaymentIntentService
                     );
                 }
 
-                $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'REGAL',$giftId,null,(string)$staged['uuid_operation']);
+                $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'REGAL',$giftId,null,(string)$staged['uuid_operation'],($input['fresh_checkout']??false)===true);
                 $localCardProof=null;
                 foreach($replaced as $old){
                     if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;

@@ -187,7 +187,7 @@ final class RedsysPackPaymentIntentService
                 (array) $staged['line_uuids_by_ordinal']
             );
 
-            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,(string)$staged['uuid_operation']);
+            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,(string)$staged['uuid_operation'],($input['fresh_checkout']??false)===true);
             foreach($replaced as $old){
                 if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;
                 if(($input['ds_order']??null)===$old['DS_ORDER'])$input['ds_order']=(new RedsysDsOrderGenerator())->generate();
@@ -311,7 +311,7 @@ final class RedsysPackPaymentIntentService
                 'idpag' => $idpag, 'amount' => $requestedAmount,
             ];
 
-            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,$operation);
+            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,$operation,($input['fresh_checkout']??false)===true);
             foreach($replaced as $old){
                 if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;
                 if(($input['ds_order']??null)===$old['DS_ORDER'])$input['ds_order']=(new RedsysDsOrderGenerator())->generate();

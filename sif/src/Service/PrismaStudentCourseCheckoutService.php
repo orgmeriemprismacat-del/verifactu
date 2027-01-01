@@ -174,7 +174,7 @@ final class PrismaStudentCourseCheckoutService
                     }
                 }
             }
-            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'CURS',$enrollmentId,(int)$enrollment['IDPAG']);
+            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'CURS',$enrollmentId,(int)$enrollment['IDPAG'],freshCheckout:($intentRequest['fresh_checkout']??false)===true);
             foreach($replaced as $old)if($dsOrder===$old['DS_ORDER'])$dsOrder=(new RedsysDsOrderGenerator())->generate();
             // UC-112 cross-channel recovery: a historical USOC or CURS order
             // may be retired yet receive a late signed callback or CHARGE.

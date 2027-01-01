@@ -235,7 +235,7 @@ final class RedsysGroupPaymentIntentService
             (new GroupSchoolPayerTakeoverGuard())
                 ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
 
-            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'GRUP',$idpag,null,$uuidOperation);
+            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'GRUP',$idpag,null,$uuidOperation,($input['fresh_checkout']??false)===true);
             foreach($replaced as $old)if(($operation['UUID_INTENT']??null)===$old['UUID_INTENT'])$operation['UUID_INTENT']=null;
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
