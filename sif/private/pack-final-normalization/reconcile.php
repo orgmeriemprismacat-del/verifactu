@@ -70,6 +70,10 @@ final class PackFinalReconciliation
         $payments=$repo->findPayments($s,$inv,$moves,array_merge($relations,[['IDPAG'=>$case['idpag']]]));
         $pu=array_column($payments,'UUID_PAYMENT');sort($pu,SORT_STRING);
         $alloc=self::in($s,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT IN',$pu,'ORDER BY ID');
+        $receiptMoves=self::in($s,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT IN',$pu,'ORDER BY ID');
+        $seen=array_column($moves,'UUID_MOVEMENT');
+        foreach($receiptMoves as $m)PackFinalPlan::check(in_array($m['UUID_MOVEMENT'],$seen,true),'RECEIPT_MOVEMENT_OUTSIDE_PACK');
+        PackFinalPlan::check(!$repo->findCredits($s,$ids,$inv,$moves,null),'CREDIT_LINEAGE_REVIEW');
         $lines=self::in($s,'SELECT * FROM factura_linia WHERE UUID_FACTURA IN',$inv,'ORDER BY ID');
         $headers=self::in($s,'SELECT * FROM factura WHERE UUID_FACTURA IN',$inv,'ORDER BY ID');
         $docs=self::in($s,'SELECT * FROM factura_documents WHERE UUID_FACTURA IN',$inv,'ORDER BY ID');
@@ -125,6 +129,7 @@ final class PackFinalReconciliation
         foreach($g['payments'] as $p)PackFinalPlan::check((int)$p['IDPAG']===$case['idpag'],'FOREIGN_RECEIPT');
         foreach($g['moves'] as $m){
             $l=$byLine[(string)$m['ID_FACTURA_LINIA']]??null;
+            PackFinalPlan::check(is_string($m['UUID_MOVEMENT']??null)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$m['UUID_MOVEMENT'])===1,'ROOT_UUID_INVALID');
             PackFinalPlan::check($l!==null&&(int)$l['SOURCE_ID']===(int)$m['ID_INSC_DESTI']&&$m['UUID_FACTURA']===$invoice,'ROOT_LINE_NOT_PROVEN');
         }
         try{AcademicNoticePaymentRead::directReceipts($members,$g['moves'],$g['payments'],$g['alloc'],true);}
@@ -147,6 +152,8 @@ final class PackFinalReconciliation
     static function verify(array $case,array $g,array $created):void{
         PackFinalPlan::check($g['immutable']===$case['fiscal_sha256'],'FISCAL_DOCUMENT_OR_PAYMENT_DRIFT');
         $new=array_column($created,'uuid');$orig=[];$actual=[];$edges=[];
+        PackFinalPlan::check(count($new)===count($created)&&count(array_unique($new))===count($new),'TRANSFER_UUID_DUPLICATE');
+        $hash=PackFinalPlan::hash($case);
         foreach($g['moves'] as $m){
             if(in_array($m['UUID_MOVEMENT'],$new,true))$actual[$m['UUID_MOVEMENT']]=$m;
             else $orig[]=$m;
@@ -162,8 +169,10 @@ final class PackFinalReconciliation
             $t=$case['transfers'][$i];$m=$actual[$c['uuid']]??[];$e=$edges[$c['uuid']]??[];
             PackFinalPlan::check(($m['MOVEMENT_TYPE']??null)==='INTERNAL_TRANSFER'&&(int)$m['ID_INSC_ORIGEN']===$t['from']&&(int)$m['ID_INSC_DESTI']===$t['to']
                 &&PackFinalPlan::cents($m['IMPORT'])===$t['cents']&&$m['SOURCE_UUID_FACTURA']===$t['invoice']&&$m['DESTINATION_UUID_FACTURA']===$t['invoice']
-                &&$m['UUID_PAYMENT']===null&&$m['UUID_FACTURA']===null&&($m['CURRENCY']??null)==='EUR'&&($m['REVERSES_UUID_MOVEMENT']??null)===null&&count($e)===1&&$e[0]['UUID_SOURCE_MOVEMENT']===$t['root']
-                &&PackFinalPlan::cents($e[0]['IMPORT'])===$t['cents'],'TRANSFER_PROVENANCE_NOT_EXACT');
+                &&$m['UUID_PAYMENT']===null&&$m['UUID_FACTURA']===null&&($m['UUID_CREDIT']??null)===null&&($m['ID_FACTURA_LINIA']??null)===null
+                &&($m['IDEMPOTENCY_KEY']??null)==='PACK-NORM:'.$hash.':'.$i&&($m['CORRELATION_ID']??null)==='PACK-NORM:'.$hash
+                &&(int)($m['ORDRE']??0)===$i+1&&($m['CURRENCY']??null)==='EUR'&&($m['REVERSES_UUID_MOVEMENT']??null)===null&&count($e)===1&&$e[0]['UUID_SOURCE_MOVEMENT']===$t['root']
+                &&($e[0]['RELATION_TYPE']??null)==='CONSUMES'&&(int)($e[0]['ORDRE']??0)===1&&PackFinalPlan::cents($e[0]['IMPORT'])===$t['cents'],'TRANSFER_PROVENANCE_NOT_EXACT');
             $held[$t['from']]-=$t['cents'];$held[$t['to']]+=$t['cents'];
         }
         foreach($case['lines'] as $l)PackFinalPlan::check($held[$l['id']]===$l['proposed_pagament_cents'],'SIF_WEB_PAID_DIFFERENT');

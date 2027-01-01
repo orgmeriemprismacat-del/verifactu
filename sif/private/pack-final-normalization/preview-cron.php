@@ -27,7 +27,7 @@ try{
     PackFinalPlan::check(is_file($audit)&&!is_link($audit)&&realpath($audit)===$audit&&(fileperms($audit)&0077)===0&&filesize($audit)<=16777216,'FINAL_AUDIT_PATH');
     $auditBytes=file_get_contents($audit);PackFinalPlan::check(is_string($auditBytes)&&hash_equals($c['audit_report_sha256'],hash('sha256',$auditBytes)),'FINAL_AUDIT_SHA');
     $ar=json_decode($auditBytes,true,512,JSON_THROW_ON_ERROR);
-    PackFinalPlan::audit($ar);
+    PackFinalPlan::audit($ar,FinalSifAudit::PLAN_COUNT);
     PackFinalPlan::check(($ar['run']??null)===$c['audit_run'],'FINAL_AUDIT_RUN');
     $prod=dirname($lots).'/produccio/config.php';MigrationLiveAnalysis::sourceConfigPrivate($prod);$engine=require $prod;
     $runtime=require $pay.'/config/sif.php';
@@ -38,7 +38,7 @@ try{
     PackFinalPlan::check(!is_link($base.'/lock'),'LOCK_PATH');$lock=fopen($base.'/lock','c');PackFinalPlan::check(is_resource($lock),'LOCK');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "PACK_FINAL_BUSY\n";exit;}
     $locked=true;
-    $files=[__FILE__,__DIR__.'/plan.php',__DIR__.'/reader.php',$lots.'/final-sif-audit.php',$lots.'/analysis-db.php',$lots.'/analysis-core.php'];
+    $files=[__FILE__,__DIR__.'/plan.php',__DIR__.'/reader.php',$lots.'/final-sif-audit.php',$lots.'/analysis-db.php',$lots.'/analysis-core.php',dirname(__DIR__).'/checkout-release/inc/PackEnrollmentMoneyAllocator.php'];
     $binding=PackFinalPlan::hash([PackFinalPlan::VERSION,$c['run'],$c['audit_run'],$c['audit_report_sha256'],$c['fees'],$engine['pins'],array_map(static fn(string $f)=>hash_file('sha256',$f),$files)]);
     $fresh=static fn(int $pass):array=>['pass'=>$pass,'cursor'=>0,'chain'=>str_repeat('0',64),'statuses'=>[],'totals'=>[],'pages'=>0,'no_idpag'=>null,'finished'=>false];
     $statePath=$root.'/state.json';$state=is_file($statePath)?MigrationPreparation::read($statePath,16777216):['binding'=>$binding,'pins'=>null,'first'=>null,'work'=>$fresh(1)];
