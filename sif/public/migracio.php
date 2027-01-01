@@ -58,22 +58,37 @@ try{
         exit;
     }
     $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';
-    if(!lotAccess($c,$_SERVER,$cron)){
-        error_log('MIGRATION_PANEL_AUTH_REJECTED code='.lotAuthFailure($c,$_SERVER,$cron));
-        if(($_SERVER['HTTPS']??'')==='on')header('WWW-Authenticate: Basic realm="Migracio privada"');
-        http_response_code(401);exit;
+    $method=$_SERVER['REQUEST_METHOD']??'';
+    $prodFormToken=null;
+    // Keep the existing dedicated Basic endpoint for the legacy non-browser cron
+    // and the existing DEV paths. PROD browser operators never get a Basic challenge.
+    if($cron||$c['environment']!=='production'){
+        if(!lotAccess($c,$_SERVER,$cron)){
+            error_log('MIGRATION_PANEL_AUTH_REJECTED code='.lotAuthFailure($c,$_SERVER,$cron));
+            if(($_SERVER['HTTPS']??'')==='on')header('WWW-Authenticate: Basic realm="Migracio privada"');
+            http_response_code(401);exit;
+        }
+        if($cron){
+            $stage='CRON';
+            lotAssert($method==='POST'&&!$_POST&&!isset($_SERVER['HTTP_ORIGIN'])&&!isset($_SERVER['HTTP_SEC_FETCH_SITE']),'CRON');
+            lotMasterLegacy($c,static function()use($c){lotEngine($c);lotControl($c,'cron');});echo 'OK';exit;
+        }
+        lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
+        $stage='SESSION';
+        lotAssert(session_name('__Host-PrismaLots')!==false&&session_name()==='__Host-PrismaLots','SESSION_NAME');
+        $cookiePresent=isset($_COOKIE[session_name()]);
+        lotAssert(session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']),'SESSION_START');
+    }else{
+        $stage='PROD_FORM';
+        $private=dirname(__DIR__).'/private';
+        require_once $private.'/migration-master/form-operator.php';
+        $operator=MigrationProdOperatorForm::route($c,$_SERVER,$_POST,$private);
+        if($operator===null)exit;
+        $cookiePresent=$operator['cookie_present'];
+        $prodFormToken=$operator['form_token'];
+        // Authenticated session continues through the ORIGINAL POST origin,
+        // session-token, action allowlist and owner/lot authorization gates below.
     }
-    $method=$_SERVER['REQUEST_METHOD'];
-    if($cron){
-        $stage='CRON';
-        lotAssert($method==='POST'&&!$_POST&&!isset($_SERVER['HTTP_ORIGIN'])&&!isset($_SERVER['HTTP_SEC_FETCH_SITE']),'CRON');
-        lotMasterLegacy($c,static function()use($c){lotEngine($c);lotControl($c,'cron');});echo 'OK';exit;
-    }
-    lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
-    $stage='SESSION';
-    lotAssert(session_name('__Host-PrismaLots')!==false&&session_name()==='__Host-PrismaLots','SESSION_NAME');
-    $cookiePresent=isset($_COOKIE[session_name()]);
-    lotAssert(session_start(['use_strict_mode'=>1,'use_only_cookies'=>1,'cookie_secure'=>1,'cookie_httponly'=>1,'cookie_samesite'=>'Strict','cookie_path'=>'/','cookie_domain'=>'']),'SESSION_START');
     $csrf=$_SESSION['token']??null;
     $message=$_SESSION['message']??'';unset($_SESSION['message']);
     if($method==='POST'){
@@ -131,7 +146,9 @@ try{
     ob_start();
     try{require $root.'/view.php';$page=ob_get_clean();}
     catch(Throwable $e){ob_end_clean();throw $e;}
-    echo lotMasterPage($page,$c,$s,$csrf);
+    $page=lotMasterPage($page,$c,$s,$csrf);
+    if($prodFormToken!==null)$page=MigrationProdOperatorForm::logoutForm($page,$prodFormToken);
+    echo $page;
 }catch(Throwable $e){
     $code=function_exists('lotPanelFailureCode')?lotPanelFailureCode($e):'BOOTSTRAP_FAILED';
     // Older bootstrap code has a smaller diagnostic allowlist. These are
@@ -139,16 +156,18 @@ try{
     if($e instanceof DomainException&&in_array($e->getMessage(),[
         'SESSION_NAME','SESSION_START','SESSION_CLOSE','POST_ORIGIN_MISSING','POST_ORIGIN_MISMATCH',
         'POST_SESSION_TOKEN_MISSING','POST_SESSION_COOKIE_MISSING','POST_TOKEN_MISSING_OR_FORMAT',
-        'POST_TOKEN_MISMATCH','POST_ACTION'
+        'POST_TOKEN_MISMATCH','POST_ACTION','PROD_FORM_ORIGIN','PROD_FORM_SESSION',
+        'PROD_FORM_RATE','PROD_FORM_RATE_DIR','PROD_FORM_RATE_LOCK','PROD_FORM_RATE_FILE','PROD_FORM_PEER'
     ],true))$code=$e->getMessage();
     $file=$e->getFile();
     $location=$file===__FILE__?'migracio.php':(str_starts_with($file,$root.'/')?basename($file):'OTHER');
     if(!preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$location))$location='OTHER';
     $reason=$e instanceof Error&&str_starts_with($e->getMessage(),'Call to undefined function ')?'UNDEFINED_FUNCTION':'NONE';
-    error_log('MIGRATION_PANEL_UNAVAILABLE build=POST_COMPAT_2 stage='.$stage.' code='.$code
+    error_log('MIGRATION_PANEL_UNAVAILABLE build=PROD_OPERATOR_FORM_1 stage='.$stage.' code='.$code
         .' location='.$location.':'.$e->getLine().' detail='.$reason);
     http_response_code(503);echo 'Accés o configuració no disponible.';
 }
+
 
 
 
