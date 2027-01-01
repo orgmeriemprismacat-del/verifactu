@@ -36,6 +36,10 @@ try{
         EconomicFinalPreparation::need(($export['format']??null)===EconomicLegacySource::FORMAT&&($export['environment']??null)==='development'
             &&($export['stable_two_passes']??null)===true&&($export['database_writes']??null)===0&&($export['apply_authorized']??null)===false
             &&is_array($export['graphs']??null)&&is_array($export['orphan_idpags']??null),'LEGACY_EXPORT_BINDING');
+        EconomicFinalPreparation::need($scope==='RESIDUAL'&&MigrationLiveAnalysis::validRun($export['graph_verify_run']??null)&&MigrationEconomic::hex($export['graph_verified_manifest']??null),'DEV_GRAPH_VERIFY_REQUIRED');
+        $verified=EconomicFinalFiles::json($private.'/migration-dev-graph-data/'.$export['graph_verify_run'].'/verify-report.json',67108864);
+        EconomicFinalPreparation::need(($verified['format']??null)==='PRISMA_DEV_HISTORICAL_GRAPH_V1'&&$verified['environment']==='production'&&$verified['status']==='FINISHED'&&$verified['manifest_sha256']===$export['graph_verified_manifest']&&$verified['residual_exclusion_sha256']===$cfg['dev_export_sha256'],'DEV_GRAPH_VERIFY_REQUIRED');
+
     }else EconomicFinalPreparation::need(!isset($cfg['dev_export_sha256']),'LEGACY_PREPARE_CONFIG');
     $items=EconomicFinalPreparation::intake($vault,$cfg['evidence_index_sha256']);
     // Reuse a previous verified reviewed corpus without rerunning that census.

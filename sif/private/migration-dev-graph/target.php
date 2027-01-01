@@ -1,0 +1,148 @@
+<?php
+declare(strict_types=1);
+final class DevHistoricalGraphTarget
+{
+    const UUIDS=['payment_transaction'=>'UUID_PAYMENT','enrollment_fund_movement'=>'UUID_MOVEMENT','credit_balance'=>'UUID_CREDIT','operational_event'=>'UUID_OPERATIONAL_EVENT','payment_action_event'=>'UUID_EVENT','billing_profile_history'=>'UUID_PROFILE_VERSION','course_change_event'=>'UUID_CHANGE','enrollment_cancellation_event'=>'UUID_CANCELLATION'];
+    static function normalized(string $t,array $r,array $m):array{
+        foreach([...($m['generated']??[]),$m['auto']??'','CREATED_AT','UPDATED_AT','RECORDED_AT'] as $c)unset($r[$c]);
+        if(isset(self::UUIDS[$t]))unset($r[self::UUIDS[$t]]);
+        // The entity UUID of a string primary key may be mapped via a stable
+        // unique key; composite keys must retain every translated reference.
+        $pk=$m['keys']['PRIMARY'];if(count($pk)===1&&str_starts_with($pk[0],'UUID_')&&in_array($t,['commercial_operation','commercial_operation_line','enrollment_import_run'],true))unset($r[$pk[0]]);
+        return DevHistoricalGraph::row($r);
+    }
+    static function joined(PDO $d,array $n,array $m,array $graph,array $mapped,bool $lock):array{
+        $t=$n['table'];$r=$n['row'];$key=DevHistoricalGraph::key($t,$r,$m);
+        foreach($graph['edges'][$key]??[] as [$parent,$cols]){
+            if(!isset($mapped[$parent]))return [false,[]];
+            foreach($cols as $c=>$p){if(!array_key_exists($p,$mapped[$parent]))return [false,[]];$r[$c]=$mapped[$parent][$p];}
+        }
+        foreach($m[$t]['refs']??[] as $ref){
+            if(in_array($ref['table'],DevHistoricalGraph::TABLES,true)||DevHistoricalGraph::refKey($r,$ref['map'])===null)continue;
+            // Do not copy/match native intent, audit or external identities by
+            // accident. Fiscal anchors can carry unrelated runtime references.
+            DevHistoricalGraph::need(in_array($t,DevHistoricalGraph::DOC,true),'GRAPH_EXTERNAL_PARENT');
+        }
+        return [true,$r];
+    }
+    static function document(PDO $d,string $t,array $r,array $g,array $s,bool $lock):array{
+        if($t==='factura'){
+            $id=null;foreach($g['rows'] as $n)if($n['table']==='historical_invoice_legacy_coverage'&&$n['row']['UUID_FACTURA']===$r['UUID_FACTURA'])$id=$n['row']['SOURCE_ID'];
+            DevHistoricalGraph::need($id!==null&&isset($g['evidence']['originals'][$id]),'GRAPH_DEV_CLAIM');
+            $rows=MigrationCoverageSupport::coverage($d,[(int)$id])[(int)$id]??[];
+            DevHistoricalGraph::need(MigrationCoverageSupport::goodCoverage($rows,(int)$id),'GRAPH_PENDING_DOCUMENT_PLAN');
+            $dst=DevHistoricalGraph::one(DevHistoricalGraph::find($d,'factura',['UUID_FACTURA'=>$rows[0]['UUID_FACTURA']],$lock),'GRAPH_PENDING_DOCUMENT_PLAN');
+            $orig=$g['evidence']['originals'][$id];
+            DevHistoricalGraph::need(MigrationCoverageSupport::fieldMatch($dst,['NUM_VISIBLE'=>$orig['num'],'TOTAL'=>$orig['import'],'E_FACT'=>$orig['E_FACT']],['TOTAL']),'GRAPH_DOCUMENT_DRIFT');
+            // No fiscal state, hash, chain or identity is copied. Original
+            // amount, original number and issued fiscal type must match.
+            foreach(['TIPUS_FACTURA','EMESA_ABANS_COBRAMENT'] as $c)DevHistoricalGraph::need(($dst[$c]??null)===($r[$c]??null),'GRAPH_DOCUMENT_DRIFT');
+            return $dst;
+        }
+        $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock);
+        DevHistoricalGraph::need($dst!==null,'GRAPH_PENDING_DOCUMENT_RELATION');
+        if($t==='factura_linia'){
+            foreach(['ORDRE','SOURCE_TYPE','SOURCE_ID','TOTAL','IVA_IMPORT','BASE_IMPOSABLE'] as $c)
+                DevHistoricalGraph::need(($dst[$c]??null)===($r[$c]??null),'GRAPH_DOCUMENT_LINE_DRIFT');
+        }else DevHistoricalGraph::need(self::normalized($t,$r,$s)===self::normalized($t,$dst,$s),'GRAPH_DOCUMENT_RELATION_DRIFT');
+        return $dst;
+    }
+    static function checkReceipt(PDO $d,array $r,?array $existing,bool $lock):void{
+        foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c){
+            if(empty($r[$c])||$r[$c]==='0')continue;
+            $sql='SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT=? AND '.DevHistoricalGraph::q($c).'=?';
+            $a=[$r['TIPUS_MOVIMENT'],$r[$c]];
+            if($c==='DS_ORDER'){$sql='SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT=? AND TRIM(LEADING \'0\' FROM DS_ORDER)=TRIM(LEADING \'0\' FROM ?)';}
+            foreach(DevHistoricalGraph::read($d,$sql.($lock?' FOR UPDATE':''),$a) as $v)DevHistoricalGraph::need($existing!==null&&$v['UUID_PAYMENT']===$existing['UUID_PAYMENT'],'GRAPH_RECEIPT_COLLISION');
+        }
+    }
+    static function checkProfile(PDO $d,array $r,?array $existing,bool $lock):void{
+        foreach(DevHistoricalGraph::find($d,'billing_profile_history',DevHistoricalGraph::pick($r,['SUBJECT_TYPE','SUBJECT_ID']),$lock) as $v){
+            if($existing!==null&&$v['UUID_PROFILE_VERSION']===$existing['UUID_PROFILE_VERSION'])continue;
+            DevHistoricalGraph::need(($r['VALID_TO']!==null&&$r['VALID_TO']<=$v['VALID_FROM'])||($v['VALID_TO']!==null&&$v['VALID_TO']<=$r['VALID_FROM']),'GRAPH_PROFILE_OVERLAP');
+        }
+    }
+    static function jsonReferences(array $r,array $remaps):void{
+        // Source snapshots and their hashes are evidence, not something to
+        // recalculate. Refuse an embedded source identity if translation would
+        // make a preserved snapshot ambiguous.
+        foreach(['SUBJECT_ID','RESOURCE_ID','CORRELATION_ID','CAUSATION_ID','HOLDER_ID','SOURCE_ID','FUND_OWNER_REF','PAYER_REF'] as $c)if(isset($r[$c]))foreach($remaps as [$from,$to])if(strlen($from)>=16&&$r[$c]===$from&&$from!==$to)throw new DomainException('GRAPH_POLYMORPHIC_REFERENCE');
+        foreach($r as $c=>$v)if(is_string($v)&&str_ends_with($c,'JSON')){
+            foreach($remaps as [$from,$to])if($from!==$to&&strlen($from)>=16&&str_contains($v,$from))throw new DomainException('GRAPH_EMBEDDED_REFERENCE');
+            $walk=static function(mixed $v)use(&$walk,$remaps):void{
+                if(!is_array($v))return;
+                foreach($v as $k=>$x){
+                    if(is_array($x)){$walk($x);continue;}
+                    if(preg_match('/(?:^|_)(?:ID_FACTURA_LINIA|FACTURA_LINE_ID|UUID_FACTURA|UUID_PAYMENT|UUID_OPERATION|UUID_MOVEMENT|UUID_CREDIT)$/i',(string)$k))
+                        foreach($remaps as [$from,$to])if((string)$x===$from&&$from!==$to)throw new DomainException('GRAPH_EMBEDDED_REFERENCE');
+                }
+            };$walk(json_decode($v,true,128,JSON_THROW_ON_ERROR));
+        }
+    }
+    static function plan(PDO $d,PDO $gestio,PDO $web,array $schema,array $g,bool $lock,bool $write=false):array{
+        DevHistoricalGraph::need($d->inTransaction()&&(!$write||$lock),'GRAPH_TRANSACTION');
+        foreach($g['evidence']['originals'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::original($gestio,(string)$id)===$row,'GRAPH_ORIGINAL_CHANGED');
+        foreach($g['evidence']['members'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::enrollment($gestio,(string)$id)===$row&&DevHistoricalGraph::enrollment($web,(string)$id)===$row,'GRAPH_MEMBER_CHANGED');
+        $mapped=[];$all=$g['rows'];$out=[];$pending=$all;$remaps=[];$byTable=[];$seen=[];
+        while($pending){
+            $before=count($pending);
+            foreach($pending as $k=>$n){
+                $t=$n['table'];$src=$n['row'];$s=$schema[$t]??null;
+                DevHistoricalGraph::need(is_array($s)&&array_keys(DevHistoricalGraph::row($src))===array_keys(DevHistoricalGraph::row(array_fill_keys(array_keys($s['cols']),null))),'GRAPH_SCHEMA_DRIFT');
+                [$ready,$r]=self::joined($d,$n,$schema,$g,$mapped,$lock);
+                if(!$ready)continue;
+                if(in_array($t,DevHistoricalGraph::DOC,true)){
+                    $dst=self::document($d,$t,$r,$g,$s,$lock);$action='ANCHOR';
+                }else{
+                    if($t==='operational_event'&&($r['OPERATION_TYPE']??null)==='HISTORICAL_ALIAS_IMPORT'){
+                        $dst=DevHistoricalGraph::one(DevHistoricalGraph::find($d,$t,DevHistoricalGraph::pick($r,['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','OPERATION_TYPE','REASON_CODE']),$lock),'GRAPH_PENDING_DOCUMENT_EVENT');
+                        foreach(['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','OPERATION_TYPE','REASON_CODE','FISCAL_IMPACT','ECONOMIC_IMPACT','STATUS'] as $c)DevHistoricalGraph::need($r[$c]===$dst[$c],'GRAPH_DOCUMENT_EVENT_DRIFT');
+                        $r=$dst;
+                    }else $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock);
+                    if($t==='payment_transaction')self::checkReceipt($d,$r,$dst,$lock);
+                    if($t==='billing_profile_history')self::checkProfile($d,$r,$dst,$lock);
+                    if($dst!==null){
+                        DevHistoricalGraph::need(self::normalized($t,$r,$s)===self::normalized($t,$dst,$s),'GRAPH_EXISTING_DIVERGENT_'.$t);
+                        $action='EXISTS';
+                    }else{
+                        $action='INSERT';$dst=$r;
+                        if(isset($s['auto']))unset($dst[$s['auto']]);
+                        if($write){self::jsonReferences($r,$remaps);$dst=DevHistoricalGraph::insert($d,$t,$r,$s);}
+                    }
+                    // No two source rows may resolve to the same natural key.
+                    foreach(DevHistoricalGraph::identities($t,$r,$s) as $id){
+                        $h=$t.':'.DevHistoricalGraph::hash($id);DevHistoricalGraph::need(!isset($seen[$h]),'GRAPH_DUPLICATE_SOURCE_IDENTITY');$seen[$h]=true;
+                    }
+                }
+                $mapped[$k]=$dst;
+                foreach($src as $c=>$v)if(is_string($v)&&isset($dst[$c])&&$v!==$dst[$c]&&(str_starts_with($c,'UUID_')||($t==='factura_linia'&&$c==='ID')))$remaps[]=[$v,$dst[$c]];
+                $out[$k]=['table'=>$t,'action'=>$action,'body'=>DevHistoricalGraph::hash(self::normalized($t,$r,$s))];
+                $byTable[$t][]=[$r,$dst,$action];unset($pending[$k]);
+            }
+            DevHistoricalGraph::need(count($pending)<$before,'GRAPH_CYCLE_OR_NEW_NUMERIC_PARENT');
+        }
+        // PROD can contain legitimate new activity. It is never overwritten:
+        // if a payment/fund already has extra children or a historical invoice
+        // has other allocations, this component requires a separate resolution.
+        foreach(['payment_allocation'=>[['payment_transaction','UUID_PAYMENT'],['factura','UUID_FACTURA']],
+            'enrollment_fund_movement'=>[['payment_transaction','UUID_PAYMENT'],['factura','UUID_FACTURA']],
+            'enrollment_fund_movement_provenance'=>[['enrollment_fund_movement','UUID_MOVEMENT']],
+            'historical_fund_fiscal_slice'=>[['enrollment_fund_movement','UUID_MOVEMENT']],
+            'operation_line_invoice_link'=>[['commercial_operation_line','UUID_LINE']],
+        ] as $child=>$parents){
+            if(!isset($schema[$child]))continue;
+            foreach($parents as [$parent,$col])foreach($byTable[$parent]??[] as [$want,$dst,$a]){
+                if($a==='INSERT'&&!$write)continue;
+                if(!isset($dst[$col]))continue;
+                $expected=[];foreach($byTable[$child]??[] as [$cw,$cd,$ca])if(($cw[$col]??null)===$dst[$col])
+                    $expected[DevHistoricalGraph::hash(self::normalized($child,$cw,$schema[$child]))]=true;
+                foreach(DevHistoricalGraph::find($d,$child,[$col=>$dst[$col]],$lock) as $actual)
+                    DevHistoricalGraph::need(isset($expected[DevHistoricalGraph::hash(self::normalized($child,$actual,$schema[$child]))]),'GRAPH_EXTRA_PROD_RELATION_'.$child);
+            }
+        }
+        foreach($all as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))self::jsonReferences($n['row'],$remaps);
+        ksort($out);return $out;
+    }
+    static function bodies(array $p):array{return array_map(static fn($r)=>[$r['table'],$r['body']],$p);}
+    static function inserts(array $p):int{return count(array_filter($p,static fn($r)=>$r['action']==='INSERT'));}
+}

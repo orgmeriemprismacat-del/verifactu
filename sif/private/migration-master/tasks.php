@@ -45,8 +45,14 @@ $add('coordinate-first','Segellar el primer pla documental DEV',$d,$lots.'docume
 $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-coordinate-cron.php',$analysis,'sif_transfer_run',$data.'document-coordination/supplements/{run}/status.json',null,null,['FINISHED'],false,[],false);
 $add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)',$p,'migration-custody-preview/cron.php','migration-custody-preview/custody.local.php','run','migration-custody-preview-data/{run}/report.json');
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
-$add('economic-dev-export','A · Export incremental econòmic de DEV',$d,'migration-economic-final/dev-export-cron.php','migration-economic-final/dev-export.local.php','run','migration-economic-dev-export-data/{run}/report.json');
-$add('economic-prepare','A · Preparar lots econòmics DEV / residual / proves originals',$p,'migration-economic-final/prepare-cron.php',
+$add('dev-graph-export','A · DEV · export de grafs històrics complets',$d,'migration-dev-graph/export-cron.php','migration-dev-graph/export.local.php','run','migration-dev-graph-export-data/{run}/report.json');
+foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
+    $id='dev-graph-'.strtolower($mode);
+    $add($id,'A · DEV → PROD · '.$mode.' grafs històrics',$p,'migration-dev-graph/cron.php','migration-dev-graph/graph.local.php','run',
+        'migration-dev-graph-data/{run}/'.strtolower($mode).'-report.json',null,['mode',$mode],['FINISHED'],$mode==='APPLY');
+}
+$add('economic-dev-export','Llegat · export econòmic V1 (substituït per dev-graph-export)',$d,'migration-economic-final/dev-export-cron.php','migration-economic-final/dev-export.local.php','run','migration-economic-dev-export-data/{run}/report.json');
+$add('economic-prepare','A · Preparar reconstrucció residual / proves originals',$p,'migration-economic-final/prepare-cron.php',
     'migration-economic-final/prepare.local.php','run','migration-economic-prepare-data/{run}/report.json',null,null,['FINISHED','REVIEW_REQUIRED'],false);
 foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
     $add('economic-'.strtolower($mode),'Reconstrucció econòmica A/B · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
