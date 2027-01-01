@@ -14,7 +14,7 @@ final class DevHistoricalGraph
         'commercial_operation','commercial_operation_line','commercial_operation_party','operation_line_invoice_link',
         'enrollment_import_run','enrollment_import_item','credit_balance','enrollment_fund_movement',
         'enrollment_fund_movement_provenance','historical_fund_fiscal_link','historical_fund_fiscal_slice','shared_receipt_fund_ownership',
-        'invoice_before_payment_coverage','commercial_course_invoice_coverage','operational_event','payment_action_event',
+        'invoice_before_payment_coverage','commercial_course_invoice_coverage','operational_event','fact_rels_context',
         'billing_profile_history','course_change_event','enrollment_cancellation_event',
     ];
     // Explicit legacy links complement the actual MySQL FK metadata. A missing
@@ -25,7 +25,7 @@ final class DevHistoricalGraph
         'commercial_operation'=>['UUID_FACTURA'=>'factura.UUID_FACTURA','UUID_PAYMENT'=>'payment_transaction.UUID_PAYMENT'],
         'commercial_operation_line'=>['PARENT_UUID_LINE'=>'commercial_operation_line.UUID_LINE'],
         'fact_rels'=>['ID_FACTURA_LINIA'=>'factura_linia.ID','UUID_FACTURA'=>'factura.UUID_FACTURA'],
-        'payment_action_event'=>['PAYMENT_IDEMPOTENCY_KEY'=>'payment_transaction.IDEMPOTENCY_KEY'],
+        'fact_rels_context'=>['FACT_RELS_ID'=>'fact_rels.ID','UUID_OPERATIONAL_EVENT'=>'operational_event.UUID_OPERATIONAL_EVENT'],
         'enrollment_import_item'=>['UUID_OPERATION'=>'commercial_operation.UUID_OPERATION'],
         'enrollment_fund_movement_provenance'=>['SOURCE_FISCAL_LINE_ID'=>'factura_linia.ID'],
     ];
@@ -36,9 +36,10 @@ final class DevHistoricalGraph
         'fact_rels'=>[['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','RELATION_TYPE','ID_FACTURA_LINIA','IDPAG','FACTURA_RELACIONADA']],
         'factura_rectificacio'=>[['UUID_FACTURA_RECTIFICATIVA','UUID_FACTURA_RECTIFICADA']],
         'enrollment_import_item'=>[['UUID_IMPORT_RUN','ROW_HASH']],
+        'fact_rels_context'=>[['FACT_RELS_ID']],
         'operational_event'=>[['UUID_FACTURA','UUID_PAYMENT','OPERATION_TYPE','SOURCE_TYPE','SOURCE_ID','REASON_CODE','OCCURRED_AT']],
     ];
-    const ROOTS=['factura','payment_transaction','commercial_operation','enrollment_fund_movement','credit_balance','enrollment_import_item','operational_event','payment_action_event','billing_profile_history'];
+    const ROOTS=['factura','payment_transaction','commercial_operation','enrollment_fund_movement','credit_balance','enrollment_import_item','operational_event','billing_profile_history'];
     static function need(bool $b,string $code):void{if(!$b)throw new DomainException($code);}
     static function hash(mixed $v):string{return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));}
     static function row(array $r):array{foreach($r as &$v)if($v!==null)$v=(string)$v;unset($v);ksort($r);return $r;}
@@ -70,7 +71,7 @@ final class DevHistoricalGraph
         }
         foreach(self::TABLES as $t){
             if(!isset($m[$t])){
-                self::need(!$source||!in_array($t,['factura','factura_linia','historical_invoice_legacy_coverage','factura_rectificacio','fact_rels','payment_transaction','payment_allocation','payment_external_receipt_claim','commercial_operation','commercial_operation_line','commercial_operation_party','operation_line_invoice_link','enrollment_import_item','enrollment_import_run','enrollment_fund_movement','invoice_before_payment_coverage','operational_event','payment_action_event','billing_profile_history'],true),'GRAPH_SCHEMA_'.$t);continue;
+                self::need(!$source||!in_array($t,['factura','factura_linia','historical_invoice_legacy_coverage','factura_rectificacio','fact_rels','payment_transaction','payment_allocation','payment_external_receipt_claim','commercial_operation','commercial_operation_line','commercial_operation_party','operation_line_invoice_link','enrollment_import_item','enrollment_import_run','enrollment_fund_movement','invoice_before_payment_coverage','operational_event','fact_rels_context','billing_profile_history'],true),'GRAPH_SCHEMA_'.$t);continue;
             }
             self::need(isset($m[$t]['keys']['PRIMARY']),'GRAPH_SCHEMA_'.$t);
             foreach(self::SOFT[$t]??[] as $col=>$to){
@@ -128,7 +129,10 @@ final class DevHistoricalGraph
     /** Exact typed requests, in the same order as the scalar traversal. */
     static function edgeRequests(array $m,string $t,array $r):array{
         $out=[];
-        foreach($m[$t]['refs']??[] as $ref){
+        $refs=$m[$t]['refs']??[];
+        if($t==='billing_profile_history'&&($r['SUBJECT_TYPE']??null)==='HISTORICAL_INVOICE')
+            $refs['historical_invoice_subject']=['table'=>'factura','map'=>['SUBJECT_ID'=>'UUID_FACTURA']];
+        foreach($refs as $ref){
             $k=self::refKey($r,$ref['map']);$p=$ref['table'];
             if($k===null||!isset($m[$p]))continue;
             $out[]=['table'=>$p,'key'=>$k,'limit'=>3,'parent'=>true,'map'=>$ref['map']];
@@ -138,6 +142,8 @@ final class DevHistoricalGraph
             $k=[];foreach($ref['map'] as $c=>$p){if(($r[$p]??null)===null)continue 2;$k[$c]=$r[$p];}
             $out[]=['table'=>$child,'key'=>$k,'limit'=>self::LIMIT+1,'parent'=>false];
         }
+        if($t==='factura'&&isset($m['billing_profile_history'])&&!empty($r['UUID_FACTURA']))
+            $out[]=['table'=>'billing_profile_history','key'=>['SUBJECT_TYPE'=>'HISTORICAL_INVOICE','SUBJECT_ID'=>$r['UUID_FACTURA']],'limit'=>self::LIMIT+1,'parent'=>false];
         return $out;
     }
     static function closure(PDO $d,array $m,string $table,array $seed,?array &$diagnostic=null,?DevHistoricalGraphReads $reads=null):array{
@@ -199,6 +205,21 @@ final class DevHistoricalGraph
     }
     // DEV imported source is split by the canonical mapa.json: invoices in
     // gestio_dev, enrollments in web_dev. PROD independently compares both.
+    static function sourceCoverage(array $rows,int $id):bool{
+        if(MigrationCoverageSupport::goodCoverage($rows,$id))return true;
+        $r=$rows[0]??[];$key='HISTORIC|LEGACY:ASSO:'.$id;
+        return count($rows)===1&&($r['UUID_FACTURA']??null)!==null&&($r['CLAIM_UUID']??null)===$r['UUID_FACTURA']
+            &&($r['CLAIM_KEY']??null)===$key&&($r['IDEMPOTENCY_KEY']??null)===$key
+            &&($r['ESTAT_FACTURA']??null)==='HISTORICAL'&&($r['ESTAT_AEAT']??null)==='NO_VERIFACTU'&&($r['SOURCE_CHANNEL']??null)==='MIGRACIO';
+    }
+    static function closedRun(array $r):bool{
+        if(empty($r['COMPLETED_AT']))return false;
+        $status=strtoupper((string)($r['STATUS']??''));
+        if($status==='SNAPSHOT_COMPLETED')return isset($r['TOTAL_ROWS'],$r['ACCEPTED_ROWS'],$r['REUSED_ROWS'],$r['REJECTED_ROWS'])
+            &&ctype_digit((string)$r['TOTAL_ROWS'])&&ctype_digit((string)$r['ACCEPTED_ROWS'])&&ctype_digit((string)$r['REUSED_ROWS'])&&ctype_digit((string)$r['REJECTED_ROWS'])
+            &&(int)$r['TOTAL_ROWS']===(int)$r['ACCEPTED_ROWS']+(int)$r['REUSED_ROWS']+(int)$r['REJECTED_ROWS'];
+        return in_array($status,['COMPLETED','FINISHED','DONE','APPLIED','SUCCESS','SUCCEEDED','COMPLETED_WITH_ERRORS','COMPLETED_WITH_WARNINGS','COMPLETED_WITH_HOLDS'],true);
+    }
     static function evidence(PDO $d,PDO $history,PDO $web,array $graph,array $schema=[],array $prefetched=[]):array{
         $docs=[];$members=[];$occupied=false;$idpags=[];$originalIds=[];$memberIds=[];
         foreach($graph['rows'] as $n){
@@ -216,7 +237,7 @@ final class DevHistoricalGraph
             if($t==='historical_invoice_legacy_coverage'){
                 self::need($r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES','GRAPH_FOREIGN_CLAIM');$id=$r['SOURCE_ID'];
                 $orig=self::originalRow(self::one($originalRows[$id]??[],'GRAPH_ORIGINAL_MISSING'));$f=$covered[$id]??[];
-                self::need(MigrationCoverageSupport::goodCoverage($f,(int)$id)&&MigrationCoverageSupport::fieldMatch($f[0],['NUM_VISIBLE'=>$orig['num'],'TOTAL'=>$orig['import'],'E_FACT'=>$orig['E_FACT']],['TOTAL']),'GRAPH_DEV_ORIGINAL_DRIFT');
+                self::need(self::sourceCoverage($f,(int)$id)&&MigrationCoverageSupport::fieldMatch($f[0],['NUM_VISIBLE'=>$orig['num'],'TOTAL'=>$orig['import'],'E_FACT'=>$orig['E_FACT']],['TOTAL']),'GRAPH_DEV_ORIGINAL_DRIFT');
                 $docs[$id]=$orig;
             }
             if(in_array($t,['payment_transaction','payment_allocation','enrollment_fund_movement','credit_balance'],true))$occupied=true;
@@ -224,8 +245,9 @@ final class DevHistoricalGraph
                 self::need($r['ESTAT']==='CONFIRMED'&&in_array($r['TIPUS_MOVIMENT'],['CHARGE','REFUND'],true)&&!str_starts_with($r['DATA_MOVIMENT'],'0000-')&&substr($r['DATA_MOVIMENT'],0,10)<self::CUT,'GRAPH_NONHISTORIC_PAYMENT');
                 self::sourceReceipts($d,$r,$schema['payment_transaction']??[]);
             }
-            if($t==='enrollment_import_run')self::need(in_array(strtoupper((string)($r['STATUS']??'')),['COMPLETED','FINISHED','DONE','APPLIED','SUCCESS','SUCCEEDED','COMPLETED_WITH_ERRORS','COMPLETED_WITH_WARNINGS','COMPLETED_WITH_HOLDS'],true)&&!empty($r['COMPLETED_AT']),'GRAPH_IMPORT_RUN_NOT_CLOSED');
-            if($t==='commercial_operation')self::need(empty($r['UUID_INTENT'])&&!in_array($r['STATUS'],['DRAFT','PENDING','EXPIRED'],true),'GRAPH_NATIVE_OPERATION');
+            if($t==='enrollment_import_run')self::need(self::closedRun($r),'GRAPH_IMPORT_RUN_NOT_CLOSED');
+            if($t==='commercial_operation')self::need(empty($r['UUID_INTENT'])&&($r['STATUS']??null)==='HISTORICAL','GRAPH_NATIVE_OPERATION');
+            if($t==='operational_event')self::need(str_starts_with((string)($r['OPERATION_TYPE']??''),'HISTORICAL_')&&($r['SOURCE_CHANNEL']??null)==='MIGRACIO','GRAPH_NATIVE_EVENT');
             foreach(self::memberIds($t,$r) as $id)
                 if(!isset($members[$id]))$members[$id]=self::enrollmentRow(self::one($memberRows[$id]??[],'GRAPH_ENROLLMENT_MISSING'));
             if(!empty($r['IDPAG']))$idpags[$r['IDPAG']]=true;
