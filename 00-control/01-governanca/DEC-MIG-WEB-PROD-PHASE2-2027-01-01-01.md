@@ -83,3 +83,14 @@ requereix una còpia real declarada, permís privat lligat al preview i al codi,
 i configuració local explícita; no parar serveis ni afirmar que no hi ha
 contenció puntual. Procediment i conciliació de rebuts a
 `sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md`.
+
+### Simplificació operativa — 01/01/2027
+
+A petició de l'operadora, l'execució deliberada del cron privat dedicat
+`tools/web-prod-phase2-online-apply-cron.php` constitueix l'autorització
+d'aplicar el pla documental ja previsualitzat. Reutilitza el motor online
+inalterat (empremta exacta), mateix binding, cursors i rebuts. No calen
+permisos/configuracions/rebuts redactats manualment. Es recomana conservar
+la còpia prèvia real de WEB; la via simplificada no verifica aquesta còpia
+i ho identifica expressament a l'informe. Tests de paritat del circuit
+d'aplicació amb el motor original; cap execució real de producció.

@@ -1,15 +1,19 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__).'/lots/document-plan.php';
+require_once dirname(__DIR__,3).'/src/Service/HistoricalLegacyAliasPolicy.php';
+use Prisma\Sif\Service\HistoricalLegacyAliasPolicy as D17;
 
 function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):array {
     $id=(int)$s['id'];$family=(int)$s['factura_relacionada'];
+    $alias=$a['legacy_alias']??null;
+    if($alias!==null)guard($recordOnly&&D17::sourceMatches($s,$alias)&&$a['type']==='F1'&&empty($a['rectifies'])&&!isset($a['document']),'D17_ALIAS_SCOPE');
     guard($id>0&&($recordOnly||$s['generada'])&&$s['entitat']===$a['entity']
         &&!($s['any']==='2015'&&strtoupper($s['entitat'])==='SL')
-        &&(int)$s['ordre']>0&&$s['num']===$s['tipus'].$s['any'].'/'.(int)$s['ordre']
-        &&substr($s['data'],0,4)===$s['any']&&in_array($s['E_FACT'],['0','1'],true)
+        &&($alias!==null||((int)$s['ordre']>0&&$s['num']===$s['tipus'].$s['any'].'/'.(int)$s['ordre']&&substr($s['data'],0,4)===$s['any']))
+        &&in_array($s['E_FACT'],['0','1'],true)
         &&in_array($a['before'],[0,1],true)&&(!$a['before']||$members),'LEGACY_INVOICE');
-    guard(($s['tipus']==='A'&&$a['type']==='F1'&&empty($a['rectifies']))
+    guard($alias!==null||($s['tipus']==='A'&&$a['type']==='F1'&&empty($a['rectifies']))
         ||($s['tipus']==='R'&&preg_match('/^R[1-5]$/D',$a['type'])&&!empty($a['rectifies'])),'TYPE');
     $rel=[['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id,'relation_type'=>'HISTORIC_LINK',
         'factura_relacionada'=>$family?:null,'visible_alumne'=>0]];
@@ -32,16 +36,21 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         $lines[]=['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id]+$line;
     }
     guard($lines&&$sum===cents($s['import'])&&$sum===cents($a['totals']['total']),'SUM');
-    $p=['legacy_id'=>$id,'num_visible'=>$s['num'],'type'=>$a['type'],'issue_date'=>$s['data'],
+    $p=['legacy_id'=>$id,'num_visible'=>$alias['target_number']??$s['num'],'type'=>$a['type'],'issue_date'=>$s['data'],
         'legacy_e_fact'=>(int)$s['E_FACT'],'emesa_abans_cobrament'=>$a['before'],'issuer'=>$a['issuer'],
         'billing'=>['nif'=>$s['cif'],'name'=>$s['rao'],'address'=>$s['adreca'],'city'=>$s['poblacio'],'cp'=>$s['cp'],'country'=>$a['country']],
         'totals'=>$a['totals'],'lines'=>$lines,'relations'=>$rel,'payment_status'=>'UNKNOWN','idempotency_key'=>'HISTORIC_WEB_FACTURES:'.$id];
+    if($alias!==null)$p['legacy_alias']=$alias;
     if(array_key_exists('operation_description',$a)){
         guard($recordOnly&&MigrationDocumentPlan::historicalDescription($a['operation_description']),'TRANSFER_DESCRIPTION');
         $p['operation_description']=$a['operation_description'];
     }
     if(isset($a['document']))$p['document']=$a['document'];
     return $p;
+}
+function prodHistoricalPayload(array $p):array {
+    $b=new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder();
+    return isset($p['legacy_alias'])?$b->buildApprovedLegacyAlias($p):$b->build($p);
 }
 function prodEvent(array $a):void {
     $k=$a['kind'];
@@ -227,7 +236,9 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         case 'BRIDGE':
             $j['source']=$src($entry['invoice']);
             $f=doc($db['factures'],$entry['invoice']);
-            guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===$j['source']['num'],'BRIDGE_FAMILY');
+            $alias=$a['legacy_alias']??null;
+            if($alias!==null)guard($recordOnly&&$devTransfer&&D17::sourceMatches($j['source'],$alias)&&D17::sourceState((int)$j['source']['id'],$j['source']['num'])==='RENAMED'&&D17::metadata($j['source'],$f)===$alias,'D17_BRIDGE_SCOPE');
+            guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===($alias['target_number']??$j['source']['num']),'BRIDGE_FAMILY');
             if(array_key_exists('bridge_policy',$a)){
                 guard($recordOnly&&MigrationDocumentPlan::optionalBridgeDecision($a,$j['source']),'TRANSFER_BRIDGE_OPTIONAL');
                 $j['bridge_policy']=$a['bridge_policy'];$j['member_count']=$a['member_count'];$j['member_ids']=$a['member_ids'];$j['method_source']=$a['method_source'];
@@ -283,6 +294,7 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
         }
     }
     if($kind==='INVOICE'){
+        guard(!isset($a['legacy_alias'])||($initial&&$devTransfer&&$recordOnly&&D17::sourceState((int)$j['source']['id'],$j['source']['num'])==='RENAMED'),'D17_ALIAS_SCOPE');
         $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
         if(array_key_exists('member_policy',$a)){
             guard($devTransfer&&$recordOnly,'TRANSFER_HISTORICAL_LINK_SCOPE');

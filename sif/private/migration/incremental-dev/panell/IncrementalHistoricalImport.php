@@ -36,9 +36,9 @@ final class IncrementalHistoricalImport
         $this->auditEvents = $auditEvents ?? new SifAuditEventRepository(new UuidGenerator());
     }
 
-    public function inTransaction(\PDO $db, array $input): array
+    public function inTransaction(\PDO $db, array $input, bool $archiveAlias=false): array
     {
-        $payload = $this->payloadBuilder->build($input);
+        $payload = $archiveAlias ? $this->payloadBuilder->buildApprovedLegacyAlias($input) : $this->payloadBuilder->build($input);
         $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
 
         if (!$db->inTransaction()) { throw new \LogicException('Owning transaction required'); }
@@ -266,9 +266,10 @@ final class IncrementalHistoricalImport
             ->format('Y-m-d H:i:s.u');
         $firstRelation = $payload['relations'][0] ?? [];
         $sourceId = $firstRelation['source_id'] ?? null;
-        $reasonCode = $reused
+        $alias=$payload['legacy_alias']??null;
+        $reasonCode = $alias!==null?'APPROVED_LEGACY_ALIAS':($reused
             ? 'HISTORICAL_INVOICE_REUSED'
-            : 'HISTORICAL_INVOICE_IMPORTED';
+            : 'HISTORICAL_INVOICE_IMPORTED');
 
         $afterSnapshot = [
             'uuid_factura' => (string) $result['uuid_factura'],
@@ -276,10 +277,10 @@ final class IncrementalHistoricalImport
             'invoice_status' => 'HISTORICAL',
             'aeat_status' => 'NO_VERIFACTU',
             'idempotency_reused' => $reused,
-        ];
+        ]+($alias!==null?['legacy_alias'=>$alias]:[]);
 
         $this->operationalEvents->append($db, [
-            'operation_type' => 'HISTORICAL_INVOICE_IMPORT',
+            'operation_type' => $alias!==null?'HISTORICAL_ALIAS_IMPORT':'HISTORICAL_INVOICE_IMPORT',
             'source_type' => (string) ($payload['source_type'] ?? 'HISTORIC_WEB_FACTURES'),
             'source_id' => $sourceId === null ? null : (string) $sourceId,
             'uuid_factura' => (string) $result['uuid_factura'],
@@ -323,7 +324,7 @@ final class IncrementalHistoricalImport
                 'num_visible' => (string) $payload['num_visible'],
                 'idempotency_reused' => $reused,
                 'aeat_status' => 'NO_VERIFACTU',
-            ],
+            ]+($alias!==null?['legacy_alias'=>$alias]:[]),
             'occurred_at' => $occurredAt,
         ]);
 
