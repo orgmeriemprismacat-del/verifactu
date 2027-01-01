@@ -368,7 +368,9 @@ final class HistoricalPaymentAccessController
             $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
             $stage = 'WEB_CONNECTION';
-            $web = ConnectionFactory::makePaymentAccessWebReader($config, $old['prefix'] === 'pagament' ? 'CURS' : null);
+            $web = ConnectionFactory::makePaymentAccessWebReader($config, match ($old['prefix']) {
+                'pagament' => 'CURS', 'pagaments' => 'GROUPED', 'regal/pagament' => 'REGAL', default => null,
+            });
             $service = new HistoricalPaymentAccess($web, $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);

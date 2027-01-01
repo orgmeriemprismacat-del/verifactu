@@ -800,7 +800,9 @@ final class IntranetCourseChangeCommand
         return [
             'preparation'=>$has(['prepare']),
             'sif_dispatch'=>$has(['dispatchSif']),
-            'native_preparation_dispatch'=>$has(['dispatchSif'])&&(bool)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL'),
+            // run() uses the authenticated internal API when there is no private
+            // dispatch closure. Availability of transport is not proof of a lease.
+            'native_preparation_dispatch'=>trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL'))!=='',
             'unpaid_fence'=>$has(['unpaidFence','unpaidGuard']),
             'paid_fence'=>$has(['sourceFence','stageFence','assertLease']),
         ];
@@ -810,7 +812,9 @@ final class IntranetCourseChangeCommand
     {
         $present=self::localProviderPresent();
         try { $caps=self::runtimeCapabilities(self::localProviders()); }
-        catch (Throwable) { $caps=self::runtimeCapabilities([]);$present=false; }
+        catch (Throwable) {
+            $caps=self::runtimeCapabilities([]);$caps['native_preparation_dispatch']=false;$present=false;
+        }
         return ['execution_runtime_present'=>$present,
             'execution_provider_present'=>$caps['unpaid_fence']&&$caps['paid_fence'],
             'execution_capabilities'=>$caps];

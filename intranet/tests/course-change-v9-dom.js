@@ -16,13 +16,13 @@
         const response={source,review_version:'abc',target:{...target,title:target.course},status:'NOT_AUTHORIZED',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'FORMER_STUDENT',origin_price_cents:8000,standard_cents:9000,
                 target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
-        if (commandPreview) response.confirmation={enabled:true,status:'NONE',can_resume:false,can_confirm:!!draft};
+        if (commandPreview) response.confirmation={enabled:true,status:'NONE',can_resume:false,can_confirm:!!draft,execution_runtime_present:false,execution_capabilities:{native_preparation_dispatch:true,unpaid_fence:false,paid_fence:false}};
         if(draft) {
             assert(draft.version==="abc"&&draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
                 assert(!Object.prototype.hasOwnProperty.call(draft,field),'no consent payload: '+field);
             }
-            response.review={...draft,fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+            response.review={...draft,treatment:'',fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
     }
@@ -39,7 +39,7 @@
     assert(body.textContent.includes('Rectificativa')&&body.textContent.includes('Motiu anterior'),'documents');
     go.click();pending.shift()();
     const review=body.children[1];
-    assert(!review.hidden&&!review.textContent.includes('Moodle')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
+    assert(!review.hidden&&review.textContent.includes('Moodle')&&review.textContent.includes('Tutoria')&&review.textContent.includes('Accés a PAY')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
     assert(review.querySelector('iframe[sandbox]')&&review.querySelector('button[disabled]'),'isolated mail and gate');
     assert(!review.textContent.includes('Consta l’acord de conservació'),'no consent requirement in review');
     // Real confirm command is wired only when the server says the gate is enabled.
@@ -55,6 +55,9 @@
     activeBtn('Continuar per previsualitzar').click();pending.shift()();
     const confirm=activeBtn('Confirma el canvi');
     assert(confirm&&!confirm.disabled,'confirmation enabled when server authorizes');
+    assert(activePanel.textContent.includes('La preparació es demana al SIF')
+        &&!activePanel.textContent.includes('El circuit privat d’execució no està disponible'),
+        'native dispatch works without legacy provider; evidence remains required');
     confirm.click();confirm.click();
     assert(confirmed.length===1&&confirmed[0].action==='confirm'&&confirmed[0].payload.target.course==='AD'
         &&confirmed[0].payload.draft.price===8000,'one exact reviewed command');
@@ -65,7 +68,7 @@
 
     commandPreview=false;
     btn('Tornar a editar').click();
-    const [price,fee,why]=body.querySelectorAll('.cc-paper details input');
+    const [price,fee,why]=body.querySelectorAll('.cc-adjustments input');
     input(fee,'20');assert(go.disabled&&!why.parentElement.hidden,'fee-only increase requires justification');
     input(why,'Despeses excepcionals');assert(!go.disabled,'fee-only adjustment justified');
     input(why,'');input(fee,'0');assert(go.disabled,'fee waiver requires justification');
@@ -95,10 +98,10 @@
     source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
     change(course,'AC');pending.shift()();change(kind,'1');
     assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
-    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('cal verificar que el concepte'),'two fractions');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Cal verificar que el concepte'),'two fractions');
     source.economic_evidence.rows[1].allocations[0].amount='14';
     change(course,'AD');pending.shift()();change(kind,'1');
-    assert(!body.textContent.includes('cal verificar que el concepte'),'unreconciled fraction');
+    assert(!body.textContent.includes('Cal verificar que el concepte'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};

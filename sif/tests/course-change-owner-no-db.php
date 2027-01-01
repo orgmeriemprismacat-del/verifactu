@@ -57,12 +57,12 @@ $resumeExpected=[
     'ECONOMIC_PENDING'=>['PAID_DESTINATION_STAGED'=>'ACADEMIC'],
     'ACADEMIC_PENDING'=>['PAID_DESTINATION_STAGED'=>'CLOSE_WEB','PAID_MOODLE_PENDING'=>'FINISH_MOODLE',
         'PAID_MOODLE_ACKNOWLEDGED'=>'ACK_ACADEMIC'],
-    'COMMUNICATION_PENDING'=>['PAID_MOODLE_ACKNOWLEDGED'=>'ACK_ACADEMIC'],
+    'COMMUNICATION_PENDING'=>['PAID_MOODLE_ACKNOWLEDGED'=>'ACK_ACADEMIC','COMPLETE'=>'ACK_ACADEMIC'],
 ];
 foreach (['ECONOMIC_PENDING','ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLETED','FISCAL_PENDING',null] as $status) {
     foreach (['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','PAID_PREPARED','COMPLETE',null] as $phase) {
         try { $actual=Owner::resumeMode($status,$phase); } catch (DomainException) { $actual=null; }
-        $check($actual===($resumeExpected[$status][$phase]??null));
+        $check($actual===(is_string($status)&&is_string($phase)?($resumeExpected[$status][$phase]??null):null));
     }
 }
 $check(Owner::needsProjection(['status'=>'PROJECTION_PENDING'])===true);

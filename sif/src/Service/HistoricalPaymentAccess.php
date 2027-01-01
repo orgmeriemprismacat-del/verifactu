@@ -48,6 +48,9 @@ final class HistoricalPaymentAccess
                         ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
                         : getenv(self::FLAG) === '1');
             }
+            if ($route === 'regal/pagament') {
+                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::legacyShape($token);
+            }
             return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
                 && (self::nativeShape($route, $token) || self::legacyShape($token));
         }
@@ -114,6 +117,8 @@ final class HistoricalPaymentAccess
             if (in_array($source, ['PACK', 'GRUP'], true) && GroupedPaymentAccessOtpService::productionSource($source)
                 && ($native ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
                             : getenv(self::FLAG) === '1')) return;
+            if ($source === 'REGAL' && !$native && PaymentAccessOtpService::giftEnabled()
+                && getenv(self::FLAG) === '1') return;
             if ($source !== 'CURS' || !PaymentAccessOtpService::courseProductionEnabled())
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
             return;

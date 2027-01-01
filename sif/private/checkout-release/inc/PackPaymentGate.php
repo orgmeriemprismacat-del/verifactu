@@ -121,6 +121,24 @@ final class PackPaymentGate
         }
         $stmt->close();
 
+        require_once __DIR__ . '/PackNormalizedCommercialSnapshot.php';
+        if (PackNormalizedCommercialSnapshot::needsOverlay($rows)) {
+            // The old observations remain untouched. Only an applied, exact
+            // commercial delta can provide missing/current price metadata.
+            try {
+                $journal = $db->prepare("SELECT payload FROM pack_final_normalization_journal WHERE idpag=? AND state='WEB_APPLIED'");
+                if (!$journal) throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                $journal->bind_param('i', $idpag);
+                $journal->execute();
+                $journal->bind_result($payload);
+                $found = $journal->fetch();
+                $journal->close();
+                if ($found !== true || !is_string($payload)) throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                $rows = PackNormalizedCommercialSnapshot::overlay($rows,$idpag,$payload);
+            } catch (Throwable $e) {
+                throw new RuntimeException('PACK_SNAPSHOT_NOT_READY',409,$e);
+            }
+        }
         $checkout = self::authorizeRows($rows, $post, $idpag);
 
         $stmtPack = $db->prepare(

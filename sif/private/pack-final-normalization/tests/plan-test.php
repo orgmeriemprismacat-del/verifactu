@@ -18,7 +18,7 @@ rejected(fn()=>PackFinalPlan::cents(10.0),'MONEY_INVALID');
 rejected(fn()=>PackFinalPlan::allocate(101,[1=>50,2=>50]),'PACK_PRICE_INVALID');
 rejected(fn()=>PackFinalPlan::allocate(100,[1=>100]),'SCOPE_INVALID');
 rejected(fn()=>PackFinalPlan::allocate(100,[1=>0,2=>100]),'BASE_INVALID');
-rejected(fn()=>PackFinalPlan::allocate(999999999999,[1=>999999999999,2=>999999999999]),'PRODUCT_OVERFLOW');
+ok(PackFinalPlan::allocate(999999999999,[1=>999999999999,2=>999999999999])===[1=>500000000000,2=>499999999999],'overflow-safe exact allocation');
 
 $g=[row(1,'90.00'),row(2,'30.00'),row(3,'1.00','1.00','d')];$w=$g;$w[2]['A_PAGAR']='123.00';
 $scope=PackFinalPlan::scope($g,$w);ok($scope['status']==='ACTIVE'&&count($scope['rows'])===2&&$scope['source_d']===1,'D ignored');

@@ -67,6 +67,20 @@ try {
     unlink($tmp);
 }
 
+// The authenticated native transport does not require the optional legacy
+// provider file; configured transport is not a fiscal or payment fence.
+$nativeUrl=getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL');
+try {
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL');
+    $check(Command::runtimeCapabilities([])['native_preparation_dispatch']===false);
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL=https://example.invalid/fixture');
+    $caps=Command::runtimeCapabilities([]);
+    $check($caps['native_preparation_dispatch']===true&&$caps['sif_dispatch']===false
+        &&$caps['unpaid_fence']===false&&$caps['paid_fence']===false);
+} finally {
+    putenv($nativeUrl===false?'SIF_TRANSITIONAL_COURSE_CHANGE_API_URL':'SIF_TRANSITIONAL_COURSE_CHANGE_API_URL='.$nativeUrl);
+}
+
 $d=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
     'price'=>6000,'fee'=>0,'why'=>'','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,5000],'paid'=>3000];
 $input=['target'=>['year'=>'2027','month'=>'01','course'=>'B'],'draft'=>$d];

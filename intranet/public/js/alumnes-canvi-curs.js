@@ -1133,8 +1133,9 @@
                     const missingFence=confirmation.execution_capabilities
                         ?confirmation.execution_capabilities[requiredFence]!==true
                         :confirmation.execution_provider_present===false;
-                    if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
-                    else if(missingFence&&requiredFence==='paid_fence'&&confirmation.execution_capabilities?.native_preparation_dispatch===true) review.append(E('p','alert alert-info','La preparació es demana al SIF. Si falta una evidència, la sol·licitud queda pendent i es pot reprendre.'));
+                    const nativeDispatch=confirmation.execution_capabilities?.native_preparation_dispatch===true;
+                    if(missingFence&&nativeDispatch) review.append(E('p','alert alert-info','La preparació es demana al SIF. Si falta una evidència, la sol·licitud queda pendent i es pot reprendre.'));
+                    else if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
                     else if(missingFence) review.append(E('p','alert alert-warning','Encara cal acreditar els bloquejos independents de PAY i SIF per executar el canvi.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{

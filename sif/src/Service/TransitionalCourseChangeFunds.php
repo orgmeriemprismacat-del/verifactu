@@ -308,7 +308,7 @@ final class TransitionalCourseChangeFunds
         $invoice=$proposal['manifest']['source_invoice']??null;
         $attributions=$source['receipt_attributions_by_lot']??null;
         if ((!self::uuid($invoice)&&(!is_array($native)||$native===[]))||!is_array($attributions))
-            throw new DomainException('REVIEW: missing scoped surplus receipt evidence');
+            throw new \DomainException('REVIEW: missing scoped surplus receipt evidence');
         $originals=is_array($native)?array_unique(array_merge(array_column($native,'source_invoice'),array_values($explicit))):[$invoice];
         foreach ($reserve as $lot=>$n) {
             $a=$attributions[$lot]??null;
@@ -323,7 +323,7 @@ final class TransitionalCourseChangeFunds
                 ||(isset($partition['roots'][$lot])&&$a['root_movement_uuid']!==$partition['roots'][$lot])
                 ||(is_array($native)&&($a['root_movement_uuid']!==$lot
                     ||$a['uuid_factura']!==$a['current_invoice_uuid'])))
-                throw new DomainException('REVIEW: surplus receipt outside original invoice scope');
+                throw new \DomainException('REVIEW: surplus receipt outside original invoice scope');
         }
     }
 

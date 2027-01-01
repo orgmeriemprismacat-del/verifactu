@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/checkout-release/inc/PackEnrollmentMoneyAllocator.php';
 
 /** DEC-MIG-PACK-FINAL-2027-01-01-01. Pure commercial proposal, never a fiscal writer. */
 final class PackFinalPlan
@@ -35,20 +36,8 @@ final class PackFinalPlan
         foreach ($bases as $id=>$x)
             self::check(is_int($id) && $id > 0 && is_int($x) && $x > 0 && $x <= 999999999999, 'BASE_INVALID');
         $sum = array_sum($bases);
-        self::check($total > 0 && $total <= $sum, 'PACK_PRICE_INVALID');
-        $result = []; $remainders = []; $assigned = 0;
-        foreach ($bases as $id=>$base) {
-            self::check($total <= intdiv(PHP_INT_MAX, $base), 'PRODUCT_OVERFLOW');
-            $product = $total * $base;
-            $result[$id] = intdiv($product, $sum);
-            $remainders[$id] = $product % $sum;
-            $assigned += $result[$id];
-        }
-        $order = array_keys($bases);
-        usort($order, static fn(int $a, int $b): int => ($remainders[$b] <=> $remainders[$a]) ?: ($a <=> $b));
-        $left = $total - $assigned;
-        self::check($left >= 0 && $left < count($order), 'REMAINDER_INVALID');
-        for ($i=0; $i<$left; $i++) ++$result[$order[$i]];
+        self::check($total > 0 && $total <= $sum && $total <= 999999999999, 'PACK_PRICE_INVALID');
+        $result = array_combine(array_keys($bases), PackEnrollmentMoneyAllocator::splitCents($total,array_values($bases)));
         self::check(array_sum($result) === $total, 'PACK_PRICE_NOT_CONSERVED');
         return $result;
     }

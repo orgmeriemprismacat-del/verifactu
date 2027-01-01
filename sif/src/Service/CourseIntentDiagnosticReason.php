@@ -110,6 +110,7 @@ final class CourseIntentDiagnosticReason
             'USOC discount is not in a payable state' => 'USOC_NOT_PAYABLE',
             'USOC commercial state and intent pointer require reconciliation' => 'USOC_INTENT_POINTER_CONFLICT',
             'Signed refusal recovery requires sif_dev' => 'DENIAL_DEV_SCHEMA_REQUIRED',
+            'Signed refusal recovery requires factures' => 'DENIAL_PROD_SCHEMA_REQUIRED',
             'Course denial owner lock lookup unavailable' => 'DENIAL_OWNER_LOCK_UNAVAILABLE',
             'Course signed denial retirement requires source lock' => 'DENIAL_OWNER_LOCK_NOT_HELD',
             'Terminal refused course intent discovery unavailable' => 'DENIAL_DISCOVERY_UNAVAILABLE',
