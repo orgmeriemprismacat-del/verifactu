@@ -7257,3 +7257,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01 · UC047 opcional al cron transitori
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01.md). **SUPERADA PARCIALMENT** DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01 només per la via OFF explícita: no exigir les sis taules UC047. Compte compartit CLI, fence qualificat ON, escriptor monetari intacte i resum no versionat verificat en sessió SQL limitada. ON conserva schema, revisions i journal. Operadora ha de posar UC047=0 després de desplegar; no s'han canviat flags, dades ni migracions. Proves de contracte PASS, hosting pendent.
+
+### DEC-MIG-DEV-GRAPH-2027-01-01-01 · Traspàs incremental dels grafs històrics DEV → PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-DEV-GRAPH-2027-01-01-01.md) · [runbook](../../sif/private/migration-dev-graph/README.md). DEC-MIG-DEV-FIRST-2027-01-01-01 **SUPERADA PARCIALMENT PER DEC-MIG-DEV-GRAPH-2027-01-01-01**: el graf complet substitueix el filtre V1 d'un rebut/una assignació; originals acreditats i relacions mapejades, PREVIEW/APPLY/VERIFY separats, residual només després de l'exclusió verificada. Plans documentals i PACK intactes; PENDENT VALIDACIÓ FISCAL del signe residual i MySQL real; cap dades, flags ni GO.

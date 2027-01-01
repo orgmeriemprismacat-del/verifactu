@@ -1,0 +1,8 @@
+# DEC-MIG-DEV-GRAPH-2027-01-01-01 — Traspàs dels grafs històrics de DEV a PROD
+**Acordada per Meriem, 01/01/2027.** Instrucció: adaptar el migrador per traspassar tots els registres històrics de DEV a PROD amb totes les relacions i reconstruir només el que falti; mateix panell, main, no repetir migracions, modificar dades ni flags.
+
+Motiu: la reconstrucció històrica de DEV ja existeix; el filtre V1 d'un rebut/una assignació i prefix de migració produïa holds massius i descartava feina existent. Alternatives: copiar tota la BD (rebutjada per col·lisions i dades natives); regenerar tots els moviments (rebutjada per duplicats i pèrdua de relacions); transferir grafs incrementals lligats a originals i reconstruir només el residual (acordada).
+
+**SUPERADA PARCIALMENT PER aquesta decisió** DEC-MIG-DEV-FIRST-2027-01-01-01: se substitueix l'export V1 i el seu PREPARE DEV per l'export del graf complet amb identitats mapejades, PREVIEW/APPLY/VERIFY segregats i exclusió residual acreditada. Es manté l'acord de signe residual, no acredita el banc. Pendent validació fiscal de la inferència residual. No canvia cap pla documental segellat, propietari de factura, procés PACK, seqüència, AEAT, QR o flag.
+
+Implementació: [runbook](../../sif/private/migration-dev-graph/README.md), motor privat i cua mestra. Cap desplegament o execució DML per aquesta decisió. Es distingeixen implementat, provat sense BD, verificat al hosting i desplegat. No es declara completitud real fins al manifest, PREVIEW, APPLY i VERIFY de les dependències. No impacte funcional nou a INTRANET; conserva rutes, ACL i gates.

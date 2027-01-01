@@ -18,6 +18,10 @@ final class MigrationMasterPanel
         'coverage'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1',
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
+        'dev-graph-export'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-preview'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-apply'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-verify'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'economic-prepare'=>'PRISMA_ECONOMIC_PREPARATION_V1',
         'economic-dev-export'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1',
         'audit'=>'PROD_SIF_FINAL_RECONCILIATION_V1',
@@ -116,6 +120,10 @@ final class MigrationMasterPanel
             'complement'=>['migration-complement-data','report.json'],
             'economics'=>['migration-economics-data','report.json'],
             'economic-final'=>['migration-economic-final-data','report.json'],
+            'dev-graph-export'=>['migration-dev-graph-export-data','report.json'],
+            'dev-graph-preview'=>['migration-dev-graph-data','preview-report.json'],
+            'dev-graph-apply'=>['migration-dev-graph-data','apply-report.json'],
+            'dev-graph-verify'=>['migration-dev-graph-data','verify-report.json'],
             'economic-prepare'=>['migration-economic-prepare-data','report.json'],
             'economic-dev-export'=>['migration-economic-dev-export-data','report.json'],
             'audit'=>['migration-data/final-sif-audit','report.json'],
@@ -188,6 +196,11 @@ final class MigrationMasterPanel
         if ($id==='audit') {
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
+        }
+        if(str_starts_with($id,'dev-graph-')){
+            if(($r['flags_changed']??null)!==0)return null;
+            $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
+            foreach(['manifest_sha256','report_sha256','residual_exclusion_sha256'] as $field)if($status==='FINISHED'&&self::digest($r[$field]??null))$detail.=' · '.$field.': '.$r[$field];
         }
         if ($id==='economic-dev-export') {
             if($env!=='development'||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return null;

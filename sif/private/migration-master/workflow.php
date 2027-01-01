@@ -11,7 +11,7 @@ final class MigrationMasterWorkflow
     static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
     static function tasks():array{return require __DIR__.'/tasks.php';}
     static function lane(string $id):string{
-        return in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev','economic-queue','economic-dev-export','economic-prepare','economic-preview','economic-apply','economic-verify','pack-preview','pack-prepare','pack-apply','pack-reconcile'],true)?'A':'B';
+        return str_starts_with($id,'dev-graph-')||in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev','economic-queue','economic-dev-export','economic-prepare','economic-preview','economic-apply','economic-verify','pack-preview','pack-prepare','pack-apply','pack-reconcile'],true)?'A':'B';
     }
     static function runName(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
     static function safe(string $private,string $rel):string{
@@ -113,7 +113,7 @@ final class MigrationMasterWorkflow
         }
         if($r===null)return null;
         $v=$r['value'];
-        $formats=['migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration-economic-final/dev-export-cron.php'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','migration-economic-final/prepare-cron.php'=>'PRISMA_ECONOMIC_PREPARATION_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
+        $formats=['migration-dev-graph/export-cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-dev-graph/cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration-economic-final/dev-export-cron.php'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','migration-economic-final/prepare-cron.php'=>'PRISMA_ECONOMIC_PREPARATION_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
         if(isset($formats[$t['entry']]))self::need(($v['format']??null)===$formats[$t['entry']],'MASTER_REPORT_FORMAT');
         if(isset($v['run'])&&$v['run']!==$run){
             // A shared reader report can still belong to an older run.
@@ -167,6 +167,11 @@ final class MigrationMasterWorkflow
             if($mode==='APPLY')self::need(in_array($r['mode']??null,['preview','apply'],true)&&($r['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
             if($mode==='VERIFY'&&!$recovery)self::need(in_array($r['mode']??null,['apply','verify'],true)&&($r['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
         }
+        if($t['entry']==='migration-dev-graph/cron.php'){
+            $base='migration-dev-graph-data/'.$run.'/';$mode=$t['mode'][1];
+            if($mode==='APPLY')self::need((self::json(self::safe($private,$base.'preview-report.json'))['value']['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
+            if($mode==='VERIFY')self::need((self::json(self::safe($private,$base.'apply-report.json'))['value']['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
+        }
         if($t['entry']==='pack-final-normalization/final-cron.php'){
             $base='migration-data/pack-final-normalization/'.$run.'/';
             $mode=$t['mode'][1];
@@ -189,8 +194,11 @@ final class MigrationMasterWorkflow
         $id=$post['task']??null;$run=$post['run']??null;$env=$c['environment']??null;
         self::need(is_string($id)&&is_string($run)&&is_string($env),'MASTER_TASK');
         $t=self::descriptor($id,$env,$run);
+        self::need($id!=='economic-dev-export','MASTER_DEV_GRAPH_REPLACES_V1');
         $held=$s['job']??null;$recovery=self::canRecover($held,$id,$run,$env);
-        self::need($recovery||!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
+        $graphResume=$id==='dev-graph-apply'&&($held['task']??null)===$id&&($held['run']??null)===$run&&($held['status']??null)==='UNCERTAIN'&&($held['environment']??null)===$env;
+        if($graphResume)self::need(self::configPins($private,$t)===$held['pins'],'MASTER_GRAPH_ORIGINAL_PIN');
+        self::need($graphResume||$recovery||!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
         $key=hash('sha256',$env."\0".$id."\0".$run);
         $r=self::report($private,$t,$run);
         if(isset($r['value']['environment']))self::need($r['value']['environment']===$env,'MASTER_REPORT_ENV');
@@ -272,6 +280,7 @@ final class MigrationMasterWorkflow
             if(!$t['write']&&$j['task']==='web-check')self::need(($after['value']['mode']??null)==='check','MASTER_RESULT_MODE');
             if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online'))self::need(($after['value']['mode']??null)==='apply'||($after['value']['status']??null)==='ALREADY_FINISHED_NO_WRITES','MASTER_RESULT_MODE');
             if($t['mode']&&$t['mode'][0]==='operation')self::need(($after['value']['mode']??null)===strtolower($t['mode'][1]),'MASTER_RESULT_MODE');
+            if($t['entry']==='migration-dev-graph/cron.php')self::need(($after['value']['mode']??null)===$t['mode'][1],'MASTER_RESULT_MODE');
             $s['job']['owner_status']=$after['value']['status']??null;$s['job']['report_sha']=$after['sha'];
             if(($j['recovery']??false)&&($after['value']['status']??null)!=='FINISHED')throw new DomainException('MASTER_RECOVERY_NOT_VERIFIED');
             if(self::terminal($t,$after)){self::finish($private,$s,'FINISHED');return;}
@@ -311,6 +320,9 @@ final class MigrationMasterWorkflow
         if(self::blocked($s)&&($j['status']??null)!=='PAUSED'){
             $button=($j['status']==='QUEUED')?'master_pause':'master_review';
             $o.='<form method="post">'.$hidden.'<button name="action" value="'.$button.'">'.($button==='master_pause'?'Atura després del tick':'Contrasta el rebut terminal (no reexecuta)').'</button></form>';
+            if(($j['task']??null)==='dev-graph-apply'&&($j['status']??null)==='UNCERTAIN'){
+                $o.='<form method="post">'.$hidden.'<input type="hidden" name="task" value="dev-graph-apply"><input type="hidden" name="run" value="'.$h($j['run']).'"><p>Reprendre només el mateix APPLY amb els pins i el PREVIEW originals. El propietari comprova els commits existents abans d’inserir. Confirmació: <code>REPRENDRE dev-graph-apply '.$h($j['run']).'</code>.</p><input name="confirm" required maxlength="180"><label><input type="checkbox" name="ack" value="1" required> Mantinc còpia i permís vàlids</label><button name="action" value="master_enqueue">Reprendre graf amb verificació</button></form>';
+            }
             if(self::canRecover($j,'economic-verify',$j['run'],$env)){
                 $o.='<form method="post">'.$hidden.'<input type="hidden" name="task" value="economic-verify"><input type="hidden" name="run" value="'.$h($j['run']).'">'
                     .'<p>Només VERIFY del mateix run. Configura operation=VERIFY amb els hashes originals (mai APPLY). Confirmació: <code>CONTRASTAR economic-verify '.$h($j['run']).'</code>.</p>'
@@ -321,7 +333,7 @@ final class MigrationMasterWorkflow
         $o.='<form method="post">'.$hidden.'<label>Procés <select name="task" required>';
         foreach(['A'=>'A · Operativa prioritària','B'=>'B · Històric i reconstrucció'] as $lane=>$label){
             $o.='<optgroup label="'.$h($label).'">';
-            foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true)&&self::lane($id)===$lane)$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
+            foreach(self::tasks() as $id=>$t)if($id!=='economic-dev-export'&&in_array($env,$t['env'],true)&&self::lane($id)===$lane)$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
             $o.='</optgroup>';
         }
         $o.='</select></label><p><label>Run exacte del propietari <input name="run" required maxlength="80"></label></p>'

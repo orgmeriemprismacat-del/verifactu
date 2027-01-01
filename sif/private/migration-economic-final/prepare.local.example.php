@@ -8,8 +8,8 @@ return [
     'queue_report_sha256'=>'',
     'evidence_index_sha256'=>'',
     // Optional DEV-first preparation: uncomment both and use a NEW run.
-    // 'legacy_scope'=>'DEV', // after verified DEV lots: RESIDUAL
-    // 'dev_export_sha256'=>'SHA256_ARTIFACT_DEV',
+    // 'legacy_scope'=>'RESIDUAL', // only after dev-graph-verify
+    // 'dev_export_sha256'=>'SHA256_RESIDUAL_EXCLUSION',
     'budget_seconds'=>12,
     'ca'=>[],
 ];
