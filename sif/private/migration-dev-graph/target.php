@@ -23,7 +23,28 @@ final class DevHistoricalGraphTarget
             // accident. Fiscal anchors can carry unrelated runtime references.
             DevHistoricalGraph::need(in_array($t,DevHistoricalGraph::DOC,true),'GRAPH_EXTERNAL_PARENT');
         }
+        if($t==='commercial_operation'&&($r['STATUS']??null)==='HISTORICAL')$r=self::remapTaxSnapshot($n['row'],$r);
         return [true,$r];
+    }
+    static function remapTaxSnapshot(array $source,array $target):array{
+        // Only the historical TAX snapshot's explicitly typed invoice pointer.
+        // The sealed input retains the original JSON. Amounts, tax decisions,
+        // hashes and other metadata are unchanged; never rewrite arbitrary IDs.
+        $from=$source['UUID_FACTURA']??null;$to=$target['UUID_FACTURA']??null;
+        if($from===null||$from===$to||!is_string($source['TAX_SNAPSHOT_JSON']??null))return $target;
+        DevHistoricalGraph::need(is_string($to)&&$to!=='','GRAPH_TAX_SNAPSHOT_MAP');
+        $json=$source['TAX_SNAPSHOT_JSON'];
+        json_decode($json,false,128,JSON_THROW_ON_ERROR);
+        // Retain every other byte (especially numerical precision and tax
+        // evidence); replace only the explicitly named string member.
+        $quoted=preg_quote(json_encode($from,JSON_THROW_ON_ERROR),'~');
+        $encoded=json_encode($to,JSON_THROW_ON_ERROR);
+        $result=preg_replace_callback('~("uuid_factura"\s*:\s*)'.$quoted.'(?=\s*[,}])~i',
+            static fn($m)=>$m[1].$encoded,$json);
+        DevHistoricalGraph::need(is_string($result),'GRAPH_TAX_SNAPSHOT_MAP');
+        json_decode($result,false,128,JSON_THROW_ON_ERROR);
+        $target['TAX_SNAPSHOT_JSON']=$result;
+        return $target;
     }
     static function document(PDO $d,string $t,array $r,array $g,array $s,bool $lock,?DevHistoricalGraphReads $reads=null):array{
         if($t==='factura'){
@@ -38,6 +59,12 @@ final class DevHistoricalGraphTarget
             // amount, original number and issued fiscal type must match.
             foreach(['TIPUS_FACTURA','EMESA_ABANS_COBRAMENT'] as $c)DevHistoricalGraph::need(($dst[$c]??null)===($r[$c]??null),'GRAPH_DOCUMENT_DRIFT');
             return $dst;
+        }
+        if($t==='historical_invoice_legacy_coverage'){
+            $id=(int)$r['SOURCE_ID'];DevHistoricalGraph::need($r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&isset($g['evidence']['originals'][$id]),'GRAPH_DEV_CLAIM');
+            $rows=MigrationCoverageSupport::coverage($d,[$id])[$id]??[];
+            DevHistoricalGraph::need(MigrationCoverageSupport::goodCoverage($rows,$id)&&$rows[0]['UUID_FACTURA']===$r['UUID_FACTURA'],'GRAPH_PENDING_DOCUMENT_PLAN');
+            return DevHistoricalGraph::one(DevHistoricalGraph::find($d,$t,['SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','SOURCE_ID'=>(string)$id],$lock,3),'GRAPH_PENDING_DOCUMENT_PLAN');
         }
         $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock,$reads);
         DevHistoricalGraph::need($dst!==null,'GRAPH_PENDING_DOCUMENT_RELATION');
@@ -58,12 +85,13 @@ final class DevHistoricalGraphTarget
             DevHistoricalGraph::need(($r['VALID_TO']!==null&&$r['VALID_TO']<=$v['VALID_FROM'])||($v['VALID_TO']!==null&&$v['VALID_TO']<=$r['VALID_FROM']),'GRAPH_PROFILE_OVERLAP');
         }
     }
-    static function jsonReferences(array $r,array $remaps):void{
+    static function jsonReferences(array $r,array $remaps,?string $table=null):void{
         // Source snapshots and their hashes are evidence, not something to
         // recalculate. Refuse an embedded source identity if translation would
         // make a preserved snapshot ambiguous.
         foreach(['SUBJECT_ID','RESOURCE_ID','CORRELATION_ID','CAUSATION_ID','HOLDER_ID','SOURCE_ID','FUND_OWNER_REF','PAYER_REF'] as $c)if(isset($r[$c]))foreach($remaps as [$from,$to])if(strlen($from)>=16&&$r[$c]===$from&&$from!==$to)throw new DomainException('GRAPH_POLYMORPHIC_REFERENCE');
         foreach($r as $c=>$v)if(is_string($v)&&str_ends_with($c,'JSON')){
+            if($table==='operational_event'&&str_starts_with((string)($r['OPERATION_TYPE']??''),'HISTORICAL_')&&($r['SOURCE_CHANNEL']??null)==='MIGRACIO'&&in_array($c,['BEFORE_SNAPSHOT_JSON','AFTER_SNAPSHOT_JSON'],true))continue;
             foreach($remaps as [$from,$to])if($from!==$to&&strlen($from)>=16&&str_contains($v,$from))throw new DomainException('GRAPH_EMBEDDED_REFERENCE');
             $walk=static function(mixed $v)use(&$walk,$remaps):void{
                 if(!is_array($v))return;
@@ -120,7 +148,7 @@ final class DevHistoricalGraphTarget
                     }else{
                         $action='INSERT';$dst=$r;
                         if(isset($s['auto']))unset($dst[$s['auto']]);
-                        if($write){self::jsonReferences($r,$remaps);$inserts[$t][$k]=$r;}
+                        if($write){self::jsonReferences($r,$remaps,$t);$inserts[$t][$k]=$r;}
                     }
                     foreach(DevHistoricalGraph::identities($t,$r,$s) as $id){
                         $h=$t.':'.DevHistoricalGraph::hash($id);DevHistoricalGraph::need(!isset($seen[$h]),'GRAPH_DUPLICATE_SOURCE_IDENTITY');$seen[$h]=true;
@@ -159,7 +187,7 @@ final class DevHistoricalGraphTarget
                     DevHistoricalGraph::need(isset($expected[DevHistoricalGraph::hash(self::normalized($child,$actual,$schema[$child]))]),'GRAPH_EXTRA_PROD_RELATION_'.$child);
             }
         }
-        foreach($all as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))self::jsonReferences($n['row'],$remaps);
+        foreach($byTable as $table=>$rows)if(!in_array($table,DevHistoricalGraph::DOC,true))foreach($rows as [$want])self::jsonReferences($want,$remaps,$table);
         ksort($out);return $out;
     }
     static function nonSharedPlan(array $p):array{return array_filter($p,static fn($r)=>!in_array($r['table'],DevHistoricalGraph::SHARED_PARENT,true));}

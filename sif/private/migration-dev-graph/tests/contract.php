@@ -151,7 +151,7 @@ DevHistoricalGraphExport::sourceSchema($history,$web);gassert(true);
 greject(fn()=>DevHistoricalGraphExport::sourceSchema($history,new GraphRoutePDO('web',true)));
 greject(fn()=>DevHistoricalGraphExport::sourceSchema(new GraphRoutePDO('history',true),$web));
 $graph=['rows'=>[
-    ['table'=>'operational_event','row'=>['ENROLLMENT_ID'=>'51','SOURCE_CHANNEL'=>'MIGRACIO']],
+    ['table'=>'operational_event','row'=>['ENROLLMENT_ID'=>'51','SOURCE_CHANNEL'=>'MIGRACIO','OPERATION_TYPE'=>'HISTORICAL_IMPORT']],
     ['table'=>'fact_rels','row'=>['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'52']],
     ['table'=>'billing_profile_history','row'=>['SUBJECT_TYPE'=>'ENROLLMENT','SUBJECT_ID'=>'53','CHANGE_REASON'=>'HISTORIC']],
 ]];
@@ -161,6 +161,30 @@ gassert(DevHistoricalGraph::original($history,'42')['num']==='F42');
 gassert(DevHistoricalGraphExport::priority($web,$e));
 gassert(DevHistoricalGraphExport::priority($web,['originals'=>[['factura_relacionada'=>'51']],'members'=>[]]));
 gassert(DevHistoricalGraphExport::memberIdpag($web,'51')==='7');
+$claim=['UUID_FACTURA'=>'F','CLAIM_UUID'=>'F','CLAIM_KEY'=>'HISTORIC|LEGACY:ASSO:42','IDEMPOTENCY_KEY'=>'HISTORIC|LEGACY:ASSO:42','ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO'];
+gassert(DevHistoricalGraph::sourceCoverage([$claim],42)&&!MigrationCoverageSupport::goodCoverage([$claim],42));
+gassert(!DevHistoricalGraph::sourceCoverage([$claim],43));
+$claim['CLAIM_UUID']='wrong';gassert(!DevHistoricalGraph::sourceCoverage([$claim],42));
+$done=['STATUS'=>'SNAPSHOT_COMPLETED','COMPLETED_AT'=>'2026-10-30 00:00:00','TOTAL_ROWS'=>'100','ACCEPTED_ROWS'=>'99','REUSED_ROWS'=>'1','REJECTED_ROWS'=>'0'];
+gassert(DevHistoricalGraph::closedRun($done));$done['TOTAL_ROWS']='101';gassert(!DevHistoricalGraph::closedRun($done));
+$spec2=['factura'=>['keys'=>['PRIMARY'=>['UUID_FACTURA']]],'billing_profile_history'=>['keys'=>['PRIMARY'=>['UUID_PROFILE_VERSION']]]];
+$profile=['UUID_PROFILE_VERSION'=>'P','SUBJECT_TYPE'=>'HISTORICAL_INVOICE','SUBJECT_ID'=>'F'];
+$req=DevHistoricalGraph::edgeRequests($spec2,'billing_profile_history',$profile);
+gassert(count($req)===1&&$req[0]['key']===['UUID_FACTURA'=>'F']);
+$req=DevHistoricalGraph::edgeRequests($spec2,'factura',['UUID_FACTURA'=>'F']);
+gassert(count($req)===1&&$req[0]['key']===['SUBJECT_TYPE'=>'HISTORICAL_INVOICE','SUBJECT_ID'=>'F']);
+$src=['UUID_FACTURA'=>'dev-invoice','TAX_SNAPSHOT_JSON'=>'{"uuid_factura":"dev-invoice","tax":0,"nested":{"a":1}}'];
+$dst=DevHistoricalGraphTarget::remapTaxSnapshot($src,['UUID_FACTURA'=>'prod-invoice','TAX_SNAPSHOT_JSON'=>$src['TAX_SNAPSHOT_JSON']]);
+gassert(json_decode($dst['TAX_SNAPSHOT_JSON'],true)===['uuid_factura'=>'prod-invoice','tax'=>0,'nested'=>['a'=>1]]);
+gassert($dst['TAX_SNAPSHOT_JSON']===str_replace('"dev-invoice"','"prod-invoice"',$src['TAX_SNAPSHOT_JSON']));
+$precise=['UUID_FACTURA'=>'dev-invoice','TAX_SNAPSHOT_JSON'=>'{"uuid_factura": "dev-invoice", "precision": 123.000000000000000001, "text": "dev-invoice"}'];
+$mapped=DevHistoricalGraphTarget::remapTaxSnapshot($precise,['UUID_FACTURA'=>'prod-invoice']);
+gassert($mapped['TAX_SNAPSHOT_JSON']==='{"uuid_factura": "prod-invoice", "precision": 123.000000000000000001, "text": "dev-invoice"}');
+$uuid='a1234567-0000-0000-0000-000000000001';$other='b1234567-0000-0000-0000-000000000001';
+$snapshot=['OPERATION_TYPE'=>'HISTORICAL_INVOICE_IMPORT','SOURCE_CHANNEL'=>'MIGRACIO','AFTER_SNAPSHOT_JSON'=>json_encode(['UUID_FACTURA'=>$uuid])];
+DevHistoricalGraphTarget::jsonReferences($snapshot,[[$uuid,$other]],'operational_event');gassert(true);
+$snapshot['SOURCE_CHANNEL']='WEB';greject(fn()=>DevHistoricalGraphTarget::jsonReferences($snapshot,[[$uuid,$other]],'operational_event'));
+gassert(!in_array('payment_action_event',DevHistoricalGraph::TABLES,true)&&in_array('fact_rels_context',DevHistoricalGraph::TABLES,true));
 $pins=['gestio_dev'=>'A','web_dev'=>'B','sif_dev'=>'C'];$counts=['factura'=>2];$schema=['factura'=>[]];$cfg=['run'=>'dev-historical-graph-20270101-02','environment'=>'development','budget_seconds'=>15];$newCode=str_repeat('a',64);
 $previous=DevHistoricalGraph::hash([$pins,$counts,$schema,DevHistoricalGraphExport::PREVIOUS_CODE,$cfg]);
 $pristine=DevHistoricalGraphExport::initial($previous,$cfg['run'],$counts);

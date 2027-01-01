@@ -7279,3 +7279,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-BULK-RESIDUAL-2027-01-01-01 · Traspàs optimitzat i preparació residual WEB/SIF
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-BULK-RESIDUAL-2027-01-01-01.md). Consultes i INSERT compatibles per lots dins de cada graf, transport gzip verificat, PREVIEW paginat i preparació residual per pàgines amb proves revisades dels propietaris. Mestre, crons, transaccions, gates, plans i originals fiscals preservats. NO GO operatiu: MySQL/hosting, volum i conciliació final pendents; cap dada ni flag modificat.
+
+
+### DEC-MIG-DEV-BULK-2027-01-02-01 · Compatibilitat DEV real i traspàs incremental
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-DEV-BULK-2027-01-02-01.md). Complementa el motor massiu ja integrat (#3174), no el duplica: clau històrica DEV acreditada, imports tancats SNAPSHOT_COMPLETED, perfils i contexts de relació tipats, punter fiscal exacte i preservació dels snapshots històrics. Exclou auditoria nativa DEV. 83 comprovacions de contracte PHP WASM i lint PASS; verificació MySQL/hosting, desplegament i aplicació pendents. No es modifica cap BD ni flag ni es repeteix cap pla.
