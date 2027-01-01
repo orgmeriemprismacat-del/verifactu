@@ -428,6 +428,12 @@ final class HistoricalInvoicePayloadBuilder
         throw SifException::validation("Invalid {$label}");
     }
 
+    private function isHistoricalLineOrigin(string $sourceType, string $relationType): bool
+    {
+        return ($sourceType === 'HISTORIC_WEB_FACTURES' && $relationType === 'HISTORIC_LINK')
+            || ($sourceType === 'INSCRIPCIO' && $relationType === 'ORIGIN');
+    }
+
     private function relations(array $input): array
     {
         $relations = $this->optional($input, ['relations']);
@@ -477,6 +483,17 @@ final class HistoricalInvoicePayloadBuilder
                 $relations[$index]['factura_relacionada'] = $this->optionalPositiveInt($relation, ['factura_relacionada']);
                 $relations[$index]['idpag'] = $this->optionalPositiveInt($relation, ['idpag']);
                 $relations[$index]['visible_alumne'] = $visible;
+                if (array_key_exists('line_order', $relation)) {
+                    // Optional historical relation reference; never accept an
+                    // external database auto-ID. The repository resolves ORDRE
+                    // within the just-imported invoice.
+                    $lineOrder = $this->optionalPositiveInt($relation, ['line_order']);
+                    if ($lineOrder === null || $lineOrder > count($input['lines'] ?? [])
+                        || !$this->isHistoricalLineOrigin($sourceType, $relationType)) {
+                        throw SifException::validation('Invalid historical relation line reference');
+                    }
+                    $relations[$index]['line_order'] = $lineOrder;
+                }
             }
 
             return $relations;

@@ -11,6 +11,7 @@ require_once __DIR__.'/sif.php';
 require_once __DIR__.'/canvi.php';
 require_once __DIR__.'/preus.php';
 require_once __DIR__.'/IncrementalHistoricalImport.php';
+require_once dirname(__DIR__,2).'/lots/document-plan.php';
 function safety(PDO $d):string{
     $r=[];
     foreach(['fiscal_sequence','fiscal_chain_state'] as $t){
@@ -36,11 +37,18 @@ function verifyCommitted(PDO $d,array $j,array $map):void{
         }
     }elseif($j['kind']==='DOC_FIELDS'){
         migrationDocumentFields($d,$j,$map,false,true);
+    }elseif($j['kind']==='PENDING_ISSUE'){
+        MigrationPendingIssue::execute($d,$j,false,true);
     }elseif($j['kind']==='INVOICE'){
         $f=doc($d,$j['payload']['legacy_id']);
         guard($f['NUM_VISIBLE']===$j['payload']['num_visible']&&cents($f['TOTAL'])===cents($j['payload']['totals']['total']),'COMMITTED_INVOICE_CHANGED');
+        verifyHistoricalRelationReferences($d,$j['payload'],$f['UUID_FACTURA']);
+        verifyHistoricalExtraMetadata($d,$j,$f);
     }elseif($j['kind']==='BRIDGE'){
-        if($j['uuid']!==null)single($d,'SELECT ID FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SIF_UUID_FACTURA=?',[$j['source']['factura_relacionada'],$j['uuid']]);
+        if($j['uuid']!==null){
+            $r=single($d,'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SIF_UUID_FACTURA=?',[$j['source']['factura_relacionada'],$j['uuid']]);
+            if(isset($j['record_evidence']))guard(matches($r,['TIPUS_DOCUMENT'=>$j['document'],'FORMA_PAGAMENT'=>$j['method']]),'COMMITTED_BRIDGE_CHANGED');
+        }
         else single($d,"SELECT ID FROM fact_rels WHERE FACTURA_RELACIONADA=? AND SUBSTRING_INDEX(IDEMPOTENCY_KEY,':',2)=?",[$j['source']['factura_relacionada'],'HISTORIC_WEB_FACTURES:'.$j['source']['id']]);
     }elseif($j['kind']==='PRICE'){
         foreach($j['pricing']['members'] as $m){
@@ -77,12 +85,16 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
     $key=$event?hash('sha256',$event['kind'].'|'.$event['ref']):$j['id'];
     $body=migrationBodyHash($j);
     schema($d,'prisma_migration_v3');
+    if($j['kind']==='PENDING_ISSUE'){
+        guard($productionInitial&&$d===$sif,'PENDING_ISSUE_SCOPE');
+        MigrationPendingIssue::recheck($gest,$web,$j['pending_issue'],$j['pending_evidence'],prodMap()['inscripcions']['cols']);
+    }
     $ledger=rows($d,'SELECT body_hash FROM prisma_migration_v3 WHERE job_key=? FOR UPDATE',[$key]);
     if($ledger){guard($ledger[0]['body_hash']===$body,'LEDGER_CONFLICT');verifyCommitted($d,$j,$map);return 'ALREADY_COMMITTED';}
     if(isset($j['source']))pinned($gest,'factures','id',$j['source']);
     foreach($j['sources']??[] as $src)pinned($gest,'factures','id',$src);
     foreach($j['students']??[] as $student)pinned($web,'inscripcions','ID',$student);
-    if($d===$sif){
+    if($d===$sif&&$j['kind']!=='PENDING_ISSUE'){
         $tables=['factura','factura_linia','fact_rels','historical_invoice_legacy_coverage','sif_audit_event','operational_event'];
         $tables=array_merge($tables,$event?['payment_transaction','payment_allocation','enrollment_fund_movement','enrollment_fund_movement_provenance','credit_balance','payment_external_receipt_claim']:['factura_documents','factura_rectificacio','invoice_before_payment_coverage']);
         foreach($tables as $t)schema($d,$t);
@@ -110,6 +122,7 @@ function migrationUnit(PDO $d,PDO $gest,PDO $web,PDO $sif,array $j,array $map,bo
             processRows($d,$j,$map,$write,$floor);break;
         case 'DOC_FIELDS':migrationDocumentFields($d,$j,$map,$write);break;
         case 'INVOICE':invoiceJob($d,$j,$write,$vault);break;
+        case 'PENDING_ISSUE':MigrationPendingIssue::execute($d,$j,$write);break;
         case 'PRICE':pricing($d,$j,$write,$productionInitial);break;
         case 'BRIDGE':bridge($web,$sif,$j,$write);break;
         case 'EVENT':

@@ -45,7 +45,11 @@ final class RefundRegistrationProjectionBaseline implements RefundRegistrationBa
             if(isset($row['shared_family']))$result[$id]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
             $identityRows[]=['enrollment_id'=>$id]+$result[$id];
         }
-        TransitionalEnrollmentPaymentProjection::assertFamilyRows($identityRows,true);
+        try {
+            TransitionalEnrollmentPaymentProjection::assertFamilyRows($identityRows,true);
+        } catch (\DomainException $e) {
+            throw SifException::conflict('Invalid or shared WEB refund baseline');
+        }
         return $result;
     }
 

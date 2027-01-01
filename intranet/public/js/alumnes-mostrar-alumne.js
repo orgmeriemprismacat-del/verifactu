@@ -3834,10 +3834,16 @@
         return true;
     }
 
+    function storedReminder(section) {
+        return window.PrismaPaymentPreview.reminderCommand(
+            section.find('#prisma-payment-field-a_pagar').text(),
+            section.find('#prisma-payment-field-pagament').text(),
+            section.find('#prisma-payment-field-fraccionat').text());
+    }
     function mountReminder(payment) {
         if (!window.PrismaPaymentPreview || !window.PrismaPaymentPreview.settled ||
             payment.find('.v3-reminder-open').length || payment.find('.v3-preview-source[data-terms="1"]').length !== 1 ||
-            payment.find('#prisma-payment-field-fraccionat').text().trim() !== 'Sí') return;
+            !storedReminder(payment)) return;
         $('<button type="button" class="btn btn-outline-primary v3-reminder-open mb-2" style="display:none"></button>')
             .text('Recorda les dates de pagament').on('click', startReminder)
             .insertAfter(payment.find('.prisma-edit-payment'));
@@ -3851,10 +3857,7 @@
             academicModal().find('.payer-v2,.v3-money').length || !window.PrismaPaymentPreview ||
             section.find('.v3-preview-source[data-terms="1"]').length !== 1) return;
         if (window.PrismaPaymentPreview.settled(section)) return;
-        var command = window.PrismaPaymentPreview.reminderCommand(
-            section.find('#prisma-payment-field-a_pagar').text(),
-            section.find('#prisma-payment-field-pagament').text(),
-            section.find('#prisma-payment-field-fraccionat').text());
+        var command = storedReminder(section);
         if (!command) return notice('No es poden verificar les condicions registrades. Revisa la matrícula.', true);
         var context = {scope:'payment', id:academicEnrollmentId, dni:currentDni, navigation:navigationVersion,
             academicVersion:academicDetailVersion, section:section, fields:[], reminderOnly:true};

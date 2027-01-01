@@ -6983,3 +6983,54 @@ Revisió de la PR #3075. La repetició de la confirmació exigeix el mateix resu
 ### 31/12/2026 · DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01
 
 **ACORDADA per Meriem:** [justificant opcional, sense simular còpies](DEC-MIG-PROD-COPIA-OPCIONAL-2026-12-31-01.md). SUPERADA PARCIALMENT l'obligatorietat de còpia/restauració en DEC-MIG-PROD-INSC-FIRST-2026-12-31-01, DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01 i DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15 només per inscripcions INITIAL_WEB focalitzat i INITIAL_DOCUMENTS coordinat. Renúncia privada explícita, tall/escriptors/expiració vigents, empremta separada del pla i rebut BACKUP_WAIVED. Rebut existent verificat o falla; cap fallback implícit. Resta gates, pins, preview, permís, conciliació, journal i integritat preservats; altres modes no canvien. 26 parse i tres suites locals PASS, cap DML, cron real, flag ni desplegament; MySQL/hosting pendents. NO GO fins controls restants.
+
+### 31/12/2026 · DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01
+
+**ACORDADA per Meriem:** [preservar forma de pagament, referències de línia i DS_ORDER històrics en la mateixa migració per lots](DEC-MIG-SIF-REFERENCIES-ORIGINALS-2026-12-31-01.md). Recuperar forma de pagament de GESTIO quan falta al pont, sense inferir cobrament; remapar PK de línia per ORDRE i conservar DS_ORDER acreditat. Pla suplementari disjunt del primer, proves canòniques i controls de lot intactes. No modificar l'execució en curs, flags, PDFs, pagaments ni numeració. Proves locals PHP 8.3 WASM, hosting i autorització de lots pendents; NO GO.
+
+### 31/12/2026 · DEC-MIG-SIF-RESTA-2026-12-31-01
+
+**ACORDADA la preparació per Meriem:** [tercer pla de casos documentals residuals i vinculacions no resoltes](DEC-MIG-SIF-RESTA-2026-12-31-01.md). Preservar descripcions existents, modes canònics i notes textuals de rectificació amb original prèviament acreditat; casos discordants o referències locals no resoltes en revisió. Claus disjuntes dels dos plans, mateix executor INITIAL_DOCUMENTS, cap modificació del lot actiu. Provat localment PHP 8.3 WASM, hosting i autorització pendents. NO GO.
+
+### 31/12/2026 · DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01
+
+**ACORDADA per Meriem la conservació dels ponts inequívocs:** [metadades estructurades i camps històrics opcionals](DEC-MIG-SIF-STRUCTURED-BRIDGES-2026-12-31-01.md). Quart lector sobre els 293 resultats de metadades i 194 ponts en revisió; IDs originals exactes, cap mètode ni matrícula inventats, NULL només amb absència acreditada. Famílies/IDPAG divergents fora d'aquest pla, a revisar amb prova original. Plans previs intactes, cap aplicació ni flag. NO GO fins controls de producció.
+
+### 31/12/2026 · DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01
+
+**ACORDADA per Meriem:** [cinquè pla, vincles històrics originals](DEC-MIG-SIF-VINCLES-HISTORICS-2026-12-31-01.md). Separar la vinculació documental de la matrícula actual; preservar valors originals i NULL, remap de línia i DS_ORDER acreditat, prova d'identitat en GESTIO i WEB DEV, pin de GESTIO i WEB PROD, lectura postcommit. 724 casos a reavaluar, no 724 aprovats. Famílies o IDPAG no acreditats i altres tipus en revisió. Quatre plans disjunts intactes, cap execució, flag o cobrament. NO GO fins controls de producció.
+
+
+### 31/12/2026 · DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01
+
+**ACORDADA per Meriem la preparació:** [sisè pla, 10 rectificatives residuals](DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01.md). Recuperar només els 10 IDs segellats al quart lector i els seus ponts; empremta exacta de l'original acreditada pels cinc manifests o entrada GESTIO del primer pla coordinat. Original absent o discrepant en revisió; no reemissió, cobrament o PDF. Cinc plans anteriors intactes. 23 comprovacions de contracte i parse local PHP 8.3 WASM, hosting pendent. NO GO; no flags ni execució.
+
+### 01/01/2027 · DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01
+
+**Preparació acordada per Meriem:** segon pla WEB PROD, camps moderns i projeccions històriques pendents, mentre continua SIF. [Decisió i operativa](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md). Lectura independent PAY DEV, 118.986 matrícules de la foto renovada, contrast GESTIO/WEB PROD/claim i verificació DEV; candidat de tipus DNI/NIE i emissor ES segons DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14. No deduir domicili, model USOC ni condicions econòmiques. Inventari de projeccions per referències originals i prova pendent; excloure journals operatius i UUID DEV. Sense canvis al motor o estat SIF, sense dades modificades ni flags. Pla de revisió NO_GO; aplicació i validació al hosting pendents.
+
+
+### 01/01/2027 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** preparar una recuperació de l'error VERSION a INITIAL_DOCUMENTS PROD conservant el progrés, sense modificar el migrador ni activar flags. [Decisió, contracte i FTP](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md). Únic CLI a tools fora del fingerprint, run i pla fixats, prova exacta de l'empremta anterior amb canvis independents revisats, lock compartit i còpia 0600, cursor/grups/comptadors/pla preservats; desarmament i nova comprovació/autorització obligatòria. Canvi del motor/config o resultat incert: aturada sense modificar l'estat. Proves locals PHP WASM amb controlador real i fixture privada PASS. Verificació al hosting pendent; no s'han executat lots, DDL, DML, cron productiu o flags. No GO per a escriptures amb l'eina.
+
+
+### 01/01/2027 · DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01
+
+**Preparació autoritzada de les deu rectificatives:** [originals F1 acreditades i recuperació focalitzada](DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01.md). Consultes GESTIO i SIF DEV i deu pàgines v2 coincidents; recuperar exclusivament parelles canòniques en run independent, F1 fase 0 i rectificativa fase 1. No emetre, no inferir dades, generada NULL preservat com a registre històric. Plans previs intactes; 11 contractes PHP WASM locals PASS, hosting pendent. NO GO.
+
+
+### 01/01/2027 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01 · Addenda V2
+
+Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH amb 85 lots i 1.430 unitats sense escriptura incerta identifica dates recents de fitxers compartits. [Contracte V2 i evidència](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md). SUPERADA PARCIALMENT la limitació V1 de només lectors independents per a transicions endavant de bytes exactes #3072/#3076/#3077/#3081/#3082/6f0da79 i bulk WEB #3086, amb reconstrucció exacta de l'empremta anterior i comprovació de tots els manifests segellats, absència de les branques canviades i igualtat dels grups originals. Cap canvi del migrador, configuració, flags, BD ni cursor; bloqueig si la prova no és completa, còpia i nova previsualització/autorització si RECOVERED. PHP WASM V1 + V2 amb 1.470 entrades fixture, segell alterat i política activa rebutjats, PASS; hosting i conciliació reals pendents.
+
+
+### 2027-01-01 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01 · Addenda V3
+
+- Informe V2 real: `NO_SAFE_MATCH` (5.184 combinacions), run `prod-sif-relacions-20261231-02`, 85/3918 lots, 1.430/75.091 unitats, checkpoint net. Empremtes anterior `85a76afaaeabc19fdf82fac1ab8f792010d2caa87f8a187a895fb00a23d62afa` i actual `81d7ba328e8a21a435a5b224e703ce6550b24c64d2b9061b0fd9b094197a932d`.
+- SUPERADA PARCIALMENT l'exigència de reconstrucció de l'empremta anterior exclusivament per al run/pla/parella/comptadors pinats: alternativa de verificació de tots els manifests i grups exactes, 85 lots i 1.430 unitats confirmades amb clau/body_hash/verifyCommitted del diari del motor actual en preview, sense apply, amb rebuts i perímetre fiscal verificats. Qualsevol divergència bloqueja sense avançar ni modificar l'estat. Còpia, nova empremta, desarmament i nova previsualització/autorització només després de prova completa; cap generalització a altres versions.
+- IMPLEMENTAT i PROVAT localment amb PHP WASM i contracte de rebuts de prova (V1/V2/V3 PASS); MySQL i verificació efectiva de hosting PENDENTS del report V3. No s'ha modificat el migrador aplicador, configuració/flags ni dades BD; no s'ha executat producció. Vegeu [DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md).
+
+## 2027-01-01 · DEC-MIG-PACK-FINAL-2027-01-01-01
+
+**ACORDADA per Meriem**: preparar com a últim pas de la migració la normalització proporcional d'A_PAGAR dels packs vigents amb tarifa original i suma exacta en cèntims; PAGAMENT per ID, despeses/excedents, C/X i D protegits. [Decisió i runbook](DEC-MIG-PACK-FINAL-2027-01-01-01.md). Lector privat independent després de l'auditoria fiscal estable, informe i proposta segellats, sense escriptura de BD ni canvi de migrador/flags. Proves pures PHP 8.3 WASM, MySQL/FTP NV. Pendent paritat de l'allocator WEB greedy respecte de preu proporcional, conciliació de casos facturats/pagats i aprovació del manifest real i executor separat. NO GO d'aplicació.

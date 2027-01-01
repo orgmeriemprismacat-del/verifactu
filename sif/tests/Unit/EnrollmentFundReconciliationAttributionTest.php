@@ -142,6 +142,15 @@ final class ReconciliationTestPdo extends PDO
     ) {
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        // These ordinary allocations predate the optional historical fiscal tables.
+        if (str_starts_with($query, 'SELECT TABLE_NAME FROM information_schema.')) {
+            return new ReconciliationTestStatement([], 'rows');
+        }
+        throw new \LogicException('Unexpected reconciliation query: ' . $query);
+    }
+
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $first = $this->movements[0] ?? [];

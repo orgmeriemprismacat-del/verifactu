@@ -72,9 +72,9 @@ function lotInventory(array $c):array{
                 if($initial){
                     $order=prodInitialDocumentOrder($e);lotAssert($order>=$stage,'INITIAL_DOCUMENT_ORDER');$stage=$order;
                     $id=MigrationDocumentPlan::key($e);
-                    lotAssert(!isset($seen[$id]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$id]=true;
+                    lotAssert(!isset($seen[$id]),'INITIAL_DOCUMENT_DUPLICATE');MigrationDocumentPlan::pendingDisjoint($seen,[$id=>true]);$seen[$id]=true;
                 }
-                lotAssert(in_array($e['kind'],['INVOICE','BRIDGE','EVENT','PRICE'],true),'DOCUMENT');
+                lotAssert(in_array($e['kind'],['INVOICE','BRIDGE','EVENT','PRICE'],true)||($initial&&$e['kind']==='PENDING_ISSUE'),'DOCUMENT');
                 $key=$e['kind']==='EVENT'?'EVENT.'.$e['decision']['kind']:$e['kind'];
                 if(!$i||end($groups)['class']!==$key)$groups[]=['class'=>$key,'manifest'=>$hash,'base'=>$i,'n'=>0];
                 $groups[array_key_last($groups)]['n']++;$i++;

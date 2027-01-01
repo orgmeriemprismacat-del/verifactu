@@ -12,6 +12,12 @@ final class RecipientScopedCheckout
 {
     public static function enabled(): bool
     {
+        if (getenv('SIF_ENV') === 'production') {
+            return getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED') === '1'
+                && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
+                && getenv('SIF_AEAT_ENABLED') === '0'
+                && getenv('SIF_FISCAL_QR_ENABLED') === '0';
+        }
         return getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED') === '1'
             && in_array(strtolower(trim((string) getenv('SIF_ENV'))),
                 ['dev', 'development', 'test', 'testing', 'preproduction'], true);

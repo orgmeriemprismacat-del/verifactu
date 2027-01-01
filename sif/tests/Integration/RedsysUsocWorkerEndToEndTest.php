@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\{LegacyCourseSnapshotRepository,LegacyUsocSnapshotRepository,LegacySyncRepository,RedsysPaymentIntentRepository,RedsysNotificationRepository,RedsysCallbackQueueRepository,IncidentRepository,NotificationOutboxRepository};
 use Prisma\Sif\Service\{RedsysCoursePaymentIntentService,RedsysPaymentIntentService,RedsysDsOrderGenerator,LegacyUsocPriceSnapshotResolver,LegacyUsocInvoicePayloadBuilder,UsocCommercialStager,RedsysUsocInvoiceService,RedsysInvoicePayloadBuilder,RedsysCallbackWorker,RedsysCallbackDispatcher,RedsysLegacySyncingProcessor,LegacySyncService,CoursePaymentNotificationService};
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 use Prisma\Sif\Tests\Support\{TestDatabase,Assert,UsocCheckoutWebFixture};
 
 final class RedsysUsocWorkerEndToEndTest
@@ -19,7 +20,7 @@ final class RedsysUsocWorkerEndToEndTest
         Assert::same(200,$first[0]); Assert::same(200,$duplicate[0]);
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        $result=$this->worker($db,$web)->runOne($db,'usoc-worker',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $result=$this->worker($db,$web)->runOne($db,'usoc-worker',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$result['ok']); Assert::same(true,$result['legacy_sync_executed']);
         Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
         Assert::same('0',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=880')->fetchColumn());
@@ -29,8 +30,8 @@ final class RedsysUsocWorkerEndToEndTest
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
         Assert::same('USOC_ALUMNE',$db->query("SELECT JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.source_type')) FROM notification_outbox")->fetchColumn());
         Assert::same('PENDING_ENTITY_INVOICE',$db->query('SELECT STATUS FROM usoc_financing_case')->fetchColumn());
-        $db->exec("UPDATE redsys_callback_queue SET STATUS='RETRY',AVAILABLE_AT=UTC_TIMESTAMP(),PROCESSED_AT=NULL,LOCKED_AT=NULL,LOCKED_BY=NULL");
-        $replay=$this->worker($db,$web)->runOne($db,'usoc-replay',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $db->exec("UPDATE redsys_callback_queue SET STATUS='RETRY',AVAILABLE_AT=CURRENT_TIMESTAMP,PROCESSED_AT=NULL,LOCKED_AT=NULL,LOCKED_BY=NULL");
+        $replay=$this->worker($db,$web)->runOne($db,'usoc-replay',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$replay['ok']); Assert::same($result['uuid_factura'],$replay['uuid_factura']);
         Assert::same($result['uuid_payment'],$replay['uuid_payment']);
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
@@ -62,14 +63,14 @@ final class RedsysUsocWorkerEndToEndTest
         [$db,$web]=$this->checkout(); $this->callback($db,$this->signed());
         $web->exec("CREATE TRIGGER fail_projection BEFORE UPDATE ON inscripcions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic WEB outage'");
         try {
-            $failed=$this->worker($db,$web)->runOne($db,'usoc-outage',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+            $failed=$this->worker($db,$web)->runOne($db,'usoc-outage',RedsysCallbackQueueClock::now($db));
             Assert::same(false,$failed['ok']);
             Assert::same('RETRY',$db->query('SELECT STATUS FROM redsys_callback_queue')->fetchColumn());
             Assert::same('0.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
             Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         } finally { $web->exec('DROP TRIGGER fail_projection'); }
-        $db->exec('UPDATE redsys_callback_queue SET AVAILABLE_AT=UTC_TIMESTAMP()');
-        $result=$this->worker($db,$web)->runOne($db,'usoc-recovered',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $db->exec('UPDATE redsys_callback_queue SET AVAILABLE_AT=CURRENT_TIMESTAMP');
+        $result=$this->worker($db,$web)->runOne($db,'usoc-recovered',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$result['ok']); Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
@@ -78,7 +79,7 @@ final class RedsysUsocWorkerEndToEndTest
     public function testEntityReceiptsWithSameIdpagNeverInflateStudentWebProjection(): void
     {
         [$db,$web]=$this->checkout(); $this->callback($db,$this->signed());
-        $worker=$this->worker($db,$web); $paid=$worker->runOne($db,'student',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $worker=$this->worker($db,$web); $paid=$worker->runOne($db,'student',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$paid['ok']);
         $cases=new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator());
         $entity=(new \Prisma\Sif\Service\UsocEntityInvoiceService(new LegacyUsocSnapshotRepository(),new LegacyUsocInvoicePayloadBuilder(),
@@ -96,8 +97,8 @@ final class RedsysUsocWorkerEndToEndTest
         // Deliberately share IDPAG as in the legacy model. The projection must
         // select allocations of the STUDENT UUID, never SUM(IDPAG).
         $db->exec("UPDATE payment_transaction SET IDPAG=980 WHERE METODE='TRANSFERENCIA'");
-        $db->exec("UPDATE redsys_callback_queue SET STATUS='RETRY',AVAILABLE_AT=UTC_TIMESTAMP(),PROCESSED_AT=NULL,LOCKED_AT=NULL,LOCKED_BY=NULL");
-        Assert::same(true,$worker->runOne($db,'after-entity',new \DateTimeImmutable('now',new \DateTimeZone('UTC')))['ok']);
+        $db->exec("UPDATE redsys_callback_queue SET STATUS='RETRY',AVAILABLE_AT=CURRENT_TIMESTAMP,PROCESSED_AT=NULL,LOCKED_AT=NULL,LOCKED_BY=NULL");
+        Assert::same(true,$worker->runOne($db,'after-entity',RedsysCallbackQueueClock::now($db))['ok']);
         Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
         Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(3,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
@@ -121,15 +122,31 @@ final class RedsysUsocWorkerEndToEndTest
     public function testContradictionAfterQueuedReceiptStopsWorkerBeforeInvoice(): void
     {
         [$db,$web]=$this->checkout(); $this->callback($db,$this->signed()); $this->callback($db,$this->signed('1100'));
-        $result=$this->worker($db,$web)->runOne($db,'quarantine',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $result=$this->worker($db,$web)->runOne($db,'quarantine',RedsysCallbackQueueClock::now($db));
         Assert::same(false,$result['ok']); Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same('0.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
     }
 
     public function testProjectionCannotReactivateWithdrawnEnrollment(): void
     {
-        [$db,$web]=$this->checkout(); $this->callback($db,$this->signed()); $web->exec("UPDATE inscripcions SET `INSC CURS`='C'");
-        $result=$this->worker($db,$web)->runOne($db,'withdrawn',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $this->assertWithdrawalPreserved(false);
+    }
+
+    public function testCallbackArrivingAfterWithdrawalCannotReactivateEnrollment(): void
+    {
+        $this->assertWithdrawalPreserved(true);
+    }
+
+    private function assertWithdrawalPreserved(bool $withdrawBeforeCallback): void
+    {
+        [$db,$web]=$this->checkout();
+        $withdraw = "UPDATE inscripcions SET `INSC CURS`='C' WHERE ID=880";
+        if ($withdrawBeforeCallback) $web->exec($withdraw);
+        [$status] = $this->callback($db,$this->signed());
+        if (!$withdrawBeforeCallback) $web->exec($withdraw);
+        Assert::same(200, $status);
+        Assert::same('QUEUED', $db->query('SELECT STATUS FROM redsys_callback_queue')->fetchColumn());
+        $result=$this->worker($db,$web)->runOne($db,'withdrawn',RedsysCallbackQueueClock::now($db));
         Assert::same(false,$result['ok']); Assert::same('INCIDENT',$db->query('SELECT STATUS FROM redsys_callback_queue')->fetchColumn());
         Assert::same('C',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=880')->fetchColumn());
         Assert::same('0.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
@@ -274,7 +291,7 @@ final class RedsysUsocWorkerEndToEndTest
     private function notice(): array
     {
         [$db,$web]=$this->checkout(); $this->callback($db,$this->signed());
-        $paid=$this->worker($db,$web)->runOne($db,'notice-fixture',new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+        $paid=$this->worker($db,$web)->runOne($db,'notice-fixture',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$paid['ok']);
         return [$db,$web,$db->query('SELECT * FROM notification_outbox')->fetch(\PDO::FETCH_ASSOC)];
     }

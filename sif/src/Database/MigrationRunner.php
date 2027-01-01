@@ -40,7 +40,7 @@ final class MigrationRunner
         }
 
         try {
-            return $this->migrateLocked($db);
+            return $this->migrateLocked($db, $database);
         } finally {
             $release = $db->prepare('SELECT RELEASE_LOCK(?)');
             $release->execute([$lockName]);
@@ -49,7 +49,7 @@ final class MigrationRunner
         }
     }
 
-    private function migrateLocked(\PDO $db): array
+    private function migrateLocked(\PDO $db, string $database): array
     {
         $db->exec('CREATE TABLE IF NOT EXISTS sif_schema_migration (
             MIGRATION_FILE VARCHAR(255) NOT NULL PRIMARY KEY,
@@ -102,7 +102,11 @@ final class MigrationRunner
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
             }
-            $db->exec(self::pendingMigrationSql($name, (string) file_get_contents($file)));
+            $sql = self::pendingMigrationSql($name, (string) file_get_contents($file));
+            if (getenv('SIF_ENV') === 'test') {
+                $sql = self::isolatedTestSql($database, $name, $sql);
+            }
+            $db->exec($sql);
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
             }
@@ -111,6 +115,44 @@ final class MigrationRunner
         }
         $this->seed($db);
         return $messages;
+    }
+
+    /** Adapt only reviewed mysql-client scripts on an isolated test schema.
+     * The ledger continues to record the original, immutable file hash. */
+    private static function isolatedTestSql(string $database, string $name, string $sql): string
+    {
+        $pins = [
+            '2026_11_16_000201_manual_independent_invoice_bank_audit_dev.sql' => '9690391b91472234b982b2be5eea4d732b9aac97950563afb1bc2339d40ecc04',
+            '2026_11_20_000202_manual_independent_pending_invoice_dev.sql' => '02b2605fd22600bbdb683906b544bb211223e129466c94e6d156876e8213f113',
+            '2026_12_24_999002_historical_fund_fiscal_slice.sql' => 'ef326497ef05e98fdf5f8d11700f809d97976d66ab96dcc0071ebf7f074a6d1e',
+            '2026_12_24_999003_historical_fiscal_lot_provenance.sql' => '167443b17c8dc197dae05ca6e01e096b8a930ace1bceceba26a01635ca3ca76b',
+            '2026_12_27_999004_historical_consumption_fiscal_scope.sql' => '144c16b9e1612ad430fdc2a4b12acee5ed1e9498a77069bbf09cfda828a3ef33',
+            '2026_12_27_999005_historical_compensation_fiscal_binding.sql' => '6dbd96cb75061a0dc7af42a2bbf03cb5b51632811aef876ffc5bbd868823bf34',
+        ];
+        if (!isset($pins[$name])) {
+            if (preg_match('/^\h*(?:USE|DELIMITER)\s/im', $sql)) {
+                throw new \RuntimeException("Unreviewed database directive in test migration: $name");
+            }
+            return $sql;
+        }
+        if (!preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database)
+            || !hash_equals($pins[$name], hash('sha256', $sql))) {
+            throw new \RuntimeException("Unverified test migration or schema: $name");
+        }
+        if (str_contains($sql, 'USE sif_dev;')) {
+            // Omit the client database switch and diagnostic SELECTs, keep all DDL.
+            return substr($sql, strpos($sql, 'CREATE TABLE IF NOT EXISTS'));
+        }
+        // On MySQL 8 the initial UNIONs must compile before the 28 Dec repair
+        // can install the final views. Give one operand explicit coercibility.
+        $sql = strtr($sql, [
+            ',s.UUID_FACTURA,s.ID_FACTURA_LINIA,' => ',s.UUID_FACTURA COLLATE utf8mb4_unicode_ci,s.ID_FACTURA_LINIA,',
+            'SELECT m.ID,s.UUID_LOT,' => 'SELECT m.ID,s.UUID_LOT COLLATE utf8mb4_unicode_ci,',
+            'CAST(NULL AS CHAR(80)) AS FISCAL_SLICE_ID' =>
+                'CAST(NULL AS CHAR(80) CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS FISCAL_SLICE_ID',
+        ]);
+        // PDO sends compound trigger bodies intact. Keep internal semicolons.
+        return str_replace(['DELIMITER $$', 'DELIMITER ;', 'END$$'], ['', '', 'END;'], $sql);
     }
 
     /** MySQL 8 rejects DROP and ADD of the same named FK in one ALTER.

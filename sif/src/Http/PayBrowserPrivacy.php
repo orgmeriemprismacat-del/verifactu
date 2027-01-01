@@ -66,6 +66,27 @@ final class PayBrowserPrivacy
         ];
     }
 
+    /**
+     * Only the fragment-to-cookie browser POST is covered here, never OTP,
+     * payment authorization or an arbitrary request with an opaque origin.
+     * With Referrer-Policy: no-referrer, Chromium sends Origin: null for a
+     * same-origin form navigation. Fetch Metadata is browser-controlled.
+     */
+    public static function acceptsFragmentPost(string $environment, array $server): bool
+    {
+        $host = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'][$environment] ?? '';
+        if ($host === '' || ($server['HTTP_HOST'] ?? '') !== $host) return false;
+        $origin = $server['HTTP_ORIGIN'] ?? '';
+        if ($origin === 'https://' . $host) return true;
+        if ($origin !== 'null' || ($server['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin') return false;
+        // Preserve the established DEV transport. Other environments require
+        // an actual top-level document navigation, not a fetch or iframe.
+        return $environment === 'development'
+            || (($server['HTTP_SEC_FETCH_MODE'] ?? '') === 'navigate'
+                && ($server['HTTP_SEC_FETCH_DEST'] ?? '') === 'document');
+    }
+
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
@@ -195,14 +216,7 @@ final class PayBrowserPrivacy
                 return true;
             }
             if ($method === 'POST') {
-                $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
-                    'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
-                $host = $hosts[(string) getenv('SIF_ENV')] ?? '';
-                $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-                $sameOrigin = $origin === 'https://' . $host
-                    || ($host === 'pay-dev.prisma.cat' && $origin === 'null'
-                        && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin');
-                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host || !$sameOrigin) {
+                if (!self::acceptsFragmentPost((string) getenv('SIF_ENV'), $_SERVER)) {
                     http_response_code(403);
                     return true;
                 }

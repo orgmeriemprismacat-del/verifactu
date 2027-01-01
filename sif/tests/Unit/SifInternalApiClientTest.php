@@ -8,14 +8,10 @@ require_once dirname(__DIR__, 3) . '/intranet/SifInternalApiClient.php';
 
 final class SifInternalApiClientTest
 {
-    /**
-     * Main uses intranet/SifInternalApiClient.php; the original codi-drive
-     * copy remains a reference. Do not silently test only the old copy when
-     * adding executable methods to the maintained intranet client.
-     */
+    // Inspect the implementation loaded through the compatibility entry point.
     public function testDevelopedIntranetClientContainsSignedCourseChangeActions(): void
     {
-        $path = dirname(__DIR__, 3) . '/intranet/SifInternalApiClient.php';
+        $path = (new \ReflectionClass(\SifInternalApiClient::class))->getFileName();
         $source = file_get_contents($path);
         if ($source === false) {
             Assert::fail('Maintained intranet SIF client is missing');

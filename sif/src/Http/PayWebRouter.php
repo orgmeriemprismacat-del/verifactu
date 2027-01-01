@@ -34,6 +34,13 @@ final class PayWebRouter
                 return $this->result('ajax/' . $file, $method, ['GET', 'HEAD', 'POST']);
             }
         }
+        foreach ($this->routes['styles'] ?? [] as $file) {
+            if ($path === '/css1619773569/' . $file) {
+                $result = $this->result('css1619773569/' . $file, $method, ['GET', 'HEAD']);
+                $result['type'] = 'text/css; charset=utf-8';
+                return $result;
+            }
+        }
         foreach ($this->routes['scripts'] as $file) {
             if ($path === '/js1619773569/' . $file) {
                 $result = $this->result('js1619773569/' . $file, $method, ['GET', 'HEAD']);

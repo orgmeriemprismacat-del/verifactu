@@ -76,4 +76,7 @@ try{
     rejects(fn()=>$C::validate($plan,$h('wrong'),$server),'COORDINATED_PLAN_REQUIRED');
     file_put_contents($fixture.'/'.$one,'modified');rejects(fn()=>lotInventory($c),'PROOF_CHANGED');
 }finally{foreach(glob($fixture.'/*') as $f)unlink($f);rmdir($fixture);}
+$C::supplementDisjoint(['INVOICE:42'=>$h('old')],['BRIDGE:42'=>$h('new')]);expect(true);
+rejects(fn()=>$C::supplementDisjoint(['INVOICE:42'=>$h('old')],['INVOICE:42'=>$h('new')]),'SUPPLEMENT_BASELINE_OVERLAP');
+rejects(fn()=>$C::supplementDisjoint(['BRIDGE:42'=>$h('old')],['BRIDGE:42'=>$h('old')]),'SUPPLEMENT_BASELINE_OVERLAP');
 echo "COORDINATED DOCUMENT PLAN $n checks PASS\n";

@@ -5,8 +5,52 @@ use Prisma\Sif\Domain\{UuidGenerator,PaymentStatusCalculator};
 use Prisma\Sif\Service\{HistoricalInvoicePayloadBuilder,HistoricalInvoiceMigrationPreflight,IncrementalHistoricalImport,PaymentPayloadValidator,PaymentService};
 use Prisma\Sif\Repository\{HistoricalInvoiceMigrationRepository,PaymentRepository,EnrollmentFundMovementRepository,CreditBalanceRepository,OperationalEventRepository,SifAuditEventRepository};
 
+function verifyHistoricalRelationReferences(PDO $d,array $payload,string $uuid):void{
+    foreach($payload['relations'] as $rel)if(isset($rel['line_order'])||isset($rel['ds_order'])){
+        $r=single($d,'SELECT r.ID_FACTURA_LINIA,r.DS_ORDER,l.ORDRE FROM fact_rels r
+             LEFT JOIN factura_linia l ON l.ID=r.ID_FACTURA_LINIA AND l.UUID_FACTURA=r.UUID_FACTURA
+             WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE=? AND r.SOURCE_ID=? AND r.RELATION_TYPE=?',
+             [$uuid,$rel['source_type'],$rel['source_id'],$rel['relation_type']]);
+        guard(($r['DS_ORDER']??null)===($rel['ds_order']??null)
+            &&(($rel['line_order']??null)===null?$r['ID_FACTURA_LINIA']===null:(int)$r['ORDRE']===$rel['line_order']),
+            'HISTORICAL_RELATION_REFERENCE_POST');
+    }
+}
+/** Verify the fields preserved by the third record-only plan on commit
+ * and on replay. The linked invoice is always resolved in the target. */
+function verifyHistoricalExtraMetadata(PDO $d,array $job,array $f):void{
+    if(array_key_exists('operation_description',$job['payload']))
+        guard($f['DESCRIPCIO_OPERACIO']===$job['payload']['operation_description'],'HISTORICAL_DESCRIPTION_POST');
+    if(isset($job['member_policy'])){
+        require_once dirname(__DIR__,2).'/lots/document-plan.php';
+        guard($job['member_policy']===MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY&&isset($job['record_evidence']),'HISTORICAL_MEMBER_POST');
+        $rels=rows($d,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,FACTURA_RELACIONADA,IDPAG,VISIBLE_ALUMNE,DS_ORDER,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=?',[$f['UUID_FACTURA']]);
+        guard(count($rels)===count($job['payload']['relations']),'HISTORICAL_MEMBER_POST');
+        foreach($job['payload']['relations'] as $r){
+            $found=array_values(array_filter($rels,fn($x)=>$x['SOURCE_TYPE']===$r['source_type']&&(int)$x['SOURCE_ID']===$r['source_id']&&$x['RELATION_TYPE']===$r['relation_type']));
+            guard(count($found)===1&&matches($found[0],['FACTURA_RELACIONADA'=>$r['factura_relacionada']??null,
+                'IDPAG'=>$r['idpag']??null,'VISIBLE_ALUMNE'=>$r['visible_alumne'],'DS_ORDER'=>$r['ds_order']??null])
+                &&(isset($r['line_order'])||$found[0]['ID_FACTURA_LINIA']===null),'HISTORICAL_MEMBER_POST');
+        }
+    }
+    $expected=array_values(array_filter($job['rectifies']??[],fn($x)=>array_key_exists('parent_source_digest',$x)));
+    if(!$expected)return;
+    $all=rows($d,'SELECT UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO,DETAILS FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?',[$f['UUID_FACTURA']]);
+    guard(count($all)===count($expected),'HISTORICAL_RECTIFICATION_POST');
+    foreach($expected as $x){
+        if(isset($x['details_policy'])){
+            require_once dirname(__DIR__,2).'/lots/document-plan.php';
+            guard(MigrationDocumentPlan::historicalRectification($x)&&$x['rectifier_invoice']===$job['payload']['legacy_id'],'HISTORICAL_RECTIFICATION_POST');
+        }
+        $p=doc($d,$x['invoice']);$matches=array_values(array_filter($all,fn($r)=>$r['UUID_FACTURA_RECTIFICADA']===$p['UUID_FACTURA']));
+        guard(count($matches)===1&&matches($matches[0],['MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode'],'DETAILS'=>$x['details']])
+            &&$p['NUM_VISIBLE']===$x['parent_number']&&cents($p['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_POST');
+    }
+}
 function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $p=$job['payload'];$s=$job['source'];
+    require_once dirname(__DIR__,2).'/lots/document-plan.php';
+    MigrationPendingIssue::guardNoPendingInvoice($d,$p['legacy_id']);
     guard((int)$s['id']===$p['legacy_id']&&$s['num']===$p['num_visible']&&cents($s['import'])===cents($p['totals']['total'])
       &&$s['cif']===$p['billing']['nif']&&$s['data']===$p['issue_date']&&(int)$s['E_FACT']===$p['legacy_e_fact'],'DOCUMENT_DRIFT');
     if(isset($p['document'])){
@@ -22,8 +66,16 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $links=[];
     foreach($job['rectifies'] as $x){
         $a=doc($d,$x['invoice']);
-        guard(in_array($x['mode'],['I','S'],true)&&trim($x['reason'])!==''&&$a['BILLING_NIF_CIF']===$p['billing']['nif']&&$a['EMISSOR_NIF']===$p['issuer']['nif'],'RECTIFICATION');
-        $links[]=['UUID_FACTURA_RECTIFICADA'=>$a['UUID_FACTURA'],'MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode']];
+        $extended=array_key_exists('parent_source_digest',$x)||array_key_exists('details',$x);
+        guard($a['BILLING_NIF_CIF']===$p['billing']['nif']&&$a['EMISSOR_NIF']===$p['issuer']['nif'],'RECTIFICATION');
+        if($extended){
+            require_once dirname(__DIR__,2).'/lots/document-plan.php';
+            guard(isset($job['record_evidence'])&&MigrationDocumentPlan::historicalRectification($x)
+                &&(!isset($x['details_policy'])||$x['rectifier_invoice']===$p['legacy_id'])
+                &&$a['NUM_VISIBLE']===$x['parent_number']&&cents($a['TOTAL'])===cents($x['parent_total']),'HISTORICAL_RECTIFICATION_PARENT');
+        }else guard(in_array($x['mode'],['I','S'],true)&&trim($x['reason'])!=='','RECTIFICATION');
+        $links[]=['UUID_FACTURA_RECTIFICADA'=>$a['UUID_FACTURA'],'MOTIU'=>$x['reason'],'MODE_RECTIFICACIO'=>$x['mode']]
+            +($extended?['DETAILS'=>$x['details']]:[]);
     }
     guard((bool)$links===str_starts_with($p['type'],'R'),'RECTIFICATION_REQUIRED');
     if(!$write)return;
@@ -36,6 +88,8 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $lines=rows($d,'SELECT TOTAL,ORDRE FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE',[$f['UUID_FACTURA']]);
     guard(count($lines)===count($p['lines']),'LINES');
     foreach($lines as $k=>$l)guard(cents($l['TOTAL'])===cents($p['lines'][$k]['total']),'LINE_AMOUNT');
+    verifyHistoricalRelationReferences($d,$p,$f['UUID_FACTURA']);
+    verifyHistoricalExtraMetadata($d,$job,$f);
     if(isset($p['document']))single($d,"SELECT ID FROM factura_documents WHERE UUID_FACTURA=? AND HASH_FITXER=? AND ESTAT='ARCHIVED'",[$f['UUID_FACTURA'],$p['document']['hash']]);
 }
 function evidence(PDO $d,array $e):void{

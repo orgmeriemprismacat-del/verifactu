@@ -274,6 +274,15 @@ final class SharedFundReconciliationPdo extends PDO
     ) {
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        // These ordinary allocations predate the optional historical fiscal tables.
+        if (str_starts_with($query, 'SELECT TABLE_NAME FROM information_schema.')) {
+            return new SharedFundReconciliationStatement([], 'rows');
+        }
+        throw new \LogicException('Unexpected reconciliation query: ' . $query);
+    }
+
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         if (str_contains($query, 'FROM payment_transaction')) {

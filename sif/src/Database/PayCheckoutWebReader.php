@@ -8,7 +8,7 @@ use PDOStatement;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * Disposable, DEV-only logical WEB reader for signed bank checkout.
+ * Disposable logical WEB reader for qualified signed bank checkout.
  *
  * MySQL READ ONLY transactions cannot hold the FOR SHARE locks required by
  * UC116/UC091/UC130. Keep the session default READ ONLY; explicitly own a
@@ -20,8 +20,12 @@ final class PayCheckoutWebReader extends PDO
 {
     private bool $nextReadOnly = false;
 
-    public function __construct(string $dsn, string $user, string $password)
+    public function __construct(string $dsn, string $user, string $password, string $schema = 'web_dev')
     {
+        if (!in_array($schema, ['web_dev','web','gestio'], true)
+            || ($schema === 'web_dev' ? getenv('SIF_ENV') !== 'development' : getenv('SIF_ENV') !== 'production')) {
+            throw SifException::unavailable('PAY_CHECKOUT_WEB_READER_CONTEXT');
+        }
         try {
             parent::__construct($dsn, $user, $password, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -35,7 +39,7 @@ final class PayCheckoutWebReader extends PDO
         try {
             if ($this->inTransaction() || $this->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql'
                 || !in_array($this->getAttribute(PDO::ATTR_PERSISTENT), [false, 0, '0'], true)
-                || parent::query('SELECT DATABASE()')->fetchColumn() !== 'web_dev'
+                || parent::query('SELECT DATABASE()')->fetchColumn() !== $schema
                 || parent::exec("SET time_zone='+00:00'") === false
                 || parent::exec('SET SESSION TRANSACTION READ ONLY') === false) {
                 throw new \RuntimeException('Checkout reader session unavailable');
