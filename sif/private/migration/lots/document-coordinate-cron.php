@@ -65,7 +65,7 @@ try{
     $parent=dirname(__DIR__,2).'/migration-data';MigrationPreparation::privateDir($parent);
     $root=$parent.'/document-coordination';MigrationPreparation::privateDir($root);$statusRoot=$root;
     $selectedRun=$c['sif_transfer_run']??$c['run'];
-    if(($c['sif_relations_run']??null)===$selectedRun||($c['sif_remainder_run']??null)===$selectedRun||($c['sif_structured_run']??null)===$selectedRun||($c['sif_historical_links_run']??null)===$selectedRun||($c['sif_residual_rectifications_run']??null)===$selectedRun){
+    if(($c['sif_relations_run']??null)===$selectedRun||($c['sif_remainder_run']??null)===$selectedRun||($c['sif_structured_run']??null)===$selectedRun||($c['sif_historical_links_run']??null)===$selectedRun||($c['sif_residual_rectifications_run']??null)===$selectedRun||($c['sif_residual_originals_run']??null)===$selectedRun){
         $C::check(MigrationLiveAnalysis::validRun($selectedRun),'COORDINATE_RUN');
         $supplements=$root.'/supplements';MigrationPreparation::privateDir($supplements);
         $statusRoot=$supplements.'/'.$selectedRun;MigrationPreparation::privateDir($statusRoot);
@@ -120,7 +120,7 @@ try{
     $residual=isset($indexes[1]['supplement_historical']);
     if($residual)$C::check($historical&&MigrationInitialSource::hex($indexes[1]['supplement_historical'])
         &&MigrationLiveAnalysis::validRun($indexes[1]['supplement_historical_run']??null)
-        &&($c['sif_residual_rectifications_run']??null)===$selectedRun,'COORDINATE_RESIDUAL_RECTIFICATIONS');
+        &&(($c['sif_residual_rectifications_run']??null)===$selectedRun||($c['sif_residual_originals_run']??null)===$selectedRun),'COORDINATE_RESIDUAL_RECTIFICATIONS');
     $files=[];
     foreach($indexes as $origin=>$index){
         $C::check(($index['status']??null)==='COMPILED_REQUIRES_PROD_PREFLIGHT'&&($index['go']??null)==='NO_GO'
