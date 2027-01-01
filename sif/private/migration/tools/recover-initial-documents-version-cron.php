@@ -1,11 +1,15 @@
 <?php
 declare(strict_types=1);
 // DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01. CLI only; outside lotVersion() globs.
-// This helper never loads lotEngine(), executes a lot or changes DB/config/flags.
+// V3 can load the current engine only for read-only preview reconciliation.
+// Never invokes apply, changes DB records/config/flags or runs the applying cron.
 const IVR_RUN='prod-sif-relacions-20261231-02';
 const IVR_PLAN='750a0968e72687f158a2b5f9726f7150fe87322e2fb6bdfd33a3c118c6fb527d';
 const IVR_MIN_COMPLETED=85;
 const IVR_MIN_DONE=1430;
+// Exact pair and clean checkpoint reported by PAY PROD (V1 + V2, NO_SAFE_MATCH).
+const IVR_JOURNAL_OLD='85a76afaaeabc19fdf82fac1ab8f792010d2caa87f8a187a895fb00a23d62afa';
+const IVR_JOURNAL_NEW='81d7ba328e8a21a435a5b224e703ce6550b24c64d2b9061b0fd9b094197a932d';
 
 function ivrAssert(bool $ok,string $code):void{
     if(!$ok)throw new DomainException($code);
@@ -260,6 +264,85 @@ function ivrBackup(string $p,string $bytes):void{
     ivrPrivateFile($p);ivrAssert(hash_file('sha256',$p)===hash('sha256',$bytes),'BACKUP_VERIFY');
 }
 
+/** Narrow exception for the actual observed run. Do not silently use the
+ * journal route as a generic override of any future footprint or cursor. */
+function ivrJournalEligible(array $s,string $version):bool{
+    return ($s['plan']??null)===IVR_PLAN&&($s['version']??null)===IVR_JOURNAL_OLD&&$version===IVR_JOURNAL_NEW
+        &&($s['completed']??null)===85&&($s['done']??null)===1430&&($s['total']??null)===75091&&($s['batches']??null)===3918
+        &&($s['busy']??null)===false;
+}
+
+/** Validate every completed unit with the current production preview engine.
+ * The current inventory is reconstructed from all sealed manifests by the
+ * real lotInventory(), not from a partial report. Each production preview
+ * rebuilds canonical jobs, checks proof files, actual DB pins, cutover and
+ * safety, and migrationUnit returns existing=true ONLY for a matching body
+ * hash in prisma_migration_v3 and verified committed destination data.
+ * Any absent ledger row, conflict or changed source blocks recovery. The
+ * original durable state is not modified until ALL receipts are verified. */
+function ivrJournalProof(array $c,array $s,array &$report,callable $inventory,callable $preview,?callable $heartbeat=null):array{
+    ivrAssert($c['scope']==='INITIAL_DOCUMENTS'&&$c['environment']==='production','JOURNAL_SCOPE');
+    $report['journal_reconciliation']=['status'=>'CHECKING','expected_lots'=>$s['completed'],'expected_units'=>$s['done'],'verified_lots'=>0,'verified_units'=>0];
+    if($heartbeat)$heartbeat($report);
+    $groups=$inventory($c);
+    ivrAssert($groups===$s['groups'],'JOURNAL_INVENTORY_CHANGED');
+    $cursor=lotInit($c,$groups,$s['version']);
+    ivrAssert($cursor['plan']===$s['plan']&&$cursor['total']===$s['total']&&$cursor['batches']===$s['batches'],'JOURNAL_PLAN_CHANGED');
+    $receipts=[];$safety=null;
+    for($i=0;$i<$s['completed'];$i++){
+        $g=lotCurrent($c,$cursor);
+        ivrAssert(($g['class']??null)==='INVOICE'&&ivrSha($g['manifest']??null)&&$g['limit']>0,'JOURNAL_PREFIX_SCOPE');
+        $p=$c['config'];$p['migration_scope']='INITIAL_DOCUMENTS';$p['authorization']=null;
+        $p['document_plan']=$c['document_plan'];
+        $p['request']=['kind'=>'INITIAL_DOCUMENTS','manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit']];
+        // Preview callback is fixed by ivrProductionJournal() in the real CLI;
+        // injectable here only to test the read-only, strict result contract.
+        $v=$preview($p);
+        ivrAssert(is_array($v)&&ivrSha($v['hash']??null)&&is_array($v['receipt']??null),'JOURNAL_RECEIPT');
+        $r=$v['receipt'];
+        ivrAssert(($r['mode']??null)==='preview'&&ivrSha($r['plan']??null)&&ivrSha($r['safety']??null)
+            &&is_array($r['results']??null)&&array_is_list($r['results'])&&count($r['results'])===$g['limit'],'JOURNAL_RECEIPT');
+        if($safety===null)$safety=$r['safety'];
+        ivrAssert(hash_equals($safety,$r['safety']),'JOURNAL_FISCAL_DRIFT');
+        foreach($r['results'] as $entry){
+            ivrAssert(is_array($entry)&&ivrSha($entry['digest']??null),'JOURNAL_RECEIPT');
+            ivrAssert(($entry['existing']??null)===true,'JOURNAL_NOT_COMMITTED');
+        }
+        $receipts[]=['manifest'=>$g['manifest'],'offset'=>$g['start'],'limit'=>$g['limit'],'receipt'=>$v['hash']];
+        lotNext($cursor,$g,['n'=>$g['limit']]);
+        $report['journal_reconciliation']['verified_lots']=$cursor['completed'];
+        $report['journal_reconciliation']['verified_units']=$cursor['done'];
+        if($heartbeat&&($cursor['completed']%16===0||$cursor['completed']===$s['completed']))$heartbeat($report);
+    }
+    foreach(['index','offset','after','completed','done','total','batches'] as $key)
+        ivrAssert($cursor[$key]===$s[$key],'JOURNAL_CURSOR_CHANGED');
+    ivrAssert($safety!==null&&count($receipts)===$s['completed'],'JOURNAL_INCOMPLETE');
+    $report['journal_reconciliation']['status']='VERIFIED';
+    $report['journal_reconciliation']['receipts_sha256']=lotId($receipts);
+    return ['summary'=>$report['journal_reconciliation'],'receipts'=>$receipts,'fiscal_safety'=>$safety];
+}
+
+/** The actual fallback uses only the existing inventory and production preview
+ * methods. Receipts are private content-addressed files, no DB writes. The
+ * engine never receives 'apply', and no previous preview is used as approval.
+ * Confirm the receipt belongs to the exact request, cutover and selected plan. */
+function ivrProductionJournal(array $c,array $s,array &$report):array{
+    lotEngine($c);
+    return ivrJournalProof($c,$s,$report,'lotInventory',static function(array $p):array{
+        $hash=production($p,'preview');
+        $r=prodEvidence($p['private'],$hash);
+        $cutover=prodCutoverPolicy($p,$p['private']);
+        $m=prodEvidence($p['private'],$p['request']['manifest']);
+        $parts=['production-batch-v5',$cutover['binding'],$p['request'],$p['pins'],$p['release'],$p['snapshot'],prodRoles($p),$p['document_plan']];
+        if(prodInitialDocumentClock($m)==='UTC')$parts[]='DOC_CLOCK_UTC_V1';
+        ivrAssert(($r['plan']??null)===prodHash($parts),'JOURNAL_RECEIPT_SCOPE');
+        ivrAssert(is_int($r['time']??null)&&$r['time']<=time()&&$r['time']>=time()-1800,'JOURNAL_RECEIPT_STALE');
+        return ['hash'=>$hash,'receipt'=>$r];
+    },static function(array $r)use($c):void{
+        $r['status']='CHECKING';lotSave($c['state'].'/version-recovery-report.json',$r);
+    });
+}
+
 /** The actual recovery uses the same exclusive lock as browser/cron. The
  * original bytes are preserved before any state replacement. */
 function ivrRecover(array $c,string $root,array &$report,string $expectedPlan=IVR_PLAN):void{
@@ -287,7 +370,16 @@ function ivrRecover(array $c,string $root,array &$report,string $expectedPlan=IV
             return;
         }
         ivrValidateCheckpoint($c,$s,$expectedPlan);
-        $changes=ivrProve($input,$root.'/private/migration/lots',$s['version'],$report);
+        $journalProof=null;
+        if(ivrJournalEligible($s,$version)){
+            // V2 already exhausted the reviewed candidates for this exact pair
+            // on PAY PROD. Reconcile the prefix independently instead of guessing.
+            $report['recovery_method']='CURRENT_ENGINE_JOURNAL_RECONCILIATION';
+            $journalProof=ivrProductionJournal($c,$s,$report);
+            $changes=['current_engine'=>'RECONCILED_ALL_COMPLETED_UNITS'];
+        }else{
+            $changes=ivrProve($input,$root.'/private/migration/lots',$s['version'],$report);
+        }
         if(!is_array($changes)){
             // Old aggregate alone cannot identify unreviewed changes. Provide
             // only recent relative filenames/times (never content or config hashes).
@@ -314,7 +406,7 @@ function ivrRecover(array $c,string $root,array &$report,string $expectedPlan=IV
         if(file_exists($backupPath)){ivrPrivateFile($backupPath);ivrAssert(hash_file('sha256',$backupPath)===$digest,'BACKUP_VERIFY');}
         else ivrBackup($backupPath,$raw);
         $report['backup']=$backup;$report['backup_sha256']=$digest;
-        $next=ivrRebind($s,$version,$changes,$digest,['conditional_stages'=>$stages,'sealed_plan_check'=>$report['sealed_plan_check']??null,'shared_hash_proof'=>$report['shared_hash_proof']??[]]);
+        $next=ivrRebind($s,$version,$changes,$digest,['conditional_stages'=>$stages,'sealed_plan_check'=>$report['sealed_plan_check']??null,'shared_hash_proof'=>$report['shared_hash_proof']??[],'journal_reconciliation'=>$journalProof]);
         ivrAssert(file_get_contents($file)===$raw&&hash_equals($version,lotVersion($c)),'CHANGED_BEFORE_SAVE');
         lotSave($file,$next);
         ivrPrivateFile($file);
@@ -326,7 +418,7 @@ function ivrRecover(array $c,string $root,array &$report,string $expectedPlan=IV
 
 function ivrMain():int{
     umask(0077);ini_set('display_errors','0');
-    $report=['tool'=>'INITIAL_DOCUMENTS_VERSION_RECOVERY_V2','run'=>IVR_RUN,'time_utc'=>gmdate('c'),'status'=>'BLOCKED','database_writes'=>false];
+    $report=['tool'=>'INITIAL_DOCUMENTS_VERSION_RECOVERY_V3','run'=>IVR_RUN,'time_utc'=>gmdate('c'),'status'=>'BLOCKED','database_writes'=>false];
     $dir=null;$exit=1;
     try{
         define('PRISMA_BATCH_PRIVATE',true);
