@@ -423,16 +423,28 @@ final class CourseBillingConfirmation
 
     private static function paymentAccessProof(array $approved): ?array
     {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        $environment = getenv('SIF_ENV');
+        if ($environment === 'production') {
+            if (getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') !== '1') return null;
+            // Do not discard the server-held OTP proof on the qualified PROD
+            // CURS path. A partially enabled release must fail closed.
+            if (!CourseCheckoutToken::productionInvitationEnabled()) {
+                throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
+            }
+        } elseif (!in_array($environment, ['development', 'preproduction'], true)
             || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') return null;
         $proof = $GLOBALS['prisma_payment_verified_payer']['payment_access'] ?? null;
+        $now = time();
         if (!is_array($proof) || count($proof) !== 6
             || ($proof['enrollment_id'] ?? null) !== (int)$approved['enrollment_id']
             || ($proof['idpag'] ?? null) !== (int)$approved['idpag']
             || !is_string($proof['authorization_uuid'] ?? null)
             || !array_key_exists('invitation_seq', $proof)
+            || ($proof['invitation_seq'] !== null && !is_int($proof['invitation_seq']))
             || !is_string($proof['recipient_sha256'] ?? null)
-            || !is_int($proof['verified_until'] ?? null) || $proof['verified_until'] <= time()) {
+            || !preg_match('/^[a-f0-9]{64}$/D', $proof['recipient_sha256'])
+            || !is_int($proof['verified_until'] ?? null) || $proof['verified_until'] <= $now
+            || $proof['verified_until'] > $now + 1800) {
             throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
         }
         return $proof;
