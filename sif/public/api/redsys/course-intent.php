@@ -216,17 +216,16 @@ try {
                     . ' source_line=' . max(0, (int) $exception->getLine());
             }
         }
-        // For an unmapped business conflict, identify only the PHP call site.
-        // SifException::conflict() constructs the exception in its factory,
-        // so frame zero identifies the caller rather than the factory itself.
-        // Never serialize the trace or its arguments.
-        if ($status === 409 && $exception instanceof SifException && $reason === 'SIF_BUSINESS_REJECTION') {
+        // For unmapped business conflicts AND service unavailability, log
+        // only the PHP call site, never the trace or its arguments. The
+        // SifException factories report their own file instead of the caller.
+        if (($status === 409 || $status >= 500) && $exception instanceof SifException && $reason === 'SIF_BUSINESS_REJECTION') {
             $frame = $exception->getTrace()[0] ?? [];
             $originFile = $exception->getFile();
             $originLine = $exception->getLine();
             if (basename($originFile) === 'SifException.php'
                 && ($frame['class'] ?? null) === SifException::class
-                && ($frame['function'] ?? null) === 'conflict') {
+                && in_array($frame['function'] ?? null, ['conflict', 'unavailable'], true)) {
                 $originFile = (string) ($frame['file'] ?? $originFile);
                 $originLine = (int) ($frame['line'] ?? $originLine);
             }
