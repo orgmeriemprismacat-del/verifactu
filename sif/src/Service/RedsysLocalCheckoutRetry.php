@@ -25,9 +25,14 @@ final class RedsysLocalCheckoutRetry
         }
         return ($row['STATUS']??null)==='PENDING' && $expires!==null && $expires->getTimestamp()<=($now??time());
     }
+    /** A new confirmed checkout is distinct from a replay; no bank expiry is inferred. */
+    public static function replaceable(array $row,bool $freshCheckout=false):bool
+    {
+        return self::expired($row)||($freshCheckout&&($row['STATUS']??null)==='PENDING');
+    }
     public static function deadline(mixed $raw):?string
     {if(!self::enabled())return $raw===null?null:trim((string)$raw);return $raw===null||$raw===''?gmdate('Y-m-d H:i:s',time()+1800):(string)$raw;}
-    public static function scope(\PDO $db,string $kind,int $id,?int $idpag=null,?string $operation=null):array
+    public static function scope(\PDO $db,string $kind,int $id,?int $idpag=null,?string $operation=null,bool $freshCheckout=false):array
     {
         if(!self::enabled())return [];
         if(!$db->inTransaction()||$id<=0)throw SifException::conflict('Local checkout retry requires owner transaction');
@@ -41,7 +46,7 @@ final class RedsysLocalCheckoutRetry
         $retired=[];
         foreach($rows as $row){
             if(($row['STATUS']??null)===self::STATE){self::assertNoLocalReceipt($db,$row);continue;}
-            if(!self::expired($row)&&!self::signedRefusal($db,$row,true))continue;
+            if(!self::replaceable($row,$freshCheckout)&&!self::signedRefusal($db,$row,true))continue;
             $snapshot=self::snapshot($row);
             $owner=$snapshot['operation']['uuid']??null;
             if(!is_string($owner)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/Di',$owner))throw SifException::conflict('Expired checkout has no commercial owner');
@@ -50,14 +55,14 @@ final class RedsysLocalCheckoutRetry
         }
         return $retired;
     }
-    public static function supersedeDirectStudent(\PDO $db,int $id,int $idpag):array
+    public static function supersedeDirectStudent(\PDO $db,int $id,int $idpag,bool $freshCheckout=false):array
     {
         if(!self::enabled())return [];
         if(!$db->inTransaction())throw SifException::conflict('Direct student retry requires owner transaction');
         $retired=[];
         foreach(self::rows($db,"SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE='USOC_ALUMNE' AND SOURCE_ID=? AND IDPAG=? AND STATUS IN ('PENDING','SUPERSEDED') ORDER BY DS_ORDER FOR UPDATE",[(string)$id,$idpag]) as $row){
             if(($row['STATUS']??null)===self::STATE){self::assertNoLocalReceipt($db,$row);continue;}
-            if(!self::expired($row)&&!self::signedRefusal($db,$row,true))continue;
+            if(!self::replaceable($row,$freshCheckout)&&!self::signedRefusal($db,$row,true))continue;
             $snapshot=self::snapshot($row);
             if(($snapshot['payment']['uc004_student_collection']??null)!=='V7'||isset($snapshot['operation']))throw SifException::conflict('Direct student retry scope differs');
             self::assertNoLocalReceipt($db,$row);
