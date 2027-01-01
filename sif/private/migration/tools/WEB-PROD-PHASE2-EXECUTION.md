@@ -191,3 +191,34 @@ parcialment emplenats, nova matrícula, owners/document divergents,
 quarantena original, readback i warnings, reexecució idempotent, caducitat i
 bounds dels trams) i verificació del preview JSON real. No s'ha connectat a
 MySQL de producció ni executat l'aplicació d'aquesta etapa.
+
+### Via simplificada: un únic cron d'aplicació explícit
+
+A petició de l'operadora, és alternativa a les instruccions 2–5 de permisos
+manuals de l'apartat online. S'afegeix
+`web-prod-phase2-online-apply-cron.php`; no es modifica el motor
+`web-prod-phase2-online-cron.php`, que s'utilitza com a llibreria amb
+empremta exacta. La invocació deliberada del nou fitxer privat CLI és
+l'autorització operativa d'aquest únic pla/preview; el cron anterior continua
+sent check per defecte. El nou punt d'entrada no fa cap DML propi, reutilitza
+les mateixes funcions, comprovacions, transaccions, bloquejos, binding, cursor,
+rebuts i conciliació de l'executor online. Si hi ha progrés online previ,
+el reprèn sense reiniciar-lo.
+
+1. Pujar a `htdocs/private/migration/tools/` de PAY PROD el
+   `web-prod-phase2-online-apply-cron.php` i, només si encara no s'ha pujat,
+   el `web-prod-phase2-online-cron.php` de la PR anterior (mateix SHA).
+2. Fer una còpia de seguretat real que inclogui WEB `inscripcions` abans
+   d'executar. No cal elaborar ni penjar un justificant, un permís JSON o
+   una configuració nova. La via simplificada deixa explícit a l'informe
+   que NO ha verificat la còpia (`OPERATOR_BACKUP_NOT_VERIFIED_BY_CRON`).
+   No confondre els rebuts de lot amb una còpia restaurable.
+3. Aturar només els altres crons d'aquest pla WEB; si existeix configuració
+   online anterior en mode apply, retornar-la a check. No aturar WEB/SIF.
+   Executar únicament `web-prod-phase2-online-apply-cron.php` sense arguments
+   com a cron privat repetit. Aquesta invocació **sí aplica** els dos camps,
+   després dels controls previs, sense modificar flags ni el motor SIF.
+4. Mateixos estats que la via online: `IN_PROGRESS`, esperes de lock, error
+   o finalització. Quan `FINISHED` / `FINISHED_WITH_HOLDS`, parar el cron i
+   enviar `execution/online/report.json` i `holds.json`. No esborrar els
+   rebuts ni recuperar el mode apply anterior; cap permís separat necessari.
