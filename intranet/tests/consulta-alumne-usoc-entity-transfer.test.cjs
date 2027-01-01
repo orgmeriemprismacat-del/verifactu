@@ -98,3 +98,4 @@ assert.ok(form.includes("locked&&kind!=='recover'")&&form.includes("preview.prop
 const missing=form.slice(form.indexOf("if(kind==='recover'&&r.status==='NOT_FOUND')"),form.indexOf("if(r.status==='SELECT_FUNDING'"));
 assert.match(missing,/submitted=null;locked=false;reset\(\)/);
 assert.doesNotMatch(missing,/send\(|write\(|ref\.val\(/);
+assert.match(bridge,/unset\(\$r\['_http_status'\]\);\s*if\(\$action==='usoc_entity_transfer_recover'/);

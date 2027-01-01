@@ -345,6 +345,8 @@ final class IntranetEnrollmentWalletReader
             }
             $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
             foreach([$from,$id] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+            // PendingRefundInbox already validated the transport status.
+            unset($r['_http_status']);
             if($action==='usoc_entity_transfer_recover'&&($r['status']??null)==='NOT_FOUND'
                 &&($r['ok']??null)===true&&($r['origin']??null)===$from&&($r['destination']??null)===$id
                 &&($r['request_id']??null)===$input['request_id']&&count($r)===5)
