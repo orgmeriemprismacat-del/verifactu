@@ -1,0 +1,13 @@
+# DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01 — Perímetre complementari i saldos diferits
+
+**ACORDADA quant a preparació** per Meriem el 01/01/2027, després de l'informe final `coverage-prod-20270101-01`. Font: «promocions, codis errors web, tramits, les migro jo; provincies i keywords no fa falta; regal s'ha de migrar segons el que necessitem; la resta ... dona'm sqls dels registres que hem falten i els afegire; saldos acreditats de moment es queda buit; ... comença a preparar tota aquesta programacio».
+
+Complementa DEC-MIG-COBERTURA-WEB-SIF-2027-01-01-01. No substitueix ni amplia autoritzacions dels plans INITIAL_WEB/INITIAL_DOCUMENTS, DECs de camps documentals, D17, normalització PACK o aplicació a PROD.
+
+**Regla:** promocions, codis_errors_web i tramitsDep són responsabilitat manual de Meriem; provincies i keywords queden excloses d'aquest complement. Les deu taules restants amb diferències originals es comparen per PK real, no per recompte, i es preparen SELECTs privats de les claus absents observades per a la incorporació manual; divergències de valors o claus alternatives en revisió, no substitucions automàtiques. REGAL es limita a la necessitat demostrada; el criteri concret de vigència/selecció es deixa pendent d'evidència i decisió, no es migren les 623 files per defecte ni s'activa el circuit. Saldos acreditats (credit_balance) diferits; no crear, recalcular ni esborrar saldos. No confondre amb els rebuts, assignacions i moviments acreditats, que es continuen conciliant.
+
+**Alternatives rebutjades:** bolcat total de GESTIO, IMPORT/UPDATE basat en diferències de recompte, reobrir journals, inserir cap saldo o rebut sintètic o classificar totes les 1.397 factures com a pendents d'emissió. No es poden certificar els originals només pel fet que ports, taules o claims existeixen.
+
+**Implementació inicial:** [lector i operativa](../../sif/private/migration-complement/README.md), [roadmap](../../sif/private/migration-complement/ROADMAP.md). Lector de PK i SELECTs privats per a les deu taules, cens REGAL d'indicis, diagnòstic de propietat WEB i rellotge, residuals fiscals, proves pures. No tocar el motor, flags, DDL, plans, arxius d'estat actius, configuració productiva; no modificar dades ni efectuar cobraments. Les proves de MySQL, el contrast de set manifests i els executors restants són fases posteriors, **PENDENT VALIDACIÓ FISCAL**. Cap desplegament ni aplicació autoritzats. Sense canvi funcional INTRANET o de flux de producció.
+
+**Estats:** DOCUMENTAT; primer lector IMPLEMENTAT; PHP WASM i contracte estàtic PROVAT; hosting/MySQL NO VERIFICAT; NO DESPLEGAT. NO GO.
