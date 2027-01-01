@@ -158,13 +158,15 @@ final class DevHistoricalGraph
             foreach(self::receiptMatches($d,$r,$col,$schema) as $v)
                 self::need($v['UUID_PAYMENT']===$r['UUID_PAYMENT'],'GRAPH_DUPLICATE_SOURCE_RECEIPT');
     }
-    static function evidence(PDO $d,PDO $g,PDO $w,array $graph,array $schema=[]):array{
+    // DEV imported source is split by the canonical mapa.json: invoices in
+    // gestio_dev, enrollments in web_dev. PROD independently compares both.
+    static function evidence(PDO $d,PDO $history,PDO $web,array $graph,array $schema=[]):array{
         $docs=[];$members=[];$occupied=false;$idpags=[];
         foreach($graph['rows'] as $n){
             $t=$n['table'];$r=$n['row'];
             if($t==='historical_invoice_legacy_coverage'){
                 self::need($r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES','GRAPH_FOREIGN_CLAIM');$id=$r['SOURCE_ID'];
-                $orig=self::original($g,$id);$f=MigrationCoverageSupport::coverage($d,[(int)$id])[(int)$id]??[];
+                $orig=self::original($history,$id);$f=MigrationCoverageSupport::coverage($d,[(int)$id])[(int)$id]??[];
                 self::need(MigrationCoverageSupport::goodCoverage($f,(int)$id)&&MigrationCoverageSupport::fieldMatch($f[0],['NUM_VISIBLE'=>$orig['num'],'TOTAL'=>$orig['import'],'E_FACT'=>$orig['E_FACT']],['TOTAL']),'GRAPH_DEV_ORIGINAL_DRIFT');
                 $docs[$id]=$orig;
             }
@@ -176,13 +178,13 @@ final class DevHistoricalGraph
             if($t==='enrollment_import_run')self::need(in_array(strtoupper((string)($r['STATUS']??'')),['COMPLETED','FINISHED','DONE','APPLIED','SUCCESS','SUCCEEDED','COMPLETED_WITH_ERRORS','COMPLETED_WITH_WARNINGS','COMPLETED_WITH_HOLDS'],true)&&!empty($r['COMPLETED_AT']),'GRAPH_IMPORT_RUN_NOT_CLOSED');
             if($t==='commercial_operation')self::need(empty($r['UUID_INTENT'])&&!in_array($r['STATUS'],['DRAFT','PENDING','EXPIRED'],true),'GRAPH_NATIVE_OPERATION');
             foreach(['ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_ENROLLMENT_ID','RESULT_ENROLLMENT_ID','ENROLLMENT_ID','TARGET_ENROLLMENT_ID'] as $c){
-                if(!empty($r[$c])){$id=$r[$c];$e=self::enrollment($g,$id);self::need(self::enrollment($w,$id)===$e,'GRAPH_DEV_ENROLLMENT_DRIFT');$members[$id]=$e;}
+                if(!empty($r[$c])){$id=$r[$c];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);}
             }
             if($t==='fact_rels'&&preg_match('/^INSCRIPC(?:IO|IONS)$/i',(string)($r['SOURCE_TYPE']??''))&&!empty($r['SOURCE_ID'])){
-                $id=$r['SOURCE_ID'];$e=self::enrollment($g,$id);self::need(self::enrollment($w,$id)===$e,'GRAPH_DEV_ENROLLMENT_DRIFT');$members[$id]=$e;
+                $id=$r['SOURCE_ID'];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);
             }
             if($t==='billing_profile_history'&&preg_match('/^(ENROLLMENT|INSCRIPCIO|INSCRIPCIONS)$/i',(string)$r['SUBJECT_TYPE'])&&ctype_digit($r['SUBJECT_ID'])){
-                $id=$r['SUBJECT_ID'];$e=self::enrollment($g,$id);self::need(self::enrollment($w,$id)===$e,'GRAPH_DEV_ENROLLMENT_DRIFT');$members[$id]=$e;
+                $id=$r['SUBJECT_ID'];if(!isset($members[$id]))$members[$id]=self::enrollment($web,$id);
             }
             if(!empty($r['IDPAG']))$idpags[$r['IDPAG']]=true;
             foreach(['IDEMPOTENCY_KEY','SOURCE_CHANNEL','SOURCE_TYPE'] as $c)

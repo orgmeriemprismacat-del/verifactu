@@ -13,14 +13,45 @@ final class DevHistoricalGraphExport
     static function counts(PDO $d,array $m):array{
         $out=[];foreach(self::seeds($m) as $t)$out[$t]=(int)$d->query('SELECT COUNT(*) FROM '.DevHistoricalGraph::q($t).($t==='historical_invoice_legacy_coverage'?" WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES'":''))->fetchColumn();return $out;
     }
-    static function priority(PDO $g,array $e):bool{
+    // The map's column/source roles are fixed. Fail before any component
+    // work if a deployment has the wrong source schema; never try PROD.
+    static function sourceColumns(PDO $d,string $table,array $required,string $code):void{
+        $rows=DevHistoricalGraph::read($d,'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table]);
+        $cols=array_map('strtoupper',array_column($rows,'COLUMN_NAME'));
+        DevHistoricalGraph::need(!array_diff(array_map('strtoupper',$required),$cols),$code);
+    }
+    static function sourceSchema(PDO $history,PDO $web):void{
+        self::sourceColumns($history,'factures',['id','num','import','E_FACT','data','factura_relacionada','num_comanda','data_pagament'],'GRAPH_DEV_HISTORY_FACTURES_SCHEMA');
+        self::sourceColumns($web,'inscripcions',['ID','IDPAG','FACTURA_RELACIONADA','DATA_INSC','DATA_BAIXA','A_PAGAR','PAGAMENT','ANY'],'GRAPH_DEV_WEB_INSCRIPCIONS_SCHEMA');
+    }
+    static function initial(string $binding,string $run,array $counts):array{
+        return ['binding'=>$binding,'run'=>$run,'counts'=>$counts,'pass'=>1,'table'=>0,'cursor'=>null,'seen'=>[],'processed'=>0,'digest'=>str_repeat('0',64),'first'=>null,'components'=>[],'occupied'=>[],'orphans'=>[],'holds'=>[],'unresolved_scope'=>false,'finished'=>false];
+    }
+    // Only the exact untouched run 02 checkpoint from the known previous
+    // release may be rebound. Any processed root, pin/count/schema/config
+    // change, or other run remains fail-closed. No checkpoint is deleted.
+    const PREVIOUS_CODE='ad54bf5e379a0689f6096bf26abcc360e25441c76e27680ca43e4a26bccaab1d';
+    static function checkpoint(?array $state,array $pins,array $counts,array $schema,string $code,array $cfg):array{
+        $binding=DevHistoricalGraph::hash([$pins,$counts,$schema,$code,$cfg]);
+        $fresh=self::initial($binding,$cfg['run'],$counts);
+        if($state===null)return $fresh;
+        if(($state['binding']??null)===$binding)return $state;
+        $old=DevHistoricalGraph::hash([$pins,$counts,$schema,self::PREVIOUS_CODE,$cfg]);
+        DevHistoricalGraph::need($cfg['run']==='dev-historical-graph-20270101-02'&&$state===self::initial($old,$cfg['run'],$counts),'GRAPH_SOURCE_CHANGED_NEW_RUN');
+        return $fresh;
+    }
+    static function priority(PDO $web,array $e):bool{
         foreach($e['originals'] as $r){
             if(empty($r['factura_relacionada']))continue;
-            $a=DevHistoricalGraph::read($g,"SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? AND (DATA_BAIXA IS NULL OR CAST(DATA_BAIXA AS CHAR) IN ('','0000-00-00','0000-00-00 00:00:00')) AND (A_PAGAR>PAGAMENT OR `ANY`>=2026) LIMIT 1",[$r['factura_relacionada']]);
+            $a=DevHistoricalGraph::read($web,"SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? AND (DATA_BAIXA IS NULL OR CAST(DATA_BAIXA AS CHAR) IN ('','0000-00-00','0000-00-00 00:00:00')) AND (A_PAGAR>PAGAMENT OR `ANY`>=2026) LIMIT 1",[$r['factura_relacionada']]);
             if($a)return true;
         }
-        foreach($e['members'] as $r)if(DevHistoricalGraph::read($g,"SELECT ID FROM inscripcions WHERE ID=? AND (DATA_BAIXA IS NULL OR CAST(DATA_BAIXA AS CHAR) IN ('','0000-00-00','0000-00-00 00:00:00')) AND (A_PAGAR>PAGAMENT OR `ANY`>=2026) LIMIT 1",[$r['ID']]))return true;
+        foreach($e['members'] as $r)if(DevHistoricalGraph::read($web,"SELECT ID FROM inscripcions WHERE ID=? AND (DATA_BAIXA IS NULL OR CAST(DATA_BAIXA AS CHAR) IN ('','0000-00-00','0000-00-00 00:00:00')) AND (A_PAGAR>PAGAMENT OR `ANY`>=2026) LIMIT 1",[$r['ID']]))return true;
         return false;
+    }
+    static function memberIdpag(PDO $web,string $id):?string{
+        $rows=DevHistoricalGraph::read($web,'SELECT IDPAG FROM inscripcions WHERE ID=?',[$id]);
+        return !empty($rows[0]['IDPAG'])?$rows[0]['IDPAG']:null;
     }
     static function tick(array $db,array $m,string $dir,array &$s,int $seconds):void{
         $d=$db['sif_dev'];$g=$db['gestio_dev'];$w=$db['web_dev'];$seeds=self::seeds($m);$start=microtime(true);$page=[];
@@ -46,7 +77,7 @@ final class DevHistoricalGraphExport
                 // Document-only components with no extra nodes are existing
                 // documentary work: do not schedule them for economic APPLY.
                 $useful=false;foreach($graph['rows'] as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))$useful=true;
-                $priority=self::priority($g,$e);
+                $priority=self::priority($w,$e);
             }catch(DomainException $ex){$hold=$ex->getMessage();$useful=false;}
             $keys=$graph?array_keys($graph['rows']):[$key];
             foreach($keys as $k){$kt=explode(':',$k,2)[0];if(in_array($kt,$seeds,true))$s['seen'][$k]=true;}
@@ -74,8 +105,8 @@ final class DevHistoricalGraphExport
                     if($n['table']==='historical_invoice_legacy_coverage')$s['occupied'][$n['row']['SOURCE_ID']]=true;
                     if(!empty($n['row']['IDPAG']))$s['orphans'][$n['row']['IDPAG']]=true;
                     foreach(['ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_ENROLLMENT_ID','RESULT_ENROLLMENT_ID','ENROLLMENT_ID','TARGET_ENROLLMENT_ID'] as $col)if(!empty($n['row'][$col])){
-                        $er=DevHistoricalGraph::read($g,'SELECT IDPAG FROM inscripcions WHERE ID=?',[$n['row'][$col]]);
-                        if(!empty($er[0]['IDPAG']))$s['orphans'][$er[0]['IDPAG']]=true;
+                        $idpag=self::memberIdpag($w,$n['row'][$col]);
+                        if($idpag!==null)$s['orphans'][$idpag]=true;
                     }
                 }
                 $h=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'root'=>$key,'hold'=>$hold]);$s['components'][]=['sha'=>$h,'priority'=>false,'hold'=>$hold];
