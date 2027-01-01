@@ -7106,3 +7106,7 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01 — Executor complementari històric WEB/SIF
 
 **ACORDADA per Meriem només la programació i integració.** [Decisió](DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Cua privada DEV/PROD; executor revisat CHARGE/REFUND, assignacions i roots exactes, MATCH_REDSYS inequívoc, PRICE, CHANGE, BRIDGE i cobertura prèvia. PREVIEW/APPLY/VERIFY futurs, set plans immutables, auditoria estable, backup verificat, lot atòmic, sense flags. Matriu 33 propietaris, DDL només referenciades (UC106 obsoleta), crèdit diferit. PHP WASM 25 contractes i lint; cens PROD offline complet; cap connexió BD, aplicació, desplegament ni impacte funcional INTRANET. PENDENT VALIDACIÓ FISCAL i hosting. NO GO operatiu.
+
+## 2027-01-01 · DEC-UC112-FRESH-CHECKOUT-2027-01-01-01 — Nova comanda immediata sense esperar el TTL
+
+**ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-FRESH-CHECKOUT-2027-01-01-01.md). SUPERADA PARCIALMENT DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 per a la nova confirmació PAY signada DEV/PROD i clau nova UC088: substitució local immediata del PENDING, replay tècnic preservat, comanda nova, custòdia local i detecció de duplicats intactes. 196 comprovacions offline i lint PHP WASM PASS; MySQL/HTTP/concurrència/FTP pendents. Cap flag, consulta bancària, cobrament o mutació de dades de producció.
