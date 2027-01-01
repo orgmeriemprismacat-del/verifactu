@@ -440,7 +440,7 @@ final class IntranetConsultaInformacioEdit
             if ($before!==($row[11]===null?null:(string)$row[11])) throw new RuntimeException('Observació modificada',409);
             if ($before!==$after && !($before===null && $after==='')) {
                 $sets[]='i.OBSERVACIONS_HUMANES=?';$new[]=$after;
-                $where[]='(BINARY i.OBSERVACIONS_HUMANES <=> BINARY ?)';$old[]=$before;
+                // The anchor below compares the previous note in UTF-8, including for Latin1 tables.
             }
         }
         if (!$sets) throw new RuntimeException('No hi ha canvis per desar',422);
@@ -597,10 +597,6 @@ final class IntranetStudentAdminWebWriter
         $casColumns=$scope==='enrollment'?array_merge($allowed,['ANY','MES','CURS','Grup','INSC CURS','GENERAT','USUARI','CERTIFICAT','correu_curs_superat']):$allowed;
         $compared=[];
         foreach (explode(' AND ',$tail) as $predicate) {
-            if ($predicate==='(BINARY i.OBSERVACIONS_HUMANES <=> BINARY ?)') {
-                if ($scope!=='enrollment') self::deny('WRITER_SCOPE');
-                $compared[]='OBSERVACIONS_HUMANES';continue;
-            }
             if (!preg_match('/^\(BINARY CONVERT\(i\.\x60([^\x60]+)\x60 USING utf8mb4\) <=> BINARY \?\)$/D',$predicate,$match)
                 ||!in_array($match[1],$casColumns,true)) self::deny('WRITER_SCOPE');
             $compared[]=$match[1];

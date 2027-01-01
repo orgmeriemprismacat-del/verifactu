@@ -188,6 +188,19 @@ foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'1
     rejects(fn()=>$admin::assertPlan($scope,$id+1,$dni,$plan),503);
     rejects(fn()=>$admin::assertPlan($scope,$id,'OTHER',$plan),503);
 }
+$accentRow=$row;$accentRow[11]='Inscripció';
+$accentPlan=IntranetConsultaInformacioEdit::plan($id,$dni,
+    ['observacions_humanes'=>['old'=>'Inscripció','value'=>'Revisió']],$accentRow);
+$noteGuard='(BINARY CONVERT(i.`OBSERVACIONS_HUMANES` USING utf8mb4) <=> BINARY ?)';
+check(substr_count($accentPlan['sql'],'OBSERVACIONS_HUMANES')===2 && str_contains($accentPlan['sql'],$noteGuard),
+    'one UTF-8 comparison for notes stored in legacy Latin1 tables');
+check(end($accentPlan['params'])==='Inscripció','original accent preserved in comparison');
+$admin::assertPlan('enrollment',$id,$dni,$accentPlan);
+$rawPlan=$accentPlan;
+$rawPlan['sql']=str_replace($noteGuard,'(BINARY i.OBSERVACIONS_HUMANES <=> BINARY ?)',$rawPlan['sql']);
+rejects(fn()=>$admin::assertPlan('enrollment',$id,$dni,$rawPlan),503);
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,
+    ['observacions_humanes'=>['old'=>'Inscripcio','value'=>'Revisió']],$accentRow),409);
 foreach ([[['nom'=>['old'=>'Nom','value'=>'Nou'],'observacions_humanes'=>['old'=>null,'value'=>'Nota']],null,true,true],
     [['cp'=>['old'=>'K1A 0B1','value'=>'K1A 0B2']],$postal,true,true],
     [['obs_cert'=>['old'=>null,'value'=>'Nota']],null,true,true],
