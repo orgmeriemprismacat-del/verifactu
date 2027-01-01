@@ -202,7 +202,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             if ($scope['source_invoice']===null)
                 self::check(in_array((string)$rows[$origin]['FACTURA_RELACIONADA'],['','0'],true));
             self::noMoney($sif,[$origin,$destination],[$a['source_idpag'],$a['destination_idpag']]);
-            $fiscal=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked($sif,$scope,$destination,$a['unpaid_fiscal_resolution']);
+            $fiscal=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked($sif,$scope,$destination,$a['unpaid_fiscal_resolution'],$a['destination_idpag']);
             self::check(self::eq($decision,TransitionalCourseChangeUnpaidFiscalEvent::decision($a,$fiscal))
                 &&self::one($web,'SELECT enrollment_id FROM intra_course_cancellation_2008
                     WHERE enrollment_id IN (?,?) LIMIT 1 FOR UPDATE',[$origin,$destination])===null);
@@ -339,7 +339,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
                 if ($scope['source_invoice']===null)
                     self::check(in_array((string)$rows[$origin]['FACTURA_RELACIONADA'],['','0'],true));
                 self::noMoney($sif,$ids,[$a['source_idpag'],$a['destination_idpag']]);
-                $fiscal=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked($sif,$scope,$destination,$a['unpaid_fiscal_resolution']);
+                $fiscal=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked($sif,$scope,$destination,$a['unpaid_fiscal_resolution'],$a['destination_idpag']);
                 $current=TransitionalCourseChangeUnpaidFiscalEvent::decision($a,$fiscal);
                 if (!$closed) TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($web,$fresh,$a);
                 if ($decision===null) {

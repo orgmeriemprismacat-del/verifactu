@@ -26,7 +26,7 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
         $m=$a['amounts'];$p=$a['unpaid_fiscal_resolution'];
         self::check(($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&$m['paid']===0
             &&$m['price']>0&&is_int($m['fee'])&&$m['fee']>=0&&$m['fee_prior']+$m['fee_increment']===$m['fee']
-            &&($m['fee']>0||self::uuid($p['source_invoice']??null))
+            &&($m['fee']>0||self::uuid($p['source_invoice']??null)||is_array($p['source_invoice']??null))
             &&$m['due']===$m['price']+$m['fee']&&count($fiscal)===7&&($fiscal['invoice_uuid']??null)===$p['destination_invoice']
             &&($fiscal['course_price_cents']??null)===$m['price']&&($fiscal['total_cents']??null)===$m['due']
             &&($fiscal['fee_prior_cents']??null)===$m['fee_prior']&&($fiscal['fee_increment_cents']??null)===$m['fee_increment']
@@ -35,9 +35,11 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
             &&is_int($fiscal['course_line_id']??null)&&$fiscal['course_line_id']>0
             &&$fiscal['course_line_id']!==$fiscal['fee_line_id']&&self::uuid($fiscal['invoice_uuid'])
             &&self::sha($a['notice_data_sha256']??null));
+        self::assertProofShape($p,$m['fee_prior'],$m['fee_increment']);
         $commercial=['schema'=>'UC071_ZERO_OBLIGATION_V1','origin'=>$a['origin'],'destination'=>$a['destination'],
             'source_idpag'=>$a['source_idpag'],'destination_idpag'=>$a['destination_idpag'],'paid_cents'=>0,
             'fiscal'=>$fiscal];
+        if ($p['schema']==='UC071_UNPAID_FISCAL_RESOLUTION_V2') $commercial['fiscal_resolution_sha256']=self::digest($p);
         return ['mode'=>'TRANSITIONAL_2007','subtype'=>'UNPAID_FISCAL_V1','approval_sha256'=>self::digest($a),
             'target_enrollment_id'=>$a['destination'],'fiscal_action'=>'NONE','commercial'=>$commercial,
             'commercial_sha256'=>self::digest($commercial),'unpaid_fiscal_resolution'=>$p,
@@ -100,16 +102,15 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
             &&is_int($c['source_idpag']??null)&&$c['source_idpag']>0&&is_int($c['destination_idpag']??null)
             &&$c['destination_idpag']>0&&$c['source_idpag']!==$c['destination_idpag']
             &&($idpag===null||$c['destination_idpag']===$idpag)&&$c['paid_cents']===0
-            &&($p['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V1'
+            &&in_array($p['schema']??null,['UC071_UNPAID_FISCAL_RESOLUTION_V1','UC071_UNPAID_FISCAL_RESOLUTION_V2'],true)
             &&self::uuid($f['invoice_uuid']??null)&&$p['destination_invoice']===$f['invoice_uuid']
             &&is_int($f['course_price_cents']??null)&&$f['course_price_cents']>0
             &&is_int($f['fee_prior_cents']??null)&&$f['fee_prior_cents']>=0
             &&is_int($f['fee_increment_cents']??null)&&$f['fee_increment_cents']>=0
-            &&($f['fee_prior_cents']+$f['fee_increment_cents']>0||self::uuid($p['source_invoice']??null))
+            &&($f['fee_prior_cents']+$f['fee_increment_cents']>0||self::uuid($p['source_invoice']??null)||is_array($p['source_invoice']??null))
             &&$f['total_cents']===$f['course_price_cents']+$f['fee_prior_cents']+$f['fee_increment_cents']
             &&$f['total_cents']<=9999999999
-            &&array_key_exists('source_invoice',$p)&&($p['source_invoice']===null||
-                (self::uuid($p['source_invoice'])&&$p['source_invoice']!==$f['invoice_uuid']))
+            &&array_key_exists('source_invoice',$p)
             &&!array_key_exists('uuid_operation',$decision)&&!array_key_exists('parts',$decision)
             &&is_int($f['course_line_id']??null)&&$f['course_line_id']>0
             &&array_key_exists('fee_line_id',$f)&&($f['fee_prior_cents']+$f['fee_increment_cents']===0
@@ -117,13 +118,10 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
             &&array_key_exists('destination_fee_line_id',$p)&&$p['destination_fee_line_id']===$f['fee_line_id']
             &&in_array($status,$requireAcademic?['COMMUNICATION_PENDING','COMPLETED']:
                 ['ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLETED'],true));
-        if ($f['fee_prior_cents']+$f['fee_increment_cents']===0) {
-            self::check(count($p)===9&&array_key_exists('source_fee_line_id',$p)&&$p['source_fee_line_id']===null);
-            foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
-                'rectification_operational_event_uuid'] as $name) self::check(self::uuid($p[$name]??null));
-            self::check(count(array_unique([$p['source_invoice'],$p['destination_invoice'],$p['rectification_invoice_uuid']]))===3
-                &&$p['classification_event_uuid']!==$p['rectification_audit_event_uuid']);
-        }
+        self::assertProofShape($p,$f['fee_prior_cents'],$f['fee_increment_cents']);
+        if ($p['schema']==='UC071_UNPAID_FISCAL_RESOLUTION_V2')
+            self::check(($c['fiscal_resolution_sha256']??null)===self::digest($p));
+        else self::check(!array_key_exists('fiscal_resolution_sha256',$c));
         if ($a!==null) {
             self::check($a['origin']===$origin&&$a['destination']===$destination&&$a['actor']===$actor
                 &&$a['operation_key']===$key&&self::digest(self::decision($a,$f))===self::digest($decision)
@@ -152,6 +150,25 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
                 TransitionalCourseChangeAcademicClosure::digest($academic));
         }
         return $decision;
+    }
+
+    /** Validate all sealed source documents on PAY replay, including when
+     * the destination has unpaid fees. Never infer a missing rectification. */
+    private static function assertProofShape(array $p,int $prior,int $increment):void
+    {
+        if (($p['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V2') {
+            self::check($prior===0);
+            TransitionalCourseChangeFiscalResolution::assertMultiUnpaidProof($p);
+            return;
+        }
+        self::check(($p['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V1'&&array_key_exists('source_invoice',$p));
+        if ($p['source_invoice']===null) {self::check(count($p)===4&&$prior+$increment>0);return;}
+        self::check(self::uuid($p['source_invoice'])&&count($p)===9&&array_key_exists('source_fee_line_id',$p)
+            &&($prior===0?$p['source_fee_line_id']===null:(is_int($p['source_fee_line_id'])&&$p['source_fee_line_id']>0)));
+        foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
+            'rectification_operational_event_uuid'] as $name) self::check(self::uuid($p[$name]??null));
+        self::check(count(array_unique([$p['source_invoice'],$p['destination_invoice'],$p['rectification_invoice_uuid']]))===3
+            &&$p['classification_event_uuid']!==$p['rectification_audit_event_uuid']);
     }
 
     public static function collectionProof(array $decision,string $event):array

@@ -15,6 +15,22 @@ require_once __DIR__.'/SifPaymentLinkAdminService.php';
  */
 final class IntranetPaidCourseChangePreparation
 {
+    /** INTRA's independent mirror of the exact signed unpaid identities.
+     * A multi-source mode is strictly a sorted list, not a document UUID. */
+    public static function validUnpaidOriginals(array $a):bool
+    {
+        if (!array_key_exists('source_invoice',$a)) return false;
+        $mode=$a['fiscal_plan']??null;$source=$a['source_invoice'];
+        $uuid=static fn(mixed $v):bool=>is_string($v)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
+        if ($mode==='MANUAL_UNPAID_NEW') return $source===null;
+        if ($mode==='MANUAL_UNPAID_REPLACEMENT') return $uuid($source);
+        if ($mode!=='MANUAL_UNPAID_MULTI_REPLACEMENT'||!is_array($source)||!array_is_list($source)
+            ||count($source)<2||count($source)>16||($a['fee_prior_cents']??0)!==0) return false;
+        foreach ($source as $id) if (!$uuid($id)) return false;
+        $sorted=array_values(array_unique($source));sort($sorted,SORT_STRING);
+        return $source===$sorted;
+    }
+
     /** Exact, non-PII scope for a durable preparation. The independent
      * authorization reader is responsible for current commercial/fiscal
      * evidence; none of these fields are inferred from the target price.
@@ -30,10 +46,7 @@ final class IntranetPaidCourseChangePreparation
         $fiscalIntent=!$manual&&!$unpaid&&($a['fiscal_resolved']??null)===false
             &&($a['requires_invoice_scope']??null)===true
             &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
-        $validUnpaid=$unpaid&&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-            &&array_key_exists('source_invoice',$a)
-            &&($mode==='MANUAL_UNPAID_NEW'?$a['source_invoice']===null:
-                (is_string($a['source_invoice'])&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$a['source_invoice'])===1));
+        $validUnpaid=$unpaid&&self::validUnpaidOriginals($a);
         $fiscalReady=$manual
             ? ($unpaid?$validUnpaid:$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
@@ -81,7 +94,7 @@ final class IntranetPaidCourseChangePreparation
         if ($unpaid) {
             // Reserve and stage only. No positive monetary approval, no
             // payment/transfer and no implicit fiscal resolution.
-            if (!$hasFees&&$mode!=='MANUAL_UNPAID_REPLACEMENT')
+            if (!$hasFees&&$mode==='MANUAL_UNPAID_NEW')
                 throw new DomainException('REVIEW: unpaid fiscal obligation requires fees or prior invoice');
             $scope['source_invoice']=$a['source_invoice'];
         }

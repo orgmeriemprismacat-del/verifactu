@@ -253,7 +253,7 @@ final class IntranetCourseChangeCommand
                 // document identifiers, signatures or fiscal snapshots.
                 $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
                     &&in_array($prep['scope']['fiscal_plan']??null,
-                        ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+                        ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
                 if ($phase==='COMPLETE'&&$job['paid_notice_ack']!==null) {
                     // Do not turn malformed historic evidence into a replay.
@@ -351,7 +351,7 @@ final class IntranetCourseChangeCommand
             &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target&&($s['paid_cents']??null)===0
             &&($s['requires_invoice_scope']??null)===true
             &&($m['paid']??null)===0&&is_int($price)&&$price>0&&is_int($fee)&&$fee>=0
-            &&($fee===0?($mode==='MANUAL_UNPAID_REPLACEMENT'
+            &&($fee===0?(in_array($mode,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                 &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m)
                 &&!array_key_exists('fee_prior_cents',$s)&&!array_key_exists('fee_increment_cents',$s)):
                 (is_int($m['fee_prior']??null)&&$m['fee_prior']>=0
@@ -360,11 +360,10 @@ final class IntranetCourseChangeCommand
                 &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']))
             &&$price+$fee<=9999999999&&($s['destination_price_cents']??null)===$price+$fee
             &&($m['due']??null)===$price+$fee&&array_key_exists('source_invoice',$s)
-            &&(($mode==='MANUAL_UNPAID_NEW'&&$invoice===null)
-                ||($mode==='MANUAL_UNPAID_REPLACEMENT'&&is_string($invoice)
-                    &&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)===1)));
-        return ['origin_id'=>$origin,'destination_id'=>$target,'rectification_required'=>$mode==='MANUAL_UNPAID_REPLACEMENT',
-            'course_cents'=>$price,'fee_cents'=>$fee,'total_cents'=>$price+$fee];
+            &&IntranetPaidCourseChangePreparation::validUnpaidOriginals($s));
+        return ['origin_id'=>$origin,'destination_id'=>$target,'rectification_required'=>$mode!=='MANUAL_UNPAID_NEW',
+            'course_cents'=>$price,'fee_cents'=>$fee,'total_cents'=>$price+$fee]
+            +($mode==='MANUAL_UNPAID_MULTI_REPLACEMENT'?['rectification_count'=>count($invoice)]:[]);
     }
 
     /** Only the reviewed commercial terms for a protected paid staging.
@@ -844,7 +843,7 @@ final class IntranetCourseChangeCommand
             $unpaidFiscal=IntranetCourseChangePreparationEvidence::withApproval($request,
                 static function(Closure $read):bool {
                     $a=$read();
-                    return ($a['paid_cents']??null)===0&&($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT';
+                    return ($a['paid_cents']??null)===0&&in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true);
                 });
         }
         if (isset($d['event_scope'])||isset($d['source_event_scope'])) {
@@ -967,13 +966,13 @@ final class IntranetCourseChangeCommand
                         &&($a['destination_notes']??null)===$d['notes']);
                     if ($amounts['fee']>0) {
                         self::check(($amounts['paid']===0
-                                ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+                                ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                                 :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
                             &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
                             &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
                     } else {
                         self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
-                        if ($amounts['paid']===0) self::check(($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT');
+                        if ($amounts['paid']===0) self::check(in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true));
                     }
                     return $a;
                 };

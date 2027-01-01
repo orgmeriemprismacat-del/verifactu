@@ -61,8 +61,9 @@ final class TransitionalCourseChangePreparationPacket
 
     /** Only classify the already inspected document scope; the independent
      * fiscal owner must sign the corresponding plan. Never create an invoice
-     * or assert its actual fiscal resolution here. Multiple/legacy/ambiguous
-     * source invoices remain REVIEW, not a fictional single invoice. */
+     * or assert its actual fiscal resolution here. For several exclusive
+     * unpaid F1s retain the exact sorted document identities; never flatten
+     * them into a synthetic original. Ambiguous/legacy scopes remain REVIEW. */
     public static function unpaidPlan(array $p):array
     {
         $m=$p['intent']['amounts']??null;$docs=$p['source_documents']??null;
@@ -76,14 +77,27 @@ final class TransitionalCourseChangePreparationPacket
             self::check($p['unpaid_legacy_invoice_present']===false);
             return [$m['fee']===0?'NO_DOCUMENT':'MANUAL_UNPAID_NEW',null];
         }
-        self::check(count($docs)===1&&is_array($docs[0]));
-        $d=$docs[0];$uuid=$d['uuid_factura']??null;
-        self::check(is_string($uuid)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)===1
-            &&($d['historical']??null)===false&&($d['issued_before_payment']??null)===true
-            &&($d['status']??null)==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
-            &&array_key_exists('attributed_charge_cents',$d)&&$d['attributed_charge_cents']===null
-            &&($d['receipt_roots']??null)===[]);
-        return ['MANUAL_UNPAID_REPLACEMENT',$uuid];
+        self::check(count($docs)<=16);
+        $ids=[];$sum=0;$multi=count($docs)>1;
+        foreach ($docs as $d) {
+            self::check(is_array($d));
+            $uuid=$d['uuid_factura']??null;
+            self::check(is_string($uuid)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)===1
+                &&!in_array($uuid,$ids,true)&&($d['historical']??null)===false&&($d['issued_before_payment']??null)===true
+                &&($d['status']??null)==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
+                &&array_key_exists('attributed_charge_cents',$d)&&$d['attributed_charge_cents']===null
+                &&($d['receipt_roots']??null)===[]);
+            if ($multi) {
+                self::check(($d['document_line_status']??null)==='DIRECT_DOCUMENT_NET'
+                    &&is_int($d['document_line_net_cents']??null)&&$d['document_line_net_cents']>0);
+                $sum+=$d['document_line_net_cents'];
+            }
+            $ids[]=$uuid;
+        }
+        if (!$multi) return ['MANUAL_UNPAID_REPLACEMENT',$ids[0]];
+        self::check(($m['fee_prior']??0)===0&&($p['origin']['price_cents']??null)===$sum);
+        sort($ids,SORT_STRING);
+        return ['MANUAL_UNPAID_MULTI_REPLACEMENT',$ids];
     }
 
     /** Same public-key domain and freshness as the INTRA publisher. */

@@ -107,11 +107,10 @@ final class TransitionalCourseChangeInvoiceDraft
         $mode=$s['fiscal_plan']??null;
         if ($m['paid']===0) {
             self::check(($s['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
-                &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-                &&array_key_exists('source_invoice',$s)
-                &&($mode==='MANUAL_UNPAID_NEW'?($s['source_invoice']===null&&$m['fee']>0
+                &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                &&($mode==='MANUAL_UNPAID_NEW'?(TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)===[]&&$m['fee']>0
                     &&array_key_exists('FACTURA_RELACIONADA',$o)&&in_array((string)$o['FACTURA_RELACIONADA'],['','0'],true)):
-                    is_string($s['source_invoice'])));
+                    TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)!==[]));
         } else self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'&&$mode==='MANUAL_REPLACEMENT');
         $prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
         self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$m['fee']

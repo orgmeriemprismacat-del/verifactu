@@ -263,6 +263,15 @@ foreach (['paid_cents'=>1,'source_invoice'=>'11111111-1111-4111-8111-11111111111
 foreach (['due'=>9499,'fee'=>0,'paid'=>1,'price'=>8001] as $k=>$v)
     $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,array_replace($unpaidAmounts,[$k=>$v]),12));
 $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,$unpaidAmounts,11));
+$multiScope=array_replace($replacement,['fiscal_plan'=>'MANUAL_UNPAID_MULTI_REPLACEMENT',
+    'source_invoice'=>['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'],
+    'fee_prior_cents'=>0,'fee_increment_cents'=>1500]);
+$multiAmounts=array_replace($unpaidAmounts,['fee_prior'=>0,'fee_increment'=>1500]);
+$check(Command::unpaidFiscalWork($multiScope,$multiAmounts,12)===array_replace($work,['rectification_required'=>true,'rectification_count'=>2]));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['source_invoice'=>array_reverse($multiScope['source_invoice'])]),$multiAmounts,12));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['source_invoice'=>array_fill(0,2,$multiScope['source_invoice'][0])]),$multiAmounts,12));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['fee_prior_cents'=>500,'fee_increment_cents'=>1000]),$unpaidAmounts,12));
+
 // Paid staged document task is commercial context, not a fiscal
 // decision or assertion that a transfer/refund has occurred.
 foreach ([0,1500] as $fee) foreach ([3000,8000,9500,12000] as $paid) {

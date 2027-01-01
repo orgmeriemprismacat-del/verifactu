@@ -49,7 +49,7 @@ final class TransitionalCourseChangeNativePreparation
             &&($a['destination_notes']??null)===($d['notes']??null));
         if($m['fee']>0){
             self::need(($m['paid']===0
-                    ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+                    ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
                         ||(!array_key_exists('fiscal_plan',$a)&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
                             &&($a['fiscal_resolved']??null)===false&&($a['requires_invoice_scope']??null)===true
@@ -58,7 +58,7 @@ final class TransitionalCourseChangeNativePreparation
                 &&($a['fee_increment_cents']??null)===($m['fee_increment']??null));
         }else{
             self::need(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a)
-                &&($m['paid']>0||($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT'
+                &&($m['paid']>0||in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     ||TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a)));
         }
     }

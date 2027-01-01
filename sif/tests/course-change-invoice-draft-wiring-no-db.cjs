@@ -54,3 +54,17 @@ assert.match(owner,/\$adjustment===\$reviewed-\$m\['price'\]/);
 assert.match(owner,/\$actual<=\$gross/);
 assert.match(owner,/Ajust comercial canvi de curs/);
 console.log('PASS UC071 draft scope, fiscal owner gates, lock/recheck ordering and no initial payment (static)');
+const multi=section(fiscal,'public static function multiUnpaidSourcesLocked','public static function sourceForDraftLocked');
+ordered(multi,'unpaidOriginalList','payment_transaction','enrollment_fund_movement','reservations','SELECT DISTINCT f.UUID_FACTURA',
+    'findClaims','fiscalInvoiceLocked','FiscalCorrectionSourceGuard','invoice_before_payment_coverage',
+    'GroupedUc004Coverage::isShared','IDPAG','assertOriginalCourseLine','discoverRectificationLocked',
+    'payment_allocation','assertRectificationProofLocked','source_price_cents','rectification_ready');
+assert.match(source,/return self::multiUnpaidSourcesLocked\(\$db,\$scope\)/);
+const discover=section(fiscal,'public static function discoverUnpaidLocked','private static function discoverRectificationLocked');
+ordered(discover,'assertCollectibleUnpaidInvoice','IDPAG','multiUnpaidSourcesLocked','pendingDocumentStatus',
+    'assertUnpaidLocked');
+const locked=section(fiscal,'public static function assertUnpaidLocked','private static function exclusive');
+ordered(locked,'unpaidEnvelope','multiUnpaidSourcesLocked','rectification_ready','assertReplacementLocked',
+    'assertCollectibleUnpaidInvoice','IDPAG','InvoiceBeforePaymentFiscalConfirmationRepository');
+assert.match(read('TransitionalCourseChangeUnpaidFiscalEvent'),/fiscal_resolution_sha256/);
+console.log('PASS multiple zero-paid F1 source and rectifier re-checks, one real destination, IDPAG and UC069 wiring (static)');

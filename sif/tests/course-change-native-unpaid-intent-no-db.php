@@ -59,3 +59,85 @@ reject(static fn()=>Packet::assertCandidate(array_replace($staged,['unpaid_recov
 $fee=array_replace($packet,['intent'=>['input'=>$input,'amounts'=>array_replace($amounts,['fee'=>500,'due'=>8700])]]);
 need(Packet::unpaidPlan($fee)===['MANUAL_UNPAID_NEW',null]);
 echo "PASS no-document approval, original amount, separate fiscal plan and resumable durable identity\n";
+
+// Zero-paid multi-document replacement: a separate immutable V2 proof,
+// one ordinary full-obligation destination, no payment or synthetic lot.
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalEvent as Event;
+$u=static fn(int $i):string=>sprintf('%08x-1111-4111-8111-111111111111',$i);
+$ids=[$u(1),$u(2)];
+$doc=static fn(string $id,int $n):array=>['uuid_factura'=>$id,'historical'=>false,'issued_before_payment'=>true,
+    'status'=>'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE','attributed_charge_cents'=>null,'receipt_roots'=>[],
+    'document_line_status'=>'DIRECT_DOCUMENT_NET','document_line_net_cents'=>$n];
+$multi=array_replace($packet,['source_documents'=>[$doc($ids[1],3200),$doc($ids[0],4000)]]);
+need(Packet::unpaidPlan($multi)===['MANUAL_UNPAID_MULTI_REPLACEMENT',$ids]);
+$approvalMulti=array_replace($approval,['fiscal_resolved'=>false,'requires_invoice_scope'=>true,
+    'fiscal_plan'=>'MANUAL_UNPAID_MULTI_REPLACEMENT','source_invoice'=>$ids]);
+unset($approvalMulti['unpaid_no_document']);
+Packet::assertCandidate($multi,$approvalMulti);
+foreach ([
+    [$doc($ids[0],4000),$doc($ids[0],3200)],
+    [$doc($ids[0],4000),$doc($ids[1],3199)],
+    [$doc($ids[0],4000),array_replace($doc($ids[1],3200),['historical'=>true])],
+    [$doc($ids[0],4000),array_replace($doc($ids[1],3200),['receipt_roots'=>[$u(9)]])],
+    [$doc($ids[0],4000),array_replace($doc($ids[1],3200),['document_line_status'=>'GROUPED_UC004_ORIGINAL_MEMBER'])]
+] as $docs) reject(fn()=>Packet::unpaidPlan(array_replace($multi,['source_documents'=>$docs])));
+reject(fn()=>Packet::assertCandidate($multi,array_replace($approvalMulti,['source_invoice'=>array_reverse($ids)])));
+$correction=static fn(int $i,int $n):array=>['classification_event_uuid'=>$u($i),
+    'rectification_invoice_uuid'=>$u($i+1),'rectification_audit_event_uuid'=>$u($i+2),
+    'rectification_operational_event_uuid'=>$u($i+3),'source_total_cents'=>$n];
+$scope=['schema'=>'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'paid_cents'=>0,
+    'requires_invoice_scope'=>true,'source_price_cents'=>7200,'destination_price_cents'=>8200,
+    'source_invoice'=>$ids,'fiscal_plan'=>'MANUAL_UNPAID_MULTI_REPLACEMENT'];
+$proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V2','source_invoice'=>$ids,'destination_invoice'=>$u(3),
+    'destination_fee_line_id'=>null,'corrections'=>[$ids[0]=>$correction(10,4000),$ids[1]=>$correction(20,3200)]];
+need(Fiscal::unpaidEnvelope($scope,$proof)['corrections']===$proof['corrections']);
+foreach ([
+    array_replace($proof,['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1']),
+    array_replace($proof,['source_invoice'=>[$ids[0]]]),
+    array_replace($proof,['destination_invoice'=>$ids[0]]),
+    array_replace($proof,['corrections'=>[$ids[0]=>$correction(10,4000)]]),
+    array_replace($proof,['corrections'=>[$ids[0]=>$correction(10,4000),$ids[1]=>$correction(10,3200)]]),
+    array_replace($proof,['corrections'=>[$ids[0]=>$correction(10,4000),$ids[1]=>$correction(20,3201)]])
+] as $bad) reject(fn()=>Fiscal::unpaidEnvelope($scope,$bad));
+reject(fn()=>Fiscal::unpaidEnvelope(array_replace($scope,['source_price_cents'=>7201]),$proof));
+reject(fn()=>Fiscal::unpaidOriginalList(array_replace($scope,['source_invoice'=>array_reverse($ids)])));
+reject(fn()=>Fiscal::unpaidOriginalList(array_replace($scope,['source_invoice'=>[$ids[0],$ids[0]]])));
+reject(fn()=>Fiscal::unpaidOriginalList(array_replace($scope,['fee_prior_cents'=>100])));
+foreach ([0,500] as $extra) {
+    $s=$scope;$p=$proof;
+    if ($extra) {
+        $s['fee_prior_cents']=0;$s['fee_increment_cents']=$extra;
+        $s['destination_price_cents']+=$extra;$p['destination_fee_line_id']=12;
+    }
+    need(Fiscal::unpaidEnvelope($s,$p)['destination_invoice']===$u(3));
+    $amount=['price'=>8200,'fee'=>$extra,'paid'=>0,'due'=>8200+$extra,'fee_prior'=>0,'fee_increment'=>$extra];
+    $a=['schema'=>'UC071_UNPAID_FISCAL_FINAL_V1','origin'=>$id,'destination'=>18,'source_idpag'=>123,
+        'destination_idpag'=>124,'actor'=>$actor,'operation_key'=>$key,'amounts'=>$amount,
+        'notice_data_sha256'=>str_repeat('c',64),'unpaid_fiscal_resolution'=>$p,
+        'source_edition'=>$approval['source_edition'],'target_edition'=>$approval['target_edition']];
+    $facts=['invoice_uuid'=>$u(3),'course_price_cents'=>8200,'fee_prior_cents'=>0,'fee_increment_cents'=>$extra,
+        'total_cents'=>8200+$extra,'course_line_id'=>11,'fee_line_id'=>$p['destination_fee_line_id']];
+    $decision=Event::decision($a,$facts);$event=$u(40);
+    $row=['DECISION_JSON'=>json_encode($decision,JSON_THROW_ON_ERROR),'UUID_EVENT'=>$event,'ACTOR_ID'=>$actor,
+        'IDEMPOTENCY_KEY'=>$key,'SOURCE_ENROLLMENT_ID'=>$id,'TARGET_ENROLLMENT_ID'=>18,'SOURCE_COURSE'=>'ORIGINAL',
+        'TARGET_COURSE'=>'TEST','STATUS'=>'ACADEMIC_PENDING','ECONOMIC_ACTION'=>'COLLECT_DIFFERENCE','FISCAL_ACTION'=>'NONE',
+        'PREVIEW_FINGERPRINT'=>$decision['approval_sha256']];
+    $phases=[];
+    foreach ([['CONFIRMATION','SUCCEEDED',['approval_sha256'=>$decision['approval_sha256']]],
+        ['EVENT','COMMITTED',['target_enrollment_id'=>18]],['ECONOMIC','SKIPPED',Event::checkpoint($decision)]] as [$phase,$result,$details])
+        $phases[]=['PHASE'=>$phase,'RESULT'=>$result,'ACTOR_ID'=>$actor,'DETAILS_JSON'=>json_encode($details,JSON_THROW_ON_ERROR)];
+    $validated=Event::validate($row,$phases,18,124,$a,false);
+    $collection=Event::collectionProof($validated,$event);
+    need($collection['already_paid_cents']===0&&$collection['movement_uuids']===[]&&$collection['invoice_uuid']===$u(3));
+    need($extra===0?isset($collection['course_only_collection']):isset($collection['fee_collection']));
+    // PAY must not accept a missing or duplicated rectifier on replay even
+    // when the invoice includes an unpaid fee.
+    $bad=$decision;unset($bad['unpaid_fiscal_resolution']['corrections'][$ids[0]]);
+    $badRow=array_replace($row,['DECISION_JSON'=>json_encode($bad,JSON_THROW_ON_ERROR)]);
+    reject(fn()=>Event::validate($badRow,$phases,18,124,null,false));
+    $bad=$decision;$bad['unpaid_fiscal_resolution']['corrections'][$ids[0]]['rectification_invoice_uuid']=$u(99);
+    $badRow=array_replace($row,['DECISION_JSON'=>json_encode($bad,JSON_THROW_ON_ERROR)]);
+    reject(fn()=>Event::validate($badRow,$phases,18,124,null,false));
+}
+echo "PASS multiple unpaid F1 identities, exact independent corrections, full new obligation, zero-money PAY replay and tamper rejection\n";

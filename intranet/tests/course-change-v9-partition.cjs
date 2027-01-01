@@ -114,7 +114,11 @@ for(const price of [6000,8000,10000]) {
     assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,rectification_required:false}},7),null);
     assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,total_cents:price+1}},7),null);
 }
-console.log('PASS 21 staged fiscal-work scope checks (no DOM/DB)');
+const multiWork={...fiscalWork,rectification_required:true,rectification_count:2};
+assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:multiWork},7),multiWork);
+for(const v of [0,1,17,2.5,'2',null]) assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...multiWork,rectification_count:v}},7),null);
+assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...multiWork,rectification_required:false}},7),null);
+console.log('PASS 29 staged fiscal-work scope checks (no DOM/DB)');
 
 const {paidFiscalWork}=scope.window.PrismaCourseChange;
 let paidWorkChecks=0;

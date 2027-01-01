@@ -144,6 +144,14 @@
             'no fictional rectification when original invoice absent');
         assert(panel.querySelector('.cc-to').hidden,'staged fiscal work does not reopen editor');
     }
+    const unpaidMultiPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(unpaidMultiPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            unpaid_fiscal_work:{origin_id:7,destination_id:12,rectification_required:true,rectification_count:3,
+                course_cents:8000,fee_cents:0,total_cents:8000}}},()=>true,request,()=>{},cmd);
+    assert(unpaidMultiPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&unpaidMultiPanel.textContent.includes('Nova factura del curs abans del cobrament')
+        &&unpaidMultiPanel.querySelector('.cc-to').hidden,'multi-F1 unpaid scope requires all originals and only one destination');
     for (const paid of [3000,8500,9500,12000]) {
         const panel=document.createElement('main');
         const total=9500,transfer=Math.min(paid,total);

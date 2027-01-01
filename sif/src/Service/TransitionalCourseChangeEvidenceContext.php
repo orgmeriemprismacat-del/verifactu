@@ -700,6 +700,17 @@ final class TransitionalCourseChangeEvidenceContext
                     if($closedRecovery)$identities[$destination]=$target['idpag'];
                     TransitionalCourseChangeNativeUnpaid::assertNoMoneyLocked($sif,$identities);
                 } elseif($noDocRecovery) self::check(false);
+                // Before independently signing a new multi preparation,
+                // re-read the real dedicated F1s and their total under the
+                // same locks. A line diagnostic alone does not qualify.
+                if ($preparation&&count($documents)>1) {
+                    [$mode,$ids]=TransitionalCourseChangePreparationPacket::unpaidPlan([
+                        'intent'=>$intent,'origin'=>$source,'source_documents'=>$documents]+$prep);
+                    self::check($mode==='MANUAL_UNPAID_MULTI_REPLACEMENT');
+                    TransitionalCourseChangeFiscalResolution::multiUnpaidSourcesLocked($sif,[
+                        'fiscal_plan'=>$mode,'source_invoice'=>$ids,'origin'=>$origin,'source_idpag'=>$source['idpag'],
+                        'source_price_cents'=>$source['price_cents'],'paid_cents'=>0]);
+                }
             }
             if ($unpaidFiscal) {
                 $prep['destination_reservations']=(new PendingRefundCases($sif))->reservations($destination);
@@ -724,7 +735,7 @@ final class TransitionalCourseChangeEvidenceContext
                 }
                 // Discovery is exact and read-only; the producer no longer
                 // has to obtain undisclosed document/audit IDs elsewhere.
-                $discovered=TransitionalCourseChangeFiscalResolution::discoverUnpaidLocked($sif,$s,$destination,$fiscalWait);
+                $discovered=TransitionalCourseChangeFiscalResolution::discoverUnpaidLocked($sif,$s,$destination,$target['idpag'],$fiscalWait);
             }
             $checkpoint();
             $packet=['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
