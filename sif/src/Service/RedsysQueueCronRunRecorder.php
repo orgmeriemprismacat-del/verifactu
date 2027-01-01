@@ -21,7 +21,7 @@ final class RedsysQueueCronRunRecorder
     private const STAGES = [
         'BOOTSTRAP', 'SIF_CONFIGURATION', 'SIF_DATABASE', 'WEB_DATABASE',
         'WORKER_SETUP', 'WORKER_SETUP_INVOICE', 'WORKER_SETUP_HANDLERS',
-        'WORKER_SETUP_UC047_WRITER', 'WORKER_SETUP_PROCESSOR',
+        'WORKER_SETUP_UC047_WRITER', 'WORKER_SETUP_HISTORICAL_SCHEMA', 'WORKER_SETUP_PROCESSOR',
         'WORKER_SETUP_RUNNER', 'CLAIM_OR_PROCESS',
     ];
     private const SETUP_ERRORS = [
@@ -150,6 +150,14 @@ final class RedsysQueueCronRunRecorder
                             if (in_array($key, $parsed['setup_writer_failed_checks'], true)) $safe[] = $key;
                         }
                         $report['setup_writer_failed_checks'] = $safe;
+                    }
+                    if ($stage === 'WORKER_SETUP_HISTORICAL_SCHEMA'
+                        && is_array($parsed['setup_historical_failed_checks'] ?? null)) {
+                        $safe = [];
+                        foreach (\Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::diagnosticKeys() as $key) {
+                            if (in_array($key, $parsed['setup_historical_failed_checks'], true)) $safe[] = $key;
+                        }
+                        $report['setup_historical_failed_checks'] = $safe;
                     }
                     $kind = $parsed['setup_error_kind'] ?? null;
                     if (is_string($kind) && in_array($kind, self::SETUP_ERRORS, true)) {

@@ -7261,3 +7261,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-DEV-GRAPH-2027-01-01-01 · Traspàs incremental dels grafs històrics DEV → PROD
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-DEV-GRAPH-2027-01-01-01.md) · [runbook](../../sif/private/migration-dev-graph/README.md). DEC-MIG-DEV-FIRST-2027-01-01-01 **SUPERADA PARCIALMENT PER DEC-MIG-DEV-GRAPH-2027-01-01-01**: el graf complet substitueix el filtre V1 d'un rebut/una assignació; originals acreditats i relacions mapejades, PREVIEW/APPLY/VERIFY separats, residual només després de l'exclusió verificada. Plans documentals i PACK intactes; PENDENT VALIDACIÓ FISCAL del signe residual i MySQL real; cap dades, flags ni GO.
+
+
+### DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01 · Recuperació de vistes fiscals PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-HISTORICAL-VIEWS-2027-01-01.md). Reparació explícita de vistes de famílies ja instal·lades, preservant compensacions i consums, sense repetir migracions; auditoria de dependències i bloqueig de claim si l'esquema històric parcial no és llegible. Absència completa DEV admesa; idempotència, gates i registres intactes. 24 comprovacions PHP WASM i lint PASS; MySQL/hosting, rebut real i correus pendents. Cap dada, flag, pla o cobrament modificat.
