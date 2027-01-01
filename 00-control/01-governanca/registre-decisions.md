@@ -7076,3 +7076,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 
 **01/01/2027 · Seguiment DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01:** [integració parcial](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md): barrera de sortida dels cinc orígens i productor privat de sobre HMAC via adaptador bancari de confiança, 63 + 42 comprovacions PHP WASM i sintaxi PASS. Sense adaptador real ni renovació local connectada; pendent protocol complet, MySQL i consulta bancària autenticada. Ordre real no retirada; cap flag, DDL, cobrament o mutació de PROD.
+
+
+## 2027-01-01 · DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01 — Migració econòmica i reconstrucció
+
+**ACORDADA quant a preparació, per Meriem:** [decisió i límits](DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01.md); [runbook](../../sif/private/migration-economics/README.md). Cens per lots i conciliació de rebuts/assignacions/roots, no inferir cobraments de factures ni usar liquidacions de tutors. Candidats CHARGE/REFUND/PRICE amb originals revisats, grafs/claims, imports exactes, deduplicació i set plans/auditoria abans de considerar noves decisions a PROD. Cobertura prèvia i partició fiscal única via propietaris, matriu 11 WEB + 22 SIF, resta en revisió amb originals. credit_balance diferit. 26 contractes PHP WASM, lint i contracte estàtic PASS. MySQL/hosting, fiscalitat i executors/especialistes restants pendents; no es declara migració completa. Cap canvi del motor existent, plans, flags, dades ni desplegament. NO GO.
