@@ -19,7 +19,7 @@ final class WebInvoiceRelationWriter
     }
 
     /** @return string DONE or SKIPPED (no explicit enrollment origin). */
-    public function sync(PDO $sif, PDO $web, string $uuid): string
+    public function sync(PDO $sif, PDO $web, string $uuid, ?TransitionalInvoiceCompatGroup $compat = null): string
     {
         $uuid = strtolower(trim($uuid));
         if (!self::isUuid($uuid)) self::conflict('INVALID_UUID');
@@ -45,7 +45,7 @@ final class WebInvoiceRelationWriter
         }
         $type = str_starts_with($fiscalType, 'R') ? 'RECTIFICATIVA' : 'INVOICE';
 
-        $relations = $this->readOrigins($sif, $uuid, $type === 'RECTIFICATIVA');
+        $relations = $this->readOrigins($sif, $uuid, $type === 'RECTIFICATIVA', $compat !== null);
         if ($relations === []) return 'SKIPPED';
 
         $sourceIds = [];
@@ -62,13 +62,19 @@ final class WebInvoiceRelationWriter
         try {
             $ids = array_keys($sourceIds);
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $extra = $compat === null ? '' : ', IDPAG, TIPUS_INSC, CURS, MES';
             $stmt = $web->prepare(
-                "SELECT ID, FACTURA_RELACIONADA, `ANY`, ENTITAT
+                "SELECT ID, FACTURA_RELACIONADA, `ANY`, ENTITAT{$extra}
                  FROM inscripcions WHERE ID IN ($placeholders) ORDER BY ID FOR UPDATE"
             );
             $stmt->execute($ids);
             $enrollments = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (count($enrollments) !== count($ids)) self::conflict('SIF_ORIGIN_MISSING_IN_WEB');
+            if ($compat !== null) {
+                // Only the explicit transitional owner may fill missing groups.
+                // All writes are in this same WEB transaction with the links.
+                $enrollments = $compat->prepare($web, $enrollments, $relations, $type);
+            }
             $groups = [];
             foreach ($enrollments as $enrollment) {
                 $group = self::positiveId($enrollment['FACTURA_RELACIONADA']);
@@ -172,6 +178,7 @@ final class WebInvoiceRelationWriter
                 }
                 $insert->execute([$group, $uuid, $type, $canonical]);
             }
+            if ($compat !== null) $compat->beforeWebCommit($web, $enrollments, array_keys($groups));
             $web->commit();
             return 'DONE';
         } catch (\Throwable $error) {
@@ -180,7 +187,7 @@ final class WebInvoiceRelationWriter
         }
     }
 
-    private function readOrigins(PDO $sif, string $uuid, bool $rectification): array
+    private function readOrigins(PDO $sif, string $uuid, bool $rectification, bool $compatibility = false): array
     {
         $originUuids = [$uuid];
         if ($rectification) {
@@ -208,7 +215,7 @@ final class WebInvoiceRelationWriter
         $placeholders = implode(',', array_fill(0, count($originUuids), '?'));
         $stmt = $sif->prepare(
             "SELECT r.UUID_FACTURA, r.SOURCE_TYPE, r.SOURCE_ID,
-                    r.FACTURA_RELACIONADA, r.ID_FACTURA_LINIA,
+                    r.FACTURA_RELACIONADA, r.ID_FACTURA_LINIA, r.RELATION_TYPE,
                     l.UUID_FACTURA AS LINE_UUID,
                     l.SOURCE_TYPE AS LINE_SOURCE_TYPE,
                     l.SOURCE_ID AS LINE_SOURCE_ID
@@ -223,6 +230,7 @@ final class WebInvoiceRelationWriter
         foreach ($rows as $row) {
             $kind = strtoupper(trim((string) $row['SOURCE_TYPE']));
             if ($kind !== 'INSCRIPCIO') continue;
+            if ($compatibility && ($row['RELATION_TYPE'] ?? null) !== 'ORIGIN') continue;
             $sourceId = self::positiveId($row['SOURCE_ID']);
             if ($sourceId === null) self::conflict('INVALID_SIF_ORIGIN');
             if ($row['ID_FACTURA_LINIA'] !== null
@@ -236,7 +244,8 @@ final class WebInvoiceRelationWriter
             $relations[] = [
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => $sourceId,
-                'factura_relacionada' => $row['FACTURA_RELACIONADA'],
+                'factura_relacionada' => $compatibility && in_array($row['FACTURA_RELACIONADA'], [0, '0', '', null], true)
+                    ? null : $row['FACTURA_RELACIONADA'],
             ];
         }
         return $relations;

@@ -251,3 +251,10 @@ un informe IDLE o BLOCKED no acredita el lliurament ni la creació de factura.
 ### PAY PROD transitori: UC047 opcional (01/01/2027)
 
 Després de desplegar la via expressament aprovada, l'operadora pot posar només `SIF_UC047_WEB_WRITE_ENABLED="0"` mentre conserva els flags `SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED="1"`, `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED="1"` i `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED="1"`. No tocar la resta del runtime. El RUN/PREFLIGHT no prepara SQL de les sis taules de journal UC047 quan OFF; el resum legacy té sessió separada i validació. ON conserva les precomprovacions d'esquema. No cal DDL per a la via OFF, no repetir el cobrament ni la migració. El cron existent reclama la notificació validada segons els seus gates. Verificar registres reals, PDF i correus separadament.
+
+## Compatibilitat transitòria de factures SIF (02/01/2027)
+
+Els mateixos crons `pagaments/pagaments-redsys-processar-cua.php` i
+`factures/factures-generar-pdf.php` incorporen una lane postcommit independent
+per recuperar les factures natives absents a GESTIÓ i WEB. Cap cron nou ni
+activació. Vegeu [contracte i runbook](../../../documentacio/07-operacio-i-desplegaments/SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02.md).

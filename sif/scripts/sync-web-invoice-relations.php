@@ -21,6 +21,22 @@ use Prisma\Sif\Service\WebInvoiceRelationOutbox;
 use Prisma\Sif\Service\WebInvoiceRelationWriter;
 
 try {
+    if ($argc === 2 && $argv[1] === '--compat-preview') {
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sif = ConnectionFactory::make($config);
+        \Prisma\Sif\Service\TransitionalCronEnvironment::environment($config);
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertConnectedSif($sif);
+        echo json_encode(\Prisma\Sif\Service\TransitionalInvoiceCompatCron::preview($sif),
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
+    if ($argc === 2 && $argv[1] === '--compat-run') {
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sif = ConnectionFactory::make($config);
+        $result = \Prisma\Sif\Service\TransitionalInvoiceCompatCron::runSafely($config, $sif);
+        echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit($result['status'] === 'PROCESSED' ? 0 : 2);
+    }
     $max = 10;
     if ($argc > 2 || ($argc === 2 && preg_match('/^--max=([1-9][0-9]?)$/D', $argv[1], $m) !== 1)) {
         throw new RuntimeException('INVALID_WORKER_ARGUMENTS');

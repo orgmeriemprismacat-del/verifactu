@@ -1,0 +1,19 @@
+# DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01
+
+**ACORDADA expressament per Meriem, 02/01/2027:** implementar la sincronització de gestio.factures, web.fact_rels i FACTURA_RELACIONADA aprofitant els crons existents, preparar la recuperació de factures ja emeses, integrar amb main sense modificar dades ni activar flags.
+
+## Contracte
+
+- SIF continua sent l'únic emissor, numerador, font del document, registre fiscal i moviments. GESTIÓ i WEB són projeccions transitòries, mai un emissor alternatiu. Revisar l'ALTA única, hash, número i snapshot abans d'escriure.
+- **SUPERADA PARCIALMENT** la limitació de DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01 únicament per introduir un propietari escriptor privat PAY dedicat de projeccions de documents natius; la connexió històrica INTRA i tots els seus consumidors romanen SELECT-only. Es conserva DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 i el contracte del pont WEB d'11/10 i 14/10: grup-document, no drets personals o imports WEB.
+- Reutilitzar el protocol de l'outbox WEB (lease, retries, event immutable), amb una lane durable separada perquè un DONE/REVIEW del pont anterior no acredita GESTIÓ. Alta en transacció SIF sota opt-in; recuperació també per factures natives ISSUED/RECTIFIED encara no encolades, sense emetre ni tocar factures històriques. El cron Redsys no dirigit i el cron PDF per lots consumeixen la mateixa lane després del commit, sense cron nou; PDF no és precondició fiscal de la projecció.
+- WEB: sota lock GESTIÓ global i locks d'inscripcions, preservar grups positius; generar un grup únic per orígens explícits compatibles amb MAX conjunt de GESTIÓ.factures, WEB.inscripcions i WEB.fact_rels només amb drenatge dels emissors antics acreditat. No atribuir per IDPAG sense prova, ni canviar un grup positiu. Grups múltiples/col·lisions, membres desconeguts o dades no representables: REVIEW. Rectificatives hereten original, mai generen grup nou per inferència. Sense origen INSCRIPCIO, només mirall GESTIÓ sense grup inventat; no modifica regal.FACT_REL.
+- Commit WEB grup/enllaços, després commit GESTIÓ amb marcador SIF_PROJECTION_V1:<UUID> i número original, relectura i ACK. Si cau GESTIÓ, conserva grup WEB i el retry reprèn el mateix UUID. Col·lisió de número amb una fila no marcada: revisió, no adoptar, UPDATE o duplicar. Els camps de cobrament només deriven de moviments confirmats; recuperar posteriorment la primera liquidació íntegra cash acreditada. No fabricar generada (prova PDF històrica) ni modificar-la. No repetir cap dels set plans documentals ni incloure els miralls en nous manifests històrics.
+- Dues autoritzacions OFF per defecte (compatibilitat i drenatge), 0/0 fiscal transitori preexistent, comptes WEB/GESTIÓ dedicats i verificació física per entorn; PROD exigeix WEB activa a web i GESTIÓ a gestio. PRE GESTIÓ selector explícit separat. No activar res en aquest encàrrec. DDL additiva candidata, no executada.
+- Alternatives descartades: duplicar l'emissor, reemetre factura per corregir un enllaç, deduir el grup d'IDPAG o de l'ID fiscal, compartir lector GESTIÓ, reservar MAX+1 durant concurrència legacy no controlada, escriure contra una WEB diferent de la canònica, marcar tots els històrics com a projectats.
+
+## Evidència i límits
+
+31 assercions pures i 9 comprovacions de recuperació amb PDO fixture PHP WASM; 5 contractes del writer anterior i runner de planificació sense BD PASS. No MySQL físic, permisos, concurrència real, FTP, Redsys, SMTP o execució DEV/PROD. Codi candidat per main; no GO operatiu. Camps legacy multigrup/identitat o longitud no representable: revisió; no falsa paritat. La primera liquidació cash retorna data i mètode provats, els mètodes mixtos o sense codi legacy acreditat es deixen buits; DS_ORDER no representable com a int es deixa nul. Sense canvi fiscal.
+
+[Runbook](../../documentacio/07-operacio-i-desplegaments/SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02.md).
