@@ -25,11 +25,12 @@ final class RecipientScopedReturnContext
         }
     }
 
-    public static function remember(array $intent, string $checkoutToken): string
+    public static function remember(array $intent, string $checkoutToken, ?array $scope = null): string
     {
         self::assertSameOriginPost();
         $identity = self::identity($intent);
         RecipientScopedCheckout::token($identity['source_type'], $checkoutToken, $identity['idpag']);
+        $balance = self::snapshot($intent, $scope);
         self::open(false);
         try {
             $entries = $_SESSION[self::KEY] ?? [];
@@ -43,18 +44,52 @@ final class RecipientScopedReturnContext
                     // Retain the read-capability lifetime while allowing an
                     // authenticated renewed checkout handoff for this family.
                     $entries[$view]['checkout_token'] = $checkoutToken;
+                    $entries[$view]['balance'] ??= $balance;
                     $_SESSION[self::KEY] = $entries;
                     return $view;
                 }
             }
             if (count($entries) >= 32) throw new RuntimeException('RECIPIENT_RETURN_SESSION_LIMIT', 409);
             do { $view = bin2hex(random_bytes(16)); } while (isset($entries[$view]));
-            $entries[$view] = ['identity' => $identity, 'origin' => PrismaPayUrls::base(),
+            $entries[$view] = ['identity' => $identity, 'origin' => PrismaPayUrls::base(), 'balance' => $balance,
                 'expires_at' => time() + self::TTL, 'checkout_token' => $checkoutToken,
                 'request_key' => $intent['request_key'] ?? null];
             $_SESSION[self::KEY] = $entries;
             return $view;
         } finally { session_write_close(); }
+    }
+
+    /** Only amounts for the confirmed selection, from the SIF-validated billing session. */
+    private static function snapshot(array $intent, ?array $scope): ?array
+    {
+        $ids = $intent['selected_inscription_ids'] ?? null;
+        if (!$scope || !is_array($ids) || !$ids || !is_array($scope['lines'] ?? null)
+            || $scope['source_type'] !== $intent['source_type'] || $scope['idpag'] !== $intent['idpag']) return null;
+        $total = $pending = $found = 0;
+        foreach ($scope['lines'] as $line) {
+            if (!in_array($line['id_insc'], $ids, true)) continue;
+            $total += RedsysExactMoney::cents($line['net_amount']);
+            $pending += RedsysExactMoney::cents($line['pending_amount']);
+            ++$found;
+        }
+        if ($found !== count($ids) || $pending > $total) return null;
+        return ['paid'=>$total - $pending, 'pending'=>$pending, 'amount'=>$intent['expected_amount']];
+    }
+
+    /** A view can read its own historical summary. Never reopen checkout or fetch a new scope. */
+    public static function summary(string $view, array $payment): ?array
+    {
+        $state = $payment['status'] ?? null;
+        if (!in_array($state, ['CONFIRMED','REJECTED'], true)
+            && !($state === 'CANCELLED' && ($payment['retry_verified'] ?? false) === true)) return null;
+        $balance = self::entry($view)['balance'] ?? null;
+        if (!$balance || !is_string($balance['amount'] ?? null)
+            || $balance['amount'] !== ($payment['receipt_amount'] ?? null)) return null;
+        $amount = RedsysExactMoney::cents($balance['amount']);
+        if ($amount <= 0 || $amount > $balance['pending']) return null;
+        $applied = $state === 'CONFIRMED' ? $amount : 0;
+        $money = static fn(int $c): string => sprintf('%d.%02d', intdiv($c, 100), $c % 100);
+        return ['paid'=>$money($balance['paid'] + $applied), 'pending'=>$money($balance['pending'] - $applied)];
     }
 
     public static function resolve(mixed $view): array

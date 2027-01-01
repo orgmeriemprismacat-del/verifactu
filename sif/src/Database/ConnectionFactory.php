@@ -496,7 +496,9 @@ final class ConnectionFactory
     {
         if(!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())
             throw new \LogicException('Redsys projection writer requires qualified fence');
-        $writer=['dsn'=>(string)getenv('SIF_REDSYS_WEB_WRITER_DSN'),
+        $writer=($config['env']??null)==='production'
+            ? RedsysProductionWriters::settings($config,'SIF_REDSYS_WEB_WRITER')
+            : ['dsn'=>(string)getenv('SIF_REDSYS_WEB_WRITER_DSN'),
             'user'=>(string)getenv('SIF_REDSYS_WEB_WRITER_USER'),
             'password'=>(string)getenv('SIF_REDSYS_WEB_WRITER_PASSWORD')];
         self::assertDedicatedWebWriter($config,$writer);

@@ -16,10 +16,10 @@ final class SifRecipientPaymentIntentClient
         $this->transport = $transport === null ? self::send(...) : Closure::fromCallable($transport);
     }
 
-    public function scope(string $sourceType, int $idpag): array
+    public function scope(string $sourceType, int $idpag, ?array $verifiedAccess = null): array
     {
         self::identity($sourceType, $idpag);
-        $result = $this->request('/api/redsys/recipient-scope.php', ['source_type' => $sourceType, 'idpag' => $idpag]);
+        $result = $this->request('/api/redsys/recipient-scope.php', ['source_type' => $sourceType, 'idpag' => $idpag], $verifiedAccess);
         if (!is_array($result['scope'] ?? null)) throw new RuntimeException('RECIPIENT_SCOPE_RESPONSE_INVALID', 502);
         return RecipientScopedCheckout::scope($result['scope'], $sourceType, $idpag);
     }
@@ -95,10 +95,10 @@ final class SifRecipientPaymentIntentClient
         ];
     }
 
-    private function request(string $path, array $payload): array
+    private function request(string $path, array $payload, ?array $verifiedAccess = null): array
     {
         if (in_array($path,['/api/redsys/recipient-scope.php','/api/redsys/recipient-intent.php'],true)) {
-            $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+            $access=$verifiedAccess ?? $GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
             if ($access!==null) $payload['payment_access']=$access;
         }
         if (!RecipientScopedCheckout::enabled()) throw new RuntimeException('RECIPIENT_CHECKOUT_DISABLED', 503);
@@ -107,7 +107,7 @@ final class SifRecipientPaymentIntentClient
         $secret = (string) getenv('SIF_INTERNAL_API_SECRET');
         $expected = PrismaPayUrls::base();
         $parsed = parse_url($base);
-        $local = getenv('SIF_INTERNAL_API_ALLOW_HTTP') === '1'
+        $local = getenv('SIF_ENV') !== 'production' && getenv('SIF_INTERNAL_API_ALLOW_HTTP') === '1'
             && is_array($parsed) && ($parsed['scheme'] ?? null) === 'http'
             && in_array($parsed['host'] ?? null, ['127.0.0.1', 'localhost', '::1'], true)
             && !isset($parsed['user']) && !isset($parsed['pass'])
