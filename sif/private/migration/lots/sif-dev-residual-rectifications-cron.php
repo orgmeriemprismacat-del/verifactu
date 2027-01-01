@@ -178,6 +178,14 @@ final class SifDevResidualOriginalRecovery
     const PAIRS=[51664=>51408,52829=>52669,53145=>52983,53146=>52993,53239=>52670,
         55479=>55099,60999=>59783,62230=>62067,62632=>62455,64397=>63610];
 
+    static function validRecoveryRun(mixed $run,string $oldRun,bool $recovery):bool{
+        if(!is_string($run))return false;
+        $prefix=$oldRun.'-rectificatives-originals-';
+        // Reserve the recovery namespace to its explicit CLI entry point.
+        if(!$recovery)return !str_starts_with($run,$prefix);
+        return preg_match('/^'.preg_quote($prefix,'/').'v(?:[3-9]|[1-9][0-9])$/D',$run)===1;
+    }
+
     static function proveSource(array $m,string $run,array $refs,string $server,string $baseline):string{
         $digest=$m['manifest']??null;unset($m['manifest']);
         SifDevTransfer::check(MigrationInitialSource::hex($digest)&&SifDevTransfer::hash($m)===$digest
@@ -290,7 +298,8 @@ try{
     $priorRuns=[$oldRun,$c['sif_relations_run']??($oldRun.'-relacions-v1'),$c['sif_remainder_run']??($oldRun.'-resta-v1'),
         $c['sif_structured_run']??($oldRun.'-estructurats-v1'),$c['sif_historical_links_run']??($oldRun.'-vincles-v1')];
     $run=$c['sif_residual_rectifications_run']??($oldRun.'-rectificatives-v1');
-    if($recovery)SifDevTransfer::check($run===($oldRun.'-rectificatives-originals-v3'),'RECOVERY_NEW_RUN_REQUIRED');
+    SifDevTransfer::check(SifDevResidualOriginalRecovery::validRecoveryRun($run,$oldRun,$recovery),
+        $recovery?'RECOVERY_NEW_RUN_REQUIRED':'RECOVERY_RUN_REQUIRES_ORIGINALS_CRON');
     foreach([...$priorRuns,$run] as $r)SifDevTransfer::check(MigrationLiveAnalysis::validRun($r),'TRANSFER_RUN');
     SifDevTransfer::check(count(array_unique([...$priorRuns,$run]))===6,'RESIDUAL_RUN_COLLISION');
     SifDevTransfer::check(in_array(MigrationLiveAnalysis::sourceMode($c),['direct','direct-existing-account'],true),'TRANSFER_SOURCE_MODE');
@@ -360,6 +369,7 @@ try{
             'targets_sha'=>hash_file('sha256',$targetPath),'pages'=>[],'counts'=>[],'manifest'=>null];
         MigrationLiveAnalysis::atomic($statePath,$state);
     }else{
+        if($recovery)SifDevTransfer::check($state['binding']===$binding,'RECOVERY_RUN_ALREADY_BOUND');
         SifDevTransfer::check($state['binding']===$binding&&is_int($state['cursor'])&&$state['cursor']>=0&&$state['cursor']<=$state['total'],'SUPPLEMENT_RESUME');
         $prior=MigrationPreparation::read($priorPath,33554432,$state['prior_sha']);$targets=MigrationPreparation::read($targetPath,2097152,$state['targets_sha']);
         SifDevTransfer::check(count($targets)===$state['total']&&$state['total']===$C::EXPECTED_TARGETS,'RESIDUAL_TARGET_COUNT');
