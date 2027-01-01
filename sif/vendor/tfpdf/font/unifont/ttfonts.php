@@ -79,9 +79,16 @@ public $maxStrLenRead;
 	}
 
 
+	function __destruct() {
+		if (is_resource($this->fh))
+			fclose($this->fh);
+	}
+
 	function getMetrics($file) {
 		$this->filename = $file;
-		$this->fh = fopen($file,'rb') or die('Can\'t open file ' . $file);
+		$this->fh = @fopen($file,'rb');
+		if ($this->fh === false)
+			throw new RuntimeException('TFPDF_FONT_OPEN_FAILED');
 		$this->_pos = 0;
 		$this->charWidths = '';
 		$this->glyphPos = array();
@@ -93,11 +100,11 @@ public $maxStrLenRead;
 		$this->TTCFonts = array();
 		$this->version = $version = $this->read_ulong();
 		if ($version==0x4F54544F) 
-			die("Postscript outlines are not supported");
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 		if ($version==0x74746366) 
-			die("ERROR - TrueType Fonts Collections not supported");
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 		if (!in_array($version, array(0x00010000,0x74727565)))
-			die("Not a TrueType font: version=".$version);
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 		$this->readTableDirectory();
 		$this->extractInfo();
 		fclose($this->fh);
@@ -254,7 +261,7 @@ public $maxStrLenRead;
 
 	function get_table($tag) {
 		list($pos, $length) = $this->get_table_pos($tag);
-		if ($length == 0) { die('Truetype font ('.$this->filename.'): error reading table: '.$tag); }
+		if ($length == 0) { throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID'); }
 		fseek($this->fh,$pos);
 		return (fread($this->fh,$length));
 	}
@@ -283,7 +290,7 @@ public $maxStrLenRead;
 			$name_offset = $this->seek_table("name");
 			$format = $this->read_ushort();
 			if ($format != 0)
-				die("Unknown name table format ".$format);
+				throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 			$numRecords = $this->read_ushort();
 			$string_data_offset = $name_offset + $this->read_ushort();
 			$names = array(1=>'',2=>'',3=>'',4=>'',6=>'');
@@ -302,7 +309,7 @@ public $maxStrLenRead;
 					$opos = $this->_pos;
 					$this->seek($string_data_offset + $offset);
 					if ($length % 2 != 0)
-						die("PostScript name is UTF-16BE string of odd length");
+						throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 					$length /= 2;
 					$N = '';
 					while ($length > 0) {
@@ -334,7 +341,7 @@ public $maxStrLenRead;
 			else
 				$psName = '';
 			if (!$psName)
-				die("Could not find PostScript font name");
+				throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 			$this->name = $psName;
 			if ($names[1]) { $this->familyName = $names[1]; } else { $this->familyName = $psName; }
 			if ($names[2]) { $this->styleName = $names[2]; } else { $this->styleName = 'Regular'; }
@@ -359,7 +366,7 @@ public $maxStrLenRead;
 		$indexToLocFormat = $this->read_ushort();
 		$glyphDataFormat = $this->read_ushort();
 		if ($glyphDataFormat != 0)
-			die('Unknown glyph data format '.$glyphDataFormat);
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 
 		///////////////////////////////////
 		// hhea metrics table
@@ -385,7 +392,7 @@ public $maxStrLenRead;
 			$this->skip(2);
 			$fsType = $this->read_ushort();
 			if ($fsType == 0x0002 || ($fsType & 0x0300) != 0) {
-				die('ERROR - Font file '.$this->filename.' cannot be embedded due to copyright restrictions.');
+				throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 				$this->restrictedUse = true;
 			}
 			$this->skip(20);
@@ -442,10 +449,10 @@ public $maxStrLenRead;
 		$this->skip(32); 
 		$metricDataFormat = $this->read_ushort();
 		if ($metricDataFormat != 0)
-			die('Unknown horizontal metric data format '.$metricDataFormat);
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 		$numberOfHMetrics = $this->read_ushort();
 		if ($numberOfHMetrics == 0) 
-			die('Number of horizontal metrics is 0');
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 
 		///////////////////////////////////
 		// maxp - Maximum profile table
@@ -477,7 +484,7 @@ public $maxStrLenRead;
 			$this->seek($save_pos );
 		}
 		if (!$unicode_cmap_offset)
-			die('Font ('.$this->filename .') does not have cmap for Unicode (platform 3, encoding 1, format 4, or platform 0, any encoding, format 4)');
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 
 
 		$glyphToChar = array();
@@ -498,7 +505,9 @@ public $maxStrLenRead;
 
 	function makeSubset($file, &$subset) {
 		$this->filename = $file;
-		$this->fh = fopen($file ,'rb') or die('Can\'t open file ' . $file);
+		$this->fh = @fopen($file ,'rb');
+		if ($this->fh === false)
+			throw new RuntimeException('TFPDF_FONT_OPEN_FAILED');
 		$this->_pos = 0;
 		$this->charWidths = '';
 		$this->glyphPos = array();
@@ -559,7 +568,7 @@ public $maxStrLenRead;
 		}
 
 		if (!$unicode_cmap_offset)
-			die('Font ('.$this->filename .') does not have cmap for Unicode (platform 3, encoding 1, format 4, or platform 0, any encoding, format 4)');
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 
 
 		$glyphToChar = array();
@@ -987,7 +996,7 @@ public $maxStrLenRead;
 			}
 		}
 		else 
-			die('Unknown location table format '.$indexToLocFormat);
+			throw new RuntimeException('TFPDF_FONT_FORMAT_INVALID');
 	}
 
 

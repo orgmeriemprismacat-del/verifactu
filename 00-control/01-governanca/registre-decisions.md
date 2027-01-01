@@ -7269,3 +7269,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 
 
 **Seguiment 01/01/2027 · DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01:** confirmades quatre col·lisions BASE TABLE a factures i BD_ACTUAL=information_schema en la consulta inicial. Reparació SQL explícita només de ranures buides amb forma exacta i sense índexs/FK/triggers, còpies reservades amb un RENAME atòmic, revalidació del buit; la resta conserva la guarda. No DROP/DML ni flags; cap canvi de PHP runtime. La consulta buida DEV no acredita absència: contrast físic amb filtre sif_dev pendent. 30 proves PHP WASM i lint PASS, MySQL/hosting NV.
+
+
+### DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01 · Recuperació PDF postpagament sense caches de DEV
+
+**Acordada per encàrrec tècnic de Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-PDF-FONT-CACHE-2027-01-01.md). tFPDF ignora caches PHP/binàries de fonts d'altres entorns, mètriques per font actual en memòria, errors del parser capturables i report PDF amb estats i comptadors de cua. Custòdia, idempotència, portes SMTP, cobrament, factura, flags i migracions intactes. Reproducció antiga i regressió PHP 8.3 WASM PASS; causa concreta, hosting i lliurament SMTP pendents.
