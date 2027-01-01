@@ -37,11 +37,9 @@ final class HistoricalPaymentAccessController
 
     private static function sameOrigin(): bool
     {
-        $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
-        return $host !== '' && ($_SERVER['HTTP_HOST'] ?? '') === $host
-            && (($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host
-                || ($host === 'pay-dev.prisma.cat' && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'null'
-                    && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin'));
+        $environment = (string) getenv('SIF_ENV');
+        return in_array($environment, ['development', 'preproduction', 'production'], true)
+            && PayBrowserPrivacy::acceptsFragmentPost($environment, $_SERVER);
     }
 
     public static function candidate(array $route, string $method, ?string $postToken = null): ?array
