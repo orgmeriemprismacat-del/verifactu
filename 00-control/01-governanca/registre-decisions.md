@@ -6971,6 +6971,8 @@ Revisió de la PR #3075. La repetició de la confirmació exigeix el mateix resu
 
 01/01/2027 · Ampliació tècnica proposada a la PR #3075, pendent de validació fiscal i DEV. La quota d’entitat USOC es pot repartir entre factures per trams signats. Es conserva la procedència per UUID de cobrament. Si es pot escollir entre diversos cobraments, la proposta requereix un repartiment explícit abans de signar. La signatura vincula cada UUID amb el seu import. No hi ha cap prioritat fiscal implícita per ordre d’UUID. El retorn acreditat identifica un únic cobrament per justificant. Sense activació ni fusió.
 
+PR #3075 · Consulta dels justificants propis des de les dues matrícules. WEB acredita la vinculació de l’alumne i SIF valida el graf de moviments, l’actor i el permís vigent de cada expedient. La lectura no necessita una nova signatura ni genera assentaments. Proposta pendent de verificar a DEV.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.
@@ -7034,3 +7036,27 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-PACK-FINAL-2027-01-01-01
 
 **ACORDADA per Meriem**: preparar com a últim pas de la migració la normalització proporcional d'A_PAGAR dels packs vigents amb tarifa original i suma exacta en cèntims; PAGAMENT per ID, despeses/excedents, C/X i D protegits. [Decisió i runbook](DEC-MIG-PACK-FINAL-2027-01-01-01.md). Lector privat independent després de l'auditoria fiscal estable, informe i proposta segellats, sense escriptura de BD ni canvi de migrador/flags. Proves pures PHP 8.3 WASM, MySQL/FTP NV. Pendent paritat de l'allocator WEB greedy respecte de preu proporcional, conciliació de casos facturats/pagats i aprovació del manifest real i executor separat. NO GO d'aplicació.
+
+### 01/01/2027 · DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** paritat dels pagaments a PROD transitori, cap flag ni cobrament. [Decisió, abast i límits](DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01.md). SUPERADA PARCIALMENT la limitació tècnica de #3106 exclusiva CURS: lectors OTP i intents per font ja qualificada, timeout canònic PROD 30s sense retry, diagnòstic privat, reserva manual sota fence i retirada CURS només amb prova bancària signada terminal. Miralls i hashes alineats. Proves PHP WASM 68 + 47 + 137; especials UC071/UC004, recuperació sense prova bancària, writers, MySQL/FTP i verificació real pendents. No canvi de dades, fiscalitat, flags ni inventari INTRANET.
+
+
+### 01/01/2027 · DEC-MIG-COBERTURA-WEB-SIF-2027-01-01-01 — Migrar originals, després reconstruir
+**ACORDAT l'objectiu i l'ordre de treball per Meriem:** primer inventari i cobertura de les dades a migrar WEB/SIF, després reconstrucció acreditada. [Decisió i límits](DEC-MIG-COBERTURA-WEB-SIF-2027-01-01-01.md) · [runbook](../../sif/private/migration-coverage/README.md). Catàleg separat de 221 SQL del tall, 104 noms WEB i 200 SIF, inventari de les taules físiques visibles, recompte exacte o desconegut, contrast per claus de GESTIO.inscripcions i factures històriques en les dues direccions i cua diferida de reconstrucció. Cap canvi del migrador actiu ni del perímetre, ni còpia indiscriminada de DEV, execució, activació de flags o merge autoritzat. PROVAT parcialment (contracte estàtic i comprovació lèxica); contractes PHP i hosting/MySQL pendents. NO GO. PENDENT VALIDACIÓ FISCAL i decisió per a qualsevol nou executor.
+
+
+**Seguiment 01/01/2027:** Meriem autoritza expressament integrar la PR #3111 a `main` i sol·licita les rutes FTP, configuracions i crons per obtenir els informes DEV i PROD, sense activar cap flag ni modificar dades. L'autorització s'acota a la fusió del lector independent i les instruccions de desplegament manual; no autoritza la reconstrucció, aplicació de lots ni l'execució del cron per part de l'assistent. Es manté NO_GO per a escriptures i validació PHP/hosting pendent. No es modifiquen paths inclosos en `lotVersion()`.
+
+
+## DEC-MIG-PACK-FINAL-2027-01-01-02 — Normalització executable i paritat de l'alta PACK
+
+- **Estat:** ACORDADA quant a programació; aprovació de dades NO. Meriem, 01/01/2027.
+- Regla: preu proporcional original, cèntims exactes, atribució cobrament per ordre numèric. PREPARE/APPLY/RECONCILE separats del migrador. Reatribució neutra només dins la mateixa factura i amb procedència exacta, autorització posterior del pla; preservació de documents, moviments i claims originals. Casos sense prova REVIEW. No dades, flags, DDL, secrets o crons modificats.
+- [Decisió i límits](DEC-MIG-PACK-FINAL-2027-01-01-02.md). [Runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
+
+## 2027-01-01 · DEC-UC112-RECOVERY-PROD-2027-01-01-01 — Paritat cron privat de recuperació
+
+**ACORDADA expressament per Meriem:** adaptar la recuperació d'intents caducats a PROD transitori, sense activar flags ni cobrar. [Decisió i límits](DEC-UC112-RECOVERY-PROD-2027-01-01-01.md). SUPERADA PARCIALMENT la restricció tècnica DEV de #3008: esquema factures, manifest i cursor lligats a entorn/comerç, gate transversal qualificat i gate de font als executors. PREFLIGHT per defecte; font bancària autèntica, autorització APPLY, FTP i MySQL pendents. 114 + 37 + 26 proves offline PASS; cap pagament, retirada real, DDL, flag o canvi fiscal. No es dedueix impagament de temps/silenci.
+
+**01/01/2027 · Seguiment DEC-UC112-RECOVERY-PROD-2027-01-01-01:** Meriem aprova desar l'informe privat del cron per FTP (incloent errors capturables). [Decisió i evidència](DEC-UC112-RECOVERY-PROD-2027-01-01-01.md#seguiment-01012027--informe-privat-del-cron). Fitxer latest + arxiu UTC, publicació atòmica sense identificadors ni secrets; stdout/stderr conservats. 51 comprovacions offline PASS, hosting NV, cap flag, cobrament o mutació de BD.

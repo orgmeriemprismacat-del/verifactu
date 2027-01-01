@@ -8,6 +8,10 @@ L’origen ha d’estar cobert íntegrament, amb baixa UC013 resolta sense devol
 
 Si l’import és parcial i hi ha més d’un cobrament possible, indiqueu quant cal aplicar de cadascun. Deixeu en blanc els que no s’utilitzin. La suma ha de quadrar exactament i cada tram ha de respectar el màxim del cobrament. Reviseu de nou per obtenir la proposta signable. Quan hi ha un sol cobrament o s’aplica tot el romanent, el repartiment és inequívoc. La sol·licitud de signatura inclou els UUID i els imports exactes en cèntims. La conservació de la quota no acredita el consentiment per reassignar-la.
 
+## Recuperació de justificants
+
+Des de la matrícula d’origen o de destí, obriu «Consulta les meves reassignacions USOC». Es mostren els moviments propis amb accés vigent a l’expedient, l’altra matrícula, l’import, la referència i el justificant. No cal introduir cap referència per fer aquesta consulta. Si el servei no pot validar l’historial, no repetiu la confirmació amb una referència nova.
+
 ## Custòdia independent
 
 L’operador envia la sol·licitud de signatura a la custòdia ja configurada per FAC044. El signant ha de comprovar factures, cobrament, titular, consentiment exprés i expedient. La intranet no signa. El fitxer privat de només lectura és `usoc-entity-transfer-<request_id>.json` al directori d’aprovacions. Conté `payload` i `signature`, tots dos en base64. La signatura SHA-256 cobreix els bytes JSON originals del payload. Camps obligatoris:
@@ -20,8 +24,10 @@ El resum signat incorpora actor, referència, ambdues matrícules i casos, factu
 
 ## Validació pendent
 
-1. Comproveu el resultat del workflow «FAC044 USOC entity» al commit de la PR. Comprova la sintaxi PHP, els contractes sense base de dades, el repartiment i el formulari a Chrome amb amplades de 320, 480 i 900 píxels. A DEV cal revisar també el modal complet amb el shell real i els camps de repartiment.
+1. Comproveu el resultat del workflow «FAC044 USOC entity» al commit de la PR. Comprova la sintaxi PHP, els contractes sense base de dades, el repartiment i el formulari a Chrome amb amplades de 320, 480 i 900 píxels. MySQL comprova el bloqueig del registre d’auditoria, els duplicats i la reversió en una base aïllada de CI. A DEV cal revisar també el modal complet amb el shell real i els camps de repartiment.
 2. En DEV qualificat, revisar una parella real autoritzada. Verificar que la revisió no escriu i que una signatura absent, caducada o d’un altre actor impedeix confirmar.
 3. Verificar que es rebutgen imports excessius, mateixa matrícula, baixa del destí, NIF diferent, reserva, crèdit, rectificativa insuficient, cicles i doble consum.
 4. Validar trams successius, diferents imports de factura, diversos cobraments per factura, diversos orígens cap a una F1 i una segona baixa amb reassignació. Cada operació ha de deixar una compensació, dues traces i els romanents previstos. Revisar concurrència, reversió i recuperació després de perdre la resposta. WEB i els moviments de l’alumne han de quedar intactes.
 5. Validar amb UC013 una devolució externa ja acreditada sobre una quota reassignada sense sortides. Cada justificant ha d’identificar un sol cobrament físic i respectar el seu import restant. Comprovar que es rebutgen devolucions genèriques, lots mixtos i cobraments aliens. El circuit no ordena operacions bancàries.
+
+6. Verificar a DEV l’historial des dels dos extrems, la pèrdua de resposta, el canvi d’alumne mentre arriba la consulta i la revocació d’accés. No s’han de mostrar operacions d’altres actors.

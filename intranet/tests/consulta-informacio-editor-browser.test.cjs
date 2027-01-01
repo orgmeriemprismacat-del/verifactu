@@ -153,3 +153,83 @@ test('four information tabs keep the selected panel and the direct reminder resp
         assert.deepEqual(states,[false,true,false]);
     } finally {await browser.close();}
 });
+
+test('short modal permits scrolling to fields and actions, PAY timeout retains only the original ticket', {
+    skip: !process.env.PRISMA_CHROMIUM || !process.env.PRISMA_JQUERY
+},async()=>{
+    const {chromium}=require('playwright');
+    const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,args:['--no-sandbox']});
+    try {
+        const page=await browser.newPage({viewport:{width:640,height:320}});
+        await page.setContent(`<body data-consulta-alumne-shell="1"><div id="prisma-modal-academic-enrollment">
+            <main class="modal-body"><nav class="v3-tabs info-enrollment-tabs"><button>Pagament</button></nav>
+            <section class="info-payment" id="prisma-academic-payment">
+            <span class="v3-preview-source" data-terms="1" data-tariff="100"></span>
+            <button class="prisma-edit-payment" hidden></button><span id="prisma-payment-field-fraccionat">No</span>
+            <span id="prisma-payment-field-a_pagar">100</span><span id="prisma-payment-field-pagament">0</span>
+            <textarea class="prisma-personal-control" rows="5"></textarea>
+            <div id="prisma-personal-editor-actions"><p>Edita les observacions i les dades de reclamació de la matrícula seleccionada.</p>
+            <p id="prisma-personal-editor-status" role="status"></p><button id="prisma-personal-cancel">Cancel·la</button><button>Desa les dades administratives</button></div>
+            </section></main></div></body>`);
+        await page.addStyleTag({content:'* {box-sizing:border-box} .modal-body{height:200px;overflow:auto}'});
+        await page.addStyleTag({path:css});
+        await page.addScriptTag({path:process.env.PRISMA_JQUERY});
+        await page.addScriptTag({path:asset('js/consulta-pagament-v3.js')});
+        await page.addScriptTag({content:js.slice(js.indexOf('function mountTerms('),js.indexOf('function personalContextCurrent('))});
+        await page.evaluate(()=>{
+            const section=$('.info-payment'),context={section,id:'17',dni:'TEST',fields:[]};
+            Object.assign(window,{personalSaveInFlight:false,canEdit:true,personalContextCurrent:c=>c===context,
+                enableVisibleEditors:()=>{},requests:[],write:(action,payload)=>{
+                    const deferred=$.Deferred();
+                    requests.push({action,data:JSON.stringify(payload),deferred});
+                    return deferred.promise();
+                }});
+            PrismaPaymentPreview.mount($,section,f=>mountTerms(context,f),true);
+        });
+        for(const [width,height] of [[640,320],[320,568],[1280,900]]){
+            await page.setViewportSize({width,height});
+            const positions=await page.locator('.info-enrollment-tabs,#prisma-personal-editor-actions')
+                .evaluateAll(els=>els.map(el=>getComputedStyle(el).position));
+            assert.deepEqual(positions,height===900?['sticky','sticky']:['static','static']);
+        }
+        await page.setViewportSize({width:640,height:320});
+        for(const selector of ['.prisma-personal-control','#prisma-personal-cancel']){
+            const control=page.locator(selector);
+            await control.scrollIntoViewIfNeeded();
+            assert.ok(await control.evaluate(el=>{
+                const r=el.getBoundingClientRect();
+                return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el;
+            }));
+        }
+        await page.addScriptTag({content:js.slice(js.indexOf('function personalStatus('),js.indexOf('function startIdentityPreview('))});
+        assert.ok(await page.evaluate(()=>{
+            window.personalEditor={scope:'payment'};
+            const body=document.querySelector('.modal-body');
+            body.scrollTop=0;
+            personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.',true);
+            const status=document.querySelector('#prisma-personal-editor-status').getBoundingClientRect();
+            return body.scrollTop>0 && status.bottom<=body.getBoundingClientRect().bottom+1;
+        }));
+        const check=page.getByText('Previsualitza',{exact:true});
+        await check.click({timeout:3000});
+        await page.evaluate(()=>{requests[0].deferred.reject({status:0},'timeout');});
+        assert.match(await page.locator('.v3-terms [role=status]').innerText(),/no ha respost a temps/);
+        assert.equal(await check.isEnabled(),true);
+        await check.click({timeout:3000});
+        await page.evaluate(()=>{requests[1].deferred.resolve({ok:true,result:{
+            price:10000,tariff:10000,pending:10000,partial:false,ticket:'original.key'
+        }});});
+        await page.getByText('Desa les condicions',{exact:true}).click({timeout:3000});
+        await page.evaluate(()=>{requests[2].deferred.reject({status:0},'timeout');});
+        assert.equal(await page.locator('#prisma-personal-cancel').innerText(),'Torna a consultar');
+        assert.equal(await page.locator('#prisma-personal-cancel').isEnabled(),true);
+        assert.equal(await check.isDisabled(),true);
+        assert.equal(await page.locator('.v3-price-edit input').isDisabled(),true);
+        assert.equal(await page.evaluate(()=>requests.length),3);
+        await page.getByText('Recupera amb la mateixa clau',{exact:true}).click({timeout:3000});
+        const calls=await page.evaluate(()=>requests.map(({action,data})=>({action,data})));
+        assert.deepEqual(calls.map(c=>c.action),['terms_preview','terms_preview','terms_confirm','terms_confirm']);
+        assert.equal(JSON.parse(calls[2].data).ticket,'original.key');
+        assert.deepEqual(calls[3],calls[2]);
+    } finally {await browser.close();}
+});

@@ -256,6 +256,7 @@ final class SignedDeniedGiftIntentRetirement
     public function retireAutomatically(\PDO $db,ExpiredRedsysRecoveryProof $proof,string $actor,bool $apply):array
     {
         ExpiredRedsysRecoveryPolicy::assertCli($db,$actor,$apply);
+        ExpiredRedsysRecoveryPolicy::assertProof($proof);
         return $this->retireExternallyAuthorized($db,$proof->dsOrder(),$actor,$proof->canonical(),$apply,$proof);
     }
 

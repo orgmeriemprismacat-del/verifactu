@@ -43,3 +43,9 @@ jobs:
       - name: Chrome form layout
         if: always()
         run: node intranet/tests/fac044-usoc-layout.cjs
+      - name: MySQL receipt isolation and rollback
+        if: always()
+        run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE fac044_usoc_test'
+          php sif/tests/fac044-usoc-entity-mysql.php

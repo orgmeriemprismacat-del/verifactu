@@ -76,3 +76,11 @@ console.log('USOC manual source allocation PASS');
 
 assert.ok(svc('IndependentInvoiceCompensationOwner').includes('UsocEntityRefundOwner::assertRoute($db,$payload,reassignedOnly:true)'));
 assert.ok(svc('UsocEntityRefundOwner').includes("&&$part['amount']===$payload['amount']"));
+for(const code of [http,bridge,form])assert.ok(code.includes('usoc_entity_transfer_history'));
+assert.ok(js.slice(js.indexOf('function read('),js.indexOf('function write(')).includes('usoc_entity_transfer_history'));
+const history=transfer.slice(transfer.indexOf('public static function history('),transfer.indexOf('private static function approval('));
+for(const marker of ['pending_refund_access',"$event['actor']!==$actor",'self::posted','StudentWalletFamilyEvidence::discover','findByInscriptionAndIdpag'])
+    assert.ok(history.includes(marker),marker);
+assert.doesNotMatch(history,/INSERT INTO|UPDATE [a-z_]+ SET|registerPayment|->commit\(/i);
+assert.ok(form.includes('sequence!==historyVersion')&&form.includes('refreshWalletAfterEffect(view)'));
+console.log('USOC authorized receipt history and refresh PASS');

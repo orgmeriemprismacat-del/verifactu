@@ -14,7 +14,7 @@ final class ExpiredRedsysRecoveryProof
     public const MAX_AGE = 86400;
     public const DOMAIN = "PRISMA-SIF-REDSYS-EXPIRED-V1\n";
 
-    private function __construct(private readonly array $row) {}
+    private function __construct(private readonly array $row, private readonly string $environment) {}
 
     public static function utc(mixed $value): ?\DateTimeImmutable
     {
@@ -43,10 +43,10 @@ final class ExpiredRedsysRecoveryProof
      * Invalid, ambiguous or stale batches fail as a whole; no subset is applied.
      * @return list<self>
      */
-    public static function authenticate(string $envelope, string $keyHex, string $merchant, callable $evidenceDigest, ?int $now = null): array
+    public static function authenticate(string $envelope, string $keyHex, string $merchant, callable $evidenceDigest, ?int $now = null, string $environment = 'development'): array
     {
         $now ??= time();
-        if (strlen($envelope) > 262144 || !preg_match('/^[a-f0-9]{64}$/D', $keyHex)
+        if (!in_array($environment, ['development','production'], true) || strlen($envelope) > 262144 || !preg_match('/^[a-f0-9]{64}$/D', $keyHex)
             || !preg_match('/^[0-9]{9}$/D', $merchant)) throw new \RuntimeException('RECOVERY_TRUST_CONFIG_INVALID');
         $outer = json_decode($envelope, true, 16, JSON_THROW_ON_ERROR);
         if (!is_array($outer) || count($outer) !== 2 || !is_string($outer['payload_b64'] ?? null)
@@ -60,7 +60,7 @@ final class ExpiredRedsysRecoveryProof
         }
         $batch = json_decode($payload, true, 24, JSON_THROW_ON_ERROR);
         $generated = self::utc($batch['generated_at'] ?? null);
-        if (!is_array($batch) || ($batch['version'] ?? null) !== 1 || ($batch['environment'] ?? null) !== 'development'
+        if (!is_array($batch) || ($batch['version'] ?? null) !== 1 || ($batch['environment'] ?? null) !== $environment
             || ($batch['merchant_code'] ?? null) !== $merchant || !$generated || $generated->getTimestamp() > $now
             || $generated->getTimestamp() < $now-self::MAX_AGE || !is_array($batch['orders'] ?? null)
             || !array_is_list($batch['orders']) || count($batch['orders']) > self::MAX_BATCH) {
@@ -89,9 +89,16 @@ final class ExpiredRedsysRecoveryProof
             $seen[$orderKey] = $seen[$uuidKey] = true;
             $actual = $evidenceDigest($digest);
             if (!is_string($actual) || !hash_equals($digest, $actual)) throw new \RuntimeException('RECOVERY_EVIDENCE_UNAVAILABLE');
-            $proofs[] = new self($row);
+            $proofs[] = new self($row,$environment);
         }
         return $proofs;
+    }
+
+    public function assertEnvironment(string $environment): void
+    {
+        if ($this->environment !== $environment) {
+            throw new \RuntimeException('RECOVERY_PROOF_ENVIRONMENT_MISMATCH');
+        }
     }
 
     public function dsOrder(): string { return $this->row['ds_order']; }

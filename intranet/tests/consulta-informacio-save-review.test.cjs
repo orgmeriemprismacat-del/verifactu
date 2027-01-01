@@ -77,15 +77,23 @@ test('known validation rejection stays editable; stale callbacks and successful 
     f.cancel();assert.equal(f.events[0],'clear');assert.equal(f.events[1][0],'student');
     assert.equal(f.events[1][1],'TEST');assert.equal(f.events[1][4].review,true);
 });
-test('timeout is bounded for all personal administrative saves and other operations are unchanged',()=>{
+test('administrative, identity and PAY requests have bounded waits',()=>{
     const write=vm.runInNewContext('('+fragment('function write(','function val(')+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
     for(const scope of ['payment','enrollment','general']){
         const data={scope,id:'17',changes:{}};
         const opt=write('personal_save',data);
         assert.equal(opt.timeout,45000);assert.equal(opt.method,'POST');assert.deepEqual(JSON.parse(opt.data),data);
     }
-    assert.equal(write('terms_confirm',{scope:'payment'}).timeout,0);
-    assert.equal(write('identity_save',{scope:'enrollment'}).timeout,0);
+    assert.equal(write('terms_preview',{id:'17',command:{}}).timeout,25000);
+    assert.equal(write('terms_confirm',{id:'17',command:{},ticket:'same.key'}).timeout,45000);
+    const read=vm.runInNewContext('('+fragment('function read(action,','function readList(')+')',{api:'',csrf:'', $:{ajax:opts=>opts}});
+    for(const prefix of ['identity_','identity_projection_']){
+        for(const scope of ['general','enrollment']){
+            assert.equal(write(prefix+'save',{scope}).timeout,45000);
+            for(const step of ['fields','preview'])assert.equal(read(prefix+step,{scope}).timeout,25000);
+        }
+    }
+    assert.equal(write('payer_v2',{scope:'enrollment'}).timeout,0);
 });
 test('unverified modal results guard navigation, tab switching, dismissal and the money workspace',()=>{
     const f=fixture('payment');f.save();f.reject({status:503});
@@ -143,4 +151,17 @@ test('payment proposal stays frozen during administrative save and uncertain out
     const other=fixture('enrollment');
     other.save();
     assert.equal(other.props[key],undefined);
+});
+
+test('identity return accepts the exact standard or recovery row and rejects mismatches',()=>{
+    const matches=vm.runInNewContext('('+fragment('function matchesInfoResume(','function showStudent(')+')');
+    const row=(name,id,data,disabled=false)=>({id,disabled,classList:{contains:n=>n===name},
+        getAttribute:key=>key==='data-enrollment-id'?data:null});
+    assert.equal(matches(row('cns-academic-enrollment','info-academic-17'),'17'),true);
+    assert.equal(matches(row('v12-scoped-info','scope-info-17','17'),'17'),true);
+    assert.equal(matches(row('v12-scoped-info','scope-info-17','18'),'17'),false);
+    assert.equal(matches(row('v12-scoped-info','scope-info-18','17'),'17'),false);
+    assert.equal(matches(row('v12-scoped-info','scope-info-17','17',true),'17'),false);
+    assert.equal(matches(row('cns-academic-enrollment','info-academic-0'),'0'),false);
+    assert.match(js,/matchesInfoResume\(this, resume.id\)/);
 });

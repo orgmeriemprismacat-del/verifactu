@@ -670,13 +670,19 @@ final class PendingRefundRuntimeOwner
         $attempted=false;
         if(Fac044UsocEntityTransfer::handles($cmd['action']??null)){
             $actor=self::economicIdentity($identity);
-            [$request,$from,$to,$dni]=Fac044UsocEntityTransfer::parse($cmd);
             $owner=new UsocEntityPendingRefund($sif,$this->base);
             if(!UsocEntityPendingRefund::available($this->base)||!$owner->canOperate($actor,true)
                 ||getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
                 ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
                 ||!CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
                 throw new \DomainException('USOC transfer unavailable');
+            if($cmd['action']==='history_usoc_entity_transfer'){
+                try{
+                    if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('USOC read unavailable');
+                    return Fac044UsocEntityTransfer::history($sif,$web,$cmd,$identity['actor_id']);
+                }finally{$this->finish($sif,$web,$attempted);}
+            }
+            [$request,$from,$to,$dni]=Fac044UsocEntityTransfer::parse($cmd);
             $identity['effective_role']='FAC044_WRITE';
             $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_USOC_ENTITY');
             $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);

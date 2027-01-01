@@ -21,7 +21,7 @@ final class Fac044UsocEntityTransfer
     {if(!$ok)throw new \DomainException('USOC entity transfer requires reconciled independent evidence');}
 
     public static function handles(mixed $a):bool
-    {return in_array($a,['preview_usoc_entity_transfer','confirm_usoc_entity_transfer','recover_usoc_entity_transfer'],true);}
+    {return in_array($a,['history_usoc_entity_transfer','preview_usoc_entity_transfer','confirm_usoc_entity_transfer','recover_usoc_entity_transfer'],true);}
 
     public static function parse(array $cmd):array
     {
@@ -38,7 +38,7 @@ final class Fac044UsocEntityTransfer
                 self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&is_int($value)&&$value>0&&$value<=$cmd['amount_cents']);
             self::need(array_sum($cmd['funding'])===$cmd['amount_cents']);
         }
-        self::need(self::handles($cmd['action']??null)&&count($cmd)===($confirm?5:4)+(int)$partial+(int)$explicit
+        self::need(self::handles($cmd['action']??null)&&$cmd['action']!=='history_usoc_entity_transfer'&&count($cmd)===($confirm?5:4)+(int)$partial+(int)$explicit
             &&CourseReceiptOwnershipJournal::uuid($cmd['request_id']??null)
             &&is_array($s)&&count($s)===2&&is_string($s['dni']??null)&&trim($s['dni'])!==''&&strlen($s['dni'])<=32
             &&is_int($from)&&is_int($to)&&min($from,$to)>0&&max($from,$to)<=2147483647&&$from!==$to
@@ -73,7 +73,7 @@ final class Fac044UsocEntityTransfer
     {
         self::need($db->inTransaction());
         $rows=RefundRegistrationSql::rows($db,"SELECT ACTOR_ID,CORRELATION_ID,AFTER_HASH,CHANGESET_JSON
-            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ENTITY_REALLOCATED' AND RESULT='SUCCEEDED' FOR UPDATE",
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ENTITY_REALLOCATED' AND RESULT='SUCCEEDED' ORDER BY ID DESC FOR UPDATE",
             [self::RESOURCE,$invoice]);
         $out=[];
         foreach($rows as $r){
@@ -262,6 +262,54 @@ final class Fac044UsocEntityTransfer
             &&is_string($body['approval_ref']??null)&&trim($body['approval_ref'])!=='');
         unset($body['payment'],$body['approval_ref'],$body['approval_sha256']);
         return self::hash($body);
+    }
+
+    /** Read only the operator's own receipts for this enrollment. Rebuild the
+     * graph before filtering so an inaccessible sibling cannot hide overspend. */
+    public static function history(PDO $db,PDO $web,array $cmd,string $actor):array
+    {
+        $selected=$cmd['selected']??null;
+        $id=$selected['id']??null;$dni=$selected['dni']??null;
+        self::need($db->inTransaction()&&$web->inTransaction()&&UsocEntityRefundOwner::selected()
+            &&count($cmd)===2&&($cmd['action']??null)==='history_usoc_entity_transfer'
+            &&is_array($selected)&&count($selected)===2&&is_int($id)&&$id>0&&$id<=2147483647
+            &&is_string($dni)&&trim($dni)!==''&&strlen($dni)<=32&&CourseReceiptOwnershipJournal::actor($actor));
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
+        $repo=new UsocFinancingCaseRepository(new UuidGenerator());
+        $resolve=static function(int $member)use($web,$db,$dni,$repo):?array{
+            $family=StudentWalletFamilyEvidence::discover($web,$member,$dni);
+            self::need(($family['owner']??null)==='USOC'
+                &&($family['members'][$member]['usoc_model']??null)==='ENTITY_FINANCING');
+            return $repo->findByInscriptionAndIdpag($db,$member,$family['idpag'],true);
+        };
+        $case=$resolve($id);
+        $invoice=$case['UUID_ENTITY_INVOICE']??null;
+        $reply=['ok'=>true,'status'=>'HISTORY','id'=>$id,'receipts'=>[]];
+        if($invoice===null||$invoice==='')return $reply;
+        self::need(CourseReceiptOwnershipJournal::uuid($invoice));
+        $graph=self::posted($db,$invoice);
+        $others=[];
+        foreach($graph['events']??[] as $event){
+            if($event['actor']!==$actor)continue;
+            $access=RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_access WHERE case_id=? AND actor_id=? FOR UPDATE',
+                [$event['case_id'],$actor]);
+            if(count($access)!==1)continue;
+            $out=$event['from']===$id;
+            self::need($out||$event['to']===$id);
+            $other=$event[$out?'to':'from'];
+            $others[$other]??=$resolve($other);
+            self::need(($others[$other]['UUID_ENTITY_INVOICE']??null)===$event[$out?'target':'source']
+                &&$case['UUID_CASE']===$event[$out?'origin_case':'target_case']);
+            $reply['receipts'][]=self::receipt($event);
+        }
+        return $reply;
+    }
+
+    /** No authorization material, identity, raw audit payload or unrelated balances. */
+    public static function receipt(array $event):array
+    {
+        return ['origin'=>$event['from'],'destination'=>$event['to'],'request_id'=>$event['request'],
+            'payment'=>$event['payment'],'amount_cents'=>$event['cents']];
     }
 
     private static function approval(PDO $db,array $config,string $request,string $digest):array

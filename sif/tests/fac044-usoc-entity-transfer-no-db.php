@@ -79,3 +79,9 @@ $reject(fn()=>Transfer::slices($parts,20,['foreign'=>20]));
 if(Transfer::slices($parts,40)!==$parts||Transfer::slices([$request=>25],10)!==[$request=>10])
     throw new RuntimeException('Unexpected unambiguous selection');
 echo "USOC explicit allocation PASS\n";
+
+$reject(fn()=>Transfer::parse(array_replace($command,['action'=>'history_usoc_entity_transfer'])));
+$receipt=Transfer::receipt($body+['approval_ref'=>'private','funding'=>['private'=>5000]]);
+if($receipt!==['origin'=>43,'destination'=>42,'request_id'=>$request,'payment'=>$body['payment'],'amount_cents'=>5000])
+    throw new RuntimeException('Unexpected history disclosure');
+echo "USOC receipt projection PASS\n";

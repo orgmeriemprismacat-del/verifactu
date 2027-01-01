@@ -278,6 +278,32 @@ final class IntranetEnrollmentWalletReader
         if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
             ||!PendingRefundInbox::writable($actor,$roles))throw new RuntimeException('Factura USOC no disponible.',403);
+        if($action==='usoc_entity_transfer_history'){
+            IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+            $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),
+                ['action'=>'history_usoc_entity_transfer','selected'=>['id'=>$id,'dni'=>$dni]]);
+            if(($r['ok']??null)!==true||($r['status']??null)!=='HISTORY'||($r['id']??null)!==$id
+                ||!is_array($r['receipts']??null)||!array_is_list($r['receipts']))
+                throw new RuntimeException('Historial no acreditat.',409);
+            $seen=[];$items=[];$members=[$id=>true];
+            foreach($r['receipts'] as $item){
+                $from=$item['origin']??null;$to=$item['destination']??null;
+                if(!is_int($from)||!is_int($to)||min($from,$to)<1||max($from,$to)>2147483647||$from===$to
+                    ||!in_array($id,[$from,$to],true)||!is_int($item['amount_cents']??null)
+                    ||$item['amount_cents']<1||$item['amount_cents']>999999999999)
+                    throw new RuntimeException('Moviment invàlid.',409);
+                foreach(['request_id','payment'] as $field){
+                    $value=$item[$field]??null;
+                    if(!is_string($value)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$value)||isset($seen[$field][$value]))
+                        throw new RuntimeException('Justificant invàlid.',409);
+                    $seen[$field][$value]=true;
+                }
+                $members[$from]=$members[$to]=true;
+                $items[]=array_intersect_key($item,array_flip(['origin','destination','request_id','payment','amount_cents']));
+            }
+            foreach(array_keys($members) as $member)IntranetEnrollmentEconomicHistory::assertEnrollment($member,$dni);
+            return ['ok'=>true,'id'=>$id,'receipts'=>$items];
+        }
         if(!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id']))
             throw new RuntimeException('Referència invàlida.',422);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);

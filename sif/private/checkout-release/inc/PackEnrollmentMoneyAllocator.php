@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * UC-015 — deterministic commercial PACK enrollment allocation.
  * The authoritative MySQL DECIMAL prices arrive as text; amounts and discounts
- * are distributed as integer cents, preserving the established PACK order.
+ * are distributed as integer cents, using proportional original tariffs; PACK order breaks cent ties.
  * This helper does not issue invoices, payments or alter a fiscal ledger.
  */
 final class PackEnrollmentMoneyAllocator
@@ -36,13 +36,11 @@ final class PackEnrollmentMoneyAllocator
             throw new RuntimeException('PACK_PRICE_EXCEEDS_COMPONENTS');
         }
 
-        $remaining = $packCents;
+        $shares = self::splitCents($packCents, $bases);
         $allocatedCents = 0;
         $lines = [];
-        foreach ($bases as $base) {
-            // Historical greedy order is intentional: PACK_ORDINAL is frozen.
-            $payable = min($remaining, $base);
-            $remaining -= $payable;
+        foreach ($bases as $i => $base) {
+            $payable = $shares[$i];
             $allocatedCents += $payable;
             $discount = $base - $payable;
 
@@ -62,7 +60,7 @@ final class PackEnrollmentMoneyAllocator
             ];
         }
 
-        if ($remaining !== 0 || $allocatedCents !== $packCents) {
+        if ($allocatedCents !== $packCents) {
             throw new RuntimeException('PACK_PRICE_NOT_CONSERVED');
         }
 
@@ -74,6 +72,57 @@ final class PackEnrollmentMoneyAllocator
             'original_amount' => self::money($originalCents),
             'lines' => $lines,
         ];
+    }
+
+    /** Exact largest-remainder allocation. Ties follow input order. */
+    public static function splitCents(int $total, array $bases): array
+    {
+        if (!array_is_list($bases) || count($bases) < 2 || count($bases) > 2000) {
+            throw new RuntimeException('PACK_PRICE_SCOPE_INVALID');
+        }
+        foreach ($bases as $v) {
+            if (!is_int($v) || $v < 0 || $v > 999999999999) {
+                throw new RuntimeException('PACK_PRICE_INVALID');
+            }
+        }
+        $sum = array_sum($bases);
+        if ($total < 0 || $total > $sum || $total > 999999999999) {
+            throw new RuntimeException('PACK_PRICE_EXCEEDS_COMPONENTS');
+        }
+        if ($sum === 0) return array_fill(0, count($bases), 0);
+        $shares = $remainders = [];
+        foreach ($bases as $base) {
+            [$q, $r] = self::mulDiv($total, $base, $sum);
+            $shares[] = $q;
+            $remainders[] = $r;
+        }
+        $order = array_keys($shares);
+        usort($order, static fn(int $a, int $b): int => ($remainders[$b] <=> $remainders[$a]) ?: ($a <=> $b));
+        $left = $total - array_sum($shares);
+        if ($left < 0 || $left >= count($shares)) throw new RuntimeException('PACK_PRICE_NOT_CONSERVED');
+        for ($i = 0; $i < $left; ++$i) ++$shares[$order[$i]];
+        return $shares;
+    }
+
+    /** Quotient and remainder without overflowing the 64-bit product. */
+    private static function mulDiv(int $a, int $b, int $d): array
+    {
+        if ($b === 0 || $a === 0) return [0, 0];
+        if ($a <= intdiv(PHP_INT_MAX, $b)) {
+            $p = $a * $b;
+            return [intdiv($p, $d), $p % $d];
+        }
+        $q = $r = 0;
+        $bq = intdiv($a, $d); $br = $a % $d;
+        while ($b > 0) {
+            if ($b & 1) {
+                $r += $br; $q += $bq + intdiv($r, $d); $r %= $d;
+            }
+            $b = intdiv($b, 2);
+            if ($b === 0) break;
+            $br *= 2; $bq = 2 * $bq + intdiv($br, $d); $br %= $d;
+        }
+        return [$q, $r];
     }
 
     private static function parseCents(string $amount): int

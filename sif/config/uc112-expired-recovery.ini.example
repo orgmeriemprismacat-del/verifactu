@@ -1,6 +1,7 @@
 ; Reference only, not loaded by SIF. Do not copy entire file or activate APPLY.
 ; If later authorized, merge the relevant keys into private/config/runtime-secrets.ini.
-; Use the existing DEV merchant code and authorized reconciliation actor.
+; Use the existing merchant code and authorized reconciliation actor of the target environment.
+; DEV/sif_dev or transitional PROD/factures; never copy DEV keys or proof into PROD.
 SIF_REDSYS_EXPIRED_RECOVERY_MODE="PREFLIGHT"
 ; Distinct 32-byte random key in lowercase hex, shared ONLY with the authorized
 ; reconciliation producer. Not a Redsys merchant key. Empty = no proof accepted.
