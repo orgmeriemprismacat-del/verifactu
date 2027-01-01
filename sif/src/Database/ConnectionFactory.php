@@ -61,9 +61,34 @@ final class ConnectionFactory
     /** PAY authorization/receipt readers only. Existing WEB DEV credentials,
      * no grant escalation or writer profile. Scope is limited to the exact
      * HTTPS PAY DEV service and verified fresh/OTP code paths. Other
-     * environments and unqualified fence states keep their original policy. */
-    public static function makePaymentAccessWebReader(array $config): \PDO
+     * environments and unqualified fence states keep their original policy.
+     * PROD CURS uses the same disposable read-only session, only when the
+     * existing production invitation gate and transitional fence qualify. */
+    public static function makePaymentAccessWebReader(array $config, ?string $source = null): \PDO
     {
+        if (getenv('SIF_ENV')==='production' && $source==='CURS'
+            && self::crossChannelFenceRequested()) {
+            self::assertProductionCourseReaderContext($config);
+            try {
+                $bundle=self::productionCourseReaderSettings($config);
+            } catch (\Throwable $error) {
+                throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_CONFIG',503,$error);
+            }
+            try {
+                $db=self::makeFromConfig($bundle,'PAY CURS WEB reader',[
+                    \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false,
+                    \PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false]);
+            } catch (\Throwable $error) {
+                throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_CONNECTION',503,$error);
+            }
+            try {
+                \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'web');
+                self::requireStudentReadOnlySession($db);
+            } catch (\Throwable $error) {
+                throw new \Prisma\Sif\Exception\SifException('PAY_ACCESS_WEB_READER_READ_ONLY',503,$error);
+            }
+            return $db;
+        }
         if (getenv('SIF_ENV')!=='development') return self::makeLegacy($config);
         if (($config['env']??null)!=='development')
             throw \Prisma\Sif\Exception\SifException::unavailable('PAY_ACCESS_WEB_READER_CONTEXT');
@@ -105,17 +130,19 @@ final class ConnectionFactory
 
     /**
      * Signed CURS/PACK/GRUP checkout only, after HMAC and PAYMENT_CHANNEL.
-     * Preserve every original grant fence outside the qualified DEV path.
+     * Preserve every original grant fence outside qualified DEV and PROD CURS paths.
      * Physical account permissions are unchanged; this disposable reader
      * constrains SQL in PHP and preserves the original locking reads.
      */
     public static function makePayCheckoutWebReader(array $config, array $actor, string $source, string $action): \PDO
     {
-        if (getenv('SIF_ENV') !== 'development' || !self::crossChannelFenceRequested()
+        $productionCourse = getenv('SIF_ENV') === 'production' && $source === 'CURS' && $action === 'intent'
+            && \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled();
+        if ((!$productionCourse && getenv('SIF_ENV') !== 'development') || !self::crossChannelFenceRequested()
             || getenv('PRISMA_UC130_ENABLED') === '1') {
             return self::makeLegacy($config);
         }
-        if (($config['env'] ?? null) !== 'development'
+        if (($config['env'] ?? null) !== ($productionCourse ? 'production' : 'development')
             || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
             || ($_SERVER['REQUEST_METHOD'] ?? null) !== 'POST'
             || ($actor['source_channel'] ?? null) !== 'INTERNAL_API'
@@ -133,11 +160,45 @@ final class ConnectionFactory
         \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
         require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
         try {
-            $bundle = self::sharedDevConnectionSettings($config, 'legacy_db', 'web_dev');
+            if ($productionCourse) {
+                self::assertProductionCourseReaderContext($config);
+                $bundle=self::productionCourseReaderSettings($config);
+                $schema=\SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db');
+            } else {
+                $schema='web_dev';
+                $bundle=self::sharedDevConnectionSettings($config,'legacy_db',$schema);
+            }
         } catch (\Throwable $error) {
             throw new \Prisma\Sif\Exception\SifException('PAY_CHECKOUT_WEB_READER_CONFIG', 503, $error);
         }
-        return new PayCheckoutWebReader($bundle['dsn'], $bundle['user'], $bundle['password']);
+        return new PayCheckoutWebReader($bundle['dsn'], $bundle['user'], $bundle['password'], $schema);
+    }
+
+    /** No new flag, account or schema fallback; this is a logical reader,
+     * not a certification of the hosting account's physical grants. */
+    private static function assertProductionCourseReaderContext(array $config): void
+    {
+        if (getenv('SIF_ENV') !== 'production' || ($config['env'] ?? null) !== 'production'
+            || !self::crossChannelFenceRequested()
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || isset($config['shared_dev_owner'])
+            || ($config['legacy_db_profile'] ?? 'reader') !== 'reader'
+            || ($config['aeat']['send_enabled'] ?? null) !== false
+            || ($config['documents']['fiscal_qr_enabled'] ?? null) !== false
+            || !\Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled()) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('PAY_ACCESS_WEB_READER_CONTEXT');
+        }
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+    }
+
+    private static function productionCourseReaderSettings(array $config): array
+    {
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        \SifDatabaseCredentialBoundary::assertSafe($config);
+        $schema=\SifDatabaseCredentialBoundary::configuredDatabase($config,'legacy_db');
+        if ($schema!==\SifDatabaseCredentialBoundary::runtimeDatabase('legacy_db'))
+            throw new \RuntimeException('SIF_DATABASE_RUNTIME_SCHEMA_MISMATCH');
+        return self::sharedDevConnectionSettings($config,'legacy_db',$schema);
     }
 
     public static function makeLegacyIntranet(array $config): \PDO
