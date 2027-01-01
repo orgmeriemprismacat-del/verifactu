@@ -1,3 +1,7 @@
+## 2027-01-01 · DEC-MIG-PRIORITY-REBUILD-2027-01-01-01 — Migrar i reconstruir abans de l'auditoria global
+
+**ACORDADA expressament per Meriem:** mateixa cua, migració i reconstrucció operativa abans del contrast global; els plans existents no es repeteixen. Nova ruta econòmica amb comprovació per document i reserva dels segells; PACK actiu no cobrat pot usar PREVIEW/PREPARE/APPLY/RECONCILE sense auditoria global. La ruta històrica, còpia, congelació, permisos, manifests, idempotència i evidència real es conserven. [Decisió](DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). Cap BD, flag o run modificat; verificació de hosting pendent.
+
 ## 2026-12-31 · DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 — Preparació CURS PROD i compatibilitat legacy
 
 **ACORDADA expressament per Meriem**: adaptar signatura, emissió, recuperació i OTP CURS a PROD mantenint enllaços antics, main, sense activar cap flag. Gate separat absent/0, altres productes i administració intactes, HMAC per entorn, TALLER antic preservat. [Decisió](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md). PHP WASM 47 + 137 PASS; Node PASS. PROD físic NO-GO pendent de qualificació; cap secret, SMTP, intent o cobrament.

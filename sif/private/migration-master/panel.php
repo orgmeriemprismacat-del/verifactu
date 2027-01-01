@@ -364,7 +364,7 @@ final class MigrationMasterPanel
         }
         foreach ($catalog as $group=>$rows) {
             $out.=$group==='operational'
-                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Validar les dades dels fluxos vigents abans d’obrir-los. Comença amb priority-check PROD, diagnòstic de només lectura; els plans documentals existents no es reexecuten. No cal importar tot l’arxiu tancat si les dependències actives estan acreditades. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
+                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Executar primer els originals pendents, els lots de reconstrucció amb dependències exactes i la normalització operativa de PACK. QUEUE/PREVIEW preparen; APPLY és la migració real i requereix permís separat. El cens priority-check és contrast posterior, no un prerequisit global. Els plans documentals existents no es reexecuten. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
                 :'<h3>B · Històric i reconstrucció de registres</h3><p>Conservar els set plans, ordre i proves existents. No confondre originals importats amb cobraments o registres que s’han de reconstruir. La conciliació final és posterior.</p>';
             foreach ($rows as [$id,$title,$desc,$lane,$cron,$doc,$report]) {
                 $known=null;

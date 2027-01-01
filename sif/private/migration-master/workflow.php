@@ -11,7 +11,7 @@ final class MigrationMasterWorkflow
     static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
     static function tasks():array{return require __DIR__.'/tasks.php';}
     static function lane(string $id):string{
-        return in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev'],true)?'A':'B';
+        return in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev','economic-queue','economic-preview','economic-apply','economic-verify','pack-preview','pack-prepare','pack-apply','pack-reconcile'],true)?'A':'B';
     }
     static function runName(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
     static function safe(string $private,string $rel):string{
@@ -288,7 +288,7 @@ final class MigrationMasterWorkflow
         $h=static fn($x)=>htmlspecialchars((string)$x,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         try{$s=self::state($private);$j=$s['job'];$env=$c['environment']??'';}catch(Throwable){return '<p>Coordinador privat no disponible. No continuar fins revisar-lo.</p>';}
         $o='<div style="background:#fff;margin:1rem 0;padding:1rem;border-radius:12px"><h2>Cua única de processos</h2>';
-        $o.='<p>Comença per A: operativa. B: històric, només quan les dependències ho requereixin o quan decideixis continuar. Un propietari per torn. Els lots segueixen amb els seus controls originals. El cron mestre no inicia una fase nova automàticament.</p>';
+        $o.='<p>A: executa originals i reconstrucció operativa abans del contrast global. B: històric; conserva les dependències segellades. Els modes A/B es trien a la configuració privada del propietari. Un propietari per torn. Els lots segueixen amb els seus controls originals. El cron mestre no inicia una fase nova automàticament.</p>';
         if($j)$o.='<p><b>'.$h($j['task']).' · '.$h($j['run']).'</b> · '.$h($j['status']).' · '.$h($j['ticks']) .' ticks · propietari '.$h($j['owner_status']??'sense informe').' · '.$h($j['code']??'').'</p>';
         else $o.='<p>Cap procés encarregat.</p>';
         if($s['history']){

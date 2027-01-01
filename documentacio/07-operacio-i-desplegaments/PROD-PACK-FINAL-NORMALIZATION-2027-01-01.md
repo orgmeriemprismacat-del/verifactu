@@ -1,8 +1,30 @@
 # PROD · Pas final PACK · normalització comercial independent
 
-[Decisió aprovada](../../00-control/01-governanca/DEC-MIG-PACK-FINAL-2027-01-01-01.md). **No iniciar aquest cron fins que la migració actual i la conciliació final fiscal hagin acabat.** Es prepara ara, sense aplicar res.
+[Decisió aprovada](../../00-control/01-governanca/DEC-MIG-PACK-FINAL-2027-01-01-01.md). **La ruta històrica completa** continua exigint la conciliació fiscal prèvia. La nova ruta operativa restringida es pot preparar abans (vegeu a continuació). No s'aplica res des de GitHub.
 
-## Ordre
+## Ruta A · PACK actius no cobrats (abans de l'auditoria global)
+
+[DEC-MIG-PRIORITY-REBUILD-2027-01-01-01](../../00-control/01-governanca/DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). Mateix panell, mateix propietari i journals. Aturar priority-check després del tick i conservar el checkpoint; no repetir migracions. Fer servir runs nous i no barrejar els dos abasts.
+
+`htdocs/private/pack-final-normalization/preview.local.php` privat (0600), conservant la capçalera/guard de la plantilla:
+```php
+return [
+    'scope'=>'OPERATIONAL_UNPAID',
+    'run'=>'prod-pack-operatiu-20270101-01',
+    'audit_run'=>'',
+    'audit_report_sha256'=>'',
+    'budget_seconds'=>12,
+    'ca'=>[],
+    'fees'=>[],
+];
+```
+Panell: procés **pack-preview**, run `prod-pack-operatiu-20270101-01`, text `PREPARAR pack-preview prod-pack-operatiu-20270101-01`. El mateix cron mestre avança el lector fins FINISHED amb una sola passada operativa (PREPARE revalida cada candidat i APPLY comprova el cens i totes les precondicions sota freeze); només cens de famílies amb membre actiu, inspecció completa de cada família (no retalla membres). No activar cron independent. El report és `private/migration-data/pack-final-normalization/prod-pack-operatiu-20270101-01/report.json`.
+
+Després PREPARE: a final.local.php posar scope=OPERATIONAL_UNPAID, mode=PREPARE, run=prod-pack-operatiu-exec-20270101-01, preview_run=prod-pack-operatiu-20270101-01, preview_report_sha256 dels bytes reals, execution_plan_sha256 buit, fees=[] i ca iguals. Panell: `PREPARAR pack-prepare prod-pack-operatiu-exec-20270101-01`. Només READY amb A_PAGAR repartit exactament, PAGAMENT zero, sense despeses, snapshot natiu, factures originals, pagaments, intents, fons o altres indicis de procedència. Es verifica el claim WEB i el graf; qualsevol altra família queda DEFERRED_FISCAL_REVIEW o REVIEW. No s'afegeixen rebuts, transferències o factures. No implica autoritzar GO.
+
+APPLY: les mateixes guardes i el mateix journal/reconciliació de l'executor final. Cal còpia recuperable, congelació real, DDL additiva del journal ja validada/aplicada, execució segellada, permís privat i aprovació del lot (incloure `operational_review_evidence` i `backup_evidence` en comptes de l'evidència d'auditoria global). **No usar l'exemple com a permís.** En cap cas s'encarrega automàticament APPLY. Els casos ja journalats es bloquegen per reconciliar el run original, no es reescriuen. RECONCILE mateix run; les famílies diferides segueixen pendents i el resultat no és GO. Els packs cobrats, despeses o casos amb graf fiscal continuen amb el propietari de reconstrucció i la ruta B completa. Validar l'executor en hosting abans d'autoritzar escriptures.
+
+## Ordre B · ruta històrica completa
 
 1. Acabar i aturar tots els crons de migració. Fer l'auditoria [final SIF PROD](../../sif/private/migration/lots/PROD-FINAL-SIF-AUDIT.md). Aturar el cron d'auditoria quan sigui FINISHED; conservar exactament el report i el SHA-256 dels bytes. El lector exigeix els set plans de l’auditor vigent (constant PLAN_COUNT), cadena completa i dues passades estables (pot mostrar REVIEW_REQUIRED: no autoritza una correcció).
 2. Assegurar una finestra de fonts i destinacions estables, sense escriptors comercials concurrents. El lector no certifica el tall: GESTIO pot ser MyISAM i els snapshots de servidors/ticks no són una transacció global.
