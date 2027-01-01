@@ -188,6 +188,32 @@ foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'1
     rejects(fn()=>$admin::assertPlan($scope,$id+1,$dni,$plan),503);
     rejects(fn()=>$admin::assertPlan($scope,$id,'OTHER',$plan),503);
 }
+require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
+$settings=['SIF_ENV','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV','INTRA_CONSULTA_INFO_EDIT_DEV','INTRA_PAYMENT_AUDIT_DEV','INTRA_COURSE_TERMS_DEV'];
+$restore=array_map('getenv',$settings);
+try {
+    putenv('SIF_ENV=development');
+    foreach (array_slice($settings,1) as $name) putenv($name.'=0');
+    $access=IntranetStudentConsultationAccess::class;
+    check($access::editorAvailable('enrollment'),'unfenced legacy configuration');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+    foreach (['enrollment','general','payment'] as $scope) rejects(fn()=>$access::requireEditor($scope),403);
+    putenv('INTRA_CONSULTA_INFO_EDIT_DEV=1');
+    $access::requireEditor('enrollment');$access::requireEditor('general');
+    rejects(fn()=>$access::requireEditor('payment'),403);
+    putenv('INTRA_PAYMENT_AUDIT_DEV=1');$access::requireEditor('payment');
+    putenv('INTRA_PAYMENT_AUDIT_DEV=0');putenv('INTRA_COURSE_TERMS_DEV=1');$access::requireEditor('payment');
+    putenv('SIF_ENV=production');rejects(fn()=>$access::requireEditor('payment'),403);
+} finally {
+    foreach ($settings as $i=>$name) putenv($restore[$i]===false?$name:$name.'='.$restore[$i]);
+}
+foreach (['observacions','comentaris','observacions_humanes'] as $key) {
+    $change=[$key=>['old'=>null,'value'=>'REGAL SIF PENDENT']];
+    rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,$change,$row),422);
+    if ($key!=='observacions_humanes') rejects(fn()=>IntranetStudentPersonalEditor::plan('enrollment',$id,$dni,$change),422);
+}
+rejects(fn()=>IntranetStudentPersonalEditor::plan('enrollment',$id,$dni,
+    ['observacions'=>['old'=>'REGAL SIF PENDENT','value'=>'Nova']]),422);
 $storage=IntranetConsultaInformacioEdit::checkNoteStorage(...);
 $storage('À€','latin1',2,2);
 $storage('À🙂','utf8mb4',2,6);

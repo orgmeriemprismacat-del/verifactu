@@ -120,7 +120,7 @@ final class IntranetEnrollmentAcademicReader
                 ? [] : ($optional('PERFILS',fn()=> self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]))??[]);
             // Keep the original 0/1 count, scoped to the selected group.
             $counts = $optional('RECOMPTE',fn()=>self::rows($web, $fields::GROUP_COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
-            $identityVerified = self::campusIdentityVerified($web,$e,$dni);
+            $identityVerified = !self::pendingGift($e) && self::campusIdentityVerified($web,$e,$dni);
             $campus = ['status'=>'pending','fingerprint'=>self::campusFingerprint($e)];
             $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
             // The payment owner also reports unavailable reads as HTML. Preserve its
@@ -171,6 +171,11 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
+    private static function pendingGift(array $row): bool
+    {
+        return trim((string)($row['OBSERVACIONS']??''))==='REGAL SIF PENDENT';
+    }
+
     /** Bind the independent campus read to the exact WEB identity shown in the modal. */
     private static function campusFingerprint(array $e): string
     {
@@ -183,9 +188,9 @@ final class IntranetEnrollmentAcademicReader
         $web=new ConnexioWeb();
         $web->connectarBD();
         try {
-            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME,`INSC CURS` AS INSCRIT,DATA_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
+            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,OBSERVACIONS,USUARI AS MOODLE_USERNAME,`INSC CURS` AS INSCRIT,DATA_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
             $rows=self::rows($web,$sql,'is',[$id,$dni]);
-            if (count($rows)!==1 || (string)$rows[0]['DNI']!==$dni
+            if (count($rows)!==1 || (string)$rows[0]['DNI']!==$dni || self::pendingGift($rows[0])
                 || !hash_equals(self::campusFingerprint($rows[0]),$fingerprint))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir-la.',409);
             $e=$rows[0];
@@ -193,7 +198,7 @@ final class IntranetEnrollmentAcademicReader
             $code=$e['ANY'].$e['CURS'].$e['MES'];
             $campus=self::readCampus($code.$e['Grup'],$verified?($e['MOODLE_USERNAME']??null):null);
             $fresh=self::rows($web,$sql,'is',[$id,$dni]);
-            if (count($fresh)!==1 || !hash_equals(self::campusFingerprint($fresh[0]),$fingerprint))
+            if (count($fresh)!==1 || self::pendingGift($fresh[0]) || !hash_equals(self::campusFingerprint($fresh[0]),$fingerprint))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir-la.',409);
             $campus=IntranetConsultaInformacioFields::restrictCampus($campus,
                 $verified && self::campusIdentityVerified($web,$fresh[0],$dni));
@@ -432,6 +437,8 @@ final class IntranetEnrollmentAcademicReader
     /** Original sections, with read-only Moodle navigation and no edit controls. */
     public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], ?string $paymentHtml = null, bool $technicalNotices = false): string
     {
+        $pendingGift=self::pendingGift($e);
+        if ($pendingGift) $campus=['status'=>'absent'];
         $title = trim((string)($course['TITOL'] ?? '')) !== '' ? (string)$course['TITOL'] : 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
         $profile = implode(' | ', array_map(static fn (array $p): string => (string) ($p['NCURT'] ?? ''), $profiles));
@@ -453,8 +460,8 @@ final class IntranetEnrollmentAcademicReader
                 ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''), ['CODI CURS'=>'codi_curs']);
         // Candidate only; SIF separately verifies the consumed right, its
         // recipient, exact course change, signed approval and current link.
-        if(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
-            ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false)
+        if(!$pendingGift && (($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
+            ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false))
             $html=str_replace('<section id="prisma-academic-course"','<section data-gift-right-candidate="1" id="prisma-academic-course"',$html);
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
@@ -477,6 +484,10 @@ final class IntranetEnrollmentAcademicReader
                     : (in_array($key,['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'],true)
                         ? ($e[$key]??'No consta') : ($key==='OBSERVACIONS_HUMANES' && !($e['HUMAN_NOTES_AVAILABLE']??false)
                             ? 'No disponible en l’esquema actual' : ($e[$key] ?? '')))));
+        }
+        if ($pendingGift) {
+            $values['INSCRIPCIÓ']='Regal pendent de confirmació · alta provisional';
+            $values['OBSERVACIONS']='Regal pendent de confirmació';
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
