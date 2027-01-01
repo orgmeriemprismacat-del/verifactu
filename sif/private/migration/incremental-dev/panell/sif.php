@@ -51,7 +51,10 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     $p=$job['payload'];$s=$job['source'];
     require_once dirname(__DIR__,2).'/lots/document-plan.php';
     MigrationPendingIssue::guardNoPendingInvoice($d,$p['legacy_id']);
-    guard((int)$s['id']===$p['legacy_id']&&$s['num']===$p['num_visible']&&cents($s['import'])===cents($p['totals']['total'])
+    $alias=$p['legacy_alias']??null;
+    if($alias!==null)guard(isset($job['record_evidence'])&&Prisma\Sif\Service\HistoricalLegacyAliasPolicy::sourceMatches($s,$alias)
+        &&Prisma\Sif\Service\HistoricalLegacyAliasPolicy::payloadMatches($p),'D17_ALIAS_SCOPE');
+    guard((int)$s['id']===$p['legacy_id']&&($alias!==null||$s['num']===$p['num_visible'])&&cents($s['import'])===cents($p['totals']['total'])
       &&$s['cif']===$p['billing']['nif']&&$s['data']===$p['issue_date']&&(int)$s['E_FACT']===$p['legacy_e_fact'],'DOCUMENT_DRIFT');
     if(isset($p['document'])){
         $doc=$p['document'];$root=realpath($vault);$path=realpath($vault.'/'.$doc['path']);
@@ -59,7 +62,7 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
             &&($doc['status']??'ARCHIVED')==='ARCHIVED'&&hash_equals($doc['hash'],hash_file('sha256',$path)),'ARCHIVE');
     }
     $builder=new HistoricalInvoicePayloadBuilder();
-    $ready=$builder->build($p);
+    $ready=$alias!==null?$builder->buildApprovedLegacyAlias($p):$builder->build($p);
     (new HistoricalInvoiceMigrationPreflight())->assertSafe($d,$ready);
     guard(!rows($d,'SELECT UUID_FACTURA FROM historical_invoice_legacy_coverage WHERE SOURCE_TYPE=? AND SOURCE_ID=? FOR UPDATE',['HISTORIC_WEB_FACTURES',$p['legacy_id']]),'PRIOR_COVERAGE');
     guard(!rows($d,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? FOR UPDATE",[$p['legacy_id']]),'PRIOR_LINK');
@@ -80,11 +83,11 @@ function invoiceJob(PDO $d,array $job,bool $write,string $vault):void{
     guard((bool)$links===str_starts_with($p['type'],'R'),'RECTIFICATION_REQUIRED');
     if(!$write)return;
     $service=new IncrementalHistoricalImport(new TransactionRunner($d),$builder,new HistoricalInvoiceMigrationRepository(new UuidGenerator()));
-    $r=$service->inTransaction($d,$p);
+    $r=$service->inTransaction($d,$p,$alias!==null);
     guard($r['ok']&&!$r['idempotency_reused'],'INVOICE_REUSE');
     foreach($links as $link)insertRow($d,'factura_rectificacio',$link+['UUID_FACTURA_RECTIFICATIVA'=>$r['uuid_factura']]);
     $f=doc($d,$p['legacy_id']);
-    guard($f['UUID_FACTURA']===$r['uuid_factura']&&cents($f['TOTAL'])===cents($s['import'])&&$f['NUM_VISIBLE']===$s['num'],'INVOICE_POST');
+    guard($f['UUID_FACTURA']===$r['uuid_factura']&&cents($f['TOTAL'])===cents($s['import'])&&$f['NUM_VISIBLE']===$p['num_visible'],'INVOICE_POST');
     $lines=rows($d,'SELECT TOTAL,ORDRE FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE',[$f['UUID_FACTURA']]);
     guard(count($lines)===count($p['lines']),'LINES');
     foreach($lines as $k=>$l)guard(cents($l['TOTAL'])===cents($p['lines'][$k]['total']),'LINE_AMOUNT');
