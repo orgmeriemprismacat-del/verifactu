@@ -46,7 +46,7 @@ final class RedsysLocalCheckoutRetry
         $retired=[];
         foreach($rows as $row){
             if(($row['STATUS']??null)===self::STATE){self::assertNoLocalReceipt($db,$row);continue;}
-            if(!self::replaceable($row,$freshCheckout)&&!self::signedRefusal($db,$row,true))continue;
+            if(!self::replaceable($row,$freshCheckout)&&self::signedRefusalCode($db,$row,true)===null)continue;
             $snapshot=self::snapshot($row);
             $owner=$snapshot['operation']['uuid']??null;
             if(!is_string($owner)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/Di',$owner))throw SifException::conflict('Expired checkout has no commercial owner');
@@ -62,7 +62,7 @@ final class RedsysLocalCheckoutRetry
         $retired=[];
         foreach(self::rows($db,"SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE='USOC_ALUMNE' AND SOURCE_ID=? AND IDPAG=? AND STATUS IN ('PENDING','SUPERSEDED') ORDER BY DS_ORDER FOR UPDATE",[(string)$id,$idpag]) as $row){
             if(($row['STATUS']??null)===self::STATE){self::assertNoLocalReceipt($db,$row);continue;}
-            if(!self::replaceable($row,$freshCheckout)&&!self::signedRefusal($db,$row,true))continue;
+            if(!self::replaceable($row,$freshCheckout)&&self::signedRefusalCode($db,$row,true)===null)continue;
             $snapshot=self::snapshot($row);
             if(($snapshot['payment']['uc004_student_collection']??null)!=='V7'||isset($snapshot['operation']))throw SifException::conflict('Direct student retry scope differs');
             self::assertNoLocalReceipt($db,$row);
@@ -98,29 +98,42 @@ final class RedsysLocalCheckoutRetry
     public static function assertNoLocalReceipt(\PDO $db,array $row,bool $lock=true):void
     {
         // Existing five local custody sources; not a query to the bank.
-        if(self::signedRefusal($db,$row,$lock))return;
+        if(self::signedRefusalCode($db,$row,$lock)!==null)return;
         (new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(),new UuidGenerator()))->assertLocalRetryEvidenceEmpty($db,$row,$lock);
     }
     /** A signed refusal already in SIF is not a bank query. Never allow a
      * contradictory envelope, queue, receipt claim or charge. */
-    private static function signedRefusal(\PDO $db,array $row,bool $lock):bool
+    public static function signedRefusalCode(\PDO $db,array $row,bool $lock=true):?string
     {
         $order=$row['DS_ORDER'];$suffix=$lock?' FOR UPDATE':'';
         $notices=self::rows($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 2'.$suffix,[$order,$order]);
-        if(count($notices)!==1)return false;
-        $n=$notices[0];$code=(string)($n['RESPONSE_CODE']??'');$hash=$n['PAYLOAD_HASH']??null;
-        if(($n['STATUS']??null)!=='ERROR'||(int)($n['SIGNATURE_VALID']??0)!==1
-            ||!CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)
-            ||(string)($n['IDPAG']??'')!==(string)($row['IDPAG']??'')||(string)($n['CURRENCY_CODE']??'')!=='978'
-            ||(string)($n['TERMINAL']??'')!==(string)$row['TERMINAL']||CourseLegacyNoticePolicy::cents($n['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']))return false;
         $e=self::rows($db,'SELECT * FROM redsys_signed_callback_evidence WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? LIMIT 2'.$suffix,[$order,$order]);
-        if(count($e)!==1||($e[0]['STATUS']??null)!=='CAPTURED'||($e[0]['PAYLOAD_HASH']??null)!==$hash
-            ||(string)($e[0]['RESPONSE_CODE']??'')!==$code||CourseLegacyNoticePolicy::cents($e[0]['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']))return false;
+        if(count($e)!==1)return null;
+        if(count($notices)===1){
+            $n=$notices[0];$code=(string)($n['RESPONSE_CODE']??'');$hash=$n['PAYLOAD_HASH']??null;
+            if(($n['STATUS']??null)!=='ERROR'||(int)($n['SIGNATURE_VALID']??0)!==1
+                ||!CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)
+                ||(string)($n['IDPAG']??'')!==(string)($row['IDPAG']??'')||(string)($n['CURRENCY_CODE']??'')!=='978'
+                ||!RedsysTerminalIdentity::matches($n['TERMINAL']??null,$row['TERMINAL']??null)
+                ||CourseLegacyNoticePolicy::cents($n['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']))return null;
+            if(($e[0]['STATUS']??null)!=='CAPTURED'||($e[0]['PAYLOAD_HASH']??null)!==$hash
+                ||(string)($e[0]['RESPONSE_CODE']??'')!==$code||CourseLegacyNoticePolicy::cents($e[0]['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']))return null;
+        }elseif($notices===[]&&($e[0]['STATUS']??null)==='REVIEW_REQUIRED'){
+            $hash=$e[0]['PAYLOAD_HASH']??null;
+            if(!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash))return null;
+            $inc=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TIPUS_INCIDENCIA,DETAILS FROM errors_verifactu WHERE IDEMPOTENCY_KEY=? LIMIT 2'.$suffix,
+                ['REDSYS_SIGNED_REVIEW|'.$order.'|'.substr($hash,0,32)]);
+            if(count($inc)!==1)return null;
+            $code=RedsysQuarantinedTerminalRefusal::verifiedCode($row,$e[0],$inc[0],
+                (string)getenv('SIF_REDSYS_MERCHANT_KEY'),
+                trim((string)(getenv('SIF_REDSYS_MERCHANT_CODE')?:getenv('REDSYS_MERCHANT_CODE')?:'')));
+            if($code===null)return null;
+        }else return null;
         foreach([['SELECT 1 FROM payment_transaction WHERE DS_ORDER=? LIMIT 1',[$order]],
             ['SELECT 1 FROM payment_external_receipt_claim WHERE RECEIPT_KEY=? LIMIT 1',['DS_ORDER|'.$order]],
             ['SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 1',[$row['UUID_INTENT']]],
-            ['SELECT 1 FROM course_payment_fiscal_link WHERE DS_ORDER=? LIMIT 1',[$order]]] as [$sql,$args])if(self::rows($db,$sql.$suffix,$args)!==[])return false;
-        return true;
+            ['SELECT 1 FROM course_payment_fiscal_link WHERE DS_ORDER=? LIMIT 1',[$order]]] as [$sql,$args])if(self::rows($db,$sql.$suffix,$args)!==[])return null;
+        return $code;
     }
     public static function snapshot(array $row):array
     {

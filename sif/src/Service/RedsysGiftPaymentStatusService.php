@@ -154,7 +154,7 @@ final class RedsysGiftPaymentStatusService
             && $notification['TERMINAL'] !== null
             && (!is_string($notification['TERMINAL'])
                 || !is_string($intent['TERMINAL'] ?? null)
-                || !hash_equals($intent['TERMINAL'], $notification['TERMINAL']))
+                || !RedsysTerminalIdentity::matches($intent['TERMINAL'], $notification['TERMINAL']))
         ) {
             return false;
         }

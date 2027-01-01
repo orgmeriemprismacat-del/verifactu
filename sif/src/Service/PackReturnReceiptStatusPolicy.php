@@ -89,7 +89,7 @@ final class PackReturnReceiptStatusPolicy
             || preg_match('/^[0-9]{1,4}$/D', $responseCode) !== 1
             || self::cents($notification['IMPORT'] ?? null) !== $expected
             || (string) ($notification['CURRENCY_CODE'] ?? '') !== '978'
-            || trim((string) ($notification['TERMINAL'] ?? '')) !== trim((string) ($intent['TERMINAL'] ?? ''))) {
+            || !RedsysTerminalIdentity::matches($notification['TERMINAL'] ?? null, $intent['TERMINAL'] ?? null)) {
             return $out('REVIEW');
         }
         $approvedCode = (int) $responseCode <= 99;
