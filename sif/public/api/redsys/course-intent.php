@@ -165,6 +165,8 @@ try {
         'requested_amount' => $payload['requested_amount'] ?? null,
         'terminal' => $payload['terminal'] ?? null,
         'billing_confirmation' => $payload['billing_confirmation'] ?? null,
+        // Server-owned: HMAC request ID was claimed; never read this marker from JSON.
+        'fresh_checkout' => true,
         'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
     ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800));
     $intent=\Prisma\Sif\Service\AcademicIdentityCheckoutFence::withPayProof(
