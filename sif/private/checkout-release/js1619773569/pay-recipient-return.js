@@ -7,8 +7,9 @@
     var panel = doc.getElementById('pay-course-return-status');
     var status = doc.getElementById('recipient-payment-status');
     var retry = doc.getElementById('recipient-payment-refresh');
-    var continuation = doc.getElementById('recipient-payment-continue');
-    var continuationButton = continuation && continuation.querySelector('button');
+    var summary = doc.getElementById('recipient-summary');
+    var paid = doc.getElementById('recipient-paid');
+    var pending = doc.getElementById('recipient-pending');
     if (!panel || !status || !retry) return;
 
     var title = status.querySelector('h1');
@@ -38,7 +39,7 @@
     function write(node, value) {
         if (node.textContent !== value) node.textContent = value;
     }
-    function render(state, heading, description, extra, showContact, showRetry, showContinuation, hasPendingBalance) {
+    function render(state, heading, description, extra, showContact, showRetry, amounts) {
         panel.setAttribute('data-state', state);
         write(title, heading);
         write(message, description);
@@ -46,11 +47,14 @@
         advice.hidden = extra === '';
         contact.hidden = !showContact;
         retry.hidden = !showRetry;
-        // Only a definite zero balance hides the optional follow-up. An unavailable
-        // balance lookup leaves a neutral consultation (never a claim of debt).
-        if (continuation) continuation.hidden = !showContinuation || hasPendingBalance === false;
-        if (continuationButton) write(continuationButton,
-            hasPendingBalance === true ? 'Consultar el saldo pendent' : 'Consultar la compra');
+        if (summary && paid && pending) {
+            var validAmount = /^(0|[1-9][0-9]{0,12})\.[0-9]{2}$/;
+            var visible = amounts && typeof amounts.paid === 'string' && typeof amounts.pending === 'string'
+                && validAmount.test(amounts.paid) && validAmount.test(amounts.pending);
+            write(paid, visible ? amounts.paid.replace('.', ',') + ' €' : '');
+            write(pending, visible ? amounts.pending.replace('.', ',') + ' €' : '');
+            summary.hidden = !visible;
+        }
         var confirmed = state === 'CONFIRMED';
         write(documentNote, confirmed
             ? 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.'
@@ -111,11 +115,6 @@
                 unavailable(false);
                 return;
             }
-            if (payment.has_pending_balance !== undefined && payment.has_pending_balance !== null
-                && typeof payment.has_pending_balance !== 'boolean') {
-                unavailable(false);
-                return;
-            }
             panel.setAttribute('data-payment-status', payment.status);
             panel.setAttribute('data-payment-state', payment.status);
             if (payment.status === 'PENDING' || payment.status === 'PROCESSING') {
@@ -127,19 +126,19 @@
                 render('CONFIRMED', 'El pagament s’ha registrat correctament',
                     'Hem rebut correctament el teu pagament.',
                     '',
-                    false, false, true, payment.has_pending_balance);
+                    false, false, payment.summary);
             } else if (payment.status === 'REJECTED') {
                 render('REJECTED', 'No s’ha pogut completar aquest pagament',
-                    'Aquest intent consta rebutjat. Pots consultar el saldo de la compra abans de preparar-ne un altre.',
-                    'No repeteixis directament aquest cobrament.', false, false, true, payment.has_pending_balance);
+                    'Aquest intent ha estat rebutjat i no s’ha cobrat.',
+                    'No repeteixis directament aquest cobrament.', false, false, payment.summary);
             } else if (payment.status === 'REVIEW') {
                 render('REVIEW', 'Hem de revisar el resultat del pagament',
                     'No podem confirmar automàticament aquest cobrament. Secretaria el pot comprovar.',
                     'No tornis a pagar fins que s’hagi revisat.', true, true, false);
             } else if (payment.retry_verified === true) {
                 render('CANCELLED', 'Aquest intent de pagament ha finalitzat sense cobrament',
-                    'Pots tornar a consultar la compra i confirmar les dades de facturació abans de preparar un nou pagament.',
-                    'No es repetirà la comanda anterior.', false, false, true, payment.has_pending_balance);
+                    'Aquest intent s’ha cancel·lat.',
+                    'No es repetirà la comanda anterior.', false, false, payment.summary);
             } else {
                 render('CANCELLED', 'Aquest intent de pagament no està disponible',
                     'Consulta amb secretaria abans d’iniciar un altre intent.', '', true, false, false);

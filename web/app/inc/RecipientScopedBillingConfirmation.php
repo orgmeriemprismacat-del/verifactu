@@ -177,9 +177,9 @@ final class RecipientScopedBillingConfirmation
     }
 
     /** Persist before HTTP: even a lost SIF response leaves a resumable request key. */
-    public static function forLaunch(string $sourceType, int $idpag, string $token, string $nonce): array
+    public static function forLaunch(string $sourceType, int $idpag, string $token, string $nonce, ?array &$scope = null): array
     {
-        return self::confirmed($sourceType, $idpag, $token, $nonce, true);
+        return self::confirmed($sourceType, $idpag, $token, $nonce, true, $scope);
     }
 
     /** Fresh screens resume the exact request before attempting another scope read. */
@@ -262,7 +262,7 @@ final class RecipientScopedBillingConfirmation
         } finally { session_write_close(); }
     }
 
-    private static function confirmed(string $sourceType, int $idpag, string $token, string $nonce, bool $markAttempted): array
+    private static function confirmed(string $sourceType, int $idpag, string $token, string $nonce, bool $markAttempted, ?array &$scope = null): array
     {
         RecipientScopedCheckout::token($sourceType, $token, $idpag);
         if (!preg_match('/^[a-f0-9]{64}$/D', $nonce)) {
@@ -285,6 +285,7 @@ final class RecipientScopedBillingConfirmation
             }
             $request = $confirmed['request'];
             if ($markAttempted) {
+                $scope = $entry['scope'] ?? null;
                 $stamp = $request['billing_confirmation']['confirmed_at'] ?? null;
                 $confirmedAt = is_string($stamp) ? strtotime($stamp) : false;
                 // This explicit, authenticated launch may occur after a
