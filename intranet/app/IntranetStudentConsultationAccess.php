@@ -10,15 +10,6 @@ final class IntranetStudentConsultationAccess
     public const ROUTE = '/alumnes/mostrar-alumne/';
     public const CSRF_SCOPE = 'alumne_consulta';
 
-    public static function host():string
-    {
-        require_once __DIR__.'/EnrollmentCancellationRuntime.php';
-        if (getenv('SIF_ENV')==='development') return 'intranet-dev.prisma.cat';
-        if (getenv('SIF_ENV')==='preproduction' && EnrollmentCancellationRuntime::transitionalEnabled())
-            return 'intranet-pre.prisma.cat';
-        throw new RuntimeException('Canal no disponible',503);
-    }
-
     /** @return array{0:Usuari,1:string,2:bool} */
     public static function open(bool $write): array
     {
@@ -64,6 +55,15 @@ final class IntranetStudentConsultationAccess
             $canEdit = true;
         }
         return [$user, $actor, $canEdit];
+    }
+
+    public static function host():string
+    {
+        require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+        if (getenv('SIF_ENV')==='development') return 'intranet-dev.prisma.cat';
+        if (getenv('SIF_ENV')==='preproduction' && EnrollmentCancellationRuntime::transitionalEnabled())
+            return 'intranet-pre.prisma.cat';
+        throw new RuntimeException('Canal no disponible',503);
     }
 
     /** Only the authenticated operator pinned in the existing DEV access configuration.
