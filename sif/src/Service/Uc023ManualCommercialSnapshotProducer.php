@@ -276,7 +276,7 @@ final class Uc023ManualCommercialSnapshotProducer
         // Independent, exact ordinary scope + technical/legacy references.
         $members=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`ANY`,MES,CURS,TIPUS_DESC,VALID_DESC,
             CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA,
-            FRACCIONAT,`INSC CURS` AS ESTAT FROM inscripcions WHERE IDPAG=? LIMIT 2',[$idpag]);
+            FRACCIONAT,`INSC CURS` AS ESTAT FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2',[$idpag]);
         $r=$members[0]??[];
         if(count($members)!==1||(string)($r['ID']??'')!==(string)$id||($r['TIPUS_INSC']??null)!=='I'
             ||!in_array((string)($r['ESTAT']??''),['0','1','M'],true)

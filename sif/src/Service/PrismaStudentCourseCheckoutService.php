@@ -707,7 +707,7 @@ final class PrismaStudentCourseCheckoutService
             $legacyDb,
             'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, A_PAGAR, PAGAMENT,
                     TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
-             FROM inscripcions WHERE ID = ?',
+             FROM inscripcions WHERE ID = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\')',
             [$enrollmentId]
         );
         if ($row === null || !is_numeric($row['IDPAG'] ?? null) || (int) $row['IDPAG'] <= 0) {

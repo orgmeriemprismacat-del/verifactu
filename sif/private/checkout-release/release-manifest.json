@@ -11,7 +11,7 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "7dad83ac835be2e0ff7dc20215a390c8dc599490c475f4d7ff47b9ff02fe748e"
+      "sha256": "3113bf432a386e016f98f9ff52431deb7f77d9a229a3c0b9faa6b91acd550ffd"
     },
     {
       "path": "PagamentGrupAutomatic.php",
@@ -23,7 +23,7 @@
     },
     {
       "path": "PagamentTallerAutomatic.php",
-      "sha256": "650a0bf5b29d993885e9cd50a0dc4f5b26941795e84d4817e2f8768ff9a59f2c"
+      "sha256": "bfed8be22e7e9d1dbbccb41522a4070ae71d96601f50c905e27a4b5bc2220d3a"
     },
     {
       "path": "GiftCardPdfGenerator.php",
@@ -103,11 +103,11 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "7c4299dd7a73f9b340d404134aa713804680e0b8d65c02dd1d85ac4abb821e9a"
+      "sha256": "8dbd041b43de6971d283c6f68df8f856e6a417e6a7508f83db64e012fee464eb"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "55a8324eb5654ae8014e6c99c54975a85ddfbde5b1022f72129c5abcbc4bd5cf"
+      "sha256": "4b845954bc51474a3cf6d5daf87b2792f10eac1d4a30d8f7f39e646b354d9e1a"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -335,7 +335,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "3eb49eae95aef0e3cbeef5d20ea41871c2ca75cbaca403980a385d6860c7522e"
+      "sha256": "bb02c91cd3a994f79226dc50a80bbd493dc607ba2ef827592ba79129dc1448f9"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "inc/ExistingCoursePaymentAccess.php",
-      "sha256": "3ff1a3138fd89b3f96f3fba8faa9fd47b099d40ccaf786dfc65d16cbdf8783c2"
+      "sha256": "2b731e9eac7b8392945e0cfab76585cf1b8f65bd3286ac5ea425cff6cfc55fe6"
     },
     {
       "path": "inc/FiscalRecipientIdentification.php",
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "inc/JasomNovicePaymentGate.php",
-      "sha256": "47b736e36888f24c3d65abed1b8c6ba3a5c311c6ce322131301fe174891b3add"
+      "sha256": "ffc86144dcede71d7f6fc7d700f4ce9c20a1db44d911fbbb1a8ec8a49f10ba8f"
     },
     {
       "path": "inc/LegacyPaymentToken.php",

@@ -81,32 +81,33 @@ final class HistoricalPaymentAccess
         return $id;
     }
 
-    /** All IDPAG members, not just active ones, must have an unambiguous product. */
+    /** Only active IDPAG members can own a new payment; historical rows remain untouched. */
     public static function scope(array $rows, string $route): array
     {
         if ($rows === [] || count($rows) > 2000) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $types = [];
         $seen = [];
-        $active = 0;
+        $active = [];
         foreach ($rows as $row) {
             $id = self::positiveInt($row['ID'] ?? '');
             if (isset($seen[$id])) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
             $seen[$id] = true;
+            if (!in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)) continue;
+            $active[] = $id;
             $type = match ((string) ($row['TIPUS_INSC'] ?? '')) {
                 '', 'I', 'R' => 'CURS', 'P' => 'PACK', 'G' => 'GRUP',
                 default => throw new RuntimeException('HISTORICAL_SCOPE_INVALID'),
             };
             $types[$type] = true;
-            if (in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)) ++$active;
         }
         if (count($types) !== 1) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $source = array_key_first($types);
         if ($source === 'CURS') {
-            if ($route !== 'pagament' || count($rows) !== 1 || $active !== 1)
+            if ($route !== 'pagament' || count($active) !== 1)
                 throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
-            return ['source' => $source, 'id_insc' => self::positiveInt($rows[0]['ID'])];
+            return ['source' => $source, 'id_insc' => $active[0]];
         }
-        if ($route !== 'pagaments' || $active < ($source === 'PACK' ? 2 : 1))
+        if ($route !== 'pagaments' || count($active) < ($source === 'PACK' ? 2 : 1))
             throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         return ['source' => $source];
     }
@@ -268,7 +269,7 @@ final class HistoricalPaymentAccess
         $q->closeCursor();
         if (count($keys) !== 1 || !is_string($keys[0]) || $keys[0] === '') return false;
         $idpag = \LegacyPaymentToken::decode($token, $keys[0]);
-        $q = $this->web->prepare('SELECT TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? LIMIT 2');
+        $q = $this->web->prepare('SELECT TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         $q->closeCursor();

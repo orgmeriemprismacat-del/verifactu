@@ -39,6 +39,8 @@ try {
 			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
 			AND `INSC CURS` IN ('0', '1', 'M')
 			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
+            AND NOT EXISTS (SELECT 1 FROM inscripcions other WHERE other.IDPAG = inscripcions.IDPAG
+                AND other.ID <> inscripcions.ID AND other.`INSC CURS` IN ('0', '1', 'M'))
 			LIMIT 2");
 		$stmt->bind_param('s', $idpagClaim);
 		$stmt->execute();
@@ -57,7 +59,7 @@ try {
 		$claims = UsocPaymentHandoffToken::verify($accessToken);
 		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, A_PAGAR, '
 			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
-			. 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
+			. 'FROM inscripcions WHERE IDPAG = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
 		$idpagClaim = (string) $claims['idpag'];
 		$stmt->bind_param('s', $idpagClaim);
 		$stmt->execute();
@@ -121,7 +123,7 @@ try {
     if (!UsocPaymentHandoffToken::matches($accessToken)) {
 		$denied = $connexio->prepare(
 			'SELECT ID,TIPUS_DESC,A_PAGAR FROM inscripcions WHERE IDPAG = ? '
-			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
+			. 'AND `INSC CURS` IN (\'0\', \'1\', \'M\') AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
 		);
 		$denyIdpag = (string) $originalIdPag;
 		$denied->bind_param('s', $denyIdpag);
@@ -140,13 +142,14 @@ try {
 	$mostrar = '';
 
 	// Select the payment product only when the durable IDPAG has one
-	// academic source across all states. PACK/GRUP use different routes.
+	// active academic source only; historical rows are retained. PACK/GRUP use different routes.
 	// Never select an arbitrary eligible sibling or cast IDPAG to double.
 	$cnsInsc = "SELECT ID,TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
 			OR (`INSC CURS`='M' AND (TIPUS_INSC <> 'T' OR TIPUS_INSC IS NULL)))
 		AND NOT EXISTS (SELECT 1 FROM inscripcions other
 						WHERE other.IDPAG = inscripcions.IDPAG
-						  AND other.ID <> inscripcions.ID)
+						  AND other.ID <> inscripcions.ID
+                          AND other.`INSC CURS` IN ('0', '1', 'M'))
 		LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
 	$stmt->bind_param("s", $originalIdPag);

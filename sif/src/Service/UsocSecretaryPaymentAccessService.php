@@ -12,7 +12,7 @@ final class UsocSecretaryPaymentAccessService
     public function create(\PDO $sif, \PDO $web, int $idInsc): array
     {
         if ($idInsc < 1) throw SifException::validation('Invalid USOC access identity');
-        $stmt = $web->prepare('SELECT IDPAG FROM inscripcions WHERE ID = ? LIMIT 2');
+        $stmt = $web->prepare('SELECT IDPAG FROM inscripcions WHERE ID = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
         $stmt->execute([$idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $idpag = count($rows) === 1 ? filter_var($rows[0]['IDPAG'], FILTER_VALIDATE_INT,
@@ -22,7 +22,7 @@ final class UsocSecretaryPaymentAccessService
         if ((string) ($context['inscription']['ID'] ?? '') !== (string) $idInsc) {
             throw SifException::conflict('USOC access source changed');
         }
-        $sourceStmt = $web->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
+        $sourceStmt = $web->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
         $sourceStmt->execute([$idInsc]);
         $sourceRows = $sourceStmt->fetchAll(\PDO::FETCH_ASSOC);
         if (count($sourceRows) !== 1) throw SifException::conflict('USOC access source not unique');

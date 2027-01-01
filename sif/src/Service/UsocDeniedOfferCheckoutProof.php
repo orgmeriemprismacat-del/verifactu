@@ -34,9 +34,9 @@ final class UsocDeniedOfferCheckoutProof
             $sourceStmt = $web->prepare(
                 'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, A_PAGAR, '
                 . 'TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT '
-                . 'FROM inscripcions WHERE ID = ? AND IDPAG = ? '
+                . 'FROM inscripcions WHERE ID = ? AND IDPAG = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') '
                 . 'AND NOT EXISTS (SELECT 1 FROM inscripcions other '
-                . 'WHERE other.IDPAG = inscripcions.IDPAG AND other.ID <> inscripcions.ID) LIMIT 2'
+                . 'WHERE other.IDPAG = inscripcions.IDPAG AND other.ID <> inscripcions.ID AND other.`INSC CURS` IN (\'0\', \'1\', \'M\')) LIMIT 2'
             );
             if ($sourceStmt === false || !$sourceStmt->execute([$idInsc, $idpag])) {
                 throw SifException::unavailable('WEB denied USOC source is unavailable');
