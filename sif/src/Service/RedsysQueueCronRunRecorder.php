@@ -49,6 +49,33 @@ final class RedsysQueueCronRunRecorder
         }
     }
 
+    /** Exclusive bootstrap heartbeat: does not replace a completed RUN or PREFLIGHT. */
+    public static function bootstrap(string $root, string $environment, string $mode, string $code): bool
+    {
+        $allowed = [
+            'REDSYS_CRON_CONFIG_UNAVAILABLE', 'CRON_ENVIRONMENT_MISMATCH',
+            'CRON_TRANSITIONAL_FLAGS_REQUIRED', 'REDSYS_CRON_DATABASE_MISMATCH',
+            'REDSYS_CRON_DISABLED', 'REDSYS_CRON_MODE_INVALID',
+            'REDSYS_CRON_ENABLE_FLAG_DISABLED', 'REDSYS_CRON_PRODUCTION_WORKER_DISABLED',
+            'REDSYS_CRON_WORKER_UNAVAILABLE', 'REDSYS_CRON_WORKER_ID_UNAVAILABLE',
+            'REDSYS_CRON_RUN_RECORDER_UNAVAILABLE', 'REDSYS_CRON_RUN_RECORD_UNAVAILABLE',
+            'REDSYS_CRON_PREFLIGHT_UNAVAILABLE', 'REDSYS_CRON_BOOTSTRAP_READY',
+        ];
+        if (!in_array($code, $allowed, true)) return false;
+        $at = gmdate('Y-m-d\TH:i:s\Z');
+        $ready = $code === 'REDSYS_CRON_BOOTSTRAP_READY';
+        try {
+            return self::write($root, [
+                'started_at_utc' => $at, 'finished_at_utc' => $at,
+                'environment' => in_array($environment, ['development','preproduction','production'], true)
+                    ? $environment : 'unknown',
+                'mode' => in_array($mode, ['RUN','PREFLIGHT'], true) ? $mode : 'UNKNOWN',
+                'status' => $ready ? 'SUCCEEDED' : 'BLOCKED',
+                'ok' => $ready, 'error_code' => $code,
+            ], 'bootstrap');
+        } catch (\Throwable) { return false; }
+    }
+
     public static function start(string $root, string $environment = 'development'): bool
     {
         if (!in_array($environment, ['development', 'preproduction', 'production'], true)) return false;
@@ -161,7 +188,7 @@ final class RedsysQueueCronRunRecorder
     }
 
     /** @param array<string, mixed> $report */
-    private static function write(string $root, array $report): bool
+    private static function write(string $root, array $report, string $variant = 'run'): bool
     {
         $realRoot = realpath($root);
         if (!is_string($realRoot) || $realRoot === '') {
@@ -179,7 +206,8 @@ final class RedsysQueueCronRunRecorder
             return false;
         }
         $name = CronLogFileNamer::forAlias(
-            $realRoot, 'pagaments-redsys-processar-cua', self::FILE, 'run'
+            $realRoot, 'pagaments-redsys-processar-cua',
+            $variant === 'bootstrap' ? 'redsys-bootstrap-last.json' : self::FILE, $variant
         );
         $path = $directory . '/' . $name;
         if (is_link($path)) {

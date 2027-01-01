@@ -218,3 +218,20 @@ pendents elegibles, gates, espera PDF/conciliació/preparació, fallades i
 enviaments acceptats. No és prova de recepció a la bústia. Consultar
 [runbook](../../../documentacio/07-operacio-i-desplegaments/FAC036-CRON-CORREU-DEV-2026-12-28.md).
 No programar, canviar flags o reactivar avisos per aquesta revisió.
+
+## Diagnòstic PAY PROD transitori (2027-01-01)
+
+- Una sola tasca `scripts/cron/pagaments/pagaments-redsys-processar-cua.php`: el report
+  `private/logs/pagaments-redsys-processar-cua-bootstrap-last.json` distingeix l'arrencada
+  de la preflight i del RUN, sense secrets. El llançador antic conserva
+  `redsys-bootstrap-last.json`. Els reports RUN/PREFLIGHT es mantenen separats.
+- Si no hi ha factura ni cobrament local, comprovar primer la notificació signada,
+  l'intent i la cua; PDF i correus són posteriors. No repetir el pagament ni
+  reconstruir cobraments a partir del retorn del navegador.
+- El supervisor usa el perfil original `WEB.params/autentificacioSecretaria` via
+  `WorkerSmtpProfile` i `MailConfig`, no un compte global SMTP. El seu JSON indica
+  si falla la lectura del perfil, la construcció del transport o el lliurament.
+  Els informes QA de DEV copiats a PROD no generen alertes si no estan a EXPECTED.
+- Els bloquejos de correu intern CURS indiquen ara la porta de PROD exacta;
+  els permisos, cutoff, drain, AEAT/QR i idempotència es mantenen. No copiar
+  ni activar cap flag. Els fitxers QA són puntuals de DEV, no tasques de PROD.

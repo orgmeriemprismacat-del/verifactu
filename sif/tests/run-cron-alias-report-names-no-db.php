@@ -240,6 +240,24 @@ try {
     requireReport($root . '/private/logs/' . $redsysAlias . '-run-last.json','BLOCKED');
     $checks += 2;
 
+    // A hosting launcher may include a real private alias as a PHP file.
+    $launcher = $root . '/scripts/cron/unrelated.php';
+    file_put_contents($launcher, "<?php\n");
+    $_SERVER['SCRIPT_FILENAME'] = $launcher;
+    file_put_contents($nestedRedsys, '<?php return \\Prisma\\Sif\\Service\\CronLogFileNamer::matchesAlias('
+        . var_export($root, true) . ', ' . var_export($redsysAlias, true) . ');');
+    if ((require $nestedRedsys) !== true) throw new RuntimeException('INCLUDED_ALIAS_LOST');
+    if (CronLogFileNamer::matchesAlias($root,$redsysAlias)) throw new RuntimeException('INACTIVE_ALIAS_ACCEPTED');
+    $checks += 2;
+    $_SERVER['SCRIPT_FILENAME'] = $nestedRedsys;
+    if (!RedsysQueueCronRunRecorder::bootstrap($root, 'production', 'RUN', 'REDSYS_CRON_DATABASE_MISMATCH'))
+        throw new RuntimeException('BOOTSTRAP_REPORT_MISSING');
+    requireReport($root . '/private/logs/' . $redsysAlias . '-bootstrap-last.json', 'BLOCKED');
+    requireReport($root . '/private/logs/' . $redsysAlias . '-run-last.json', 'BLOCKED');
+    if (RedsysQueueCronRunRecorder::bootstrap($root, 'production', 'RUN', 'PRIVATE_ERROR'))
+        throw new RuntimeException('UNSAFE_BOOTSTRAP_ERROR');
+    $checks += 3;
+
     // A user-controlled or unrecognized entrypoint cannot redirect the log.
     $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/unrelated.php';
     if (CronLogFileNamer::forAlias($root, 'factures-generar-pdf',

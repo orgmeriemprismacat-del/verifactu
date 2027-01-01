@@ -153,6 +153,17 @@ try {
         $event['file'] === $manualReports[0] && $event['code'] === 'NO_RECENT_RUN')) === 1,
         'stale manual mail heartbeat is detected');
 
+    // A copied DEV-only QA report cannot trigger an unrelated PROD SMTP alert.
+    file_put_contents($logs . '/' . $manualReports[2],
+        json_encode(['status'=>'FAILED','environment'=>'development'],JSON_THROW_ON_ERROR));
+    touch($logs . '/' . $manualReports[2], $now);
+    $prod = Monitor::scan($logs, $now, [], 1200, 'production');
+    $check(count(array_filter($prod, static fn(array $e):bool=>$e['file']===$manualReports[2]))===0,
+        'unconfigured DEV QA report ignored on PROD');
+    $prod = Monitor::scan($logs, $now, [$manualReports[2]=>900], 1200, 'production');
+    $check(count(array_filter($prod, static fn(array $e):bool=>$e['file']===$manualReports[2]))===1,
+        'explicit QA monitoring remains observable');
+
     $staleExpected = Monitor::parseExpected('factures-generar-pdf:15');
     $missing = Monitor::scan($logs, $now, $staleExpected);
     $check(count(array_filter($missing,
