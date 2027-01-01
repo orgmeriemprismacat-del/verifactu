@@ -2,6 +2,8 @@
 
 **ACORDADA expressament per Meriem, 01/01/2027 (xat de treball):** «adapta els cinc circuits perquè els intents anteriors no bloquegin nous pagaments a DEV i PROD i es detectin els cobraments duplicats. integra-ho amb el main, sense activar cap flag ni efectuar cap cobrament ni consulta bancaria.»
 
+**SUPERADA PARCIALMENT PER [DEC-UC112-FRESH-CHECKOUT-2027-01-01-01](DEC-UC112-FRESH-CHECKOUT-2027-01-01-01.md):** una nova confirmació PAY autenticada pot substituir també un PENDING vigent; el replay tècnic i les evidències locals conserven els seus controls.
+
 ## Regla i abast
 
 Un intent és una reserva local, no un cobrament. Un PENDING amb termini vençut o una negativa final signada i coherent que ja consti a SIF pot quedar SUPERSEDED, conservant UUID, DS_ORDER, import, snapshot i termini. En la transacció/lock del checkout canònic, rellegir custòdia local i alliberar només el punter de l'owner quan correspon; si la creació posterior falla, rollback. La substitució no acredita tancament bancari ni impagament. La nova comanda no reutilitza l'ordre anterior. La sol·licitud activa compatible continua amb replay idempotent; una sol·licitud de destinatari reutilitzada conserva la seva identitat i no reobre un TPV substituït. Per històrics sense TTL, finestra local de 30 minuts des del CREATED_AT interpretat com a UTC; aquesta convenció pot diferir del rellotge històric, no és una data bancària. Els nous PACK/GRUP sense termini reben 30 minuts. REGAL gestiona UTC.
