@@ -7205,3 +7205,8 @@ Correcció d'implementació del contracte A, no nou criteri fiscal. Report PROD 
 ## DEC-MIG-MASTER-PROGRESS-2027-01-01-01 — Progrés de tots els propietaris sense reiniciar el cens
 
 **ACORDADA quant a presentació i telemetria de lectura per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-PROGRESS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Comptadors natius per run/fase, percentatge, pendents i ETA de mostres reals; volum auxiliar rolling de prioritat per unió de claus distinctes, transaccions de lectura, pressupost acotat després del tick. No reinici, no repetir, no DML/DDL ni flags. Excepció FTP de quatre fitxers no pinats, preservant propietaris, cua, checkpoints i autoritzacions. Proves de contracte PHP WASM i parser PASS; hosting i volum real pendents. NO GO.
+
+
+### Addenda tècnica DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01 — CHECK del panell i PREPARATION_HASH
+
+Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari nou de només lectura per a `web-check`, biblioteques exactes, mateixa normalització de proves ja aprovada per a l'entrada simplificada, no saltar divergències reals. L'antic APPLY es manté byte-exacte; si el resultat és DIRECT_ONLY no admet permís ni encàrrec d'aquella via. Report i panell amb etapa/codi/prova fixa, no escriptures ni reproducció de lots. [Addenda i procediment](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md) · [runbook](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md). FTP només un cop finalitzat el cens prioritari i cua inactiva. Tests PHP 8.3 WASM, 29 CHECK, direct, 48 cua, 41 panell i altres regressions PASS. Pendent hosting. NO GO.

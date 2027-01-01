@@ -36,6 +36,15 @@ try {
     chmod($base.'/'.$report,0644);
     check(MigrationMasterPanel::report($base,'production','economics')===null,'public permissions rejected');
     chmod($base.'/'.$report,0600);
+    $web='migration-data/web-prod-phase2/web-prod-phase2-20270101-01/execution/online/report.json';
+    put($base,$web,['status'=>'ERROR','mode'=>'check','stage'=>'PROOF','code'=>'PREPARATION_HASH','state'=>null]);
+    $wr=MigrationMasterPanel::report($base,'production','web-fields');
+    check(str_contains($wr['detail'],'etapa PROOF')&&str_contains($wr['detail'],'codi PREPARATION_HASH'),'WEB error is actionable in the panel');
+    put($base,$web,['status'=>'BACKUP_REQUIRED','mode'=>'check','stage'=>'REPORT','proof_compatibility'=>'DIRECT_ONLY','checked_batches'=>238,'total_batches'=>238,
+        'proof_evidence'=>['DIAGNOSTIC'=>['match'=>'DOCUMENT_PROGRESS_ONLY','secret'=>'PII'],'PLAN'=>['match'=>'<script>PII</script>']]]);
+    $wr=MigrationMasterPanel::report($base,'production','web-fields');
+    check(str_contains($wr['detail'],'DIAGNOSTIC DOCUMENT_PROGRESS_ONLY')&&str_contains($wr['detail'],'238 / 238')&&str_contains($wr['detail'],'només via simplificada'),'normalized proof summary no GO');
+    check(!str_contains(MigrationMasterPanel::render($base,$cfg,[]),'PII'),'no proof contents exposed');
     $audit='migration-data/final-sif-audit/audit-prod-00001/report.json';
     put($base,$audit,['format'=>'PROD_SIF_FINAL_RECONCILIATION_V1','status'=>'FINISHED','run'=>'audit-prod-00001','plans'=>[[] , []],'plan_chain_complete'=>true]);
     check(str_contains(MigrationMasterPanel::report($base,'production','audit')['detail'],'cadena incompleta'),'prefix not complete');

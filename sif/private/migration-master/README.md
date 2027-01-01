@@ -249,3 +249,8 @@ comprovar que el mateix run segueix amb ticks i famílies creixents; pot
 trigar diversos ticks a mesurar el volum auxiliar. Proves de contracte
 `tests/progress-contract.php`: no BD ni executors reals. Validació del
 pressupost, permisos i estimació real a hosting pendent.
+
+
+## WEB fase 2 — diagnòstic CHECK amb prova històrica (01/01/2027)
+
+`web-check` ara usa `migration/tools/web-prod-phase2-online-check-cron.php`, exclusivament lectura, amb els dos motors existents en mode llibreria fixada. En l'informe i full mestre mostra etapa/codi i estat de cada prova, sense dades personals. Si `DIRECT_ONLY`, l'antic APPLY byte-exacte està bloquejat; cap activació ni autorització automàtica. Els propietaris d'APPLY i les configuracions no canvien. Conservar l'ERROR previ i el mateix run; REPRENDRE només després de finalitzar el cens prioritari i comprovar cua inactiva. FTP i controls exactes al [runbook WEB](../migration/tools/WEB-PROD-PHASE2-EXECUTION.md).
