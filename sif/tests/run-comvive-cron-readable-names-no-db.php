@@ -26,11 +26,42 @@ if(!is_array($manifest)||!is_array($manifest['sifFiles']??null))throw new Runtim
 $paths=$manifest['sifFiles'];
 if(count($paths)!==count(array_unique($paths)))throw new RuntimeException('Duplicate manifest entries');
 if(!in_array('scripts/cron/README.md',$paths,true))throw new RuntimeException('Missing cron index in manifest');
+$folders=[
+    'pagaments-redsys-processar-cua.php' => 'pagaments',
+    'factures-generar-pdf.php' => 'factures',
+    'correus-factures-manuals.php' => 'factures',
+    'correus-confirmacio-pagament-curs.php' => 'correus',
+    'correus-confirmacio-pagament-regal.php' => 'correus',
+    'correus-resguards-pack-grup.php' => 'correus',
+    'correus-pagaments-denegats.php' => 'correus',
+    'avisos-interns-curs-preparar-cua.php' => 'correus',
+    'correus-avisos-interns-curs.php' => 'correus',
+    'correus-descomptes-documentals.php' => 'correus',
+    'correus-validacions-usoc.php' => 'correus',
+    'correus-docent-novell.php' => 'correus',
+    'devolucions-conciliar-cobraments.php' => 'devolucions',
+    'devolucions-conciliar-principal-regal.php' => 'devolucions',
+    'devolucions-acreditar-titularitat.php' => 'devolucions',
+    'devolucions-preparar-titularitat.php' => 'devolucions',
+    'devolucions-publicar-peticions.php' => 'devolucions',
+    'alertes-errors-workers.php' => 'supervisio',
+];
+foreach($names as $file=>$legacy){
+    if(isset($folders[$file])) $names[$folders[$file].'/'.$file]=$legacy;
+}
 $standalone=[
     'alertes-errors-workers.php',
     'proves/factures-manuals-preflight.php',
     'proves/factures-manuals-qa-pura.php',
+    'devolucions-conciliar-cobraments.php',
+    'devolucions-conciliar-principal-regal.php',
+    'devolucions-acreditar-titularitat.php',
+    'devolucions-preparar-titularitat.php',
+    'devolucions-publicar-peticions.php',
 ];
+foreach($standalone as $file){
+    if(isset($folders[$file])) $standalone[]=$folders[$file].'/'.$file;
+}
 $actual=[];
 $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
     $root.'/scripts/cron',FilesystemIterator::SKIP_DOTS

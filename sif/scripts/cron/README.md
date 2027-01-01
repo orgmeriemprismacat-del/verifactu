@@ -1,5 +1,39 @@
 # Crons de Comvive amb noms clars
 
+## Estructura canònica de Comvive (2027-01-01)
+
+Totes les rutes següents són relatives a `htdocs/scripts/cron/`. Els àlies plans anteriors es mantenen com a compatibilitat (no programar ambdós); els motors originals, flags, locks i cues segueixen intactes. Les rutes planes citades als apartats històrics continuen sent vàlides, però les noves tasques han d'emprar aquestes subcarpetes. No tocar els processos privats de migració en curs.
+
+| Ruta | Ritme proposat / límit |
+| --- | --- |
+| `pagaments/pagaments-redsys-processar-cua.php` | 1 min, només amb autorització |
+| `factures/factures-generar-pdf.php` | 1 min, només amb autorització |
+| `factures/correus-factures-manuals.php` | 1 min, només amb autorització |
+| `correus/correus-confirmacio-pagament-curs.php` | 1 min, només amb autorització |
+| `correus/correus-confirmacio-pagament-regal.php` | 1 min, només amb autorització |
+| `correus/correus-resguards-pack-grup.php` | 1 min, només amb autorització |
+| `correus/correus-pagaments-denegats.php` | 5 min, només amb autorització |
+| `correus/avisos-interns-curs-preparar-cua.php` | 1 min, només amb autorització |
+| `correus/correus-avisos-interns-curs.php` | 1 min, només amb autorització |
+| `correus/correus-descomptes-documentals.php` | 1 min, només amb autorització |
+| `correus/correus-validacions-usoc.php` | 1 min, només amb autorització |
+| `correus/correus-docent-novell.php` | 1 min, només amb autorització |
+| `devolucions/devolucions-conciliar-cobraments.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-conciliar-principal-regal.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-acreditar-titularitat.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-preparar-titularitat.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-publicar-peticions.php` | Candidat; mantenir pausat |
+| `supervisio/alertes-errors-workers.php` | 5 min, només amb autorització |
+| `aeat/factures-enviar-registres-aeat.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `aeat/factures-enviar-registres-aeat-lot20.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `aeat/correus-incidencies-aeat.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `proves/factures-manuals-preflight.php` | Puntual DEV |
+| `proves/factures-manuals-qa-pura.php` | Puntual DEV |
+
+**Ordre FTP:** primer `src/Service/CronLogFileNamer.php` i `scripts/comvive-postpayment-receipt-mail.php`, després les noves subcarpetes; canvi de ruta de la mateixa tasca només després de comprovar els fitxers complets. REGAL continua limitat al seu àlies exacte, pla o dins `correus/`. No activar flags ni crons, no esborrar els plans antics.
+
+**Informes:** les rutes noves i planes compatibles comparteixen el mateix nom base a `private/logs/`, inclosos els variants Redsys `-preflight-last.json` i `-run-last.json`. El supervisor manté `cron-worker-alert-last.json`. FAC044 conserva els seus informes privats de titularitat/publicació, conciliació i cursors amb els noms i custòdia del motor original, sense crear informes nous ni moure els històrics. No modificar els monitors, el cutoff o els flags per fer el canvi de ruta. Els crons FAC044 continuen pendents de validació i autorització; les tasques AEAT i els diagnòstics continuen pausats.
+
 Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Vuit àlies invoquen el llançador antic sense canvis. Quatre àlies (descomptes, USOC, docent novell i PDF) invoquen un **nou llançador `comvive-batch-*.php`**, que executa un **nou motor `*-batch.php`** sense tocar l'antic. Els flags, controls de CLI, idempotència i **format dels informes JSON** es mantenen; quan s'executa el nom llegible, el fitxer JSON també té aquest nom, sense sobreescriure el log antic.
 
 ## Catàleg de treballs

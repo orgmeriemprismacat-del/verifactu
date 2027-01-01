@@ -176,6 +176,70 @@ try {
     requireReport($root . '/private/logs/redsys-worker-last.json', 'BLOCKED');
     $checks += 2;
 
+    // New canonical folders share exactly the old report filenames.
+    foreach (['pagaments','factures','correus','devolucions','supervisio'] as $folder) {
+        mkdir($root . '/scripts/cron/' . $folder, 0700);
+    }
+    $aliases['GIFT_SMTP_QA'] = ['correus-confirmacio-pagament-regal','postpayment-gift-mail-last.json'];
+    $aliases['MANUAL_INVOICE_SMTP_QA'] = ['correus-factures-manuals','manual-invoice-mail-last.json'];
+    $folders = [
+        'PDF' => 'factures',
+        'COURSE_SMTP_QA' => 'correus',
+        'RECEIPT_SMTP_QA' => 'correus',
+        'PAYMENT_DENIED_MAIL_QA' => 'correus',
+        'COURSE_LEGACY_PLAN' => 'correus',
+        'COURSE_LEGACY_SMTP_QA' => 'correus',
+        'USOC_SECRETARY_SMTP_QA' => 'correus',
+        'DISCOUNT_EVIDENCE_SMTP_QA' => 'correus',
+        'NOVICE_SECRETARY_SMTP_QA' => 'correus',
+        'GIFT_SMTP_QA' => 'correus',
+        'MANUAL_INVOICE_SMTP_QA' => 'factures',
+    ];
+    foreach ($folders as $role => $folder) {
+        [$alias, $legacy] = $aliases[$role];
+        $entry = $root . '/scripts/cron/' . $folder . '/' . $alias . '.php';
+        file_put_contents($entry, "<?php\n");
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        @unlink($root . '/private/logs/' . $alias . '-last.json');
+        @unlink($root . '/private/logs/' . $legacy);
+        PostPaymentCronResultRecorder::blocked($root, $role, 'OFFLINE_TEST');
+        requireReport($root . '/private/logs/' . $alias . '-last.json', 'BLOCKED');
+        if (is_file($root . '/private/logs/' . $legacy)) {
+            throw new RuntimeException('NESTED_LEGACY_OVERWRITTEN_' . $role);
+        }
+        $checks++;
+    }
+    // REGAL scope is exact, both old and new; other paths never attain it.
+    $gift = 'correus-confirmacio-pagament-regal';
+    $giftNested = $root . '/scripts/cron/correus/' . $gift . '.php';
+    $giftFlat = $root . '/scripts/cron/' . $gift . '.php';
+    file_put_contents($giftFlat, "<?php\n");
+    foreach ([$giftFlat,$giftNested] as $entry) {
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        if (!CronLogFileNamer::matchesAlias($root,$gift)) throw new RuntimeException('GIFT_SCOPE_LOST');
+        $checks++;
+    }
+    $giftWrong = $root . '/scripts/cron/factures/' . $gift . '.php';
+    file_put_contents($giftWrong, "<?php\n");
+    foreach ([$giftWrong,$root . '/scripts/cron/correus/correus-resguards-pack-grup.php'] as $entry) {
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        if (CronLogFileNamer::matchesAlias($root,$gift)) throw new RuntimeException('GIFT_SCOPE_WIDENED');
+        $checks++;
+    }
+    $nestedRedsys = $root . '/scripts/cron/pagaments/' . $redsysAlias . '.php';
+    file_put_contents($nestedRedsys, "<?php\n");
+    $_SERVER['SCRIPT_FILENAME'] = $nestedRedsys;
+    @unlink($root . '/private/logs/' . $redsysAlias . '-preflight-last.json');
+    @unlink($root . '/private/logs/' . $redsysAlias . '-run-last.json');
+    if (!RedsysPreflightResultRecorder::save($root,'{"ok":true}') || !RedsysQueueCronRunRecorder::blocked($root)) {
+        throw new RuntimeException('NESTED_REDSYS_FAILED');
+    }
+    if (!is_file($root . '/private/logs/' . $redsysAlias . '-preflight-last.json')) {
+        throw new RuntimeException('NESTED_REDSYS_PREFLIGHT_MISSING');
+    }
+    requireReport($root . '/private/logs/' . $redsysAlias . '-run-last.json','BLOCKED');
+    $checks += 2;
+
     // A user-controlled or unrecognized entrypoint cannot redirect the log.
     $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/unrelated.php';
     if (CronLogFileNamer::forAlias($root, 'factures-generar-pdf',
@@ -195,6 +259,10 @@ try {
     }
     foreach (glob($root . '/private/logs/*.json') ?: [] as $path) {
         @unlink($path);
+    }
+    foreach (['pagaments','factures','correus','devolucions','supervisio'] as $folder) {
+        foreach (glob($root . '/scripts/cron/' . $folder . '/*.php') ?: [] as $path) @unlink($path);
+        @rmdir($root . '/scripts/cron/' . $folder);
     }
     foreach (glob($root . '/scripts/cron/proves/*.php') ?: [] as $path) {
         @unlink($path);
