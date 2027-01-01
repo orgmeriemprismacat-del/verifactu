@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+define('PRISMA_BATCH_PRIVATE',true);
+require_once dirname(__DIR__).'/progress.php';
+function check(bool $ok,string $name):void{if(!$ok)throw new RuntimeException($name);echo "PASS $name\n";}
+$p=MigrationMasterProgress::metric('priority-check',['status'=>'IN_PROGRESS','counts'=>['families'=>152]],['FINISHED']);
+$m=MigrationMasterProgress::combine($p,null);
+check($m['percent']===null&&$m['pending']===null&&$m['eta']===null&&$m['done']===152,'unknown denominator remains unknown');
+$o=['sample'=>['sha'=>'same','phase'=>'priority','done'=>152,'rate'=>0.25],'volume'=>['total'=>1000,'finished'=>true,'observed_at'=>time()]];
+$m=MigrationMasterProgress::combine($p,$o,'same');
+check(abs($m['percent']-15.2)<0.00001&&$m['pending']===848&&$m['eta']===3392&&$m['estimated'],'rolling estimate with observed velocity');
+check(MigrationMasterProgress::combine($p,$o,'other')['percent']===null,'no reuse of another report');
+$o['volume']['finished']=false;
+check(MigrationMasterProgress::combine($p,$o,'same')['percent']===null,'partial key census never denominator');
+$o['volume']['finished']=true;$o['volume']['total']=152;
+check(MigrationMasterProgress::combine($p,$o,'same')['percent']===null,'owner overtakes estimate; no premature 100');
+$o['volume']['total']=1000;$o['volume']['observed_at']=time()-3601;
+check(MigrationMasterProgress::combine($p,$o,'same')['percent']===null,'expired rolling estimate rejected');
+$p=MigrationMasterProgress::metric('priority-check',['status'=>'FINISHED','counts'=>['families'=>152]],['FINISHED']);
+$m=MigrationMasterProgress::combine($p,null);
+check($m['percent']===100&&$m['pending']===0&&$m['eta']===0&&$m['total']===152,'owner completes observed run only');
+$p=MigrationMasterProgress::metric('priority-check',['status'=>'ERROR','counts'=>['families'=>152]],['FINISHED']);
+check(MigrationMasterProgress::combine($p,null)['percent']===null,'error is not completed');
+$p=MigrationMasterProgress::metric('audit',['status'=>'FINISHED','plans'=>[1,2]],['FINISHED']);
+check(MigrationMasterProgress::combine($p,null)['percent']===100&&str_contains($p['scope'],'no conciliació'),'diagnostic end not chain done');
+$m=MigrationMasterProgress::mergePages([[1,4,8],[2,4,5],[2,6],[1,3]],0,3);
+check($m===['cursor'=>5,'count'=>4,'finished'=>false]||$m===['cursor'=>5,'count'=>5,'finished'=>false],'deduplicate saturated union frontier');
+check($m['count']===5,'exact count 1 2 3 4 5 before frontier');
+$m=MigrationMasterProgress::mergePages([[8],[9],[6],[8]],5,3);
+check($m===['cursor'=>9,'count'=>3,'finished'=>true],'final distinct page');
+check(MigrationMasterProgress::mergePages([[],[],[],[]],10,3)===['cursor'=>10,'count'=>0,'finished'=>true],'empty remaining page');
+try{MigrationMasterProgress::mergePages([[2,1],[],[],[]],0,3);throw new RuntimeException('invalid page accepted');}catch(DomainException){echo "PASS invalid page rejected\n";}
+$p=MigrationMasterProgress::metric('complement',['status'=>'IN_PROGRESS','task'=>4,'tasks_total'=>20],['FINISHED']);
+$a=MigrationMasterProgress::sample($p,null,100,'one');$p['done']=6;
+$b=MigrationMasterProgress::sample($p,['sample'=>$a],160,'two');
+check(abs($b['rate']-2/60)<0.000001,'rate measured between owner ticks');
+$c=MigrationMasterProgress::sample($p,['sample'=>$b],220,'three');
+check($c['rate']===null,'no extrapolation during stall');
+$p['phase']='new';check(MigrationMasterProgress::sample($p,['sample'=>$b],220,'three')['rate']===null,'no cross-phase velocity');
+$m=MigrationMasterProgress::combine(MigrationMasterProgress::metric('web-apply',['status'=>'IN_PROGRESS','mode'=>'apply','state'=>['rows'=>10],'total_rows'=>50],['FINISHED']),null);
+check($m['pending']===40&&$m['percent']==20.0,'WEB actual rows');
+check(!MigrationMasterProgress::matches('web-apply',['mode'=>['mode','apply']],['status'=>'READY_NO_WRITES','mode'=>'check']),'no check as apply');
+check(!MigrationMasterProgress::matches('economic-apply',['mode'=>['operation','APPLY']],['status'=>'FINISHED','mode'=>'preview']),'no preview as apply');
+check(MigrationMasterProgress::combine(MigrationMasterProgress::metric('complement',['status'=>'IN_PROGRESS','task'=>21,'tasks_total'=>20],[]),null)['percent']===null,'invalid counter pair rejected');
+check(str_contains(MigrationMasterProgress::html(null),'no mesurat'),'no report displayed honestly');
+check(str_contains(MigrationMasterProgress::html($m),'40 files'),'pending counts visible');
+check(MigrationMasterProgress::relative('production','priority-check','priority-prod-20270101-02')!==MigrationMasterProgress::relative('development','priority-check','priority-prod-20270101-02'),'environment separation');
+echo "24 progress assertions PASS\n";

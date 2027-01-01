@@ -21,6 +21,14 @@ try{
                     else MigrationMasterWorkflow::tick($private,$c,$s,[MigrationMasterWorkflow::class,'launch'],time());
                 }
                 finally{fclose($ll);}
+                // Optional, separate telemetry; only after the native tick and
+                // outside the lot lock. Failure never changes the queue.
+                try{
+                    if(is_file(__DIR__.'/progress.php')){
+                        require_once __DIR__.'/progress.php';
+                        MigrationMasterProgress::supervise(__DIR__.'/progress-cron.php');
+                    }
+                }catch(Throwable){}
             }
         }else{
             // Exact existing authorization, no change of run or state.
@@ -29,3 +37,4 @@ try{
     }finally{fclose($l);}
     echo "MASTER_OK\n";
 }catch(Throwable $e){echo "MASTER_STOP\n";exit(1);}
+

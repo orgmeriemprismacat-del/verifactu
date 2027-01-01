@@ -7200,3 +7200,8 @@ Correcció d'implementació del contracte A, no nou criteri fiscal. Report PROD 
 ## DEC-MIG-MASTER-REFRESH-2027-01-01-01 — Seguiment automàtic cada 10 segons
 
 **ACORDADA quant a presentació per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-REFRESH-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cua activa del mateix entorn: GET autenticat cada 10 s; refresc regió mestre amb nonce existent, desplegables/posició intactes, sense POST, aturada terminal o sessió no disponible. Únic fitxer runtime panel.php, fora dels fingerprints; no tocar public, cron, configuracions o estat. 38 proves panell (18 noves), 138 auth, 44 prioritat, 56 reconstrucció i 41 cua PASS PHP 8.3 WASM; fixture Chromium GET/503/terminal PASS. Cap execució real ni dades/flags canviats; pendent hosting. Es manté NO GO.
+
+
+## DEC-MIG-MASTER-PROGRESS-2027-01-01-01 — Progrés de tots els propietaris sense reiniciar el cens
+
+**ACORDADA quant a presentació i telemetria de lectura per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-PROGRESS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Comptadors natius per run/fase, percentatge, pendents i ETA de mostres reals; volum auxiliar rolling de prioritat per unió de claus distinctes, transaccions de lectura, pressupost acotat després del tick. No reinici, no repetir, no DML/DDL ni flags. Excepció FTP de quatre fitxers no pinats, preservant propietaris, cua, checkpoints i autoritzacions. Proves de contracte PHP WASM i parser PASS; hosting i volum real pendents. NO GO.

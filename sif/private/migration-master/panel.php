@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 if (!defined('PRISMA_BATCH_PRIVATE')) exit(1);
+require_once __DIR__.'/progress.php';
 
 /** Read-only presentation. Never execute a CLI, load runtime secrets, a manifest, or a permit. */
 final class MigrationMasterPanel
@@ -67,11 +68,11 @@ final class MigrationMasterPanel
         if ($s['done']>$s['total'] || $s['completed']>$s['batches'])
             return ['state'=>'REVISIÓ','detail'=>'Comptadors inconsistents.'];
         $detail=$s['done'].' / '.$s['total'].' unitats · '.$s['completed'].' / '.$s['batches'].' lots';
-        if (isset($s['error'])) return ['state'=>'BLOQUEJAT','detail'=>$detail];
+        if (isset($s['error'])) return ['state'=>'BLOQUEJAT','detail'=>$detail,'progress'=>MigrationMasterProgress::combine(MigrationMasterProgress::lot($s),null)];
         if (($s['phase']??null)==='finished' && ($s['busy']??null)===false
             && $s['total']>0 && $s['batches']>0 && $s['done']===$s['total'] && $s['completed']===$s['batches'])
-            return ['state'=>'LOTS FINALITZATS','detail'=>$detail.' · falta conciliació.'];
-        return ['state'=>'EN CURS / ATURAT','detail'=>$detail.' · conserva el run.'];
+            return ['state'=>'LOTS FINALITZATS','detail'=>$detail.' · falta conciliació.','progress'=>MigrationMasterProgress::combine(MigrationMasterProgress::lot($s),null)];
+        return ['state'=>'EN CURS / ATURAT','detail'=>$detail.' · conserva el run.','progress'=>MigrationMasterProgress::combine(MigrationMasterProgress::lot($s),null)];
     }
     /** Only the exact registered plan/run, not a document manifest hash. */
     private static function registeredLot(string $private,string $env,array $row): ?array {
@@ -177,7 +178,66 @@ final class MigrationMasterPanel
             }
         }
         if ($id==='pack-final' && $status==='RECONCILED') $detail='Reconciliació reportada pel propietari PACK; no és GO global.';
-        return ['state'=>$status,'detail'=>$detail,'run'=>$run,'time'=>is_int($time)?gmdate('Y-m-d H:i',$time).' UTC':null];
+        $task=match($id){
+            'readiness'=>'services-check','web-fields'=>(($r['mode']??null)==='apply'?'web-apply':'web-check'),
+            'economic-final'=>'economic-'.(in_array($r['mode']??null,['queue','preview','apply','verify'],true)?$r['mode']:'unknown'),
+            'pack-final'=>'pack-reconcile',default=>$id,
+        };
+        $tasks=require __DIR__.'/tasks.php';$done=$tasks[$task]['done']??($env==='development'&&isset($dev[$id])?['FINISHED']:[]);
+        $metric=self::progress($private,$env,$task,$run,$r+['status'=>$status],$done);
+        return ['state'=>$status,'detail'=>$detail,'run'=>$run,'time'=>is_int($time)?gmdate('Y-m-d H:i',$time).' UTC':null,'progress'=>$metric];
+    }
+    /** Native counters plus telemetry of the same authenticated private run. */
+    private static function progress(string $private,string $env,string $task,?string $run,array $r,array $done,?array $pins=null):array {
+        $o=null;
+        if(self::name($run)){
+            $o=self::json($private,MigrationMasterProgress::relative($env,$task,$run));
+            if(($o['format']??null)!==MigrationMasterProgress::FORMAT||($o['environment']??null)!==$env
+                ||($o['task']??null)!==$task||($o['run']??null)!==$run
+                ||($pins!==null&&($o['pin']??null)!==hash('sha256',serialize($pins))))$o=null;
+        }
+        return MigrationMasterProgress::combine(MigrationMasterProgress::metric($task,$r,$done),$o,hash('sha256',json_encode($r,JSON_THROW_ON_ERROR)));
+    }
+    private static function ownerProgress(string $private,string $env,string $id,array $t,?array $j):?array {
+        try{
+            if(!in_array($env,$t['env'],true))return null;
+            // Do not display another run when this owner has an exact queued job.
+            if(($j['task']??null)===$id&&($j['environment']??null)===$env){
+                $run=$j['run'];
+                if(!self::name($run))return null;
+                if(($j['recheck']??false)&&($j['status']??null)==='QUEUED'&&($j['ticks']??0)===0)return null;
+                $hit=MigrationMasterWorkflow::report($private,$t,$run);
+                if(!$hit||($hit['sha']??null)!==($j['report_sha']??null))return null;
+                $r=$hit['value'];
+            }elseif($t['fixed']!==null){
+                $run=$t['fixed'];$hit=MigrationMasterWorkflow::report($private,$t,$run);if(!$hit)return null;$r=$hit['value'];
+            }elseif(str_contains($t['report'],'{run}')){
+                [$base,$suffix]=explode('/{run}/',$t['report'],2);
+                $hit=self::latest($private,$base,$suffix);if(!$hit)return null;
+                [$r,$run]=$hit;
+            }else{
+                $r=self::json($private,$t['report']);$run=$r['run']??null;
+                if(!$r||!self::name($run))return null;
+            }
+            if(isset($r['environment'])&&$r['environment']!==$env)return null;
+            if(isset($r['run'])&&$r['run']!==$run)return null;
+            if(!MigrationMasterProgress::matches($id,$t,$r))return null;
+            $format=self::FORMATS[$id]??(str_starts_with($id,'economic-')?self::FORMATS['economic-final']:null);
+            if($format!==null&&($r['format']??null)!==$format)return null;
+            // A paused or uncertain job cannot claim a live ETA.
+            if(($j['task']??null)===$id&&!in_array($j['status']??null,['QUEUED','RUNNING','FINISHED'],true))$r['status']='PAUSED';
+            return ['run'=>$run,'progress'=>self::progress($private,$env,$id,$run,$r,$t['done'],($j['task']??null)===$id?$j['pins']:null)];
+        }catch(Throwable){return null;}
+    }
+    private static function allOwners(string $private,string $env):array {
+        try{
+            require_once __DIR__.'/workflow.php';
+            $j=MigrationMasterWorkflow::state($private)['job'];$tasks=MigrationMasterWorkflow::tasks();$out=[];
+            if(($j['environment']??null)!==$env)$j=null;
+            foreach($tasks as $id=>$t)if(in_array($env,$t['env'],true))
+                $out[$id]=self::ownerProgress($private,$env,$id,$t,$j);
+            return [$j,$out];
+        }catch(Throwable){return [null,[]];}
     }
     /** Optional exact config snippet for a new INITIAL_DOCUMENTS run.
      * The old controller still validates all manifests and gates at inventory/preview.
@@ -237,13 +297,18 @@ final class MigrationMasterPanel
         $registry=self::json($private,'migration-master/runs.local.json');
         $h=[self::class,'h'];
         $refresh=self::refreshActive($private,$cfg,$current);
+        [$job,$owners]=self::allOwners($private,$env);
         $out='<div id="migration-master"'.($refresh?' data-master-refresh="10"':'').' style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
             .'<h2>Full mestre de migracions · '.$h(strtoupper($env)).'</h2>'
             .($refresh?'<p id="migration-master-refresh-status" role="status" aria-live="polite">Actualització manual disponible.</p>':'')
             .'<p><b>Cap GO automàtic.</b> Els controls de lots de dalt segueixen sent els únics controls del motor de lots. La cua de processos coordina els propietaris independents.</p>';
+        if($job){
+            $out.='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><b>Procés encarregat · '.$h($job['task']).'</b> · '.$h($job['run']).' · '.$h($job['status'])
+                .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
+        }
         if ($current) {
             $st=self::lotState($current);
-            $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · '.$h($st['detail']).'</p>';
+            $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · ' .$h($st['detail']).'</p>'.MigrationMasterProgress::html($st['progress']??null);
         }
         if (($registry['environment']??null)===$env && is_array($registry['next_documents']??null)) {
             $fragment=self::documentFragment($private,$cfg,$current,$registry['next_documents']);
@@ -266,9 +331,12 @@ final class MigrationMasterPanel
                     $known=self::lotState($current)+['run'=>$cfg['run']];
                 }
                 $observed=$report?self::report($private,$env,$report):null;
+                if($id==='schema'&&isset($owners['schema-check']['progress']))$observed=['state'=>'DIAGNÒSTIC OBSERVAT','detail'=>'Identitat i connexions; no autoritza l’aplicació.','progress'=>$owners['schema-check']['progress']];
+                $metric=$known['progress']??$observed['progress']??null;
+                if($report==='priority-check'&&($job['task']??null)==='priority-check'&&($job['run']??null)===($observed['run']??null))$metric=$owners['priority-check']['progress']??$metric;
                 $state=$known['state']??$observed['state']??'PENDENT DE CONTRAST';
                 $out.='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary style="cursor:pointer"><b>'
-                    .$h($title).'</b> · '.$h($state).'</summary><p>'.$h($desc).'</p>';
+                     .$h($title).'</b> · '.$h($state).MigrationMasterProgress::html($metric).'</summary><p>'.$h($desc).'</p>';
                 foreach (array_filter([$known,$observed]) as $e) {
                     $out.='<p>'.$h($e['state']).' · '.$h($e['detail'])
                         .(isset($e['run'])?' · Run '.$h($e['run']):'').(isset($e['time'])?' · '.$h($e['time']):'').'</p>';
@@ -278,6 +346,9 @@ final class MigrationMasterPanel
                 $out.='Procediment: <a target="_blank" rel="noopener noreferrer" href="https://github.com/orgmeriemprismacat-del/verifactu/blob/main/'.$h($doc).'">'.$h(basename($doc)).'</a></p></details>';
             }
         }
+        $out.='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>Progrés per procés independent</b></summary>';
+        foreach($owners as $id=>$e)$out.='<div style="padding:.4rem 0;border-bottom:1px solid #eef2f4"><b>'.$h($id).'</b>'.(isset($e['run'])?' · '.$h($e['run']):'').MigrationMasterProgress::html($e['progress']??null).'</div>';
+        $out.='</details><p><small>Percentatges de la feina observada (o de la fase indicada), mai percentatge de GO. Temps orientatiu amb ritme real i volum disponible; els diagnòstics conclosos no acrediten aplicació. El cens auxiliar de prioritat no toca el checkpoint del propietari.</small></p>';
         return $out.'<p><small>Estats del mateix PAY i última observació disponible. Els altres entorns, informes absents, snapshots antics i autoritzacions s’han de contrastar. Obrir aquesta pantalla no executa cap cron, SQL o escriptura de BD.</small></p></div>';
     }
     // Reuse the already authorized nonce on the original authenticated view.
