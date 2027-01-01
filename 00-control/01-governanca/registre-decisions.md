@@ -7266,3 +7266,6 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01 · Recuperació de vistes fiscals PAY PROD
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-HISTORICAL-VIEWS-2027-01-01.md). Reparació explícita de vistes de famílies ja instal·lades, preservant compensacions i consums, sense repetir migracions; auditoria de dependències i bloqueig de claim si l'esquema històric parcial no és llegible. Absència completa DEV admesa; idempotència, gates i registres intactes. 24 comprovacions PHP WASM i lint PASS; MySQL/hosting, rebut real i correus pendents. Cap dada, flag, pla o cobrament modificat.
+
+
+**Seguiment 01/01/2027 · DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01:** confirmades quatre col·lisions BASE TABLE a factures i BD_ACTUAL=information_schema en la consulta inicial. Reparació SQL explícita només de ranures buides amb forma exacta i sense índexs/FK/triggers, còpies reservades amb un RENAME atòmic, revalidació del buit; la resta conserva la guarda. No DROP/DML ni flags; cap canvi de PHP runtime. La consulta buida DEV no acredita absència: contrast físic amb filtre sif_dev pendent. 30 proves PHP WASM i lint PASS, MySQL/hosting NV.
