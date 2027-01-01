@@ -28,16 +28,16 @@ $check($normal['original_cents'] === 9000, 'original sum in cents');
 $check($normal['discount_cents'] === 3000, 'discount sum in cents');
 $check($normal['pack_amount'] === '60.00', 'canonical amount');
 $check($normal['original_amount'] === '90.00', 'canonical original');
-$check($normal['lines'][0]['payable'] === '50.00', 'first component exhausted first');
-$check($normal['lines'][0]['discount'] === '0.00', 'first component discount zero');
-$check($normal['lines'][1]['payable'] === '10.00', 'second component receives remainder');
-$check($normal['lines'][1]['discount'] === '30.00', 'second discount exact');
-$check($normal['lines'][1]['discount_percent'] === '75.00', 'percentage exact');
+$check($normal['lines'][0]['payable'] === '33.33', 'first proportional component');
+$check($normal['lines'][0]['discount'] === '16.67', 'first component discount exact');
+$check($normal['lines'][1]['payable'] === '26.67', 'second proportional component');
+$check($normal['lines'][1]['discount'] === '13.33', 'second discount exact');
+$check($normal['lines'][1]['discount_percent'] === '33.33', 'percentage exact');
 
 $cent = PackEnrollmentMoneyAllocator::allocate('0.02', ['0.01', '0.02', '0.03']);
-$check(array_column($cent['lines'], 'payable') === ['0.01', '0.01', '0.00'], 'cent-per-line greedy distribution');
-$check(array_column($cent['lines'], 'discount') === ['0.00', '0.01', '0.03'], 'cent discount conservation');
-$check(array_column($cent['lines'], 'discount_percent') === ['0.00', '50.00', '100.00'], 'percentages per line');
+$check(array_column($cent['lines'], 'payable') === ['0.00', '0.01', '0.01'], 'largest remainders');
+$check(array_column($cent['lines'], 'discount') === ['0.01', '0.01', '0.02'], 'cent discount conservation');
+$check(array_column($cent['lines'], 'discount_percent') === ['100.00', '50.00', '66.67'], 'percentages per line');
 $check(array_sum(array_column($cent['lines'], 'payable_cents')) === 2, 'exact total cents');
 $check(array_sum(array_column($cent['lines'], 'discount_cents')) === $cent['discount_cents'], 'exact discount cents');
 
@@ -53,8 +53,8 @@ $check($repeated['lines'][1]['discount_percent'] === '100.00', 'full discount re
 // A two-decimal percentage is lossy: it must NOT be converted back into money.
 $precision = PackEnrollmentMoneyAllocator::allocate('1999.98', ['1000.00', '1000.00']);
 $check($precision['lines'][1]['original'] === '1000.00', 'large base exact');
-$check($precision['lines'][1]['discount'] === '0.02', 'two-cent real discount exact');
-$check($precision['lines'][1]['payable'] === '999.98', 'large net amount exact');
+$check($precision['lines'][1]['discount'] === '0.01', 'one-cent real discount exact');
+$check($precision['lines'][1]['payable'] === '999.99', 'large net amount exact');
 $check($precision['lines'][1]['discount_percent'] === '0.00', 'descriptive percentage rounds to zero without losing cents');
 
 $large = PackEnrollmentMoneyAllocator::allocate('9999999999.99', ['9999999999.99', '0.00']);
@@ -71,6 +71,8 @@ $deny(static fn () => PackEnrollmentMoneyAllocator::allocate('1.00', [1 => '1.00
 $deny(static fn () => PackEnrollmentMoneyAllocator::allocate('1.00', ['1.00', 1]), 'PACK_PRICE_INVALID');
 $deny(static fn () => PackEnrollmentMoneyAllocator::allocate('1.00', ['1.00', '0.001']), 'PACK_PRICE_INVALID');
 
+$check(PackEnrollmentMoneyAllocator::splitCents(12000, [9000,7000]) === [6750,5250], 'approved example');
+$check(PackEnrollmentMoneyAllocator::splitCents(999999999999, [999999999999,999999999999]) === [500000000000,499999999999], 'overflow-safe largest remainder');
 // Cumulative sum of up to 2,000 lawful components stays in signed 64-bit range.
 $many = PackEnrollmentMoneyAllocator::allocate('0.01', array_fill(0, 2000, '9999999999.99'));
 $check(count($many['lines']) === 2000, '2,000 components permitted');

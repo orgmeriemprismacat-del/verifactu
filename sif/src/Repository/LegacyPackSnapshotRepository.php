@@ -28,6 +28,31 @@ final class LegacyPackSnapshotRepository
             throw SifException::conflict('Legacy pack inscriptions not found for IDPAG');
         }
 
+        require_once dirname(__DIR__,2) . '/private/checkout-release/inc/PackNormalizedCommercialSnapshot.php';
+        if (count(array_filter($inscriptions,static fn(array $i):bool=>isset($i['A_PAGAR'])))===count($inscriptions)
+            && \PackNormalizedCommercialSnapshot::needsOverlay($inscriptions)) {
+            // Original OBSERVACIONS, historical fiscal lines and old intent
+            // snapshots are never modified. The journal serves new reads only.
+            try {
+                $q=$legacyDb->prepare("SELECT payload FROM pack_final_normalization_journal WHERE idpag=? AND state='WEB_APPLIED'");
+                $q->execute([$idpag]);
+                $row=$q->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($row) || !is_string($row['payload']??null)) throw SifException::conflict('Normalized pack snapshot is not available');
+                $inscriptions=\PackNormalizedCommercialSnapshot::overlay($inscriptions,$idpag,$row['payload']);
+            } catch (\PDOException $e) {
+                // Older DBs without additive DDL retain their original
+                // validation path; do not mask connection or permission errors.
+                if ((int)($e->errorInfo[1]??0)!==1146) throw $e;
+                // No normalized journal: existing complete or malformed marker
+                // validation remains responsible for legacy reads. Never accept
+                // a complete marker whose net differs from current WEB.
+                foreach($inscriptions as $i) {
+                    $m=$this->commercialMetadata($i);
+                    if (isset($m['total'], $i['A_PAGAR']) && $m['total']!==$this->money($i['A_PAGAR']))
+                        throw SifException::conflict('Pack snapshot differs from WEB');
+                }
+            }
+        }
         $packId = $this->packIdFromInscriptions($inscriptions);
         $pack = $this->findPack($legacyDb, $packId);
         if ($pack === null) {

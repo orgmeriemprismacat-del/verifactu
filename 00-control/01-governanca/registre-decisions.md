@@ -7037,3 +7037,10 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 
 **Seguiment 01/01/2027:** Meriem autoritza expressament integrar la PR #3111 a `main` i sol·licita les rutes FTP, configuracions i crons per obtenir els informes DEV i PROD, sense activar cap flag ni modificar dades. L'autorització s'acota a la fusió del lector independent i les instruccions de desplegament manual; no autoritza la reconstrucció, aplicació de lots ni l'execució del cron per part de l'assistent. Es manté NO_GO per a escriptures i validació PHP/hosting pendent. No es modifiquen paths inclosos en `lotVersion()`.
+
+
+## DEC-MIG-PACK-FINAL-2027-01-01-02 — Normalització executable i paritat de l'alta PACK
+
+- **Estat:** ACORDADA quant a programació; aprovació de dades NO. Meriem, 01/01/2027.
+- Regla: preu proporcional original, cèntims exactes, atribució cobrament per ordre numèric. PREPARE/APPLY/RECONCILE separats del migrador. Reatribució neutra només dins la mateixa factura i amb procedència exacta, autorització posterior del pla; preservació de documents, moviments i claims originals. Casos sense prova REVIEW. No dades, flags, DDL, secrets o crons modificats.
+- [Decisió i límits](DEC-MIG-PACK-FINAL-2027-01-01-02.md). [Runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
