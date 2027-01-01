@@ -17,6 +17,18 @@ final class SifPaymentLinkStatusClient
             // Caller uses this only with explicit revocation support.
             throw new RuntimeException('PAY revocation status guard is not enabled');
         }
+        // Qualified PROD checkout runs inside PAY/SIF. The gateway supplies
+        // a server-owned closure for the exact CURS rendering/final routes.
+        // Do not call the legacy DEV/TEST-only HTTP endpoint from PROD, and
+        // do not turn an unavailable or revoked ledger into a positive result.
+        if (getenv('SIF_ENV') === 'production' && array_key_exists('prisma_course_link_status_assert', $GLOBALS)) {
+            $assert = $GLOBALS['prisma_course_link_status_assert'];
+            if (!$assert instanceof Closure) {
+                throw new RuntimeException('SIF PAY local revocation guard unavailable');
+            }
+            $assert($idInsc, $idpag);
+            return;
+        }
         $baseUrl = rtrim((string) getenv('SIF_INTERNAL_API_BASE_URL'), '/');
         $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
         $keyId = trim((string) getenv('SIF_INTERNAL_API_KEY_ID'));

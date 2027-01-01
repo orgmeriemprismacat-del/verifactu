@@ -578,6 +578,24 @@ try {
         }
         unset($token,$scope);
     }
+    // PROD CURS already runs in this PAY/SIF process. Its legacy preflight
+    // must use the authoritative local guard, not a loopback request to the
+    // deliberately DEV/TEST-only status API. Bind only the actual private
+    // checkout routes, after the existing gateway and OTP POST checks.
+    if (in_array($route['file'], [
+            'ajax/mostrar_pagina_pagament_automatic.php',
+            'ajax/mostrar_confirmacio_inscripcio_automatic.php',
+            'pagina_efectuar_pagament_automatic.php',
+        ], true)
+        && \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled()
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)) {
+        $GLOBALS['prisma_course_link_status_assert'] = static function(int $id, int $idpag): void {
+            $config = require dirname(__DIR__).'/config/sif.php';
+            $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
+            \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db, 'sif');
+            (new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, $id, $idpag);
+        };
+    }
     if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php'
         && (in_array(getenv('SIF_ENV'), ['development', 'test'], true)
             || \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())) {
