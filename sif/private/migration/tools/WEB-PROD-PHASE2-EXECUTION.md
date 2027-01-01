@@ -222,3 +222,23 @@ el reprèn sense reiniciar-lo.
    o finalització. Quan `FINISHED` / `FINISHED_WITH_HOLDS`, parar el cron i
    enviar `execution/online/report.json` i `holds.json`. No esborrar els
    rebuts ni recuperar el mode apply anterior; cap permís separat necessari.
+
+### Reexecució després de PREPARATION_HASH (entrada simplificada)
+
+El report de les 04:49 UTC va fallar en PROOF abans d'obrir l'estat i abans
+de l'aplicació. El lector de l'entrada simplificada identifica ara cadascuna
+de les quatre evidències: PREFIX, DIAGNOSTIC, PREVIEW i PLAN. Manté l'SHA
+aprovat: si el fitxer no és exactament idèntic, reprodueix en memòria el
+serialitzador JSON original i, només per DIAGNOSTIC i PREVIEW, la data de
+generació original (updated_at/completed_at). Accepta exclusivament si
+aquests bytes reprodueixen l'SHA aprovat; les altres claus, valors i ordre
+es mantenen estrictes. No reescriu cap fitxer; els hashes segellats de lots,
+els bindings, comprovacions de identitat, progressió i SQL no canvien.
+El report inclou `proof_evidence` amb empremta observada/aprovada,
+normalització i resultat. Si hi ha una divergència real, retorna
+`WEB2O_PROOF_<EVIDENCIA>_HASH` abans d'aplicar. No regenerar plans ni cursor.
+Pujar només el nou `web-prod-phase2-online-apply-cron.php` i continuar
+el mateix cron. Validat amb els quatre documents reals aprovats, el
+diagnòstic regenerat real i versions formatades i amb timestamps nous;
+els canvis de contingut es rebutgen. L'origen exacte del report del servidor
+no s'ha pogut observar fins a la reexecució amb el diagnòstic ampliat.
