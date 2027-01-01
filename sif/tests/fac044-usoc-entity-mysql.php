@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use Prisma\Sif\Service\StudentWalletDirectTransfer as Lease;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\Fac044UsocEntityTransfer as Transfer;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
@@ -111,6 +112,17 @@ $uuid=new \Prisma\Sif\Domain\UuidGenerator();
 $rect=$uuid->generate();$student1=$uuid->generate();$student2=$uuid->generate();
 $case1=$uuid->generate();$case2=$uuid->generate();$charge=$uuid->generate();
 $insert=static function(string $sql,array $values)use($db):void{$db->prepare($sql)->execute($values);};
+$refundSchema=file_get_contents(dirname(__DIR__).'/database/migrations/2026_12_12_pending_refund_2178.sql');
+foreach(['pending_refund_case','pending_refund_access'] as $table){
+    $check(preg_match('/CREATE TABLE '.$table.' \(.*?\) ENGINE=InnoDB[^;]*;/s',$refundSchema,$match)===1);
+    $db->exec($match[0]);
+}
+$caseId=$uuid->generate();
+$refused=static function(callable $fn):void{
+    try{$fn();}catch(DomainException){return;}
+    throw new RuntimeException('Unexpected acceptance of a conflicting request');
+};
+$lease=Lease::acquireRequest($db,$request);
 $db->beginTransaction();
 try{
     $hashes=[];
@@ -143,13 +155,53 @@ try{
         $insert('INSERT INTO payment_allocation (UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO) VALUES (?,?,?,?)',
             [$payment,$invoice,$amount,$allocation]);
     }
-    $binding=$body+['from'=>41,'to'=>42,'funding'=>[$charge=>500],'origin_case'=>$case1,'target_case'=>$case2,
+    $insert("INSERT INTO pending_refund_case (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,reserved_cents)
+        VALUES (?,?,?,'{}','AUTHORIZED',1200,1200,1200)",[$caseId,hash('sha256','UC013|ENTITY|'.$source,true),hash('sha256',$caseId,true)]);
+    $insert('INSERT INTO pending_refund_access (case_id,actor_id,can_manage) VALUES (?,?,1)',[$caseId,$body['actor']]);
+    $binding=$body+['case_id'=>$caseId,'from'=>41,'to'=>42,'funding'=>[$charge=>500],'origin_case'=>$case1,'target_case'=>$case2,
         'source_hash'=>$hashes[$source],'target_hash'=>$hashes[$target],'rectification'=>$rect,'holder_sha256'=>hash('sha256','CI-ENTITY')];
     foreach([$source,$target] as $invoice)$repo->append($db,['resource_id'=>$invoice,'after_hash'=>Binding::digest($binding),'changeset'=>$binding]+$event);
     $check(Transfer::posted($db,$source)['remaining']===700);
     $check(Transfer::posted($db,$target)['funding']===[$charge=>500]);
+    $refused(fn()=>Lease::acquireRequest($observer,$request));
+    Lease::assertRequest($db,$lease);
     $db->commit();
-}finally{if($db->inTransaction())$db->rollBack();}
+}finally{
+    if($db->inTransaction())$db->rollBack();
+    Lease::releaseRequest($db,$lease);
+}
+
+// The second session did not receive the first response. Only the same
+// operator and original proposal may recover the existing compensation.
+$lease=Lease::acquireRequest($observer,$request);
+$observer->beginTransaction();
+try{
+    $recover=['action'=>'recover_usoc_entity_transfer','origin'=>41,'selected'=>['id'=>42,'dni'=>'CI'],'request_id'=>$request];
+    $confirm=['action'=>'confirm_usoc_entity_transfer','review_token'=>Transfer::originalToken($binding),
+        'amount_cents'=>500,'funding'=>[$charge=>500]]+$recover;
+    $scopes=[41=>['idpag'=>41],42=>['idpag'=>42]];
+    $read=static fn(array $cmd)=>Transfer::replay($observer,$cmd,$scopes,$body['actor']);
+    $receipt=$read($recover);
+    $check($receipt['status']==='APPLIED'&&$receipt['payment']===$body['payment']&&$receipt===$read($confirm));
+    $check((int)$observer->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn()===1);
+    $check($read(['request_id'=>$uuid->generate()]+$recover)===null);
+    $refused(fn()=>$read(['review_token'=>str_repeat('0',64)]+$confirm));
+    $refused(fn()=>$read(['funding'=>[$source=>500]]+$confirm));
+    $refused(fn()=>Transfer::replay($observer,$recover,$scopes,'other-operator'));
+    foreach(["DELETE FROM pending_refund_access","UPDATE pending_refund_case SET origin_key=UNHEX(SHA2('other',256))",
+        "DELETE FROM sif_audit_event LIMIT 1","DELETE FROM sif_audit_event",
+        "UPDATE payment_transaction SET IDEMPOTENCY_KEY='other' WHERE TIPUS_MOVIMENT='COMPENSATION'"] as $change){
+        $observer->exec('SAVEPOINT before_change');
+        $check($observer->exec($change)>0);
+        $refused(fn()=>$read($recover));
+        $observer->exec('ROLLBACK TO SAVEPOINT before_change');
+    }
+    Lease::assertRequest($observer,$lease);
+}finally{
+    $observer->rollBack();
+    Lease::releaseRequest($observer,$lease);
+}
+echo "USOC concurrent reference, lost response, permission and orphan checks PASS\n";
 
 $db->beginTransaction();
 try{

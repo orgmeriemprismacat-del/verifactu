@@ -90,3 +90,11 @@ for(const state of ['VERIFIED','PENDING','INVALID','UNAVAILABLE','EXPIRED','NOT_
 assert.ok(form.includes("reviewed.approval_status!=='VERIFIED'")&&form.includes("confirmButton.prop('hidden',!approved)"));
 assert.equal((transfer.match(/self::approval\(\$db,\$config\(\),\$request,\$token\)/g)||[]).length,2);
 console.log('USOC confirmation gated on verified custody PASS');
+
+assert.ok(circuit.indexOf('lockHistory')<circuit.indexOf('::replay('));
+assert.ok(circuit.indexOf('::replay(')<circuit.indexOf('capturePreEffectBaseline'));
+assert.ok(bridge.includes("$action==='usoc_entity_transfer_recover'&&($r['status']??null)==='NOT_FOUND'"));
+assert.ok(form.includes("locked&&kind!=='recover'")&&form.includes("preview.prop('disabled',locked)"));
+const missing=form.slice(form.indexOf("if(kind==='recover'&&r.status==='NOT_FOUND')"),form.indexOf("if(r.status==='SELECT_FUNDING'"));
+assert.match(missing,/submitted=null;locked=false;reset\(\)/);
+assert.doesNotMatch(missing,/send\(|write\(|ref\.val\(/);

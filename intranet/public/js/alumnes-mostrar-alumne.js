@@ -114,7 +114,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['usoc_entity_transfer_preview','usoc_entity_transfer_history','wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['usoc_entity_transfer_preview','usoc_entity_transfer_history','search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -134,7 +134,7 @@
             // A personal editor save must not hold the navigation indefinitely. A timeout
             // is an uncertain write, never an invitation to send it again.
             timeout: action === 'payer_v2' && data && data.op ? (data.op === 'confirm' ? 45000 : 25000) :
-                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' ||
+                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' || ['usoc_entity_transfer_confirm','usoc_entity_transfer_recover'].includes(action) ||
                 (['personal_save','identity_save','identity_projection_save'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) ? 45000 : 0),
             data: JSON.stringify(data)
         });
@@ -2683,7 +2683,7 @@
             split.find('input').first().trigger('focus');
         }
         function send(kind){
-            if(busy||done||mutationBusy()||!box[0].isConnected||version!==academicDetailVersion||currentDni!==dni||String(academicEnrollmentId)!==id)return;
+            if((locked&&kind!=='recover')||busy||done||mutationBusy()||!box[0].isConnected||version!==academicDetailVersion||currentDni!==dni||String(academicEnrollmentId)!==id)return;
             var from=origin.val().trim(),request=ref.val().trim().toLowerCase();
             if(kind==='preview'&&!request&&window.crypto&&window.crypto.randomUUID)ref.val(request=window.crypto.randomUUID());
             if(!/^[1-9][0-9]{0,9}$/.test(from)||Number(from)>2147483647||from===id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(request)){
@@ -2712,13 +2712,18 @@
             var action='usoc_entity_transfer_'+kind;
             var req=kind==='preview'?read(action,data):trackModalMutation(write(action,data));
             function failure(){
-                if(current())status.text(locked?'Resultat sense acreditar. Consulta el justificant amb la mateixa referència. Si manca la signatura, torna a revisar la proposta.':
+                if(current())status.text(locked?'Resultat sense acreditar. Consulta el justificant amb la mateixa referència.':
                     'No s’ha pogut acreditar l’operació. Revisa les matrícules, l’expedient i els permisos.');
             }
             req.done(function(r){
                 if(!current())return;
                 if(!r||r.ok!==true||r.id!==Number(id)||r.origin!==Number(from)||r.destination!==Number(id)||r.request_id!==request||
                     (cents!==null&&r.amount_cents!==cents))return failure();
+                if(kind==='recover'&&r.status==='NOT_FOUND'){
+                    submitted=null;locked=false;reset();
+                    status.text('No consta cap reassignació amb aquesta referència. Torna a revisar la proposta amb la mateixa referència abans de confirmar.');
+                    return;
+                }
                 if(r.status==='SELECT_FUNDING'&&kind==='preview'&&!submitted&&!selection){
                     chooseFunding(r);status.text('Revisa el repartiment abans de demanar la signatura.');return;
                 }
@@ -2761,6 +2766,7 @@
                 busy=false;if(!current())return;
                 box.find('button').prop('disabled',done);historyButton.prop('disabled',false);
                 another.prop('hidden',!done).prop('disabled',!done);
+                preview.prop('disabled',locked);
                 origin.add(ref).add(amount).prop('disabled',locked);
                 split.find('input').prop('disabled',locked);
             });

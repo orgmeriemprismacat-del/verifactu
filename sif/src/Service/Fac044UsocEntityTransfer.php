@@ -377,13 +377,11 @@ final class Fac044UsocEntityTransfer
         return ['status'=>'VERIFIED','evidence'=>['approval_ref'=>$a['approval_ref'],'approval_sha256'=>hash('sha256',$payload)]];
     }
 
-    public static function run(PDO $db,PDO $web,UsocEntityPendingRefund $owner,array $cmd,array $baseline,string $actor,array $audit,callable $config):array
+    private static function pair(PDO $db,array $scopes,string $request,int $from,int $to,string $actor):array
     {
-        [$request,$from,$to]=self::parse($cmd);
-        self::need($db->inTransaction()&&$web->inTransaction()&&UsocEntityRefundOwner::selected());
         $repo=new UsocFinancingCaseRepository(new UuidGenerator());
-        $a=$repo->findByInscriptionAndIdpag($db,$from,$baseline[$from]['idpag'],true);
-        $b=$repo->findByInscriptionAndIdpag($db,$to,$baseline[$to]['idpag'],true);
+        $a=$repo->findByInscriptionAndIdpag($db,$from,$scopes[$from]['idpag'],true);
+        $b=$repo->findByInscriptionAndIdpag($db,$to,$scopes[$to]['idpag'],true);
         $source=$a['UUID_ENTITY_INVOICE']??null;$target=$b['UUID_ENTITY_INVOICE']??null;
         self::need(CourseReceiptOwnershipJournal::uuid($source)&&CourseReceiptOwnershipJournal::uuid($target)
             &&$source!==$target&&$a['IDPAG']!==$b['IDPAG']);
@@ -391,19 +389,41 @@ final class Fac044UsocEntityTransfer
             &&count(array_unique([$source,$target,$a['UUID_STUDENT_INVOICE'],$b['UUID_STUDENT_INVOICE']]))===4);
         $scope=compact('request','actor','from','to','source','target')+['origin_case'=>$a['UUID_CASE'],'target_case'=>$b['UUID_CASE']];
         $reply=['ok'=>true,'request_id'=>$request,'origin'=>$from,'destination'=>$to];
+        return [$repo,$b,$source,$target,$scope,$reply];
+    }
+
+    /** Caller holds the request lease and enrollment locks. A partial journal
+     * is never evidence that a reference can be used again. */
+    public static function replay(PDO $db,array $cmd,array $scopes,string $actor):?array
+    {
+        [$request,$from,$to]=self::parse($cmd);
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::actor($actor));
+        $key=self::key($request);
+        $payments=RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE',[$key]);
+        $copies=RefundRegistrationSql::rows($db,'SELECT RESOURCE_ID FROM sif_audit_event WHERE CORRELATION_ID=? AND RESOURCE_TYPE=? FOR UPDATE',[$key,self::RESOURCE]);
+        if(!$payments&&!$copies)return null;
+        self::need(count($payments)===1&&count($copies)===2);
+        [,,$source,,$scope,$reply]=self::pair($db,$scopes,$request,$from,$to,$actor);
         $prior=self::posted($db,$source);
         $done=$prior['events'][$request]??null;
-        if($done!==null){
-            self::need(!isset($cmd['amount_cents'])||$cmd['amount_cents']===$done['cents']);
-            if(isset($cmd['funding']))self::need(self::hash($cmd['funding'])===self::hash($done['funding']??[]));
-            foreach($scope as $k=>$v)self::need($done[$k]===$v);
-            if($cmd['action']==='confirm_usoc_entity_transfer')
-                self::need(hash_equals(self::originalToken($done),$cmd['review_token']));
-            self::need(count(RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_access WHERE case_id=? AND actor_id=? FOR UPDATE',[$done['case_id'],$actor]))===1);
-            return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment'],'scope_sha256'=>self::originalToken($done)];
-        }
-        self::need($cmd['action']!=='recover_usoc_entity_transfer'
-            &&!RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE',[self::key($request)]));
+        self::need($done!==null&&$done['payment']===$payments[0]['UUID_PAYMENT']);
+        self::need(!isset($cmd['amount_cents'])||$cmd['amount_cents']===$done['cents']);
+        if(isset($cmd['funding']))self::need(self::hash($cmd['funding'])===self::hash($done['funding']??[]));
+        foreach($scope as $k=>$v)self::need($done[$k]===$v);
+        if($cmd['action']==='confirm_usoc_entity_transfer')
+            self::need(hash_equals(self::originalToken($done),$cmd['review_token']));
+        self::need(count(RefundRegistrationSql::rows($db,'SELECT a.case_id FROM pending_refund_access a
+            JOIN pending_refund_case c ON c.case_id=a.case_id WHERE a.case_id=? AND a.actor_id=? AND c.origin_key=? FOR UPDATE',[$done['case_id'],$actor,hash('sha256','UC013|ENTITY|'.$source,true)]))===1);
+        return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment'],'scope_sha256'=>self::originalToken($done)];
+    }
+
+    public static function run(PDO $db,PDO $web,UsocEntityPendingRefund $owner,array $cmd,array $baseline,string $actor,array $audit,callable $config):array
+    {
+        [$request,$from,$to]=self::parse($cmd);
+        self::need($db->inTransaction()&&$web->inTransaction()&&UsocEntityRefundOwner::selected());
+        [$repo,$b,$source,$target,$scope,$reply]=self::pair($db,$baseline,$request,$from,$to,$actor);
+        $prior=self::posted($db,$source);
+        self::need(!isset($prior['events'][$request])&&$cmd['action']!=='recover_usoc_entity_transfer');
         $ctx=$owner->transferSource($actor,$source);$src=$ctx['account'];$r=$ctx['fiscal']['uuid'];
         $dst=UsocEntityRefundOwner::lockedAccount($db,$to,$target);
         UsocEntityInvoiceLinkScope::transferTarget($db,$web,$target,$b);

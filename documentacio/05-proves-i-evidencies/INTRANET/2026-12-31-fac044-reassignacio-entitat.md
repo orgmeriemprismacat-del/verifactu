@@ -33,3 +33,5 @@ El resum signat incorpora actor, referència, ambdues matrícules i casos, factu
 5. Validar amb UC013 una devolució externa ja acreditada sobre una quota reassignada sense sortides. Cada justificant ha d’identificar un sol cobrament físic i respectar el seu import restant. Comprovar que es rebutgen devolucions genèriques, lots mixtos i cobraments aliens. El circuit no ordena operacions bancàries.
 
 6. Verificar a DEV l’historial des dels dos extrems, la pèrdua de resposta, el canvi d’alumne mentre arriba la consulta i la revocació d’accés. No s’han de mostrar operacions d’altres actors.
+
+7. Interrompre la resposta de confirmació. Recuperar amb la mateixa referència i comprovar que el justificant coincideix fins i tot si la projecció per a una operació nova està indisponible. Amb transacció revertida i cap traça ni compensació, exigir nova revisió. Amb registres parcials o accés revocat, mantenir el bloqueig. La prova MySQL aïllada cobreix la recuperació sobre una compensació ja registrada i la contenció de la referència. Queda pendent el recorregut complet de DEV amb WEB i SIF.

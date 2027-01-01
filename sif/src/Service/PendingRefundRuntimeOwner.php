@@ -702,6 +702,12 @@ final class PendingRefundRuntimeOwner
                 if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('USOC transaction unavailable');
                 StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
                 if($discover()!==$scopes)throw new \DomainException('USOC scope changed');
+                CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+                $receipt=Fac044UsocEntityTransfer::replay($sif,$cmd,$scopes,$identity['actor_id']);
+                if($receipt!==null||$cmd['action']==='recover_usoc_entity_transfer'){
+                    StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                    return $receipt??['ok'=>true,'status'=>'NOT_FOUND','request_id'=>$request,'origin'=>$from,'destination'=>$to];
+                }
                 $families=StudentWalletFamilyEvidence::transferFamilies($scopes);
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families,true);
                 if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('USOC fence unavailable');
