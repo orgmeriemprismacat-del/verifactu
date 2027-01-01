@@ -45,6 +45,7 @@ test('full information modal reads back each exact edit and refreshes the profil
         if(action==='personal_fields')return route.fulfill({json:steps[step][input.scope]});
         if(action==='personal_save'){
             writes.push(input);
+            if(input.changes.observacions_humanes?.value==='Seguiment 🙂')return route.fulfill({status:422,json:{message:'Revisa el text de les observacions.'}});
             if(conflict)return route.fulfill({status:409,json:{message:'Conflicte de prova'}});
             step++;
             return route.fulfill({json:{ok:true}});
@@ -65,10 +66,19 @@ test('full information modal reads back each exact edit and refreshes the profil
     try {
         await openInfo();
         const modal=page.locator('#prisma-modal-academic-enrollment');
-        for(const [tab,scope,key,value] of [['Dades personals','enrollment','nom','Prova'],['Inscripció','enrollment','comentaris','Seguiment'],['Pagament','payment','pag_observacions','Revisat']]){
+        for(const [tab,scope,key,value] of [['Dades personals','enrollment','nom','Prova'],['Inscripció','enrollment','comentaris','Seguiment'],['Inscripció','enrollment','observacions_humanes','Revisió vàlida'],['Pagament','payment','pag_observacions','Revisat']]){
             const button=modal.getByRole('button',{name:tab,exact:true});
             await button.click();
             await modal.locator('.prisma-edit-'+scope).click();
+            if(key==='observacions_humanes'){
+                const draft=modal.locator('#prisma-personal-'+key);
+                await draft.fill('Seguiment 🙂');
+                await modal.locator('#prisma-personal-save').click();
+                await modal.getByText('Revisa el text de les observacions.',{exact:true}).waitFor();
+                assert.equal(await draft.inputValue(),'Seguiment 🙂');
+                assert.equal(await draft.isEnabled(),true);
+                assert.equal(await modal.locator('#prisma-personal-save').isEnabled(),true);
+            }
             await modal.locator('#prisma-personal-'+key).fill(value);
             await modal.locator('#prisma-personal-save').click();
             const field=(scope==='payment'?'#prisma-payment-field-':'#prisma-academic-field-')+key;
@@ -105,9 +115,9 @@ test('full information modal reads back each exact edit and refreshes the profil
         await modal.locator('.btn-close').click();
         await modal.waitFor({state:'hidden'});
         await page.waitForSelector('#info-academic-11');
-        assert.equal(writes.length,4);
+        assert.equal(writes.length,6);
         assert.equal(reads.filter(x=>x==='student').length,2);
-        assert.equal(reads.filter(x=>x==='enrollment_academic').length,6);
+        assert.equal(reads.filter(x=>x==='enrollment_academic').length,7);
         readOnly=true;
         const before=reads.length;
         await openInfo();
