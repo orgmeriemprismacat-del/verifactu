@@ -115,14 +115,30 @@ try {
         }
         ++$processed;
     }
+    // A worker holding a lease or waiting for retry is not an empty queue.
+    $queue = $db->query("SELECT
+        COALESCE(SUM(STATUS = 'PROCESSING'), 0) AS INFLIGHT,
+        COALESCE(SUM(STATUS IN ('PENDING','RETRY')), 0) AS PENDING,
+        COALESCE(SUM(STATUS = 'ERROR'), 0) AS FAILED_EXISTING
+        FROM document_job WHERE DOCUMENT_TYPE = 'PDF'")->fetch(PDO::FETCH_ASSOC);
+    if (!is_array($queue)) {
+        throw new RuntimeException('Unable to read PDF queue summary');
+    }
+    $inflight = (int) $queue['INFLIGHT'];
+    $pending = (int) $queue['PENDING'];
+    $failedExisting = (int) $queue['FAILED_EXISTING'];
     echo json_encode([
         'ok' => $failed === 0,
         'status' => $failed > 0 ? 'BATCH_REVIEW'
-            : ($processed > 0 ? 'BATCH_COMPLETED' : 'IDLE'),
+            : ($processed > 0 ? 'BATCH_COMPLETED' : ($inflight > 0 ? 'WAIT_INFLIGHT'
+                : ($pending > 0 ? 'WAIT_RETRY' : ($failedExisting > 0 ? 'BATCH_REVIEW' : 'IDLE')))),
         'batch_limit' => 10,
         'selected' => $selected,
         'processed' => $processed,
         'failed' => $failed,
+        'inflight' => $inflight,
+        'pending' => $pending,
+        'failed_existing' => $failedExisting,
     ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
 
     exit($failed === 0 ? 0 : 1);
