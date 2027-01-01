@@ -176,21 +176,35 @@ final class HistoricalPaymentAccessController
                     // Ordinary errors are still handled by the existing OTP action.
                 }
             }
-            echo '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
-                . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
-                . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.</p>'
-                . '<input type="hidden" id="checkout_token" value="h1.' . $view . '">'
-                . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
-                . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
-                . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
-                . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
-                . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
-                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            echo self::neutralAccessHtml($old['prefix'], $view);
         } catch (Throwable) {
             http_response_code(403);
             echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
         }
         return true;
+    }
+
+    /** Same CURS UI styling, but no enrollment or balance disclosure before OTP. */
+    private static function neutralAccessHtml(string $prefix, string $view): string
+    {
+        $course = $prefix === 'pagament';
+        $heading = $course ? '<h1>Pagament d’inscripció</h1>' : '<h1>Pagament</h1>';
+        // Match the existing UC014 stylesheet's scoped OTP rules; no form
+        // or payment button is emitted and the existing OTP JS IDs stay intact.
+        $wrapper = $course ? '<div class="form-dades prisma-course-installment-checkout">' : '';
+        $description = $course
+            ? 'Per consultar la informació del pagament i continuar, sol·licita un codi temporal al correu autoritzat.'
+            : 'Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.';
+        return $heading . $wrapper . '<section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
+            . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
+            . '<p class="prisma-pay-otp-description">' . $description . '</p>'
+            . '<input type="hidden" id="checkout_token" value="h1.' . htmlspecialchars($view, ENT_QUOTES, 'UTF-8') . '">'
+            . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
+            . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+            . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+            . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
+            . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
+            . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>' . ($course ? '</div>' : '');
     }
 
     /**
