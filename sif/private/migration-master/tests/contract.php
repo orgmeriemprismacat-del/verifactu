@@ -58,12 +58,25 @@ try {
         'status'=>'QUEUED','write'=>false,'pins'=>[],'expires'=>time()+43200,'ticks'=>1]];
     put($base,$activeFile,$queue);
     $oldPage='<main><form method="post"><input name="token" value="fixture-token"></form><script nonce="'.str_repeat('a',32).'">/* original */</script></main>';
+    // Exact active-run incident summary; the later unrelated run may be
+    // present in the private directory but is not the committed queue owner.
+    $inc=['format'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','environment'=>'production','run'=>$ownerRun,'status'=>'IN_PROGRESS',
+        'counts'=>['families'=>1,'review'=>1,'observed'=>0,'document_families'=>0,'economic_families'=>0,'pack_families'=>0,'intent_families'=>0,'reasons'=>['MONEY_REVIEW'=>1]],
+        'no_key'=>['gestio'=>0,'web'=>0,'intents'=>0,'payments'=>0],'go'=>'NO_GO','apply_authorized'=>false,'database_writes'=>0];
+    put($base,'migration-priority-data/'.$ownerRun.'/report.json',$inc);
+    $other='priority-prod-20270101-03';
+    put($base,'migration-priority-data/'.$other.'/report.json',array_replace($inc,['run'=>$other,'counts'=>array_replace($inc['counts'],['reasons'=>['UNKNOWN_STATE'=>1]])]));
+    $incidentPage=MigrationMasterPanel::render($base,$cfg,$s);
+    $region=substr($incidentPage,strpos($incidentPage,'id="migration-incidents"'),strpos($incidentPage,'<p><b>Run del panell:')-strpos($incidentPage,'id="migration-incidents"'));
+    check(str_contains($region,'Gestió i resolució d’incidències')&&str_contains($region,'MONEY_REVIEW')&&!str_contains($region,'UNKNOWN_STATE'),'incidents bind exact active run');
+    check(!str_contains(MigrationMasterPanel::render($base,array_replace($cfg,['environment'=>'development']),$s),'id="migration-incidents"'),'no PROD incidence data in DEV');
     $master=MigrationMasterPanel::render($base,$cfg,$s);
     check(str_contains($master,'data-master-refresh="10"'),'queued owner enables 10 second refresh');
     check(str_contains(MigrationMasterPanel::render($base,$cfg,array_replace($s,['armed'=>true])),'data-master-refresh="10"'),'finished old lot approval marker does not block observation');
     $wrapped=MigrationMasterPanel::insert($oldPage,$master.'<div>coordinator</div>');
     check(str_contains($wrapped,'id="migration-master-live"')&&substr_count($wrapped,'nonce="'.str_repeat('a',32).'"')===2,'uses existing CSP nonce, wraps coordinator only');
     check(str_starts_with($wrapped,substr($oldPage,0,strpos($oldPage,'</main>')))&&str_contains($wrapped,'value="fixture-token"'),'old form and script preserved outside refresh region');
+    check(str_contains($wrapped,"['inc_reason','inc_page','inc_idpag']")&&str_contains($wrapped,'url.searchParams.set(key,filter.get(key))'),'auto-refresh preserves read-only incident filters');
     check(str_contains($wrapped,"method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'")&&str_contains($wrapped,'const interval=10000')&&!str_contains($wrapped,"method:'POST'"),'only authenticated GET at 10 second interval');
     check(str_contains($wrapped,"document.addEventListener('submit',stop,true)")&&str_contains($wrapped,"details[open]")&&str_contains($wrapped,'window.scrollTo(x,y)'),'editing, expanded details, scroll protected');
     check(!str_contains(MigrationMasterPanel::insert('<main>no nonce</main>',$master),'const interval=10000'),'no script when existing nonce absent');
