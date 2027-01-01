@@ -6,7 +6,7 @@ require_once dirname(__DIR__).'/checkout-release/inc/PackEnrollmentMoneyAllocato
 final class PackFinalPlan
 {
     const FORMAT = 'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1';
-    const VERSION = '20270101-PACK-COMPOSITION-03';
+    const VERSION = '20270101-PACK-ACTIVE-ONLY-04';
     const PAGE = 12;
     const MAX_MEMBERS = 200;
     const OPERATIONAL='OPERATIONAL_UNPAID';
@@ -16,8 +16,20 @@ final class PackFinalPlan
         self::check(in_array($scope,[self::OPERATIONAL,self::HISTORICAL],true),'PACK_SCOPE');
         return $scope;
     }
+    /** The historical bulk operation is deferred. Recovery of an already
+     * applied, exact sealed run is observational and is not a new repartition. */
+    static function productionScope(string $scope,string $phase):void{
+        self::check($scope===self::OPERATIONAL||($scope===self::HISTORICAL&&$phase==='RECONCILE'),'PACK_HISTORICAL_DEFERRED');
+    }
+    static function activeOnly(array $p):bool{
+        return ($p['operational']??null)===true&&($p['history_ids']??null)===[]
+            &&is_int($p['active_members']??null)&&$p['active_members']>=2
+            &&($p['composition_evidence']['gestio']??null)==='EXACT_PUBLISHED_CHECKOUT'
+            &&($p['composition_evidence']['web']??null)==='EXACT_PUBLISHED_CHECKOUT';
+    }
     static function operationalCandidate(array $p):bool {
-        return ($p['status']??null)==='CANDIDATE_COMMERCIAL_ONLY'&&($p['totals']['before_pagament_cents']??null)===0
+        return ($p['status']??null)==='CANDIDATE_COMMERCIAL_ONLY'&&self::activeOnly($p)
+            &&($p['totals']['before_pagament_cents']??null)===0
             &&($p['totals']['proposed_pagament_cents']??null)===0&&($p['totals']['fees_cents']??null)===0;
     }
 
@@ -62,23 +74,6 @@ final class PackFinalPlan
     static function noLegacyPayment(array $r):bool {
         return self::cents($r['PAGAMENT'])===0&&in_array($r['FACTURA_RELACIONADA']??null,[null,'','0'],true)
             &&($r['DATA_PAG']??null)===null&&($r['FORMA_PAGAMENT_PRESENT']??'0')==='0';
-    }
-    /** For A only, an archived course may remain outside the allocation if
-     * it is economically inert, or its original pack identity is explicit.
-     * Even then the active cohort must independently prove its complete
-     * composition and original contracted total, and the entire family is
-     * fenced against any payment/document/fund/intent. Never modify C/X. */
-    static function historyMayBePreserved(array $historic,array $active):bool {
-        $markers=[];$student=null;foreach($active as $r){$m=self::marker($r);if($m!==null)$markers[$m]=true;$student??=(string)$r['DNI'];}
-        if(count($markers)>1)return false;
-        foreach($historic as $r){
-            if((string)$r['DNI']!==$student||!self::noLegacyPayment($r)||self::feeMarker($r)||self::snapshot($r)
-                ||!in_array($r['FRACCIONAT']??null,[null,'0'],true))return false;
-            $m=self::marker($r);
-            if($m!==null&&($markers&&!isset($markers[$m])))return false;
-            if(self::cents($r['A_PAGAR'])!==0&&($m===null||!isset($markers[$m])))return false;
-        }
-        return true;
     }
     /** Complete native snapshot is evidence of the original price, not
      * permission to rewrite an immutable snapshot. PACK_TOTAL is per line. */
@@ -147,7 +142,7 @@ final class PackFinalPlan
         if (!$eligible) return ['status'=>'PRESERVE_HISTORY','rows'=>[]]+$d;
         // A change/exit can alter the contracted composition/fee; retain it and
         // request case-specific reconciliation rather than pretending it is a new pack.
-        if ($historic&&(!$operational||!self::historyMayBePreserved($historic,$eligible))) return ['status'=>'REVIEW_HISTORICAL_MEMBERS','rows'=>[]]+$d;
+        if ($historic) return ['status'=>$operational?'DEFERRED_HISTORICAL_MEMBERS':'REVIEW_HISTORICAL_MEMBERS','rows'=>[]]+$d;
         self::check(count($eligible)>=2,'INCOMPLETE_PACK');
         ksort($eligible,SORT_NUMERIC);
         ksort($historic,SORT_NUMERIC);

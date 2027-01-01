@@ -16,7 +16,7 @@ try{
     PackFinalPlan::check(is_array($c)&&MigrationLiveAnalysis::validRun($c['run']??null)&&MigrationLiveAnalysis::validRun($c['preview_run']??null)
         &&MigrationInitialSource::hex($c['preview_report_sha256']??null)&&in_array($c['mode']??null,['PREPARE','APPLY','RECONCILE'],true)
         &&is_array($c['fees']??null)&&is_array($c['ca']??null),'FINAL_CONFIG');
-    $mode=$c['mode'];$scope=PackFinalPlan::scopeMode($c);$op=$scope===PackFinalPlan::OPERATIONAL;
+    $mode=$c['mode'];$scope=PackFinalPlan::scopeMode($c);PackFinalPlan::productionScope($scope,$mode);$op=$scope===PackFinalPlan::OPERATIONAL;
     PackFinalPlan::check(!$op||!$c['fees'],'OPERATIONAL_PACK_FEES');
     $prod=dirname($lots).'/produccio/config.php';MigrationLiveAnalysis::sourceConfigPrivate($prod);$engine=require $prod;$runtime=require $pay.'/config/sif.php';
     PackFinalPlan::check(getenv('SIF_ENV')==='production'&&($runtime['env']??null)==='production'&&($engine['sif_root']??null)===$pay,'PROD_ONLY');
@@ -86,7 +86,8 @@ try{
     PackFinalExecutor::assertCensus($db,$rows,$plan['no_idpag'],$op);
     PackFinalPlan::check(PackFinalPlan::scopeMode($plan)===$scope,'EXECUTION_PLAN_SCOPE');
     $ready=array_values(array_filter($plan['cases'],static fn($r)=>$r['status']==='READY'));
-    $review=array_values(array_filter($plan['cases'],static fn($r)=>!in_array($r['status'],['READY','PRESERVE_HISTORY','EXCLUDED_DUPLICATES','ALREADY_NORMALIZED'],true)));
+    $deferred=array_values(array_filter($plan['cases'],static fn($r)=>in_array($r['status'],['DEFERRED_HISTORICAL_MEMBERS','DEFERRED_INACTIVE_PACK'],true)));
+    $review=array_values(array_filter($plan['cases'],static fn($r)=>!in_array($r['status'],['READY','PRESERVE_HISTORY','EXCLUDED_DUPLICATES','ALREADY_NORMALIZED','DEFERRED_HISTORICAL_MEMBERS','DEFERRED_INACTIVE_PACK'],true)));
     if($mode==='APPLY'){
         PackFinalPlan::check(count($ready)>0,'PACK_ZERO_READY_CASES');
         // Separate explicit approval (NOT a runtime flag). A sealed plan
@@ -98,7 +99,7 @@ try{
             &&($a['writers_stopped']??null)===true
             &&($op?(is_string($a['operational_review_evidence']??null)&&trim($a['operational_review_evidence'])!==''&&is_string($a['backup_evidence']??null)&&trim($a['backup_evidence'])!==''):(is_string($a['audit_review_evidence']??null)&&trim($a['audit_review_evidence'])!==''))&&($a['approved_transfer_count']??null)===array_sum(array_map(static fn($r)=>count($r['transfers']),$ready))
             &&($a['approved_case_count']??null)===count($ready),'EXPLICIT_CUTOVER_APPROVAL_REQUIRED');
-        if($op)foreach($ready as $case)PackFinalPlan::check($case['totals']['before_pagament_cents']===0&&$case['totals']['proposed_pagament_cents']===0&&$case['totals']['fees_cents']===0&&!$case['transfers'],'OPERATIONAL_PACK_WRITER_SCOPE');
+        if($op)foreach($ready as $case)PackFinalPlan::check(PackFinalPlan::activeOnly($case)&&$case['totals']['before_pagament_cents']===0&&$case['totals']['proposed_pagament_cents']===0&&$case['totals']['fees_cents']===0&&!$case['transfers'],'OPERATIONAL_PACK_WRITER_SCOPE');
         // Lock the same namespaces as the old migrator, without changing its
         // config, flags, journal or code. GESTIO remains an actual read-only PDO.
         foreach(['web','factures'] as $name){
@@ -134,7 +135,7 @@ try{
         }
         if($next!==null){if($op)PackFinalExecutor::operationalFence($db,$next);PackFinalExecutor::apply($db,$next,$cols,$sha);++$done;$applied=true;}
         MigrationLiveAnalysis::atomic($root.'/apply-report.json',['status'=>$done===count($ready)?'APPLY_COMPLETE_RECONCILE_REQUIRED':'IN_PROGRESS',
-            'run'=>$c['run'],'environment'=>'production','scope'=>$scope,'plan_sha256'=>$sha,'acknowledged'=>$done,'ready'=>count($ready),'review'=>count($review),'go'=>'NO_GO']);
+            'run'=>$c['run'],'environment'=>'production','scope'=>$scope,'plan_sha256'=>$sha,'acknowledged'=>$done,'ready'=>count($ready),'review'=>count($review),'deferred'=>count($deferred),'go'=>'NO_GO']);
         echo $applied?"PACK_FINAL_APPLIED_ONE\n":"PACK_FINAL_APPLY_COMPLETE\n";
     }else{
         // Observational reconciliation only, including immutable source claims
@@ -152,7 +153,7 @@ try{
         $noKey=array_sum($plan['no_idpag']);
         $status=$state['cursor']<count($ready)?'IN_PROGRESS':(!$state['find']&&!$review&&!$noKey?'RECONCILED':'REVIEW_REQUIRED');
         MigrationLiveAnalysis::atomic($root.'/reconciliation-report.json',['status'=>$status,'run'=>$c['run'],'environment'=>'production','scope'=>$scope,'plan_sha256'=>$sha,'reconciled'=>$state['done'],'processed'=>$state['cursor'],'ready'=>count($ready),
-            'review_cases'=>$review,'findings'=>$state['find'],'missing_idpag'=>$noKey,'database_writes'=>0,'go'=>'NO_GO']);
+            'review_cases'=>$review,'deferred_cases'=>$deferred,'findings'=>$state['find'],'missing_idpag'=>$noKey,'database_writes'=>0,'go'=>'NO_GO']);
         echo "PACK_FINAL_RECONCILIATION_".$status."\n";
     }
 }catch(Throwable $e){

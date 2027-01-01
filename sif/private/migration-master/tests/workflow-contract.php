@@ -94,6 +94,16 @@ try{
     throws(fn()=>W::stageGuard($base,$pa,$packRun,null),'MASTER_PACK_NO_READY');
     writeJson($prep,['status'=>'SEALED','counts'=>['READY'=>2]]);
     W::stageGuard($base,$pa,$packRun,null);ck(true,'PACK ready gate only, separate owner permit remains');
+    $pp=W::descriptor('pack-preview','production',$packRun);
+    $pc=$base.'/pack-final-normalization/preview.local.php';
+    writeFile($pc,"<?php return ['run'=>'$packRun','scope'=>'HISTORICAL'];");
+    throws(fn()=>W::validateOwner($base,$pp,$packRun,'production'),'MASTER_PACK_HISTORICAL_DEFERRED');
+    writeFile($pc,"<?php return ['run'=>'$packRun','scope'=>'OPERATIONAL_UNPAID'];");
+    W::validateOwner($base,$pp,$packRun,'production');ck(true,'only active PACK preview accepted');
+    $fc=$base.'/pack-final-normalization/final.local.php';
+    writeFile($fc,"<?php return ['run'=>'$packRun','scope'=>'HISTORICAL','mode'=>'APPLY'];");
+    throws(fn()=>W::validateOwner($base,$pa,$packRun,'production'),'MASTER_PACK_HISTORICAL_DEFERRED');
+
     $t= W::descriptor('read-5','development','valid-run-1234');
     ck(str_contains($t['report'],'sif-dev-historical-links-transfer'),'fifth report owner exact');
     $e=W::descriptor('economic-apply','production','economic-prod-test-001');

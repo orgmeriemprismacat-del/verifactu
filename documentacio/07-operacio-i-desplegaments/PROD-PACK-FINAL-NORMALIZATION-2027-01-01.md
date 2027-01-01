@@ -2,6 +2,8 @@
 
 [Decisió aprovada](../../00-control/01-governanca/DEC-MIG-PACK-FINAL-2027-01-01-01.md). **La ruta històrica completa** continua exigint la conciliació fiscal prèvia. La nova ruta operativa restringida es pot preparar abans (vegeu a continuació). No s'aplica res des de GitHub.
 
+> **Vigent des de DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01: NOMÉS PACK íntegrament actius i no cobrats.** [Decisió](../../00-control/01-governanca/DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md). La ruta històrica que es documenta més avall es conserva com a referència, però no s'ha d'executar ara: PREVIEW/PREPARE/APPLY històrics nous bloquejats. Una família amb qualsevol C/X o amb identitat que no acredita el conjunt actual publicat es difereix íntegrament. No tocar packs antics fins al canvi de curs. No modificar cap run aplicat o en curs; conserva l'evidència i la versió exacta per a recuperació.
+
 ## Ruta A · PACK actius no cobrats (abans de l'auditoria global)
 
 [DEC-MIG-PRIORITY-REBUILD-2027-01-01-01](../../00-control/01-governanca/DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). Mateix panell, mateix propietari i journals. Aturar priority-check després del tick i conservar el checkpoint; no repetir migracions. Fer servir runs nous i no barrejar els dos abasts.
@@ -24,7 +26,7 @@ Després PREPARE: a final.local.php posar scope=OPERATIONAL_UNPAID, mode=PREPARE
 
 APPLY: les mateixes guardes i el mateix journal/reconciliació de l'executor final. Cal còpia recuperable, congelació real, DDL additiva del journal ja validada/aplicada, execució segellada, permís privat i aprovació del lot (incloure `operational_review_evidence` i `backup_evidence` en comptes de l'evidència d'auditoria global). **No usar l'exemple com a permís.** En cap cas s'encarrega automàticament APPLY. Els casos ja journalats es bloquegen per reconciliar el run original, no es reescriuen. RECONCILE mateix run; les famílies diferides segueixen pendents i el resultat no és GO. Els packs cobrats, despeses o casos amb graf fiscal continuen amb el propietari de reconstrucció i la ruta B completa. Validar l'executor en hosting abans d'autoritzar escriptures.
 
-## Ordre B · ruta històrica completa
+## Ordre B · ruta històrica completa (DIFERIDA; referència no executable ara)
 
 1. Acabar i aturar tots els crons de migració. Fer l'auditoria [final SIF PROD](../../sif/private/migration/lots/PROD-FINAL-SIF-AUDIT.md). Aturar el cron d'auditoria quan sigui FINISHED; conservar exactament el report i el SHA-256 dels bytes. El lector exigeix els set plans de l’auditor vigent (constant PLAN_COUNT), cadena completa i dues passades estables (pot mostrar REVIEW_REQUIRED: no autoritza una correcció).
 2. Assegurar una finestra de fonts i destinacions estables, sense escriptors comercials concurrents. El lector no certifica el tall: GESTIO pot ser MyISAM i els snapshots de servidors/ticks no són una transacció global.
@@ -98,3 +100,11 @@ Si el primer report era `DEV_ONLY` a RUNTIME: actualitzar només els dos fitxers
 4. PREPARE SEALED: verificar READY real, motius, SHA del pla i còpia. Si zero READY, APPLY bloquejat. Qualsevol APPLY necessita autorització explícita separada, freeze i còpia real, recompte exacte i mateix run segellat; no s'autoritza aquí. RECONCILE després d'APPLY. No reobrir ni esborrar els runs aplicats.
 
 El percentatge PREVIEW usa volum inicial acotat del conjunt actiu (orientatiu en una lectura rolling), amb famílies/progrés; PREPARE usa unitats reals de la compilació. Status FINISHED no és aplicació ni GO.
+
+
+## Addenda vigent · només PACK actius (01/01/2027)
+
+- Versió `20270101-PACK-ACTIVE-ONLY-04`. No preparar ni aplicar els informes de versions anteriors. Si el PREVIEW -02 està en curs, aturar després del tick, conservar-ne els fitxers i esperar cua lliure. No iniciar cap APPLY anterior. Si hi ha un APPLY ja en curs o incert, no substituir el codi: recuperar el run exacte amb la seva versió i conciliació.
+- FTP de main: `htdocs/private/pack-final-normalization/` **plan.php, reader.php, executor.php, preview-cron.php, final-cron.php**, i `htdocs/private/migration-master/` **catalog.php, panel.php, tasks.php, workflow.php**. Si encara no s'ha desplegat la correcció anterior, també **reconcile.php** i **progress.php** dels directoris corresponents. No sobreescriure locals, secrets, permisos o checkpoints. No cal cron nou.
+- `preview.local.php`: `scope=OPERATIONAL_UNPAID`, `run=prod-pack-operatiu-20270101-03` (si existeix, un nou run), `fees=[]`, `audit_run=''`, `audit_report_sha256=''`, conservar CA i pressupost. Mateix panell, `PREPARAR pack-preview prod-pack-operatiu-20270101-03`. PREPARE només amb candidats del nou report i autorització separada d'APPLY. Les famílies diferides no són candidates; el panell les compta separadament.
+- Els PACK actius s'acrediten per cohort completa no D en 0/1/M i composició exacta actual de checkout a les dues fonts, amb imports originals i les precondicions econòmiques. No és un criteri de data acadèmica: un pack no ofert sense prova continua diferit. La ruta econòmica i documental independent no es modifica. NO GO.

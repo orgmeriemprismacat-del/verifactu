@@ -53,9 +53,9 @@ foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
         ['operation',$mode],['FINISHED','REVIEW_REQUIRED'],$mode==='APPLY',[],false);
 }
 $add('pack-dev','PACK · comprovació DEV',$d,'pack-final-normalization/dev-check-cron.php',null,null,'pack-final-dev-check-data/report.json','pack-dev-check',null,['FINISHED'],false,[],false);
-$add('pack-preview','PACK · PREVIEW A/B (operatiu sense pagaments o històric)',$p,'pack-final-normalization/preview-cron.php','pack-final-normalization/preview.local.php','run',$data.'pack-final-normalization/{run}/report.json');
+$add('pack-preview','PACK · PREVIEW (només actius no cobrats)',$p,'pack-final-normalization/preview-cron.php','pack-final-normalization/preview.local.php','run',$data.'pack-final-normalization/{run}/report.json');
 foreach(['PREPARE'=>['prepare-report.json',['SEALED']],'APPLY'=>['apply-report.json',['APPLY_COMPLETE_RECONCILE_REQUIRED']],'RECONCILE'=>['reconciliation-report.json',['RECONCILED','REVIEW_REQUIRED']]] as $mode=>[$report,$done]){
-    $add('pack-'.strtolower($mode),'PACK · '.$mode.' A/B',$p,'pack-final-normalization/final-cron.php','pack-final-normalization/final.local.php','run',
+    $add('pack-'.strtolower($mode),'PACK · '.$mode.($mode==='RECONCILE'?' (run original)':' (només actius)'),$p,'pack-final-normalization/final-cron.php','pack-final-normalization/final.local.php','run',
         $data.'pack-final-normalization/{run}/'.$report,null,['mode',$mode],$done,$mode==='APPLY',
         $mode==='APPLY'?['pack-final-normalization/apply.local.php']:[],false);
 }

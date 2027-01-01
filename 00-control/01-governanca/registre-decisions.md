@@ -7234,3 +7234,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01 · Diagnòstic crons PAY PROD
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01.md). Rutes canòniques, heartbeat separat Redsys, portes SMTP explícites i supervisor amb diagnòstic sanititzat; cap canvi de flags, permisos, dades, idempotència, migració o AEAT. Verificació hosting i cobrament concret pendents.
+
+
+### DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01 · Repartiment únicament de PACK íntegrament actius
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). **SUPERADA PARCIALMENT** l'excepció C/X de DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 i el repartiment històric massiu de DEC-MIG-PACK-FINAL-2027-01-01-01/02: diferir tota família mixta i pack sense prova de conjunt actual publicat; canvi de curs futur, no implementat aquí. A només OPERATIONAL_UNPAID amb membres 0/1/M íntegrament actius, prova original exacta i portes existents. Bloqueig de noves tasques B, PREVIEW nou, sense alterar runs anteriors, conciliacions, migracions, dades ni flags. Contractes PHP 8.3 WASM PASS; pendent PROD. NO GO.

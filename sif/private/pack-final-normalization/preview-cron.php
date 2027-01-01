@@ -17,7 +17,8 @@ try{
     require_once $pay.'/src/autoload.php';
     PackFinalPlan::check(getenv('SIF_ENV')==='production','PROD_ONLY');
     $cfg=__DIR__.'/preview.local.php';MigrationLiveAnalysis::sourceConfigPrivate($cfg);$c=require $cfg;
-    PackFinalPlan::check(is_array($c),'CONFIG');$scope=PackFinalPlan::scopeMode($c);$op=$scope===PackFinalPlan::OPERATIONAL;
+    PackFinalPlan::check(is_array($c),'CONFIG');$scope=PackFinalPlan::scopeMode($c);
+    PackFinalPlan::productionScope($scope,'PREVIEW');$op=$scope===PackFinalPlan::OPERATIONAL;
     PackFinalPlan::check(MigrationLiveAnalysis::validRun($c['run']??null)&&is_array($c['fees']??null)
         &&($op?(($c['audit_run']??'')===''&&($c['audit_report_sha256']??'')===''&&!$c['fees']):(MigrationLiveAnalysis::validRun($c['audit_run']??null)&&MigrationInitialSource::hex($c['audit_report_sha256']??null)))
         &&is_int($c['budget_seconds']??null)&&$c['budget_seconds']>=3&&$c['budget_seconds']<=20,'CONFIG');

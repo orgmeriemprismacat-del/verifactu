@@ -2,6 +2,8 @@
 
 **Acordada per Meriem el 01/01/2027**, petició expressa de resoldre incidències dels PACK, adaptar el migrador, integrar-lo al mateix panell i main, sense modificar dades ni activar flags.
 
+> **SUPERADA PARCIALMENT PER [DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md)**: des d'aquesta nova decisió, la ruta A no accepta cap C/X ni cap pack amb conjunt no publicat exactament; la normalització històrica en bloc es difereix. Es conserva el text original com a traçabilitat.
+
 ## Motiu i abast
 
 El PREVIEW operatiu `prod-pack-operatiu-20270101-01` ha acabat amb 264 famílies observades, 0 candidates; 204 `PACK_COMPOSITION_NOT_UNIQUE`, 12 `HISTORICAL_CATALOG_DRIFT`, 4 `INCOMPLETE_PACK`, 3 `MIXED_OR_DUPLICATED_COHORT`, 41 `REVIEW_HISTORICAL_MEMBERS`. L'alta WEB (`web/public/ajax/enviarInscripcioPack.php`) usa la composició publicada amb els predicats de packs, curs i informacio, mentre que el lector antic comptava també les edicions no publicades. La comparació de tarifes abans exigia identitat de totes les metadades. Això explica bloquejos plausibles, no acredita la causa individual de les 264 famílies.

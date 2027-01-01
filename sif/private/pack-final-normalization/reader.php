@@ -45,13 +45,13 @@ final class PackFinalReader
         return $r;
     }
     /** The WEB enrollment SQL uses the published edition set, not every
-     * historical row of packs. Exact complete raw sets remain valid; if
-     * additional editions exist, only the exact published checkout set can
-     * corroborate the original enrolled cohort. A subset never suffices. */
-    static function composition(array $wanted,array $all,array $published):?string{
+     * historical row of packs. Exact raw sets can establish original
+     * identity; for a new operational repartition the enrolled cohort must
+     * additionally equal the published checkout set. A subset never suffices. */
+    static function composition(array $wanted,array $all,array $published,bool $requireCurrent=false):?string{
         sort($wanted,SORT_STRING);sort($all,SORT_STRING);sort($published,SORT_STRING);
         PackFinalPlan::check(count($wanted)>=2&&count($wanted)===count(array_unique($wanted)),'DUPLICATED_COURSE');
-        if($all===$wanted)return 'EXACT_CATALOG';
+        if(!$requireCurrent&&$all===$wanted)return 'EXACT_CATALOG';
         if($published!==$wanted)return null;
         $counts=array_count_values($all);
         foreach($wanted as $id)if(($counts[$id]??0)!==1)return null;
@@ -97,14 +97,17 @@ final class PackFinalReader
             PackFinalPlan::check(count($comp)<=2000,'PACK_CATALOG_SCOPE_TOO_LARGE');
             $all=array_map('strval',array_column($comp,'ID_CURS'));sort($all,SORT_STRING);
             // Exact checkout visibility predicate from enviarInscripcioPack.php.
-            // Never use PUBLIC to change the historical price or select an
-            // edition that was not actually enrolled. Raw exact needs no filter.
+            // In A the pack must still be offered with the exact enrolled
+            // composition, even if the raw historical catalogue is exact.
+            // PUBLIC is a conservative eligibility gate, never price evidence.
             $published=[];
-            if($operational&&$all!==$courseKeys){
+            if($operational){
                 $rows=self::read($d,"SELECT p.ID_CURS FROM packs p JOIN curs c ON p.ID_CURS=c.ID_CURS JOIN informacio i ON c.CURS=i.CODI_CURS WHERE p.ID_PACK=? AND p.PUBLIC=1 AND c.PUBLIC=1 AND c.CURS<>'PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT<>'0' AND i.ESTAT=1 AND c.CURS NOT LIKE '%JOR%' ORDER BY p.ID_CURS LIMIT 201",[$id]);
                 PackFinalPlan::check(count($rows)<=200,'PACK_CATALOG_SCOPE_TOO_LARGE');
                 $published=array_map('strval',array_column($rows,'ID_CURS'));
             }
+            // First resolve original identity. Do not select a currently
+            // offered pack over a different, archived exact match.
             $mode=self::composition($courseKeys,$all,$published);
             if($mode===null)continue;
             $hits[]=['id'=>$id,'mode'=>$mode,'all'=>$all,'published'=>$published];
@@ -112,7 +115,13 @@ final class PackFinalReader
         }
         PackFinalPlan::check(count($hits)>0,'PACK_COMPOSITION_NO_EXACT_MATCH');
         PackFinalPlan::check(count($hits)===1,'PACK_COMPOSITION_AMBIGUOUS');
-        $hit=$hits[0];$pack=$hit['id'];$info=self::read($d,'SELECT ID_PACK,ID_PREU FROM info_pack WHERE ID_PACK=? ORDER BY ID LIMIT 2',[$pack]);
+        $hit=$hits[0];
+        if($operational){
+            $mode=self::composition($courseKeys,$hit['all'],$hit['published'],true);
+            PackFinalPlan::check($mode==='EXACT_PUBLISHED_CHECKOUT','PACK_NOT_CURRENTLY_OFFERED');
+            $hit['mode']=$mode;
+        }
+        $pack=$hit['id'];$info=self::read($d,'SELECT ID_PACK,ID_PREU FROM info_pack WHERE ID_PACK=? ORDER BY ID LIMIT 2',[$pack]);
         PackFinalPlan::check(count($info)===1,'PACK_TARIFF_NOT_UNIQUE');
         $packTariff=null;$packPrices=[];
         foreach($members as $id=>$r){
@@ -170,7 +179,7 @@ final class PackFinalReader
             return $result+PackFinalPlan::propose($rows,$legacy['bases'],$legacy['pack_tariff']['cents'],$fees,$ev);
         }catch(DomainException $e){
             // Do not swallow SQL/runtime failures as business exclusions.
-            return $result+['status'=>'REVIEW','code'=>$e->getMessage()];
+            return $result+['status'=>$operational&&$e->getMessage()==='PACK_NOT_CURRENTLY_OFFERED'?'DEFERRED_INACTIVE_PACK':'REVIEW','code'=>$e->getMessage()];
         }
     }
 }
