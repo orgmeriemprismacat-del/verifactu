@@ -38,6 +38,7 @@ final class MigrationEconomic
         return $d instanceof DateTimeImmutable&&$d->format('Y-m-d H:i:s')===$s;
     }
     static function ref(string $method,mixed $v):string{
+        if($method==='MANUAL'){self::check(is_string($v)&&preg_match('/^LEGACY-INVOICE-[1-9][0-9]{0,9}$/D',$v)===1,'ECON_REFERENCE');return 'MANUAL:'.$v;}
         self::check(in_array($method,['REDSYS','TRANSFERENCIA'],true)&&is_string($v)&&preg_match('~^[A-Za-z0-9._/-]{1,64}$~D',$v)===1,'ECON_REFERENCE');
         if($method==='REDSYS'){
             self::check(preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$v)===1,'ECON_ORDER');
@@ -63,6 +64,10 @@ final class MigrationEconomic
         self::keys($a,$required);
         self::check(($a['method']==='REDSYS'&&$proof['artifact_kind']==='REDSYS_SETTLEMENT')||
             ($a['method']==='TRANSFERENCIA'&&$proof['artifact_kind']==='BANK_SETTLEMENT'),'ECON_RECEIPT_EVIDENCE');
+        return self::receiptDecision($a,$hash);
+    }
+    static function receiptDecision(array $a,string $hash):array{
+        $kind=$a['kind']??null;self::check(in_array($kind,self::PAYMENT_KINDS,true),'ECON_KIND_DEFERRED');
         self::ref($a['method'],$a['ref']);self::check(self::timestamp($a['date']),'ECON_DATE');
         $id=self::id($a['idpag']);self::check(!in_array($id,self::EXCLUDED_IDPAG,true),'ECON_SPECIALIST');
         $total=self::cents($a['amount']);self::check($total>0&&is_array($a['parts'])&&array_is_list($a['parts'])
@@ -193,3 +198,4 @@ final class MigrationEconomic
         $seen['key'][$key]=true;$seen['proof'][$a['proof']]=true;
     }
 }
+

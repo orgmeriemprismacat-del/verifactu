@@ -13,6 +13,7 @@ final class EconomicFinalSettlement
         if($a['kind']==='REFUND')$all[]=$a['original'];
         foreach(array_unique($all) as $i){
             $src=self::one(self::read($db['GESTIO'],'SELECT * FROM factures WHERE id=?',[$i]),'ECON_SOURCE_INVOICE');
+            if(EconomicLegacySource::policy($a)&&$i===$a['legacy_invoice'])EconomicLegacySource::sourceCheck($src,$a);
             $f=self::one(MigrationCoverageSupport::coverage($db['SIF'],[$i])[$i]??[],'ECON_DOCUMENT_CLAIM');$u=$f['UUID_FACTURA'];
             self::check(MigrationCoverageSupport::goodCoverage([$f],$i)&&MigrationCoverageSupport::fieldMatch($f,
                 ['NUM_VISIBLE'=>$src['num'],'TOTAL'=>$src['import'],'E_FACT'=>$src['E_FACT']],['TOTAL']),'ECON_DOCUMENT_DRIFT');
@@ -29,8 +30,15 @@ final class EconomicFinalSettlement
             }
             if(in_array($i,$targets,true)){
                 $d=$db['SIF'];
+                if(EconomicLegacySource::policy($a)){
+                    self::check($a['legacy_basis']==='DEV_HISTORICAL_LEDGER'||(string)$f['EMESA_ABANS_COBRAMENT']!=='1','LEGACY_BEFORE_PAYMENT');
+                    $order=trim((string)($src['num_comanda']??''));
+                    if($order!==''&&$order!=='0'){self::check(count(self::read($db['GESTIO'],'SELECT id FROM factures WHERE num_comanda=? LIMIT 2',[$order]))===1,'LEGACY_SHARED_ORDER');MigrationEconomicRuntime::refClear($d,['ref'=>$order,'method'=>'REDSYS','kind'=>$a['kind']]);}
+                    self::check(count(self::read($db['GESTIO'],'SELECT id FROM factures WHERE num=? LIMIT 2',[$src['num']]))===1,'LEGACY_DUPLICATE_NUMBER');
+                }
                 $alloc=self::read($d,'SELECT a.UUID_PAYMENT,a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,p.ESTAT,p.TIPUS_MOVIMENT,p.SOURCE_CHANNEL,p.IDEMPOTENCY_KEY,p.DATA_MOVIMENT FROM payment_allocation a LEFT JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? ORDER BY a.UUID_PAYMENT',[$u]);
                 $roots=self::read($d,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,MOVEMENT_TYPE,CURRENCY,UUID_CREDIT,IMPORT,IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_FACTURA=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' ORDER BY UUID_MOVEMENT",[$u]);
+                if(EconomicLegacySource::policy($a))self::check(!$alloc&&!$roots,'LEGACY_ALREADY_SETTLED');
                 self::check($a['kind']!=='REFUND'||(!$alloc&&!$roots&&!isset($s['taken']['invoice'][$i])),'FINAL_RECTIFIER_PRIOR');
                 // Check ledger identity, actual participant relation and per-line ownership of prior historical receipts.
                 foreach($alloc as &$v){
@@ -50,10 +58,19 @@ final class EconomicFinalSettlement
                 foreach($prior['line'] as $ord=>$used)$taken['line'][$i][$ord]=($taken['line'][$i][$ord]??0)+$used;
                 $priorState[$i]=[$alloc,$roots];
             }
-            foreach(self::read($db['SIF'],"SELECT SOURCE_ID,ID_FACTURA_LINIA,FACTURA_RELACIONADA,IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN'",[$u]) as $r){
+            $native=self::read($db['SIF'],"SELECT SOURCE_ID,ID_FACTURA_LINIA,FACTURA_RELACIONADA,IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN'",[$u]);
+            foreach($native as $r){
                 $m=(int)$r['SOURCE_ID'];if(!isset($members[$m]))continue;
                 self::check(!isset($relations[$i][$m])&&(int)$r['FACTURA_RELACIONADA']===$family&&(int)$r['IDPAG']===$a['idpag'],'ECON_MEMBER_RELATION');
                 $relations[$i][$m]=['line_id'=>$r['ID_FACTURA_LINIA']===null?null:(int)$r['ID_FACTURA_LINIA']];
+            }
+            if(EconomicLegacySource::policy($a)&&!$native&&$a['legacy_basis']==='DEV_HISTORICAL_LEDGER'){
+                foreach($a['parts'] as $part)if($part['invoice']===$i&&isset($members[$part['student']],$lines[$i][$part['line']]))
+                    $relations[$i][$part['student']]=['line_id'=>$lines[$i][$part['line']]['id']];
+            }
+            if(EconomicLegacySource::policy($a)&&!$native&&count($lines[$i]??[])===1&&!isset($relations[$i])){
+                $m=EconomicLegacySource::member($db['GESTIO'],$db['WEB'],$family);$mid=(int)$m['ID'];
+                if(isset($members[$mid])&&(int)$m['IDPAG']===$a['idpag'])$relations[$i][$mid]=['line_id'=>array_values($lines[$i])[0]['id']];
             }
         }
         if($a['kind']==='REFUND'){
@@ -78,3 +95,4 @@ final class EconomicFinalSettlement
         $e['live_digest']=MigrationEconomic::hash([$docs,$lines,$relations,$priorState,$funds]);return $e;
     }
 }
+
