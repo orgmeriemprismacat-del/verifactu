@@ -7055,3 +7055,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-D17-2027-01-01-01 — Àlies històrics duplicats
 
 **ACORDADA la programació i integració a main per Meriem.** [Decisió](DEC-MIG-D17-2027-01-01-01.md) · [runbook](../../sif/private/migration/lots/D17-COMPLEMENT.md). 17 casos privats (16 candidats a arxiu D i un pendent d'emissió preservat); catàleg d'empremtes exactes, cron lector independent, setè pla disjunt, SQL privat previsualitzable i conciliació de set plans. 291 comprovacions PHP WASM de política amb fixture privat i dades sintètiques; MySQL/FTP i compilació real pendents. NO GO: cap dada, flag, pla anterior o configuració de PROD modificats. Sense impacte WEB/INTRANET.
+
+
+## 2027-01-01 · DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01 — Compatibilitat literal FUC 8/9 al cron privat
+
+**ACORDADA expressament per Meriem:** el banc li va facilitar el codi de vuit dígits utilitzat històricament; adaptar el cron a 8/9 dígits, sense modificar credencials, activar flags ni cobrar. [Decisió](DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01.md). SUPERADA només validació de longitud exacta 9 d'UC112; identitat literal estricta (cap padding/coerció), entorn, HMAC, proves de tancament definitiu, custòdia i propietaris amb gates/locks intactes. 183 + 37 + 26 + 51 proves offline PASS; hosting/FTP/banc/retirada reals pendents. Cap flag, cobrament, factura ni canvi de BD.
