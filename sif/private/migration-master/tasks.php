@@ -45,7 +45,7 @@ $add('coordinate-first','Segellar el primer pla documental DEV',$d,$lots.'docume
 $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-coordinate-cron.php',$analysis,'sif_transfer_run',$data.'document-coordination/supplements/{run}/status.json',null,null,['FINISHED'],false,[],false);
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
 foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
-    $add('economic-'.strtolower($mode),'Economia i reconstrucció · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
+    $add('economic-'.strtolower($mode),'Economia, fons i reconstrucció · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
         'migration-economic-final/economic-final.local.php','run','migration-economic-final-data/{run}/report.json',null,
         ['operation',$mode],['FINISHED','REVIEW_REQUIRED'],$mode==='APPLY',[],false);
 }

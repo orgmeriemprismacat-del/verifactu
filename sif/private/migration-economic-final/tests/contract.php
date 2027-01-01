@@ -9,7 +9,7 @@ require_once $private.'/migration/lots/document-plan.php';
 require_once $private.'/migration-coverage/audit-support.php';
 require_once $private.'/migration-coverage/coverage.php';
 foreach(['economic','projection','runtime'] as $f)require_once $private.'/migration-economics/'.$f.'.php';
-foreach(['batch','settlement','owners','schema','private-files','executor'] as $f)require_once dirname(__DIR__).'/'.$f.'.php';
+foreach(['batch','settlement','reconstruction','owners','schema','private-files','executor'] as $f)require_once dirname(__DIR__).'/'.$f.'.php';
 $n=0;
 function ok(bool $v,string $why):void{global $n;if(!$v)throw new RuntimeException($why);$n++;}
 function reject(callable $fn,string $code):void{try{$fn();}catch(DomainException $e){ok($e->getMessage()===$code,$code);return;}throw new RuntimeException('Expected '.$code);}
@@ -56,3 +56,4 @@ ok(EconomicFinalBatch::role($before)==='factures'&&EconomicFinalBatch::eventKey(
 $bridge=['kind'=>'BRIDGE','invoice'=>123,'decision'=>['proof'=>$h]];
 EconomicFinalBatch::reserve($bridge,$s);ok(isset($s['keys']['BRIDGE:123']),'bridge cannot be payment');
 echo "OK $n assertions\n";
+

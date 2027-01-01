@@ -19,14 +19,17 @@ final class EconomicFinalSchema
             EconomicFinalBatch::need(is_array($r)&&$r['route']===$t['route'],'FINAL_MATRIX_SCOPE');
             $route=match($t['route']){
                 'PRICE'=>'REVIEWED_PRICE_EXECUTOR',
+                'OPERATION_OWNER'=>'REVIEWED_EXISTING_SINGLE_LINE_OPERATION_LINK',
                 'BEFORE_PAYMENT'=>'REVIEWED_BEFORE_PAYMENT_EXECUTOR',
                 'COURSE_CHANGE_OWNER'=>'REVIEWED_DOCUMENTARY_CHANGE_EXECUTOR',
                 'CREDIT_DEFERRED'=>'EXCLUDED_BY_USER',
                 'NATIVE_SUMMARY'=>'NATIVE_ONLY_NO_HISTORICAL_BACKFILL',
                 'CAMPUS_OWNER'=>'OBSOLETE_DIRECT_USUARI_USERNAME_MAPPING',
-                'PAYMENT_OWNER','FUND_OWNER'=>'DIRECT_CANONICAL_RECEIPT_ALLOCATION_AND_ROOTS; OTHER_LINKS_SPECIALIST',
+                'PAYMENT_OWNER'=>'DIRECT_CANONICAL_RECEIPT_ALLOCATION_AND_ROOTS; NATIVE_FISCAL_LINKS_SPECIALIST',
+                'FUND_OWNER'=>in_array($t['name'],['historical_fund_fiscal_link','historical_fund_fiscal_slice'],true)?'REVIEWED_EXISTING_ROOT_EXACT_PARTITION':'NATIVE_CONSUMPTION_SCOPE_SPECIALIST',
                 default=>'SPECIALIST_CANONICAL_OWNER_EVIDENCE_REQUIRED'
             };
+            if(in_array($t['name'],['course_enrollment_temporal_snapshot','course_enrollment_stacked_coupon_snapshot'],true))$route='REVIEWED_ORIGINAL_IMMUTABLE_SNAPSHOT_RESTORE';
             $schemas=[];if($t['role']==='WEB')foreach(self::DDL[$t['name']]??[] as [$f,$sha,$state])
                 $schemas[]=['path'=>'web/database/migrations/'.$f,'git_blob_sha'=>$sha,'policy'=>$state];
             $out[]=array_replace($r,['execution_route'=>$route,'schema_references'=>$schemas,'ddl_authorized'=>false,'data_authorized'=>false,'apply_authorized'=>false]);
@@ -35,3 +38,4 @@ final class EconomicFinalSchema
         return $out;
     }
 }
+

@@ -154,11 +154,11 @@ final class MigrationMasterWorkflow
             self::need(($s['busy']??null)===false&&empty($s['auto'])&&(($s['phase']??null)==='finished'||empty($s['armed'])),'MASTER_LOT_ACTIVE');
         }
     }
-    static function stageGuard(string $private,array $t,string $run,?array $report):void{
+    static function stageGuard(string $private,array $t,string $run,?array $report,bool $recovery=false):void{
         if($t['mode']&&$t['mode'][0]==='operation'){
             $mode=$t['mode'][1];$r=$report['value']??[];
             if($mode==='APPLY')self::need(in_array($r['mode']??null,['preview','apply'],true)&&($r['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
-            if($mode==='VERIFY')self::need(in_array($r['mode']??null,['apply','verify'],true)&&($r['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
+            if($mode==='VERIFY'&&!$recovery)self::need(in_array($r['mode']??null,['apply','verify'],true)&&($r['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
         }
         if($t['entry']==='pack-final-normalization/final-cron.php'){
             $base='migration-data/pack-final-normalization/'.$run.'/';
@@ -169,26 +169,31 @@ final class MigrationMasterWorkflow
             if($mode==='RECONCILE')self::need((self::json(self::safe($private,$base.'apply-report.json'))['value']['status']??null)==='APPLY_COMPLETE_RECONCILE_REQUIRED','MASTER_APPLY_REQUIRED');
         }
     }
+    static function canRecover(?array $held,string $id,string $run,string $env):bool{
+        return $id==='economic-verify'&&$env==='production'&&($held['environment']??null)===$env
+            &&($held['run']??null)===$run&&in_array($held['status']??null,['RUNNING','UNCERTAIN','PAUSED'],true)
+            &&(($held['task']??null)==='economic-apply'||(($held['task']??null)==='economic-verify'&&($held['recovery']??false)===true));
+    }
     static function enqueue(string $private,array $c,array $post,array &$s,int $now):void{
         $id=$post['task']??null;$run=$post['run']??null;$env=$c['environment']??null;
         self::need(is_string($id)&&is_string($run)&&is_string($env),'MASTER_TASK');
         $t=self::descriptor($id,$env,$run);
-        $held=$s['job']??null;
-        self::need(!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
+        $held=$s['job']??null;$recovery=self::canRecover($held,$id,$run,$env);
+        self::need($recovery||!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
         $key=hash('sha256',$env."\0".$id."\0".$run);
         $r=self::report($private,$t,$run);
         if(isset($r['value']['environment']))self::need($r['value']['environment']===$env,'MASTER_REPORT_ENV');
         $recheck=($id==='web-check'&&in_array($r['value']['status']??null,['BACKUP_REQUIRED','READY_NO_WRITES'],true))||(in_array($id,['schema-check','services-check'],true)&&$r!==null);
-        self::need($recheck||(!self::terminal($t,$r)&&($s['history'][$key]['status']??null)!=='FINISHED'),'MASTER_ALREADY_DONE');
-        self::stageGuard($private,$t,$run,$r);
+        self::need($recovery||$recheck||(!self::terminal($t,$r)&&($s['history'][$key]['status']??null)!=='FINISHED'),'MASTER_ALREADY_DONE');
+        self::stageGuard($private,$t,$run,$r,$recovery);
         $prior=$s['history'][$key]??null;
         $resume=$prior!==null||(($r['value']['status']??null)==='ERROR')||(($r['value']['status']??null)==='IN_PROGRESS');
-        $word=$recheck?'RECOMPROVAR':($resume?'REPRENDRE':($t['write']?'APLICAR':'PREPARAR'));
+        $word=$recovery?'CONTRASTAR':($recheck?'RECOMPROVAR':($resume?'REPRENDRE':($t['write']?'APLICAR':'PREPARAR')));
         self::need(($post['confirm']??null)===$word.' '.$id.' '.$run,'MASTER_CONFIRM');
         if($t['write'])self::need(($post['ack']??null)==='1','MASTER_OWNER_APPROVAL');
         self::need(count($s['history'])<512||isset($s['history'][$key]),'MASTER_HISTORY_LIMIT');
         $s['job']=['key'=>$key,'task'=>$id,'run'=>$run,'environment'=>$env,'status'=>'QUEUED','write'=>$t['write'],
-            'pins'=>self::configPins($private,$t),'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
+            'pins'=>self::configPins($private,$t),'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'recovery'=>$recovery,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
         $s['history'][$key]=['status'=>'QUEUED','task'=>$id,'run'=>$run,'ticks'=>$s['job']['ticks']];self::save($private,$s);
     }
     static function finish(string $private,array &$s,string $status,?string $code=null):void{
@@ -201,13 +206,14 @@ final class MigrationMasterWorkflow
             if(($post['action']??null)==='master_enqueue'){
                 $ll=self::lotLock($private,$c);try{self::lotIdle($private,$c);self::enqueue($private,$c,$post,$s,time());}finally{fclose($ll);}
             }elseif(($post['action']??null)==='master_pause'){
-                self::need(($s['job']['status']??null)==='QUEUED','MASTER_NOT_QUEUED');self::finish($private,$s,'PAUSED');
+                self::need(($s['job']['status']??null)==='QUEUED','MASTER_NOT_QUEUED');self::finish($private,$s,($s['job']['recovery']??false)?'UNCERTAIN':'PAUSED');
             }elseif(($post['action']??null)==='master_review'){
                 // Never clear a crash merely because the operator clicks.
                 $j=$s['job'];self::need(in_array($j['status']??null,['RUNNING','UNCERTAIN'],true)&&($j['environment']??null)===$c['environment'],'MASTER_NOT_UNCERTAIN');
                 $t=self::descriptor($j['task'],$j['environment'],$j['run']);$r=self::report($private,$t,$j['run']);
                 self::need($r!==null&&($r['sha']??null)!==$j['report_sha']&&self::terminal($t,$r)
-                    &&(!isset($r['value']['environment'])||$r['value']['environment']===$j['environment']),'MASTER_OWNER_RECONCILIATION_REQUIRED');
+                    &&(!isset($r['value']['environment'])||$r['value']['environment']===$j['environment'])
+                    &&(!(in_array($j['task'],['economic-apply','economic-verify'],true))||($r['value']['status']??null)==='FINISHED'),'MASTER_OWNER_RECONCILIATION_REQUIRED');
                 $s['job']['owner_status']=$r['value']['status']??null;self::finish($private,$s,'FINISHED','OWNER_TERMINAL_REPORT');
             }else self::need(false,'MASTER_ACTION');
         }finally{fclose($l);}
@@ -232,16 +238,16 @@ final class MigrationMasterWorkflow
         $j=$s['job']??null;if(!$j||$j['status']!=='QUEUED')return;
         $t=self::descriptor($j['task'],$j['environment'],$j['run']);
         self::need($j['environment']===$c['environment'],'MASTER_ENV');
-        if($j['expires']<=$now){self::finish($private,$s,'PAUSED','MASTER_EXPIRED');return;}
+        if($j['expires']<=$now){self::finish($private,$s,($j['recovery']??false)?'UNCERTAIN':'PAUSED','MASTER_EXPIRED');return;}
         try{
             self::need(self::configPins($private,$t)===$j['pins'],'MASTER_CONFIG_CHANGED');
             $r=self::report($private,$t,$j['run']);
-            if(self::terminal($t,$r)&&!($j['recheck']??false)){$s['job']['owner_status']=$r['value']['status'];self::finish($private,$s,'FINISHED','OWNER_ALREADY_DONE');return;}
+            if(self::terminal($t,$r)&&!($j['recheck']??false)&&!($j['recovery']??false)){$s['job']['owner_status']=$r['value']['status'];self::finish($private,$s,'FINISHED','OWNER_ALREADY_DONE');return;}
             self::need(($r['sha']??null)===$j['report_sha'],'MASTER_OWNER_REPORT_CHANGED');
             if(isset($r['value']['environment']))self::need($r['value']['environment']===$j['environment'],'MASTER_REPORT_ENV');
-            self::stageGuard($private,$t,$j['run'],$r);
+            self::stageGuard($private,$t,$j['run'],$r,$j['recovery']??false);
             self::validateOwner($private,$t,$j['run'],$j['environment']);
-        }catch(Throwable $e){self::finish($private,$s,'PAUSED',$e instanceof DomainException?$e->getMessage():'MASTER_PREFLIGHT');return;}
+        }catch(Throwable $e){self::finish($private,$s,($j['recovery']??false)?'UNCERTAIN':'PAUSED',$e instanceof DomainException?$e->getMessage():'MASTER_PREFLIGHT');return;}
         $s['job']['status']='RUNNING';$s['job']['ticks']++;self::save($private,$s);
         try{
             $code=$launch(self::entryPath($private,$t));
@@ -253,12 +259,13 @@ final class MigrationMasterWorkflow
             if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online'))self::need(($after['value']['mode']??null)==='apply'||($after['value']['status']??null)==='ALREADY_FINISHED_NO_WRITES','MASTER_RESULT_MODE');
             if($t['mode']&&$t['mode'][0]==='operation')self::need(($after['value']['mode']??null)===strtolower($t['mode'][1]),'MASTER_RESULT_MODE');
             $s['job']['owner_status']=$after['value']['status']??null;$s['job']['report_sha']=$after['sha'];
+            if(($j['recovery']??false)&&($after['value']['status']??null)!=='FINISHED')throw new DomainException('MASTER_RECOVERY_NOT_VERIFIED');
             if(self::terminal($t,$after)){self::finish($private,$s,'FINISHED');return;}
             if(in_array($after['value']['status']??null,['IN_PROGRESS','RUNNING','WAITING_ROW_LOCK','WAITING_MIGRATION_LOCK'],true)){
                 self::finish($private,$s,'QUEUED');return;
             }
             throw new DomainException('MASTER_OWNER_REVIEW');
-        }catch(Throwable){self::finish($private,$s,$j['write']?'UNCERTAIN':'REVIEW','MASTER_OWNER_REVIEW');}
+        }catch(Throwable){self::finish($private,$s,($j['write']||($j['recovery']??false))?'UNCERTAIN':'REVIEW','MASTER_OWNER_REVIEW');}
     }
     static function launchAvailable():bool{
         return PHP_SAPI==='cli'&&function_exists('proc_open')&&function_exists('proc_close')
@@ -289,7 +296,13 @@ final class MigrationMasterWorkflow
         $hidden='<input type="hidden" name="token" value="'.$h($csrf).'"><input type="hidden" name="revision" value="'.$h($s['rev']).'">';
         if(self::blocked($s)&&($j['status']??null)!=='PAUSED'){
             $button=($j['status']==='QUEUED')?'master_pause':'master_review';
-            return $o.'<form method="post">'.$hidden.'<button name="action" value="'.$button.'">'.($button==='master_pause'?'Atura després del tick':'Contrasta el rebut terminal (no reexecuta)').'</button></form></div>';
+            $o.='<form method="post">'.$hidden.'<button name="action" value="'.$button.'">'.($button==='master_pause'?'Atura després del tick':'Contrasta el rebut terminal (no reexecuta)').'</button></form>';
+            if(self::canRecover($j,'economic-verify',$j['run'],$env)){
+                $o.='<form method="post">'.$hidden.'<input type="hidden" name="task" value="economic-verify"><input type="hidden" name="run" value="'.$h($j['run']).'">'
+                    .'<p>Només VERIFY del mateix run. Configura operation=VERIFY amb els hashes originals (mai APPLY). Confirmació: <code>CONTRASTAR economic-verify '.$h($j['run']).'</code>.</p>'
+                    .'<input name="confirm" required maxlength="180" autocomplete="off"><button name="action" value="master_enqueue">Verifica el resultat incert</button></form>';
+            }
+            return $o.'</div>';
         }
         $o.='<form method="post">'.$hidden.'<label>Procés <select name="task" required>';
         foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true))$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';

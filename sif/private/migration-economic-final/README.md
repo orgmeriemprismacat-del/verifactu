@@ -70,3 +70,77 @@ VERIFY: mateix run i hash de PREVIEW, `operation=VERIFY`, dins la mateixa finest
 ## Validació
 
 Proves pures de contracte PHP i lint, i processament offline del cens real tancat PROD (64.674 originals, 64.640 indicis, 64.638 grups; 34 sense indici, 2 ordres compartides). El cron de cua usa pàgines en memòria; en la prova offline el pic va quedar per sota de 128 MiB. No s'han obert bases de dades DEV/PROD ni executat PREVIEW/APPLY/VERIFY contra MySQL. La validació funcional real dels escriptors, autenticació dels extractes i els casos especialistes continuen pendents. NO GO fins aprovació explícita.
+
+
+## Reconstrucció específica integrada (DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01)
+
+Mateix executor, panell i cron mestre. No hi ha cap cron nou. No s'ha
+executat cap rutina contra DEV/PROD. Les 33 taules no són 33 backfills.
+La matriu de QUEUE diferencia executors i propietaris especialistes; un
+recompte zero o un report FINISHED no és una autorització ni una conclusió
+global. Quan hi hagi el fitxer original `private-owner-candidates.json`
+del cens, QUEUE inclou pàgines privades amb els candidats BEFORE_PAYMENT
+i FUND_PARTITION, hash del cens, hash de bindings i requisit explícit de
+prova original; no crea decisions revisades. Fer servir un run QUEUE nou
+per obtenir aquesta fotografia: no repetir un run anterior.
+
+Les tres rutes següents comparteixen els controls PREVIEW/APPLY/VERIFY
+descrits més amunt (PROD, set plans, auditoria, còpia restaurable, finestra
+congelada, pins, codi i preview exacte). **Un sol original revisat per lot
+especialista**, per evitar solapaments de capacitat entre decisions. Qualsevol
+divergència o registre parcial bloqueja el lot sencer.
+
+| Rutes | Decisions i abast inicial |
+|---|---|
+| `FUND_PARTITION` | `artifact_kind=REDSYS_SETTLEMENT` o `BANK_SETTLEMENT`; `decision={kind:FUND_PARTITION,payment,method,ref,idpag,amount,date,bindings_sha256}`. UUID i rebut existent real confirmat MIGRATION, assignacions originals íntegres, roots sense fiscalitat, reserva ni consum, IDPAG i claims exactes; partició única pel solver canònic. Escriu només link o slices append-only, amb identitat lògica nativa i identificador tècnic derivat de la prova. No toca cap moviment ni crea un cobrament. Sense les taules/vistes natives verificades, queda en revisió. No és una ruta per atribuir un pagament natiu, un root consumit, una devolució o una compensació. |
+| `OPERATION_LINK` | `artifact_kind=ORIGINAL_OPERATION_LINE_LINK`; `decision={kind:OPERATION_LINK,operation,commercial_line,invoice,line,student,amount}`. UUID comercial real, UUID línia real, ID llegat factura, ordre de línia i ID matrícula. Només una línia comercial i una fiscal positiva, document històric acreditat, operació que ja apunta al mateix document, família i import exactes; usa `OperationLineInvoiceLinkRepository::link`. Sense operació original no s'inventa. |
+| `TEMPORAL_RESTORE` | `artifact_kind=ORIGINAL_WEB_PROMOTION_SNAPSHOT`; `decision={kind:TEMPORAL_RESTORE,student,stacked}`. L'original ha de ser JSON privat revisat amb `format=PRISMA_ORIGINAL_WEB_PROMOTION_SNAPSHOT_V1`, `environment=production`, `temporal` i `stacked` (null si temporal sola). Els objectes contenen exactament les columnes de les taules natives inclòs CREATED_AT original (rellotge LEGACY). S'ha d'acreditar que són les fotos originals realment persistides i, per la parella, que el codi ja fou reclamat en l'alta original. No usar DEV ni regenerar el fingerprint des de tarifes actuals. Els verificadors natius validen identitat, finestra, imports i fingerprints. Només INSERT de les fotos absents; una parella parcial o diferent bloqueja. No actualitza inscripcions, catàleg ni cupons. |
+
+Els noms anteriors de camps són el contracte, no valors reals ni exemples
+d'aprovació. Les claus de les fotos són a les constants TEMPORAL/STACK del
+nou fitxer. Preservar cada original real en el vault privat amb el seu hash.
+No exportar comprovants, UUIDs o dades personals al panell ni a Git.
+
+### Continuació i recuperació
+
+- Penjar `reconstruction.php`, `batch.php`, `owners.php`, `executor.php`,
+  `schema.php`, `cron.php` a `htdocs/private/migration-economic-final/`;
+  `runtime.php` a `htdocs/private/migration-economics/`.
+  El cron inclou els nous fitxers i el preview fixa també les dependències
+  natives (repositori de links, solver, política monetària i de snapshots).
+  Si alguna dependència ja existent falta, penjar-ne els blobs del mateix
+  commit; no modificar fitxers/configuració durant un run.
+- Els fitxers del panell són `catalog.php`, `panel.php`, `tasks.php`,
+  `workflow.php` de `private/migration-master/`. No substituir
+  `public/migracio.php` per aquesta addenda si ja està instal·lat l'anterior.
+  Manté el cron mestre únic. No modificar manifests, checkpoints o permisos.
+- Si un APPLY econòmic tingué resultat incert, **no reenviar APPLY**.
+  El panell permet només el VERIFY del mateix run amb la confirmació
+  `CONTRASTAR economic-verify <run>`, mantenint els hashes originals i
+  configurant operation=VERIFY. Si VERIFY no acredita tots els registres,
+  queda UNCERTAIN i no permet altres feines. S'ha de conciliar l'estat amb
+  el propietari; no editar l'estat de la cua. El procés no renova còpia,
+  permisos ni finestra congelada.
+- El canvi de codi altera els hashes de PREVIEW de l'executor econòmic.
+  **No desplegar damunt d'un run amb preview aprovat, APPLY pendent de
+  VERIFY o resultat incert.** Conciliar amb la versió exacta abans; preservar
+  la còpia i l'informe antics. No canviar hashes ni repetir cap lot.
+
+### Pendents reals
+
+No es crea una fila de UC090, USOC, group quote, refund, consentiment,
+shared ownership, fiscal identity, native summary o ACK perquè una taula
+estigui buida. La resta de propietaris natius que requereixen procés original
+signat, aprovació comercial, documents originals o escriptura de negoci
+incompatible amb el backfill es mantenen en revisió. No s'ha alterat el
+gate de cap servei natiu ni el circuit d'emissió. Credit_balance diferit;
+identitat campus obsoleta; DDL no aplicat. Una ruta d'execució implementada
+no acredita la disponibilitat de l'evidència. Casos imports divergents,
+multireceptor, partició no única o relació parcial bloquegen i requereixen
+el propietari específic.
+
+Proves: contracte de reconstrucció amb originals sintètics/solver,
+replays parcials i hashes, contracte preexistent i regressió del panell.
+PHP 8.3 WASM, adaptació de PHP_SAPI exclusivament a memòria del test;
+no MySQL, cap execució d'escriptor real ni deploy. PENDENT VALIDACIÓ
+FISCAL per a l'aplicació, i verificació funcional a hosting/DEV/PROD.
