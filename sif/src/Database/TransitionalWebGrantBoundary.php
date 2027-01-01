@@ -41,6 +41,7 @@ final class TransitionalWebGrantBoundary
     {
         ManualLinkedRuntime::assertCoherentFence();
         if(!ManualLinkedRuntime::fenceEnabled())return;
+        $stage = 'SESSION';
         try{
             $schema=ManualLinkedRuntime::schema($kind);
             if($kind!=='web'&&$profile!=='reader')throw new \DomainException('Wrong writer target');
@@ -49,10 +50,49 @@ final class TransitionalWebGrantBoundary
                 ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
                 ||$db->query('SELECT DATABASE()')->fetchColumn()!==$schema)
                 throw new \DomainException('Wrong database session');
+            $stage = 'SHOW_GRANTS';
             $rows=$db->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN);
-            $literalSchemas=in_array($db->query('SELECT @@GLOBAL.partial_revokes')->fetchColumn(),[1,'1'],true);
+            $stage = 'SCHEMA_WILDCARD_MODE';
+            // web and gestio have no SQL grant wildcard characters. The
+            // MySQL-specific variable cannot affect the exact-name check for
+            // these schemas, and need not exist on MariaDB/older MySQL.
+            $literalSchemas=self::literalSchemaMode($db,$schema);
+            $stage = 'GRANT_COMPARE';
             self::assertGrants($rows,$schema,$profile,$literalSchemas);
-        }catch(\Throwable){throw SifException::unavailable('Transitional database privilege boundary not verified');}
+        }catch(\Throwable $error){
+            error_log('PAY_WEB_GRANT_BOUNDARY stage=' . $stage . ' reason=' . self::safeFailureReason($error));
+            throw SifException::unavailable('Transitional database privilege boundary not verified');
+        }
+    }
+
+    private static function literalSchemaMode(PDO $db,string $schema):bool
+    {
+        if (preg_match('/^[a-zA-Z0-9]+$/D',$schema)===1) return false;
+        return in_array($db->query('SELECT @@GLOBAL.partial_revokes')->fetchColumn(),[1,'1'],true);
+    }
+
+    /** Do not emit SHOW GRANTS, account names, SQL text or raw PDO messages. */
+    private static function safeFailureReason(\Throwable $error):string
+    {
+        if ($error instanceof \PDOException) {
+            return (int)($error->errorInfo[1]??0)===1193?'UNSUPPORTED_DB_VARIABLE':'DATABASE_FAILURE';
+        }
+        $fixed=[
+            'Wrong writer target'=>'WRONG_WRITER_TARGET',
+            'Wrong database session'=>'WRONG_DATABASE_SESSION',
+            'Unknown grant profile'=>'UNKNOWN_GRANT_PROFILE',
+            'Unexpanded or unsafe grant'=>'UNEXPANDED_OR_UNSAFE_GRANT',
+            'Database wildcard or cross-database grant'=>'WILDCARD_OR_CROSS_DATABASE_GRANT',
+            'Cross-database grant'=>'CROSS_DATABASE_GRANT',
+            'Unexpected privilege'=>'UNEXPECTED_PRIVILEGE',
+            'Unexpected writable table'=>'UNEXPECTED_WRITABLE_TABLE',
+            'Unexpected grant column'=>'UNEXPECTED_GRANT_COLUMN',
+            'Unexpected writable column'=>'UNEXPECTED_WRITABLE_COLUMN',
+            'Schema reader grant missing'=>'SCHEMA_READER_GRANT_MISSING',
+            'Required writer grant missing'=>'REQUIRED_WRITER_GRANT_MISSING',
+            'Required versioned insert grant missing'=>'REQUIRED_VERSIONED_INSERT_GRANT_MISSING',
+        ];
+        return $fixed[$error->getMessage()]??'UNCLASSIFIED';
     }
 
     /** Pure comparison: no connection, grant execution or credential use. */
