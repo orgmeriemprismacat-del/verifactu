@@ -44,3 +44,12 @@ cron al hosting pendent. Prova local PHP 8.3 WASM: execució directa amb
 dependència absent, configuració absent, wrapper amb GESTIO absent i rebuig
 PROD sense report; comprovació separada de les dues empremtes i suites
 de regressió sense canviar cap fitxer del motor.
+
+**Seguiment, pla segellat (01/01/2027):** rebut el pla complet amb SHA-256
+`908d6e44a3447f95c948c883db86f5edb31de733ba93bd0430318913ae64aea1`, 118.986
+matrícules amb propietat i 118.137 candidates DNI/NIE i ES. 849 excepcions i
+22 projeccions amb prova pendent queden fora. Preparar motor independent de
+preview i futura aplicació document-only per lots, sense autoritzar escriptura.
+[Operativa](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md).
+Permís futur privat, vinculació a preview i còpia, tall real i SIF quiescent;
+cap flag ni dada modificats, cap fitxer computat per lotVersion() canviat.
