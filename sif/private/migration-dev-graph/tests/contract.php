@@ -86,6 +86,23 @@ $ready=DevHistoricalGraphTarget::sharedActions($shared);$shared['run']['action']
 gassert(DevHistoricalGraphTarget::sharedTransition($ready,$shared));
 $notReady=DevHistoricalGraphTarget::sharedActions($shared);$shared['run']['action']='INSERT';
 gassert(!DevHistoricalGraphTarget::sharedTransition($notReady,$shared));
+// The recovery entrypoint does not load config or connect when included here.
+require_once dirname(__DIR__).'/export.php';
+require_once dirname(__DIR__).'/export-diagnostic-cron.php';
+$pdoError=new PDOException('raw secret DSN=mysql:password=PRIVATE');
+$pdoError->errorInfo=['42S22',1054,"Unknown column 'p.IMPORT' in 'field list'"];
+$diag=devGraphDiagnostic($pdoError,'EXPORT_TICK',dirname(__DIR__,3),['processed'=>16,'table'=>0,'pass'=>1],$spec,12);
+gassert($diag['exception_type']==='PDOException'&&$diag['sqlstate']==='42S22'&&$diag['mysql_errno']===1054&&$diag['unknown_column']==='p.IMPORT');
+gassert($diag['seed_table']==='historical_invoice_legacy_coverage'&&$diag['checkpoint_processed']===12&&$diag['attempted_processed']===16);
+gassert($diag['frames']!==[]&&str_starts_with($diag['frames'][0]['file'],'private/')&&!str_contains(json_encode($diag),'PRIVATE'));
+$pdoError->errorInfo=['23000',1062,"Duplicate entry 'PERSONAL_DATA' for key 'uq'"];
+$diag=devGraphDiagnostic($pdoError,'EXPORT_TICK',dirname(__DIR__,3),null,null,0);
+gassert(!isset($diag['unknown_column'])&&!str_contains(json_encode($diag),'PERSONAL_DATA')&&$diag['mysql_errno']===1062);
+$diag=devGraphDiagnostic(new TypeError('PRIVATE'), 'EXPORT_TICK',dirname(__DIR__,3),null,null,0);
+gassert($diag['exception_type']==='TypeError'&&!str_contains(json_encode($diag),'PRIVATE')&&!isset($diag['sqlstate']));
+$runner=file_get_contents(dirname(__DIR__).'/export-diagnostic-cron.php');
+gassert(str_contains($runner,"devGraphConfig(__DIR__.'/export.local.php','development')")&&str_contains($runner,"devGraphLock($". "private,'migration-dev-graph-export-data'"));
+gassert(str_contains($runner,'DevHistoricalGraphExport::tick(')&&str_contains($runner,'devGraphCode()')&&str_contains($runner,'START TRANSACTION READ ONLY'));
 define('PRISMA_BATCH_PRIVATE',true);$tasks=require dirname(__DIR__,2).'/migration-master/tasks.php';
 foreach(['export','preview','apply','verify'] as $m)gassert($tasks['dev-graph-'.$m]['write']===($m==='apply'));
 gassert($tasks['dev-graph-export']['env']===['development']&&$tasks['dev-graph-apply']['env']===['production']);
