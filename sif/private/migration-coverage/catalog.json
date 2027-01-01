@@ -1,0 +1,4333 @@
+{
+  "format": "PRISMA_MIGRATION_COVERAGE_CATALOG_V1",
+  "source_commit": "4480f6e9af3b763ce585e4b39fe612c7bb8855bb",
+  "definition_files": 221,
+  "web_map_tables": 62,
+  "policy_refs": [
+    "DEC-MIG-PROD-CONCILIACIO-2026-12-31-08",
+    "DEC-MIG-DEV-PERIMETRE-2026-12-31-13",
+    "DEC-MIG-DEV-LOTS-DEFINITIUS-2026-12-31-14",
+    "DEC-MIG-DEV-PROD-COORDINACIO-2026-12-31-15",
+    "DEC-MIG-PACK-FINAL-2027-01-01-01"
+  ],
+  "roles": {
+    "GESTIO": {
+      "acredit_cdd": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "amigable": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "aobservacions": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "articles": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "aula": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "bestretes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "calendari_moduls": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "calendaris": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "canonica": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "cobraments": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "codis_errors_web": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "collaboradors": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "contacte": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "contingut": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "curs": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "cursives": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "cursos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "dates_cobraments": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "descomptes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "descomptes_grup": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "estat": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "events": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "facts_rels": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "factures": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font fiscal original; no assumir emissió per referència.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "faq": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "festius_dates": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "festius_text": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "filtres": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "gtafs_subv": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "head": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "honoraris": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "imatges": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "info_pack": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "info_taller": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "informacio": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "informe_tutor": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "inscripcions": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "inscripcions_reptes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "intranet": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "jornades": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "keywords": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "mailing": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "mailing_centres": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "mailing_trobades": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "mesos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "meta": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "model_calendaris": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "nivells": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "og": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "packs": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "pagina": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "params": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "perfils": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "perfils_list": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "personal": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "poblacions": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "poblacions_antic": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "poblacions_validar": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "preu": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "promocions": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "provincies": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "recent_titulat": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "regal": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "rel_cuho": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "reptes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "reptes_enquestes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "respGrups": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "revisio_tutor": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "sessions_sincrones": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "sinonims": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "slider": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "sortejos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "suspesos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "temes": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "textos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "tramitsDep": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "trobades": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "twitter": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "vals": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "videos": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_ORIGINAL",
+        "why": "Font original del mapa WEB.",
+        "source": [],
+        "owner": "GESTIO"
+      },
+      "xerrades": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "SOURCE_RETAIN_OR_REVIEW",
+        "why": "No trasllat indiscriminat; perímetre GESTIO preservat.",
+        "source": [],
+        "owner": "GESTIO"
+      }
+    },
+    "WEB": {
+      "academic_identity_projection_history": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "acredit_cdd": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.acredit_cdd"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "amigable": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.amigable"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "articles": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.articles"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "aula": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.aula"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "canonica": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.canonica"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "codis_errors_web": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.codis_errors_web"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "collaboradors": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.collaboradors"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "contacte": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.contacte"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "contingut": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.contingut"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "course_enrollment_attempt_journal": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_course_enrollment_attempt_journal.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_enrollment_pricing_snapshot": {
+        "definitions": [
+          "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "course_enrollment_stacked_coupon_snapshot": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "course_enrollment_temporal_snapshot": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "curs": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.curs"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "cursives": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.cursives"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "cursos": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.cursos"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "descomptes": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.descomptes"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "descomptes_grup": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.descomptes_grup"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "discount_documentary_acceptance": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Només estat o expedient real vigent acreditat; cap sol·licitud inventada.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "discount_documentary_projection": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "events": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.events"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "fact_relation_maintenance_event": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fact_rels": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Pont produït amb UUID real SIF i membres originals.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "SIF.factura"
+        ],
+        "owner": "INITIAL_DOCUMENTS/BRIDGE"
+      },
+      "faq": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.faq"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "festius_dates": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.festius_dates"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "festius_text": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.festius_text"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "filtres": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.filtres"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "group_enrollment_attempts": {
+        "definitions": [
+          "web/database/migrations/2026_10_14_group_enrollment_idempotency.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "gtafs_subv": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.gtafs_subv"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "head": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.head"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "historical_course_change_evidence": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "honoraris": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.honoraris"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "idpag_sequence": {
+        "definitions": [
+          "web/database/migrations/2026_10_14_idpag_sequence.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Seqüència o control de versió del destí; no copiar ledger DEV.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "imatges": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.imatges"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "info_pack": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.info_pack"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "info_taller": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.info_taller"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "informacio": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.informacio"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "inscripcions": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Original GESTIO; nous camps i projeccions per via separada.",
+        "source": [
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "inscripcions_reptes": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.inscripcions_reptes"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "intra_consulta_info_edit_audit": {
+        "definitions": [
+          "web/database/migrations/2026_12_22_intra_consulta_info_edit_audit.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_course_cancellation_2008": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_course_change_2007": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_course_change_request_2007": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_course_terms": {
+        "definitions": [
+          "web/database/migrations/2026_12_12_intra_course_terms.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Només estat o expedient real vigent acreditat; cap sol·licitud inventada.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "intra_cur010_edition_admission": {
+        "definitions": [
+          "web/database/schema-candidates/2026_12_25_cur010_admission_fence_dev.sql",
+          "web/database/schema-candidates/2026_12_28_cur010_php_tables_dev.sql"
+        ],
+        "declared": "candidate",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_cur010_specialist_academic": {
+        "definitions": [
+          "web/database/schema-candidates/2026_12_25_cur010_specialist_academic_dev.sql",
+          "web/database/schema-candidates/2026_12_28_cur010_php_tables_dev.sql"
+        ],
+        "declared": "candidate",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_payment_note_audit": {
+        "definitions": [
+          "web/database/migrations/2026_12_12_intra_course_terms.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "intra_student_edit_audit": {
+        "definitions": [
+          "web/database/migrations/2026_12_19_intra_student_edit_audit.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "jornades": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.jornades"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "keywords": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.keywords"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "mailing": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.mailing"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "meta": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.meta"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "nivells": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.nivells"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "og": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.og"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "packs": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.packs"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "pagina": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.pagina"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "params": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Configuració específica del destí; exclosa del mapa inicial.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "perfils": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.perfils"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "perfils_list": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.perfils_list"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "personal": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.personal"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "poblacions": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.poblacions"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "poblacions_antic": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.poblacions_antic"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "poblacions_validar": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.poblacions_validar"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "preu": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.preu"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "prisma_migration_v3": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "LOCAL_LEDGER",
+        "why": "Diari propi del migrador; mai copiar, inventar o alterar.",
+        "source": [],
+        "owner": "MIGRATION_ENGINE"
+      },
+      "prisma_web_origin": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "LOCAL_LEDGER",
+        "why": "Propietat del destí generada només per motor autoritzat, no per còpia.",
+        "source": [],
+        "owner": "MIGRATION_ENGINE"
+      },
+      "promocions": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.promocions"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "provincies": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.provincies"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "recent_titulat": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.recent_titulat"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "regal": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.regal"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "rel_cuho": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.rel_cuho"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "reptes": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.reptes"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "reptes_enquestes": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.reptes_enquestes"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "respGrups": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.respGrups"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "sessions_sincrones": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.sessions_sincrones"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "sif_legacy_summary_history": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_legacy_summary_state": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "sinonims": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.sinonims"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "slider": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.slider"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "sortejos": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.sortejos"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "subscriptors": {
+        "definitions": [
+          "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql"
+        ],
+        "declared": "candidate",
+        "lane": "REVIEW_UNCLASSIFIED",
+        "why": "DDL identificat, però falta decidir abast i propietari concret; no autoritza ni reconstrueix res.",
+        "source": [],
+        "owner": "REVIEW_REQUIRED"
+      },
+      "temes": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.temes"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "textos": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.textos"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "tramitsDep": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.tramitsDep"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "trobades": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.trobades"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "twitter": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.twitter"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "uc002_payment_note_command": {
+        "definitions": [
+          "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc002_payment_note_outbox": {
+        "definitions": [
+          "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc020b_document_ready_notification": {
+        "definitions": [
+          "web/database/migrations/2026_11_09_uc020b_document_ready_notifications.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc020b_pending_enrollment_request": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Només estat o expedient real vigent acreditat; cap sol·licitud inventada.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc020b_web_projection_receipt": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_uc020b_projection_receipt.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc091_group_quote_snapshot": {
+        "definitions": [
+          "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc106_campus_enrollment_binding": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc107_confirmation_reissue_audit": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc107_enrollment_receipt": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_uc107_enrollment_receipt.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "usoc_affiliate_enrollment_price_snapshot": {
+        "definitions": [
+          "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "usoc_enrollment_contract_quote": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "usoc_enrollment_quote_revocation": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "usoc_secretary_denial_offer": {
+        "definitions": [
+          "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Només estat o expedient real vigent acreditat; cap sol·licitud inventada.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "vals": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.vals"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "videos": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RETAIN_MAPPED_ORIGINAL",
+        "why": "Mapa original; observar recompte sense repetir còpia ni reobrir conciliació.",
+        "source": [
+          "GESTIO.videos"
+        ],
+        "owner": "INITIAL_WEB"
+      },
+      "web_sif_integration_outbox": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "NATIVE_ONLY",
+        "why": "Journal, gate, sol·licitud, notificació o ACK de la nova aplicació; conservar només efectes reals existents.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "web_sif_resource_link": {
+        "definitions": [
+          "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+          "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql"
+        ],
+        "declared": "candidate",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Projecció només amb origen, import, membres i prova del propietari; no inventar estat ni UUID.",
+        "source": [
+          "GESTIO.inscripcions",
+          "SIF.factura",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      }
+    },
+    "SIF": {
+      "academic_economic_state_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "academic_reconciliation_item": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "address_validation_case": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "aeat_submission_attempt": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "aeat_worker_state": {
+        "definitions": [
+          "sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "backup_restore_evidence": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "billing_profile_history": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "capacity_reservation": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_course_invoice_coverage": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "commercial_entitlement": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_entitlement_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_operation": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_operation_line": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_operation_line_recipient": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000001_add_recipient_scoped_checkout.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "commercial_operation_party": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "communication_consent": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "communication_consent_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_change_economic_movement": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "course_change_enrollment_lock": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_change_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+          "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "course_change_fiscal_effect": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "course_change_fiscal_effect_document": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_uc071_multi_fiscal_effect_document.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "course_change_phase_event": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000035_add_course_change_orchestration.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_payer_event": {
+        "definitions": [
+          "sif/database/migrations/2026_12_18_course_payer_events.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_payer_v2": {
+        "definitions": [
+          "sif/database/migrations/2026_12_14_course_payer_v2.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "course_payer_withdrawal": {
+        "definitions": [
+          "sif/database/migrations/2026_12_20_course_payer_withdrawal.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "course_payment_fiscal_allocation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "course_payment_fiscal_link": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000002_course_redsys_fiscal_links.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "credit_balance": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "debt_claim_case": {
+        "definitions": [
+          "sif/database/migrations/2026_10_08_000001_add_debt_claim_case.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "debt_claim_event": {
+        "definitions": [
+          "sif/database/migrations/2026_10_08_000001_add_debt_claim_case.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "discount_evidence": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "discount_evidence_access_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "discount_evidence_hold": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "discount_evidence_work": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "discount_validation": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "document_job": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "edition_lifecycle_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "edition_operation_impact": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "electronic_invoice_delivery": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "enrollment_cancellation_case": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000035_add_enrollment_cancellation_case.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "enrollment_cancellation_case_revision": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000037_add_cancellation_decision_revision.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "enrollment_cancellation_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "enrollment_fund_movement": {
+        "definitions": [
+          "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "enrollment_fund_movement_provenance": {
+        "definitions": [
+          "sif/database/migrations/2026_10_08_000002_add_enrollment_fund_provenance.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "enrollment_import_item": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "enrollment_import_run": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "enrollment_payment_flow_lock": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "errors_verifactu": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "external_identity_link": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "fact_relation_maintenance_command": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fact_rels": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "fact_rels_context": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "factura": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "factura_documents": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "factura_linia": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "factura_rectificacio": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "factura_registre_control": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "factura_registres": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_audit_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_audit_grant_invoice": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_chain_state": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "fiscal_document_access": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_document_access_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_document_identity_binding": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "fiscal_export": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_export_access": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_queue": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "fiscal_sequence": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "group_school_payer_assumption": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "historical_compensation_fiscal_binding": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_999005_historical_compensation_fiscal_binding.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "historical_fund_consumption_scope": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_999004_historical_consumption_fiscal_scope.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "historical_fund_fiscal_link": {
+        "definitions": [
+          "sif/database/migrations/2026_12_24_999001_historical_fund_fiscal_link.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "historical_fund_fiscal_slice": {
+        "definitions": [
+          "sif/database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "historical_invoice_legacy_coverage": {
+        "definitions": [
+          "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "historical_pending_issue": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "MIGRATE_ORIGINAL",
+        "why": "Representació històrica acreditada; les referències no emeses mantenen estat separat.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions"
+        ],
+        "owner": "INITIAL_DOCUMENTS/INVOICE/BRIDGE/PENDING_ISSUE"
+      },
+      "identity_conflict_case": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "internal_api_request": {
+        "definitions": [
+          "sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "invoice_before_payment_coverage": {
+        "definitions": [
+          "sif/database/migrations/2026_09_29_000009_guard_uc004_inscription_coverage.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "invoice_payment_link": {
+        "definitions": [
+          "sif/database/migrations/2026_12_25_000090_invoice_payment_link.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "invoice_payment_link_event": {
+        "definitions": [
+          "sif/database/migrations/2026_12_25_000090_invoice_payment_link.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "invoice_payment_link_retirement": {
+        "definitions": [
+          "sif/database/migrations/2026_12_26_000091_invoice_payment_link_retirement.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "legacy_reconciliation_command": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "manual_bank_human_review": {
+        "definitions": [
+          "sif/database/migrations/2026_10_23_000002_uc023_human_bank_review.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_external_tpv_invoice_receipt": {
+        "definitions": [
+          "sif/database/migrations/2026_12_28_000098_manual_external_tpv_invoice_receipt.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_external_tpv_receipt": {
+        "definitions": [
+          "sif/database/migrations/2026_12_28_000097_manual_external_tpv_receipt.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_first_fraction_attested_receipt": {
+        "definitions": [
+          "sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_independent_tpv_authorization": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_000096_manual_independent_tpv_authorization.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_independent_tpv_reconciliation": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_000095_manual_independent_tpv_recovery.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_independent_tpv_retirement": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_000095_manual_independent_tpv_recovery.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_invoice_independent_bank_audit": {
+        "definitions": [
+          "sif/database/migrations/2026_11_16_000201_manual_independent_invoice_bank_audit_dev.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_invoice_independent_pending_audit": {
+        "definitions": [
+          "sif/database/migrations/2026_11_20_000202_manual_independent_pending_invoice_dev.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "manual_shared_receipt_payer_source": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "master_data_change_request": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "notification_delivery_attempt": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "notification_outbox": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "novice_promotion_application": {
+        "definitions": [
+          "sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_application_transfer": {
+        "definitions": [
+          "sif/database/migrations/2026_09_25_000013_add_novice_promotion_lineage.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_code_outbox": {
+        "definitions": [
+          "sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "novice_promotion_derived_application": {
+        "definitions": [
+          "sif/database/migrations/2026_09_25_000013_add_novice_promotion_lineage.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_derived_balance": {
+        "definitions": [
+          "sif/database/migrations/2026_09_25_000013_add_novice_promotion_lineage.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_email_challenge": {
+        "definitions": [
+          "sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "novice_promotion_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_root_refund_recovery": {
+        "definitions": [
+          "sif/database/migrations/2026_09_27_000022_add_novice_root_refund_recovery_items.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_root_refund_review": {
+        "definitions": [
+          "sif/database/migrations/2026_09_27_000021_add_novice_root_refund_review.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_promotion_verified_recipient": {
+        "definitions": [
+          "sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "novice_secretary_decision_journal": {
+        "definitions": [
+          "sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "operation_line_invoice_link": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "operational_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_access_audit": {
+        "definitions": [
+          "sif/database/migrations/2026_11_14_0001764_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_16_0001765_grouped_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_access_challenge": {
+        "definitions": [
+          "sif/database/migrations/2026_11_14_0001764_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_16_0001765_grouped_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_access_contact": {
+        "definitions": [
+          "sif/database/migrations/2026_11_14_0001764_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_16_0001765_grouped_payment_access_otp.sql",
+          "sif/database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "payment_action_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_allocation": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "payment_confirmation_session_redeem": {
+        "definitions": [
+          "sif/database/migrations/2026_11_17_0001850_fresh_confirmation_session.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_external_receipt_claim": {
+        "definitions": [
+          "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "payment_link": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "payment_link_source_block": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "payment_transaction": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "MIGRATE_WITH_PROOF",
+        "why": "Només document, cobrament, assignació o saldo original acreditat; no deduir-lo de totals. Les taules de GESTIO només són pistes per contrastar, no justificant bancari.",
+        "source": [
+          "GESTIO.factures",
+          "GESTIO.inscripcions",
+          "GESTIO.cobraments",
+          "GESTIO.dates_cobraments",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "INITIAL_DOCUMENTS/REVIEWED_EVENT"
+      },
+      "pending_refund_access": {
+        "definitions": [
+          "sif/database/migrations/2026_12_12_pending_refund_2178.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "pending_refund_case": {
+        "definitions": [
+          "sif/database/migrations/2026_12_12_pending_refund_2178.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "pending_refund_event": {
+        "definitions": [
+          "sif/database/migrations/2026_12_12_pending_refund_2178.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "pending_refund_lot": {
+        "definitions": [
+          "sif/database/migrations/2026_12_12_pending_refund_2178.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "pending_refund_settlement": {
+        "definitions": [
+          "sif/database/migrations/2026_12_12_pending_refund_2178.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "personal_data_change_request": {
+        "definitions": [
+          "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "prisma_migration_v3": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "LOCAL_LEDGER",
+        "why": "Diari propi del migrador; mai copiar, inventar o alterar.",
+        "source": [],
+        "owner": "MIGRATION_ENGINE"
+      },
+      "reconciliation_item": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+          "sif/database/migrations/2026_10_04_000035_add_tpv_reconciliation_ledger.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "reconciliation_run": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+          "sif/database/migrations/2026_10_04_000035_add_tpv_reconciliation_ledger.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_callback_queue": {
+        "definitions": [
+          "sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_course_balance_lock": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000002_add_redsys_course_balance_lock.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_notifications": {
+        "definitions": [
+          "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_payment_intent": {
+        "definitions": [
+          "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_payment_intent_revocation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_signed_callback_evidence": {
+        "definitions": [
+          "sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "redsys_verified_intent_retirement": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "shared_receipt_fund_ownership": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "shared_receipt_verified_owner": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000007_shared_verified_receipt_owner.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Vincle derivat necessari només si el graf històric i el propietari canònic l'acrediten.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "SIF.payment_allocation",
+          "SIF.enrollment_fund_movement",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "shared_recipient_payment_request": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000001_add_recipient_scoped_checkout.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "sif_audit_event": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_dashboard_alert_rule": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_dashboard_user_preference": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_declaration": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_incident_action": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_incident_atomic_command": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_incident_command_actor": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_incident_command_binding": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_legacy_summary_projection": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "sif_legacy_summary_projection_event": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_legacy_summary_projection_item": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "sif_legacy_summary_revision": {
+        "definitions": [
+          "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_panel_notification": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_panel_notification_target": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_panel_notification_user_state": {
+        "definitions": [
+          "sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "sif_schema_migration": {
+        "definitions": [],
+        "declared": "documented_or_runtime",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_seed_migration": {
+        "definitions": [
+          "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_version": {
+        "definitions": [
+          "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_version_activation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "sif_version_state": {
+        "definitions": [
+          "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "uc004_multiline_economic_event": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_999006_uc004_multiline_economic.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc004_multiline_usoc_binding": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_999009_uc004_multiline_usoc_binding.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc004_multiline_web_ack": {
+        "definitions": [
+          "sif/database/migrations/2026_12_27_999007_uc004_multiline_web_ack.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc020b_operation_request_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_10_17_000020_uc020b_operation_request_grant.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc023_fiscal_approval": {
+        "definitions": [
+          "sif/database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_canonical_outcome": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000092_uc090_canonical_outcome.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc090_family_contract_scope": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000106_uc090_family_contract_scope.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_family_fiscal_allocation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000107_uc090_family_fiscal_allocation.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc090_family_notification_contact": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000113_uc090_family_notification_contact.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_family_notification_outbox": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000111_uc090_family_credit_settlement.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_family_notification_reconciliation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000114_uc090_family_notification_reconciliation.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_family_payer_allocation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000108_uc090_family_payer_allocation.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc090_family_payer_case": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000110_uc090_family_payer_consent.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_family_payer_consent": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000110_uc090_family_payer_consent.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_family_payer_lot_reservation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000109_uc090_family_payer_lot_reservation.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_family_refund_attestation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000112_uc090_family_refund_attestation.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "uc090_family_settlement_outcome": {
+        "definitions": [
+          "sif/database/migrations/2026_10_28_000111_uc090_family_credit_settlement.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc090_grant_intake_link": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000094_uc090_grant_intake_link.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_late_discount_choice": {
+        "definitions": [
+          "sif/database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_notification_outbox": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000100_uc090_notification_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_payer_consent": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000102_uc090_payer_consent.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_payer_context": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000102_uc090_payer_consent.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_payer_mandate": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000102_uc090_payer_consent.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_approved_price": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000096_uc090_approved_price.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_commercial_approval": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000090_uc090_postpay_commercial_approval.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_coverage": {
+        "definitions": [
+          "sif/database/migrations/2026_10_26_000091_uc090_postpay_coverage.sql"
+        ],
+        "declared": "migration",
+        "lane": "RECONSTRUCT_WITH_PROOF",
+        "why": "Estat o relació derivada només quan hi ha graf original i autoritat real del circuit; no sintetitzar ACK, execució o consentiment.",
+        "source": [
+          "SIF.factura",
+          "SIF.payment_transaction",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "CANONICAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_price_authority": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000098_uc090_price_authority.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_proof_attachment": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000099_uc090_postpayment_private_proof.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_proof_decision": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000099_uc090_postpayment_private_proof.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_postpayment_proof_upload": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000099_uc090_postpayment_private_proof.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_request": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000093_uc090_postpayment_request.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_reviewed_proof": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000097_uc090_private_review.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "uc090_postpayment_reviewer_grant": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000095_uc090_commercial_authorities.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "uc090_postpayment_rule_registry": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000095_uc090_commercial_authorities.sql"
+        ],
+        "declared": "migration",
+        "lane": "INITIALIZE_OR_VERIFY",
+        "why": "Governança/configuració i seqüència pròpies de PROD; no copiar estat DEV ni inventar activacions.",
+        "source": [],
+        "owner": "ENVIRONMENT_OWNER"
+      },
+      "uc090_refund_attested_confirmation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_27_000103_uc090_independent_refund.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Acreditació de pagament o decisió humana real, no es pot derivar d'un import ni simular; revisar només si és necessària per continuïtat.",
+        "source": [
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "PAYMENT_OWNER_REVIEW"
+      },
+      "usoc_financing_case": {
+        "definitions": [
+          "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "usoc_lifecycle_execution": {
+        "definitions": [
+          "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar estat original, drets/consentiments/expedient si continua vigent; no importar la prova DEV ni inventar consentiments.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "usoc_validation_decision": {
+        "definitions": [
+          "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "web_invoice_relation_outbox": {
+        "definitions": [
+          "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+          "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+          "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "web_invoice_relation_projection_event": {
+        "definitions": [
+          "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+          "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+          "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Només registre, cua, evidència o operació real del runtime. Històrics NO_VERIFACTU no generen ni reenvien fiscalitat.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      },
+      "withdrawn_course_debt_authorization": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000012_add_withdrawn_course_debt_authorization.sql"
+        ],
+        "declared": "migration",
+        "lane": "REVIEW_ACTIVE_OR_NATIVE",
+        "why": "Comprovar drets, expedients o operativa real vigent; no recrear workflows antics.",
+        "source": [
+          "GESTIO.inscripcions",
+          "ORIGINAL_EVIDENCE"
+        ],
+        "owner": "FUNCTIONAL_OWNER_REVIEW"
+      },
+      "withdrawn_course_debt_link_cancellation": {
+        "definitions": [
+          "sif/database/migrations/2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql"
+        ],
+        "declared": "migration",
+        "lane": "NATIVE_ONLY",
+        "why": "Controls, autoritzacions, proves o esdeveniments natius; no fabricar-ne per representar una matrícula antiga.",
+        "source": [],
+        "owner": "NATIVE_RUNTIME"
+      }
+    }
+  }
+}
