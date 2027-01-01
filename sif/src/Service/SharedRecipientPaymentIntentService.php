@@ -124,7 +124,8 @@ final class SharedRecipientPaymentIntentService
             if ($existing !== null) {
                 return $this->reuse($db, $existing, $requestHash, $operation, $type, $idpag);
             }
-            RedsysLocalCheckoutRetry::scope($db,$type,$idpag,null,$operation);
+            // A distinct recipient request_key is a new confirmed attempt. Same key replays above.
+            RedsysLocalCheckoutRetry::scope($db,$type,$idpag,null,$operation,true);
             $scope = $this->scopes->lockScope($db, $operation, $idpag);
             if (!hash_equals(self::scopeHash($scope), $scopeHash)) {
                 throw SifException::conflict('Recipient payment preview changed; review the current SIF balance');
