@@ -219,6 +219,14 @@ final class IntranetCancellationModal
             $warnings .= '<p class="pr-debt">Excés de pagament a WEB · '.self::money($paid-$price).'. Cal verificar les reserves al SIF.</p>';
         }
         $out .= '</div>';
+        $financed=$specialist && isset($e['usocFinancingPaymentId']);
+        if ($financed) {
+            $out.='<div class="alert alert-info"><p>Finançament USOC. La baixa i les decisions de l’alumne i de l’entitat es tramiten a l’expedient USOC. Aquesta pantalla només permet consultar les quotes. Indica el motiu de baixa a l’expedient USOC.</p>';
+            $out.=isset($e['usocWithdrawalUrl'])
+                ? '<a class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer" href="'.self::h($e['usocWithdrawalUrl']).'">Obre la baixa USOC en una pestanya nova</a>'
+                : 'La tramitació USOC no està disponible en aquest entorn.';
+            $out.='</div>';
+        }
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
         if ($registered) {
             $out .= '<p class="mb-2"><strong>Baixa registrada a WEB</strong></p>';
@@ -228,7 +236,7 @@ final class IntranetCancellationModal
             // Never present a default economic choice as the recorded decision.
             $out .= '<div hidden data-registered-draft>';
         }
-        $out .= '<div class="pr-draft"><fieldset'.($active?'':' disabled').'><legend>Dades baixa</legend>
+        $out .= '<div class="pr-draft"'.($financed?' hidden':'').'><fieldset'.($active?'':' disabled').'><legend>Dades baixa</legend>
             <label for="prisma-cancellation-reason">MOTIU BAIXA *</label>
             <textarea required maxlength="80" placeholder="Indica el motiu de la baixa" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
         if ($paid) {
@@ -248,7 +256,7 @@ final class IntranetCancellationModal
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
             <p class="pr-copies">Resguard i Inscripcions rebran l’avís intern encara que marquis la casella. L’avís al tutor manté les condicions habituals.</p></fieldset>';
-        if ($active) {
+        if ($active && !$financed) {
             try { $out .= self::previews($e,$paid,$choices); }
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
         }
@@ -256,14 +264,16 @@ final class IntranetCancellationModal
         if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
             && (($active && $paid !== null) || ($e['INSCRIT']??'')==='X')) {
             return $out.'<div data-commands class="mt-3">'
-                .($active?'<button type="button" class="btn btn-primary" data-prepare>Desa i comprova la baixa</button> ':'')
-                .'<button type="button" class="btn btn-outline-secondary" data-resume>'.($registered?'Recupera l’estat de la baixa':'Recupera la preparació').'</button>
-                <div data-result tabindex="-1" role="status" class="mt-2">'.($registered
+                .($active?'<button type="button" class="btn btn-primary" data-prepare'.($financed?' data-usoc-quotas':'').'>'.($financed?'Consulta les quotes USOC':'Desa i comprova la baixa').'</button> ':'')
+                .'<button type="button" class="btn btn-outline-secondary" data-resume'.($financed?' hidden':'').'>'.($registered?'Recupera l’estat de la baixa':'Recupera la preparació').'</button>
+                <div data-result tabindex="-1" role="status" class="mt-2">'.($financed
+                    ? 'La consulta de quotes no registra la baixa ni envia avisos.'
+                    : ($registered
                     ?'Comprova si queda algun pas pendent. Recuperar l’estat no inicia una nova baixa.'
-                    :'Desar la preparació no tramita la baixa ni reserva diners.').'</div>
+                    :'Desar la preparació no tramita la baixa ni reserva diners.')).'</div>
                 <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';
         }
-        if ($registered) return $out.'</section>';
+        if ($registered || $financed) return $out.'</section>';
         return $out.'<p class="small mt-3">Mode transitori · Esborrany local. En tancar es perd. No es registra cap baixa ni s’envien correus.</p></section>';
     }
 }

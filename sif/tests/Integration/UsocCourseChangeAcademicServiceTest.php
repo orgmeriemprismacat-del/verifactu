@@ -381,6 +381,22 @@ final class UsocCourseChangeAcademicServiceTest
         Assert::same($before,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=88')->fetchColumn());
     }
+    public function testCancellationProtectsSharedMoodleRightsBeforeEitherWithdrawal(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $web->exec("INSERT INTO inscripcions(ID,IDPAG,`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,Poblacio,TELEFON,A_PAGAR,PAGAMENT,`INSC CURS`,PERENNE,usuari,Grup)
+            SELECT 89,189,`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,Poblacio,TELEFON,A_PAGAR,PAGAMENT,'1','0',usuari,Grup FROM inscripcions WHERE ID=88");
+        foreach (["PERENNE='0'", "MES='11',PERENNE='1'"] as $change) {
+            $web->exec('UPDATE inscripcions SET '.$change.' WHERE ID=89');
+            Assert::throws(\RuntimeException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic','Motiu'),409);
+            Assert::same('Original note',$web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=88')->fetchColumn());
+            foreach ([$current,$previous] as $campus) Assert::same(3,(int)$campus->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+        }
+        $web->exec("UPDATE inscripcions SET PERENNE='0' WHERE ID=89");
+        Assert::same(true,$service->complete('operator',['ADMIN'],'cancel-academic','Motiu')['academic_completed']);
+        Assert::same('1',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=89')->fetchColumn());
+    }
+
     private function cancellationFixture(): array
     {
         [$db,$web,$current,$previous]=$this->fixture();

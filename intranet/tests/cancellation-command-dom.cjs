@@ -501,3 +501,34 @@ for(const cents of [0,4500]){
     host.remove();
 }
 console.log('OK specialist confirmation and replay with and without entity funds');
+
+{
+    const node=originalPanel.cloneNode(true);
+    node.dataset.specialist='1';
+    const host=w.document.createElement('div');
+    host.append(node);
+    w.document.body.append(host);
+    const prepare=node.querySelector('[data-prepare]');
+    prepare.setAttribute('data-usoc-quotas','');
+    const student={payer_role:'ALUMNE',total_cents:1000,paid_cents:0,pending_cents:1000,invoice_issued:true,refund_authorized:false};
+    const entity={...student,payer_role:'ENTITAT',paid_cents:800,pending_cents:200};
+    let quotas=[student,entity];
+    const requests=[];
+    w.PrismaBaixa.init(host,(action,payload)=>({
+        done(cb){
+            requests.push([action,JSON.parse(JSON.stringify(payload))]);
+            cb({ok:true,phase:'SPECIALIST_REVIEW',owner:'USOC',partitions:[],quotas});
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    prepare.click();
+    assert.deepEqual(requests,[['prepare',{expectedPaid:0,quotasOnly:true}]]);
+    assert.match(node.querySelector('[data-result]').textContent,/Quota de l’alumne.*Quota de l’entitat USOC.*8.00/);
+    for(quotas of [[entity,entity],[student,null],[student,{...entity,refund_authorized:true}],[{...student,paid_cents:1000,pending_cents:0},entity]]){
+        prepare.click();
+        assert.match(node.querySelector('[data-result]').textContent,/No s’han pogut verificar/);
+        assert.equal(node.querySelector('[data-confirm]').hidden,true);
+    }
+    host.remove();
+}
+console.log('OK scoped USOC read-only preview rejects inconsistent quota pairs');

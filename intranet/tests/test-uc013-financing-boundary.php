@@ -79,11 +79,15 @@ class FixtureIntranet {
 class LegacyUsocContext {
     static function open() {
         putenv('SIF_USOC_COURSE_CHANGE_FISCAL_UI_ENABLED='.(file_exists(__DIR__.'/fiscal-ui-enabled')?'1':'0'));
+        if(file_exists(__DIR__.'/cancellation-enabled')) putenv('SIF_USOC_CANCELLATION_UI_ENABLED=1');
         $_SESSION = ['csrf_alumnes_lifecycle' => 'token', 'csrf_usoc_financament' => 'token'];
+        if (file_exists(__DIR__.'/hint')) $_SESSION['usoc_cancellation_hint']=json_decode(file_get_contents(__DIR__.'/hint'),true);
         if (file_exists(__DIR__ . '/deny-session')) throw new RuntimeException('Denied', 401);
         return [new FixtureUser(), new FixtureIntranet()];
     }
-    static function persist($user, $intranet) {}
+    static function persist($user, $intranet) {
+        if(isset($_SESSION['usoc_cancellation_hint']))file_put_contents(__DIR__.'/hint',json_encode($_SESSION['usoc_cancellation_hint']));
+    }
 }
 STUB);
 file_put_contents($root . '/app/SifInternalUsocClient.php', <<<'STUB'
@@ -222,6 +226,14 @@ try {
     $html=file_get_contents('http://'.$address.'/alumnes-usoc-financament.php');
     $check(str_contains($html,'id="usoc-change-fiscal"') && str_contains($html,'id="usoc-fiscal-student-type"'),'Fiscal UI renders human classification when enabled');
     unlink($root.'/app/fiscal-ui-enabled');
+    touch($root.'/app/cancellation-enabled');
+    [$status]=$request('sifUsoc.php',['action'=>'execute_cancellation','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[]]);
+    $check($status===200,'Signed cancellation dispatch');
+    $page='http://'.$address.'/alumnes-usoc-financament.php?id_insc=12&idpag=';
+    $check(str_contains(file_get_contents($page.'13'),'value="cancel-test"'),'Same actor and enrollment can recover in another tab');
+    $check(!str_contains(file_get_contents($page.'14'),'cancel-test'),'Payment mismatch suppresses recovery');
+    file_put_contents($root.'/app/hint',json_encode([12=>['actor'=>'another','idpag'=>13,'request_id'=>'cancel-test']]));
+    $check(!str_contains(file_get_contents($page.'13'),'cancel-test'),'Actor mismatch suppresses recovery');
     [$status, $body] = $request('sifUsoc.php', ['action'=>'course_change_execution_status','request_id'=>'change-test']);
     $check($status === 200 && $body['fixture_method'] === 'courseChangeExecutionStatus', 'Status dispatch');
 } finally {

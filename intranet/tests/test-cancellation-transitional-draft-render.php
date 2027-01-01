@@ -119,5 +119,14 @@ foreach (['X', 'C', '', 'UNKNOWN'] as $state) {
     check(str_contains($closed, '<fieldset disabled>'), 'Inactive or unknown enrollment has disabled draft');
 }
 if (($argv[1] ?? "") === "--html") { echo $html; return; }
+putenv('SIF_USOC_UI_ENABLED=1');
+putenv('SIF_USOC_CANCELLATION_UI_ENABLED=1');
+$financed=['INSCRIT'=>'1','specialistWithdrawal'=>true,'usocFinancingPaymentId'=>'456']+$fixture;
+$handoff=static fn(array $e):string=>IntranetEnrollmentAcademicReader::renderCancellationContext(123,$e,'','');
+check(str_contains($handoff($financed),'/alumnes-usoc-financament.php?id_insc=123&amp;idpag=456#usoc-cancellation'),'Scoped USOC handoff');
+foreach ([['GENERAT'=>'1'],['usocFinancingPaymentId'=>'0'],['usocFinancingPaymentId'=>'1&x=3']] as $patch)
+    check(!str_contains($handoff($patch+$financed),'#usoc-cancellation'),'No handoff for invalid or blocked enrollment');
+putenv('SIF_USOC_CANCELLATION_UI_ENABLED=0');
+check(!str_contains($handoff($financed),'#usoc-cancellation'),'USOC disabled');
 echo "OK: transitional cancellation draft renderer\n";
 

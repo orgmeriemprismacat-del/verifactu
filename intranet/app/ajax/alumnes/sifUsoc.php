@@ -161,6 +161,12 @@ try {
             ) {
                 throw new RuntimeException('Invalid USOC cancellation input', 422);
             }
+            // Keep a lookup hint even if the response is lost after SIF commits.
+            // Only a fresh, actor-authorized SIF read can authorize the next step.
+            if (!is_array($_SESSION['usoc_cancellation_hint']??null)) $_SESSION['usoc_cancellation_hint']=[];
+            $_SESSION['usoc_cancellation_hint'][$idInsc]=[
+                'actor'=>$actorId,'idpag'=>$idpag,'request_id'=>$requestId,
+            ];
             $response = $client->executeCancellation(
                 $actorId,
                 $roles,

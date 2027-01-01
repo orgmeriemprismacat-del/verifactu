@@ -1,12 +1,13 @@
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 let checks=0;const check=(a,b)=>{assert.deepEqual(a,b);checks++;};
-function harness(){
+function harness(saved=new Map(),initial=''){
  const ids=['usoc-cancellation','usoc-cancel-request','usoc-cancel-code','usoc-cancel-date','usoc-cancel-confirm','usoc-cancel-status','usoc-cancel-form','usoc-cancel-execute','usoc-cancel-academic','usoc-cancel-new','usoc-cancel-message','usoc-cancel-reason','usoc-id-insc','usoc-idpag'];
  for(const role of ['student','entity'])for(const key of ['fiscal','economic','fiscal_reason','economic_reason','approval','rectification_amount','rectification_reason','refund_amount','refund_reference','refund_movement_date'])ids.push('usoc-cancel-'+role+'-'+key);
  const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',checked:false,disabled:false,textContent:'',events:{},addEventListener(e,fn){this.events[e]=fn;}}]));
- const queue=[],calls=[],saved=new Map();
- vm.runInNewContext(fs.readFileSync('intranet/public/js/alumnes-usoc-cancellation.js','utf8'),{document:{getElementById:id=>nodes[id],querySelector:()=>({content:'csrf'})},crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{setItem:(k,v)=>saved.set(k,v),getItem:()=>null,removeItem:k=>saved.delete(k)},fetch:async(url,o)=>{calls.push(JSON.parse(o.body));let data=queue.shift();if(data instanceof Error)throw data;if(typeof data==='function')data=data();return {ok:true,json:async()=>data};}});
+ const queue=[],calls=[];
+ nodes['usoc-id-insc'].value='88';nodes['usoc-idpag'].value='188';nodes['usoc-cancel-request'].value=initial;
+ vm.runInNewContext(fs.readFileSync('intranet/public/js/alumnes-usoc-cancellation.js','utf8'),{document:{getElementById:id=>nodes[id],querySelector:()=>({content:'csrf'})},crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k),removeItem:k=>saved.delete(k)},fetch:async(url,o)=>{calls.push(JSON.parse(o.body));let data=queue.shift();if(data instanceof Error)throw data;if(typeof data==='function')data=data();return {ok:true,json:async()=>data};}});
  nodes['usoc-id-insc'].value='88';nodes['usoc-idpag'].value='188';
  return {nodes,queue,calls,saved,emit:async(id,event='click')=>nodes[id].events[event]({preventDefault(){}})};
 }
@@ -18,6 +19,19 @@ function harness(){
  const execution={STATE:'COMPLETED',OPERATION:'CANCELLATION',ID_INSC:88,IDPAG:188,REQUEST_ID:'cancel-11111111-1111-4111-8111-111111111111'};
  h.queue.push({ok:true},{ok:true,execution});await h.emit('usoc-cancel-form','submit');
  check(h.calls[0].action,'execute_cancellation');check(h.calls[0].input.student.fiscal_action,'DEFER_FISCAL');check(h.calls[1].action,'cancellation_execution_status');check(h.nodes['usoc-cancel-academic'].disabled,false);
+ check(h.nodes['usoc-cancel-new'].disabled,true);
+ const reopened=harness(h.saved);
+ check(reopened.nodes['usoc-cancel-request'].value,execution.REQUEST_ID);
+ check(reopened.nodes['usoc-cancel-execute'].disabled,true);
+ reopened.nodes['usoc-id-insc'].value='89';await reopened.emit('usoc-id-insc','input');
+ check(reopened.nodes['usoc-cancel-request'].value,'');
+ reopened.nodes['usoc-id-insc'].value='88';reopened.nodes['usoc-idpag'].value='189';await reopened.emit('usoc-idpag','input');
+ check(reopened.nodes['usoc-cancel-request'].value,'');
+ reopened.nodes['usoc-idpag'].value='188';await reopened.emit('usoc-idpag','input');
+ check(reopened.nodes['usoc-cancel-request'].value,execution.REQUEST_ID);
+ const freshTab=harness(new Map(),execution.REQUEST_ID);
+ check(freshTab.nodes['usoc-cancel-academic'].disabled,true);check(freshTab.nodes['usoc-cancel-execute'].disabled,true);
+ check(freshTab.calls,[]);
  check([...h.saved.values()],[execution.REQUEST_ID]);h.nodes['usoc-cancel-reason'].value='Calendari';h.queue.push({ok:true,academic_completed:true,request_id:execution.REQUEST_ID});await h.emit('usoc-cancel-academic');check(h.calls[2].action,'complete_cancellation_academic');check(h.nodes['usoc-cancel-academic'].disabled,true);
  await h.emit('usoc-cancel-new');check(h.nodes['usoc-cancel-execute'].disabled,false);check(h.saved.size,0);
  const f=harness();f.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;f.queue.push({ok:true,execution:{...execution,ID_INSC:999}});await f.emit('usoc-cancel-status');check(f.nodes['usoc-cancel-academic'].disabled,true);

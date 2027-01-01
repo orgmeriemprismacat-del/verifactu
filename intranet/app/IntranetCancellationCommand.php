@@ -1052,13 +1052,18 @@ final class IntranetCancellationCommand
         // ordinary owner's single-row WEB lock. Never borrow that lock.
         if($batch===null&&in_array($action,['prepare','resume','confirm'],true)){
             $hint=self::one($db,self::SOURCE,[$id,$dni]);
+            $quotasOnly=($payload['quotasOnly']??false)===true;
+            if($quotasOnly) self::ensure($action==='prepare' && $finalTicket===null
+                && ($hint['TIPUS_INSC']??null)==='I' && (int)($hint['TIPUS_DESC']??0)===4
+                && ($hint['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING',
+                'La matrícula USOC ha canviat. Torna a consultar-la.');
             if($hint!==null&&(in_array($hint['TIPUS_INSC'],['P','G'],true)||(int)$hint['TIPUS_DESC']===4
                 ||trim((string)$hint['USOC_PAYMENT_MODEL'])!=='')
                 &&self::one($db,'SELECT enrollment_id FROM '.self::TABLE.' WHERE enrollment_id=?',[$id])===null){
                 require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
                 if($finalTicket!==null) self::ensure($action==='prepare'&&$hint['TIPUS_INSC']==='P');
                 self::checkFinishedCourse($db,$hint);
-                $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
+                $specialist=$quotasOnly?null:IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
                 if($specialist!==null)return $specialist;
                 self::ensure($finalTicket===null,'El propietari UC006 especialitzat no està disponible.');
                 if($action==='prepare'){
@@ -1101,6 +1106,7 @@ final class IntranetCancellationCommand
                 }
                 self::ensure(false,'Recupera la baixa amb el propietari especialitzat.');
             }
+            self::ensure(!$quotasOnly,'Cal recuperar l’expedient existent abans de continuar.');
         }
         $lock='intra-cancel-2008:'.$id;
         self::ensure((int)self::one($db,'SELECT GET_LOCK(?,2) AS acquired',[$lock])['acquired']===1,'Baixa en curs.','CUR010_UC006_WEB_LOCK_BUSY');

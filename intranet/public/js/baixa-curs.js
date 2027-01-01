@@ -263,6 +263,13 @@
             && draft.reason===sent.reason.trim() && draft.notes===sent.notes.trim() && draft.skip===sent.skip
             && (sent.choice!=='REFUND_PARTIAL' || draft.refund===amount(sent.partial,sent.expectedPaid));
     }
+    function validQuota(quota) {
+        return ['ALUMNE','ENTITAT'].includes(quota?.payer_role)
+            && ['total_cents','paid_cents','pending_cents'].every(key=>Number.isSafeInteger(quota[key])&&quota[key]>=0)
+            && quota.total_cents>0 && quota.paid_cents+quota.pending_cents===quota.total_cents
+            && typeof quota.invoice_issued==='boolean' && quota.refund_authorized===false
+            && (quota.invoice_issued || (quota.payer_role==='ENTITAT' && quota.paid_cents===0));
+    }
     function specialistPlan(reply) {
         const parts=reply?.partitions;
         if (!Array.isArray(parts) || !parts.length) return null;
@@ -354,6 +361,7 @@
         const partial = get('#prisma-cancellation-partial');
         const confirm = get('[data-confirm]');
         const prepare = get('[data-prepare]');
+        const quotasOnly=prepare?.hasAttribute('data-usoc-quotas')===true;
         const resume = get('[data-resume]');
         const fields = get('fieldset');
         let ticket = null, busy = false, context = null;
@@ -579,6 +587,13 @@
             ticket = null;
             result.textContent = action==='apply_signed' ? 'Comprovant i tramitant la decisió al SIF…' : 'Comprovant la baixa…';
             request.done(reply => {
+                if (quotasOnly && (reply?.ok!==true || reply.phase!=='SPECIALIST_REVIEW' || reply.owner!=='USOC'
+                    || !Array.isArray(reply.quotas) || reply.quotas.length!==2 || !reply.quotas.every(validQuota)
+                    || !reply.quotas.some(q=>q.payer_role==='ENTITAT')
+                    || !reply.quotas.some(q=>q.payer_role==='ALUMNE' && q.paid_cents===payload.expectedPaid))) {
+                    result.textContent='No s’han pogut verificar les quotes USOC. Torna a consultar la matrícula.';
+                    return;
+                }
                 if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
                     recoverAfterFailure=action==='prepare' && reply?.ok!==false;
@@ -617,10 +632,7 @@
                         result.append(line);
                     }
                     if (Array.isArray(reply.quotas)) for (const quota of reply.quotas) {
-                        if (!['ALUMNE','ENTITAT'].includes(quota.payer_role)
-                            || !['total_cents','paid_cents','pending_cents'].every(key=>Number.isSafeInteger(quota[key])&&quota[key]>=0)
-                            || quota.paid_cents+quota.pending_cents!==quota.total_cents
-                            || typeof quota.invoice_issued!=='boolean'||quota.refund_authorized!==false) continue;
+                        if (!validQuota(quota)) continue;
                         const line=document.createElement('p');
                         line.textContent=(quota.payer_role==='ALUMNE'?'Quota de l’alumne':'Quota de l’entitat USOC')
                             +' · '+(quota.total_cents/100).toFixed(2)+' € · Cobrat: '+(quota.paid_cents/100).toFixed(2)
@@ -628,7 +640,8 @@
                             +(quota.invoice_issued?'':' · Factura no emesa')+' · Sense autorització de devolució';
                         result.append(line);
                     }
-                    result.append(' Pendent d’autorització del propietari econòmic i de vinculació a Gestió de devolucions.');
+                    result.append(quotasOnly ? ' Consulta les decisions de cada pagador a l’expedient USOC.'
+                        : ' Pendent d’autorització del propietari econòmic i de vinculació a Gestió de devolucions.');
                     return;
                 }
                 if (reply.draft && (root.dataset.paid==='' || reply.draft.paid !== Number(root.dataset.paid))) {
@@ -830,6 +843,10 @@
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
                 result.classList.add('alert','alert-danger');
+                if (quotasOnly) {
+                    result.textContent=xhr.responseJSON?.message || 'No s’han pogut consultar les quotes USOC. Torna-ho a provar.';
+                    return;
+                }
                 // Recover once by reading WEB. Never replay a mutation or retry an explicit refusal.
                 recoverAfterFailure=action==='prepare' && !xhr.responseJSON
                     && (xhr.status===0 || xhr.status===200 || xhr.status>=500);
@@ -860,6 +877,10 @@
         if (prepare) prepare.addEventListener('click',() => {
             if (root.dataset.reservationBlocked === '1') return;
             if (root.dataset.paid==='' || !Number.isSafeInteger(Number(root.dataset.paid)) || Number(root.dataset.paid)<0) {result.textContent='Pagament no acreditat. Torna a consultar la matrícula.';return;}
+            if (quotasOnly) {
+                submit('prepare',{expectedPaid:Number(root.dataset.paid),quotasOnly:true});
+                return;
+            }
             if (!reason.value.trim()) { reason.focus(); result.textContent='Indica el motiu de baixa.'; return; }
             if (partial && !partial.reportValidity()) return;
             if (notes.required && !notes.value.trim()) {

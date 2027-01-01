@@ -44,11 +44,17 @@ final class UsocCancellationAcademicService
                 || $source['USOC_PAYMENT_MODEL']!=='ENTITY_FINANCING') throw new RuntimeException('Cancellation source changed',409);
             $pending='[SIF_USOC_CANCELLATION_PENDING:'.hash('sha256',$requestId).'|'.hash('sha256',$actor.'|'.$reason).'|'.$this->academicFingerprint($source).']';
             if (preg_match('/\[SIF_USOC_CANCELLATION_PENDING:[^\]]+\]/',(string)$source['OBSERVACIONS'],$stored) && $stored[0]!==$pending) throw new RuntimeException('Cancellation academic identity or reason differs from frozen request',409);
+            $this->assertExclusiveAccess($source);
             if (!str_contains((string)$source['OBSERVACIONS'],$pending)) {
                 $this->web->beginTransaction();
                 if ($this->source($id,$idpag,true)!==$source) throw new RuntimeException('Cancellation source changed before claim',409);
                 $stmt=$this->web->prepare("UPDATE inscripcions SET OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=? AND IDPAG=?");$stmt->execute([$pending,$id,$idpag]);$this->web->commit();
-                $source=$this->source($id,$idpag);
+                $claimed=$this->source($id,$idpag);
+                if ($this->academicFingerprint($claimed)!==$this->academicFingerprint($source)
+                    || !str_contains((string)$claimed['OBSERVACIONS'],$pending))
+                    throw new RuntimeException('Cancellation claim changed before Moodle withdrawal',409);
+                $source=$claimed;
+                $this->assertExclusiveAccess($source);
             }
             if (in_array($source['INSC CURS'],['1','M'],true)) $this->moodle->withdraw((string)$source['ANY'].$source['CURS'].$source['MES'].$source['Grup'],trim((string)$source['usuari']));
             if ((string)$source['PERENNE']==='1') $this->moodle->withdraw((string)$source['CURS'],trim((string)$source['usuari']));
@@ -60,6 +66,23 @@ final class UsocCancellationAcademicService
         } catch (Throwable $error) {if($this->web->inTransaction())$this->web->rollBack();throw $error;}
         finally {$stmt=$this->web->prepare('SELECT RELEASE_LOCK(?)');$stmt->execute([$lock]);}
     }
+    private function assertExclusiveAccess(array $source): void
+    {
+        $course=in_array($source['INSC CURS'],['1','M'],true);
+        $open=(string)$source['PERENNE']==='1';
+        if (!$course && !$open) return;
+        $username=trim((string)$source['usuari']);
+        if ($username==='' || trim((string)$source['CURS'])==='')
+            throw new RuntimeException('Missing Moodle cancellation identity',409);
+        // Check both rights before removing either one. The open classroom
+        // is shared across editions, the ordinary course is edition-specific.
+        $stmt=$this->web->prepare("SELECT ID FROM inscripcions WHERE ID<>? AND usuari=? AND CURS=?
+            AND ((?=1 AND PERENNE='1') OR (?=1 AND `INSC CURS` IN ('1','M')
+                AND `ANY`=? AND MES=? AND Grup=?)) LIMIT 1");
+        $stmt->execute([$source['ID'],$username,$source['CURS'],(int)$open,(int)$course,$source['ANY'],$source['MES'],$source['Grup']]);
+        if ($stmt->fetchColumn()!==false) throw new RuntimeException('Shared Moodle access requires review',409);
+    }
+
     private function academicFingerprint(array $source): string
     {
         // Freeze only the academic target and its eligibility. Observations

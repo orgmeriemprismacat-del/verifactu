@@ -246,6 +246,11 @@ final class IntranetEnrollmentAcademicReader
                         || (int)($s['TIPUS_DESC'] ?? 0) === 4
                         || trim((string)($s['USOC_PAYMENT_MODEL'] ?? '')) !== '';
                     $idpagText = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
+                    if (($s['TIPUS_INSC']??null)==='I' && (string)($s['TIPUS_DESC']??'')==='4'
+                        && ($s['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING' && (int)$s['MEMBERS']===1
+                        && (int)$s['GIFTS']===0 && $idpagText!==null && (string)(int)$idpagText===$idpagText) {
+                        $e['usocFinancingPaymentId']=$idpagText;
+                    }
                     $idpag = $idpagText === null ? 0 : (int) $idpagText;
                     if ($idpag > 0 && (string) $idpag === $idpagText && ($s['TIPUS_INSC'] ?? null) === 'I'
                         && isset($s['TIPUS_DESC'], $s['MEMBERS'], $s['GIFTS'])
@@ -331,6 +336,12 @@ final class IntranetEnrollmentAcademicReader
         if (!$active) {
             $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
                 . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
+        }
+        if (($active || $status==='X') && $id>0 && isset($e['usocFinancingPaymentId'])
+            && IntranetEnrollmentCourseNavigation::positiveId($e['usocFinancingPaymentId'])!==null
+            && filter_var(getenv('SIF_USOC_UI_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && getenv('SIF_USOC_CANCELLATION_UI_ENABLED')==='1') {
+            $e['usocWithdrawalUrl']='/alumnes-usoc-financament.php?id_insc='.$id.'&idpag='.$e['usocFinancingPaymentId'].'#usoc-cancellation';
         }
         $modal = IntranetCancellationModal::render($active, $e);
         $commands = str_contains($modal, 'data-commands');
