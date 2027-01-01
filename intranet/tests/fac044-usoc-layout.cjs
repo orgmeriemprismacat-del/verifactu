@@ -24,7 +24,12 @@ try{
         const modal=$('#prisma-modal-academic-enrollment').addClass('show').show();
         const header=modal.find('.modal-header')[0],title=modal.find('.modal-title').text('Gestió de diners')[0];
         const detail=$('<section class="v3-money"></section>').appendTo(modal.find('.modal-body'));
-        const box=mountEntityReassignment(detail,detail);
+        const layout=$('<div class="v12-wallet-layout"></div>').appendTo(detail);
+        const choices=$('<section class="v12-money-choices"><h3>Què vols fer?</h3></section>').appendTo(layout);
+        const grid=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
+        const action=$('<button class="btn btn-outline-primary">Reassigna la quota de l’entitat USOC</button>').appendTo(grid);
+        const panel=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
+        const box=mountEntityReassignment(detail,panel);
         if(getComputedStyle(header).backgroundColor!=='rgb(72, 106, 169)')throw Error('Incorrect header color');
         const secondary=box.find('.btn-outline-primary').first()[0],primary=box.find('.btn-primary')[0];
         const colors=[secondary,primary].map(el=>getComputedStyle(el).backgroundColor);
@@ -35,11 +40,15 @@ try{
             const centered=Math.abs(head.left+head.width/2-label.left-label.width/2)<2;
             const close=modal.find('.btn-close')[0].getBoundingClientRect();
             const fields=box.find('input:visible');
-            return fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
+            const oneColumn=width>480||panel.offset().top>=choices.offset().top+choices.outerHeight()-1;
+            const valid=oneColumn&&fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
                 &&centered&&close.left>=label.right-2&&secondary.offsetWidth>0
-                &&detail[0].scrollWidth<=detail[0].clientWidth+1&&modal[0].scrollWidth<=width+1;
+                &&detail[0].scrollWidth<=detail[0].clientWidth+1&&modal[0].scrollWidth<=width+1
+                &&box[0].scrollWidth<=box[0].clientWidth+1;
+            return valid?true:{width,oneColumn,centered,close:close.left-label.right,modal:modal[0].scrollWidth,
+                detail:detail[0].scrollWidth-detail[0].clientWidth,box:box[0].scrollWidth-box[0].clientWidth};
         });
-        document.title=good&&widths.every(Boolean)?'PASS':JSON.stringify({colors,widths});
+        document.title=good&&widths.every(x=>x===true)?'PASS':JSON.stringify({colors,widths});
         </script>`);
     const html=execFileSync(process.env.CHROME_BIN||'google-chrome',['--headless','--disable-gpu',
         '--user-data-dir='+path.join(tmp,'profile'),'--dump-dom','file://'+file],{encoding:'utf8',timeout:30000});

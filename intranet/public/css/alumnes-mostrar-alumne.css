@@ -2144,3 +2144,26 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-e
         position:static;
     }
 }
+
+/* The portal may narrow the modal container independently of the viewport. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-dialog:has(.v3-money) {
+    max-width:min(1160px,calc(100% - 16px));
+}
+#prisma-modal-academic-enrollment .v3-money {
+    container-type:inline-size;
+    min-width:0;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-specialist-money .btn {
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    height:auto;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-specialist-money .v12-money-choice-grid {
+    grid-template-columns:minmax(0,1fr);
+}
+@container (max-width: 640px) {
+    #prisma-modal-academic-enrollment .v3-money .v12-wallet-layout {
+        grid-template-columns:minmax(0,1fr);
+    }
+}
