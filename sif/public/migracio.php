@@ -8,6 +8,16 @@ header('Referrer-Policy: same-origin');
 $nonce=bin2hex(random_bytes(16));
 header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'unsafe-inline'");
 define('PRISMA_BATCH_PRIVATE',true);
+// Optional read-only master dashboard runs only after the existing access checks.
+// Do not deploy a new front controller while a lot is active: lotVersion pins it.
+function lotMasterPage(string $html,array $c,array $s=[]):string{
+    $file=dirname(__DIR__).'/private/migration-master/panel.php';
+    if(!is_file($file))return $html;
+    try{
+        require_once $file;
+        return MigrationMasterPanel::insert($html,MigrationMasterPanel::render(dirname(__DIR__).'/private',$c,$s));
+    }catch(Throwable){return $html;}
+}
 $root=dirname(__DIR__).'/private/migration/lots';
 $stage='BOOTSTRAP';
 try{
@@ -24,7 +34,13 @@ try{
     if(($c['form_readonly']??false)===true){
         $stage='DEV_FORM';
         require $root.'/form-readonly.php';
-        lotDevFormRoute($c);
+        if(($_SERVER['REQUEST_METHOD']??'')==='GET'){
+            ob_start();
+            try{lotDevFormRoute($c);$page=ob_get_clean();}
+            catch(Throwable $e){ob_end_clean();throw $e;}
+            // The diagnostic form's own session/origin check is the authority.
+            echo lotDevFormAuthorized($c,$_SERVER,$_SESSION??[],time())?lotMasterPage($page,$c):$page;
+        }else lotDevFormRoute($c);
         exit;
     }
     $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';
@@ -90,7 +106,10 @@ try{
     $stage='STATUS';
     $s=lotControl($c,'status');
     $stage='VIEW';
-    require $root.'/view.php';
+    ob_start();
+    try{require $root.'/view.php';$page=ob_get_clean();}
+    catch(Throwable $e){ob_end_clean();throw $e;}
+    echo lotMasterPage($page,$c,$s);
 }catch(Throwable $e){
     $code=function_exists('lotPanelFailureCode')?lotPanelFailureCode($e):'BOOTSTRAP_FAILED';
     // Older bootstrap code has a smaller diagnostic allowlist. These are
@@ -108,6 +127,7 @@ try{
         .' location='.$location.':'.$e->getLine().' detail='.$reason);
     http_response_code(503);echo 'Accés o configuració no disponible.';
 }
+
 
 
 
