@@ -305,9 +305,22 @@ try {
 <fieldset class="border p-3"><legend><?php echo $label; ?></legend>
 <label>Decisió fiscal <select class="form-control" id="usoc-cancel-<?php echo $role; ?>-fiscal" required><option value="">Selecciona</option><option value="RECTIFY">Rectificar amb aprovació fiscal</option><option value="NO_FISCAL_EFFECT">Sense efecte fiscal, amb justificació</option><option value="DEFER_FISCAL">Ajornar la resolució fiscal</option></select></label>
 <label>Decisió econòmica <select class="form-control" id="usoc-cancel-<?php echo $role; ?>-economic" required><option value="">Selecciona</option><option value="REFUND">Registrar retorn bancari comprovat</option><option value="NO_REFUND">Sense retorn, amb justificació</option><option value="DEFER_REFUND">Ajornar el retorn</option></select></label>
-<?php foreach (['fiscal_reason'=>'Justificació fiscal','economic_reason'=>'Justificació econòmica','approval'=>'UUID d’aprovació fiscal (si es rectifica)','rectification_amount'=>'Variació fiscal signada (si es rectifica)','rectification_reason'=>'Codi de causa fiscal (si es rectifica)','refund_amount'=>'Import del retorn comprovat','refund_reference'=>'Referència bancària del retorn','refund_movement_date'=>'Data/hora bancària del retorn (AAAA-MM-DD HH:MM:SS)'] as $key=>$text) { ?>
+<?php foreach (['fiscal_reason'=>'Justificació fiscal','economic_reason'=>'Justificació econòmica','rectification_amount'=>'Variació fiscal signada (si es rectifica)','rectification_reason'=>'Codi de causa fiscal (si es rectifica)','refund_amount'=>'Import del retorn comprovat','refund_reference'=>'Referència bancària del retorn','refund_movement_date'=>'Data/hora bancària del retorn (AAAA-MM-DD HH:MM:SS)'] as $key=>$text) { ?>
 <label class="d-block"><?php echo $text; ?><input class="form-control" id="usoc-cancel-<?php echo $role.'-'.$key; ?>" maxlength="1000"></label>
-<?php } ?></fieldset><?php } ?>
+<?php } ?>
+<?php $prefix='usoc-cancel-'.$role.'-'; ?>
+<input type="hidden" id="<?= $prefix ?>approval">
+<div hidden id="<?= $prefix ?>classification" class="mt-2">
+<button type="button" class="btn btn-outline-primary" id="<?= $prefix ?>preview">Consultar rectificació</button>
+<p role="status" id="<?= $prefix ?>summary"></p>
+<label>Tipus de rectificativa <select id="<?= $prefix ?>type" class="form-control">
+<option value="">Selecciona</option><option>R1</option><option>R3</option><option>R4</option></select></label>
+<label class="d-block">Fonament legal <textarea class="form-control" id="<?= $prefix ?>basis"></textarea></label>
+<label class="d-block">Fets que justifiquen la rectificació <textarea class="form-control" id="<?= $prefix ?>facts"></textarea></label>
+<p>L’aprovació registra la classificació fiscal d’aquest pagador. La factura es rectifica quan es tramita la resolució econòmica.</p>
+<button type="button" disabled id="<?= $prefix ?>approve" class="btn btn-primary">Aprovar la classificació fiscal</button>
+</div>
+</fieldset><?php } ?>
 <label><input id="usoc-cancel-confirm" type="checkbox"> He revisat la decisió de cada pagador i els moviments comprovats.</label>
 <button class="btn btn-danger" type="submit" id="usoc-cancel-execute">Registrar resolució de baixa</button>
 </form>
@@ -317,7 +330,7 @@ try {
 <button type="button" id="usoc-cancel-retry" hidden>Reintentar avisos pendents</button>
 <button type="button" class="btn btn-warning" id="usoc-cancel-academic" disabled>Confirmar baixa a WEB i Moodle</button>
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
-</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270101-notices"></script>
+</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270102-fiscal"></script>
 <?php } ?>
 <script src="/js/prisma-fiscal-province.js?ver=20261230b"></script>
 <script src="/js/alumnes-usoc-financament.js?ver=20270101"></script>

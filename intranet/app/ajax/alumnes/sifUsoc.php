@@ -49,7 +49,7 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
     if (getenv('SIF_ENV')==='preproduction' && !in_array($action,[
-        'view','execute_cancellation','cancellation_execution_status','complete_cancellation_academic','retry_cancellation_notices',
+        'view','cancellation_approval_status','cancellation_approve_fiscal','execute_cancellation','cancellation_execution_status','complete_cancellation_academic','retry_cancellation_notices',
     ],true)) throw new RuntimeException('Operació fora del circuit de baixa.',403);
     $client = new SifInternalUsocClient();
 
@@ -64,7 +64,23 @@ try {
             '/alumnes/mostrar-alumne/'
         );
 
-        if ($action==='retry_cancellation_notices') {
+        if (in_array($action,['cancellation_approval_status','cancellation_approve_fiscal'],true)) {
+            $approve=$action==='cancellation_approve_fiscal';
+            $keys=['action','request_id','id_insc','idpag','input','payer_role'];
+            if ($approve) $keys=array_merge($keys,['proposal_fingerprint','invoice_type','legal_basis','business_facts']);
+            if (getenv('SIF_USOC_CANCELLATION_UI_ENABLED')!=='1') throw new RuntimeException('Baixa no habilitada.',403);
+            if (array_diff(array_keys($payload),$keys) || !is_array($payload['input']??null)
+                || !in_array($payload['payer_role']??null,['student','entity'],true))
+                throw new InvalidArgumentException('Dades fiscals no vàlides.',422);
+            $payload['request_id']=UsocInput::requestId($payload['request_id']??null);
+            foreach (['id_insc','idpag'] as $key) $payload[$key]=positiveInt($payload[$key]??null,'Identificador incorrecte');
+            if ($approve) {
+                foreach (['proposal_fingerprint','invoice_type','legal_basis','business_facts'] as $key)
+                    if (!is_string($payload[$key]??null) || trim($payload[$key])==='' || strlen($payload[$key])>16000)
+                        throw new InvalidArgumentException('Cal completar la classificació fiscal.',422);
+            }
+            $response=$client->request($actorId,$roles,$payload);
+        } elseif ($action==='retry_cancellation_notices') {
             require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
             require_once $root.'/app/UsocCancellationNotices.php';
             $requestId=UsocInput::requestId($payload['request_id']??null);

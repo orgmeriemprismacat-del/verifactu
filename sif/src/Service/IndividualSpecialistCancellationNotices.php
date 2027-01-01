@@ -48,7 +48,7 @@ final class IndividualSpecialistCancellationNotices
 
     public static function enqueue(PDO $db,array $a,string $hash,array $academic):void
     {
-        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'
+        self::need($db->inTransaction()&&TransitionalBusinessRuntime::individualCancellation()
             &&getenv('INTRA_CANCELLATION_2008_PAID')==='1'
             &&in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
             &&in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true));

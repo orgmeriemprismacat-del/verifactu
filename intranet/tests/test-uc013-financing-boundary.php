@@ -232,7 +232,23 @@ try {
     $html=file_get_contents('http://'.$address.'/alumnes-usoc-financament.php');
     $check(str_contains($html,'id="usoc-change-fiscal"') && str_contains($html,'id="usoc-fiscal-student-type"'),'Fiscal UI renders human classification when enabled');
     unlink($root.'/app/fiscal-ui-enabled');
+    $tax=['action'=>'cancellation_approval_status','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[],'payer_role'=>'student'];
+    [$status]=$request('sifUsoc.php',$tax);
+    $check($status===403,'Cancellation proposal requires enabled UI');
     touch($root.'/app/cancellation-enabled');
+    [$status,$body]=$request('sifUsoc.php',$tax);
+    $check($status===200 && $body['args'][0]==='server-actor' && $body['args'][2]===$tax,'Cancellation proposal binds server actor');
+    [$status]=$request('sifUsoc.php',$tax+['actor_id'=>'untrusted']);
+    $check($status===422,'Cancellation approval rejects actor override');
+    $tax['action']='cancellation_approve_fiscal';
+    [$status]=$request('sifUsoc.php',$tax);
+    $check($status===422,'Missing cancellation classification rejected');
+    $tax+=['invoice_type'=>'R4','legal_basis'=>'test','business_facts'=>'fixture','proposal_fingerprint'=>str_repeat('a',64)];
+    [$status]=$request('sifUsoc.php',$tax,false);
+    $check($status===403,'Cancellation approval requires CSRF');
+    [$status,$body]=$request('sifUsoc.php',$tax);
+    $check($status===200 && $body['args'][2]===$tax,'Cancellation approval forwards exact decision');
+
     [$status]=$request('sifUsoc.php',['action'=>'execute_cancellation','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[]]);
     $check($status===503,'No economic write when academic cancellation is disabled');
     file_put_contents($root.'/app/hint',json_encode([12=>['actor'=>'server-actor','idpag'=>13,'request_id'=>'cancel-test']]));

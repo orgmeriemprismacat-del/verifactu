@@ -3,8 +3,8 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 let checks=0;const check=(a,b)=>{assert.deepEqual(a,b);checks++;};
 function harness(saved=new Map(),initial=''){
  const ids=['usoc-cancel-skip','usoc-cancel-retry','usoc-cancellation','usoc-cancel-request','usoc-cancel-code','usoc-cancel-date','usoc-cancel-confirm','usoc-cancel-status','usoc-cancel-form','usoc-cancel-execute','usoc-cancel-academic','usoc-cancel-new','usoc-cancel-message','usoc-cancel-reason','usoc-id-insc','usoc-idpag'];
- for(const role of ['student','entity'])for(const key of ['fiscal','economic','fiscal_reason','economic_reason','approval','rectification_amount','rectification_reason','refund_amount','refund_reference','refund_movement_date'])ids.push('usoc-cancel-'+role+'-'+key);
- const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',checked:false,disabled:false,textContent:'',events:{},addEventListener(e,fn){this.events[e]=fn;}}]));
+ for(const role of ['student','entity'])for(const key of ['classification','preview','approve','summary','type','basis','facts','fiscal','economic','fiscal_reason','economic_reason','approval','rectification_amount','rectification_reason','refund_amount','refund_reference','refund_movement_date'])ids.push('usoc-cancel-'+role+'-'+key);
+ const nodes=Object.fromEntries(ids.map(id=>[id,{id,value:'',checked:false,disabled:false,textContent:'',events:{},addEventListener(e,fn){this.events[e]=fn;}}]));
  const queue=[],calls=[];
  nodes['usoc-id-insc'].value='88';nodes['usoc-idpag'].value='188';nodes['usoc-cancel-request'].value=initial;
  vm.runInNewContext(fs.readFileSync('intranet/public/js/alumnes-usoc-cancellation.js','utf8'),{document:{getElementById:id=>nodes[id],querySelector:()=>({content:'csrf'})},crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k),removeItem:k=>saved.delete(k)},fetch:async(url,o)=>{calls.push(JSON.parse(o.body));let data=queue.shift();if(data instanceof Error)throw data;if(typeof data==='function')data=data();return {ok:true,json:async()=>data};}});
@@ -88,5 +88,28 @@ function harness(saved=new Map(),initial=''){
  check(notices.calls[2].action,'retry_cancellation_notices');
  check(notices.nodes['usoc-cancel-retry'].hidden,true);
  check(notices.calls.filter(c=>c.action==='complete_cancellation_academic').length,1);
+ const tax=harness();
+ const student=key=>tax.nodes['usoc-cancel-student-'+key];
+ student('fiscal').value='RECTIFY';
+ tax.nodes['usoc-cancel-entity-fiscal'].value='DEFER_FISCAL';
+ for(const role of ['student','entity'])tax.nodes['usoc-cancel-'+role+'-economic'].value='DEFER_REFUND';
+ const proposal={ok:true,request_id:execution.REQUEST_ID,payer_role:'student',invoice_uuid:'invoice-test',
+   amount:'-75.00',reason:'ANULACIO_TOTAL',proposal_fingerprint:'a'.repeat(64),approval:null};
+ tax.queue.push(proposal);
+ await tax.emit('usoc-cancel-student-preview');
+ check(student('approve').disabled,false);
+ student('type').value='R4';student('basis').value='Test basis';student('facts').value='Test facts';
+ tax.queue.push({...proposal,approval:{decision_event_uuid:'test-event',invoice_type:'R4'}});
+ await tax.emit('usoc-cancel-student-approve');
+ check(tax.calls.map(c=>c.action),['cancellation_approval_status','cancellation_approve_fiscal']);
+ check(tax.calls[1].proposal_fingerprint,proposal.proposal_fingerprint);
+ check(student('approval').value,'test-event');
+ check(tax.nodes['usoc-cancel-entity-approval'].value,'');
+ await tax.emit('usoc-cancel-student-basis','input');
+ check(student('approval').value,'');
+ tax.queue.push({...proposal,payer_role:'entity',approval:{decision_event_uuid:'wrong'}});
+ await tax.emit('usoc-cancel-student-preview');
+ check(student('approval').value,'');
+ check(student('approve').disabled,true);
  console.log('UC013 cancellation UI: '+checks+' assertions PASS');
 })();

@@ -184,6 +184,7 @@ namespace Prisma\Sif\Database {
             \Prisma\Sif\Tests\Uc058\event('SIF_OPEN');
             return new \Prisma\Sif\Tests\Uc058\FixturePdo();
         }
+        public static function makeCronWebReader(array $config): \PDO { return self::makeLegacy($config); }
         public static function makeLegacy(array $config): \PDO {
             \Prisma\Sif\Tests\Uc058\event('WEB_OPEN');
             if (getenv('UC058_FIXTURE_STOP_AT_WEB') === '1') {

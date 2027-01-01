@@ -106,7 +106,12 @@ final class IndividualSpecialistCancellationExecutor
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->sif,'sif');
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->web,'web');
         self::need($this->sif!==$this->web&&!$this->sif->inTransaction()&&!$this->web->inTransaction());
-        IntranetDevOwnerConnection::assertWebSession($this->web);
+        if (getenv('SIF_ENV')==='preproduction') {
+            require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+            self::need($finalTicket===null && $this->web->query("SELECT SUBSTRING_INDEX(CURRENT_USER(),'@',1)")->fetchColumn()
+                ===getenv('SIF_ENROLLMENT_CANCELLATION_WEB_USER'));
+            TransitionalDedicatedWebWriter::assertPdo($this->web,'CANCELLATION',true);
+        } else IntranetDevOwnerConnection::assertWebSession($this->web);
         $person=$this->source($id,$dni);$owner=Preview::owner($person);
         if($owner===null)return null;
         self::need($finalTicket===null||($owner==='PACK'&&$action==='prepare'&&preg_match('/^[a-f0-9]{64}$/D',$finalTicket)===1));

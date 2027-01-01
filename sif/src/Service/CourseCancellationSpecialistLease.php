@@ -203,7 +203,7 @@ final class CourseCancellationSpecialistLease
         $individual=$mode!=='COURSE';
         if ($individual&&(array_key_exists('operation_id',$binding)||!in_array($binding['owner']??null,['PACK','GRUP','USOC'],true)))
             throw new \DomainException('Invalid individual specialist binding',409);
-        if (($mode==='INDIVIDUAL_PREVIEW' ? !TransitionalBusinessRuntime::individualCancellation() : getenv('SIF_ENV')!=='development')
+        if (($individual ? !TransitionalBusinessRuntime::individualCancellation() : getenv('SIF_ENV')!=='development')
             || !ManualLinkedRuntime::fenceEnabled()
             || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -212,7 +212,7 @@ final class CourseCancellationSpecialistLease
             throw new \DomainException('CUR010 specialist lease unavailable');
         TransitionalBusinessRuntime::assertDatabase($sif,'sif');
         TransitionalBusinessRuntime::assertDatabase($web,'web');
-        $pair=$individual?Cur010ProjectionScope::pair($sif,$web):null;
+        $pair=$individual?Cur010ProjectionScope::pair($sif,$web,true):null;
         if ($mode==='INDIVIDUAL_WRITE') self::assertIndividualWriterCoverage($web);
         $original=self::load($web,$binding);
         $root=Roots::editionLock($original['edition']);
@@ -263,7 +263,7 @@ final class CourseCancellationSpecialistLease
                     if ((string)self::q($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==(string)$session) return false;
                 $webLease->checkpoint();
                 if ($individual) {
-                    if (Cur010ProjectionScope::pair($sif,$web)!==$pair) return false;
+                    if (Cur010ProjectionScope::pair($sif,$web,true)!==$pair) return false;
                     self::assertMarkerScope($web,$original,$binding['edition_id'],null);
                     if ($mode==='INDIVIDUAL_WRITE') self::assertIndividualWriterCoverage($web);
                 } else self::assertMarkers($web,$original,$binding['edition_id'],$binding['operation_id']);

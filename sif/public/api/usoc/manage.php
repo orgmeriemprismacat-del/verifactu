@@ -586,7 +586,7 @@ try {
         return;
     }
 
-    if (in_array($action, ['execute_cancellation', 'cancellation_fiscal_proposal'], true)) {
+    if (in_array($action, ['execute_cancellation', 'cancellation_fiscal_proposal','cancellation_approval_status','cancellation_approve_fiscal'], true)) {
         $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
         $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
         $input = $payload['input'] ?? null;
@@ -693,6 +693,13 @@ try {
             $rectificationBridge
         );
 
+        if (in_array($action,['cancellation_approval_status','cancellation_approve_fiscal'],true)) {
+            $proposal=$service->fiscalProposal($db,$idInsc,$idpag,requiredRequestId($payload['request_id']??null),
+                (string)$actor['actor_id'],$input);
+            JsonResponse::send((new \Prisma\Sif\Service\UsocCourseChangeFiscalApprovalService($db,$config))
+                ->cancellation($actor,$proposal,$payload,$input['reason_code'],$action==='cancellation_approval_status'));
+            return;
+        }
         if ($action === 'cancellation_fiscal_proposal') {
             JsonResponse::send([
                 'ok' => true,

@@ -106,14 +106,7 @@
         if(busy)return;busy=true;const context=identity();completed=null;resolved=false;uncertain=true;refresh();
         try {showStatus(await request({action:'cancellation_execution_status',request_id:value('usoc-cancel-request')}),context);}catch(error){message.textContent=error.message;}finally{busy=false;refresh();}
     });
-    get('usoc-cancel-form').addEventListener('input',event=>{if(event.target?.id!=='usoc-cancel-confirm')get('usoc-cancel-confirm').checked=false;});
-    get('usoc-cancel-form').addEventListener('submit',async event=>{
-        event.preventDefault();if(busy||uncertain||!storageKey()||!get('usoc-cancel-confirm').checked)return;
-        if (reviewed!==identity()) {
-            get('usoc-cancel-confirm').checked=false;
-            message.textContent='Ha canviat la inscripció. Revisa les decisions abans de confirmar.';
-            return;
-        }
+    function decisionInput(){
         const input={reason_code:value('usoc-cancel-code'),effective_at:value('usoc-cancel-date').replace('T',' ')};
         if(input.effective_at.length===16)input.effective_at+=':00';
         for(const role of ['student','entity']) {
@@ -122,6 +115,85 @@
             input[role]={fiscal_action:fiscal,economic_action:economic,fiscal_reason:field(role,'fiscal_reason'),economic_reason:field(role,'economic_reason')};
             if(fiscal==='RECTIFY')Object.assign(input[role],{rectification_mode:'DIFERENCIES',rectification_amount:field(role,'rectification_amount'),rectification_reason:field(role,'rectification_reason'),uc74_decision_event_uuid:field(role,'approval')});
             if(economic==='REFUND')Object.assign(input[role],{refund_amount:field(role,'refund_amount'),refund_reference:field(role,'refund_reference'),refund_movement_date:field(role,'refund_movement_date')});
+        }
+        return input;
+    }
+    const panels=[];
+    for(const role of ['student','entity']){
+        const node=key=>get('usoc-cancel-'+role+'-'+key);
+        if(!node('classification'))continue;
+        let fingerprint='', revision=0;
+        function invalidate(){
+            revision++;
+            fingerprint='';
+            node('approval').value='';
+            node('summary').textContent='';
+            node('approve').disabled=true;
+            node('classification').hidden=field(role,'fiscal')!=='RECTIFY';
+        }
+        panels.push(invalidate);
+        get('usoc-cancel-form').addEventListener('change',event=>{
+            const id=event.target?.id||'';
+            if(id==='usoc-cancel-confirm')return;
+            if(id.startsWith('usoc-cancel-'+role+'-') && !['type','basis','facts'].some(key=>id===node(key).id)
+                || ['usoc-cancel-code','usoc-cancel-date'].includes(id))invalidate();
+        });
+        for(const key of ['type','basis','facts']) node(key).addEventListener('input',()=>{
+            revision++;
+            if(node('approval').value)invalidate();
+        });
+        async function classify(approve){
+            if(busy||uncertain||!storageKey()||field(role,'fiscal')!=='RECTIFY')return;
+            const input=decisionInput();
+            if(!input)return;
+            if(!value('usoc-cancel-request'))get('usoc-cancel-request').value='cancel-'+crypto.randomUUID();
+            const request_id=value('usoc-cancel-request'), context=identity(), stamp=revision;
+            const payload={action:approve?'cancellation_approve_fiscal':'cancellation_approval_status',
+                request_id,payer_role:role,id_insc:value('usoc-id-insc'),idpag:value('usoc-idpag'),input};
+            if(approve){
+                if(!fingerprint||!field(role,'type')||!field(role,'basis')||!field(role,'facts')){
+                    message.textContent='Revisa la proposta i completa la classificació fiscal.';return;
+                }
+                Object.assign(payload,{proposal_fingerprint:fingerprint,invoice_type:field(role,'type'),
+                    legal_basis:field(role,'basis'),business_facts:field(role,'facts')});
+            }
+            busy=true;refresh();get('usoc-cancel-confirm').checked=false;
+            node('approve').disabled=true;node('approval').value='';node('summary').textContent='';
+            try{
+                try{sessionStorage.setItem(storageKey(),request_id);}catch(_){}
+                const data=await request(payload);
+                if(context!==identity()||revision!==stamp||data.request_id!==request_id||data.payer_role!==role
+                    ||!data.invoice_uuid||!/^[a-f0-9]{64}$/.test(data.proposal_fingerprint)
+                    ||(approve&&data.proposal_fingerprint!==fingerprint)||data.review_required)
+                    throw new Error('Torna a consultar la proposta fiscal.');
+                fingerprint=data.proposal_fingerprint;
+                const event=data.approval?.decision_event_uuid;
+                if(event)node('approval').value=event;
+                node('summary').textContent='Factura '+data.invoice_uuid+' · '+data.amount+' € · '+data.reason+
+                    (event?' · Classificació aprovada '+data.approval.invoice_type:' · Pendent d’aprovació');
+                node('approve').disabled=!!event;
+                message.textContent='Revisa les decisions dels dos pagadors abans de confirmar la baixa.';
+            }catch(error){invalidate();message.textContent=error.message+' Consulta la proposta abans de repetir l’aprovació.';}
+            finally{busy=false;refresh();}
+        }
+        node('preview').addEventListener('click',()=>classify(false));
+        node('approve').addEventListener('click',()=>classify(true));
+    }
+    get('usoc-cancel-form').addEventListener('input',event=>{if(event.target?.id!=='usoc-cancel-confirm')get('usoc-cancel-confirm').checked=false;});
+    get('usoc-cancel-form').addEventListener('submit',async event=>{
+        event.preventDefault();if(busy||uncertain||!storageKey()||!get('usoc-cancel-confirm').checked)return;
+        if (reviewed!==identity()) {
+            get('usoc-cancel-confirm').checked=false;
+            message.textContent='Ha canviat la inscripció. Revisa les decisions abans de confirmar.';
+            return;
+        }
+        const input=decisionInput();
+        if(!input)return;
+        for(const role of ['student','entity']) {
+            if(input[role].fiscal_action==='RECTIFY'&&!input[role].uc74_decision_event_uuid){
+                message.textContent='Consulta i aprova la rectificació de cada pagador abans de continuar.';
+                return;
+            }
         }
         if(!value('usoc-cancel-request')) get('usoc-cancel-request').value='cancel-'+crypto.randomUUID();
         const reference=value('usoc-cancel-request'); const selected=identity();
@@ -151,6 +223,7 @@
         completed=null;resolved=false;uncertain=false;
         get('usoc-cancel-confirm').checked=false;
         get('usoc-cancel-form').reset?.();
+        panels.forEach(reset=>reset());
         get('usoc-cancel-reason').value='';
         let saved='';
         try { saved=key && sessionStorage.getItem(key) || ''; }catch(_){}
@@ -162,6 +235,7 @@
     }
     for(const id of ['usoc-id-insc','usoc-idpag']) get(id).addEventListener('input',restoreReference);
     get('usoc-cancel-request').addEventListener('input',()=>{
+        panels.forEach(reset=>reset());
         frozen=false;reasonField.value='';completed=null;resolved=false;uncertain=true;get('usoc-cancel-confirm').checked=false;
         message.textContent='Comprova la referència de baixa abans de continuar.';
         refresh();

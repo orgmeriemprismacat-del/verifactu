@@ -1171,7 +1171,7 @@ final class PendingRefundCases
         string $request,string $reason,callable $snapshot):array
     {
         $this->transactionRequired();
-        self::requireValid(getenv('SIF_ENV')==='development' && ManualLinkedRuntime::fenceEnabled()
+        self::requireValid(TransitionalBusinessRuntime::individualCancellation() && ManualLinkedRuntime::fenceEnabled()
             && getenv('SIF_PENDING_REFUNDS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
             && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1'
             && in_array($binding['owner'],['PACK','GRUP','USOC'],true));
