@@ -89,3 +89,67 @@ test('payment mail follows instalments, verified settlement and proposed changes
         assert.deepEqual(result,[off,[true,true,true,true],off,[true,true,false,false],off]);
     } finally {await browser.close();}
 });
+
+test('four information tabs keep the selected panel and the direct reminder respects stored terms', {
+    skip: !process.env.PRISMA_CHROMIUM || !process.env.PRISMA_JQUERY
+},async()=>{
+    const {chromium}=require('playwright');
+    const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,args:['--no-sandbox']});
+    try {
+        const page=await browser.newPage();
+        const template=fs.readFileSync(path.join(__dirname,'../app/pages/alumnes-mostrar-alumne.php'),'utf8');
+        const start=template.indexOf('<div class="modal modal-info" id="prisma-modal-academic-enrollment"');
+        assert.ok(start>=0);
+        await page.setContent('<body data-consulta-alumne-shell="1">'+template.slice(start,template.indexOf('<link',start))+'</body>');
+        await page.addStyleTag({content:'* {box-sizing:border-box} body{margin:0} .d-none{display:none!important}'});
+        await page.addStyleTag({path:css});
+        await page.addScriptTag({path:process.env.PRISMA_JQUERY});
+        await page.addScriptTag({path:asset('js/consulta-pagament-v3.js')});
+        // Exercise the real tab and reminder functions in isolation from remote readers.
+        await page.addScriptTag({content:js.slice(js.indexOf('function infoOutlineIcon('),js.indexOf('function decorateStudent('))+
+            js.slice(js.indexOf('function enrollmentStateLabel('),js.indexOf('function startReminder('))});
+        await page.evaluate(()=>{
+            const noop=()=>{};
+            Object.assign(window,{canEdit:true,personalEditor:null,academicEnrollmentId:17,mutationBusy:()=>false,
+                setV12OutlineIcon:noop,startReminder:noop,paymentSummary:noop,decoratePaymentFields:noop,mountInvoiceEntry:noop,
+                refreshPaymentBalance:noop,moneyView:noop,mountPayer:noop});
+            $('.modal-body').html(`
+                <section id="prisma-academic-course"><p class="titol-apartat">Curs de prova</p></section>
+                <section id="prisma-academic-enrollment" class="v12-native-panel"><p class="titol-apartat"></p>
+                    <button class="prisma-edit-enrollment">Editar</button><div class="apartat v12-native-academic">
+                    <section class="v12-field-group" data-tab="1"><h3>Contacte</h3></section>
+                    <section class="v12-field-group" data-tab="2"><h3>Certificat</h3></section></div></section>
+                <section id="prisma-academic-payment"><span class="v3-preview-source" data-terms="1"></span>
+                    <span id="prisma-payment-field-a_pagar">0,00</span><span id="prisma-payment-field-pagament">0</span>
+                    <span id="prisma-payment-field-fraccionat">Sí</span><button class="prisma-edit-payment"></button></section>`);
+            academicTabs($('.modal-body'));
+        });
+        const tabs=page.locator('.info-enrollment-tabs button');
+        assert.deepEqual(await tabs.allTextContents(),['Curs','Dades personals','Inscripció','Pagament']);
+        for(const width of [320,390,768,1280]){
+            await page.setViewportSize({width,height:800});
+            await tabs.first().click();
+            for(const selector of ['.info-course','[data-tab="1"]','[data-tab="2"]','.info-payment']){
+                assert.deepEqual(await page.locator('.info-course:visible,.v12-field-group:visible,.info-payment:visible')
+                    .evaluateAll((els,s)=>els.map(el=>el.matches(s)),selector),[true]);
+                assert.equal(await page.locator('.info-enrollment-tabs [aria-pressed=true]').evaluate(el=>getComputedStyle(el).color),'rgb(72, 106, 169)');
+                await page.keyboard.press('ArrowRight');
+            }
+        }
+        await page.keyboard.press('End');
+        assert.equal(await page.locator('.v3-reminder-open').count(),0);
+        const states=await page.evaluate(()=>{
+            const section=$('.info-payment'), button='.v3-reminder-open';
+            const result=[];
+            for(const value of ['—','100,00']){
+                $('#prisma-payment-field-a_pagar').text(value);
+                mountReminder(section);
+                result.push($(button).is(':visible'));
+            }
+            $('.modal-body').data('v12-payment-proof',{status:'SIF_VERIFIED',pending_cents:0});
+            $(button).trigger('info:balance');
+            return [...result,$(button).is(':visible')];
+        });
+        assert.deepEqual(states,[false,true,false]);
+    } finally {await browser.close();}
+});

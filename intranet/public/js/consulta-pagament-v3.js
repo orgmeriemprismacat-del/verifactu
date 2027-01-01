@@ -12,7 +12,7 @@
     // terms unchanged. PAY alone verifies eligibility, amount and recipient.
     function reminderCommand(price, paid, mode) {
         var oldPrice = cents(price), oldPaid = cents(paid);
-        if (oldPrice === null || oldPaid === null || String(mode).trim() !== 'Sí') return null;
+        if (oldPrice === null || oldPrice === 0 || oldPaid === null || String(mode).trim() !== 'Sí') return null;
         return {old_price:oldPrice,old_paid:oldPaid,old_partial:true,price:String(price).trim(),
             partial:true,reason:'',reminder:true,send:true,above_accepted:false};
     }
