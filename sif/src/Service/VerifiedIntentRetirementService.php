@@ -19,6 +19,7 @@ final class VerifiedIntentRetirementService
         }
         if ($automated !== null) {
             ExpiredRedsysRecoveryPolicy::assertCli($db, $actor, $apply);
+            ExpiredRedsysRecoveryPolicy::assertProof($automated);
             if ($proof !== $automated->canonical()) throw SifException::conflict('Automated bank proof changed');
         }
         $actor = trim($actor);

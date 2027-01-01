@@ -7044,3 +7044,7 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 - **Estat:** ACORDADA quant a programació; aprovació de dades NO. Meriem, 01/01/2027.
 - Regla: preu proporcional original, cèntims exactes, atribució cobrament per ordre numèric. PREPARE/APPLY/RECONCILE separats del migrador. Reatribució neutra només dins la mateixa factura i amb procedència exacta, autorització posterior del pla; preservació de documents, moviments i claims originals. Casos sense prova REVIEW. No dades, flags, DDL, secrets o crons modificats.
 - [Decisió i límits](DEC-MIG-PACK-FINAL-2027-01-01-02.md). [Runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
+
+## 2027-01-01 · DEC-UC112-RECOVERY-PROD-2027-01-01-01 — Paritat cron privat de recuperació
+
+**ACORDADA expressament per Meriem:** adaptar la recuperació d'intents caducats a PROD transitori, sense activar flags ni cobrar. [Decisió i límits](DEC-UC112-RECOVERY-PROD-2027-01-01-01.md). SUPERADA PARCIALMENT la restricció tècnica DEV de #3008: esquema factures, manifest i cursor lligats a entorn/comerç, gate transversal qualificat i gate de font als executors. PREFLIGHT per defecte; font bancària autèntica, autorització APPLY, FTP i MySQL pendents. 114 + 37 + 26 proves offline PASS; cap pagament, retirada real, DDL, flag o canvi fiscal. No es dedueix impagament de temps/silenci.
