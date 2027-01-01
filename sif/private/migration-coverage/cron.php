@@ -45,7 +45,7 @@ function coverageConnections(string $pay,array $cfg): array {
         $runtime=require $pay.'/config/sif.php';
         MigrationCoverage::check(is_array($engine)&&($engine['sif_root']??null)===$pay
             &&($engine['pins']['web']['schema']??'web')==='web','COVERAGE_PROD_PINS');
-        [$raw,$pins]=FinalSifAuditCron::connect($engine,$runtime,$cfg,'UTC');
+        [$raw,$pins]=MigrationCoverageSupport::connect($engine,$runtime,$cfg,'UTC');
         $db=['GESTIO'=>$raw['gestio'],'WEB'=>$raw['web'],'SIF'=>$raw['factures']];
         return [$db,$pins,$raw];
     }
@@ -83,8 +83,9 @@ function coverageRun(): int {
         coverageWrite($base.'/boot-report.json',['status'=>'RUNNING','stage'=>$stage,'updated_at'=>gmdate('c')]);
         $stage='DEPENDENCIES';
         $old=$pay.'/private/migration';
-        require_once $old.'/lots/preparation.php';
-        require_once $old.'/lots/final-sif-audit.php';
+        require_once $old.'/lots/analysis-db.php';
+        require_once $old.'/lots/initial-source.php';
+        require_once __DIR__.'/audit-support.php';
         require_once __DIR__.'/coverage.php';
         $stage='CONFIG';
         $cfgFile=__DIR__.'/coverage.local.php';
@@ -96,18 +97,18 @@ function coverageRun(): int {
         $mapPath=$old.'/incremental-dev/panell/mapa.json';
         $mapBytes=file_get_contents($mapPath);
         // Same complete map seal as the independent final audit.
-        $spec=FinalSifAudit::map($mapBytes);
+        $spec=MigrationCoverageSupport::map($mapBytes);
         $map=json_decode($mapBytes,true,64,JSON_THROW_ON_ERROR);
         $policies=MigrationCoverage::catalog($catalog,$map);
         $dependencies=[__FILE__,__DIR__.'/coverage.php',__DIR__.'/catalog.json',
-            $old.'/lots/final-sif-audit.php',$old.'/lots/analysis-core.php',$old.'/lots/analysis-db.php',
-            $old.'/lots/initial-source.php',$old.'/lots/preparation.php',$old.'/produccio/jobs.php'];
+            __DIR__.'/audit-support.php',$old.'/lots/analysis-core.php',$old.'/lots/analysis-db.php',
+            $old.'/lots/initial-source.php'];
         $hashes=[];foreach($dependencies as $path){
             MigrationCoverage::check(is_file($path)&&!is_link($path),'COVERAGE_DEPENDENCY');
             $hashes[basename($path)]=hash_file('sha256',$path);
         }
         // Only non-secret config is fingerprinted. A changed policy/code/map requires a NEW run.
-        $binding=MigrationCoverage::hash([$cfg['run'],$cfg['environment'],$cfg['passes'],$hashes,FinalSifAudit::MAP_SHA]);
+        $binding=MigrationCoverage::hash([$cfg['run'],$cfg['environment'],$cfg['passes'],$hashes,MigrationCoverageSupport::MAP_SHA]);
         $statePath=$root.'/state.json';
         $state=is_file($statePath)?coverageRead($statePath):['binding'=>$binding,'run'=>$cfg['run'],
             'environment'=>$cfg['environment'],'passes'=>$cfg['passes'],'pins'=>null,'first'=>null,'work'=>null,'finished'=>false];

@@ -5,8 +5,9 @@ if(PHP_SAPI!=='cli')exit(1);
 define('PRISMA_MIGRATION_ANALYSIS',true);
 define('PRISMA_BATCH_PRIVATE',true);
 $root=dirname(__DIR__,2);
-require_once $root.'/migration/lots/preparation.php';
-require_once $root.'/migration/lots/final-sif-audit.php';
+require_once $root.'/migration/lots/analysis-db.php';
+require_once $root.'/migration/lots/initial-source.php';
+require_once dirname(__DIR__).'/audit-support.php';
 require_once dirname(__DIR__).'/coverage.php';
 
 $n=0;
@@ -37,6 +38,9 @@ $cfg=['run'=>'coverage-test-01','environment'=>'development','passes'=>2,'budget
 MigrationCoverage::cfg($cfg);ok(true,'valid cfg');
 rejects(fn()=>MigrationCoverage::cfg(array_replace($cfg,['run'=>'../outside-run'])),'COVERAGE_RUN');
 rejects(fn()=>MigrationCoverage::cfg(array_replace($cfg,['passes'=>3])),'COVERAGE_PASSES');
+ok(MigrationCoverageSupport::money('30.0','30.00'),'same decimal');
+ok(!MigrationCoverageSupport::money('30.001','30.00'),'reject extra precision');
+ok(MigrationCoverageSupport::cents('-1.2')===-120,'signed decimal');
 $orig=['id'=>123,'num'=>'A2020/123','import'=>'30.00','E_FACT'=>'1','generada'=>'2020-03-01','factura_relacionada'=>'50'];
 $claim=['CLAIM_UUID'=>'u','UUID_FACTURA'=>'u','CLAIM_KEY'=>'HISTORIC_WEB_FACTURES:123','IDEMPOTENCY_KEY'=>'HISTORIC_WEB_FACTURES:123',
     'ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO','NUM_VISIBLE'=>'A2020/123','TOTAL'=>'30.00','E_FACT'=>'1'];

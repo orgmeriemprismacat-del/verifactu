@@ -24,6 +24,7 @@ Crear **una carpeta nova i independent** htdocs/private/migration-coverage/ (for
 Copiar de la mateixa branca/versió (prefix sif/ → htdocs/):
 - private/migration-coverage/catalog.json
 - private/migration-coverage/coverage.php
+- private/migration-coverage/audit-support.php
 - private/migration-coverage/cron.php
 - private/migration-coverage/coverage.local.example.php
 
@@ -47,9 +48,9 @@ A PAY PROD:
 ```
 
 Reutilitza els fitxers privats existents, sense duplicar credencials:
-- PAY PROD: private/migration/produccio/config.php i runtime SIF, pins exactes GESTIO/web/factures, verificador FinalSifAuditCron::connect, TLS i transaccions READ ONLY.
+- PAY PROD: private/migration/produccio/config.php i runtime SIF, pins exactes GESTIO/web/factures, verificador de pins equivalent dins audit-support.php, TLS i transaccions READ ONLY.
 - PAY DEV: private/migration/lots/analysis.local.php direct/direct-existing-account, guard DEV existent, web_dev/sif_dev i GESTIO originals. L'obertura canònica també qualifica gestio_dev, però aquest lector no l'inventaria. No importar el mode manifest; si no hi ha font directa, es bloqueja.
-- s'utilitzen dependències lectores ja desplegades de private/migration/lots (preparation, analysis-core/db, final-sif-audit, initial-source, document-plan i dependències), produccio/jobs i mapa canònic. Si falta alguna, no actualitzar fitxers comuns amb el run actiu; aturar aquest lector i esperar al tancament.
+- s'utilitzen dependències lectores ja desplegades de private/migration/lots (analysis-core.php, analysis-db.php, initial-source.php; DEV també connection-check.php i incremental-dev/panell/web-scope.php), runtime i mapa canònic. No es requereixen final-sif-audit.php, preparation.php ni produccio/jobs.php. Si falta alguna, no actualitzar fitxers comuns amb el run actiu; aturar aquest lector i esperar al tancament.
 
 Executar **només** htdocs/private/migration-coverage/cron.php per PHP CLI, sense arguments. Es pot programar cada minut i aturar en FINISHED/ERROR. No cal tocar la pantalla de migració. Els informes són a:
 - htdocs/private/migration-coverage-data/boot-report.json (diagnòstic d'arrencada)
@@ -68,3 +69,5 @@ Catàleg contrastat contra les SHA dels 221 fitxers SQL del commit ancorat. Prov
 ## Seguiment 01/01/2027 · autorització de fusió i desplegament manual
 
 Meriem autoritza integrar el lector amb `main` i demana els passos exactes per obtenir els dos informes. No és autorització de desplegar nosaltres ni d'executar cap cron real, escriptura de BD o flag. Primer executar DEV, comprovar boot-report/report FINISHED i recollir els dos informes; després repetir a PROD quan la càrrega sigui compatible. Si falta una dependència comuna a PROD, **no substituir-la durant el lot actiu**. No hi ha cap canvi en el fingerprint del migrador. Aturar cadascun dels crons quan FINISHED o ERROR. Les eventuals proves PHP/hosting i l'observació real es registren separadament.
+
+Correcció de desplegament: el lector no depèn de l’auditor final instal·lat només en alguns entorns. Les primitives observacionals i el comparador decimal equivalents són a audit-support.php, fora del fingerprint del migrador. No instal·lar final-sif-audit.php ni cap fitxer de lots per aquest lector.

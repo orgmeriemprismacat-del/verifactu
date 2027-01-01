@@ -63,7 +63,7 @@ final class MigrationCoverage
         ];
     }
     static function read(PDO $d,string $sql,array $args=[]): array {
-        return FinalSifAudit::read($d,$sql,$args);
+        return MigrationCoverageSupport::read($d,$sql,$args);
     }
     static function meta(PDO $d): array {
         $tables=[];
@@ -194,10 +194,10 @@ final class MigrationCoverage
     static function fiscalClass(array $original,array $coverage,array $pending,bool $pendingObservable): string {
         if($coverage&&$pending)return 'CONFLICT';
         $id=(int)$original['id'];
-        if($coverage)return FinalSifAudit::goodCoverage($coverage,$id)
-            &&FinalSifAudit::fieldMatch($coverage[0],['NUM_VISIBLE'=>$original['num'],'TOTAL'=>$original['import'],'E_FACT'=>$original['E_FACT']],['TOTAL'])
+        if($coverage)return MigrationCoverageSupport::goodCoverage($coverage,$id)
+            &&MigrationCoverageSupport::fieldMatch($coverage[0],['NUM_VISIBLE'=>$original['num'],'TOTAL'=>$original['import'],'E_FACT'=>$original['E_FACT']],['TOTAL'])
                 ?'ORIGIN_CLAIM_MATCH':'CONFLICT';
-        if($pending)return count($pending)===1&&FinalSifAudit::fieldMatch($pending[0],[
+        if($pending)return count($pending)===1&&MigrationCoverageSupport::fieldMatch($pending[0],[
             'source_id'=>$id,'original_reference'=>$original['num'],'family_id'=>$original['factura_relacionada'],
             'original_amount'=>$original['import'],'status'=>'PENDING_ISSUE'],['original_amount'])
                 ?'PENDING_ISSUE_MATCH':'CONFLICT';
@@ -219,7 +219,7 @@ final class MigrationCoverage
         $m=$s['meta'];if(!self::fiscalReady($m)){self::skip($s,'FISCAL_CLAIM_STRUCTURE_REVIEW');return;}
         $pendingObservable=self::have($m,'SIF','historical_pending_issue',['source_id','original_reference','family_id','original_amount','status']);
         $page=self::rows($db['GESTIO'],'factures','id',self::originColumns(),$s['cursor']);$ids=array_column($page,'id');
-        $cov=FinalSifAudit::coverage($db['SIF'],$ids);
+        $cov=MigrationCoverageSupport::coverage($db['SIF'],$ids);
         $pending=$pendingObservable?self::groups(self::byKeys($db['SIF'],'historical_pending_issue','source_id',
             ['source_id','original_reference','family_id','original_amount','status'],$ids),'source_id'):[];
         $count=['rows'=>count($page)];

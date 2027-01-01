@@ -27,13 +27,16 @@ for name in ("prisma_migration_v3",):
 assert cat["roles"]["WEB"]["prisma_web_origin"]["lane"] == "LOCAL_LEDGER"
 sql = (root / "coverage.php").read_text()
 cron = (root / "cron.php").read_text()
-assert "FinalSifAudit::read" in sql and "FinalSifAuditCron::connect" in cron
+support = (root / "audit-support.php").read_text()
+assert "MigrationCoverageSupport::read" in sql and "MigrationCoverageSupport::connect" in cron
+assert "MigrationLiveAnalysis::readSql" in support and "START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY" in support
+assert "final-sif-audit.php" not in cron and "produccio/jobs.php" not in cron and "preparation.php" not in cron
 assert "MigrationAnalysisDb::open" in cron and "START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY" in cron
 assert "apply_authorized'=>false" in sql and "database_writes'=>0" in sql
 assert "private/migration-coverage-data" in cron and "coverage.local.php" in (root / ".gitignore").read_text()
 assert "migration-report.json" in cron and "reconstruction-backlog.json" in cron
 assert "WAITING_FOR_MIGRATION_COVERAGE_REVIEW" in cron
-for file in (sql, cron):
+for file in (sql, cron, support):
     assert not re.search(r"['\"](?:INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|TRUNCATE|CREATE|GRANT)\s", file)
 assert "COVERAGE_PIN_CHANGED" in cron and "COVERAGE_SCHEMA_DRIFT" in cron
 assert "COVERAGE_UNEXPECTED_EARLY_EXIT" in cron
