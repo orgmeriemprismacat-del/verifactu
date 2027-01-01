@@ -144,8 +144,9 @@ final class RedsysCoursePaymentIntentService
             // to create a brand-new DS_ORDER. An unsigned, reviewed, pending
             // or settled bank result NEVER qualifies.
             //
-            // Isolated DEV only: PROD/PRE retain the existing review path.
-            if (getenv('SIF_ENV') === 'development') {
+            // Qualified PROD uses the identical signed/refused proof and
+            // original source/order locks; PRE retains the existing review path.
+            if (SignedDeniedCourseIntentRetirement::automaticEnabled()) {
                 (new SignedDeniedCourseIntentRetirement())->reconcile(
                     $sifDb, $idpag, (int) $sourceId
                 );

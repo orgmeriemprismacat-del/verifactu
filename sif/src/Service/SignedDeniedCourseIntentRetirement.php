@@ -16,19 +16,32 @@ use Prisma\Sif\Exception\SifException;
  */
 final class SignedDeniedCourseIntentRetirement
 {
+    /** Auto-retirement only for the already qualified CURS checkout.
+     * Expiry, transport failure or absence of a bank reply never qualifies. */
+    public static function automaticEnabled(): bool
+    {
+        return getenv('SIF_ENV') === 'development'
+            || (getenv('SIF_ENV') === 'production'
+                && ManualLinkedRuntime::fenceEnabled()
+                && PaymentAccessOtpService::courseProductionEnabled());
+    }
+
     public function reconcile(\PDO $db, int $idpag, int $inscriptionId,
         ?string $expectedOrder = null, bool $dryRun = false, ?string $operator = null): bool
     {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        $env = getenv('SIF_ENV');
+        $prod = $env === 'production' && self::automaticEnabled() && $operator === null && $expectedOrder === null;
+        if ((!in_array($env, ['development', 'preproduction'], true) && !$prod)
             || $db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
-            return false; // No new production or arbitrary internal mutation.
+            return false; // Do not widen administrative commands or arbitrary internal mutation.
         }
 
         // Never authorize a bank-state mutation against production data
         // merely because an environment variable says development.
         $schema = $db->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
-            throw SifException::forbidden('Signed refusal recovery requires sif_dev');
+        $expectedSchema = match ($env) { 'production' => 'factures', 'preproduction' => 'sif_pre', default => 'sif_dev' };
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== $expectedSchema) {
+            throw SifException::forbidden($prod ? 'Signed refusal recovery requires factures' : 'Signed refusal recovery requires sif_dev');
         }
 
         // The caller has already acquired this course-level advisory lock.

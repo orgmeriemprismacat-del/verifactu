@@ -527,11 +527,12 @@ final class RedsysPaymentIntentService
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
             if(in_array($sourceType,['PACK','GRUP'],true))(new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag??0,$snapshot);
-            if(in_array(getenv('SIF_ENV'),['development','dev'],true)&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
+            if((in_array(getenv('SIF_ENV'),['development','dev'],true) || (getenv('SIF_ENV')==='production' && ManualLinkedRuntime::fenceEnabled()))&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
                 Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
             }
-            if($sourceType==='CURS'&&getenv('SIF_ENV')==='development'
+            if($sourceType==='CURS'&&(getenv('SIF_ENV')==='development'
+                ||(getenv('SIF_ENV')==='production'&&ManualLinkedRuntime::fenceEnabled()))
                 &&ManualUsocStudentInstallment::familyExists($db,(int)$sourceId,$idpag))
                 throw SifException::conflict('USOC installment owner must be reconciled before another payment channel');
             if($sourceType==='USOC_ALUMNE'){

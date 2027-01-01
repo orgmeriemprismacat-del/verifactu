@@ -32,7 +32,6 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -66,6 +65,11 @@ try {
         || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
         throw SifException::conflict('Gift SIF cutover and legacy drain must be confirmed');
     }
+    // Authenticated and source-qualified only; preserve legacy routing outside
+    // the already admitted production REGAL circuit.
+    $legacyDb = ConnectionFactory::productionPaymentReaderEnabled('REGAL')
+        ? ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'REGAL', 'intent')
+        : ConnectionFactory::makeLegacy($config);
     $service = new RedsysGiftPaymentIntentService(
         new LegacyGiftSnapshotRepository(),
         new RedsysPaymentIntentService(
