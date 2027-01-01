@@ -325,6 +325,12 @@ try {
         }
     }
     $output = ['ok' => true] + $counts;
+    // Independent postcommit compatibility work. Targeted bank recovery must
+    // not incidentally seed or process unrelated invoices.
+    if (!$targetedRequested) {
+        $output['legacy_invoice_compat'] = getenv('SIF_LEGACY_INVOICE_COMPAT_ENABLED') === '1'
+            ? \Prisma\Sif\Service\TransitionalInvoiceCompatCron::runSafely($config, $db) : ['status'=>'DISABLED'];
+    }
     if ($targetedRequested) {
         $output['ds_order'] = $dsOrder;
         $output['targeted'] = true;

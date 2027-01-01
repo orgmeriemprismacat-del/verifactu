@@ -11,10 +11,24 @@ use PDO;
  */
 final class WebInvoiceRelationOutbox
 {
+    // Separate durable lane: old WEB-only DONE/REVIEW never proves the
+    // GESTIO + WEB projection. Reuse the same lease and retry protocol.
+    public function __construct(private bool $compatibility = false) {}
+
+    private function queue(): string
+    {
+        return $this->compatibility ? 'legacy_invoice_compat_outbox' : 'web_invoice_relation_outbox';
+    }
+
+    private function event(): string
+    {
+        return $this->compatibility ? 'legacy_invoice_compat_event' : 'web_invoice_relation_projection_event';
+    }
+
     public function enqueue(PDO $sif, string $invoiceUuid): void
     {
         $stmt = $sif->prepare(
-            "INSERT INTO web_invoice_relation_outbox (UUID_FACTURA, STATUS)
+            "INSERT INTO {$this->queue()} (UUID_FACTURA, STATUS)
              VALUES (?, 'PENDING')
              ON DUPLICATE KEY UPDATE UUID_FACTURA = UUID_FACTURA"
         );
@@ -28,7 +42,7 @@ final class WebInvoiceRelationOutbox
         try {
             $row = $sif->query(
                 "SELECT UUID_FACTURA, ATTEMPTS
-                 FROM web_invoice_relation_outbox
+                 FROM {$this->queue()}
                  WHERE (
                      STATUS IN ('PENDING', 'RETRY') AND NEXT_ATTEMPT_AT <= NOW(6)
                  ) OR (
@@ -43,7 +57,7 @@ final class WebInvoiceRelationOutbox
             }
             $token = bin2hex(random_bytes(16));
             $stmt = $sif->prepare(
-                "UPDATE web_invoice_relation_outbox
+                "UPDATE {$this->queue()}
                  SET STATUS='IN_PROGRESS', LEASE_TOKEN=?,
                      LEASE_UNTIL=DATE_ADD(NOW(6), INTERVAL 180 SECOND),
                      ATTEMPTS=ATTEMPTS+1, LAST_CODE=NULL
@@ -62,7 +76,7 @@ final class WebInvoiceRelationOutbox
         }
     }
 
-    public function finish(PDO $sif, array $claim, string $state, string $code): bool
+    public function finish(PDO $sif, array $claim, string $state, string $code, ?string $projectedPaymentDate = null): bool
     {
         if (!in_array($state, ['DONE','RETRY','REVIEW_REQUIRED','SKIPPED'], true)
             || preg_match('/^[A-Z0-9_]{2,80}$/D', $code) !== 1) {
@@ -73,23 +87,26 @@ final class WebInvoiceRelationOutbox
             : 0;
         $sif->beginTransaction();
         try {
+            $extra = $this->compatibility && $state === 'DONE' ? ', PROJECTED_PAYMENT_DATE=?' : '';
             $stmt = $sif->prepare(
-                "UPDATE web_invoice_relation_outbox
-                 SET STATUS=?, LAST_CODE=?,
+                "UPDATE {$this->queue()}
+                 SET STATUS=?, LAST_CODE=?{$extra},
                      NEXT_ATTEMPT_AT=DATE_ADD(NOW(6), INTERVAL ? SECOND),
                      LEASE_TOKEN=NULL, LEASE_UNTIL=NULL
                  WHERE UUID_FACTURA=? AND STATUS='IN_PROGRESS'
                    AND LEASE_TOKEN=? AND LEASE_UNTIL >= NOW(6)"
             );
-            $stmt->execute([$state, $code, $seconds, $claim['uuid'], $claim['token']]);
+            $args = [$state, $code];
+            if ($extra !== '') $args[] = $projectedPaymentDate;
+            $stmt->execute(array_merge($args, [$seconds, $claim['uuid'], $claim['token']]));
             if ($stmt->rowCount() !== 1) {
                 $sif->rollBack();
                 return false;
             }
             $event = $sif->prepare(
-                'INSERT INTO web_invoice_relation_projection_event
+                "INSERT INTO {$this->event()}
                  (UUID_FACTURA, LEASE_TOKEN, ATTEMPT, RESULT_STATUS, RESULT_CODE)
-                 VALUES (?, ?, ?, ?, ?)'
+                 VALUES (?, ?, ?, ?, ?)"
             );
             $event->execute([$claim['uuid'], $claim['token'], $claim['attempt'], $state, $code]);
             $sif->commit();

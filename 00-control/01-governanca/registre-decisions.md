@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01 — Projecció de factures natives SIF a GESTIÓ i WEB
+
+**ACORDADA expressament per Meriem:** sincronitzar `gestio.factures`, `web.fact_rels` i `FACTURA_RELACIONADA` aprofitant els crons existents i recuperar les factures natives ja emeses sense reemetre-les. Lane postcommit idempotent, grup únic acreditat, revisió de conflictes i exclusió històrica; portes absents/0, DDL additiva no aplicada, cutover WEB/drenatge legacy i verificació física pendents. [Decisió](DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01.md). Proves PHP WASM locals; cap dada ni flag modificat.
+
 ## 2027-01-01 · DEC-MIG-PRIORITY-REBUILD-2027-01-01-01 — Migrar i reconstruir abans de l'auditoria global
 
 **ACORDADA expressament per Meriem:** mateixa cua, migració i reconstrucció operativa abans del contrast global; els plans existents no es repeteixen. Nova ruta econòmica amb comprovació per document i reserva dels segells; PACK actiu no cobrat pot usar PREVIEW/PREPARE/APPLY/RECONCILE sense auditoria global. La ruta històrica, còpia, congelació, permisos, manifests, idempotència i evidència real es conserven. [Decisió](DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). Cap BD, flag o run modificat; verificació de hosting pendent.

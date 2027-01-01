@@ -30,6 +30,11 @@ final class HistoricalInvoiceLegacyPayloadAdapter
      */
     public function prepare(array $invoice, array $links, array $evidence): array
     {
+        // A transitional compatibility mirror already belongs to native SIF.
+        // Never reinterpret it as a new historical fiscal document.
+        if (str_starts_with((string) ($invoice['observacions'] ?? ''), 'SIF_PROJECTION_V1:')) {
+            throw SifException::validation('Native SIF compatibility mirror must not be reimported');
+        }
         // Reject ambiguous legacy rows before any fiscal payload is built.
         $id = $this->positiveInt($invoice['id'] ?? null, 'legacy invoice id');
         $number = trim((string) ($invoice['num'] ?? ''));
