@@ -10,6 +10,7 @@ $add=static function(string $id,string $label,array $env,string $entry,?string $
     $t[$id]=compact('label','env','entry','cfg','runKey','report','fixed','mode','done','write','extra','runField');
 };
 $d=['development'];$p=['production'];$both=['development','production'];
+$add('priority-check','PRIORITAT · famílies operatives, dependències i PACK (lectura PROD)',$p,'migration-priority/cron.php','migration-priority/priority.local.php','run','migration-priority-data/{run}/report.json',null,null,['FINISHED'],false,[]);
 $add('schema-check','Identitat i connexions de BD PROD',$p,'@scripts/comvive-production-db-connections.php',null,null,'logs/production-db-connections-last.json','prod-db-check',null,['VERIFIED','REVIEW_REQUIRED'],false,[],false);
 $add('services-check','Disponibilitat dels serveis PROD',$p,'@scripts/comvive-production-services-readiness.php',null,null,'logs/production-services-readiness-last.json','prod-services-check',null,['VERIFIED','REVIEW_REQUIRED'],false,[],false);
 $add('production-check','Contrast de preparació PROD des de DEV',$d,$lots.'production-check-cron.php',$lots.'production-check.local.php','run',$data.'preparation-live/production-check/status.json');
@@ -43,6 +44,7 @@ $add('remainder-inspect','Diagnosi de residuals DEV',$d,$lots.'sif-dev-remainder
 $add('sif-compile','Compilar el manifest SIF DEV',$d,$lots.'sif-dev-transfer-compile.php',$analysis,'sif_transfer_run',$data.'sif-dev-transfer/{run}/compile-status.json',null,null,['FINISHED'],false,[],false);
 $add('coordinate-first','Segellar el primer pla documental DEV',$d,$lots.'document-coordinate-cron.php',$analysis,'sif_transfer_run',$data.'document-coordination/status.json',null,null,['FINISHED'],false,[],false);
 $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-coordinate-cron.php',$analysis,'sif_transfer_run',$data.'document-coordination/supplements/{run}/status.json',null,null,['FINISHED'],false,[],false);
+$add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)',$p,'migration-custody-preview/cron.php','migration-custody-preview/custody.local.php','run','migration-custody-preview-data/{run}/report.json');
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
 foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
     $add('economic-'.strtolower($mode),'Economia, fons i reconstrucció · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
@@ -57,3 +59,4 @@ foreach(['PREPARE'=>['prepare-report.json',['SEALED']],'APPLY'=>['apply-report.j
         $mode==='APPLY'?['pack-final-normalization/apply.local.php']:[],false);
 }
 return $t;
+

@@ -73,7 +73,8 @@ final class PayGiftStatusClient
             }
         }
         // The canonical endpoint has no PDF availability field. Do not invent one.
-        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED'];
+        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED']
+            + (in_array($payment['return_state']??null,['BANK_CANCELLED','DENIED_VERIFIED','SUPERSEDED','EXPIRED_LOCAL','PENDING_LOCAL'],true) ? ['return_state'=>$payment['return_state']] : []);
     }
 
     private static function send(string $url, string $body, array $headers): array

@@ -10,6 +10,9 @@ final class MigrationMasterWorkflow
     const MAX_JSON=33554432;
     static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
     static function tasks():array{return require __DIR__.'/tasks.php';}
+    static function lane(string $id):string{
+        return in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev'],true)?'A':'B';
+    }
     static function runName(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
     static function safe(string $private,string $rel):string{
         self::need(realpath($private)===$private&&preg_match('~^[A-Za-z0-9_./-]+$~D',$rel)===1&&!str_contains($rel,'..')&&!str_starts_with($rel,'/'),'MASTER_PATH');
@@ -110,7 +113,7 @@ final class MigrationMasterWorkflow
         }
         if($r===null)return null;
         $v=$r['value'];
-        $formats=['migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
+        $formats=['migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
         if(isset($formats[$t['entry']]))self::need(($v['format']??null)===$formats[$t['entry']],'MASTER_REPORT_FORMAT');
         if(isset($v['run'])&&$v['run']!==$run){
             // A shared reader report can still belong to an older run.
@@ -281,7 +284,7 @@ final class MigrationMasterWorkflow
         $h=static fn($x)=>htmlspecialchars((string)$x,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         try{$s=self::state($private);$j=$s['job'];$env=$c['environment']??'';}catch(Throwable){return '<p>Coordinador privat no disponible. No continuar fins revisar-lo.</p>';}
         $o='<div style="background:#fff;margin:1rem 0;padding:1rem;border-radius:12px"><h2>Cua única de processos</h2>';
-        $o.='<p>Un propietari per torn. Els lots segueixen amb els seus controls originals. El cron mestre no inicia una fase nova automàticament.</p>';
+        $o.='<p>Comença per A: operativa. B: històric, només quan les dependències ho requereixin o quan decideixis continuar. Un propietari per torn. Els lots segueixen amb els seus controls originals. El cron mestre no inicia una fase nova automàticament.</p>';
         if($j)$o.='<p><b>'.$h($j['task']).' · '.$h($j['run']).'</b> · '.$h($j['status']).' · '.$h($j['ticks']) .' ticks · propietari '.$h($j['owner_status']??'sense informe').' · '.$h($j['code']??'').'</p>';
         else $o.='<p>Cap procés encarregat.</p>';
         if($s['history']){
@@ -305,9 +308,13 @@ final class MigrationMasterWorkflow
             return $o.'</div>';
         }
         $o.='<form method="post">'.$hidden.'<label>Procés <select name="task" required>';
-        foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true))$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
+        foreach(['A'=>'A · Operativa prioritària','B'=>'B · Històric i reconstrucció'] as $lane=>$label){
+            $o.='<optgroup label="'.$h($label).'">';
+            foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true)&&self::lane($id)===$lane)$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
+            $o.='</optgroup>';
+        }
         $o.='</select></label><p><label>Run exacte del propietari <input name="run" required maxlength="80"></label></p>'
-            .'<p>Confirmació: PREPARAR, APLICAR, REPRENDRE (o RECOMPROVAR només per renovar comprovacions de WEB/connexions/serveis), seguida de l’ID del procés i el run. Exemple: <code>PREPARAR audit prod-sif-audit-20270101-02</code>.</p>'
+            .'<p>Confirmació: PREPARAR, APLICAR, REPRENDRE (o RECOMPROVAR només per renovar comprovacions de WEB/connexions/serveis), seguida de l’ID del procés i el run. Exemple PROD: <code>PREPARAR priority-check priority-prod-20270101-01</code>.</p>'
             .'<p><input name="confirm" required maxlength="180" autocomplete="off"></p>'
             .'<label><input type="checkbox" name="ack" value="1"> Només per a APPLY: he verificat còpia, autorització i configuració pròpia del propietari.</label>'
             .'<p><button name="action" value="master_enqueue">Encarrega al cron mestre</button></p></form>'
@@ -315,3 +322,4 @@ final class MigrationMasterWorkflow
         return $o;
     }
 }
+

@@ -27,8 +27,9 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=5.0' />
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
 
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.1"/>
-   <script defer src="/js1619773569/pay-gift-return.js?ver=2"></script>
+   <link rel="stylesheet" href="/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=20270101-return-2"/>
+   <script defer src="/js1619773569/pay-return-ui.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-gift-return.js?ver=20270101-return-2"></script>
 </head>
 <body class="index">
    <header></header>
@@ -38,7 +39,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
       <div class='container'>
          <div class='col-md-12'>
-            <div id='pay-gift-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING'>
+            <div id='pay-gift-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING' data-return-mode='ok'>
                <span class='prisma-course-return-spinner' aria-hidden='true'></span>
                <h1>Estem confirmant el teu pagament</h1>
                <p class='prisma-course-return-message'>Estem comprovant que el pagament del regal s’hagi registrat correctament. Aquest procés pot trigar uns instants.</p>
@@ -46,6 +47,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
                <p class='prisma-course-return-document-note' hidden></p>
                <p class='prisma-course-return-progress'>Actualitzant l’estat automàticament…</p>
                <button id='pay-gift-return-retry' class='prisma-course-return-retry' type='button' hidden>Torna a consultar l’estat</button>
+                  <a id='pay-return-continue' class='prisma-course-return-retry prisma-pay-return-continue' hidden>Torna a la pàgina de pagament</a>
                <p class='prisma-course-return-contact'><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
                <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria per comprovar el pagament. No tornis a pagar.</p></noscript>
             </div>

@@ -122,6 +122,13 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
         $s=$this->run('SELECT GET_LOCK(?,3)','s',['intra_student_edit:'.$id]);
         try {if (!$s->bind_result($locked)||$s->fetch()!==true||(int)$locked!==1) throw new RuntimeException('Edició en curs',409);}
         finally {$s->close();}
+        $this->assertNoPending($id);
+    }
+
+    // Advisory snapshot check. The save still repeats it under GET_LOCK.
+    public function assertNoPending(int $id): void
+    {
+        if ($id<1) throw new InvalidArgumentException('Matrícula invàlida');
         $s=$this->run("SELECT request_key FROM intra_student_edit_audit WHERE enrollment_id=? AND outcome='UNKNOWN' LIMIT 1",'i',[$id]);
         try {if (!$s->store_result()) throw new RuntimeException('Auditoria no disponible',503);
             if ($s->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);}

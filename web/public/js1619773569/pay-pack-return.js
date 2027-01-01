@@ -3,7 +3,9 @@
     'use strict';
     const panel = root.document.getElementById('pay-pack-return-status');
     const retry = root.document.getElementById('pay-pack-return-recheck');
+    const card = root.document.getElementById('pay-pack-return-card');
     if (!panel || !retry) return;
+    if(card&&!/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/.test(root.location.hostname))return;
     const values = new URLSearchParams(root.location.search).getAll('view');
     const view = values.length === 1 && /^[a-f0-9]{32}$/.test(values[0]) ? values[0] : null;
     let attempt = 0;
@@ -41,11 +43,12 @@
     async function read() {
         const version = ++readVersion;
         if (stopped || !view) {
-            show('No es pot consultar aquest rebut', 'La referència de consulta no és vàlida. Contacta amb secretaria i no repeteixis el pagament.');
+            show('No es pot consultar aquest rebut', 'La referència de consulta no és vàlida. Escriu a suport.informatic@prisma.cat i no repeteixis el pagament.');
             return;
         }
         clearPending();
         retry.disabled = true;
+        if(card&&root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(card);
         controller = new AbortController();
         const ownController = controller;
         const timeout = root.setTimeout(function () { ownController.abort(); }, 10000);
@@ -64,12 +67,14 @@
                 || payment.document_status !== 'NOT_CHECKED') throw new Error('invalid response');
             show(states[payment.status][0], states[payment.status][1],
                 payment.status === 'CONFIRMED' ? confirmedEmailNotice : '');
+            if(card){var contact=card.querySelector('.prisma-course-return-contact');if(contact)contact.hidden=payment.status!=='REVIEW';card.setAttribute('data-state',payment.status);retry.hidden=payment.status==='CONFIRMED'||payment.status==='REJECTED'||payment.status==='CANCELLED';if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(card,payment);}
             if ((payment.status === 'PENDING' || payment.status === 'PROCESSING') && ++attempt <= 5) {
                 timer = root.setTimeout(function () { timer = null; read(); }, Math.min(1000 * Math.pow(2, attempt), 10000));
             }
         } catch (_error) {
             if (version === readVersion && !stopped) {
-                show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Contacta amb secretaria; no tornis a pagar.');
+                if(card){card.setAttribute('data-state','UNAVAILABLE');retry.hidden=false;}
+                show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Escriu a suport.informatic@prisma.cat; no tornis a pagar.');
             }
         } finally {
             root.clearTimeout(timeout);
@@ -78,7 +83,7 @@
         }
     }
     retry.addEventListener('click', function () { attempt = 0; read(); });
-    root.addEventListener('pagehide', function () { stopped = true; ++readVersion; clearPending(); });
+    root.addEventListener('pagehide', function () { stopped = true; ++readVersion; clearPending(); if(card&&root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(card); });
     root.addEventListener('pageshow', function (event) {
         stopped = false;
         if (event.persisted) { attempt = 0; read(); }

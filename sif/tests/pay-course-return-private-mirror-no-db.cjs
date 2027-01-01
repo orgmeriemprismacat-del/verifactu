@@ -11,6 +11,7 @@ const files = [
     'respostaOkPagamentAutomatic.php',
     'respostaKoPagamentAutomatic.php',
     'js1619773569/pay-course-return.js',
+    'js1619773569/pay-return-ui.js',
     'css1619773569/mostrarRespostaOkPagamentAutomatic.min.css',
     'css1619773569/mostrarRespostaKoPagamentAutomatic.min.css',
 ];
@@ -30,7 +31,7 @@ for (const file of files) {
 const php = fs.readFileSync(path.join(release, 'respostaOkPagamentAutomatic.php'), 'utf8');
 const script = fs.readFileSync(path.join(release, 'js1619773569/pay-course-return.js'), 'utf8');
 assert.match(php, /prisma-course-return-message/);
-assert.match(php, /pay-course-return\.js\?ver=3/);
+assert.match(php, /pay-course-return\.js\?ver=20270101-return-2/);
 assert.match(script, /render\('CONFIRMED', 'El pagament s’ha registrat correctament'/);
 assert.match(script, /document_status !== 'NOT_CHECKED'/);
 assert.doesNotMatch(script, /Cobrament d’aquest intent confirmat/);

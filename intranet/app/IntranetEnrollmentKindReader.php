@@ -202,6 +202,7 @@ final class IntranetEnrollmentKindReader
             $roots = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
             if (count($roots) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
             $root = $roots[0];
+            if (self::pendingGift($root)) return self::render($root);
             $kind = $root['TIPUS_INSC'] ?? '';
             if ($kind === 'I' || $kind === 'R') {
                 // Redeemed gifts are linked by USAT = enrollment ID, never by
@@ -334,8 +335,15 @@ final class IntranetEnrollmentKindReader
         return [$p['NOM'] ?? '', $p['COGNOMS'] ?? '', $p['DNI'] ?? '', $p['CORREU'] ?? ''];
     }
 
+    private static function pendingGift(array $root): bool
+    {
+        return trim((string)($root['MARKERS']??''))==='REGAL SIF PENDENT';
+    }
+
     public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null, string $giftState = 'UNAVAILABLE', array $familyEvidence = []): string
     {
+        if (self::pendingGift($root))
+            return '<p role="status">Regal pendent de confirmació · alta provisional</p>';
         $kind = $root['TIPUS_INSC'] ?? '';
         if ($gift !== null && !in_array($kind, ['I', 'R'], true)) self::conflict();
         $origins=[];

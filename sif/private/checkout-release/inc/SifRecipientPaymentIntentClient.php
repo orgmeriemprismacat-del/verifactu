@@ -92,7 +92,7 @@ final class SifRecipientPaymentIntentClient
             'invoice_count' => $payment['status'] === 'CONFIRMED' ? $payment['invoice_count'] : null,
             'document_status' => $payment['document_status'],
             'retry_verified' => $payment['status'] === 'CANCELLED' && ($payment['retry_verified'] ?? false) === true,
-        ];
+        ] + (in_array($payment['return_state']??null,['BANK_CANCELLED','DENIED_VERIFIED','SUPERSEDED','EXPIRED_LOCAL','PENDING_LOCAL'],true) ? ['return_state'=>$payment['return_state']] : []);
     }
 
     private function request(string $path, array $payload, ?array $verifiedAccess = null): array

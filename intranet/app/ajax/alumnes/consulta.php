@@ -510,6 +510,7 @@ try {
             }
             $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
+            IntranetStudentConsultationAccess::requireEditor($input['scope']);
             $stage='INFO_EDIT_DEPENDENCIES';
             require_once $root . '/app/IntranetStudentPersonalEditor.php';
             if ($input['scope'] === 'payment') {
@@ -644,6 +645,7 @@ try {
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
+        IntranetStudentConsultationAccess::requireEditor($input['scope']);
         $stage='INFO_EDIT_DEPENDENCIES';
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
         if ($input['scope']==='enrollment') {
@@ -679,7 +681,8 @@ try {
             }
             $stage='INFO_EDIT_JOURNAL';
             $journal=IntranetStudentAuditJournal::open();
-            $journal->desconectarBD();
+            try { $journal->assertNoPending($id); }
+            finally { $journal->desconectarBD(); }
             $stage='INFO_EDIT_WEB_PROBE';
             IntranetStudentAdminWebWriter::probe($input['scope'],$id,$dni,$snapshot['fields']);
         }
