@@ -25,7 +25,7 @@ sort($files);
 $passed=0; $failed=0; $results=[];
 foreach ($files as $file) {
     $env=getenv();
-    if (basename($file)==='UsocCourseChangeExecutionServiceTest.php') {
+    if (in_array(basename($file),['UsocCourseChangeExecutionServiceTest.php','UsocCourseChangeAuditTest.php'],true)) {
         // This historical integration fixture additionally enforces the exact
         // dedicated sibling schema name; it never receives a WEB deployment DSN.
         $env['SIF_LEGACY_DB_DSN']=preg_replace('/dbname=[^;]+/i','dbname=sif_legacy_test',(string)$env['SIF_LEGACY_DB_DSN']);

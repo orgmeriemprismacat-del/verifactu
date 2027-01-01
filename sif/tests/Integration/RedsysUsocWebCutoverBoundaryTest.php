@@ -13,9 +13,12 @@ final class RedsysUsocWebCutoverBoundaryTest
         Assert::stringContainsString('LegacyUsocPriceSnapshotResolver', $source);
         Assert::stringContainsString('LegacyUsocInvoicePayloadBuilder', $source);
         Assert::stringContainsString('UsocCommercialStager', $source);
-        Assert::stringContainsString('usocPrices: new LegacyUsocPriceSnapshotResolver()', $source);
-        Assert::stringContainsString('usocPayloads: new LegacyUsocInvoicePayloadBuilder()', $source);
-        Assert::stringContainsString('usocCommercialStager: new UsocCommercialStager(', $source);
+        Assert::stringContainsString('usocPrices: $usocPrices', $source);
+        Assert::stringContainsString('$usocPrices = new LegacyUsocPriceSnapshotResolver()', $source);
+        Assert::stringContainsString('usocPayloads: $usocPayloads', $source);
+        Assert::stringContainsString('$usocPayloads = new LegacyUsocInvoicePayloadBuilder()', $source);
+        Assert::stringContainsString('usocCommercialStager: $usocCommercialStager', $source);
+        Assert::stringContainsString('$usocCommercialStager = new UsocCommercialStager(', $source);
         Assert::stringContainsString("requireCanonicalIdpag(\$payload['idpag'] ?? null)", $source);
         Assert::stringContainsString("'idpag' => \$idpag", $source);
         Assert::stringContainsString(

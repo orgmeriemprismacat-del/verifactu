@@ -16,7 +16,7 @@ final class UsocCourseChangePreviewBoundaryTest
             "PARAM = 'despeses-gestio'", 'LIMIT 2', 'APPROVAL_FROM', 'APPROVAL_UNTIL',
         ]);
         Assert::same(false,str_contains($pricing,'d.TIPUS = 4'));
-        Source::contains('intranet/SifInternalUsocClient.php', ['public function courseChangePreview', "'action' => 'course_change_preview'"]);
-        Source::contains('intranet/js/alumnes-usoc-canvi-curs.js', ["action: 'course_change_preview'", "action: 'prepare_course_change'", 'expected_pricing_fingerprint', 'draft.context !== contextKey()']);
+        Source::contains('intranet/app/SifInternalUsocClient.php', ['public function courseChangePreview', "'action' => 'course_change_preview'"]);
+        Source::contains('intranet/public/js/alumnes-usoc-canvi-curs.js', ["action: 'course_change_preview'", "action: 'prepare_course_change'", 'expected_pricing_fingerprint', 'draft.context !== contextKey()']);
     }
 }

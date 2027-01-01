@@ -160,14 +160,15 @@ final class LegacyUsocSnapshotRepositoryTest
         }
     }
 
-    public function testChangedWEBEnrollmentPayableFailsBeforeQuoteRead(): void
+    public function testChangedWEBEnrollmentPayableFailsAgainstApprovedQuote(): void
     {
         foreach ([['11.00', 409], ['10.001', 422], ['1e1', 422], [10.0, 422], ['0', 422]] as [$changedPayable, $expectedCode]) {
             $row = $this->enrollment();
             $row['A_PAGAR'] = $changedPayable;
             $db = $this->db($row);
             Assert::throws(SifException::class, fn() => $this->load($db), $expectedCode);
-            Assert::same(3, count($db->preparedSql));
+            Assert::same(4, count($db->preparedSql));
+            Assert::stringContainsString('usoc_enrollment_contract_quote', $db->preparedSql[3]);
         }
     }
 
