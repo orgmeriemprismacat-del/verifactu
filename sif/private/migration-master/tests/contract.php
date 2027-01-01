@@ -36,6 +36,22 @@ try {
     chmod($base.'/'.$report,0644);
     check(MigrationMasterPanel::report($base,'production','economics')===null,'public permissions rejected');
     chmod($base.'/'.$report,0600);
+    $pack='migration-data/pack-final-normalization/pack-prod-preview-00001/report.json';
+    $pr=['format'=>'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1','version'=>'20270101-PACK-COMPOSITION-03','environment'=>'production','run'=>'pack-prod-preview-00001',
+        'scope'=>'OPERATIONAL_UNPAID','status'=>'FINISHED','database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false,
+        'statuses'=>['CANDIDATE_COMMERCIAL_ONLY'=>2,'REVIEW'=>1],'reasons'=>['PACK_COMPOSITION_AMBIGUOUS'=>1,'<script>PII</script>'=>1],'private_detail'=>'PII'];
+    put($base,$pack,$pr);
+    $page=MigrationMasterPanel::render($base,$cfg,[]);
+    check(str_contains($page,'2 candidats')&&str_contains($page,'PACK_COMPOSITION_AMBIGUOUS')&&str_contains($page,hash_file('sha256',$base.'/'.$pack))&&!str_contains($page,'PII'),'PACK aggregate exact report SHA without private detail');
+    check(MigrationMasterPanel::report($base,'development','pack-preview')===null,'PACK production only');
+    put($base,$pack,array_replace($pr,['version'=>'old']));
+    check(str_contains(MigrationMasterPanel::render($base,$cfg,[]),'PREVIEW anterior a la correcció'),'old zero preview not prepared');
+    put($base,$pack,array_replace($pr,['statuses'=>['REVIEW'=>3]]));
+    check(str_contains(MigrationMasterPanel::render($base,$cfg,[]),'No hi ha candidats operatius'),'zero candidates no apply');
+    put($base,$pack,$pr);
+    put($base,'migration-data/pack-final-normalization/pack-prod-exec-00001/prepare-report.json',['status'=>'SEALED','scope'=>'OPERATIONAL_UNPAID',
+        'preview_run'=>'pack-prod-preview-00001','environment'=>'production','database_writes'=>0,'apply_authorized'=>false,'counts'=>['REVIEW'=>3]]);
+    check(str_contains(MigrationMasterPanel::render($base,$cfg,[]),'Cap cas executable: APPLY bloquejat.'),'sealed zero-ready explicit hold');
     $web='migration-data/web-prod-phase2/web-prod-phase2-20270101-01/execution/online/report.json';
     put($base,$web,['status'=>'ERROR','mode'=>'check','stage'=>'PROOF','code'=>'PREPARATION_HASH','state'=>null]);
     $wr=MigrationMasterPanel::report($base,'production','web-fields');

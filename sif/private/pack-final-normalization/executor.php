@@ -38,7 +38,8 @@ final class PackFinalExecutor
     }
     static function compile(array $db,array $p,array $fees,array $cols,bool $operational=false):array{
         if($operational&&!PackFinalPlan::operationalCandidate($p)){
-            $status=in_array($p['status'],['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true)?$p['status']:'DEFERRED_FISCAL_REVIEW';
+            $status=in_array($p['status'],['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true)?$p['status']
+                :(($p['status']==='REVIEW_FISCAL_OR_PAYMENT'||($p['code']??null)==='OPERATIONAL_PACK_LEGACY_EVIDENCE')?'DEFERRED_FISCAL_REVIEW':'REVIEW');
             return ['idpag'=>$p['idpag'],'status'=>$status,'reason'=>$p['code']??$p['status']];
         }
         if(!isset($p['lines']))return ['idpag'=>$p['idpag'],'status'=>$p['status'],'reason'=>$p['code']??null];
@@ -47,7 +48,7 @@ final class PackFinalExecutor
         foreach(['web','factures'] as $name)if(PackFinalReconciliation::table($db[$name],'pack_final_normalization_journal')&&self::journal($db[$name],$p['idpag'])!==null)
             return ['idpag'=>$p['idpag'],'status'=>'REVIEW','reason'=>'PREVIOUS_NORMALIZATION_RECONCILE_ORIGINAL_RUN'];
         try{
-            $fresh=PackFinalReader::inspect($db,$p['idpag'],$fees);
+            $fresh=PackFinalReader::inspect($db,$p['idpag'],$fees,$operational);
             PackFinalPlan::check($fresh===$p,'PREVIEW_CASE_DRIFT');
             $p['web_proof']=PackFinalReconciliation::webProof($db,$p,$cols,false);
             [$p,$g]=self::fiscalPlan($db,$p);
@@ -115,9 +116,12 @@ final class PackFinalExecutor
     }
     static function proof(array $db,array $c,array $cols,bool $after,bool $lock=false):void{
         PackFinalPlan::check(PackFinalReconciliation::webProof($db,$c,$cols,$after,$lock)===$c['web_proof'],'SEALED_WEB_PRECONDITION');
-        $scope=PackFinalPlan::scope(PackFinalReader::cohort($db['gestio'],$c['idpag']),PackFinalReader::cohort($db['gestio'],$c['idpag']));
-        $legacy=PackFinalReader::catalog($db['gestio'],$scope['rows']);$current=PackFinalReader::catalog($db['web'],$scope['rows']);
-        PackFinalPlan::check($legacy===$current&&PackFinalPlan::hash($legacy)===$c['historical_catalog_sha256'],'SEALED_CATALOG_PRECONDITION');
+        $original=PackFinalReader::cohort($db['gestio'],$c['idpag']);
+        $scope=PackFinalPlan::scope($original,$original,($c['operational']??false)===true);
+        PackFinalPlan::check($scope['status']==='ACTIVE'&&$scope['history_ids']===($c['history_ids']??[]),'SEALED_COHORT_PRECONDITION');
+        $op=($c['operational']??false)===true;
+        $legacy=PackFinalReader::catalog($db['gestio'],$scope['rows'],$op);$current=PackFinalReader::catalog($db['web'],$scope['rows'],$op);
+        PackFinalPlan::check(PackFinalReader::equivalent($legacy,$current,$op)&&PackFinalPlan::hash([$legacy,$current])===$c['historical_catalog_sha256'],'SEALED_CATALOG_PRECONDITION');
     }
     /** SIF first, WEB second, SIF acknowledgement last. A crash can only
      * leave a durable SIF_PREPARED or WEB_APPLIED journal; exact plan resumes. */
@@ -177,3 +181,4 @@ final class PackFinalExecutor
         PackFinalReconciliation::verify($c,PackFinalReconciliation::graph($db['factures'],$c),$p['transfers']);
     }
 }
+
