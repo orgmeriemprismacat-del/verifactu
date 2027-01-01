@@ -28,12 +28,20 @@ for ($case = 0; $case < $iterations; ++$case) {
     if ($out['pack_cents'] !== $target || $out['original_cents'] !== $sum) {
         throw new RuntimeException('HEADER_NOT_CONSERVED case=' . $case);
     }
-    $remaining = $target;
+    $expectedShares = $remainders = [];
+    foreach ($bases as $base) {
+        $product = $target * $base;
+        $expectedShares[] = $sum ? intdiv($product, $sum) : 0;
+        $remainders[] = $sum ? $product % $sum : 0;
+    }
+    $rank = array_keys($bases);
+    usort($rank, static fn($a,$b) => ($remainders[$b] <=> $remainders[$a]) ?: ($a <=> $b));
+    $left = $target - array_sum($expectedShares);
+    for ($i=0; $i<$left; $i++) ++$expectedShares[$rank[$i]];
     $paid = 0;
     $discount = 0;
     foreach ($out['lines'] as $i => $line) {
-        $expected = min($remaining, $bases[$i]);
-        $remaining -= $expected;
+        $expected = $expectedShares[$i];
         $paid += $line['payable_cents'];
         $discount += $line['discount_cents'];
         if ($line['payable_cents'] !== $expected
@@ -42,7 +50,7 @@ for ($case = 0; $case < $iterations; ++$case) {
             throw new RuntimeException('LINE_NOT_CONSERVED case=' . $case);
         }
     }
-    if ($remaining !== 0 || $paid !== $target || $discount !== $sum - $target) {
+    if ($paid !== $target || $discount !== $sum - $target) {
         throw new RuntimeException('TOTAL_NOT_CONSERVED case=' . $case);
     }
 }

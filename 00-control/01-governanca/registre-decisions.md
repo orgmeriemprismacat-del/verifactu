@@ -7026,3 +7026,10 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-PACK-FINAL-2027-01-01-01
 
 **ACORDADA per Meriem**: preparar com a últim pas de la migració la normalització proporcional d'A_PAGAR dels packs vigents amb tarifa original i suma exacta en cèntims; PAGAMENT per ID, despeses/excedents, C/X i D protegits. [Decisió i runbook](DEC-MIG-PACK-FINAL-2027-01-01-01.md). Lector privat independent després de l'auditoria fiscal estable, informe i proposta segellats, sense escriptura de BD ni canvi de migrador/flags. Proves pures PHP 8.3 WASM, MySQL/FTP NV. Pendent paritat de l'allocator WEB greedy respecte de preu proporcional, conciliació de casos facturats/pagats i aprovació del manifest real i executor separat. NO GO d'aplicació.
+
+
+## DEC-MIG-PACK-FINAL-2027-01-01-02 — Normalització executable i paritat de l'alta PACK
+
+- **Estat:** ACORDADA quant a programació; aprovació de dades NO. Meriem, 01/01/2027.
+- Regla: preu proporcional original, cèntims exactes, atribució cobrament per ordre numèric. PREPARE/APPLY/RECONCILE separats del migrador. Reatribució neutra només dins la mateixa factura i amb procedència exacta, autorització posterior del pla; preservació de documents, moviments i claims originals. Casos sense prova REVIEW. No dades, flags, DDL, secrets o crons modificats.
+- [Decisió i límits](DEC-MIG-PACK-FINAL-2027-01-01-02.md). [Runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
