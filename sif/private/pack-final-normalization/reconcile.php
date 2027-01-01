@@ -33,13 +33,24 @@ final class PackFinalReconciliation
         $g=self::rows($db['gestio'],'SELECT * FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 201',[$idpag]);
         $w=self::rows($db['web'],'SELECT * FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 201'.($lock?' FOR UPDATE':''),[$idpag]);
         PackFinalPlan::check(count($g)<=200&&count($w)<=200,'COHORT_TOO_LARGE');
-        $active=static fn(array $r):bool=>strtoupper((string)$r['INSC CURS'])!=='D';
-        $g=array_values(array_filter($g,$active));$w=array_values(array_filter($w,$active));
+        $keep=static fn(array $r):bool=>strtoupper((string)$r['INSC CURS'])!=='D';
+        $g=array_values(array_filter($g,$keep));$w=array_values(array_filter($w,$keep));
+        $historic=static fn(array $r):bool=>in_array(strtoupper((string)$r['INSC CURS']),['C','X'],true);
+        $gh=array_values(array_filter($g,$historic));$wh=array_values(array_filter($w,$historic));
+        $protected=$case['history_ids']??[];
+        PackFinalPlan::check(array_map('intval',array_column($gh,'ID'))===$protected&&array_map('intval',array_column($wh,'ID'))===$protected
+            &&(!$protected||($case['operational']??false)===true),'PROTECTED_COHORT_CHANGED');
+        // Observe complete archived rows at both destinations. Do not write
+        // or include them in the price delta. A change to either invalidates
+        // the sealed proof, including after a crash or during reconciliation.
+        foreach($gh as $i=>$src)PackFinalPlan::check(MigrationInitialSource::digest($src,$cols)===MigrationInitialSource::digest($wh[$i],$cols),'PROTECTED_ROW_DRIFT');
+        $protectedHash=PackFinalPlan::hash([$gh,$wh]);
+        $g=array_values(array_filter($g,fn($r)=>!$historic($r)));$w=array_values(array_filter($w,fn($r)=>!$historic($r)));
         PackFinalPlan::check(array_map('intval',array_column($g,'ID'))===$ids&&array_map('intval',array_column($w,'ID'))===$ids,'COHORT_CHANGED');
         $proof=[];
         foreach($case['lines'] as $i=>$line){
             $src=$g[$i];$dst=$w[$i];$id=$line['id'];
-            PackFinalPlan::check((string)$src['TIPUS_INSC']==='P'&&in_array((string)$src['INSC CURS'],['0','1'],true),'ACTIVE_PACK_REQUIRED');
+            PackFinalPlan::check(strtoupper((string)$src['TIPUS_INSC'])==='P'&&PackFinalPlan::active((string)$src['INSC CURS']),'ACTIVE_PACK_REQUIRED');
             $old=MigrationInitialSource::digest($src,$cols);
             PackFinalPlan::check(PackFinalPlan::cents($src['A_PAGAR'])===$line['before_a_pagar_cents']&&PackFinalPlan::cents($src['PAGAMENT'])===$line['before_pagament_cents'],'SOURCE_PRICE_CHANGED');
             $key=MigrationInitialSource::hash([(string)$id]);
@@ -53,7 +64,7 @@ final class PackFinalReconciliation
             $dst['A_PAGAR']=PackFinalPlan::money($line['before_a_pagar_cents']);
             $dst['PAGAMENT']=PackFinalPlan::money($line['before_pagament_cents']);
             $proof[]=['id'=>$id,'before'=>$old,'after'=>$new,'owner'=>PackFinalPlan::hash($owner),'full_before'=>PackFinalPlan::hash($dst),
-                'observations_sha256'=>hash('sha256',(string)$dst['OBSERVACIONS'])];
+                'observations_sha256'=>hash('sha256',(string)$dst['OBSERVACIONS']),'protected_sha256'=>$protectedHash];
         }
         return $proof;
     }
@@ -61,7 +72,7 @@ final class PackFinalReconciliation
     /** Fetch complete receipt and invoice closure. Physical lot identity is
      * required for a native reattribution; virtual/mixed families are REVIEW. */
     static function graph(PDO $s,array $case):array{
-        $ids=array_column($case['lines'],'id');$repo=new StudentEconomicReadRepository();
+        $ids=array_merge(array_column($case['lines'],'id'),$case['history_ids']??[]);$repo=new StudentEconomicReadRepository();
         $inv=$repo->expandInvoiceRectificationClosure($s,$repo->findInvoiceUuidsForEnrollments($s,$ids));
         sort($inv,SORT_STRING);
         $relations=$repo->findFactRelations($s,$inv);
@@ -194,3 +205,4 @@ final class PackFinalReconciliation
         return $created;
     }
 }
+

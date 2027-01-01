@@ -88,6 +88,12 @@ try{
     ck($s['job']['status']==='REVIEW','check rejects an apply receipt');
     $held=$s;$held['job']['status']='PAUSED';$held['job']['write']=true;$held['job']['ticks']=2;
     ck(W::blocked($held),'partially applied paused writer blocks unrelated tasks');
+    $packRun='pack-prod-exec-00001';$pa=W::descriptor('pack-apply','production',$packRun);
+    $prep=$base.'/migration-data/pack-final-normalization/'.$packRun.'/prepare-report.json';
+    writeJson($prep,['status'=>'SEALED','counts'=>['REVIEW'=>3]]);
+    throws(fn()=>W::stageGuard($base,$pa,$packRun,null),'MASTER_PACK_NO_READY');
+    writeJson($prep,['status'=>'SEALED','counts'=>['READY'=>2]]);
+    W::stageGuard($base,$pa,$packRun,null);ck(true,'PACK ready gate only, separate owner permit remains');
     $t= W::descriptor('read-5','development','valid-run-1234');
     ck(str_contains($t['report'],'sif-dev-historical-links-transfer'),'fifth report owner exact');
     $e=W::descriptor('economic-apply','production','economic-prod-test-001');

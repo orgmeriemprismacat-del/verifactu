@@ -7226,3 +7226,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01 · Preparació automàtica de lots econòmics
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Cua existent, originals revisats per hash, prioritat WEB/SIF actives 0/1/M i saldo observat, lots segellats per propietari, sense repetir cens ni plans, sense escriptura de BD, flags o permisos. Sense originals genera peticions de prova, mai CHARGE/REFUND inferits. 23 proves de contracte i regressions PHP WASM PASS; sense MySQL/hosting. PENDENT VALIDACIÓ FISCAL · NO GO.
+
+### DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 · Composició exacta i recàlcul operatiu PACK
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). Corrigeix lector de composició A: conjunt exactament inscrit vs catàleg complet o conjunt de checkout publicat, tarifes originals úniques, equivalència econòmica entre GESTIO/WEB, estats 0/1/M, C/X estrictament protegits, snapshots immutables i evidència econòmica directa. Revisa només l'exclusió indiscriminada de C/X de la ruta A; porta de set plans B intacta. PREVIEW nou, PREPARE segellat, zero READY bloqueja APPLY, mateix panell. Contractes PHP 8.3 WASM PASS; pendent PROD/MySQL. No modifica dades, flags, permisos ni plans originals. NO GO.

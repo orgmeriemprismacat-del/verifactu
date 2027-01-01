@@ -31,6 +31,7 @@ try{
     };
     $report=$privateRead($preview.'/report.json',$c['preview_report_sha256']);
     PackFinalPlan::check($report['run']===$c['preview_run']&&PackFinalPlan::scopeMode($report)===$scope,'PREVIEW_RUN');
+    PackFinalPlan::check(($report['version']??null)===PackFinalPlan::VERSION,'PACK_PREVIEW_NEW_VERSION_REQUIRED');
     if($op)PackFinalPlan::check(($report['audit_run']??null)===''&&($report['audit_report_sha256']??null)==='','OPERATIONAL_PACK_AUDIT_SCOPE');
     else{
         PackFinalPlan::check(MigrationLiveAnalysis::validRun($report['audit_run']??null)&&MigrationInitialSource::hex($report['audit_report_sha256']??null),'PREVIEW_RUN');
@@ -51,8 +52,8 @@ try{
         if(is_file($planFile)){
             $sealed=MigrationPreparation::read($planFile,33554432);
             PackFinalPlan::check($sealed['binding']===$binding,'EXECUTION_PLAN_BINDING_CHANGED');
-            MigrationLiveAnalysis::atomic($root.'/prepare-report.json',['status'=>'SEALED','plan_sha256'=>hash_file('sha256',$planFile),
-                'counts'=>array_count_values(array_column($sealed['cases'],'status')),'go'=>'NO_GO']);
+            MigrationLiveAnalysis::atomic($root.'/prepare-report.json',['status'=>'SEALED','run'=>$c['run'],'environment'=>'production','scope'=>$scope,'preview_run'=>$c['preview_run'],'plan_sha256'=>hash_file('sha256',$planFile),
+                'counts'=>array_count_values(array_column($sealed['cases'],'status')),'reasons'=>array_count_values(array_filter(array_column($sealed['cases'],'reason'),'is_string')),'processed'=>count($sealed['cases']),'total'=>count($rows),'database_writes'=>0,'apply_authorized'=>false,'go'=>'NO_GO']);
             echo "PACK_EXECUTION_PLAN_SEALED\n";exit;
         }
         $p=$root.'/prepare-state.json';$state=is_file($p)?MigrationPreparation::read($p,33554432):['binding'=>$binding,'cases'=>[]];
@@ -68,9 +69,14 @@ try{
                 'no_idpag'=>$report['no_idpag'],'database_writes'=>0,'apply_authorized'=>false];
             MigrationLiveAnalysis::atomic($planFile,$plan);
             $counts=array_count_values(array_column($state['cases'],'status'));
-            MigrationLiveAnalysis::atomic($root.'/prepare-report.json',['status'=>'SEALED','plan_sha256'=>hash_file('sha256',$planFile),'counts'=>$counts,'go'=>'NO_GO']);
+            MigrationLiveAnalysis::atomic($root.'/prepare-report.json',['status'=>'SEALED','run'=>$c['run'],'environment'=>'production','scope'=>$scope,'preview_run'=>$c['preview_run'],'plan_sha256'=>hash_file('sha256',$planFile),'counts'=>$counts,'reasons'=>array_count_values(array_filter(array_column($state['cases'],'reason'),'is_string')),'processed'=>$n,'total'=>count($rows),'database_writes'=>0,'apply_authorized'=>false,'go'=>'NO_GO']);
             echo "PACK_EXECUTION_PLAN_SEALED\n";
-        }else echo "PACK_EXECUTION_PREPARE_IN_PROGRESS\n";
+        }else {
+            MigrationLiveAnalysis::atomic($root.'/prepare-report.json',['status'=>'IN_PROGRESS','run'=>$c['run'],'environment'=>'production',
+                'scope'=>$scope,'preview_run'=>$c['preview_run'],'counts'=>array_count_values(array_column($state['cases'],'status')),'reasons'=>array_count_values(array_filter(array_column($state['cases'],'reason'),'is_string')),
+                'processed'=>$n,'total'=>count($rows),'database_writes'=>0,'apply_authorized'=>false,'go'=>'NO_GO']);
+            echo "PACK_EXECUTION_PREPARE_IN_PROGRESS\n";
+        }
         exit;
     }
     PackFinalPlan::check(MigrationInitialSource::hex($c['execution_plan_sha256']??null),'EXECUTION_PLAN_SHA_REQUIRED');
@@ -82,6 +88,7 @@ try{
     $ready=array_values(array_filter($plan['cases'],static fn($r)=>$r['status']==='READY'));
     $review=array_values(array_filter($plan['cases'],static fn($r)=>!in_array($r['status'],['READY','PRESERVE_HISTORY','EXCLUDED_DUPLICATES','ALREADY_NORMALIZED'],true)));
     if($mode==='APPLY'){
+        PackFinalPlan::check(count($ready)>0,'PACK_ZERO_READY_CASES');
         // Separate explicit approval (NOT a runtime flag). A sealed plan
         // alone never grants writing, and review cases are never written.
         $permit=__DIR__.'/apply.local.php';MigrationLiveAnalysis::sourceConfigPrivate($permit);$a=require $permit;
@@ -127,7 +134,7 @@ try{
         }
         if($next!==null){if($op)PackFinalExecutor::operationalFence($db,$next);PackFinalExecutor::apply($db,$next,$cols,$sha);++$done;$applied=true;}
         MigrationLiveAnalysis::atomic($root.'/apply-report.json',['status'=>$done===count($ready)?'APPLY_COMPLETE_RECONCILE_REQUIRED':'IN_PROGRESS',
-            'plan_sha256'=>$sha,'acknowledged'=>$done,'ready'=>count($ready),'review'=>count($review),'go'=>'NO_GO']);
+            'run'=>$c['run'],'environment'=>'production','scope'=>$scope,'plan_sha256'=>$sha,'acknowledged'=>$done,'ready'=>count($ready),'review'=>count($review),'go'=>'NO_GO']);
         echo $applied?"PACK_FINAL_APPLIED_ONE\n":"PACK_FINAL_APPLY_COMPLETE\n";
     }else{
         // Observational reconciliation only, including immutable source claims
@@ -144,7 +151,7 @@ try{
         MigrationLiveAnalysis::atomic($p,$state);
         $noKey=array_sum($plan['no_idpag']);
         $status=$state['cursor']<count($ready)?'IN_PROGRESS':(!$state['find']&&!$review&&!$noKey?'RECONCILED':'REVIEW_REQUIRED');
-        MigrationLiveAnalysis::atomic($root.'/reconciliation-report.json',['status'=>$status,'plan_sha256'=>$sha,'reconciled'=>$state['done'],'ready'=>count($ready),
+        MigrationLiveAnalysis::atomic($root.'/reconciliation-report.json',['status'=>$status,'run'=>$c['run'],'environment'=>'production','scope'=>$scope,'plan_sha256'=>$sha,'reconciled'=>$state['done'],'processed'=>$state['cursor'],'ready'=>count($ready),
             'review_cases'=>$review,'findings'=>$state['find'],'missing_idpag'=>$noKey,'database_writes'=>0,'go'=>'NO_GO']);
         echo "PACK_FINAL_RECONCILIATION_".$status."\n";
     }
@@ -155,3 +162,4 @@ try{
     foreach(array_merge(array_values($db),array_values($writers)) as $d)if($d->inTransaction())$d->rollBack();
     if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}
 }
+

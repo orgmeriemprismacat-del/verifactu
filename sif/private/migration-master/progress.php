@@ -45,9 +45,11 @@ final class MigrationMasterProgress
         elseif($task==='initial-evidence'&&$phase==='invoices')$p=self::pair($r['invoice_count']??null,$r['invoice_target']??null,'factures','fase factures','invoices');
         elseif(in_array($task,['read-1','read-2','read-3','read-4','read-5','read-6-base','read-6','read-7','remainder-inspect','plan1','plan2','plan3','plan4','plan5','plan6','plan7'],true))
             $p=self::pair($r['pages_processed']??null,$r['pages_total']??null,'pàgines','lectura de pàgines','pages');
+        elseif($task==='pack-prepare')$p=self::pair($r['processed']??null,$r['total']??null,'famílies','preparació PACK (cap aplicació)','pack-prepare');
+        elseif($task==='pack-reconcile')$p=self::pair($r['processed']??null,$r['ready']??null,'famílies','conciliació PACK','pack-reconcile');
         elseif($task==='pack-apply')$p=self::pair($r['acknowledged']??null,$r['ready']??null,'casos','aplicació PACK','pack-apply');
         elseif($task==='audit'&&$phase==='PLAN')$p=self::pair($r['manifest_done']??null,$r['manifest_total']??null,'manifests','fase plans','audit-'.(int)($r['pass']??0));
-        elseif($task==='pack-preview')$p=self::pair($r['detail_pages']??null,null,'pàgines','passada PACK '.(int)($r['pass']??0),'pack-preview-'.(int)($r['pass']??0));
+        elseif($task==='pack-preview')$p=isset($r['processed'])?self::pair($r['processed'],$r['total']??null,'famílies','passada PACK '.(int)($r['pass']??0).($status==='FINISHED'?'':' · volum inicial orientatiu'),'pack-preview-'.(int)($r['pass']??0)):self::pair($r['detail_pages']??null,null,'pàgines','passada PACK '.(int)($r['pass']??0),'pack-preview-'.(int)($r['pass']??0));
         elseif($task==='initial-source')$p=self::pair($r['tables_completed']??null,62,'taules','fase taules WEB','tables');
         // Explicit terminal state is the end of the reported execution only.
         $terminal=in_array($status,$doneStates,true);

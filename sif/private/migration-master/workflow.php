@@ -172,7 +172,11 @@ final class MigrationMasterWorkflow
             $mode=$t['mode'][1];
             if($mode==='PREPARE')self::need(!file_exists(self::safe($private,$base.'apply-report.json'))&&!file_exists(self::safe($private,$base.'reconciliation-report.json')),'MASTER_DOWNSTREAM_EXISTS');
             if($mode==='APPLY')self::need(!file_exists(self::safe($private,$base.'reconciliation-report.json')),'MASTER_DOWNSTREAM_EXISTS');
-            if($mode==='APPLY')self::need((self::json(self::safe($private,$base.'prepare-report.json'))['value']['status']??null)==='SEALED','MASTER_PREPARE_REQUIRED');
+            if($mode==='APPLY'){
+                $prepared=self::json(self::safe($private,$base.'prepare-report.json'))['value']??[];
+                self::need(($prepared['status']??null)==='SEALED','MASTER_PREPARE_REQUIRED');
+                self::need(is_int($prepared['counts']['READY']??null)&&$prepared['counts']['READY']>0,'MASTER_PACK_NO_READY');
+            }
             if($mode==='RECONCILE')self::need((self::json(self::safe($private,$base.'apply-report.json'))['value']['status']??null)==='APPLY_COMPLETE_RECONCILE_REQUIRED','MASTER_APPLY_REQUIRED');
         }
     }

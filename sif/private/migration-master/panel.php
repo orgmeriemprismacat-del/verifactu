@@ -20,6 +20,7 @@ final class MigrationMasterPanel
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
         'economic-prepare'=>'PRISMA_ECONOMIC_PREPARATION_V1',
         'audit'=>'PROD_SIF_FINAL_RECONCILIATION_V1',
+        'pack-preview'=>'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1',
     ];
     public static function h(mixed $v): string {
         return htmlspecialchars((string)$v, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
@@ -118,6 +119,7 @@ final class MigrationMasterPanel
             'audit'=>['migration-data/final-sif-audit','report.json'],
             'web-fields'=>['migration-data/web-prod-phase2','execution/online/report.json'],
             'pack-final'=>['migration-data/pack-final-normalization','reconciliation-report.json'],
+            'pack-preview'=>['migration-data/pack-final-normalization','report.json'],
         ];
         $dev=[
             'plan1'=>'sif-dev-transfer','plan2'=>'sif-dev-relations-transfer','plan3'=>'sif-dev-remainder-transfer',
@@ -135,7 +137,7 @@ final class MigrationMasterPanel
         } elseif ($env==='development' && isset($dev[$id])) {
             $rel='migration-data/'.$dev[$id].'/report.json';
             if ($r=self::json($private,$rel)) $hit=[$r,self::name($r['run']??null)?$r['run']:null,@filemtime($private.'/'.$rel)];
-        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['custody-preview','priority-check','audit','web-fields','pack-final','economic-prepare'],true))) {
+        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['custody-preview','priority-check','audit','web-fields','pack-final','pack-preview','economic-prepare'],true))) {
             $hit=self::latest($private,...$paths[$id]);
         }
         if (!$hit) return null;
@@ -203,6 +205,12 @@ final class MigrationMasterPanel
                 $label=in_array($mode,['preview','apply','verify'],true)?strtoupper($mode):'Informe';
                 $detail=$label.' del lot observat; no certifica que les 33 projeccions estiguin reconstruïdes.';
             }
+        }
+        if ($id==='pack-preview') {
+            if (($r['scope']??null)!=='OPERATIONAL_UNPAID'||($r['database_writes']??null)!==0||($r['apply_authorized']??null)!==false)return null;
+            $n=$r['statuses']['CANDIDATE_COMMERCIAL_ONLY']??0;
+            if(!is_int($n)||$n<0)return null;
+            $detail='PREVIEW operatiu · '.$n.' candidats al recàlcul · cap aplicació. Consulta el resum PACK per preparar el pla.';
         }
         if ($id==='pack-final' && $status==='RECONCILED') $detail='Reconciliació reportada pel propietari PACK; no és GO global.';
         $task=match($id){
@@ -344,6 +352,70 @@ final class MigrationMasterPanel
             ||!self::digest($j['key']??null)||!hash_equals(hash('sha256',$env."\0".$j['task']."\0".$j['run']),$j['key']))return false;
         return in_array($j['status']??null,['QUEUED','RUNNING'],true);
     }
+    /** Private aggregate only. A preview is not a migration or a permit. */
+    private static function packSummary(string $private,string $env):string {
+        if($env!=='production')return '';
+        $base='migration-data/pack-final-normalization';
+        $hit=self::latest($private,$base,'report.json');
+        if(!$hit)return '';
+        [$r,$run]=$hit;
+        if(($r['format']??null)!==self::FORMATS['pack-preview']||($r['run']??null)!==$run
+            ||($r['database_writes']??null)!==0||($r['apply_authorized']??null)!==false
+            ||($r['flags_changed']??null)!==0||!in_array($r['scope']??null,['OPERATIONAL_UNPAID','HISTORICAL'],true))return '';
+        $h=[self::class,'h'];$statuses=$r['statuses']??[];
+        if(!is_array($statuses))return '';
+        foreach($statuses as $k=>$n)if(!preg_match('/^[A-Z0-9_]{2,100}$/D',(string)$k)||!is_int($n)||$n<0)return '';
+        $n=$statuses['CANDIDATE_COMMERCIAL_ONLY']??0;
+        $status=in_array($r['status']??null,self::STATES,true)?$r['status']:'REVISIÓ';
+        $out='<details open style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>PACK · preparació del recàlcul</b></summary>'
+            .'<p>'.$h($run).' · '.$h($r['scope']).' · '.$h($status).'</p>'
+            .'<p><b>'.$h($n).' candidats</b> al recàlcul · '.$h($statuses['ALREADY_NORMALIZED']??0).' ja normalitzats · '.$h(array_sum($statuses)).' famílies observades. Cap escriptura de BD.</p>';
+        foreach(['reasons'=>'Motius','composition'=>'Proves de composició'] as $key=>$label){
+            $counts=$r[$key]??[];
+            if(!is_array($counts)||!$counts)continue;
+            $out.='<p><b>'.$h($label).'</b></p><ul>';
+            foreach(array_slice($counts,0,40,true) as $code=>$count)
+                if(is_string($code)&&preg_match('~^[A-Z0-9_/]{2,100}$~D',$code)&&is_int($count)&&$count>=0)$out.='<li>'.$h($code).' · '.$h($count).'</li>';
+            $out.='</ul>';
+        }
+        $protected=$r['protected_members']??null;
+        if(is_int($protected)&&$protected>=0)$out.='<p>'.$h($protected).' membres històrics C/X protegits en el contrast de famílies. No entren en el recàlcul.</p>';
+        if(($r['version']??null)!=='20270101-PACK-COMPOSITION-03')
+            return $out.'<p>PREVIEW anterior a la correcció de composició. Conserva el run i executa un PREVIEW nou; no facis PREPARE ni APPLY amb aquest informe.</p></details>';
+        if($status!=='FINISHED')return $out.'<p>Espera el final del PREVIEW.</p></details>';
+        if($n===0&&$r['scope']==='OPERATIONAL_UNPAID')return $out.'<p>No hi ha candidats operatius. No facis PREPARE ni APPLY; revisa els motius.</p></details>';
+        $prepared=self::latest($private,$base,'prepare-report.json');
+        if($prepared&&($prepared[0]['preview_run']??null)===$run&&($prepared[0]['scope']??null)===$r['scope']
+            &&($prepared[0]['database_writes']??null)===0&&($prepared[0]['apply_authorized']??null)===false){
+            $p=$prepared[0];$ready=$p['counts']['READY']??0;
+            if(is_int($ready)&&$ready>=0){
+                $ps=in_array($p['status']??null,self::STATES,true)?$p['status']:'REVISIÓ';
+                $out.='<p><b>PREPARE · '.$h($prepared[1]).' · '.$h($ps).' · '.$h($ready).' READY</b></p>';
+                foreach(array_slice(is_array($p['reasons']??null)?$p['reasons']:[],0,40,true) as $code=>$count)
+                    if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code)&&is_int($count)&&$count>=0)$out.='<p>'.$h($code).' · '.$h($count).'</p>';
+                $execBase=$base.'/'.$prepared[1].'/';
+                $ap=self::json($private,$execBase.'apply-report.json');$re=self::json($private,$execBase.'reconciliation-report.json');
+                $observed=false;
+                foreach([['APPLY',$ap,'acknowledged'],['RECONCILE',$re,'reconciled']] as [$label,$stage,$counter]){
+                    if(!$stage||!self::digest($p['plan_sha256']??null)||($stage['plan_sha256']??null)!==$p['plan_sha256']
+                        ||($stage['run']??null)!==$prepared[1]||($stage['scope']??null)!==$r['scope']
+                        ||!in_array($stage['status']??null,self::STATES,true)||!is_int($stage[$counter]??null)||$stage[$counter]<0||$stage[$counter]>$ready)continue;
+                    $out.='<p><b>'.$label.' · '.$h($stage['status']).' · '.$h($stage[$counter]).' / '.$h($ready).' casos</b></p>';$observed=true;
+                }
+                if($observed)$out.='<p>Ja hi ha evidència d’execució del run. Conserva el pla i continua pel seu estat; no tornis a preparar-lo.</p>';
+                elseif(file_exists($private.'/'.$execBase.'apply-report.json')||file_exists($private.'/'.$execBase.'reconciliation-report.json'))$out.='<p>Hi ha un informe d’execució no verificable; no repeteixis APPLY.</p>';
+                elseif($ps==='SEALED'&&$ready===0)$out.='<p>Cap cas executable: APPLY bloquejat.</p>';
+                elseif($ps==='SEALED'&&$ready>0)$out.='<p>Pla preparat; revisa el SHA, recompte, còpia i permís separat. No és autorització d’APPLY.</p>';
+                return $out.'</details>';
+            }
+        }
+        $relative=$base.'/'.$run.'/report.json';
+        $sha=@hash_file('sha256',$private.'/'.$relative);
+        if(!self::digest($sha)||self::json($private,$relative,$sha)!==$r)
+            return $out.'<p>El report ha canviat durant la consulta; actualitza abans de preparar.</p></details>';
+        return $out.'<p>PREVIEW finalitzat. PREPARE ha de segellar un run diferent i revalidar originals i dependències. APPLY continua separat.</p>'
+            .'<p>preview_run: <code>'.$h($run).'</code><br>preview_report_sha256: <code>'.$h($sha).'</code></p></details>';
+    }
     /** Display sealed batch references, never the originals or receipt IDs.
      * Each run/hash is deterministic; completed or uncertain runs are not
      * suggested as a new batch. All owner gates remain in the master. */
@@ -396,6 +468,7 @@ final class MigrationMasterPanel
                 .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
         }
         $out.=self::incidents($private,$env,$job,$owners);
+        $out.=self::packSummary($private,$env);
         $out.=self::preparedEconomics($private,$env);
         if ($current) {
             $st=self::lotState($current);
