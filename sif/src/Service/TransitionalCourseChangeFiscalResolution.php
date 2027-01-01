@@ -54,7 +54,7 @@ final class TransitionalCourseChangeFiscalResolution
         $n=$a['amounts']??[];
         $fee=$n['fee']??0;
         self::check(is_int($fee)&&$fee>=0);
-        $native=isset($a['fiscal_issue_plan']['schema'])&&$a['fiscal_issue_plan']['schema']===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA;
+        $native=isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema']);
         if ($fee===0) {
             self::check(!$native);
             self::check(!array_key_exists('fee_prior',$n)&&!array_key_exists('fee_increment',$n));
@@ -140,7 +140,7 @@ final class TransitionalCourseChangeFiscalResolution
         $planned=array_key_exists('fiscal_plan',$a);
         $provided=array_key_exists('manual_fiscal_resolution',$a);
         if (array_key_exists('invoice_scope',$a)) {
-            $nativeFee=isset($a['fiscal_issue_plan']['schema'])&&$a['fiscal_issue_plan']['schema']===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA;
+            $nativeFee=isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema']);
             self::check($scope===true&&($fees===null||$nativeFee)&&!$planned&&!$provided
                 &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a));
             TransitionalCourseChangeScopedTransfer::scope($a);

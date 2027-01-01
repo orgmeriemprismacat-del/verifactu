@@ -170,3 +170,36 @@ $bad['fiscal_documents']['replacements'][$x]=5100;
 $e=$event;$e['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
 refuses(static fn()=>$validate($e,$singleBatch,$journal,$singleRows));
 echo "PASS native V4 collection evidence, full coverage and rejection of altered or underfunded fees\n";
+
+// V5 preserves the fully funded V4 collection contract while proving
+// the distinct original UC004 document had no receipt of its own.
+$unpaid='00000000-0000-4000-8000-000000000091';
+$feeMixed=$feeDecision;
+$feeMixed['fiscal_documents']=array_replace($feeDecision['fiscal_documents'],[
+    'schema'=>'UC071_MULTI_FISCAL_HANDOFF_V5','unfunded_originals'=>[$unpaid],
+    'unfunded_sha256'=>str_repeat('b',64),
+    'corrections'=>[
+        $a=>['rectification_invoice_uuid'=>id(80),'classification_event_uuid'=>id(81)],
+        $b=>['rectification_invoice_uuid'=>id(82),'classification_event_uuid'=>id(83)],
+        $unpaid=>['rectification_invoice_uuid'=>id(92),'classification_event_uuid'=>id(93)]],
+    'pairs'=>[$a=>[$x],$b=>[$x]],'reserve_by_lot'=>[],
+]);
+$e=$event;$e['DECISION_JSON']=json_encode($feeMixed,JSON_THROW_ON_ERROR);
+$proof=$validate($e,$singleBatch,$journal,$singleRows);
+same(5000,$proof['already_paid_cents']);
+Evidence::assertNativeDirectReceipts($proof,$singleRows,[]);
+refuses(static fn()=>Evidence::invoicePaid($proof,$x,1,5000));
+foreach ([
+    ['unfunded_originals'=>[]],['unfunded_sha256'=>''],['corrections'=>[]],
+    ['pairs'=>[$unpaid=>[$x]]],['pairs'=>[$a=>[$x]]],['reserve_by_lot'=>['lot'=>$unpaid]],
+    ['schema'=>'UC071_MULTI_FISCAL_HANDOFF_V4'],
+] as $patch) {
+    $bad=$feeMixed;$bad['fiscal_documents']=array_replace($bad['fiscal_documents'],$patch);
+    $e=$event;$e['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($e,$singleBatch,$journal,$singleRows));
+}
+$e=$event;$e['DECISION_JSON']=json_encode($feeMixed,JSON_THROW_ON_ERROR);
+$badBatch=$singleBatch;$badBatch['children'][$m]=$child($unpaid,$x,'30.00');
+$badRows=[$move($m,$unpaid,$x,'30.00'),$singleRows[1]];
+refuses(static fn()=>$validate($e,$badBatch,$journal,$badRows));
+echo "PASS native V5 collection seal and no new charge; reject missing unpaid proof or fabricated receipt\n";

@@ -108,9 +108,9 @@ final class TransitionalCourseChangeScopedTransfer
         foreach (self::scope($a) as $lot=>$entry) $destinations[$lot]=$entry['destination_invoice'];
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$p['parts'],$destinations,$source['receipt_attributions_by_lot']);
         self::assertPlan($plan,$p,$a);
-        if(($a['fiscal_issue_plan']['schema']??null)===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA){
+        if(isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema'])){
             // The generic net-line guard intentionally excludes unlinked
-            // management fees. UC071 V4 verifies the entire issued document
+            // management fees. UC071 V4/V5 verifies the entire issued document
             // with its exact separate fee and full transfer under these locks.
             $d=TransitionalCourseChangeFiscalHandoff::envelope($a);
             $total=$a['amounts']['price']+$a['amounts']['fee'];

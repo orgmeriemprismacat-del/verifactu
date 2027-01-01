@@ -270,3 +270,67 @@ $bad=$feePacket;$bad['source_documents'][1]['historical']=true;rejects(static fn
 $bad=$feePacket;$bad['receipt_fiscal_groups'][1]['lots'][$l2]['original_enrollment']=99;rejects(static fn()=>$context::nativeFiscalGroups($bad));
 $bad=$feePacket;$bad['source_documents'][]=$packet['source_documents'][0];rejects(static fn()=>$context::nativeFiscalGroups($bad));
 echo "PASS native V4 evidence candidate exact source lot set and historical rejection\n";
+
+// V5: combine the existing independent UC004 unpaid original with the
+// fully covered first fee. No imaginary payment or destination lot.
+$unpaid=id(90);
+$mixedFeePlan=array_replace($feePlan,[
+    'schema'=>Producer::FEE_UNFUNDED_SCHEMA,
+    'corrections'=>$feePlan['corrections']+[$unpaid=>$c(91)],
+    'unfunded_originals'=>[$unpaid],
+]);
+$mixedFee=array_replace($feeApproval,['fiscal_issue_plan'=>$mixedFeePlan]);
+same($mixedFeePlan,Producer::plan($mixedFee));
+Producer::assertCollectibleReplacements($mixedFee,$mixedFeePlan);
+same([$unpaid],Producer::unfundedScope($mixedFeePlan));
+$mixedFeeDocs=array_replace($feeDocs,[
+    'schema'=>Multi::FEE_UNFUNDED_SCHEMA,
+    'corrections'=>$feeDocs['corrections']+[$unpaid=>[
+        'rectification_invoice_uuid'=>id(92),'classification_event_uuid'=>id(93)]],
+    'unfunded_originals'=>[$unpaid],
+]);
+$mixedFeeDone=array_replace($feeDone,['fiscal_issue_plan'=>$mixedFeePlan,'fiscal_documents'=>$mixedFeeDocs]);
+$mixedFeeSeal=Handoff::envelope($mixedFeeDone);
+same([$unpaid],$mixedFeeSeal['unfunded_originals']);
+same($feeSeal['pairs'],$mixedFeeSeal['pairs']);
+same($feeSeal['reserve_by_lot'],$mixedFeeSeal['reserve_by_lot']);
+same(true,Multi::feeScopeMatches($mixedFeeSeal,6500));
+rejects(static fn()=>Multi::assertPair($mixedFeeSeal,$unpaid,$replacement));
+$fp5=Funds::approvedPartition($mixedFeeDone,$event,'qa',10,20);
+Funds::assertScopedSurplusAttribution($fp5,$source);
+same(Change::beforeTransferCommand($event,'qa',$feeDone)['lots'],Change::beforeTransferCommand($event,'qa',$mixedFeeDone)['lots']);
+foreach ([[],[$f1],[$f2],[$unpaid,$unpaid],[id(99)]] as $wrong) {
+    $bad=$mixedFee;$bad['fiscal_issue_plan']['unfunded_originals']=$wrong;
+    rejects(static fn()=>Producer::plan($bad));
+    $bad=$mixedFeeDone;$bad['fiscal_documents']['unfunded_originals']=$wrong;
+    rejects(static fn()=>Handoff::envelope($bad));
+}
+$bad=$mixedFee;$bad['fiscal_issue_plan']['schema']=Producer::FEE_SCHEMA;
+rejects(static fn()=>Producer::plan($bad));
+$bad=$mixedFeeDone;$bad['fiscal_documents']['schema']=Multi::FEE_SCHEMA;
+rejects(static fn()=>Handoff::envelope($bad));
+$bad=$mixedFeeDone;$bad['fiscal_issue_plan']['schema']=Producer::FEE_SCHEMA;
+rejects(static fn()=>Handoff::envelope($bad));
+$bad=$mixedFee;$bad['fiscal_issue_plan']['reserve_by_lot'][$l3]=$unpaid;
+rejects(static fn()=>Producer::plan($bad));
+$bad=$mixedFee;$bad['fiscal_issue_plan']['by_lot'][$l1]['source_invoice']=$unpaid;
+rejects(static fn()=>Producer::plan($bad));
+$bad=$mixedFee;$bad['amounts']['paid']=6400;
+rejects(static fn()=>Producer::plan($bad));
+$bad=$mixedFee;$bad['amounts']['fee_prior']=100;$bad['amounts']['fee_increment']=400;
+rejects(static fn()=>Producer::plan($bad));
+// No surplus also works without inventing any reservation.
+$oneMixPlan=array_replace($onePlan,['schema'=>Producer::FEE_UNFUNDED_SCHEMA,
+    'corrections'=>$onePlan['corrections']+[$unpaid=>$c(91)],'unfunded_originals'=>[$unpaid]]);
+$oneMix=array_replace($one,['fiscal_issue_plan'=>$oneMixPlan]);
+same($oneMixPlan,Producer::plan($oneMix));
+Producer::assertCollectibleReplacements($oneMix,$oneMixPlan);
+$mixedFeePacket=$feePacket;
+$mixedFeePacket['source_documents'][]=array_replace($packet['source_documents'][0],['uuid_factura'=>$unpaid]);
+same([$unpaid],$context::nativeUnfundedOriginals($mixedFeePacket));
+same([$l1=>$f1,$l2=>$f2,$l3=>$f2],$context::nativeFiscalGroups($mixedFeePacket));
+$bad=$mixedFeePacket;$bad['source_documents'][2]['receipt_roots']=[$l1];
+rejects(static fn()=>$context::nativeFiscalGroups($bad));
+$bad=$mixedFeePacket;$bad['source_documents'][2]['native_unfunded_original']=false;
+rejects(static fn()=>$context::nativeFiscalGroups($bad));
+echo "PASS native V5 mixed paid/unpaid F1 with first fee; exact receipt/reserve coverage, no fake payment or role downgrade\n";

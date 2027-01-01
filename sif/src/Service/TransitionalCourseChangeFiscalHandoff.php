@@ -24,6 +24,8 @@ final class TransitionalCourseChangeFiscalHandoff
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::UNFUNDED_SCHEMA);
         if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA)
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA);
+        if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::FEE_UNFUNDED_SCHEMA)
+            self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA);
         if(is_array($d)&&TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
             return TransitionalCourseChangeMultiFiscalHandoff::envelope($a);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true

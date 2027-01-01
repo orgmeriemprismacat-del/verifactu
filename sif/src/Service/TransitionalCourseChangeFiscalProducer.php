@@ -24,6 +24,10 @@ final class TransitionalCourseChangeFiscalProducer
     public const RESERVE_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V2';
     public const UNFUNDED_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V3';
     public const FEE_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V4';
+    public const FEE_UNFUNDED_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V5';
+
+    public static function isFeeSchema(mixed $schema):bool
+    {return in_array($schema,[self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true);}
     private const RESOURCE='UC071_FISCAL_PRODUCER';
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: UC071 fiscal producer approval or checkpoint differs');}
@@ -50,8 +54,8 @@ final class TransitionalCourseChangeFiscalProducer
             return [];
         }
         $map=$p['reserve_by_lot']??null;$reserve=$a['reserve_parts']??null;
-        self::need(in_array($p['schema']??null,[self::RESERVE_SCHEMA,self::UNFUNDED_SCHEMA,self::FEE_SCHEMA],true)&&is_array($map)
-            &&($map!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA],true))
+        self::need(in_array($p['schema']??null,[self::RESERVE_SCHEMA,self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true)&&is_array($map)
+            &&($map!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true))
             &&is_array($reserve)&&count($map)<=256&&is_array($p['corrections']??null)
             &&count($p['corrections'])>=($p['schema']===self::FEE_SCHEMA?1:2)
             &&array_diff_key($map,$reserve)===[]&&array_diff_key($reserve,$map)===[]);
@@ -68,7 +72,7 @@ final class TransitionalCourseChangeFiscalProducer
      * independent plan lists it explicitly; it must never impersonate a lot. */
     public static function unfundedScope(array $p):array
     {
-        if (($p['schema']??null)!==self::UNFUNDED_SCHEMA) {
+        if (!in_array($p['schema']??null,[self::UNFUNDED_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true)) {
             self::need(!array_key_exists('unfunded_originals',$p));
             return [];
         }
@@ -92,11 +96,11 @@ final class TransitionalCourseChangeFiscalProducer
             &&!array_key_exists('manual_fiscal_resolution',$a)&&!array_key_exists('fiscal_plan',$a)
             &&!array_key_exists('fiscal_documents',$a)&&!array_key_exists('invoice_scope',$a)&&!array_key_exists('event',$a)
             &&is_array($p)&&(match($p['schema']??null){self::SCHEMA=>count($p)===4,
-                self::RESERVE_SCHEMA=>count($p)===5,self::UNFUNDED_SCHEMA=>count($p)===6,self::FEE_SCHEMA=>count($p)===5,default=>false})
+                self::RESERVE_SCHEMA=>count($p)===5,self::UNFUNDED_SCHEMA=>count($p)===6,self::FEE_SCHEMA=>count($p)===5,self::FEE_UNFUNDED_SCHEMA=>count($p)===6,default=>false})
             &&is_array($p['corrections']??null)&&!array_is_list($p['corrections'])&&count($p['corrections'])<=64
             &&is_array($p['replacements']??null)&&!array_is_list($p['replacements'])&&count($p['replacements'])<=64
             &&is_array($p['by_lot']??null));
-        $feeBearing=$p['schema']===self::FEE_SCHEMA;
+        $feeBearing=self::isFeeSchema($p['schema']);
         $fee=$a['amounts']['fee']??null;
         self::need($feeBearing?TransitionalCourseChangeDriver::nativeFeeAmounts($a['amounts'])&&count($p['replacements'])===1:$fee===0);
         $reserveScope=self::reserveScope($a,$p);
@@ -158,7 +162,7 @@ final class TransitionalCourseChangeFiscalProducer
         foreach($unfunded as $invoice)$covered[$invoice]=true;
         self::need(array_diff_key($p['corrections'],$covered)===[]&&array_diff_key($p['replacements'],$used)===[]);
         ksort($p['corrections'],SORT_STRING);ksort($p['replacements'],SORT_STRING);ksort($p['by_lot'],SORT_STRING);
-        if($reserveScope!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA],true))$p['reserve_by_lot']=$reserveScope;
+        if($reserveScope!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true))$p['reserve_by_lot']=$reserveScope;
         return $p;
     }
 
@@ -319,7 +323,7 @@ final class TransitionalCourseChangeFiscalProducer
             $funded[$slot]=($funded[$slot]??0)+$a['parts'][$lot];
         }
         foreach($p['replacements'] as $slot=>$payload){
-            if(($p['schema']??null)===self::FEE_SCHEMA){
+            if(self::isFeeSchema($p['schema']??null)){
                 self::assertFeePayload($a,$payload);
                 self::need(($funded[$slot]??0)===self::cents($payload['totals']['total']));
                 continue;
@@ -379,7 +383,7 @@ final class TransitionalCourseChangeFiscalProducer
             // claimed original. The empty rectification slot is not a doc.
             if(!isset($j['UC071_FISCAL_PREPARED']))
                 TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true);
-            if($p['schema']===self::FEE_SCHEMA){
+            if(self::isFeeSchema($p['schema'])){
                 // First fee only: exact tuition-only source documents.
                 $lines=RefundRegistrationSql::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
                     FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$o]);
@@ -544,9 +548,10 @@ final class TransitionalCourseChangeFiscalProducer
         if(isset($p['reserve_by_lot'])){
             $docs['schema']=match($p['schema']){
                 self::FEE_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA,
+                self::FEE_UNFUNDED_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA,
                 self::UNFUNDED_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::UNFUNDED_SCHEMA,
                 default=>TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA};
-            if($p['schema']===self::FEE_SCHEMA)
+            if(self::isFeeSchema($p['schema']))
                 $docs['fee_scope']=['course_cents'=>$a['amounts']['price'],'fee_cents'=>$a['amounts']['fee']];
             $docs['reserve_by_lot']=$p['reserve_by_lot'];
             if(isset($p['unfunded_originals']))$docs['unfunded_originals']=$p['unfunded_originals'];

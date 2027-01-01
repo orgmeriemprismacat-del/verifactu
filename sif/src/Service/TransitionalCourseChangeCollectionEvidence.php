@@ -533,7 +533,7 @@ final class TransitionalCourseChangeCollectionEvidence
             ||!is_array($children)||$children===[]||count($children)>256||count($rows)>1000
             ||!is_array($documents)||!is_int($price)||$price<=0)
             throw new \DomainException('REVIEW: native collection scope changed');
-        $nativeFee=($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA;
+        $nativeFee=TransitionalCourseChangeMultiFiscalHandoff::isFeeSchema($documents['schema']??null);
         if($nativeFee){
             $fees=$d['management_fee_breakdown']??null;
             if(!is_array($fees)||count($fees)!==4||!TransitionalCourseChangeMultiFiscalHandoff::feeScopeMatches($documents,$price)
@@ -541,6 +541,15 @@ final class TransitionalCourseChangeCollectionEvidence
                 ||($fees['price']??null)!==$documents['fee_scope']['course_cents']||($fees['total']??null)!==$price
                 ||!is_int($documents['fee_line_id']??null)||$documents['fee_line_id']<=0||!self::sha($documents['fee_lines_sha256']??null))
                 throw new \DomainException('REVIEW: native fee coverage differs');
+            if(($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
+                $unfunded=$documents['unfunded_originals']??null;
+                $corrections=$documents['corrections']??null;$pairs=$documents['pairs']??null;$reserve=$documents['reserve_by_lot']??null;
+                if(!is_array($unfunded)||!array_is_list($unfunded)||count($unfunded)!==1||!self::uuid($unfunded[0])
+                    ||!self::sha($documents['unfunded_sha256']??null)||!is_array($corrections)||!isset($corrections[$unfunded[0]])
+                    ||!is_array($pairs)||isset($pairs[$unfunded[0]])||!is_array($reserve)||in_array($unfunded[0],$reserve,true))
+                    throw new \DomainException('REVIEW: native unpaid fee source differs');
+            }elseif(array_key_exists('unfunded_originals',$documents)||array_key_exists('unfunded_sha256',$documents))
+                throw new \DomainException('REVIEW: unexpected native unpaid fee source');
         }elseif(array_key_exists('management_fee_breakdown',$d)) throw new \DomainException('REVIEW: unexpected native fee coverage');
         $coverage=TransitionalCourseChangeMultiFiscalHandoff::isMulti($documents)?($documents['replacements']??[]):
             [($documents['replacement_invoice_uuid']??'')=>$price];
@@ -574,6 +583,21 @@ final class TransitionalCourseChangeCollectionEvidence
             $transferred[$invoice]+=$n;$total+=$n;
         }
         $moves=array_keys($children);sort($moves,SORT_STRING);
+        if(($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
+            // The independently proven unpaid invoice is never an economic
+            // source, even if a corrupted event/child claims the contrary.
+            $actualPairs=[];
+            foreach($rows as $r){
+                if(($r['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER')continue;
+                $source=$r['SOURCE_UUID_FACTURA'];$target=$r['DESTINATION_UUID_FACTURA'];
+                if(!self::uuid($source)||!isset($documents['corrections'][$source])||$source===$unfunded[0])
+                    throw new \DomainException('REVIEW: unpaid fee invoice cannot fund transfer');
+                $actualPairs[$source]=[$target];
+            }
+            if($actualPairs===[]||TransitionalCourseChangeEventBinding::digest($actualPairs)
+                !==TransitionalCourseChangeEventBinding::digest($documents['pairs']))
+                throw new \DomainException('REVIEW: V5 fee transfer pairs differ');
+        }
         if (array_diff($moves,array_keys($seen))!==[]||$total!==self::cents($p['amount']??null)
             ||in_array(0,$transferred,true)||$total>$price||($nativeFee&&$total!==$price))
             throw new \DomainException('REVIEW: incomplete native invoice transfer');

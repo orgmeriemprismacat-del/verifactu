@@ -57,8 +57,14 @@ assert.match(producer,/UC071_FISCAL_ISSUE_PLAN_V4/);
 assert.match(multi,/UC071_MULTI_FISCAL_HANDOFF_V4/);
 assert.match(producer,/assertFeePayload\(\$a,\$payload\)/);
 assert.match(producer,/assertOriginalCourseLine\(\$lines,\$a\['origin'\]/);
-assert.match(context,/native_fiscal_plan_schemas'\]=\[TransitionalCourseChangeFiscalProducer::FEE_SCHEMA\]/);
+assert.match(context,/native_fiscal_plan_schemas'\]=\[self::nativeUnfundedOriginals\(\$packet\)===\[\]\s*\?TransitionalCourseChangeFiscalProducer::FEE_SCHEMA:TransitionalCourseChangeFiscalProducer::FEE_UNFUNDED_SCHEMA\]/);
 assert.match(multi,/identifyFeeLine\(\$lines,\$target/);
 assert.match(scoped,/array_sum\(\$p\['parts'\]\)===\$total/);
 assert.match(resolution,/TransitionalCourseChangeDriver::nativeFeeAmounts\(\$n\)/);
 console.log('PASS native V4 fee and full transfer source wiring (source-only)');
+
+assert.match(producer,/UC071_FISCAL_ISSUE_PLAN_V5/);
+assert.match(multi,/UC071_MULTI_FISCAL_HANDOFF_V5/);
+assert.match(producer,/FEE_UNFUNDED_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA/);
+assert.match(handoff,/FEE_UNFUNDED_SCHEMA\)\s*self::need\(is_array\(\$d\)&&\(\$d\['schema'\]\?\?null\)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA\)/);
+console.log("PASS native V5 mixed fee schema wiring (source-only)");
