@@ -20,11 +20,13 @@ L’operador envia la sol·licitud de signatura a la custòdia ja configurada pe
 - `entity_consent` booleà cert, `approval_ref` amb la referència documental.
 - `valid_from` i `valid_until` en UTC amb format `Y-m-d H:i:s.u`. L’extrem superior queda exclòs.
 
+Després de dipositar el fitxer, premeu «Comprova la signatura». La revisió identifica si manca el fitxer, si és invàlid, si el termini encara no ha començat, si ha caducat o si la custòdia no està disponible. La proposta només ofereix confirmar amb una signatura vigent. Si canvien la matrícula, l’import o el repartiment, cal una revisió nova. La confirmació comprova dues vegades la signatura en el servidor i no confia en l’estat mostrat al navegador.
+
 El resum signat incorpora actor, referència, ambdues matrícules i casos, factures i empremtes, rectificativa, cobrament físic, import, titular, versió de l’expedient, contracte i situació WEB. Qualsevol canvi requereix revisió. El justificant consulta els dos esdeveniments d’auditoria i els pagaments originals i de destí. Una operació confirmada es pot consultar per referència encara que caduqui la signatura. No s’executa una segona aplicació.
 
 ## Validació pendent
 
-1. Comproveu el resultat del workflow «FAC044 USOC entity» al commit de la PR. Comprova la sintaxi PHP, els contractes sense base de dades, el repartiment i el formulari a Chrome amb amplades de 320, 480 i 900 píxels. MySQL comprova el bloqueig del registre d’auditoria, els duplicats i la reversió en una base aïllada de CI. A DEV cal revisar també el modal complet amb el shell real i els camps de repartiment.
+1. Comproveu el resultat del workflow «FAC044 USOC entity» al commit de la PR. Comprova la sintaxi PHP, els contractes sense base de dades, el repartiment i el formulari a Chrome amb amplades de 320, 480 i 900 píxels. MySQL comprova en una base aïllada el bloqueig del registre d’auditoria, els duplicats, la reversió i la conciliació d’un traspàs parcial ja registrat. La prova d’autorització fa servir una clau efímera exclusiva de CI, sense utilitzar cap clau de DEV. A DEV cal revisar també el modal complet amb el shell real i els camps de repartiment.
 2. En DEV qualificat, revisar una parella real autoritzada. Verificar que la revisió no escriu i que una signatura absent, caducada o d’un altre actor impedeix confirmar.
 3. Verificar que es rebutgen imports excessius, mateixa matrícula, baixa del destí, NIF diferent, reserva, crèdit, rectificativa insuficient, cicles i doble consum.
 4. Validar trams successius, diferents imports de factura, diversos cobraments per factura, diversos orígens cap a una F1 i una segona baixa amb reassignació. Cada operació ha de deixar una compensació, dues traces i els romanents previstos. Revisar concurrència, reversió i recuperació després de perdre la resposta. WEB i els moviments de l’alumne han de quedar intactes.

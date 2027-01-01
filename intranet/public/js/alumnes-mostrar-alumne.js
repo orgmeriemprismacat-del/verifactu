@@ -2662,6 +2662,7 @@
             $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),split,actions,status,approval);
         var reviewed=null,submitted=null,busy=false,locked=false,done=false;
         function reset(){
+            preview.text('Revisa la reassignació');
             reviewed=null;approval.val('').prop('hidden',true);confirmButton.prop('hidden',true);status.empty();
         }
         function clearSplit(){
@@ -2701,7 +2702,7 @@
                 data.amount_cents=selection.amount_cents;
             }
             if(kind==='confirm'){
-                if(!reviewed||reviewed.origin!==Number(from)||reviewed.request_id!==request||
+                if(!reviewed||reviewed.approval_status!=='VERIFIED'||reviewed.origin!==Number(from)||reviewed.request_id!==request||
                     !window.confirm('Reassignar '+balanceCurrency(reviewed.amount_cents)+' de la matrícula '+from+' a la '+id+' per a la mateixa entitat USOC?'))return;
                 data.review_token=reviewed.review_token;submitted=reviewed;locked=true;
             }
@@ -2739,10 +2740,22 @@
                 label+='. Cobraments · '+Object.entries(r.funding).map(function(pair){
                     return pair[0]+' ('+balanceCurrency(pair[1])+')';
                 }).join(', ');
-                status.addClass('text-break').text(label+'. Encara no s’ha mogut cap import. Cal l’autorització signada de l’entitat per confirmar.');
+                var approved=r.approval_status==='VERIFIED';
+                var message={
+                    VERIFIED:'Autorització signada i vigent. Ja pots confirmar la reassignació.',
+                    PENDING:'Falta l’autorització signada de l’entitat. Envia la sol·licitud a la custòdia i comprova la signatura amb aquesta mateixa referència.',
+                    NOT_YET_VALID:'La signatura encara no és vigent. Torna-la a comprovar quan comenci el període autoritzat.',
+                    EXPIRED:'L’autorització ha caducat. Cal renovar-la abans de confirmar.',
+                    INVALID:'La signatura no és vàlida per a aquesta proposta. Revisa els imports i demana una nova autorització.',
+                    UNAVAILABLE:'No s’ha pogut consultar la custòdia de signatures. Revisa la configuració abans de continuar.'
+                }[r.approval_status];
+                if(!message)return failure();
+                status.addClass('text-break').text(label+'. Encara no s’ha mogut cap import. '+message);
+                preview.text(approved?'Torna a revisar la proposta':'Comprova la signatura');
                 approval.val(JSON.stringify({request_id:request,origin:r.origin,destination:r.destination,amount_cents:r.amount_cents,
-                    funding:r.funding,scope_sha256:r.review_token},null,2)).prop('hidden',false);
-                confirmButton.prop('hidden',false);
+                    source_number:r.source_number,target_number:r.target_number,
+                    funding:r.funding,scope_sha256:r.review_token},null,2)).prop('hidden',approved);
+                confirmButton.prop('hidden',!approved);
             }).fail(failure).always(function(){
                 busy=false;if(!current())return;
                 box.find('button').prop('disabled',done);historyButton.prop('disabled',false);

@@ -84,3 +84,9 @@ for(const marker of ['pending_refund_access',"$event['actor']!==$actor",'self::p
 assert.doesNotMatch(history,/INSERT INTO|UPDATE [a-z_]+ SET|registerPayment|->commit\(/i);
 assert.ok(form.includes('sequence!==historyVersion')&&form.includes('refreshWalletAfterEffect(view)'));
 console.log('USOC authorized receipt history and refresh PASS');
+for(const state of ['VERIFIED','PENDING','INVALID','UNAVAILABLE','EXPIRED','NOT_YET_VALID']){
+    for(const code of [form,bridge,transfer])assert.ok(code.includes(state),state);
+}
+assert.ok(form.includes("reviewed.approval_status!=='VERIFIED'")&&form.includes("confirmButton.prop('hidden',!approved)"));
+assert.equal((transfer.match(/self::approval\(\$db,\$config\(\),\$request,\$token\)/g)||[]).length,2);
+console.log('USOC confirmation gated on verified custody PASS');

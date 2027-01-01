@@ -364,6 +364,9 @@ final class IntranetEnrollmentWalletReader
                 return $out;
             }
             if($preview){
+                if(!in_array($r['approval_status']??null,['VERIFIED','PENDING','NOT_YET_VALID','EXPIRED','INVALID','UNAVAILABLE'],true))
+                    throw new RuntimeException('Estat de la signatura desconegut.',409);
+                $out['approval_status']=$r['approval_status'];
                 $out['funding']=$checkFunding($r['funding']??null);
                 if(array_sum($out['funding'])!==$r['amount_cents']||($cmd['funding']??$out['funding'])!==$out['funding'])
                     throw new RuntimeException('El repartiment ha canviat.',409);

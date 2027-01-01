@@ -6973,6 +6973,8 @@ Revisió de la PR #3075. La repetició de la confirmació exigeix el mateix resu
 
 PR #3075 · Consulta dels justificants propis des de les dues matrícules. WEB acredita la vinculació de l’alumne i SIF valida el graf de moviments, l’actor i el permís vigent de cada expedient. La lectura no necessita una nova signatura ni genera assentaments. Proposta pendent de verificar a DEV.
 
+PR #3075 · La revisió comprova l’autorització de la custòdia independent i només ofereix confirmar quan és vigent. El servidor continua exigint la signatura abans de l’efecte i abans de confirmar la transacció. Les comprovacions d’historial també contrasten els imports de factura, l’estat de cobrament i les rectificatives amb les assignacions. Pràctica tècnica pendent de validació fiscal i DEV.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.
