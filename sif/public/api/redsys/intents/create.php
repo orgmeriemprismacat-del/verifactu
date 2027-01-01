@@ -123,6 +123,9 @@ if ($rawBody === false) {
             : $service->create($db, $payload);
     }
 
+    if ($sourceType === 'PACK') {
+        \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($db,$intent);
+    }
     JsonResponse::send([
         'ok' => true,
         'intent' => $intent,

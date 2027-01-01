@@ -79,9 +79,7 @@ try {
         new RedsysDsOrderGenerator()
     );
 
-    JsonResponse::send([
-        'ok' => true,
-        'intent' => $service->create($sifDb, $legacyDb, [
+    $intent = $service->create($sifDb, $legacyDb, [
             'gift_id' => $payload['gift_id'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'charge_amount' => $payload['charge_amount'] ?? null,
@@ -92,8 +90,9 @@ try {
             'actor' => $actor,
             'path' => (string) ($internalApi['redsys_gift_intent_signed_path'] ?? '/api/redsys/gift-intent.php'),
             'raw_body' => $rawBody,
-        ]),
-    ]);
+        ]);
+    \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($sifDb,$intent);
+    JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
