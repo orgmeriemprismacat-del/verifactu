@@ -35,21 +35,31 @@ try{
     }
     $spec=MigrationCoverageSupport::map(file_get_contents($old.'/incremental-dev/panell/mapa.json'));
     $binding=MigrationCoverage::hash([$hashes,MigrationCoverageSupport::MAP_SHA]);
+    MigrationPriority::stage('CHECK_BINDING');
     $saved=MigrationMasterWorkflow::json($sp);
     $s=$saved['value']??['run'=>$cfg['run'],'binding'=>$binding,'cursor'=>0,'pins'=>null,'no_key'=>[],'counts'=>MigrationPriority::counts(),'finished'=>false];
-    MigrationPriority::need($s['binding']===$binding&&$s['run']===$cfg['run'],'PRIORITY_NEW_RUN_REQUIRED');
+    if(($s['binding']??null)!==$binding||($s['run']??null)!==$cfg['run']){
+        // A changed binary/config must not rewrite a previous run's evidence.
+        $s=null;throw new DomainException('PRIORITY_NEW_RUN_REQUIRED');
+    }
     if(!$s['finished']){
+        MigrationPriority::stage('RUNTIME_CONFIG');
         require_once $pay.'/config/load-runtime-secrets.php';require_once $pay.'/src/autoload.php';
         $file=$old.'/produccio/config.php';MigrationLiveAnalysis::sourceConfigPrivate($file);$engine=require $file;$runtime=require $pay.'/config/sif.php';
         MigrationPriority::need(is_array($engine)&&($engine['sif_root']??null)===$pay&&($engine['pins']['web']['schema']??'web')==='web','PRIORITY_PROD_PINS');
+        MigrationPriority::stage('PINNED_READ_CONNECTIONS');
         [$db,$pins]=MigrationCoverageSupport::connect($engine,$runtime,$cfg,'UTC');
         $clocks=[];foreach($db as $d)$clocks[]=MigrationPriority::read($d,'SELECT @@session.time_zone AS clock')[0]['clock'];
         $clockMatch=count(array_unique($clocks))===1&&$clocks[0]==='+00:00';
+        MigrationPriority::stage('OBSERVE_SCHEMA');
         $observed=MigrationCoverage::observeStructure(['GESTIO'=>$db['gestio'],'WEB'=>$db['web'],'SIF'=>$db['factures']]);
         $identity=[$pins,MigrationCoverage::hash($observed),$clocks];
         MigrationPriority::need($s['pins']===null||$s['pins']===$identity,'PRIORITY_STRUCTURE_OR_PINS_CHANGED');
         $s['pins']=$identity;
+        $pendingStatus=MigrationPriority::pendingStatus($observed);
+        $s['pending_issue_observation']=$pendingStatus;
         // Census is a rolling read, not a consistent cross-host cutover snapshot.
+        MigrationPriority::stage('NO_KEY_COUNTS');
         $noKey=MigrationPriority::noKey($db);
         foreach($noKey as $k=>$n)$s['no_key'][$k]=max($n,$s['no_key'][$k]??0);
         priorityWrite($sp,$s);
@@ -57,13 +67,15 @@ try{
         while($steps<$cfg['max_steps']&&microtime(true)-$start<$cfg['budget_seconds']){
             $id=MigrationPriority::next($db,$s['cursor']);
             if($id===null){$s['finished']=true;priorityWrite($sp,$s);break;}
-            $result=MigrationPriority::reportFamily($db,$id,$spec['cols'],$clockMatch);
+            $result=MigrationPriority::reportFamily($db,$id,$spec['cols'],$clockMatch,$pendingStatus);
             // Recover safely if a crash happened between the family report and checkpoint.
             // A committed cursor is never reread; an uncommitted observation can be replaced.
+            MigrationPriority::stage('SAVE_FAMILY_REPORT');
             priorityWrite($root.'/families/'.$id.'.json',$result);
             MigrationPriority::countResult($s['counts'],$result);$s['cursor']=$id;priorityWrite($sp,$s);$steps++;
         }
     }
+    MigrationPriority::stage('SAVE_SUMMARY');
     priorityWrite($root.'/report.json',MigrationPriority::report($s,$s['finished']?'FINISHED':'IN_PROGRESS'));
     echo $s['finished']?"PRIORITY_FINISHED\n":"PRIORITY_IN_PROGRESS\n";$exit=0;
 }catch(Throwable $e){

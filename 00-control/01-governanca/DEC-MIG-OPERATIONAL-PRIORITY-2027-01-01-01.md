@@ -37,3 +37,7 @@ migracions, modificar dades ni activar flags.
 - Runbooks: [A](../../sif/private/migration-priority/README.md),
   [custòdia B](../../sif/private/migration-custody-preview/README.md),
   [panell](../../sif/private/migration-master/README.md).
+
+### Addenda tècnica: abans de crear el registre PENDING_ISSUE (01/01/2027)
+
+Correcció del contracte A ja aprovat, no nou criteri fiscal. El report PROD `priority-prod-20270101-01` indica PDO_1146, zero famílies i zero escriptures. El cens PROD anterior `coverage-prod-20270101-01` acredita `historical_pending_issue` no present i 1.397 originals sense evidència de pendent observable. No avançar B ni crear aquesta taula per satisfer un lector. Reutilitzar classificació canònica de cobertura: absència o esquema incompatible = evidència no observable, comptador pendent null, bloqueig dels documents sense claim; no confondre amb zero pending ni relaxar la conciliació. Mantenir NO_GO, només lectura, pins i gates. Report d'error amb etapa fixa. Preservar el run fallit; nou run de lectura obligatori pel fingerprint canviat. Proves de contracte amb PDO sintètic sense connexió: absència, incompatibilitat, presència, claim independent, error SQL literal no absorbit i report conservador. 44 comprovacions del cens incloses 15 noves, 138 auth, 56 reconstrucció, 20 panell i 41 cua PASS PHP 8.3 WASM, parser PASS. Cap execució real, DDL, DML, permisos, flag, UCs o canvi fiscal; pendent verificació de hosting. [Procediment actualitzat](../../sif/private/migration-priority/README.md).
