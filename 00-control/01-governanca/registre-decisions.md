@@ -7060,3 +7060,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01 — Compatibilitat literal FUC 8/9 al cron privat
 
 **ACORDADA expressament per Meriem:** el banc li va facilitar el codi de vuit dígits utilitzat històricament; adaptar el cron a 8/9 dígits, sense modificar credencials, activar flags ni cobrar. [Decisió](DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01.md). SUPERADA només validació de longitud exacta 9 d'UC112; identitat literal estricta (cap padding/coerció), entorn, HMAC, proves de tancament definitiu, custòdia i propietaris amb gates/locks intactes. 183 + 37 + 26 + 51 proves offline PASS; hosting/FTP/banc/retirada reals pendents. Cap flag, cobrament, factura ni canvi de BD.
+
+
+### 01/01/2027 · DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01 — Perímetre complementari i saldos diferits
+
+**ACORDADA la preparació per Meriem:** [decisió i límits](DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01.md). Promocions/codis_errors_web/tramitsDep importació manual; provincies/keywords excloses; REGAL només necessitat acreditada (criteri concret pendent); credit_balance diferit, no backfill ni esborrat. Deu taules amb SELECTs privats de PK absents, divergències i extres en revisió; lector independent de claims WEB/inscripcions, diagnòstic de rellotge i residuals fiscals, no executor ni classificació definitiva dels set plans. [Runbook](../../sif/private/migration-complement/README.md) i [roadmap](../../sif/private/migration-complement/ROADMAP.md). 27 contractes PHP WASM i lint, prova estàtica PASS; MySQL/hosting i verificació fiscal pendents. Cap canvi del migrador, dades, flags, DDL, secrets, plans o codi de runtime. NO GO d'aplicació.
