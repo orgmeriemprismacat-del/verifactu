@@ -19,7 +19,7 @@ final class TransitionalCourseChangeFiscalHandoff
         $d=$a['fiscal_documents']??null;
         $plan=$a['fiscal_issue_plan']??null;
         if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))
-            self::need(($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::PARTIAL_FEE_SCHEMA);
+            self::need(($d['schema']??null)===TransitionalCourseChangeFiscalResolution::partialMultiSchema($a));
         if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA)
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA);
         if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::UNFUNDED_SCHEMA)

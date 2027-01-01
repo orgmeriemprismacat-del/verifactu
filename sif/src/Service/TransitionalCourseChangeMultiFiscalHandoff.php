@@ -16,14 +16,18 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     public const FEE_UNFUNDED_SCHEMA='UC071_MULTI_FISCAL_HANDOFF_V5';
 
     public const PARTIAL_FEE_SCHEMA='UC071_MULTI_FISCAL_HANDOFF_V6';
+    public const PARTIAL_MIXED_SCHEMA='UC071_MULTI_FISCAL_HANDOFF_V7';
+
+    public static function isPartialFeeSchema(mixed $schema):bool
+    {return in_array($schema,[self::PARTIAL_FEE_SCHEMA,self::PARTIAL_MIXED_SCHEMA],true);}
 
     public static function isFeeSchema(mixed $schema):bool
-    {return in_array($schema,[self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA,self::PARTIAL_FEE_SCHEMA],true);}
+    {return in_array($schema,[self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA,self::PARTIAL_FEE_SCHEMA,self::PARTIAL_MIXED_SCHEMA],true);}
     private const TABLE='course_change_fiscal_effect_document';
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: UC071 multi-document fiscal handoff differs');}
     public static function isMulti(array $d):bool
-    {return in_array($d['schema']??null,[self::SCHEMA,self::RESERVE_SCHEMA,self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA,self::PARTIAL_FEE_SCHEMA],true);}
+    {return in_array($d['schema']??null,[self::SCHEMA,self::RESERVE_SCHEMA,self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA,self::PARTIAL_FEE_SCHEMA,self::PARTIAL_MIXED_SCHEMA],true);}
 
     /** Canonical explicit documents and exact source/destination pair set.
      * Each replacement is counted once even when several originals fund it. */
@@ -31,7 +35,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     {
         $d=$a['fiscal_documents']??null;
         $feeBearing=self::isFeeSchema($d['schema']??null);
-        $partial=($d['schema']??null)===self::PARTIAL_FEE_SCHEMA;
+        $partial=self::isPartialFeeSchema($d['schema']??null);
         $price=$a['amounts']['price']??null;
         $fees=null;
         if($feeBearing){
@@ -42,7 +46,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
             $price=$fees['total'];
         }else self::need(($a['amounts']['fee']??0)===0);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
-            &&is_array($d)&&self::isMulti($d)&&count($d)===(match($d['schema']){self::SCHEMA=>3,self::RESERVE_SCHEMA=>4,self::UNFUNDED_SCHEMA=>5,self::FEE_SCHEMA=>5,self::FEE_UNFUNDED_SCHEMA=>6,self::PARTIAL_FEE_SCHEMA=>4})&&is_int($price)&&$price>0&&$price<=999999999999);
+            &&is_array($d)&&self::isMulti($d)&&count($d)===(match($d['schema']){self::SCHEMA=>3,self::RESERVE_SCHEMA=>4,self::UNFUNDED_SCHEMA=>5,self::FEE_SCHEMA=>5,self::FEE_UNFUNDED_SCHEMA=>6,self::PARTIAL_FEE_SCHEMA=>4,self::PARTIAL_MIXED_SCHEMA=>5})&&is_int($price)&&$price>0&&$price<=999999999999);
         $corrections=$d['corrections']??null;$replacements=$d['replacements']??null;
         self::need(is_array($corrections)&&!array_is_list($corrections)&&count($corrections)>=1&&count($corrections)<=64
             &&is_array($replacements)&&!array_is_list($replacements)&&count($replacements)>=1&&count($replacements)<=64
@@ -94,6 +98,13 @@ final class TransitionalCourseChangeMultiFiscalHandoff
                     $covered[$invoice]=true;
                 }
             } else self::need($unfunded===[]&&!array_key_exists('unfunded_originals',$d));
+        } elseif($d['schema']===self::PARTIAL_MIXED_SCHEMA){
+            $unfunded=TransitionalCourseChangeFiscalResolution::partialMultiUnfunded($a);
+            self::need(!array_key_exists('reserve_by_lot',$d)&&$unfunded!==[]&&($d['unfunded_originals']??null)===$unfunded);
+            foreach($unfunded as $invoice){
+                self::need(isset($corrections[$invoice])&&!isset($covered[$invoice]));
+                $covered[$invoice]=true;
+            }
         } else self::need(!array_key_exists('reserve_by_lot',$d)&&!array_key_exists('unfunded_originals',$d));
         self::need(array_diff_key($corrections,$covered)===[]&&array_diff_key($replacements,$usage)===[]);
         foreach($pairs as &$v){ksort($v,SORT_STRING);$v=array_keys($v);}unset($v);
@@ -144,8 +155,9 @@ final class TransitionalCourseChangeMultiFiscalHandoff
                 self::UNFUNDED_SCHEMA=>$unfunded!==[]&&count($unfunded)<64,
                 self::FEE_SCHEMA=>$unfunded===[]&&count($d['replacements'])===1,
                 self::FEE_UNFUNDED_SCHEMA=>$unfunded!==[]&&count($unfunded)<64&&count($d['replacements'])===1,
-                self::PARTIAL_FEE_SCHEMA=>$unfunded===[]&&$reserve===[]&&count($d['replacements'])===1&&count($d['corrections'])>=2}));
-        $partial=$d['schema']===self::PARTIAL_FEE_SCHEMA;
+                self::PARTIAL_FEE_SCHEMA=>$unfunded===[]&&$reserve===[]&&count($d['replacements'])===1&&count($d['corrections'])>=2,
+                self::PARTIAL_MIXED_SCHEMA=>$unfunded!==[]&&count($unfunded)<count($d['corrections'])&&$reserve===[]&&count($d['replacements'])===1&&count($d['corrections'])>=2&&count($d['corrections'])<=16}));
+        $partial=self::isPartialFeeSchema($d['schema']);
         if($partial){
             self::assertOrdinaryDocumentSet($db,$origin,array_keys($d['corrections']));
             self::assertOrdinaryDocumentSet($db,$target,array_keys($d['replacements']));
@@ -176,6 +188,13 @@ final class TransitionalCourseChangeMultiFiscalHandoff
                 &&CourseReceiptOwnershipJournal::uuid($m['UUID_PAYMENT'])&&(int)$m['ID_FACTURA_LINIA']>0
                 &&DecimalAmount::cents($m['IMPORT'])>0&&$m['CURRENCY']==='EUR');
             $reservedOriginals[$invoice]=true;
+        }
+        if($d['schema']===self::PARTIAL_MIXED_SCHEMA){
+            $funded=array_diff_key($d['corrections'],array_fill_keys($unfunded,true));
+            self::need(array_diff_key($funded,$d['pairs'])===[]&&array_diff_key($d['pairs'],$funded)===[]);
+            $total=0;
+            foreach($funded as $id=>$_)$total+=DecimalAmount::cents($docs[$id]['TOTAL']);
+            self::need($total===$d['fee_scope']['transferred_cents']);
         }
         $firstReplacement=array_key_first($d['replacements']);
         $audits=[];$links=[];
@@ -236,7 +255,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     public static function feeScopeMatches(array $d,int $total):bool
     {
         $scope=$d['fee_scope']??null;
-        $partial=($d['schema']??null)===self::PARTIAL_FEE_SCHEMA;
+        $partial=self::isPartialFeeSchema($d['schema']??null);
         return self::isFeeSchema($d['schema']??null)&&is_array($scope)&&count($scope)===($partial?5:2)
             &&is_int($scope['course_cents']??null)&&$scope['course_cents']>0
             &&is_int($scope['fee_cents']??null)&&$scope['fee_cents']>0

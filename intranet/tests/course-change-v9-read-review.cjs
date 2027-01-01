@@ -753,7 +753,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.38-uc071-partial-multi'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.39-uc071-partial-mixed'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

@@ -317,3 +317,17 @@ foreach ([
     ['fee_prior_cents'=>1],['source_price_cents'=>4999],['paid_cents'=>6500]
 ] as $patch)$reject(fn()=>Command::paidFiscalWork(array_replace($multiPaidScope,$patch),$multiPaidAmounts,12));
 echo "PASS partial multi-first-fee operator work exposes only exact rectification count and amounts\n";
+$mixedScope=array_replace($multiPaidScope,['fiscal_plan'=>'MANUAL_MIXED_REPLACEMENT','source_unfunded_invoices'=>[$multiPaidScope['source_invoices'][1]]]);
+$check(Command::paidFiscalWork($mixedScope,$multiPaidAmounts,12)['unfunded_count']===1);
+foreach ([[], $multiPaidScope['source_invoices'],array_fill(0,2,$multiPaidScope['source_invoices'][1]),['00000000-0000-4000-8000-000000000003']] as $wrong)
+    $reject(fn()=>Command::paidFiscalWork(array_replace($mixedScope,['source_unfunded_invoices'=>$wrong]),$multiPaidAmounts,12));
+$reject(fn()=>Command::paidFiscalWork(array_replace($mixedScope,['fiscal_plan'=>'MANUAL_MULTI_REPLACEMENT']),$multiPaidAmounts,12));
+echo "PASS mixed first-fee fiscal instruction binds unpaid count and does not inflate received money\n";
+$mixedApproval=$mixedScope+['actor'=>'secretaria','origin_kind'=>'COURSE_CHANGE','approved'=>true,
+    'fiscal_action'=>'NONE','fiscal_resolved'=>false,'target_edition'=>[2027,'01','B'],'source_edition'=>[2026,'12','A'],
+    'operation_key'=>'cc2007:'.str_repeat('c',48),'approval_ref'=>'fixture','fiscal_evidence_ref'=>'fixture-fiscal','source_idpag'=>101];
+$mixedPrepared=IntranetPaidCourseChangePreparation::scope($mixedApproval,'secretaria',11,[2027,'01','B']);
+$check($mixedPrepared['source_invoices']===$mixedScope['source_invoices']&&$mixedPrepared['source_unfunded_invoices']===$mixedScope['source_unfunded_invoices']);
+$reject(fn()=>IntranetPaidCourseChangePreparation::scope(array_replace($mixedApproval,['source_unfunded_invoices'=>[]]),'secretaria',11,[2027,'01','B']));
+echo "PASS WEB durable preparation signs the actual unpaid subset\n";
+$reject(fn()=>IntranetPaidCourseChangePreparation::scope(array_replace($mixedApproval,['fiscal_plan'=>'MANUAL_REPLACEMENT']),'secretaria',11,[2027,'01','B']));

@@ -27,7 +27,7 @@ assert.match(command,/'execution_provider_present'=>\$caps\['unpaid_fence'\]&&\$
 assert.match(command,/'PAID_PREPARED'=>\['sourceFence','stageFence','assertLease'\]/);
 assert.match(command,/IntranetCourseChangePreparationEvidence::withApproval\(/);
 assert.match(js,/confirmation.execution_capabilities/);
-assert.match(page,/alumnes-canvi-curs\.js\?ver=9\.38-uc071-partial-multi/);
+assert.match(page,/alumnes-canvi-curs\.js\?ver=9\.39-uc071-partial-mixed/);
 assert.match(route,/->authenticate\(/);
 assert.ok(route.indexOf('->authenticate(')<route.indexOf('$withPaidOperation($p,$actor,$config,$advancePaid)'));
 assert.match(route,/TransitionalCourseChangeProjectionLease::load\(\$config\)/);

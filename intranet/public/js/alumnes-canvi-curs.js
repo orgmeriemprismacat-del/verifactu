@@ -335,7 +335,9 @@
             &&work.reserved_at_origin_cents===work.paid_cents-work.transfer_cents
             &&(!Object.hasOwn(work,'rectification_count')||(Number.isSafeInteger(work.rectification_count)
                 &&work.rectification_count>=2&&work.rectification_count<=16&&work.fee_cents>0
-                &&work.pending_cents>0&&work.reserved_at_origin_cents===0)) ? work : null;
+                &&work.pending_cents>0&&work.reserved_at_origin_cents===0))
+            &&(!Object.hasOwn(work,'unfunded_count')||(Number.isSafeInteger(work.unfunded_count)
+                &&work.unfunded_count>=1&&work.unfunded_count<work.rectification_count)) ? work : null;
     }
     function fiscalPlan(ev,p,a,preflight) {
         // No document means no rectification, even when the new surcharge
@@ -650,6 +652,7 @@
                     row(fiscal,'Origen · matrícula '+paidWork.origin_id,paidWork.rectification_count
                         ? 'Rectificar les '+paidWork.rectification_count+' factures anteriors pel circuit fiscal existent, una per una.'
                         : 'Comprova les factures d’origen. El circuit fiscal existent verifica les rectificacions que corresponguin.');
+                    if(paidWork.unfunded_count) row(fiscal,'Factures sense cobrament',paidWork.unfunded_count+' de les factures anteriors no aporten diners al traspàs.');
                     row(fiscal,'Destí · matrícula '+paidWork.destination_id,paidWork.fee_cents>0
                         ? (paidWork.rectification_count?'Nova factura abans del cobrament amb el curs i les despeses en línies separades.':'Documents amb curs i despeses separats; cal verificar-ne la cobertura.')
                         : 'Documents amb la cobertura que correspongui als cobraments i al curs.');

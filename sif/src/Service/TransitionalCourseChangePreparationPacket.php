@@ -147,6 +147,7 @@ final class TransitionalCourseChangePreparationPacket
             &&in_array($a['fiscal_action']??null,['NONE','RECTIFY_AND_REISSUE'],true)&&is_bool($a['requires_invoice_scope']??null)
             &&!array_key_exists('manual_fiscal_resolution',$a));
         $manual=array_key_exists('fiscal_plan',$a);$unpaid=$m['paid']===0;
+        self::check(!array_key_exists('source_unfunded_invoices',$a)||TransitionalCourseChangeFiscalResolution::isPartialMixed($a));
         $native=($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
         if($native) {
             self::check(!$unpaid&&!$manual&&($a['fiscal_resolved']??null)===false
@@ -154,11 +155,14 @@ final class TransitionalCourseChangePreparationPacket
             TransitionalCourseChangeEvidenceContext::nativeFiscalGroups($p);
         } elseif (TransitionalCourseChangeFiscalResolution::isPartialMulti($a)) {
             self::check(!$unpaid&&$a['requires_invoice_scope']===true&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m));
-            $ids=array_values(array_unique(array_values(TransitionalCourseChangeEvidenceContext::nativeFiscalGroups($p,true))));sort($ids,SORT_STRING);
-            self::check($ids===TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a)
-                &&($p['partial_multi_originals']??null)===$ids);
+            $mixed=TransitionalCourseChangeFiscalResolution::isPartialMixed($a);
+            $identity=TransitionalCourseChangeEvidenceContext::partialMultiDocumentIdentity($p,$mixed);
+            self::check($identity===TransitionalCourseChangeFiscalResolution::partialMultiIdentity($a)
+                &&($p['partial_multi_originals']??null)===$identity['source_invoices']
+                &&($mixed?($p['partial_multi_unfunded_originals']??null)===$identity['source_unfunded_invoices']:!array_key_exists('partial_multi_unfunded_originals',$p)));
         } elseif (!$unpaid) {
-            self::check(is_array($p['receipt_fiscal_groups']??null));
+            self::check(is_array($p['receipt_fiscal_groups']??null)
+                &&!(TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)&&TransitionalCourseChangeEvidenceContext::hasUnfundedCandidate($p)));
             TransitionalCourseChangeFiscalResolution::requireReceiptScope($p['receipt_fiscal_groups'],$a['requires_invoice_scope']);
         }
         $mode=$a['fiscal_plan']??null;
@@ -179,7 +183,7 @@ final class TransitionalCourseChangePreparationPacket
             }
             self::check($mode===$expectedMode&&array_key_exists('source_invoice',$a)&&$a['source_invoice']===$invoice);
         }
-        self::check($native||($manual?(($unpaid||in_array($mode,['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE],true))&&($a['fiscal_resolved']??null)===false
+        self::check($native||($manual?(($unpaid||in_array($mode,['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,TransitionalCourseChangeFiscalResolution::PARTIAL_MIXED_MODE],true))&&($a['fiscal_resolved']??null)===false
             &&$a['requires_invoice_scope']===true):(!$unpaid&&($a['fiscal_resolved']??null)===true)));
         foreach (['approval_ref','fiscal_evidence_ref'] as $f) {
             $v=$a[$f]??null;
@@ -203,7 +207,7 @@ final class TransitionalCourseChangePreparationPacket
         } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a)
             &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m));
         if ($manual) $scope['fiscal_plan']=$mode;
-        if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))$scope['source_invoices']=TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a);
+        if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))$scope+=TransitionalCourseChangeFiscalResolution::partialMultiIdentity($a);
         if ($unpaid) $scope['source_invoice']=$invoice;
         if (array_key_exists('source_fraction_sha256',$a)||$p['source_fraction_requires_attestation']) {
             self::check(($a['source_fraction_sha256']??null)===$p['source_fraction_sha256']);

@@ -281,3 +281,26 @@ $proof=$validate($e,$singleBatch,$journal,$singleRows);
 same(5300,Evidence::invoicePaid($proof,$x,300,5300));
 refuses(static fn()=>Evidence::invoicePaid($proof,$x,301,5300));
 echo "PASS V6 multi-original partially funded first fee, pending receipt callback, replay and fee-only remainder\n";
+
+// V7 adds real unpaid proof without altering V6 pending fee collection.
+$mix=$partial;
+$mix['fiscal_documents']['schema']='UC071_MULTI_FISCAL_HANDOFF_V7';
+$mix['fiscal_documents']['corrections']+=array_intersect_key($feeMixed2['fiscal_documents']['corrections'],array_fill_keys([$unpaid,$unpaid2],true));
+$mix['fiscal_documents']['unfunded_originals']=[$unpaid,$unpaid2];
+$mix['fiscal_documents']['unfunded_sha256']=str_repeat('b',64);
+$e=$event;$e['DECISION_JSON']=json_encode($mix,JSON_THROW_ON_ERROR);
+$proof=$validate($e,$singleBatch,$journal,$singleRows);
+same(5000,$proof['already_paid_cents']);
+same(5300,Evidence::invoicePaid($proof,$x,300,5300));
+refuses(static fn()=>Evidence::invoicePaid($proof,$x,301,5300));
+foreach ([['unfunded_originals'=>[]],['unfunded_originals'=>[$unpaid]],['unfunded_sha256'=>''],
+    ['unfunded_originals'=>[$a,$unpaid]],['reserve_by_lot'=>[]],['pairs'=>[$a=>[$x],$unpaid=>[$x]]],
+    ['schema'=>'UC071_MULTI_FISCAL_HANDOFF_V6']] as $patch){
+    $bad=$mix;$bad['fiscal_documents']=array_replace($bad['fiscal_documents'],$patch);
+    $be=$event;$be['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($be,$singleBatch,$journal,$singleRows));
+}
+$badBatch=$singleBatch;$badBatch['children'][$m]=$child($unpaid,$x,'30.00');
+$badRows=[$move($m,$unpaid,$x,'30.00'),$singleRows[1]];
+refuses(static fn()=>$validate($e,$badBatch,$journal,$badRows));
+echo "PASS V7 PAY excludes all unfunded originals and collects only the real remaining fee\n";

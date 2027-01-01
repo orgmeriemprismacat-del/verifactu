@@ -424,3 +424,58 @@ rejects(static fn()=>$context::nativeFiscalGroups($bad,true));
 $bad=$pp;$bad['source_documents'][]=$pp['source_documents'][0];
 rejects(static fn()=>$context::nativeFiscalGroups($bad,true));
 echo "PASS V6 pre-approval physical receipt groups require exact nonhistorical receipt-only documents\n";
+
+// V7: unpaid documents require rectification but are never receipt roots.
+$mix=$p;
+$mix['fiscal_plan']=$F::PARTIAL_MIXED_MODE;
+$mix['source_invoices']=[$f1,$f2,$unpaid,$unpaid2];sort($mix['source_invoices'],SORT_STRING);
+$mix['source_unfunded_invoices']=[$unpaid,$unpaid2];
+$mix['fiscal_documents']['schema']=Multi::PARTIAL_MIXED_SCHEMA;
+$mix['fiscal_documents']['unfunded_originals']=[$unpaid,$unpaid2];
+$mix['fiscal_documents']['corrections']+=[$unpaid=>['rectification_invoice_uuid'=>id(105),'classification_event_uuid'=>id(106)],
+    $unpaid2=>['rectification_invoice_uuid'=>id(107),'classification_event_uuid'=>id(108)]];
+$sealed=Handoff::envelope($mix);
+same([$f1=>[$slot],$f2=>[$slot]],$sealed['pairs']);
+same([$unpaid,$unpaid2],$sealed['unfunded_originals']);
+rejects(static fn()=>Multi::assertPair($sealed,$unpaid,$slot));
+$portfolio=$mix+['source_price_cents'=>7200,'paid_cents'=>5000];
+$F::assertPartialMultiPortfolio($portfolio,[$f1=>3000,$f2=>2000,$unpaid=>700,$unpaid2=>500]);
+rejects(static fn()=>$F::assertPartialMultiPortfolio($portfolio,[$f1=>3000,$f2=>2000,$unpaid=>2000,$unpaid2=>201]));
+rejects(static fn()=>$F::assertPartialMultiPortfolio($portfolio,[$f1=>3000,$f2=>1999,$unpaid=>700,$unpaid2=>500]));
+foreach ([[],[$f1],[$unpaid,$unpaid],[$unpaid2,$unpaid],[$unpaid,id(999)],$mix['source_invoices']] as $wrong)
+    rejects(static fn()=>Handoff::envelope(array_replace($mix,['source_unfunded_invoices'=>$wrong])));
+$bad=$mix;$bad['invoice_scope']['by_lot'][$l2]['source_invoice']=$unpaid;
+rejects(static fn()=>Handoff::envelope($bad));
+$bad=$mix;$bad['fiscal_documents']['schema']=Multi::PARTIAL_FEE_SCHEMA;
+rejects(static fn()=>Handoff::envelope($bad));
+$mp=$pp;$mp['origin']['price_cents']=7200;
+$unpaidDoc=['native_unfunded_original'=>true,'historical'=>false,'issued_before_payment'=>true,
+    'status'=>'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE','document_line_status'=>'DIRECT_DOCUMENT_NET',
+    'document_line_net_cents'=>700,'attributed_charge_cents'=>null,'receipt_roots'=>[],'uuid_factura'=>$unpaid];
+$mp['source_documents'][]=$unpaidDoc;
+$mp['source_documents'][]=array_replace($unpaidDoc,['uuid_factura'=>$unpaid2,'document_line_net_cents'=>500]);
+same($F::partialMultiIdentity($mix),$context::partialMultiDocumentIdentity($mp,true));
+rejects(static fn()=>$context::partialMultiDocumentIdentity($mp,false));
+$bad=$mp;$bad['origin']['price_cents']=6199;
+rejects(static fn()=>$context::partialMultiDocumentIdentity($bad,true));
+$bad=$mp;$bad['source_documents'][2]['receipt_roots']=[$l1];
+rejects(static fn()=>$context::partialMultiDocumentIdentity($bad,true));
+$bad=$mp;$bad['source_documents'][2]['native_unfunded_original']=false;
+same(true,$context::hasUnfundedCandidate($bad));
+rejects(static fn()=>$context::partialMultiDocumentIdentity($bad,true));
+// One paid + one unpaid is also a mixed family, not a single manual F1.
+$single=$mp;$single['source_documents']=[$mp['source_documents'][0],$unpaidDoc];
+$single['receipt_fiscal_groups']=[$mp['receipt_fiscal_groups'][0]];
+$single['intent']['amounts']=array_replace($mp['intent']['amounts'],['paid'=>3000,'destination_paid'=>3000,'due'=>3500]);
+$ids=[$f1,$unpaid];sort($ids,SORT_STRING);
+same(['source_invoices'=>$ids,'source_unfunded_invoices'=>[$unpaid]],$context::partialMultiDocumentIdentity($single,true));
+echo "PASS V7 mixed partial source family, exact funded sum and commercial cap; one or multiple paid and unpaid originals\n";
+// Final independent approval cannot add, drop or swap the staged subset.
+$facts=['academic'=>[],'receipt_scope_sha256'=>[],'fiscal_plan'=>$mix['fiscal_plan'],
+    'source_invoices'=>$mix['source_invoices'],'source_unfunded_invoices'=>$mix['source_unfunded_invoices']];
+$context::assertPaidFacts($facts,$facts);
+$bad=$facts;unset($bad['source_unfunded_invoices']);
+rejects(static fn()=>$context::assertPaidFacts($facts,$bad));
+$bad=$facts;$bad['source_unfunded_invoices']=[$unpaid];
+rejects(static fn()=>$context::assertPaidFacts($facts,$bad));
+echo "PASS final paid approval binds staged funded/unfunded document identity\n";

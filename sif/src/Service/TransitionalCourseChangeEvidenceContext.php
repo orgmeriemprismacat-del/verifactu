@@ -175,7 +175,7 @@ final class TransitionalCourseChangeEvidenceContext
             'academic'=>$academic,'notice_data_sha256'=>$noticeHash,
             'baseline'=>[$id=>['idpag'=>$o['idpag'],'before_cents'=>$o['payment_cents']],
                 $dest=>['idpag'=>$d['idpag'],'before_cents'=>0]]];
-        foreach (['fiscal_plan','source_fraction_sha256','source_invoices'] as $name)
+        foreach (['fiscal_plan','source_fraction_sha256','source_invoices','source_unfunded_invoices'] as $name)
             if (array_key_exists($name,$scope)) $facts[$name]=$scope[$name];
         if($scope['schema']==='PAID_COURSE_CHANGE_PREPARATION_V2') {
             self::check(($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
@@ -213,7 +213,7 @@ final class TransitionalCourseChangeEvidenceContext
      * or shared document. First fees can use V4/V5 when fully funded, with an
      * exact separate line; no retained credit. The issuer rechecks all real
      * document/case/ownership constraints under its native writer locks. */
-    public static function nativeFiscalGroups(array $packet,bool $partial=false):array
+    public static function nativeFiscalGroups(array $packet,bool $partial=false,bool $mixed=false):array
     {
         $m=$packet['intent']['amounts']??null;$groups=$packet['receipt_fiscal_groups']??null;
         $docs=$packet['source_documents']??null;$origin=$packet['origin']['enrollment_id']??null;
@@ -222,11 +222,18 @@ final class TransitionalCourseChangeEvidenceContext
             &&is_int($origin)&&$origin>0&&($packet['destination_documents']??null)===[]
             &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]);
         if($partial) self::check(TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)
-            &&count($groups)>=2&&count($groups)<=16&&($m['destination_paid']??null)===$m['paid']
+            &&count($groups)>=($mixed?1:2)&&count($docs)<=16&&($m['destination_paid']??null)===$m['paid']
             &&($m['reserved_at_origin']??null)===0);
         else TransitionalCourseChangeDriver::nativeAmountSplit($m);
         $unfunded=self::nativeUnfundedOriginals($packet);
-        self::check(count($docs)===count($groups)+count($unfunded)&&(!$partial||$unfunded===[]));
+        self::check(count($docs)===count($groups)+count($unfunded)&&(!$partial||($mixed?$unfunded!==[]:$unfunded===[])));
+        if($partial&&$mixed){
+            $net=0;$cap=$packet['origin']['price_cents']??null;
+            self::check(is_int($cap)&&$m['paid']<$cap);
+            foreach($docs as $doc){
+                $n=$doc['document_line_net_cents']??null;self::check(is_int($n)&&$n>0&&$n<=$cap-$net);$net+=$n;
+            }
+        }
         $byDoc=[];$lots=[];$total=0;
         foreach($docs as $doc) {
             $id=$doc['uuid_factura']??null;
@@ -261,6 +268,26 @@ final class TransitionalCourseChangeEvidenceContext
         self::check($total===$m['paid']&&array_diff_key($byDoc,$seen)===[]);
         ksort($lots,SORT_STRING);
         return $lots;
+    }
+
+    /** An unverified before-payment original must not fall through to a
+     * single-funded-manual route. Existing rectifiers are not receipt sources. */
+    public static function hasUnfundedCandidate(array $packet):bool
+    {
+        $funded=array_column($packet['receipt_fiscal_groups']??[],'current_invoice_uuid');
+        foreach($packet['source_documents']??[] as $doc)
+            if(($doc['issued_before_payment']??null)===true&&!in_array($doc['uuid_factura']??null,$funded,true))return true;
+        return false;
+    }
+
+    public static function partialMultiDocumentIdentity(array $packet,bool $mixed):array
+    {
+        $funded=array_values(array_unique(array_values(self::nativeFiscalGroups($packet,true,$mixed))));
+        $unfunded=self::nativeUnfundedOriginals($packet);
+        $ids=array_merge($funded,$unfunded);sort($ids,SORT_STRING);
+        return TransitionalCourseChangeFiscalResolution::partialMultiIdentity(
+            ['fiscal_plan'=>$mixed?TransitionalCourseChangeFiscalResolution::PARTIAL_MIXED_MODE:TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,
+                'source_invoices'=>$ids]+($mixed?['source_unfunded_invoices'=>$unfunded]:[]));
     }
 
     /** Native V2 execution plans must be independently signed. Bind every
@@ -360,7 +387,7 @@ final class TransitionalCourseChangeEvidenceContext
             self::check(is_array($value)?(is_array($actual)&&TransitionalCourseChangeEventBinding::digest($actual)
                 ===TransitionalCourseChangeEventBinding::digest($value)):$actual===$value);
         }
-        foreach (['fiscal_plan','source_fraction_sha256','source_invoices'] as $optional)
+        foreach (['fiscal_plan','source_fraction_sha256','source_invoices','source_unfunded_invoices'] as $optional)
             self::check(array_key_exists($optional,$facts)===array_key_exists($optional,$approval));
     }
 
@@ -674,11 +701,17 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($funds['ledger_cents']===$source['payment_cents']&&$funds['owner_verified']===($source['payment_cents']===0)
                 &&$funds['receipts_verified']===true&&array_sum($funds['eligible_lots'])===$source['payment_cents']);
             $documents=$snapshot->inspectInvoiceReceipts($sif,$origin);
+            $expectedUnfunded=[];
+            if(!$preparation&&$job!==null&&is_string($job['paid_preparation']??null)){
+                $stored=json_decode($job['paid_preparation'],true,16,JSON_THROW_ON_ERROR);
+                if(TransitionalCourseChangeFiscalResolution::isPartialMixed($stored['scope']??[]))
+                    $expectedUnfunded=TransitionalCourseChangeFiscalResolution::partialMultiUnfunded($stored['scope']);
+            }
             if ($source['payment_cents']>0) foreach($documents as &$doc) {
                 if (($doc['historical']??null)!==false||($doc['status']??null)!=='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
                     ||($doc['document_line_status']??null)!=='DIRECT_DOCUMENT_NET')continue;
                 try {
-                    TransitionalCourseChangeFiscalHandoff::assertUnfundedOriginalLocked($sif,$doc['uuid_factura'],$origin,false,$source['idpag']);
+                    TransitionalCourseChangeFiscalHandoff::assertUnfundedOriginalLocked($sif,$doc['uuid_factura'],$origin,in_array($doc['uuid_factura'],$expectedUnfunded,true),$source['idpag']);
                     $doc['native_unfunded_original']=true;
                 } catch (\DomainException|\Prisma\Sif\Exception\SifException) {
                     // Unknown is never unpaid, and never acceptable as a native source.
@@ -761,22 +794,25 @@ final class TransitionalCourseChangeEvidenceContext
                 $nativeEligible=false;
                 try {self::nativeFiscalGroups($packet);$nativeEligible=true;}catch (\DomainException) {}
                 $partialEligible=false;
-                if($preparation&&count($groups)>1&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts)
+                $mixed=self::nativeUnfundedOriginals($packet)!==[];
+                if($preparation&&(count($groups)>1||$mixed)&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts)
                     &&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED'){
                     try {
-                        $ids=array_values(array_unique(array_values(self::nativeFiscalGroups($packet,true))));sort($ids,SORT_STRING);
-                        $partialScope=['fiscal_plan'=>TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,'source_invoices'=>$ids,
+                        $identity=self::partialMultiDocumentIdentity($packet,$mixed);
+                        $partialScope=$identity+['fiscal_plan'=>$mixed?TransitionalCourseChangeFiscalResolution::PARTIAL_MIXED_MODE:TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,
                             'origin'=>$origin,'source_idpag'=>$source['idpag'],'paid_cents'=>$source['payment_cents'],
                             'source_price_cents'=>$source['price_cents'],'destination_price_cents'=>$amounts['price']+$amounts['fee'],
                             'fee_prior_cents'=>0,'fee_increment_cents'=>$amounts['fee']];
                         TransitionalCourseChangeFiscalResolution::multiPaidSourcesLocked($sif,$partialScope);
-                        $packet['partial_multi_originals']=$ids;$partialEligible=true;
+                        $packet['partial_multi_originals']=$identity['source_invoices'];
+                        if($mixed)$packet['partial_multi_unfunded_originals']=$identity['source_unfunded_invoices'];
+                        $partialEligible=true;
                     } catch(\DomainException|\Prisma\Sif\Exception\SifException) {}
                 }
                 // During recovery the independently signed scope, not the
                 // original no-destination-document eligibility test, decides.
-                $partialRecovery=!$preparation&&count($groups)>1&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts);
-                if (count($groups)!==1&&!$nativeEligible&&!$partialEligible&&!$partialRecovery) {
+                $partialRecovery=!$preparation&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts);
+                if ((count($groups)!==1||(self::hasUnfundedCandidate($packet)&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts)))&&!$nativeEligible&&!$partialEligible&&!$partialRecovery) {
                     $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                 } elseif (!$preparation&&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED') {
                     self::check($job!==null&&$target!==null);
@@ -820,8 +856,8 @@ final class TransitionalCourseChangeEvidenceContext
                         $filtered=$packet;
                         $filtered['destination_documents']=[];
                         $filtered['source_documents']=array_values(array_filter($documents,static fn(array $doc):bool=>in_array($doc['uuid_factura'],$ids,true)));
-                        $actual=array_values(array_unique(array_values(self::nativeFiscalGroups($filtered,true))));sort($actual,SORT_STRING);
-                        self::check($actual===$ids);
+                        $actual=self::partialMultiDocumentIdentity($filtered,TransitionalCourseChangeFiscalResolution::isPartialMixed($scope));
+                        self::check($actual===TransitionalCourseChangeFiscalResolution::partialMultiIdentity($scope));
                         $fiscal=TransitionalCourseChangeFiscalResolution::discoverPartialMultiLocked($sif,$scope,$amounts,$destination,$target['idpag'],$fiscalWait);
                         if($fiscal===null){
                             $packet['status']='AWAITING_FISCAL_DOCUMENTS';$packet['fiscal_document_wait']=$fiscalWait;
@@ -830,7 +866,7 @@ final class TransitionalCourseChangeEvidenceContext
                             $packet['paid_fiscal_candidate']=$fiscal;
                             $packet['paid_original_candidate']+=$fiscal;
                         }
-                    } elseif (count($groups)!==1) {
+                    } elseif (count($groups)!==1||(self::hasUnfundedCandidate($packet)&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts))) {
                         $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                     } elseif ($scoped) {
                         TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,true);

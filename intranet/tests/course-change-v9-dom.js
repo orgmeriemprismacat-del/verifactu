@@ -161,6 +161,14 @@
         &&partialMultiPanel.textContent.includes('Nova factura abans del cobrament')
         &&partialMultiPanel.textContent.includes('Pendent de despeses de gestió')
         &&partialMultiPanel.querySelector('.cc-to').hidden,'paid multi-F1 scope shows rectifications, new obligation and remaining fee');
+    const mixedPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(mixedPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            paid_fiscal_work:{origin_id:7,destination_id:12,rectification_count:3,unfunded_count:2,course_cents:8000,fee_cents:1500,total_cents:9500,
+                paid_cents:8500,transfer_cents:8500,pending_cents:1000,reserved_at_origin_cents:0}}},()=>true,request,()=>{},cmd);
+    assert(mixedPanel.textContent.includes('2 de les factures anteriors no aporten diners al traspàs')
+        &&mixedPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&mixedPanel.querySelector('.cc-to').hidden,'mixed family displays fiscal work separately from money');
     for (const paid of [3000,8500,9500,12000]) {
         const panel=document.createElement('main');
         const total=9500,transfer=Math.min(paid,total);

@@ -160,3 +160,7 @@ const multiPaidStatus={status:'PAID_DESTINATION_STAGED',target_id:12,manual_fisc
 assert.equal(paidFiscalWork(multiPaidStatus,7),multiPaidWork);
 for(const n of [0,1,17,2.1,'2'])assert.equal(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:{...multiPaidWork,rectification_count:n}},7),null);
 console.log('PASS partial multi-first-fee staged fiscal instructions');
+const mixedPaidWork={...multiPaidWork,unfunded_count:1};
+assert.deepEqual(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:mixedPaidWork},7),mixedPaidWork);
+for(const n of [0,2,-1,1.5,'1',null])assert.equal(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:{...mixedPaidWork,unfunded_count:n}},7),null);
+console.log('PASS mixed paid/unpaid exact staged counts');

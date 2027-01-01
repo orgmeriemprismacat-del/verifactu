@@ -35,12 +35,19 @@ final class IntranetPaidCourseChangePreparation
     {
         $ids=$a['source_invoices']??null;$paid=$a['paid_cents']??null;$target=$a['destination_price_cents']??null;
         $fee=$a['fee_increment_cents']??null;$source=$a['source_price_cents']??null;
-        if(($a['fiscal_plan']??null)!=='MANUAL_MULTI_REPLACEMENT'||!is_array($ids)||!array_is_list($ids)
+        $mixed=($a['fiscal_plan']??null)==='MANUAL_MIXED_REPLACEMENT';
+        if((!$mixed&&($a['fiscal_plan']??null)!=='MANUAL_MULTI_REPLACEMENT')||!is_array($ids)||!array_is_list($ids)
             ||count($ids)<2||count($ids)>16||!is_int($paid)||!is_int($target)||!is_int($source)||!is_int($fee)
             ||$paid<=0||$paid>$source||$paid>=$target||$fee<=0||$fee>=$target||($a['fee_prior_cents']??null)!==0)return false;
         foreach($ids as $id)if(!is_string($id)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))return false;
         $sorted=array_values(array_unique($ids));sort($sorted,SORT_STRING);
-        return $ids===$sorted;
+        if($ids!==$sorted)return false;
+        if(!$mixed)return !array_key_exists('source_unfunded_invoices',$a);
+        $unfunded=$a['source_unfunded_invoices']??null;
+        if($paid>=$source||!is_array($unfunded)||!array_is_list($unfunded)||count($unfunded)<1||count($unfunded)>=count($ids))return false;
+        foreach($unfunded as $id)if(!in_array($id,$ids,true))return false;
+        $sorted=array_values(array_unique($unfunded));sort($sorted,SORT_STRING);
+        return $unfunded===$sorted;
     }
 
     /** Exact, non-PII scope for a durable preparation. The independent
@@ -63,7 +70,8 @@ final class IntranetPaidCourseChangePreparation
             ? ($unpaid?$validUnpaid:($mode==='MANUAL_REPLACEMENT'||self::validPartialMulti($a)))&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
             : ($fiscalIntent||($a['fiscal_resolved']??null)===true)&&!array_key_exists('manual_fiscal_resolution',$a);
-        if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
+        if ((array_key_exists('source_unfunded_invoices',$a)&&$mode!=='MANUAL_MIXED_REPLACEMENT')
+            ||$id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
             ||($a['approved']??null)!==true||!$fiscalReady
@@ -103,7 +111,10 @@ final class IntranetPaidCourseChangePreparation
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         }
         if ($manual) $scope['fiscal_plan']=$mode;
-        if(self::validPartialMulti($a))$scope['source_invoices']=$a['source_invoices'];
+        if(self::validPartialMulti($a)){
+            $scope['source_invoices']=$a['source_invoices'];
+            if($mode==='MANUAL_MIXED_REPLACEMENT')$scope['source_unfunded_invoices']=$a['source_unfunded_invoices'];
+        }
         if ($unpaid) {
             // Reserve and stage only. No positive monetary approval, no
             // payment/transfer and no implicit fiscal resolution.

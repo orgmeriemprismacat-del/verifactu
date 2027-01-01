@@ -67,3 +67,10 @@ foreach ([['source_invoices'=>[$ids[0],$ids[0]]],['source_invoices'=>array_rever
     ['fee_prior_cents'=>500],['fee_increment_cents'=>0],['paid_cents'=>7700]] as $patch)
     rejected(static fn()=>Native::assertIntent(array_replace($approval,$patch),$request));
 echo "PASS partial multi-first-fee native preparation binds actual sorted original F1 identities and amounts\n";
+$mixed=array_replace($approval,['fiscal_plan'=>'MANUAL_MIXED_REPLACEMENT','source_unfunded_invoices'=>[$ids[1]]]);
+Native::assertIntent($mixed,$request);
+foreach([[],[$ids[0],$ids[1]],[$ids[1],$ids[1]],['00000000-0000-4000-8000-000000000003']] as $wrong)
+    rejected(static fn()=>Native::assertIntent(array_replace($mixed,['source_unfunded_invoices'=>$wrong]),$request));
+rejected(static fn()=>Native::assertIntent(array_replace($mixed,['fiscal_plan'=>'MANUAL_MULTI_REPLACEMENT']),$request));
+echo "PASS V7 independently signed exact unpaid subset in native preparation\n";
+rejected(static fn()=>Native::assertIntent(array_replace($mixed,['fiscal_plan'=>'MANUAL_REPLACEMENT']),$request));
