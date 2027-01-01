@@ -41,6 +41,38 @@ try {
     check(str_contains(MigrationMasterPanel::report($base,'production','audit')['detail'],'cadena incompleta'),'prefix not complete');
     check(MigrationMasterPanel::insert('<main><form></form></main>','<div>master</div>')==='<main><form></form><div>master</div></main>','existing controls preserved');
     check(MigrationMasterPanel::insert('login','<div>master</div>')==='login','no insertion without view boundary');
+    // Refresh is an authenticated GET presentation feature only; never alter
+    // the original lot controls, POST token or coordinator state.
+    $activeFile='migration-master-data/state.json';$ownerRun='priority-prod-20270101-02';$task='priority-check';
+    $queue=['format'=>'PRISMA_MIGRATION_MASTER_V2','rev'=>5,'history'=>[],'job'=>[
+        'key'=>hash('sha256',"production\0".$task."\0".$ownerRun),'task'=>$task,'run'=>$ownerRun,'environment'=>'production',
+        'status'=>'QUEUED','write'=>false,'pins'=>[],'expires'=>time()+43200,'ticks'=>1]];
+    put($base,$activeFile,$queue);
+    $oldPage='<main><form method="post"><input name="token" value="fixture-token"></form><script nonce="'.str_repeat('a',32).'">/* original */</script></main>';
+    $master=MigrationMasterPanel::render($base,$cfg,$s);
+    check(str_contains($master,'data-master-refresh="10"'),'queued owner enables 10 second refresh');
+    check(str_contains(MigrationMasterPanel::render($base,$cfg,array_replace($s,['armed'=>true])),'data-master-refresh="10"'),'finished old lot approval marker does not block observation');
+    $wrapped=MigrationMasterPanel::insert($oldPage,$master.'<div>coordinator</div>');
+    check(str_contains($wrapped,'id="migration-master-live"')&&substr_count($wrapped,'nonce="'.str_repeat('a',32).'"')===2,'uses existing CSP nonce, wraps coordinator only');
+    check(str_starts_with($wrapped,substr($oldPage,0,strpos($oldPage,'</main>')))&&str_contains($wrapped,'value="fixture-token"'),'old form and script preserved outside refresh region');
+    check(str_contains($wrapped,"method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'")&&str_contains($wrapped,'const interval=10000')&&!str_contains($wrapped,"method:'POST'"),'only authenticated GET at 10 second interval');
+    check(str_contains($wrapped,"document.addEventListener('submit',stop,true)")&&str_contains($wrapped,"details[open]")&&str_contains($wrapped,'window.scrollTo(x,y)'),'editing, expanded details, scroll protected');
+    check(!str_contains(MigrationMasterPanel::insert('<main>no nonce</main>',$master),'const interval=10000'),'no script when existing nonce absent');
+    $before=hash_file('sha256',$base.'/'.$activeFile);
+    check(!str_contains(MigrationMasterPanel::render($base,$cfg,array_replace($s,['busy'=>'write'])),'data-master-refresh="10"'),'uncertain lot does not auto-refresh');
+    check(!str_contains(MigrationMasterPanel::render($base,array_replace($cfg,['form_readonly'=>true]),$s),'data-master-refresh="10"'),'DEV form remains manual');
+    check(!str_contains(MigrationMasterPanel::render($base,array_replace($cfg,['environment'=>'development']),$s),'data-master-refresh="10"'),'cross environment queue ignored');
+    check(hash_file('sha256',$base.'/'.$activeFile)===$before,'GET presentation leaves queue bytes unchanged');
+    foreach(['RUNNING','FINISHED','PAUSED','REVIEW','UNCERTAIN'] as $state){
+        $fixture=$queue;$fixture['job']['status']=$state;put($base,$activeFile,$fixture);
+        $master=MigrationMasterPanel::render($base,$cfg,$s);
+        $wrapped=MigrationMasterPanel::insert($oldPage,$master.'<div>coordinator</div>');
+        check(str_contains($wrapped,'id="migration-master-live"')&&str_contains($wrapped,'const interval=10000')===($state==='RUNNING'),'refresh gate '.$state.'; terminal still replaceable');
+    }
+    put($base,$activeFile,$queue);chmod($base.'/'.$activeFile,0644);
+    check(!str_contains(MigrationMasterPanel::render($base,$cfg,$s),'data-master-refresh="10"'),'public queue file rejected');chmod($base.'/'.$activeFile,0600);
+    $queue['job']['key']=str_repeat('b',64);put($base,$activeFile,$queue);
+    check(!str_contains(MigrationMasterPanel::render($base,$cfg,$s),'data-master-refresh="10"'),'wrong queue identity rejected');
     mkdir($base.'/vault',0700);$snapshot=str_repeat('b',64);$server='server-verified';
     $m=[str_repeat('c',64),str_repeat('d',64)];
     foreach($m as $item)file_put_contents($base.'/vault/'.$item,'{}');
@@ -56,3 +88,4 @@ try {
     put($base,'vault/'.$sha,array_replace($p,['manifests'=>array_reverse($m)]));
     check(MigrationMasterPanel::documentFragment($base,$cfg,$s,$next)===null,'tampered plan bytes blocked');
 } finally {removeTree($base);}
+

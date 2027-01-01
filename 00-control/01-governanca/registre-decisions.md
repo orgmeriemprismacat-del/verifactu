@@ -7195,3 +7195,8 @@ El callback signat pot expressar el mateix terminal com `1` o `001`; comparar id
 ### Addenda tècnica DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01 — PDO_1146 en observació A
 
 Correcció d'implementació del contracte A, no nou criteri fiscal. Report PROD `priority-prod-20270101-01`, ERROR, zero famílies/escriptures; cobertura PROD anterior acredita `historical_pending_issue` no present. Reutilitza el contrast opcional de cobertura, null i revisió quan no és observable, preserva original claims i error SQL efectiu. Report amb diagnòstic d'etapa fixa. No crear taules ni iniciar B. Conservar run anterior i fer nou cens de lectura amb fingerprint corregit. [Addenda i proves](DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01.md) · [runbook](../../sif/private/migration-priority/README.md). 44 proves prioritats + 138 auth + 56 reconstrucció + 20 panell + 41 cua PASS PHP 8.3 WASM. Pendent hosting. NO GO.
+
+
+## DEC-MIG-MASTER-REFRESH-2027-01-01-01 — Seguiment automàtic cada 10 segons
+
+**ACORDADA quant a presentació per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-REFRESH-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cua activa del mateix entorn: GET autenticat cada 10 s; refresc regió mestre amb nonce existent, desplegables/posició intactes, sense POST, aturada terminal o sessió no disponible. Únic fitxer runtime panel.php, fora dels fingerprints; no tocar public, cron, configuracions o estat. 38 proves panell (18 noves), 138 auth, 44 prioritat, 56 reconstrucció i 41 cua PASS PHP 8.3 WASM; fixture Chromium GET/503/terminal PASS. Cap execució real ni dades/flags canviats; pendent hosting. Es manté NO GO.

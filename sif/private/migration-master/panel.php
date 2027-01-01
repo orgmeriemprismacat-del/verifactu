@@ -215,6 +215,20 @@ final class MigrationMasterPanel
         $lines=[];foreach ($values as $key=>$value) $lines[]=var_export($key,true).' => '.var_export($value,true).',';
         return implode("\n",$lines);
     }
+    // Presentation only: read the fixed, private coordinator checkpoint.
+    // Never call a controller, worker, cron, or owner from the refresh path.
+    private static function refreshActive(string $private,array $cfg,array $current): bool {
+        $env=$cfg['environment']??null;
+        if(!in_array($env,['production','development'],true)||!empty($cfg['form_readonly'])
+            ||!empty($current['busy'])||!empty($current['auto'])
+            ||(!empty($current['armed'])&&($current['phase']??null)!=='finished')) return false;
+        $s=self::json($private,'migration-master-data/state.json');$j=$s['job']??null;
+        if(($s['format']??null)!=='PRISMA_MIGRATION_MASTER_V2'||!is_int($s['rev']??null)||!is_array($s['history']??null)||!is_array($j)
+            ||($j['environment']??null)!==$env||!is_string($j['task']??null)||!self::name($j['run']??null)
+            ||!is_bool($j['write']??null)||!is_array($j['pins']??null)||!is_int($j['expires']??null)||!is_int($j['ticks']??null)
+            ||!self::digest($j['key']??null)||!hash_equals(hash('sha256',$env."\0".$j['task']."\0".$j['run']),$j['key']))return false;
+        return in_array($j['status']??null,['QUEUED','RUNNING'],true);
+    }
     public static function render(string $private,array $cfg,array $current): string {
         $env=$cfg['environment']??null;
         if (!in_array($env,['production','development'],true) || realpath($private)!==$private) return '';
@@ -222,8 +236,10 @@ final class MigrationMasterPanel
         $catalog=require __DIR__.'/catalog.php';
         $registry=self::json($private,'migration-master/runs.local.json');
         $h=[self::class,'h'];
-        $out='<div id="migration-master" style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
+        $refresh=self::refreshActive($private,$cfg,$current);
+        $out='<div id="migration-master"'.($refresh?' data-master-refresh="10"':'').' style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
             .'<h2>Full mestre de migracions · '.$h(strtoupper($env)).'</h2>'
+            .($refresh?'<p id="migration-master-refresh-status" role="status" aria-live="polite">Actualització manual disponible.</p>':'')
             .'<p><b>Cap GO automàtic.</b> Els controls de lots de dalt segueixen sent els únics controls del motor de lots. La cua de processos coordina els propietaris independents.</p>';
         if ($current) {
             $st=self::lotState($current);
@@ -264,9 +280,75 @@ final class MigrationMasterPanel
         }
         return $out.'<p><small>Estats del mateix PAY i última observació disponible. Els altres entorns, informes absents, snapshots antics i autoritzacions s’han de contrastar. Obrir aquesta pantalla no executa cap cron, SQL o escriptura de BD.</small></p></div>';
     }
-    // Keep the existing form, section nodes, JS and CSRF unchanged.
+    // Reuse the already authorized nonce on the original authenticated view.
+    // No new public endpoint, global CSP change, or script data from reports.
+    private static function refreshScript(string $nonce): string {
+        return '<script nonce="'.self::h($nonce).'">'.<<<'JS'
+(() => {
+    'use strict';
+    const interval=10000;
+    let timer=null, stopped=false, lastPointer=0;
+    const region=()=>document.getElementById('migration-master-live');
+    const active=()=>region()?.querySelector('#migration-master[data-master-refresh="10"]');
+    const status=(text)=>{const el=document.getElementById('migration-master-refresh-status');if(el)el.textContent=text;};
+    const refreshed=()=>status('Actualització automàtica cada 10 s · darrera consulta '+new Date().toLocaleTimeString('ca-ES'));
+    const stop=()=>{stopped=true;if(timer!==null)clearTimeout(timer);};
+    // Do not replace forms while the operator is editing or submitting them.
+    document.addEventListener('submit',stop,true);
+    document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&e.target.closest('form'))lastPointer=performance.now();},true);
+    const interacting=()=>document.hidden||Boolean(document.activeElement?.matches('form input:not([type=hidden]),form textarea,form select,form button'))||(lastPointer>0&&performance.now()-lastPointer<1500);
+    const schedule=()=>{if(!stopped&&active())timer=setTimeout(tick,interval);};
+    const summaryKey=d=>{const s=d.querySelector('summary');return (s?.querySelector('b')?.textContent||s?.textContent||'').trim();};
+    async function tick(){
+        if(stopped||!active())return;
+        if(interacting()){schedule();return;}
+        try{
+            // GET status only; never submit or replay a POST. The existing
+            // authentication and no-store response remain authoritative.
+            const response=await fetch('./migracio.php',{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'});
+            if(stopped)return;
+            if(response.status===401||response.status===403){status('Sessió no disponible. Actualitza l’estat per tornar a entrar.');stop();return;}
+            if(!response.ok)throw new Error('status');
+            const page=new DOMParser().parseFromString(await response.text(),'text/html');
+            const next=page.getElementById('migration-master-live');
+            if(!next||!next.querySelector('#migration-master')||next.querySelector('script,iframe,object,embed')){
+                status('Sessió caducada o panell no disponible. Actualitza l’estat manualment.');stop();return;
+            }
+            if(stopped)return;
+            // An action may have started while the GET was in flight.
+            if(interacting()){schedule();return;}
+            const current=region();if(!current){stop();return;}
+            const open=new Set(Array.from(current.querySelectorAll('details[open]'),summaryKey));
+            const visible=Array.from(current.querySelectorAll('details')).map(summaryKey);
+            for(const details of next.querySelectorAll('details')){
+                const key=summaryKey(details);
+                if(visible.includes(key))details.open=open.has(key);
+            }
+            const x=window.scrollX,y=window.scrollY;
+            current.replaceWith(document.importNode(next,true));
+            window.scrollTo(x,y);
+            // When the owner finishes, pauses, or requires review, display
+            // the new terminal controls and stop polling automatically.
+            if(!active()){stop();return;}
+            refreshed();
+        }catch(e){if(!stopped)status('Consulta temporalment no disponible; es tornarà a provar en 10 s.');}
+        schedule();
+    }
+    if(active()){refreshed();schedule();}
+})();
+JS
+        .'</script>';
+    }
+    // Keep the original lot controls, section nodes, JS and CSRF unchanged.
     public static function insert(string $page,string $panel): string {
         if ($panel==='' || !str_contains($page,'</main>')) return $page;
+        // Wrap the master dashboard AND coordinator controls, but no original
+        // lot/login form. Every response includes the wrapper, even terminal.
+        if(str_contains($panel,'id="migration-master"')){
+            $active=str_contains($panel,'data-master-refresh="10"');
+            $panel='<div id="migration-master-live">'.$panel.'</div>';
+            if($active&&preg_match('/<script nonce="([a-f0-9]{32})">/',$page,$m)===1)$panel.=self::refreshScript($m[1]);
+        }
         return substr_replace($page,$panel,strrpos($page,'</main>'),0);
     }
 }
