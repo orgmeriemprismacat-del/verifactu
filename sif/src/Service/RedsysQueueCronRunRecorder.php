@@ -143,6 +143,14 @@ final class RedsysQueueCronRunRecorder
                 // Whitelist only diagnostic metadata from a known setup stage.
                 // Never store arbitrary exception messages or full paths.
                 if (str_starts_with($stage, 'WORKER_SETUP')) {
+                    if ($stage === 'WORKER_SETUP_UC047_WRITER'
+                        && is_array($parsed['setup_writer_failed_checks'] ?? null)) {
+                        $safe = [];
+                        foreach (\Prisma\Sif\Database\RedsysProductionWriters::diagnosticKeys() as $key) {
+                            if (in_array($key, $parsed['setup_writer_failed_checks'], true)) $safe[] = $key;
+                        }
+                        $report['setup_writer_failed_checks'] = $safe;
+                    }
                     $kind = $parsed['setup_error_kind'] ?? null;
                     if (is_string($kind) && in_array($kind, self::SETUP_ERRORS, true)) {
                         $report['setup_error_kind'] = $kind;
