@@ -270,6 +270,7 @@ final class TransitionalCourseChangeEvidenceContext
         TransitionalCourseChangeDriver::assertNativeAmounts($packet['intent']['amounts'],$a['parts']??[],$a['reserve_parts']??[]);
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$packet['origin']['price_cents']);
         $plan=TransitionalCourseChangeFiscalProducer::plan($a);
+        TransitionalCourseChangeFiscalProducer::assertCollectibleReplacements($a,$plan);
         $combined=$a['parts'];
         foreach($a['reserve_parts']??[] as $lot=>$n)$combined[$lot]=($combined[$lot]??0)+$n;
         self::check(array_diff_key($lots,$combined)===[]&&array_diff_key($combined,$lots)===[]);

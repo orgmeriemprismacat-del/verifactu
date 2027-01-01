@@ -178,6 +178,24 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         }
     }
 
+    /** NEW native plans correct only dedicated F1s. Repeat the broader
+     * ordinary document inventory under writer locks: F2/F3 or an F1 with a
+     * non-ORIGIN enrollment relation may not be omitted from the signed
+     * family. Existing PREPARED replay keeps its original contract. */
+    public static function assertOrdinaryDocumentSet(PDO $db,int $id,array $expected):void
+    {
+        self::need($db->inTransaction()&&$id>0&&count($expected)<=64);
+        $rows=RefundRegistrationSql::rows($db,"SELECT f.UUID_FACTURA FROM factura f
+            WHERE f.TIPUS_FACTURA IN ('F1','F2','F3')
+            AND (EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+                OR EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?))
+            ORDER BY f.UUID_FACTURA LIMIT 65 FOR UPDATE",[(string)$id,(string)$id]);
+        sort($expected,SORT_STRING);
+        self::need(array_column($rows,'UUID_FACTURA')===$expected);
+    }
+
     private static function assertTerminalDocument(PDO $db,string $id):void
     {
         self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio

@@ -48,6 +48,17 @@ $a=['origin'=>10,'destination'=>20,'actor'=>'qa','origin_kind'=>'COURSE_CHANGE',
     'fiscal_issue_plan'=>$plan];
 same($plan,Producer::plan($a));
 Producer::assertCollectibleReplacements($a,$plan);
+// The actual signed native plan admits CURS's explicit negative discount
+// line without changing the amount, physical lots, or independent approval.
+$discounted=$a;
+$discounted['fiscal_issue_plan']['replacements'][$slot]['lines']=[
+    ['source_type'=>'INSCRIPCIO','source_id'=>'20','total'=>'70.00','discount_amount'=>'0.00'],
+    ['source_type'=>null,'source_id'=>null,'total'=>'-10.00','discount_amount'=>'10.00','import_base'=>'0.00']];
+$discountPlan=Producer::plan($discounted);
+same($discounted['fiscal_issue_plan'],$discountPlan);
+Producer::assertCollectibleReplacements($discounted,$discountPlan);
+$bad=$discounted;$bad['fiscal_issue_plan']['replacements'][$slot]['lines'][1]['source_id']='20';
+rejects(static fn()=>Producer::plan($bad));
 $bad=$a;$bad['grants'][0]['actor_id']='other';rejects(static fn()=>Producer::plan($bad));
 $bad=$a;unset($bad['display']['dni']);rejects(static fn()=>Producer::plan($bad));
 $bad=$a;$bad['fiscal_issue_plan']['corrections'][id(99)]=$c(13);rejects(static fn()=>Producer::plan($bad));

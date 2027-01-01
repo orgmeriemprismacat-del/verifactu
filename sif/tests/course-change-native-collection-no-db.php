@@ -95,10 +95,49 @@ same($x,$singleProof['invoice_uuid']);
 same(5000,Evidence::invoicePaid($singleProof,$x,0,9000));
 
 $bad=$rows;$bad[1]=$direct($n,$y,$new,'20.00');refuses(static fn()=>$validate($event,$batch,$journal,$bad));
-// A partial native plan must not emit a document that the existing positive-line
-// CURS receipt owner would reject. Fully funded plans do not need collection.
-$approval=['amounts'=>['paid'=>5000,'price'=>9000]];
-$payload=['totals'=>['total'=>'90.00'],'lines'=>[['total'=>'90.00','discount_amount'=>'0.00']]];
-Producer::assertCollectibleReplacements($approval,['replacements'=>[$payload]]);
-$payload['lines'][]=['total'=>'1.00'];refuses(static fn()=>Producer::assertCollectibleReplacements($approval,['replacements'=>[$payload]]));
+// Signed ordinary replacement portfolio: one positive attribution anchor
+// per F1 even if all money was already paid. Existing CURS discount rows
+// are eligible when unlinked, negative, and exactly reconciled.
+$positive=static fn(string $total,string $discount='0.00'):array=>[
+    'source_type'=>'INSCRIPCIO','source_id'=>(string)$destination,
+    'total'=>$total,'discount_amount'=>$discount];
+$discountLine=['source_type'=>null,'source_id'=>null,'total'=>'-10.00',
+    'import_base'=>'0.00','discount_amount'=>'10.00'];
+$payload=['totals'=>['total'=>'90.00'],'lines'=>[$positive('90.00')]];
+$approval=['destination'=>$destination,'amounts'=>['paid'=>5000,'price'=>9000],
+    'parts'=>[$m=>5000]];
+$fiscalPlan=['replacements'=>[$x=>$payload],
+    'by_lot'=>[$m=>['source_invoice'=>$a,'destination_invoice'=>$x]]];
+$check=static fn(array $p,array $ap)=>Producer::assertCollectibleReplacements($ap,$p);
+$check($fiscalPlan,$approval);
+$discounted=$fiscalPlan;$discounted['replacements'][$x]['lines']=[$positive('100.00'),$discountLine];
+$check($discounted,$approval); // partial payment of the 90 EUR net obligation
+$full=$approval;$full['parts'][$m]=9000;$full['amounts']['paid']=9000;
+$check($discounted,$full);
+$bad=$fiscalPlan;$bad['replacements'][$x]['lines']=[$positive('45.00'),$positive('45.00')];
+refuses(static fn()=>$check($bad,$approval));
+refuses(static fn()=>$check($bad,$full)); // previously reached fiscal issuance
+foreach ([
+    ['source_type'=>'INSCRIPCIO','source_id'=>(string)$destination],
+    ['source_type'=>'CURS'],['source_id'=>'other'],['total'=>'10.00'],
+    ['discount_amount'=>'9.99'],['import_base'=>'1.00'],['uuid_operation_line'=>id(99)],
+] as $patch) {
+    $bad=$discounted;$bad['replacements'][$x]['lines'][1]=array_replace($discountLine,$patch);
+    refuses(static fn()=>$check($bad,$approval));
+}
+$bad=$discounted;$bad['replacements'][$x]['totals']['total']='89.99';
+refuses(static fn()=>$check($bad,$approval));
+$bad=$fiscalPlan;$bad['replacements'][$x]['lines']=[$positive('90.00','10.00')];
+refuses(static fn()=>$check($bad,$approval));
+$check($bad,$full); // existing fully funded embedded discount stays valid
+// A fully covered discounted F1 need not be rejected just because a second
+// F1 in the same portfolio still needs direct collection.
+$portfolio=['replacements'=>[
+    $x=>['totals'=>['total'=>'40.00'],'lines'=>[$positive('40.00','10.00')]],
+    $y=>['totals'=>['total'=>'50.00'],'lines'=>[$positive('50.00')]]],
+    'by_lot'=>[$m=>['source_invoice'=>$a,'destination_invoice'=>$x],
+        $n=>['source_invoice'=>$b,'destination_invoice'=>$y]]];
+$ap=$approval;$ap['parts']=[$m=>4000,$n=>1000];
+$check($portfolio,$ap);
+$ap['parts']=[$m=>3000,$n=>2000];refuses(static fn()=>$check($portfolio,$ap));
 echo "PASS native multi-F1 collection, exact direct receipts and rejection matrix\n";

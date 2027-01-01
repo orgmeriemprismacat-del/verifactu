@@ -126,9 +126,16 @@ final class TransitionalCourseChangeFiscalProducer
             self::need(is_array($r)&&array_diff(array_keys($r),['source_type','source_id','relation_type','idpag','visible_alumne'])===[]
                 &&($r['source_type']??null)==='INSCRIPCIO'&&(string)($r['source_id']??'')===(string)$a['destination']
                 &&($r['relation_type']??null)==='ORIGIN'&&(string)($r['idpag']??'')===(string)$a['baseline'][$a['destination']]['idpag']);
-            foreach($lines as $l)self::need(is_array($l)&&($l['source_type']??null)==='INSCRIPCIO'
-                &&(string)($l['source_id']??'')===(string)$a['destination']&&!isset($l['uuid_operation_line'])
-                &&self::cents($l['total']??null)>0);
+            // Keep historical checkpoint decoding compatible. New plans are
+            // checked for exactly one product in assertCollectibleReplacements.
+            // CURS also supports explicit, unlinked negative discount rows.
+            $hasProduct=false;
+            foreach($lines as $l){
+                self::need(is_array($l)&&!isset($l['uuid_operation_line']));
+                if(self::isProductLine($l,$a['destination']))$hasProduct=true;
+                else self::need(self::isSeparateDiscountLine($l));
+            }
+            self::need($hasProduct);
             $n=self::cents($payload['totals']['total']??null);$nif=self::holder($payload['billing']['nif']??null);
             self::need($nif!==''&&($holder===null||$holder===$nif)&&$n>0&&$n<=$price-$total);
             $holder=$nif;$total+=$n;
@@ -253,17 +260,56 @@ final class TransitionalCourseChangeFiscalProducer
         return (new InvoicePayloadValidator())->validate((new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor));
     }
 
-    /** The existing CURS receipt owner requires a single positive
-     * enrollment line per F1. Never create an uncollectible partial native
-     * portfolio; a richer signed fiscal plan needs its own validated receipt
-     * handoff. Fully funded plans and already PREPARED recovery are unchanged. */
+    private static function isProductLine(array $line,int $destination):bool
+    {
+        return ($line['source_type']??null)==='INSCRIPCIO'
+            &&(string)($line['source_id']??'')===(string)$destination
+            &&self::cents($line['total']??null)>0;
+    }
+
+    /** Exactly the existing CURS receipt owner shape: a negative discount
+     * has no independent commercial source, zero gross base and a positive
+     * adjustment equal to its negative total. No fee or linked credit here. */
+    private static function isSeparateDiscountLine(array $line):bool
+    {
+        $total=self::cents($line['total']??null);
+        return $total<0&&in_array($line['source_type']??null,[null,''],true)
+            &&($line['source_id']??null)===null
+            &&(isset($line['import_base'])||isset($line['base']))
+            &&self::cents($line['import_base']??$line['base'])===0
+            &&self::cents($line['discount_amount']??'0.00')===-$total;
+    }
+
+    /** Every new replacement -- including fully funded F1s -- must have a
+     * single positive enrollment anchor for the scoped monetary writer.
+     * Separate discounts use the current CURS receipt convention. An
+     * embedded discount is allowed only on a fully funded individual F1:
+     * CURS rejects it on any F1 that still needs a direct receipt.
+     * Already PREPARED recovery keeps its original signed plan. */
     public static function assertCollectibleReplacements(array $a,array $p):void
     {
-        if ($a['amounts']['paid']>=$a['amounts']['price']) return;
-        foreach ($p['replacements'] as $payload) {
-            $lines=$payload['lines'];
-            self::need(count($lines)===1&&self::cents($lines[0]['discount_amount']??'0.00')===0
-                &&self::cents($lines[0]['total']??null)===self::cents($payload['totals']['total']??null));
+        $funded=[];
+        foreach($p['by_lot'] as $lot=>$pair){
+            $slot=$pair['destination_invoice'];
+            $funded[$slot]=($funded[$slot]??0)+$a['parts'][$lot];
+        }
+        foreach($p['replacements'] as $slot=>$payload){
+            $lines=$payload['lines'];$product=null;$net=0;
+            self::need(count($lines)>=1&&count($lines)<=21);
+            foreach($lines as $line){
+                self::need(is_array($line)&&!isset($line['uuid_operation_line']));
+                if(self::isProductLine($line,$a['destination'])){
+                    self::need($product===null);
+                    $product=$line;
+                }else self::need(self::isSeparateDiscountLine($line));
+                $net+=self::cents($line['total']);
+            }
+            $total=self::cents($payload['totals']['total']);
+            $transfer=$funded[$slot]??0;
+            self::need($product!==null&&$net===$total&&$total>0&&$transfer>0&&$transfer<=$total);
+            $discount=self::cents($product['discount_amount']??'0.00');
+            self::need($discount>=0&&($discount===0||$transfer===$total)
+                &&($discount===0||count($lines)===1));
         }
     }
 
@@ -286,6 +332,10 @@ final class TransitionalCourseChangeFiscalProducer
         self::need((new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($db,$web,[$a['origin'],$a['destination']])==$a['baseline']);
         self::need(RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$a['destination'],$a['destination']])===[]);
         TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$a['origin'],array_keys($p['corrections']));
+        if(!isset($j['UC071_FISCAL_PREPARED'])){
+            TransitionalCourseChangeMultiFiscalHandoff::assertOrdinaryDocumentSet($db,$a['origin'],array_keys($p['corrections']));
+            TransitionalCourseChangeMultiFiscalHandoff::assertOrdinaryDocumentSet($db,$a['destination'],[]);
+        }
         $caseRepo=new FiscalCorrectionCaseRepository($db);
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);
         $first=reset($p['replacements']);$holder=self::holder($first['billing']['nif']);

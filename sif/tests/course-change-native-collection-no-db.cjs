@@ -22,4 +22,17 @@ assert.match(bank,/\$pendingCents = max\(0,\$coverageCents-\$paidCents\)/);
 assert.match(intent,/\$studentChangeInvoice === null && !\$nativeStudentChange/);
 assert.match(intent,/Native UC071 Alumne PrisMa enrollment changed before collection/);
 assert.match(producer,/if\(!isset\(\$j\['UC071_FISCAL_PREPARED'\]\)\)self::assertCollectibleReplacements\(\$a,\$p\)/);
-console.log('PASS native UC071 fiscal portfolio PAY, callback, atomic guard and pre-issuance contract (source-only)');
+const context=read('sif/src/Service/TransitionalCourseChangeEvidenceContext.php');
+const handoff=read('sif/src/Service/TransitionalCourseChangeMultiFiscalHandoff.php');
+const receipt=read('sif/src/Service/CourseEnrollmentFundAllocationService.php');
+const preflight=producer.slice(producer.indexOf('public static function assertCollectibleReplacements'),producer.indexOf('public static function prepare('));
+assert.doesNotMatch(preflight,/if\s*\([^\n]*\['paid'\][^\n]*\)\s*return/);
+for(const expected of ['isProductLine','isSeparateDiscountLine','$product===null','$net===$total','$transfer<=$total','$transfer===$total'])
+    assert.ok(preflight.includes(expected),expected);
+assert.match(producer,/isSeparateDiscountLine\(array \$line\):bool/);
+assert.match(receipt,/\$this->cents\(\$fiscalLine\['IMPORT_BASE'\]\) !== 0/);
+assert.match(context,/assertCollectibleReplacements\(\$a,\$plan\)/);
+assert.match(producer,/assertOrdinaryDocumentSet\(\$db,\$a\['origin'\],array_keys\(\$p\['corrections'\]\)\)/);
+assert.match(producer,/assertOrdinaryDocumentSet\(\$db,\$a\['destination'\],\[\]\)/);
+assert.match(handoff,/TIPUS_FACTURA IN \('F1','F2','F3'\)/);
+console.log('PASS native UC071 fiscal portfolio PAY, callback, atomic guard, discount and complete pre-issuance contract (source-only)');
