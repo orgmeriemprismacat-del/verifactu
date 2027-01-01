@@ -38,12 +38,11 @@ final class SifRedsysCourseIntentClient
             throw new RuntimeException('SIF internal API origin mismatch');
         }
 
-        // DEV PAY can commit an intent after the previous 10s client
-        // deadline. Give the canonical owner a bounded response window;
-        // never retry an ambiguous POST or extend other environments.
-        $devPay = getenv('SIF_ENV') === 'development'
-            && $expectedHost === 'pay-dev.prisma.cat';
-        $timeoutSeconds = $devPay ? 30 : 10;
+        // The canonical owner may commit after the old 10s deadline.
+        // Match the bounded DEV window on canonical transitional PROD;
+        // never retry an ambiguous POST or extend noncanonical origins.
+        $timeoutSeconds = self::responseWindowSeconds($expectedHost);
+        $qualifiedPay = $timeoutSeconds === 30;
 
         $body = json_encode([
             'idpag' => $idPag,
@@ -114,7 +113,7 @@ final class SifRedsysCourseIntentClient
                 . ' elapsed_ms=' . $elapsedMs . ' timeout_s=' . $timeoutSeconds);
             throw new RuntimeException('SIF course intent request failed: transport error ' . $errno);
         }
-        if ($devPay && $elapsedMs >= 5000) {
+        if ($qualifiedPay && $elapsedMs >= 5000) {
             error_log('UC014_SIF_INTENT_SLOW_RESPONSE request_id=' . $requestId
                 . ' status=' . $status . ' elapsed_ms=' . $elapsedMs);
         }
@@ -190,4 +189,12 @@ final class SifRedsysCourseIntentClient
             . substr($hex, 16, 4) . '-'
             . substr($hex, 20, 12);
     }
+    private static function responseWindowSeconds(string $expectedHost): int
+    {
+        $qualifiedPay = (getenv('SIF_ENV') === 'development' && $expectedHost === 'pay-dev.prisma.cat')
+            || (getenv('SIF_ENV') === 'production' && $expectedHost === 'pay.prisma.cat'
+                && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0');
+        return $qualifiedPay ? 30 : 10;
+    }
+
 }

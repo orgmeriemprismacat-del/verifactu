@@ -787,11 +787,11 @@
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
-      "sha256": "cc66a41c9c7f327c81f864bc38f47ba383242e05e58871aa6e3b33f65ea32bb8"
+      "sha256": "6d98f86dd8060fd4ebcdc7c8e06f872c32498256a069e687d6de3a91d74ac359"
     },
     {
       "path": "SifRedsysGiftIntentClient.php",
-      "sha256": "db0fe2c3d9ddb141848772fae69d014f9993322891c1b4d1153f8cc3c0a6f8bc"
+      "sha256": "0dd29ab8ec28cee91e7260ddf932c1f35ce7604d7c3c59632e4aef8cfc328b4b"
     },
     {
       "path": "SifWithdrawnDebtCheckoutClient.php",
@@ -1627,11 +1627,11 @@
     },
     {
       "path": "inc/SifPaymentIntentClient.php",
-      "sha256": "b9b2df473e65927c7f0808665401d6b9173689709cab6a8e6983ce2facc99472"
+      "sha256": "67549bbba437a792c19b9d4e32ba31cefe7a3427f82eabe7aeec7137b18d4379"
     },
     {
       "path": "inc/SifRedsysGroupIntentClient.php",
-      "sha256": "b2751ae28a4c1c4d2255d7013a6597eeed5f7711783794745aeffbf75124180a"
+      "sha256": "74c03fbdb8b7d19769f9d860aeda8c4ddd7c3246852e46ecf6a6e85c2ee626ce"
     },
     {
       "path": "inc/Uc019AffiliateEnrollmentPriceFreeze.php",

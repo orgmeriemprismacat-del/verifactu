@@ -55,4 +55,46 @@ foreach ([new ReaderStatePdo(),new ReaderStatePdo('1',false,false,1193)] as $pdo
 foreach ([new ReaderStatePdo(0),new ReaderStatePdo(1,true),new ReaderStatePdo(1,false,true),new ReaderStatePdo(1,false,false,1045)] as $pdo)denied(fn()=>$readonly->invoke(null,$pdo));
 foreach (['SELECT ID FROM inscripcions WHERE IDPAG=?','SELECT ID FROM inscripcions FOR UPDATE','SELECT COUNT(*) FROM inscripcions'] as $sql){Checkout::assertSelect($sql);ck(true);}
 foreach (['UPDATE inscripcions SET PAGAMENT=60','DELETE FROM inscripcions','SELECT ID INTO OUTFILE \'/tmp/x\' FROM inscripcions','SELECT 1; UPDATE inscripcions SET PAGAMENT=60','SET SESSION TRANSACTION READ WRITE'] as $sql)denied(fn()=>Checkout::assertSelect($sql));
-echo "PASS $count production CURS reader assertions\n";
+// Source isolation: a qualified CURS reader never grants PACK/GRUP/REGAL.
+foreach (['PACK','GRUP','GROUPED','REGAL','TALLER',null] as $source) {
+    ck(!Factory::productionPaymentReaderEnabled($source));
+    denied(fn()=>$ctx->invoke(null,$config,$source));
+}
+foreach (['SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED',
+          'SIF_REDSYS_GROUP_CUTOVER_ENABLED','SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED'] as $f) putenv($f.'=1');
+foreach (['SIF_UC015_PACK_CHECKOUT_HMAC_SECRET','SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'] as $f)
+    putenv($f.'='.str_repeat('synthetic-grouped-',3));
+foreach (['PACK','GRUP','GROUPED'] as $source) ck(Factory::productionPaymentReaderEnabled($source));
+putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');
+ck(!Factory::productionPaymentReaderEnabled('PACK'));ck(Factory::productionPaymentReaderEnabled('GRUP'));
+foreach (['SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED','SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED',
+          'SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'] as $f) putenv($f.'=1');
+putenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET='.str_repeat('synthetic-gift-',3));
+ck(Factory::productionPaymentReaderEnabled('REGAL'));
+putenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=0');ck(!Factory::productionPaymentReaderEnabled('REGAL'));
+putenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_AEAT_ENABLED=1');
+foreach (['CURS','PACK','GRUP','GROUPED','REGAL'] as $source)ck(!Factory::productionPaymentReaderEnabled($source));
+putenv('SIF_AEAT_ENABLED=0');
+ck(\Prisma\Sif\Service\SignedDeniedCourseIntentRetirement::automaticEnabled());
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED=0');
+ck(!\Prisma\Sif\Service\SignedDeniedCourseIntentRetirement::automaticEnabled());
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED=1');
+$proof=new \Prisma\Sif\Service\SignedDeniedCourseIntentRetirement();
+denied(fn()=>$proof->reconcile(new ReaderStatePdo('sif_dev'),184712,125549));
+ck(!$proof->reconcile(new ReaderStatePdo('factures'),184712,125549,'1234',false,'operator'));
+$legacy=base64_encode(str_repeat('x',64));
+$gate=\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG;
+putenv($gate.'=0');ck(!\Prisma\Sif\Service\HistoricalPaymentAccess::candidateEnabled('regal/pagament',$legacy));
+putenv($gate.'=1');ck(\Prisma\Sif\Service\HistoricalPaymentAccess::candidateEnabled('regal/pagament',$legacy));
+\Prisma\Sif\Service\HistoricalPaymentAccess::assertCanonicalGates('REGAL');ck(true);
+putenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=0');
+denied(fn()=>\Prisma\Sif\Service\HistoricalPaymentAccess::assertCanonicalGates('REGAL'));
+require_once dirname(__DIR__,2).'/private/checkout-release/SifRedsysCourseIntentClient.php';
+$timeout=new ReflectionMethod(SifRedsysCourseIntentClient::class,'responseWindowSeconds');
+ck($timeout->invoke(null,'pay.prisma.cat')===30);
+ck($timeout->invoke(null,'pay-dev.prisma.cat')===10);
+putenv('SIF_FISCAL_QR_ENABLED=1');ck($timeout->invoke(null,'pay.prisma.cat')===10);
+putenv('SIF_ENV=development');ck($timeout->invoke(null,'pay-dev.prisma.cat')===30);
+putenv('SIF_ENV=preproduction');ck($timeout->invoke(null,'pay-pre.prisma.cat')===10);
+echo "PASS $count production multi-source reader and transport assertions\n";
