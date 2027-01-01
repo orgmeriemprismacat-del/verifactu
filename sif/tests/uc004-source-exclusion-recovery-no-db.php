@@ -55,6 +55,7 @@ final class ExclusionFixture extends PDO {
     }
 }
 final class ExclusionStatement extends PDOStatement {
+    public function errorCode():?string{return '00000';}
     private array $rows=[];
     public function __construct(private ExclusionFixture $db,private string $sql){}
     public function execute(?array $params=null):bool {$this->rows=$this->db->result($this->sql,$params??[]);return true;}

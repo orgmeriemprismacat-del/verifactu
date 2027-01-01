@@ -29,6 +29,24 @@ final class PaymentLinkSourceBlockGuard
         if($rows!==[])throw PaymentLinkRevocationNotice::denied((string)$rows[0]['ID']);
     }
 
+    /** UC013 commits the decision before WEB closes. The original course
+     * checkout must stay closed throughout recovery, including REVIEW_REQUIRED.
+     * A separate withdrawn-course debt is not an original course checkout. */
+    public function assertNoUsocCancellation(\PDO $db,int $idInsc,int $idpag,bool $locked=false):void
+    {
+        if (!in_array(getenv('SIF_ENV'),['dev','development','test'],true)) return;
+        if ($locked && !$db->inTransaction()) throw new \LogicException('Expected an enrollment payment transaction');
+        try {
+            $stmt=$db->prepare("SELECT ID FROM usoc_lifecycle_execution
+                WHERE ID_INSC=? AND IDPAG=? AND OPERATION='CANCELLATION' LIMIT 1".($locked?' FOR UPDATE':''));
+            if (!$stmt || !$stmt->execute([$idInsc,$idpag])) throw SifException::unavailable('USOC cancellation lookup unavailable');
+            if ($stmt->fetchColumn()!==false) throw SifException::conflict('Original checkout blocked by USOC cancellation');
+            if (!in_array($stmt->errorCode(),['00000','02000'],true)) throw SifException::unavailable('USOC cancellation lookup unavailable');
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC cancellation lookup unavailable');
+        }
+    }
+
     public function assertCourseLinkUsable(\PDO $db, int $idInsc, int $idpag): void
     {
         if ($idInsc <= 0 || $idpag <= 0) {
@@ -50,6 +68,7 @@ final class PaymentLinkSourceBlockGuard
         ) {
             return;
         }
+        $this->assertNoUsocCancellation($db,$idInsc,$idpag);
         try {
             $stmt = $db->prepare(
                 "SELECT ID FROM payment_link_source_block

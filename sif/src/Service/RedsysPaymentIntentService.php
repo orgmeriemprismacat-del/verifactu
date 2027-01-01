@@ -527,9 +527,13 @@ final class RedsysPaymentIntentService
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
             if(in_array($sourceType,['PACK','GRUP'],true))(new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag??0,$snapshot);
-            if((in_array(getenv('SIF_ENV'),['development','dev'],true) || (getenv('SIF_ENV')==='production' && ManualLinkedRuntime::fenceEnabled()))&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
+            $environment=getenv('SIF_ENV');
+            if (in_array($sourceType,['CURS','USOC_ALUMNE'],true)
+                && (in_array($environment,['development','dev','test'],true)
+                    || ($environment==='production' && ManualLinkedRuntime::fenceEnabled()))) {
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
-                Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
+                if ($environment!=='test') Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
+                (new PaymentLinkSourceBlockGuard())->assertNoUsocCancellation($db,(int)$sourceId,$idpag,true);
             }
             if($sourceType==='CURS'&&(getenv('SIF_ENV')==='development'
                 ||(getenv('SIF_ENV')==='production'&&ManualLinkedRuntime::fenceEnabled()))

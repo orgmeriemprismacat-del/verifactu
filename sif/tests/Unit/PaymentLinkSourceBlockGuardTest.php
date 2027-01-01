@@ -109,6 +109,9 @@ final class LinkBlockGuardFakePdo extends PDO
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (str_contains($query, 'FROM usoc_lifecycle_execution')) {
+            return new LinkBlockGuardFakeStatement($this, false);
+        }
         if (!str_contains($query, 'FROM payment_link_source_block')) {
             throw new \RuntimeException('Unexpected guard query');
         }

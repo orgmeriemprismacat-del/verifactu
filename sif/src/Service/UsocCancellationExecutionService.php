@@ -248,6 +248,16 @@ final class UsocCancellationExecutionService
             // rejects competing request IDs inside this transaction.
             $db->beginTransaction();
             try {
+                // Serialize the first durable claim with new card intents.
+                // A committed replay above must never repeat this preflight.
+                if (in_array(getenv('SIF_ENV'),['dev','development','test'],true)) {
+                    (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$idInsc);
+                    try {
+                        CourseCancellationSpecialistLease::assertIdlePay($db,['idpag'=>$idpag]);
+                    } catch (\DomainException $error) {
+                        throw SifException::conflict('Cal conciliar el pagament de targeta abans de tramitar la baixa USOC.');
+                    }
+                }
                 $this->executions->begin(
                     $db,
                     $requestId,

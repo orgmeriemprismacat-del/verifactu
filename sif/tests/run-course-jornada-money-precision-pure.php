@@ -182,7 +182,12 @@ sameCourseMoney('AFILIACIO',$split[1]['origin'],'second origin preserved');
 // A blocked original IDPAG does not itself invalidate an already-confirmed receipt.
 final class CourseRevocationStubDb extends PDO {
     public function __construct(private bool $blocked, private bool $broken = false) {}
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        if ($query!=='SELECT DATABASE()') throw new RuntimeException('Unexpected identity query');
+        return new CourseRevocationStubStatement(false,false,true);
+    }
     public function prepare(string $query, array $options = []): PDOStatement|false {
+        if (str_contains($query,'FROM usoc_lifecycle_execution')) return new CourseRevocationStubStatement(false,true);
         if ($this->broken) throw new RuntimeException('Missing payment_link_source_block');
         if (!str_contains($query, 'FROM payment_link_source_block')) {
             throw new RuntimeException('Unexpected revocation SQL');
@@ -191,12 +196,13 @@ final class CourseRevocationStubDb extends PDO {
     }
 }
 final class CourseRevocationStubStatement extends PDOStatement {
-    public function __construct(private bool $blocked) {}
+    public function __construct(private bool $blocked,private bool $usoc=false,private bool $database=false) {}
+    public function errorCode():?string{return '00000';}
     public function execute(?array $params = null): bool {
-        sameCourseMoney(['410', 700], $params, 'original enrollment and IDPAG in revocation query');
+        sameCourseMoney([$this->usoc?410:'410', 700], $params, 'original enrollment and IDPAG in revocation query');
         return true;
     }
-    public function fetchColumn(int $column = 0): mixed { return $this->blocked ? 1 : false; }
+    public function fetchColumn(int $column = 0): mixed { return $this->database?'factures':($this->blocked ? 1 : false); }
 }
 $oldFlag = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
 try {

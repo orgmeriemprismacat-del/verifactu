@@ -8,11 +8,7 @@ declare(strict_types=1);
  * synthetic PDO only: the documentary and F1 guards / bank service are NOT
  * exercised. This is not an end-to-end checkout or database concurrency test.
  */
-require dirname(__DIR__) . '/src/Exception/SifException.php';
-require dirname(__DIR__) . '/src/Repository/EnrollmentPaymentFlowLockRepository.php';
-require dirname(__DIR__) . '/src/Service/GroupSchoolPayerTakeoverGuard.php';
-require dirname(__DIR__) . '/src/Service/PaymentLinkSourceBlockGuard.php';
-require dirname(__DIR__) . '/src/Service/RedsysCourseSifBalanceGuard.php';
+require dirname(__DIR__).'/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
@@ -43,6 +39,7 @@ final class Uc020PreflightStmt extends PDOStatement
         return $this->data['row'] ?? false;
     }
 
+    #[\ReturnTypeWillChange]
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array|false
     {
         if (($this->data['fetch_throw'] ?? false) === true) {
@@ -117,6 +114,10 @@ function uc020Sequence(bool $sourceFlag = true): array
         ['sqlContains'=>'information_schema.TABLES','scalar'=>'1'],
         ['sqlContains'=>'FROM group_school_payer_assumption','row'=>false],
     ];
+    if (in_array(getenv('SIF_ENV'),['test','dev','development'],true)) {
+        $steps[]=['sqlContains'=>'FROM usoc_lifecycle_execution','scalar'=>false];
+        $sourceFlag=true;
+    }
     if ($sourceFlag) {
         $steps[] = ['sqlContains'=>'FROM payment_link_source_block', 'scalar'=>false];
     }
@@ -162,34 +163,38 @@ function uc020Check(string $title,bool $ok): void
     $ok?++$pass:++$fail;
 }
 
+putenv('SIF_ENV=test');
 uc020Flags(true);
 $steps=uc020Sequence();
 $db=new Uc020PreflightDb($steps);
 $result=uc020Preflight($db);
 uc020Check('full-subgraph-healthy', $result['paid_cents']===0 && $result['pending_cents']===9000
-    && count($db->queries)===count($steps) && count($db->queries)===11
+    && count($db->queries)===count($steps) && count($db->queries)===12
     && $db->statements[1]->bindings===['INSCRIPCIO',41]
     && $db->statements[4]->bindings===[700]
-    && $db->statements[5]->bindings===['41',700]
-    && $db->statements[7]->bindings===[41]
+    && $db->statements[5]->bindings===[41,700]
+    && $db->statements[6]->bindings===['41',700]
+    && $db->statements[8]->bindings===[41]
 );
 
 uc020Flags(false);
 $steps=uc020Sequence(false);
 $db=new Uc020PreflightDb($steps);
 $result=uc020Preflight($db);
-uc020Check('revocation-flag-off-still-checks-school-and-ledger',
-    $result['pending_cents']===9000 && count($db->queries)===10
-    && !array_any($db->queries,static fn($q)=>str_contains($q,'payment_link_source_block')));
+uc020Check('dev-test-flag-off-still-checks-school-source-and-ledger',
+    $result['pending_cents']===9000 && count($db->queries)===12
+    && array_any($db->queries,static fn($q)=>str_contains($q,'payment_link_source_block')));
+putenv('SIF_ENV=test');
 uc020Flags(true);
 
 $modifiers=[
     [4,['row'=>['STATUS'=>'COMMITTED','PARTICIPANTS_JSON'=>'[{"id_insc":41}]']],409,'assumed-school'],
-    [5,['scalar'=>'1'],409,'source-revoked'],
-    [5,['scalar'=>false,'state'=>null],503,'revocation-state-unknown'],
-    [7,['row'=>['IDPAG'=>'701','CONTRACT_TOTAL'=>'90.00']],409,'balance-owner-changed'],
-    [7,['row'=>['IDPAG'=>'700','CONTRACT_TOTAL'=>'100.00']],409,'balance-contract-changed'],
-    [7,['row'=>false],503,'balance-lock-not-read'],
+    [5,['scalar'=>'1'],409,'usoc-cancellation'],
+    [6,['scalar'=>'1'],409,'source-revoked'],
+    [6,['scalar'=>false,'state'=>null],503,'revocation-state-unknown'],
+    [8,['row'=>['IDPAG'=>'701','CONTRACT_TOTAL'=>'90.00']],409,'balance-owner-changed'],
+    [8,['row'=>['IDPAG'=>'700','CONTRACT_TOTAL'=>'100.00']],409,'balance-contract-changed'],
+    [8,['row'=>false],503,'balance-lock-not-read'],
 ];
 foreach ($modifiers as [$at,$change,$code,$name]) {
     $steps=uc020Sequence(); $steps[$at]=array_replace($steps[$at],$change);
@@ -198,14 +203,14 @@ foreach ($modifiers as [$at,$change,$code,$name]) {
         && count($db->queries)===$at+1);
 }
 
-$stages=[0,1,2,3,4,5,6,7,8,9,10];
+$stages=[0,1,2,3,4,5,6,7,8,9,10,11];
 foreach($stages as $at) {
     $faults=$at===2?['query_false','query_throw','fetch_throw']
         : ['prepare_false','prepare_throw','execute_false','execute_throw'];
     // For the rows where reads exist, a failed fetch is also a technical
     // failure rather than a usable absent debt or empty confirmed ledger.
-    if(in_array($at,[1,3,4,5,7,8,9,10],true)) $faults[]='fetch_throw';
-    if(in_array($at,[8,9,10],true)) $faults[]='fetch_false';
+    if(in_array($at,[1,3,4,5,6,8,9,10,11],true)) $faults[]='fetch_throw';
+    if(in_array($at,[9,10,11],true)) $faults[]='fetch_false';
     foreach($faults as $fault) {
         $steps=uc020Sequence();
         if ($fault==='fetch_false') $steps[$at]['rows']=false;
@@ -225,20 +230,20 @@ array_splice($steps,4,1);
 $db=new Uc020PreflightDb($steps);
 $result=uc020Preflight($db);
 uc020Check('missing-optional-school-table-does-not-skip-source-or-balance',
-    $result['pending_cents']===9000 && count($db->queries)===10
+    $result['pending_cents']===9000 && count($db->queries)===11
     && count(array_filter($db->queries,static fn($q)=>str_contains($q,'payment_link_source_block')))===1);
 
 // Business scenario: after a 30 EUR confirmed payment, only 60 EUR remains.
 $steps=uc020Sequence();
-$steps[9]['rows']=[['MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00',
+$steps[10]['rows']=[['MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00',
     'UUID_PAYMENT'=>'P-1','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IDPAG'=>700]];
-$steps[10]['rows']=[['UUID_PAYMENT'=>'P-1','DS_ORDER'=>'TEST1','IMPORT'=>'30.00',
+$steps[11]['rows']=[['UUID_PAYMENT'=>'P-1','DS_ORDER'=>'TEST1','IMPORT'=>'30.00',
     'TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','ESTAT'=>'CONFIRMED',
     'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'41','ALLOCATED'=>'30.00']];
 $db=new Uc020PreflightDb($steps);
 $result=uc020Preflight($db,3000);
 uc020Check('confirmed-30-eur-sif-amount-leaves-60-eur', $result['paid_cents']===3000
-    && $result['pending_cents']===6000 && count($db->queries)===11);
+    && $result['pending_cents']===6000 && count($db->queries)===12);
 
 uc020Flags(false);
 echo "UC-020 composed payment preflight: $pass PASS / $fail FAIL" . PHP_EOL;
