@@ -84,6 +84,8 @@ try {
             'terminal' => $payload['terminal'] ?? null,
             'charge_amount' => $payload['charge_amount'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'],
+            // Server-owned: HMAC request ID was claimed; never read this marker from JSON.
+            'fresh_checkout' => true,
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ], [
             // Only server-authenticated context, never a browser-provided evidence field.
