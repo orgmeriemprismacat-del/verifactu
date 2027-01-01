@@ -257,6 +257,71 @@ final class HistoricalPaymentAccessController
         }
     }
 
+    /** Fixed private diagnostics only; never log tokens, recipients, SQL or raw exception text. */
+    private static function historicalFailureReason(Throwable $error): string
+    {
+        if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        $known = [
+            'HISTORICAL_BALANCE_INVALID',
+            'HISTORICAL_NO_PENDING_AMOUNT',
+            'HISTORICAL_SCOPE_INVALID',
+            'HISTORICAL_RECOVERY_DISABLED',
+            'HISTORICAL_PRIVATE_ROOT_INVALID',
+            'HISTORICAL_KEY_ALLOWLIST_INVALID',
+            'HISTORICAL_KEY_UNAVAILABLE',
+            'HISTORICAL_KEY_OR_TOKEN_INVALID',
+            'HISTORICAL_INVITATION_SUPERSEDED',
+            'HISTORICAL_VIEW_INVALID',
+            'HISTORICAL_COOKIE_UNAVAILABLE',
+            'HISTORICAL_SCOPE_CHANGED',
+            'HISTORICAL_GRANT_REQUIRED',
+            'HISTORICAL_RATE_LIMITED',
+            'HISTORICAL_CODE_INVALID',
+            'PAYMENT_OTP_PRE_DATABASE_MISMATCH',
+            'PAYMENT_OTP_GIFT_PROD_DATABASE_MISMATCH',
+            'PAYMENT_OTP_FEATURE_DISABLED',
+            'PAYMENT_OTP_SECRET_MISSING',
+            'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID',
+            'PAYMENT_OTP_TOKEN_INVALID',
+            'PAYMENT_OTP_SCOPE_NOT_PAYABLE',
+            'PAYMENT_OTP_RECIPIENT_UNAVAILABLE',
+            'PAYMENT_OTP_SCOPE_AMBIGUOUS',
+            'PAYMENT_OTP_IDENTITY_REVISION_UNAVAILABLE',
+            'PAYMENT_OTP_LINK_REVOKED',
+            'PAYMENT_OTP_CONTACT_AMBIGUOUS',
+            'PAYMENT_OTP_CONTACT_REVOKED',
+            'PAYMENT_OTP_CONTACT_CHANGED',
+            'PAYMENT_OTP_SESSION_CONFLICT',
+            'PAYMENT_OTP_SESSION_UNAVAILABLE',
+            'PAYMENT_OTP_BUSY',
+            'PAYMENT_OTP_RATE_LIMITED',
+            'PAYMENT_OTP_CHALLENGE_REVOKED',
+            'PAYMENT_OTP_DELIVERY_UNAVAILABLE',
+            'PAYMENT_OTP_CODE_INVALID',
+            'PAYMENT_OTP_SESSION_REQUIRED',
+            'PAYMENT_OTP_CODE_EXPIRED',
+            'PAYMENT_OTP_SCOPE_CHANGED',
+            'PAYMENT_OTP_VERIFICATION_REQUIRED',
+            'PAY_ACCESS_WEB_READER_CONTEXT',
+            'PAY_ACCESS_WEB_READER_CONFIG',
+            'PAY_ACCESS_WEB_READER_CONNECTION',
+            'PAY_ACCESS_WEB_READER_READ_ONLY',
+        ];
+        return in_array($error->getMessage(), $known, true) ? $error->getMessage() : 'UNCLASSIFIED';
+    }
+
+    private static function logHistoricalOutcome(string $action, string $stage, string $outcome, ?Throwable $error = null): void
+    {
+        if (!in_array($action, ['request', 'verify'], true)) return;
+        $safeStages = ['VIEW','PRIVATE_CODEC','CONNECTION','SCOPE','OTP','CANONICAL','INIT','TOKEN','CONTACT',
+            'SCHEMA','SMTP_PROFILE','QA_RECIPIENT','SMTP_TRANSPORT','RATE_AND_CHALLENGE','SESSION',
+            'CHALLENGE_CLAIM','SMTP_SNAPSHOT','SMTP_SEND','SMTP_EVIDENCE','DONE'];
+        if (!in_array($stage, $safeStages, true)) $stage = 'UNCLASSIFIED';
+        if (!in_array($outcome, ['NOT_CONFIRMED','REQUEST_ACCEPTED','VERIFIED'], true)) $outcome = 'NOT_CONFIRMED';
+        error_log('PAY_HISTORICAL_OTP_' . strtoupper($action) . ' outcome=' . $outcome
+            . ' stage=' . $stage . ' reason=' . ($error === null ? 'NONE' : self::historicalFailureReason($error)));
+    }
+
     /** Called inside the existing OTP JSON gateway after its host/origin/method checks. */
     public static function otp(string $action, string $handle, mixed $code, string $publicRoot): array
     {
@@ -290,6 +355,7 @@ final class HistoricalPaymentAccessController
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
                     // Never forward masked_destination or existence to a legacy candidate.
+                    self::logHistoricalOutcome($action, 'OTP', 'REQUEST_ACCEPTED');
                     return ['ok' => true, 'already_verified' => false];
                 }
             } elseif ($action === 'verify') {
@@ -320,6 +386,7 @@ final class HistoricalPaymentAccessController
                 throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
             }
             setcookie(self::cookieName($view), '', self::cookieOptions(true));
+            self::logHistoricalOutcome($action, 'CANONICAL', 'VERIFIED');
             return ['ok' => true, 'already_verified' => true, 'verified' => true,
                 'redirect' => '/' . $prefix . '/?view=' . $newView];
         } catch (Throwable $error) {
@@ -343,6 +410,9 @@ final class HistoricalPaymentAccessController
                 if ($status === (int)$error->getCode() && $error instanceof RuntimeException) throw $error;
                 throw new RuntimeException('HISTORICAL_NATIVE_OTP_UNAVAILABLE', $status);
             }
+            $reasonStage = $stage === 'OTP' && isset($otp) && $otp instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+                ? $otp->diagnosticStage() : $stage;
+            self::logHistoricalOutcome($action, $reasonStage, 'NOT_CONFIRMED', $error);
             // Legacy/invalid locator request failures retain constant public shape.
             if ($action === 'request') return ['ok' => true, 'already_verified' => false];
             if ($action === 'status') return ['ok' => true, 'verified' => false];
