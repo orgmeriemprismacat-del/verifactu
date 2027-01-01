@@ -53,3 +53,10 @@ preview i futura aplicació document-only per lots, sense autoritzar escriptura.
 [Operativa](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md).
 Permís futur privat, vinculació a preview i còpia, tall real i SIF quiescent;
 cap flag ni dada modificats, cap fitxer computat per lotVersion() canviat.
+
+**Incidència de preview PROD:** report 01/01/2027, 237 lots verificats de 238,
+118.500 matrícules i 117.810 candidates, zero escriptures, error
+WEB2_ORIGINAL_OR_OWNER_DRIFT a l'últim lot. Afegir només lector de diagnòstic
+segellat a l'estat i binding originals, sense alterar el cursor ni l'executor.
+Separar divergències de font, destí, propietat i classificacions ja excloses;
+no obviar cap discrepància ni autoritzar cap canvi. Diagnòstic real pendent.

@@ -50,3 +50,24 @@ o qualsevol canvi inesperat fan rollback. Reintents d'una pàgina ja confirmada
 no repeteixen updates: els valors finals exactes es reconeixen com PRESENT.
 No s'ha creat cap permís ni executat l'aplicació real. Validació MySQL/hosting
 pendent; el preview és el primer control operatiu.
+
+## Incidència de l'últim lot, 01/01/2027
+
+El preview real va verificar 237/238 lots (118.500 files, 117.810
+candidates) i es va aturar al lot `doc-000237.json` amb
+`WEB2_ORIGINAL_OR_OWNER_DRIFT`. Cap escriptura. Estat exacte
+`preview-state.json` SHA-256
+`28373d5b3cd553b19a5ad548157d99a3bc94074ca720b6a957d25af38c6bd957`.
+No esborrar-lo, canviar-ne l'empremta o forçar el cursor.
+
+Pujar únicament `tools/web-prod-phase2-last-page-diagnostic.php` a
+`htdocs/private/migration/tools/` de PAY PROD. Parar només el cron WEB
+d'execució/preview mentre s'inspecciona. Executar el diagnòstic una vegada,
+PHP CLI sense arguments. Reutilitza la configuració existent en mode preview,
+el pla i el lot segellats, transaccions de només lectura, el binding original
+i el lock del preview. No modifica ni substitueix l'executor ni el seu estat.
+Resultat:
+`htdocs/private/migration-data/web-prod-phase2/web-prod-phase2-20270101-01/execution/last-page-diagnostic.json`.
+Envia aquest informe privat. Separa els candidats amb divergència dels casos
+ja exclosos, els hashes de propietat i les columnes originals divergents, sense
+exportar valors personals. NO_GO: no reclassifica candidats ni autoritza DML.
