@@ -9,11 +9,26 @@ declare(strict_types=1);
 // file may be transferred with different whitespace or a read-only receipt
 // may be regenerated with a new timestamp. Re-encode using the original
 // serializer and, only for the two receipts, restore the approved timestamp
-// in memory; the resulting bytes must hash to the exact approved file.
+// in memory. The last-page diagnostic may also observe that the same 325
+// approved candidates are now PRESENT instead of BEFORE; its other counts,
+// issue details and all other bytes must still reproduce the approved SHA.
+// This is historical-proof normalization only, never skipping a live row.
 // Never adopt changed plan/state data or rewrite evidence on disk.
 final class WebProdPhase2DirectEvidence
 {
-    static function read(string $path,int $limit,string $approved,string $name,array &$report,?array $clock=null):array{
+    private static function diagnosticProgress(array $value):?array{
+        $counts=$value['outcome_counts']??null;
+        $allowed=['CANDIDATE_BEFORE_MATCH','CANDIDATE_ALREADY_PRESENT','EXCLUDED_MATCH','CANDIDATE_HOLD'];
+        if(!is_array($counts)||array_diff(array_keys($counts),$allowed))return null;
+        foreach($counts as $n)if(!is_int($n)||$n<0||$n>486)return null;
+        $before=$counts['CANDIDATE_BEFORE_MATCH']??0;$present=$counts['CANDIDATE_ALREADY_PRESENT']??0;
+        if($present<1||$before+$present!==325||($counts['EXCLUDED_MATCH']??null)!==159||($counts['CANDIDATE_HOLD']??null)!==2)return null;
+        // The original distribution is the historical proof used to authorize
+        // precisely the two holds. The live online engine will still classify
+        // every sealed candidate under its own row lock before applying.
+        return ['CANDIDATE_BEFORE_MATCH'=>325,'EXCLUDED_MATCH'=>159,'CANDIDATE_HOLD'=>2];
+    }
+    static function read(string $path,int $limit,string $approved,string $name,array &$report,?array $clock=null,bool $allowDocumentProgress=false):array{
         $report[$name]=['expected_sha256'=>$approved,'actual_sha256'=>null,'match'=>'UNREAD'];
         if(!is_file($path)||is_link($path)||filesize($path)>$limit)throw new DomainException('WEB2O_PROOF_'.$name.'_FILE');
         $bytes=file_get_contents($path);
@@ -31,10 +46,23 @@ final class WebProdPhase2DirectEvidence
             }
             $candidate[$field]=$original;
         }
+        $progress=false;
+        if($allowDocumentProgress&&$name==='DIAGNOSTIC'&&$clock!==null&&$clock[0]==='updated_at'){
+            $originalCounts=self::diagnosticProgress($value);
+            if($originalCounts!==null){$candidate['outcome_counts']=$originalCounts;$progress=true;}
+        }
         try{$normalized=hash('sha256',json_encode($candidate,JSON_THROW_ON_ERROR));}
         catch(JsonException){throw new DomainException('WEB2O_PROOF_'.$name.'_JSON');}
         $report[$name]['normalized_sha256']=$normalized;
         if(!hash_equals($approved,$normalized)){$report[$name]['match']='CONTENT_MISMATCH';throw new DomainException('WEB2O_PROOF_'.$name.'_HASH');}
+        if($progress){
+            $report[$name]['match']='DOCUMENT_PROGRESS_ONLY';
+            $report[$name]['observed_outcome_counts']=$value['outcome_counts'];
+            // Return the reconstructed approved historical document solely
+            // to the existing strict proof validator. Keep observed counts
+            // separately in the report; no plan/evidence/cursor is changed.
+            return $candidate;
+        }
         $report[$name]['match']=$clock!==null&&$observed!==$original?'TIMESTAMP_OR_FORMAT_ONLY':'FORMAT_ONLY';
         return $value;
     }
@@ -64,7 +92,7 @@ try{
     $stage='PROOF_PREFIX';
     $prefix=WebProdPhase2DirectEvidence::read($old.'/preview-state.json',65536,WebProdPhase2Recovery::PREFIX,'PREFIX',$evidence);
     $stage='PROOF_DIAGNOSTIC';
-    $diag=WebProdPhase2DirectEvidence::read($old.'/last-page-diagnostic.json',1048576,WebProdPhase2Recovery::DIAGNOSTIC,'DIAGNOSTIC',$evidence,['updated_at','2027-01-01T01:19:01+00:00']);
+    $diag=WebProdPhase2DirectEvidence::read($old.'/last-page-diagnostic.json',1048576,WebProdPhase2Recovery::DIAGNOSTIC,'DIAGNOSTIC',$evidence,['updated_at','2027-01-01T01:19:01+00:00'],true);
     WebProdPhase2Recovery::proof($prefix,$diag);
     $stage='PROOF_PREVIEW';
     $pr=WebProdPhase2DirectEvidence::read($recovery.'/preview.json',65536,WebProdPhase2Online::PREVIEW,'PREVIEW',$evidence,['completed_at','2027-01-01T03:01:01+00:00']);

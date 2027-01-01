@@ -52,6 +52,30 @@ try{
     $new['data']['proof']=false;file_put_contents($f,json_encode($new,JSON_THROW_ON_ERROR));
     try{WebProdPhase2DirectEvidence::read($f,65536,$approved,'TEST',$e,['updated_at',$original['updated_at']]);directOk(false,'accepted actual proof change');}
     catch(DomainException $ex){directOk($ex->getMessage()==='WEB2O_PROOF_TEST_HASH'&&$e['TEST']['match']==='CONTENT_MISMATCH','real change rejected');}
+    $historical=['outcome_counts'=>['CANDIDATE_BEFORE_MATCH'=>325,'EXCLUDED_MATCH'=>159,'CANDIDATE_HOLD'=>2],
+        'verified_rows'=>118500,'issues'=>[['id'=>'125548'],['id'=>'125549']],'updated_at'=>'2027-01-01T01:19:01+00:00'];
+    $h=hash('sha256',json_encode($historical,JSON_THROW_ON_ERROR));$clock=['updated_at',$historical['updated_at']];
+    $live=$historical;$live['updated_at']='2027-01-01T05:48:01+00:00';
+    foreach([['CANDIDATE_ALREADY_PRESENT'=>325,'EXCLUDED_MATCH'=>159,'CANDIDATE_HOLD'=>2],
+             ['CANDIDATE_BEFORE_MATCH'=>100,'CANDIDATE_ALREADY_PRESENT'=>225,'EXCLUDED_MATCH'=>159,'CANDIDATE_HOLD'=>2]] as $counts){
+        $live['outcome_counts']=$counts;file_put_contents($f,json_encode($live,JSON_THROW_ON_ERROR));
+        directOk(WebProdPhase2DirectEvidence::read($f,65536,$h,'DIAGNOSTIC',$e,$clock,true)===$historical
+            &&$e['DIAGNOSTIC']['match']==='DOCUMENT_PROGRESS_ONLY'&&$e['DIAGNOSTIC']['observed_outcome_counts']===$counts,'only safe document progress');
+        directOk(file_get_contents($f)===json_encode($live,JSON_THROW_ON_ERROR),'progress evidence untouched');
+    }
+    $bad=$live;$bad['issues'][1]['id']='125550';
+    $badCount=$live;$badCount['outcome_counts']['CANDIDATE_HOLD']=3;
+    $badExtra=$live;$badExtra['outcome_counts']['UNKNOWN']=0;
+    $badTotal=$live;$badTotal['outcome_counts']['CANDIDATE_ALREADY_PRESENT']=224;
+    $badOwner=$live;$badOwner['verified_rows']=118501;
+    foreach([$bad,$badCount,$badExtra,$badTotal,$badOwner] as $wrong){
+        file_put_contents($f,json_encode($wrong,JSON_THROW_ON_ERROR));
+        try{WebProdPhase2DirectEvidence::read($f,65536,$h,'DIAGNOSTIC',$e,$clock,true);directOk(false,'accepted altered diagnostic');}
+        catch(DomainException $ex){directOk($ex->getMessage()==='WEB2O_PROOF_DIAGNOSTIC_HASH','changed count/issue/identity rejected');}
+    }
+    file_put_contents($f,json_encode($live,JSON_THROW_ON_ERROR));
+    try{WebProdPhase2DirectEvidence::read($f,65536,$h,'DIAGNOSTIC',$e,$clock);directOk(false,'applied progress normalization without explicit diagnostic gate');}
+    catch(DomainException $ex){directOk($ex->getMessage()==='WEB2O_PROOF_DIAGNOSTIC_HASH','progress gate required');}
     file_put_contents($f,'{');
     try{WebProdPhase2DirectEvidence::read($f,65536,$approved,'TEST',$e);directOk(false,'accepted malformed proof');}
     catch(DomainException $ex){directOk($ex->getMessage()==='WEB2O_PROOF_TEST_JSON','malformed rejected');}
