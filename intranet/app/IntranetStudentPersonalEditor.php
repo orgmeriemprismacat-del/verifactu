@@ -57,11 +57,11 @@ final class IntranetStudentPersonalEditor
     /** Existing purchase/redemption markers are not free-form notes. */
     private static function technicalObservation(string $column, string $value): bool
     {
-        if (in_array($column,['OBSERVACIONS','COMENTARIS','pag_observacions','reclamat'],true)
-            && stripos($value,'REGAL SIF PENDENT')!==false) return true;
-        return in_array($column, ['OBSERVACIONS', 'pag_observacions', 'reclamat'], true) && (
-            preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
-            || stripos($value, 'CURS REGAL') !== false
+        return in_array($column,['OBSERVACIONS','COMENTARIS','pag_observacions','reclamat'],true) && (
+            preg_match('/(?:^|[^A-Z0-9_])(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i',$value)===1
+            || stripos($value,'CURS REGAL')!==false
+            || stripos($value,'REGAL SIF PENDENT')!==false
+            || stripos($value,'REVISAT DUPLICAT')!==false
         );
     }
 

@@ -343,7 +343,7 @@ test('modal and both personal scopes bind the actual CAS before durable intent a
  const writer=read('app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1];
  const apply=writer.slice(writer.indexOf('private static function apply('));
  const sharedIntent=apply.indexOf('$journal->insert(');
- for(const term of ['self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
+ for(const term of ['self::validateStorage(', 'self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
  assert.ok(apply.indexOf('$stmt->execute()')>sharedIntent);
  assert.equal((apply.match(/\$stmt->execute\(\)/g)||[]).length,1);
  assert.match(apply,/try \{ \$executed=\$stmt->execute\(\); \}/);
@@ -412,8 +412,8 @@ test('modal private preflight uses the real administrative writer, not the rejec
  assert.match(cli,/EDITOR_WEB_DEPENDENCIES/);
  assert.match(cli,/IntranetStudentAdminWebWriter::assertDeployment\(\)/);
  assert.match(cli,/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
- assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio\)/);
- assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio,true\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields,null,true\)/);
  assert.match(cli,/IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
  assert.doesNotMatch(cli,/IntranetStudentAdminWebWriter::apply|putenv\(/);
 });
@@ -438,4 +438,22 @@ test('editor entry points load the single administrative owner even without the 
  const notice=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"));
  assert.match(notice,/IntranetStudentConsultationAccess::technicalNotices\(\$actor\)/);
  assert.match(notice,/Diagnòstic: '\.IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
+});
+
+test('storage validation uses the writer metadata and exact CAS, before creating UNKNOWN',()=>{
+ const source=read('app/IntranetConsultaInformacioEdit.php');
+ const writer=source.split('final class IntranetStudentAdminWebWriter')[1];
+ const storage=writer.slice(writer.indexOf('public static function storageValues('),writer.indexOf('private static function apply('));
+ assert.match(storage,/self::assertPlan\(\$scope,\$id,\$dni,\$plan\)/);
+ assert.match(storage,/\$value=\$plan\['params'\]\[\$index\]/);
+ assert.match(storage,/information_schema\.COLUMNS/);
+ assert.match(storage,/WHERE TABLE_SCHEMA=DATABASE\(\) AND TABLE_NAME='inscripcions'/);
+ assert.match(storage,/self::assertStorageValue\(\$scope,\$column,\$value/);
+ assert.doesNotMatch(storage,/->insert\(|->execute\(|UPDATE inscripcions/);
+});
+
+
+test('private DEV preflight exercises all three administrative scopes with storage validation',()=>{
+ const cli=read('bin/consulta-informacio-dev-preflight.php');
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('general',1,'PREFLIGHT',\$fields,null,true\)/);
 });
