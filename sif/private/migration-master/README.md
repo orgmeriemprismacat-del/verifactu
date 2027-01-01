@@ -206,3 +206,46 @@ FTP de **només aquests dos fitxers** per al canvi d'accés: `sif/private/migrat
 [DEC-MIG-MASTER-REFRESH-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-REFRESH-2027-01-01-01.md). En QUEUED/RUNNING, GET de l'estat a la mateixa URL cada 10 segons (una sola petició simultània); actualitza la regió mestre i els controls de la cua, preserva desplegables i posició, no reenvia formularis ni toca el control dels lots. En pestanya oculta o mentre s'interactua amb formularis s'ajorna; en terminal, pausa/revisió/resultat incert o sessió no disponible s'atura. Un bloqueig HTTP temporal es torna a consultar, no s'encarrega una altra tasca. Caducitat de l'operadora intacta; no hi ha càlcul de totals o ETA nou.
 
 FTP de **només** `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php` i actualitzar una vegada. És presentació fora de lotVersion, configPins i binding de priority-check; excepcionalment es pot substituir aquest fitxer complet amb el cens ja en curs, sense aturar ni reencarregar el cron. No estendre aquesta excepció a public/migracio.php, workflow.php, cron, executors, secrets o estat. Cap canvi de permisos/flags/dades. Pendent acceptació del hosting.
+
+## Progrés dels propietaris (01/01/2027)
+
+[DEC-MIG-MASTER-PROGRESS-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-PROGRESS-2027-01-01-01.md).
+La capçalera del mestre i cada fila mostren percentatge, pendents i temps
+restant; «Progrés per procés independent» separa els propietaris i els modes
+CHECK/APPLY/VERIFY. La mètrica correspon al run/observació indicats i, quan
+escau, a una fase concreta. No és un percentatge de preparació fiscal.
+Els informes sense comptador denominador no inventen totals. Els propietaris
+finalitzats acrediten la fi de la seva execució, no la conciliació global.
+L'ETA usa ritme real entre ticks i s'atura si no hi ha avanç; no confondre
+unitats pendents amb casos que requereixen revisió. El motor de lots conserva
+la seva estimació original a la part superior.
+
+El mateix cron mestre, després del tick natiu, pot iniciar un únic auxiliar
+de progrés amb pressupost de 5 s (best effort). Aquest llegeix el rebut exacte
+i pins i desa només metadades a `private/migration-master-progress-data/`
+(0700/0600, JSON atòmic). Per priority-check PROD en curs, fa una pàgina
+acotada de claus IDPAG distinctes de cada una de les quatre fonts amb les
+mateixes condicions que el lector; talla per la menor frontera saturada i
+deduplica. Usa connexions pinades de lectura i límit de sessió SQL de 500 ms
+per consulta. No llegeix expedients ni el banc, no aplica res i no altera
+el checkpoint, propietari ni cua. Si no arriba a mesurar el volum, si el
+lector l'avança o si l'estimació és antiga, mostra desconegut fins tenir una
+nova observació. El volum de PROD viu només és orientatiu. Un timeout de
+l'auxiliar no canvia el resultat del procés.
+
+FTP, només (en aquest ordre, fitxer complet i rename atòmic entre ticks):
+1. `sif/private/migration-master/progress.php` → `htdocs/private/migration-master/progress.php`.
+2. `sif/private/migration-master/progress-cron.php` → `htdocs/private/migration-master/progress-cron.php`.
+3. `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php`.
+4. `sif/private/migration-master/cron.php` → `htdocs/private/migration-master/cron.php` (darrer).
+
+Excepció explícita a la regla general de no editar PHP durant un encàrrec:
+només aquests quatre, fora dels fingerprints del lector de prioritat, en
+run QUEUED entre ticks. No pujar `public/migracio.php`, el lector, workflow,
+tasks, configuracions o estat. No aturar, reobrir ni reencarregar el cens i
+no programar un cron nou. No activar cap flag. Si no és possible el rename
+atòmic del cron mestre, esperar el final natural del tick/cens. A hosting,
+comprovar que el mateix run segueix amb ticks i famílies creixents; pot
+trigar diversos ticks a mesurar el volum auxiliar. Proves de contracte
+`tests/progress-contract.php`: no BD ni executors reals. Validació del
+pressupost, permisos i estimació real a hosting pendent.
