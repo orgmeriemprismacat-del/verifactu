@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/ConnexioWeb.php';
 require_once __DIR__ . '/IntranetMysqliConnection.php';
+require_once __DIR__ . '/IntranetStudentAdminEnvironment.php';
 
 /**
  * Bounded non-fiscal enrollment editor. The original form updated all fields
@@ -57,11 +58,11 @@ final class IntranetStudentPersonalEditor
     /** Existing purchase/redemption markers are not free-form notes. */
     private static function technicalObservation(string $column, string $value): bool
     {
-        if (in_array($column,['OBSERVACIONS','COMENTARIS','pag_observacions','reclamat'],true)
-            && stripos($value,'REGAL SIF PENDENT')!==false) return true;
-        return in_array($column, ['OBSERVACIONS', 'pag_observacions', 'reclamat'], true) && (
-            preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
-            || stripos($value, 'CURS REGAL') !== false
+        return in_array($column,['OBSERVACIONS','COMENTARIS','pag_observacions','reclamat'],true) && (
+            preg_match('/(?:^|[^A-Z0-9_])(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i',$value)===1
+            || stripos($value,'CURS REGAL')!==false
+            || stripos($value,'REGAL SIF PENDENT')!==false
+            || stripos($value,'REVISAT DUPLICAT')!==false
         );
     }
 
@@ -190,6 +191,9 @@ final class IntranetStudentPersonalEditor
             // writer or on an older connector's statement helper.
             if (getenv('SIF_ENV')==='development') {
                 IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
+                $stmt=$db->connexio->prepare(self::snapshotSql($scope));
+            } elseif (IntranetStudentAdminEnvironment::enabled($scope)) {
+                IntranetMysqliConnection::requireReadOnly($db->connexio,IntranetStudentAdminEnvironment::webSchema());
                 $stmt=$db->connexio->prepare(self::snapshotSql($scope));
             } else {
                 $stmt=$db->prepareIndependent(self::snapshotSql($scope));

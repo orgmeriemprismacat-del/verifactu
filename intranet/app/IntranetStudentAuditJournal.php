@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/InvoiceReadDatabaseConnection.php';
+require_once __DIR__.'/IntranetStudentAdminEnvironment.php';
 
 /** One existing INTRA profile; no additional secrets or account are required.
  * Configuration checks return fixed setting identifiers, never values. */
@@ -54,10 +55,18 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
     protected function developmentDatabase(): string {return 'intra_dev';}
     protected function testDatabase(): string {return 'sif_test_uc001_identity_intra';}
 
+    public function connectarBD(): void
+    {
+        if (!IntranetStudentAdminEnvironment::journalAllowed()) throw new IntranetStudentAuditJournalUnavailable('ENVIRONMENT');
+        // Validate both prepared profiles before opening any promoted connection.
+        IntranetStudentAdminEnvironment::journalSchema();
+        parent::connectarBD();
+    }
+
     public static function open(): self
     {
         IntranetRuntimeEnvironment::load();
-        if (getenv('SIF_ENV')!=='development') throw new IntranetStudentAuditJournalUnavailable('ENVIRONMENT');
+        if (!IntranetStudentAdminEnvironment::journalAllowed()) throw new IntranetStudentAuditJournalUnavailable('ENVIRONMENT');
         $missing=IntranetStudentAuditConfiguration::missingProfileKeys('getenv');
         if ($missing!==[]) {
             error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_MISSING missing_settings='.implode(',',$missing));
@@ -75,16 +84,31 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
     protected function initializeReadConnection(mysqli $conn,string $database): void
     {
         $this->readinessStage='SESSION';
-        if ($database!=='intra_dev' || !$conn->autocommit(true)
+        $expected=IntranetStudentAdminEnvironment::journalSchema();
+        if ($database!==$expected || !$conn->autocommit(true)
             || $conn->query('SET SESSION TRANSACTION READ WRITE')!==true)
             throw new RuntimeException('Auditoria no disponible',503);
         $r=$conn->query('SELECT DATABASE(),@@SESSION.autocommit');
         try {
             $row=$r?$r->fetch_row():null;
-            if (!is_array($row) || ($row[0]??null)!=='intra_dev' || !in_array($row[1]??null,[1,'1'],true))
+            if (!is_array($row) || ($row[0]??null)!==$expected || !in_array($row[1]??null,[1,'1'],true))
                 throw new RuntimeException('Auditoria fora d’entorn',503);
         }
         finally {if ($r) $r->free();}
+        // A separate writer session must really be READ WRITE on this
+        // connection (MariaDB uses tx_read_only).
+        try {$r=$conn->query('SELECT @@SESSION.transaction_read_only,CURRENT_USER()');}
+        catch(Throwable $e){
+            if ((int)$e->getCode()!==1193) throw $e;
+            $r=$conn->query('SELECT @@SESSION.tx_read_only,CURRENT_USER()');
+        }
+        try {
+            $row=$r?$r->fetch_row():null;
+            $principal=(string)($row[1]??'');$at=strrpos($principal,'@');
+            if (!is_array($row)||!in_array($row[0]??null,[0,'0'],true)||$at===false
+                ||substr($principal,0,$at)!==(string)getenv('SIF_LEGACY_INTRANET_DB_USER'))
+                throw new RuntimeException('Auditoria fora d’entorn',503);
+        } finally {if ($r) $r->free();}
         $this->readinessStage='TABLE_ENGINE';
         $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");
         try {if (!$r || $r->num_rows!==1 || $r->fetch_row()!==['InnoDB']) throw new RuntimeException('Auditoria no disponible',503);}

@@ -14,7 +14,7 @@ final class IntranetConsultaInfoEditUnavailable extends RuntimeException
     {
         $this->stage=in_array($stage,['AUDIT_SECRET','PAYMENT_AUDIT_SECRET','WRITER_SCOPE','WRITER_GATE','WRITER_DEPLOYMENT','WRITER_PLAN','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','WRITER_SERVER',
             'WRITER_EXPLAIN_PREPARE','WRITER_EXPLAIN_BIND','WRITER_EXPLAIN_EXECUTE','WRITER_EXPLAIN_RESULT',
-            'WRITER_DML_PREPARE','WRITER_DML_BIND','WRITER_DML_UNKNOWN','AUDIT_JOURNAL',
+            'WRITER_STORAGE','WRITER_DML_PREPARE','WRITER_DML_BIND','WRITER_DML_UNKNOWN','AUDIT_JOURNAL',
             'AUDIT_JOURNAL_ENVIRONMENT','AUDIT_JOURNAL_CONFIG_MISSING','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT',
             'AUDIT_JOURNAL_CONNECTION','AUDIT_JOURNAL_SESSION','AUDIT_JOURNAL_TABLE_ENGINE','AUDIT_JOURNAL_SCHEMA_SELECT',
             'AUDIT_JOURNAL_SCHEMA_INSERT','AUDIT_JOURNAL_SCHEMA_UPDATE','AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
@@ -82,7 +82,7 @@ final class IntranetConsultaInformacioEdit
     public const NOTE_FIELD='observacions_humanes';
     public static function enabled(): bool
     {
-        return getenv('SIF_ENV')==='development' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1';
+        return IntranetStudentAdminEnvironment::enabled('enrollment');
     }
     private static function secret(): string
     {
@@ -206,7 +206,7 @@ final class IntranetConsultaInformacioEdit
             self::secret();$stage='WRITER_CONNECTION';
             $db=new ConnexioWeb();$db->connectarBD();
             $stage='WRITER_SESSION';
-            IntranetMysqliConnection::requireReadOnly($db->connexio,'web_dev');
+            IntranetMysqliConnection::requireReadOnly($db->connexio,IntranetStudentAdminEnvironment::webSchema());
             return $db;
         } catch(Throwable $e) {
             error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' '.IntranetConsultaInfoEditUnavailable::diagnostic($e));
@@ -301,7 +301,9 @@ final class IntranetConsultaInformacioEdit
     private static function anchor(array $row,string $dni,string $actor,?array $postal,array $personal,bool $humanNotesAvailable,bool $certificateMailAvailable): string
     {
         // Note, certification, address and personal field changes invalidate the prior editor.
-        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable],JSON_THROW_ON_ERROR),self::secret());
+        $context=[$actor,$dni,$row,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable];
+        if (getenv('SIF_ENV')!=='development') array_unshift($context,getenv('SIF_ENV'));
+        return hash_hmac('sha256',json_encode($context,JSON_THROW_ON_ERROR),self::secret());
     }
 
     private static function text(mixed $value,bool $old=false): ?string
@@ -317,6 +319,14 @@ final class IntranetConsultaInformacioEdit
     // conversion must not leave the enrollment awaiting manual review.
     public static function checkNoteStorage(string $value,string $charset,int $characters,int $bytes): void
     {
+        self::checkTextStorage($value,$charset,$characters,$bytes,'Les observacions');
+    }
+
+    /** Count the characters and the bytes in the actual database encoding. */
+    public static function checkTextStorage(string $value,string $charset,int $characters,int $bytes,string $subject): void
+    {
+        if ($characters<1 || $bytes<1) throw new RuntimeException('Esquema de text no disponible',503);
+        if (preg_match('//u',$value)!==1) throw new RuntimeException($subject.': text invàlid.',422);
         $encoded=$value;
         if ($charset==='latin1') {
             if (!function_exists('iconv')) throw new RuntimeException('Validació de caràcters no disponible',503);
@@ -327,12 +337,12 @@ final class IntranetConsultaInformacioEdit
         } elseif ($charset==='ascii') {
             if (preg_match('/[^\x00-\x7f]/',$value)) $encoded=false;
         } elseif ($charset!=='utf8mb4') {
-            throw new RuntimeException('Codificació de les observacions no disponible',503);
+            throw new RuntimeException('Codificació del camp no disponible',503);
         }
         if ($encoded===false)
-            throw new RuntimeException('Les observacions contenen caràcters que aquesta matrícula no admet. Revisa el text.',422);
+            throw new RuntimeException($subject.': conté caràcters que aquesta matrícula no admet. Revisa el text.',422);
         if (strlen($encoded)>$bytes || preg_match_all('/./us',$value)>$characters)
-            throw new RuntimeException('Les observacions són massa llargues. Escurça el text.',422);
+            throw new RuntimeException($subject.': el text és massa llarg. Escurça’l.',422);
     }
 
     private static function validateNoteColumn(mysqli $db,string $value): void
@@ -389,7 +399,7 @@ final class IntranetConsultaInformacioEdit
                 'editable'=>$editable,'multiline'=>true,'required'=>false,'max'=>4000,'append_only'=>false];
             // Optional, explicitly requested certification correction is an independent action.
             try {
-                $proof=$certificateMailAvailable?IntranetConsultaInformacioCertificate::proposal($db->connexio,$id,$dni,$row):null;
+                $proof=$certificateMailAvailable && getenv('SIF_ENV')==='development'?IntranetConsultaInformacioCertificate::proposal($db->connexio,$id,$dni,$row):null;
                 if ($proof!==null) $data['fields'][]=[
                     'key'=>IntranetConsultaInformacioCertificate::FIELD,'label'=>'Corregeix resultat acadèmic acreditat',
                     'value'=>$row[8],'editable'=>true,'multiline'=>false,'required'=>false,'max'=>20,
@@ -521,6 +531,7 @@ final class IntranetConsultaInformacioEdit
             $certificate=array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes);
             $writer=null;
             if ($certificate) {
+                if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Correcció acadèmica no homologada en aquest entorn',403);
                 if (!$certificateMailAvailable) throw new RuntimeException('Resultat acadèmic no acreditat',409);
                 $change=$changes[IntranetConsultaInformacioCertificate::FIELD];
                 if(count($changes)!==1 || !is_array($change) || count($change)!==2 || !array_key_exists('old',$change)
@@ -587,16 +598,12 @@ final class IntranetStudentAdminWebWriter
 
     private static function deny(string $stage,?Throwable $previous=null): never
     {
-        throw new IntranetConsultaInfoEditUnavailable($stage,$previous??new RuntimeException('Editor WEB DEV no qualificat',503));
+        throw new IntranetConsultaInfoEditUnavailable($stage,$previous??new RuntimeException('Editor WEB no qualificat',503));
     }
 
     private static function assertGate(string $scope): void
     {
-        if (getenv('SIF_ENV')!=='development' || !match($scope){
-            'general','enrollment'=>getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1',
-            'payment'=>getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'||getenv('INTRA_COURSE_TERMS_DEV')==='1',
-            default=>false,
-        }) self::deny('WRITER_GATE');
+        if (!IntranetStudentAdminEnvironment::enabled($scope)) self::deny('WRITER_GATE');
     }
 
     public static function columns(string $scope): array
@@ -651,10 +658,10 @@ final class IntranetStudentAdminWebWriter
         finally {$r->free();}
     }
 
-    private static function session(mysqli $db,string $sql,string $user): array
+    private static function session(mysqli $db,string $sql,string $user,string $schema): array
     {
         $row=self::row($db,$sql);$principal=(string)($row[4]??'');$at=strrpos($principal,'@');
-        if (($row[0]??null)!=='web_dev'||(string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0'
+        if (($row[0]??null)!==$schema||(string)($row[1]??'')!=='1'||(string)($row[2]??'')!=='0'
             ||$at===false||substr($principal,0,$at)!==$user) self::deny('WRITER_SESSION');
         return $row;
     }
@@ -665,8 +672,9 @@ final class IntranetStudentAdminWebWriter
         try {
             if ($source===null) {
                 $reader=new ConnexioWeb();$reader->connectarBD();
-                IntranetMysqliConnection::requireReadOnly($reader->connexio,'web_dev');$source=$reader->connexio;
+                $source=$reader->connexio;
             }
+            IntranetMysqliConnection::requireReadOnly($source,$settings['name']);
             $sql='SELECT DATABASE(),@@server_uuid';
             try {$a=self::row($db,$sql);$b=self::row($source,$sql);}
             catch(Throwable $e){
@@ -679,7 +687,7 @@ final class IntranetStudentAdminWebWriter
                 $sql='SELECT DATABASE(),@@hostname,@@port,@@server_id';
                 $a=self::row($db,$sql);$b=self::row($source,$sql);
             }
-            if (($a[0]??null)!=='web_dev'||!is_string($a[1]??null)||$a[1]===''||$a!==$b) self::deny('WRITER_SERVER');
+            if (($a[0]??null)!==$settings['name']||!is_string($a[1]??null)||$a[1]===''||$a!==$b) self::deny('WRITER_SERVER');
         } finally {if ($reader!==null) $reader->desconectarBD();}
     }
 
@@ -688,13 +696,17 @@ final class IntranetStudentAdminWebWriter
     public static function assertDeployment(string $scope='enrollment'): void
     {
         try {
-            if ($scope==='general') {
+            if ($scope==='general' && !in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
                 require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
                 if (!method_exists(TransitionalDedicatedWebWriter::class,'studentAdminDevSettings'))
                     throw new RuntimeException('WEB writer dependency outdated',503);
                 return;
             }
-            if (!in_array($scope,['enrollment','payment'],true)) self::deny('WRITER_SCOPE');
+            if (!in_array($scope,['general','enrollment','payment'],true)) self::deny('WRITER_SCOPE');
+            if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
+                if (!is_callable([IntranetStudentAdminEnvironment::class,'preparedWebWriter'])) self::deny('WRITER_DEPLOYMENT');
+                return;
+            }
             require_once __DIR__.'/IntranetLegacyDatabaseConfig.php';
             if (!is_callable([IntranetLegacyDatabaseConfig::class,'read']))
                 throw new RuntimeException('WEB configuration unavailable',503);
@@ -709,13 +721,14 @@ final class IntranetStudentAdminWebWriter
      * is absent or older than the editor. Never try another account. */
     private static function modalSettings(string $scope): array
     {
-        if (!in_array($scope,['enrollment','payment'],true)) self::deny('WRITER_SCOPE');
+        $dev=getenv('SIF_ENV')==='development';
+        if (!in_array($scope,$dev?['enrollment','payment']:['general','enrollment','payment'],true)) self::deny('WRITER_SCOPE');
         self::assertGate($scope);
-        $base=IntranetLegacyDatabaseConfig::read('WEB');
+        $base=$dev?IntranetLegacyDatabaseConfig::read('WEB'):IntranetStudentAdminEnvironment::preparedWebWriter();
         self::assertGate($scope);
-        if ($base['name']!=='web_dev'||str_starts_with(strtolower($base['host']),'p:')
+        if (($dev && $base['name']!=='web_dev')||str_starts_with(strtolower($base['host']),'p:')
             ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0'
-            ||(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+            ||($dev && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
                 &&(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
                     ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'))) self::deny('WRITER_CONFIG');
 
@@ -748,17 +761,17 @@ final class IntranetStudentAdminWebWriter
     {
         self::assertGate($scope);self::assertDeployment($scope);$stage='WRITER_CONFIG';$db=null;
         try {
-            if ($scope==='general') $s=TransitionalDedicatedWebWriter::studentAdminDevSettings();
+            if ($scope==='general' && getenv('SIF_ENV')==='development') $s=TransitionalDedicatedWebWriter::studentAdminDevSettings();
             else $s=self::modalSettings($scope);
             $stage='WRITER_CONNECTION';
             $db=IntranetMysqliConnection::open($s['host'],$s['user'],$s['password'],$s['name'],$s['port'],'utf8mb4');
             $stage='WRITER_SESSION';$sql=self::SESSION;
-            try {$row=self::session($db,$sql,$s['user']);}
-            catch(Throwable $e){if ((int)$e->getCode()!==1193)throw $e;$sql=str_replace('transaction_read_only','tx_read_only',$sql);$row=self::session($db,$sql,$s['user']);}
+            try {$row=self::session($db,$sql,$s['user'],$s['name']);}
+            catch(Throwable $e){if ((int)$e->getCode()!==1193)throw $e;$sql=str_replace('transaction_read_only','tx_read_only',$sql);$row=self::session($db,$sql,$s['user'],$s['name']);}
             // STRICT_ALL_TABLES is required for legacy nontransactional rows.
             if (!in_array('STRICT_ALL_TABLES',explode(',',(string)$row[3]),true)) {
                 if ($db->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")!==true) self::deny($stage);
-                $row=self::session($db,$sql,$s['user']);
+                $row=self::session($db,$sql,$s['user'],$s['name']);
                 if (!in_array('STRICT_ALL_TABLES',explode(',',(string)$row[3]),true)) self::deny($stage);
             }
             $stage='WRITER_SERVER';self::sameServer($db,$s,$source);return $db;
@@ -823,13 +836,14 @@ final class IntranetStudentAdminWebWriter
 
     /** Check all writable columns offered by the authenticated snapshot. No
      * test mutation, no intent, and no credentials supplied by the caller. */
-    public static function probe(string $scope,int $id,string $dni,array $fields,?mysqli $source=null): void
+    public static function probe(string $scope,int $id,string $dni,array $fields,?mysqli $source=null,bool $validateBoundStorage=false): void
     {
         $stage='WRITER_PLAN';$db=null;
         try {
             $plan=self::probePlan($scope,$id,$dni,$fields);
             if ($plan===null) return;
             $stage='WRITER_CONNECTION';$db=self::open($scope,$source);
+            if ($validateBoundStorage) {$stage='WRITER_STORAGE';self::validateStorage($db,$scope,$id,$dni,$plan);}
             $stage='WRITER_EXPLAIN_PREPARE';self::explain($db,$plan['sql'],$plan['types'],$plan['params']);
         } catch(Throwable $e) {
             if ($e instanceof IntranetConsultaInfoEditUnavailable) throw $e;
@@ -854,11 +868,90 @@ final class IntranetStudentAdminWebWriter
         return self::apply('enrollment',$id,$dni,$plan,$journal,$request,$actor,'MODAL_V1',$fields,$nonce,$cipher,null,$source);
     }
 
+    /** Map the exact bound SET values, not the raw user submission or journal.
+     * Always verify the bounded CAS before examining a plan. */
+    public static function storageValues(string $scope,int $id,string $dni,array $plan): array
+    {
+        self::assertPlan($scope,$id,$dni,$plan);
+        preg_match('/ SET (.+?) WHERE /D',$plan['sql'],$match);
+        $values=[];
+        foreach (explode(', ',$match[1]) as $index=>$set) {
+            preg_match('/^i\.(?:`([^`]+)`|([A-Z_]+))\s*=\s*\?$/D',$set,$column);
+            $name=$column[1]!==''?$column[1]:$column[2];
+            $value=$plan['params'][$index];
+            if ($value!==null && !is_string($value)) self::deny('WRITER_SCOPE');
+            $values[$name]=$value;
+        }
+        return $values;
+    }
+
+    /** Pure validation of a real column's storage contract. No truncation,
+     * numeric coercion, generated column, or unknown storage type. */
+    public static function assertStorageValue(string $scope,string $column,?string $value,array $schema): void
+    {
+        $key=array_search($column,self::columns($scope),true);
+        if ($key===false) self::deny('WRITER_SCOPE');
+        $label=IntranetStudentPersonalEditor::fields($scope)[$key][1]??match($key){
+            'observacions_humanes'=>'Observacions humanes','pais_domicili'=>'País del domicili',default=>'Camp administratiu',
+        };
+        if (!array_is_list($schema) || count($schema)!==7) self::deny('WRITER_STORAGE');
+        [$type,$charset,$characters,$bytes,$nullable,$extra,$columnType]=$schema;
+        if (!is_string($extra) || preg_match('/(?:VIRTUAL|STORED|PERSISTENT) GENERATED/i',$extra)===1
+            || !in_array($nullable,['YES','NO'],true)) self::deny('WRITER_STORAGE');
+        if ($value===null && $nullable!=='YES')
+            throw new RuntimeException($label.': el camp no es pot deixar buit.',422);
+        if (in_array($type,['char','varchar','tinytext','text','mediumtext','longtext'],true)
+            && is_string($charset) && (int)$characters>0 && (int)$bytes>0) {
+            if ($value!==null) IntranetConsultaInformacioEdit::checkTextStorage($value,$charset,(int)$characters,(int)$bytes,$label);
+            return;
+        }
+        // The original telephone may be stored as a signed SQL integer.
+        // Its planner is already stricter than int/bigint; honour narrower columns too.
+        $limits=['tinyint'=>[127,255],'smallint'=>[32767,65535],'mediumint'=>[8388607,16777215],
+            'int'=>[2147483647,2147483647],'bigint'=>[2147483647,2147483647]];
+        if ($column==='TELEFON' && $charset===null && isset($limits[$type]) && is_string($columnType)) {
+            if ($value!==null && (!preg_match('/^[1-9][0-9]{0,9}$/D',$value)
+                || (int)$value>$limits[$type][stripos($columnType,'unsigned')!==false?1:0]))
+                throw new RuntimeException($label.': valor fora del rang del camp.',422);
+            return;
+        }
+        // DATE would silently drop the time, TIMESTAMP has a different range.
+        if ($column==='data_reclamacio' && $type==='datetime' && $charset===null) return;
+        self::deny('WRITER_STORAGE');
+    }
+
+    private static function validateStorage(mysqli $db,string $scope,int $id,string $dni,array $plan): void
+    {
+        $values=self::storageValues($scope,$id,$dni,$plan);
+        $schema=[];
+        try {
+            // Metadata only. Check on the same writer connection that will execute.
+            $result=$db->query("SELECT COLUMN_NAME,DATA_TYPE,CHARACTER_SET_NAME,CHARACTER_MAXIMUM_LENGTH,
+                CHARACTER_OCTET_LENGTH,IS_NULLABLE,EXTRA,COLUMN_TYPE FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
+            if (!$result instanceof mysqli_result) self::driverFailure('WRITER_STORAGE',$db);
+            try {
+                while ($row=$result->fetch_row()) {
+                    $name=strtolower((string)array_shift($row));
+                    if (isset($schema[$name])) self::deny('WRITER_STORAGE');
+                    $schema[$name]=$row;
+                }
+            } finally {$result->free();}
+            foreach ($values as $column=>$value) {
+                if (!isset($schema[strtolower($column)])) self::deny('WRITER_STORAGE');
+                self::assertStorageValue($scope,$column,$value,$schema[strtolower($column)]);
+            }
+        } catch(Throwable $error) {
+            throw IntranetConsultaInfoEditUnavailable::wrap('WRITER_STORAGE',$error);
+        }
+    }
+
     private static function apply(string $scope,int $id,string $dni,array $plan,IntranetStudentAuditJournal $journal,
         string $request,string $actor,string $kind,string $fields,?string $nonce,?string $cipher,?string $digest,?mysqli $source=null): int
     {
         self::assertPlan($scope,$id,$dni,$plan);$db=self::open($scope,$source);
         try {
+            self::validateStorage($db,$scope,$id,$dni,$plan);
             self::explain($db,$plan['sql'],$plan['types'],$plan['params']);
             try { $stmt=$db->prepare($plan['sql']); }
             catch(Throwable $e) { self::deny('WRITER_DML_PREPARE',$e); }

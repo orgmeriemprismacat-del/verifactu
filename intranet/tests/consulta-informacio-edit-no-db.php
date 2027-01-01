@@ -307,3 +307,141 @@ try {
     foreach(['enrollment','payment'] as $scope) rejects(fn()=>$settings->invoke(null,$scope),503);
 } finally {foreach($previous as $key=>$v)putenv($v===false?$key:$key.'='.$v);}
 echo "OK isolated modal settings and denial cases\n";
+
+// Verify real SET order and final normalized values for every audited scope.
+// The certificate note contains the full append, not just the input fragment.
+$combined=IntranetConsultaInformacioEdit::plan($id,$dni,[
+    'nom'=>['old'=>'Nom','value'=>'Nou'],
+    'observacions_humanes'=>['old'=>null,'value'=>'Nota'],
+    'obs_cert'=>['old'=>'Històric','value'=>'Text']
+],$row);
+check($admin::storageValues('enrollment',$id,$dni,$combined)===
+    ['NOM'=>'Nou','OBS CERT'=>'Històric - Nota: Text','OBSERVACIONS_HUMANES'=>'Nota'],
+    'storage validation checks complete bound modal values');
+$general=IntranetStudentPersonalEditor::plan('general',$id,$dni,['adreca'=>['old'=>null,'value'=>'Carrer A']]);
+check($admin::storageValues('general',$id,$dni,$general)===['ADRECA'=>'Carrer A'],'general exact storage');
+$payment=IntranetStudentPersonalEditor::plan('payment',$id,$dni,
+    ['data_reclamacio'=>['old'=>'2026-01-01 12:00:00','value'=>''],'pag_observacions'=>['old'=>null,'value'=>'Revisió']]);
+check($admin::storageValues('payment',$id,$dni,$payment)===['data_reclamacio'=>null,'pag_observacions'=>'Revisió'],
+    'payment actual NULL and note');
+$text=static fn(string $charset,int $chars,int $bytes):array=>['varchar',$charset,$chars,$bytes,'YES','',"varchar($chars)"];
+$checkStorage=$admin::assertStorageValue(...);
+$checkStorage('general','NOM','À€',$text('latin1',2,2));
+$checkStorage('enrollment','Poblacio','Київ',$text('utf8mb4',150,600));
+rejects(fn()=>$checkStorage('enrollment','Poblacio','Київ',$text('latin1',150,150)),422);
+rejects(fn()=>$checkStorage('enrollment','Poblacio','À🙂',$text('utf8mb4',2,5)),422);
+rejects(fn()=>$checkStorage('general','ADRECA','Carrer A',$text('latin1',5,5)),422);
+rejects(fn()=>$checkStorage('payment','pag_observacions','Revisió',$text('latin1',6,6)),422);
+rejects(fn()=>$checkStorage('enrollment','OBS CERT','Històric - Nota: Text',$text('latin1',18,18)),422);
+rejects(fn()=>$checkStorage('general','NOM',"\xff",$text('utf8mb4',10,40)),422);
+rejects(fn()=>$checkStorage('general','NOM','A',$text('unknown',10,40)),503);
+$phone=['int',null,null,null,'NO','','int(11)'];
+$checkStorage('general','TELEFON','612345678',$phone);
+$small=['smallint',null,null,null,'YES','','smallint unsigned'];
+$checkStorage('enrollment','TELEFON','65535',$small);
+rejects(fn()=>$checkStorage('enrollment','TELEFON','65536',$small),422);
+$date=['datetime',null,null,null,'YES','DEFAULT_GENERATED','datetime'];
+$checkStorage('payment','data_reclamacio',null,$date);
+$date[4]='NO';
+rejects(fn()=>$checkStorage('payment','data_reclamacio',null,$date),422);
+$date[0]='date';
+rejects(fn()=>$checkStorage('payment','data_reclamacio','2026-01-01 12:00:00',$date),503);
+$generated=$text('latin1',50,50);$generated[5]='VIRTUAL GENERATED';
+rejects(fn()=>$checkStorage('general','NOM','Nom',$generated),503);
+rejects(fn()=>$checkStorage('payment','IDPAG','1',$text('latin1',4,4)),503);
+echo "OK validate actual bound storage for all three scopes before audit\n";
+
+// Payment and enrollment notes must not delete or introduce a machine marker,
+// even when legacy records concatenate it with punctuation instead of spaces.
+foreach (['[RID|12]','Comentari;PACK_GRUP|9','(RH1|4)','CURS REGAL','REGAL SIF PENDENT','REVISAT DUPLICAT'] as $marker) {
+    foreach (['enrollment'=>['observacions','comentaris'],'payment'=>['pag_observacions','reclamat']] as $scope=>$keys) {
+        foreach ($keys as $key) {
+            rejects(fn()=>IntranetStudentPersonalEditor::plan($scope,$id,$dni,[$key=>['old'=>$marker,'value'=>'Nota']]),422);
+            rejects(fn()=>IntranetStudentPersonalEditor::plan($scope,$id,$dni,[$key=>['old'=>'Nota','value'=>$marker]]),422);
+        }
+    }
+}
+// A protected payment note cannot be edited or posted back from the snapshot.
+foreach (['[RID|12]','Comentari;PACK_GRUP|9','(RH1|4)','REVISAT DUPLICAT'] as $marker) {
+    $snapshot=IntranetStudentPersonalEditor::snapshotFromExactValues('payment',$id,[
+        'pag_observacions'=>$marker,'reclamat'=>'Recordatori','data_reclamacio'=>null,
+    ]);
+    $fields=array_column($snapshot['fields'],null,'key');
+    check($fields['pag_observacions']['editable']===false && $fields['pag_observacions']['value']===null,
+        'protected payment note kept read-only');
+    check($fields['reclamat']['editable']===true && $fields['data_reclamacio']['editable']===true,
+        'independent payment metadata stays editable');
+}
+echo "OK technical marker protection in all legacy notes\n";
+
+// PRE/PROD administrative qualification is independent of every DEV gate,
+// all other environment flags, and the still-DEV-only public editor ACL.
+$policy=IntranetStudentAdminEnvironment::class;
+foreach (['PRE'=>'preproduction','PROD'=>'production'] as $suffix=>$mode) {
+    $base=['SIF_ENV'=>$mode,'SIF_INTRANET_PREPARED_IDENTITY_ENABLED'=>'1',
+        'INTRA_CONSULTA_INFO_EDIT_'.$suffix.'_ENABLED'=>'1',
+        'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED'=>'1',
+        'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED'=>'1',
+        'SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0'];
+    foreach (['general','enrollment','payment'] as $scope)
+        check($policy::enabled($scope,$read($base)),'qualified stage permits exact owner');
+    foreach ($base as $flag=>$value) {
+        if ($flag==='SIF_ENV') continue;
+        $missing=$base;unset($missing[$flag]);
+        check(!$policy::promotionEnabled($read($missing)),'missing guard '.$flag);
+        $wrong=$base;$wrong[$flag]=$value==='1'?'0':'1';
+        check(!$policy::promotionEnabled($read($wrong)),'wrong guard '.$flag);
+    }
+    $wrong=$base;$wrong['SIF_ENV']=$mode==='production'?'preproduction':'production';
+    check(!$policy::promotionEnabled($read($wrong)),'no cross-stage gate');
+    check(!$policy::enabled('fiscal',$read($base)),'no fiscal owner');
+    check(!$policy::promotionEnabled($read(['SIF_ENV'=>$mode,'INTRA_CONSULTA_INFO_EDIT_DEV'=>'1','INTRA_PAYMENT_AUDIT_DEV'=>'1'])),
+        'no DEV flags in promoted environment');
+}
+// Exercise the actual pinned configuration, using fake DNS names and no DB.
+require_once __DIR__.'/../app/IntranetIdentityEnvironment.php';
+$pinSettings=['inc/comprovarSessio.php'=>'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+    'LegacyInvoiceReadContext.php'=>'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+    'SifInvoiceReadContext.php'=>'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'];
+$testEnv=['SIF_INTRANET_APPROVED_IDENTITY_CONNECTIONS_SHA256'=>IntranetIdentityEnvironment::sourceDigest(),
+    'SIF_INTRANET_PREPARED_IDENTITY_ENABLED'=>'1','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+    'SIF_LEGACY_DB_USER'=>'fixture_web_user','SIF_LEGACY_DB_PASSWORD'=>'fixture-web-password',
+    'SIF_LEGACY_INTRANET_DB_USER'=>'fixture_intra_user','SIF_LEGACY_INTRANET_DB_PASSWORD'=>'fixture-intra-password',
+    'INTRA_LEGACY_WEB_DB_HOST'=>'fixture-web.invalid','INTRA_LEGACY_WEB_DB_PORT'=>'3306',
+    'INTRA_LEGACY_WEB_DB_USER'=>'fixture_web_user','INTRA_LEGACY_WEB_DB_PASSWORD'=>'fixture-web-password',
+    'SIF_ENV'=>'preproduction','INTRA_LEGACY_WEB_DB_NAME'=>'web_pre',
+    'SIF_LEGACY_DB_DSN'=>'mysql:host=fixture-web.invalid;dbname=web_pre;charset=utf8mb4',
+    'SIF_LEGACY_INTRANET_DB_DSN'=>'mysql:host=fixture-intra.invalid;dbname=intra_pre;charset=utf8mb4'];
+foreach ($pinSettings as $path=>$key) {
+    $bytes=file_get_contents(__DIR__.'/../app/'.$path);
+    $testEnv[$key]=sha1('blob '.strlen($bytes)."\0".$bytes);
+}
+foreach (['PRE','PROD'] as $suffix) {
+    $testEnv['INTRA_CONSULTA_INFO_EDIT_'.$suffix.'_ENABLED']='1';
+    $testEnv['SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED']='1';
+    $testEnv['SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED']='1';
+}
+$restore=[];foreach ($testEnv as $key=>$value) {$restore[$key]=getenv($key);putenv($key.'='.$value);}
+try {
+    foreach (['preproduction'=>['web_pre','intra_pre','PRE'],'production'=>['web','intranet_prisma','PROD']] as $mode=>[$web,$intra,$suffix]) {
+        putenv('SIF_ENV='.$mode);putenv('INTRA_LEGACY_WEB_DB_NAME='.$web);
+        putenv('SIF_LEGACY_DB_DSN=mysql:host=fixture-web.invalid;dbname='.$web.';charset=utf8mb4');
+        putenv('SIF_LEGACY_INTRANET_DB_DSN=mysql:host=fixture-intra.invalid;dbname='.$intra.';charset=utf8mb4');
+        check($policy::webSchema()===$web && $policy::journalSchema()===$intra,'exact pinned environment schemas');
+        $setting=$policy::preparedWebWriter();
+        check($setting['name']===$web && $setting['user']==='fixture_web_user' && $setting['port']===3306,'reuse canonical WEB profile');
+        check(!IntranetStudentConsultationAccess::editorAvailable('enrollment'),'web editor remains DEV only');
+        check(!IntranetStudentConsultationAccess::editorAvailable('payment'),'payment web editor remains DEV only');
+        putenv('INTRA_LEGACY_WEB_DB_HOST=wrong.invalid');
+        rejects(fn()=>$policy::preparedWebWriter(),503);
+        putenv('INTRA_LEGACY_WEB_DB_HOST=fixture-web.invalid');
+        putenv('SIF_LEGACY_INTRANET_DB_USER=fixture_web_user');
+        rejects(fn()=>$policy::journalSchema(),503);
+        putenv('SIF_LEGACY_INTRANET_DB_USER=fixture_intra_user');
+        putenv('INTRA_CONSULTA_INFO_EDIT_'.$suffix.'_ENABLED=0');
+        rejects(fn()=>$policy::preparedWebWriter(),503);
+        rejects(fn()=>$policy::journalSchema(),503);
+        putenv('INTRA_CONSULTA_INFO_EDIT_'.$suffix.'_ENABLED=1');
+    }
+} finally {foreach($restore as $key=>$value) putenv($value===false?$key:$key.'='.$value);}
+echo "OK stage qualification, exact account binding and disabled public access (no DB)\n";

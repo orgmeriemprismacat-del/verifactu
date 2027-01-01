@@ -58,7 +58,7 @@ final class IntranetStudentEditAudit
     /** Existing Consulta informació gate; no new flag or secret. */
     public static function enabled(): bool
     {
-        return getenv('SIF_ENV')==='development' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1';
+        return IntranetStudentAdminEnvironment::enabled('general');
     }
 
     /** Durable intent and result in INTRA; exact CAS in WEB. */

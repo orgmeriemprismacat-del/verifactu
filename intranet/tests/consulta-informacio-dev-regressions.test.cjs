@@ -9,7 +9,9 @@ test('absent notes column is not selected or accepted by the audited ordinary ed
  assert.ok(edit.includes("'NULL AS OBSERVACIONS_HUMANES'"));
  assert.ok(edit.includes("if ($col==='OBSERVACIONS_HUMANES' && !$humanNotesAvailable) continue"));
  assert.ok(edit.includes('if (!$humanNotesAvailable) throw new RuntimeException'));
- assert.ok(edit.includes('$personal,$humanNotesAvailable,$certificateMailAvailable],JSON_THROW_ON_ERROR'));
+ assert.ok(edit.includes('$context=[$actor,$dni,$row,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable]'));
+ assert.match(edit,/array_unshift\(\$context,getenv\('SIF_ENV'\)\)/);
+ assert.match(edit,/json_encode\(\$context,JSON_THROW_ON_ERROR\)/);
  assert.ok(edit.includes("if ($humanNotesAvailable) $data['fields'][]"));
  assert.ok(edit.includes('self::secret()') && edit.includes('journal->insert'));
 });
@@ -129,7 +131,7 @@ test('journal reuses the established INTRA profile but opens an independently du
  assert.match(journal,/developmentDatabase\(\): string \{return 'intra_dev';\}/);
  const open=journal.slice(journal.indexOf('public static function open()'),journal.indexOf('protected function initializeReadConnection'));
  assert.match(open,/IntranetStudentAuditConfiguration::missingProfileKeys\('getenv'\)/);
- assert.match(open,/if \(getenv\('SIF_ENV'\)!=='development'\)/);
+ assert.match(open,/if \(!IntranetStudentAdminEnvironment::journalAllowed\(\)\)/);
  assert.match(open,/throw new IntranetStudentAuditJournalUnavailable\('CONFIG_MISSING',null,\$missing\)/);
  assert.match(open,/\$db=new self\(\);[\s\S]*?\$db->connectarBD\(\)/);
  assert.match(journal,/\$conn->autocommit\(true\)/);
@@ -343,7 +345,7 @@ test('modal and both personal scopes bind the actual CAS before durable intent a
  const writer=read('app/IntranetConsultaInformacioEdit.php').split('final class IntranetStudentAdminWebWriter')[1];
  const apply=writer.slice(writer.indexOf('private static function apply('));
  const sharedIntent=apply.indexOf('$journal->insert(');
- for(const term of ['self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
+ for(const term of ['self::validateStorage(', 'self::explain(', '$db->prepare(', '$stmt->bind_param(']) assert.ok(apply.indexOf(term)>=0 && apply.indexOf(term)<sharedIntent,term);
  assert.ok(apply.indexOf('$stmt->execute()')>sharedIntent);
  assert.equal((apply.match(/\$stmt->execute\(\)/g)||[]).length,1);
  assert.match(apply,/try \{ \$executed=\$stmt->execute\(\); \}/);
@@ -412,8 +414,8 @@ test('modal private preflight uses the real administrative writer, not the rejec
  assert.match(cli,/EDITOR_WEB_DEPENDENCIES/);
  assert.match(cli,/IntranetStudentAdminWebWriter::assertDeployment\(\)/);
  assert.match(cli,/IntranetMysqliConnection::requireReadOnly\(\$db->connexio,'web_dev'\)/);
- assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio\)/);
- assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('enrollment',1,'PREFLIGHT',\$fields,\$db->connexio,true\)/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('payment',1,'PREFLIGHT',\$fields,null,true\)/);
  assert.match(cli,/IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
  assert.doesNotMatch(cli,/IntranetStudentAdminWebWriter::apply|putenv\(/);
 });
@@ -438,4 +440,48 @@ test('editor entry points load the single administrative owner even without the 
  const notice=api.slice(api.indexOf("if ($status===503 && in_array($action??null,['personal_fields','personal_save'],true)"));
  assert.match(notice,/IntranetStudentConsultationAccess::technicalNotices\(\$actor\)/);
  assert.match(notice,/Diagnòstic: '\.IntranetConsultaInfoEditUnavailable::diagnostic\(\$error\)/);
+});
+
+
+test('storage validation uses the writer metadata and exact CAS, before creating UNKNOWN',()=>{
+ const source=read('app/IntranetConsultaInformacioEdit.php');
+ const writer=source.split('final class IntranetStudentAdminWebWriter')[1];
+ const storage=writer.slice(writer.indexOf('public static function storageValues('),writer.indexOf('private static function apply('));
+ assert.match(storage,/self::assertPlan\(\$scope,\$id,\$dni,\$plan\)/);
+ assert.match(storage,/\$value=\$plan\['params'\]\[\$index\]/);
+ assert.match(storage,/information_schema\.COLUMNS/);
+ assert.match(storage,/WHERE TABLE_SCHEMA=DATABASE\(\) AND TABLE_NAME='inscripcions'/);
+ assert.match(storage,/self::assertStorageValue\(\$scope,\$column,\$value/);
+ assert.doesNotMatch(storage,/->insert\(|->execute\(|UPDATE inscripcions/);
+});
+
+test('private promotion diagnostic checks pinned schemas and gated writer preparation, never enables PRE/PROD',()=>{
+ const cli=read('bin/consulta-informacio-dev-preflight.php');
+ const start=cli.indexOf('if ($promotion) {');
+ const stage=cli.slice(start,cli.indexOf('// Prepare exact production queries;',start));
+ assert.match(stage,/IntranetIdentityEnvironment::assertPrepared\(\)/);
+ assert.ok(stage.indexOf('if ($identityReady) {')<stage.indexOf('$db=new ConnexioWeb()'));
+ assert.equal((stage.match(/IntranetMysqliConnection::requireReadOnly/g)||[]).length,3);
+ assert.match(stage,/PREPARED_INTRA_AUDIT_READ_SCHEMA/);
+ assert.match(stage,/PREPARED_WEB_CANDIDATE_CONFIG/);
+ assert.match(stage,/NO_GO SESSION_AND_ROUTE_DEV_ONLY PAY_STUDENT_READ_DEV_ONLY ADMIN_WRITE_PERSISTENCE_NOT_VERIFIED/);
+ assert.match(stage,/exit\(2\)/);
+ assert.ok(stage.indexOf('if ($identityReady && IntranetStudentAdminEnvironment::promotionEnabled())')<stage.indexOf('IntranetStudentAuditJournal::open()'));
+ assert.match(stage,/IntranetStudentAdminWebWriter::probe\(\$scope,1,'PREFLIGHT',\$fields,\$db->connexio,true\)/);
+ assert.doesNotMatch(stage,/IntranetStudentAdminWebWriter::apply|->execute\(|->insert\(|putenv\(|(?:INSERT INTO|UPDATE) intra_student_edit_audit/);
+ assert.match(cli,/IntranetStudentAdminWebWriter::probe\('general',1,'PREFLIGHT',\$fields,null,true\)/);
+});
+
+test('promotion preserves the public DEV access and separate academic correction owner',()=>{
+ const policy=read('app/IntranetStudentAdminEnvironment.php');
+ const writer=read('app/IntranetConsultaInformacioEdit.php');
+ const access=read('app/IntranetStudentConsultationAccess.php');
+ assert.match(policy,/INTRA_CONSULTA_INFO_EDIT_'.\$suffix.'_ENABLED/);
+ assert.match(policy,/SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_/);
+ assert.match(policy,/IntranetIdentityEnvironment::configuration\('SIF_LEGACY_DB'\)/);
+ assert.match(policy,/IntranetIdentityEnvironment::configuration\('SIF_LEGACY_INTRANET_DB'\)/);
+ assert.doesNotMatch(policy,/putenv\(|IntranetLegacyDatabaseConfig::read|new mysqli/);
+ assert.match(writer,/IntranetStudentAdminEnvironment::preparedWebWriter\(\)/);
+ assert.match(writer,/if \(getenv\('SIF_ENV'\)!=='development'\) throw new RuntimeException\('Correcció acadèmica/);
+ assert.match(access,/if \(getenv\('SIF_ENV'\)!=='development'\) return false/);
 });
