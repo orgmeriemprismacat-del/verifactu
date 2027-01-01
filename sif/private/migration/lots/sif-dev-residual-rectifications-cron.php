@@ -191,6 +191,17 @@ final class SifDevResidualOriginalRecovery
         return preg_match('/^'.preg_quote($prefix,'/').'v(?:[3-9]|[1-9][0-9])$/D',$run)===1;
     }
 
+    // The source is a sealed prior-only reader for the *same* five-run chain.
+    // Keep the legacy default for already-bound recovery runs; never rewrite them.
+    static function sourceRun(mixed $configured,string $oldRun,array $priorRuns,string $run):string{
+        $source=$configured??($oldRun.'-rectificatives-v2');
+        SifDevTransfer::check(MigrationLiveAnalysis::validRun($source)
+            &&str_starts_with($source,$oldRun.'-rectificatives-')
+            &&self::validRecoveryRun($source,$oldRun,false)
+            &&!in_array($source,[...$priorRuns,$run],true),'RECOVERY_SOURCE_RUN');
+        return $source;
+    }
+
     static function proveSource(array $m,string $run,array $refs,string $server,string $baseline):string{
         $digest=$m['manifest']??null;unset($m['manifest']);
         SifDevTransfer::check(MigrationInitialSource::hex($digest)&&SifDevTransfer::hash($m)===$digest
@@ -328,7 +339,7 @@ try{
     $recoveryRefs=[];$recoveryManifest=null;$recoveryDir=null;
     if($recovery){
         $stage='RECOVERY_SOURCE';
-        $recoveryRun=$oldRun.'-rectificatives-v2';$recoveryDir=$base.'/'.$recoveryRun;
+        $recoveryRun=SifDevResidualOriginalRecovery::sourceRun($c['sif_residual_recovery_source_run']??null,$oldRun,$priorRuns,$run);$recoveryDir=$base.'/'.$recoveryRun;
         SifDevTransfer::check(is_dir($recoveryDir)&&realpath($recoveryDir)===$recoveryDir&&!is_link($recoveryDir)&&(fileperms($recoveryDir)&0077)===0,'RECOVERY_SOURCE_PATH');
         MigrationLiveAnalysis::sourceConfigPrivate($recoveryDir.'/manifest.json');
         $recoveryManifest=MigrationPreparation::read($recoveryDir.'/manifest.json');

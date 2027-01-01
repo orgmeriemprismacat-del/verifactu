@@ -7098,3 +7098,7 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## DEC-UC020-PAY-APPROVED-NET-2027-01-01-01
 
 **ACORDADA expressament per Meriem:** respectar el descompte ja validat i l'import de les matrícules antigues en checkout canònic CURS. [Decisió, límits i proves](DEC-UC020-PAY-APPROVED-NET-2027-01-01-01.md). SUPERADA PARCIALMENT la reavaluació d'elegibilitat a cada pagament de ALUMNE_PRISMA_WEB_LEGACY_V2. Net A_PAGAR i base històrica acreditada, validació prèvia compatible i locks conservats. PHP WASM 33 comprovacions i sintaxi PASS; MySQL/HTTP/FTP pendents, cap flag, cobrament o consulta bancària.
+
+## 2027-01-01 · DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01 — Font segellada del sisè lector
+
+**ACORDADA per Meriem.** [Decisió](DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01.md) · [manual](../../sif/private/migration/lots/SIF-DEV-RESIDUAL-RECTIFICATIONS.md). Nova font prior-only opcional per acreditar el cinquè manifest definitiu, per defecte v2 per compatibilitat; controls d'empremtes, cadena, deu parelles i binding intactes. Lint PHP WASM i 47 contractes PASS. Sense dades, flags, plans previs, executor PROD ni impacte WEB/INTRANET. Hosting i BD pendents; NO GO.
