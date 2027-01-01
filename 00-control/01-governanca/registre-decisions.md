@@ -7210,3 +7210,8 @@ Correcció d'implementació del contracte A, no nou criteri fiscal. Report PROD 
 ### Addenda tècnica DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01 — CHECK del panell i PREPARATION_HASH
 
 Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari nou de només lectura per a `web-check`, biblioteques exactes, mateixa normalització de proves ja aprovada per a l'entrada simplificada, no saltar divergències reals. L'antic APPLY es manté byte-exacte; si el resultat és DIRECT_ONLY no admet permís ni encàrrec d'aquella via. Report i panell amb etapa/codi/prova fixa, no escriptures ni reproducció de lots. [Addenda i procediment](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md) · [runbook](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md). FTP només un cop finalitzat el cens prioritari i cua inactiva. Tests PHP 8.3 WASM, 29 CHECK, direct, 48 cua, 41 panell i altres regressions PASS. Pendent hosting. NO GO.
+
+
+## DEC-MIG-MASTER-INCIDENTS-2027-01-01-01 — Gestió d'incidències del cens prioritari
+
+**ACORDADA quant a presentació/contrast per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cens A: recomptes per motiu solapables, files sense IDPAG separades, 24 motius del propietari, prioritat suggerida, ruta de resolució, consulta per IDPAG i blocs acotats de famílies compromeses del mateix run. Cap marcat artificial de resolució, no POST, no SQL ni escriure dades/estats/flags; A/B i portes d'APPLY intactes. Excepció FTP de dos fitxers de presentació fora dels fingerprints; mateix cron, mateix run. 35 proves incidències, 44 panell i regressions PHP WASM/Chromium PASS; informe parcial real contrastat localment, no publicat. Pendent hosting. NO GO.

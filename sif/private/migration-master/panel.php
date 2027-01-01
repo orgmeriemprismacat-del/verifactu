@@ -31,7 +31,7 @@ final class MigrationMasterPanel
     }
     /** Only an allowlisted relative location under the PAY private root. No symlinks,
      * no group/world-readable files, no raw report content returned to HTTP. */
-    private static function json(string $private,string $relative,?string $sha=null): ?array {
+    private static function json(string $private,string $relative,?string $sha=null,int $limit=self::MAX_REPORT): ?array {
         if (!preg_match('~^[A-Za-z0-9_.\-/]+$~D',$relative) || str_contains($relative,'..')) return null;
         $path=$private.'/'.$relative;
         if (realpath($private)!==$private || realpath($path)!==$path || !is_file($path) || is_link($path)) return null;
@@ -39,8 +39,8 @@ final class MigrationMasterPanel
         try {
             $st=fstat($fh);
             if (!$st || ($st['mode']&0170000)!==0100000 || ($st['mode']&0077)!==0 ||
-                $st['size']<2 || $st['size']>self::MAX_REPORT) return null;
-            $bytes=stream_get_contents($fh,self::MAX_REPORT+1);
+                $st['size']<2 || $st['size']>$limit) return null;
+            $bytes=stream_get_contents($fh,$limit+1);
             if (!is_string($bytes) || strlen($bytes)!==$st['size'] || ($sha!==null&&!hash_equals($sha,hash('sha256',$bytes)))) return null;
             $r=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);
             return is_array($r)?$r:null;
@@ -243,7 +243,9 @@ final class MigrationMasterPanel
             if($format!==null&&($r['format']??null)!==$format)return null;
             // A paused or uncertain job cannot claim a live ETA.
             if(($j['task']??null)===$id&&!in_array($j['status']??null,['QUEUED','RUNNING','FINISHED'],true))$r['status']='PAUSED';
-            return ['run'=>$run,'progress'=>self::progress($private,$env,$id,$run,$r,$t['done'],($j['task']??null)===$id?$j['pins']:null)];
+            return ['run'=>$run,'progress'=>self::progress($private,$env,$id,$run,$r,$t['done'],($j['task']??null)===$id?$j['pins']:null),
+                'status'=>is_string($r['status']??null)&&preg_match('/^[A-Z0-9_]{2,80}$/D',$r['status'])===1?$r['status']:null,
+                'code'=>is_string($r['code']??null)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$r['code'])===1?$r['code']:null];
         }catch(Throwable){return null;}
     }
     private static function allOwners(string $private,string $env):array {
@@ -255,6 +257,32 @@ final class MigrationMasterPanel
                 $out[$id]=self::ownerProgress($private,$env,$id,$t,$j);
             return [$j,$out];
         }catch(Throwable){return [null,[]];}
+    }
+    private static function incidents(string $private,string $env,?array $job,array $owners):string{
+        if($env!=='production')return '';
+        $file=__DIR__.'/incidents.php';
+        if(!is_file($file)||is_link($file))return '';
+        try{
+            require_once $file;
+            $run=null;$report=null;
+            if(($job['task']??null)==='priority-check'&&($job['environment']??null)===$env){
+                $run=self::name($job['run']??null)?$job['run']:null;
+                if($run!==null)$report=self::json($private,'migration-priority-data/'.$run.'/report.json');
+            }else{
+                $hit=self::latest($private,'migration-priority-data','report.json');
+                if($hit)[$report,$run]=$hit;
+            }
+            $read=static fn(string $rel)=>self::json($private,$rel,null,str_contains($rel,'/families/')?65536:self::MAX_REPORT);
+            $html=MigrationMasterIncidents::render($report,$run,is_array($_GET??null)?$_GET:[],$private,$read);
+            // Owner-level blockers are separate from the family counts.
+            $h=[self::class,'h'];$issues=[];
+            foreach($owners as $id=>$row){
+                if($id==='priority-check'||!in_array($row['status']??null,['ERROR','BLOCKED','REVIEW_REQUIRED','FINISHED_WITH_HOLDS','PAUSED','UNCERTAIN','NO_GO'],true))continue;
+                $issues[]='<li><b>'.$h($id).'</b> · '.$h($row['status']).(isset($row['run'])?' · '.$h($row['run']):'').(isset($row['code'])?' · '.$h($row['code']):'').' · Revisar el rebut del propietari; no és una correcció automàtica.</li>';
+            }
+            if($issues)$html.='<details style="border-top:1px solid #d5e0e6;padding:.75rem 0"><summary><b>Altres bloquejos de procés</b> · '.count($issues).'</summary><p>Observacions independents; no se sumen a les famílies.</p><ul>'.implode('',$issues).'</ul></details>';
+            return $html;
+        }catch(Throwable){return '<p>Incidències: lectura privada temporalment no disponible. El cens i la cua no canvien.</p>';}
     }
     /** Optional exact config snippet for a new INITIAL_DOCUMENTS run.
      * The old controller still validates all manifests and gates at inventory/preview.
@@ -323,6 +351,7 @@ final class MigrationMasterPanel
             $out.='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><b>Procés encarregat · '.$h($job['task']).'</b> · '.$h($job['run']).' · '.$h($job['status'])
                 .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
         }
+        $out.=self::incidents($private,$env,$job,$owners);
         if ($current) {
             $st=self::lotState($current);
             $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · ' .$h($st['detail']).'</p>'.MigrationMasterProgress::html($st['progress']??null);
@@ -393,7 +422,12 @@ final class MigrationMasterPanel
         try{
             // GET status only; never submit or replay a POST. The existing
             // authentication and no-store response remain authoritative.
-            const response=await fetch('./migracio.php',{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'});
+            const url=new URL('./migracio.php',window.location.href);
+            const filter=new URL(window.location.href).searchParams;
+            for(const key of ['inc_reason','inc_page','inc_idpag']){
+                if(filter.has(key))url.searchParams.set(key,filter.get(key));
+            }
+            const response=await fetch(url,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'});
             if(stopped)return;
             if(response.status===401||response.status===403){status('Sessió no disponible. Actualitza l’estat per tornar a entrar.');stop();return;}
             if(!response.ok)throw new Error('status');

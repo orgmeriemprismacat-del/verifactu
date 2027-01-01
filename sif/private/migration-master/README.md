@@ -254,3 +254,45 @@ pressupost, permisos i estimació real a hosting pendent.
 ## WEB fase 2 — diagnòstic CHECK amb prova històrica (01/01/2027)
 
 `web-check` ara usa `migration/tools/web-prod-phase2-online-check-cron.php`, exclusivament lectura, amb els dos motors existents en mode llibreria fixada. En l'informe i full mestre mostra etapa/codi i estat de cada prova, sense dades personals. Si `DIRECT_ONLY`, l'antic APPLY byte-exacte està bloquejat; cap activació ni autorització automàtica. Els propietaris d'APPLY i les configuracions no canvien. Conservar l'ERROR previ i el mateix run; REPRENDRE només després de finalitzar el cens prioritari i comprovar cua inactiva. FTP i controls exactes al [runbook WEB](../migration/tools/WEB-PROD-PHASE2-EXECUTION.md).
+
+## Gestió i resolució d'incidències del cens A (01/01/2027)
+
+[DEC-MIG-MASTER-INCIDENTS-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md).
+Nova secció al mateix panell, just sota el procés encarregat. Resum de
+`priority-check` PROD del run exacte de la cua; si no hi ha encàrrec A,
+darrera observació amb el run explícit. Motiu, nombre de famílies,
+prioritat suggerida, proposta i propietari; una família pot aparèixer en
+múltiples motius. Les files sense IDPAG se separen per font. Altres
+bloquejos de propietari no se sumen a les famílies. L'informe parcial
+no acredita cobertura de cobraments ni GO. L'absència d'evidència no
+acredita un zero ni autoritza DML, DDL, banc o recreació de registres.
+
+La consulta exacta per IDPAG i el llistat per blocs de 100 usen exclusivament
+`migration-priority-data/<run>/families/<IDPAG>.json` privat, amb
+`state.json` validat i només fitxers fins al cursor compromès. Identitats
+tècniques i recomptes, mai contingut cru, dades personals o imports.
+Els motius es filtren dins del bloc; navegar blocs per repassar el cens
+complet. La cerca exacta evita enumerar directoris grans. El resum no
+obre el directori de famílies, la consulta explícita té límits cooperatius
+de volum/temps; si falla, índex no verificat i no resultat fictici.
+Si el checkpoint és més nou que el resum, mostrar ambdós volums.
+Les mateixes proteccions de permís, entorn i autenticació s'apliquen.
+GET cada 10 s conserva motiu/bloc/IDPAG i els desplegables; no envia POST.
+La cerca GET usa només l'IDPAG tècnic al mateix endpoint autenticat.
+
+No hi ha botó d'APPLY, marcat de resolució artificial, cua nova ni escriptura
+de fitxers d'incidències. La resolució real segueix el propietari de cada
+motiu i les portes canòniques, amb prova i verificació individual posterior.
+Aquesta pantalla no pot acreditar un ORIGIN, CHARGE o repartiment ni donar
+una família per resolta només perquè ha finalitzat un altre cron.
+
+FTP durant el cens ja en curs (excepció només de presentació):
+1. `sif/private/migration-master/incidents.php` → `htdocs/private/migration-master/incidents.php`.
+2. `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php`.
+Pujar primer el fitxer nou, substituir complet el panell per rename atòmic
+i actualitzar una vegada el navegador; requereix `progress.php` de la PR
+de progrés anterior. No reiniciar ni reencarregar el cens, no tocar el cron,
+el lector, cap local.php, public/migracio.php, tasks, workflow, catalog o
+estat. La correcció WEB CHECK de la PR anterior conserva l'ordre de
+desplegament després del cens (el panell més nou ja inclou la presentació).
+Proves locals PHP 8.3 WASM i Chromium; hosting real pendent.
