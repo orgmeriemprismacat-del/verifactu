@@ -351,7 +351,7 @@ final class IntranetConsultaInformacioEdit
     private static function technical(mixed $s): bool
     {
         return is_string($s) && (preg_match('/(?:^|[^A-Z0-9_])(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i',$s)===1
-            || stripos($s,'CURS REGAL')!==false || stripos($s,'REVISAT DUPLICAT')!==false);
+            || stripos($s,'CURS REGAL')!==false || stripos($s,'REGAL SIF PENDENT')!==false || stripos($s,'REVISAT DUPLICAT')!==false);
     }
 
     public static function snapshot(string $actor,int $id,string $dni): array
@@ -360,7 +360,9 @@ final class IntranetConsultaInformacioEdit
         try {
             $stage='AUDIT_SECRET';self::secret();
             $stage='AUDIT_JOURNAL';
-            $journal=IntranetStudentAuditJournal::open();$journal->desconectarBD();
+            $journal=IntranetStudentAuditJournal::open();
+            try { $journal->assertNoPending($id); }
+            finally { $journal->desconectarBD(); }
             $db=self::connect();
             $stage='OPTIONAL_SCHEMA';$humanNotesAvailable=self::hasHumanNotes($db->connexio);
             $certificateMailAvailable=self::hasOptionalColumn($db->connexio,'correu_curs_superat');

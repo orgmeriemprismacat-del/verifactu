@@ -10,6 +10,25 @@ final class IntranetStudentConsultationAccess
     public const ROUTE = '/alumnes/mostrar-alumne/';
     public const CSRF_SCOPE = 'alumne_consulta';
 
+    // The legacy alias-based updates cannot run behind the projection fence.
+    // Do not silently switch writers or enable a disabled audit profile.
+    public static function editorAvailable(string $scope): bool
+    {
+        if (getenv('SIF_ENV')!=='development') return false;
+        $audited=match($scope) {
+            'general','enrollment'=>getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1',
+            'payment'=>getenv('INTRA_PAYMENT_AUDIT_DEV')==='1' || getenv('INTRA_COURSE_TERMS_DEV')==='1',
+            default=>null,
+        };
+        return $audited!==null && ($audited || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1');
+    }
+
+    public static function requireEditor(string $scope): void
+    {
+        if (!self::editorAvailable($scope))
+            throw new RuntimeException('Edició no disponible. Actualitza la pàgina i consulta la configuració amb administració.',403);
+    }
+
     /** @return array{0:Usuari,1:string,2:bool} */
     public static function open(bool $write): array
     {
