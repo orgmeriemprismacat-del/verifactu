@@ -28,9 +28,11 @@ final class EconomicFinalBatch
     }
     /** Each receipt in a batch owns its actual reference. No ref aliases, synthetic bank references or pro-rata allocation. */
     static function eventKey(array $e):string{
+        if(in_array($e['kind'],EconomicFinalReconstruction::KINDS,true))return EconomicFinalReconstruction::key($e);
         return $e['kind']==='BEFORE_PAYMENT'?'BEFORE_PAYMENT:'.$e['invoice']:MigrationDocumentPlan::key($e);
     }
     static function role(array $e):string{
+        if(in_array($e['kind'],EconomicFinalReconstruction::KINDS,true))return EconomicFinalReconstruction::role($e['kind']);
         if(in_array($e['kind'],['PRICE','BRIDGE'],true)||($e['decision']['kind']??null)==='CHANGE')return 'web';
         self::need($e['kind']==='BEFORE_PAYMENT'||($e['kind']==='EVENT'&&in_array($e['decision']['kind']??null,['CHARGE','REFUND'],true)),'FINAL_SCOPE');
         return 'factures';
@@ -66,7 +68,7 @@ final class EconomicFinalBatch
         $key=self::eventKey($e);
         self::need(!isset($s['keys'][$key]),'FINAL_BATCH_DUPLICATE');
         $s['keys'][$key]=true;
-        if(in_array($e['kind'],['BEFORE_PAYMENT','BRIDGE'],true))return;
+        if(in_array($e['kind'],['BEFORE_PAYMENT','BRIDGE',...EconomicFinalReconstruction::KINDS],true))return;
         if($e['kind']==='EVENT'&&$e['decision']['kind']==='CHANGE')return;
         // Replayed jobs still reserve the method/reference identity, but the
         // live allocations already account for their capacity.
@@ -122,3 +124,4 @@ final class EconomicFinalBatch
         return ['summary'=>$summary,'groups'=>$finished];
     }
 }
+

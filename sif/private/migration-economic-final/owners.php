@@ -8,6 +8,7 @@ final class EconomicFinalOwners
     static function one(array $a,string $why):array{return MigrationEconomicRuntime::one($a,$why);}
     static function type(array $p):string{
         $a=$p['decision'];$k=$a['kind']??null;
+        if(in_array($k,EconomicFinalReconstruction::KINDS,true)){EconomicFinalReconstruction::proof($p);return EconomicFinalReconstruction::role($k);}
         self::need(in_array($k,['CHARGE','REFUND','PRICE','CHANGE','BRIDGE','BEFORE_PAYMENT','MATCH_REDSYS'],true),'FINAL_OWNER_NOT_SUPPORTED');
         return in_array($k,['PRICE','CHANGE','BRIDGE'],true)?'web':'factures';
     }
@@ -165,3 +166,4 @@ final class EconomicFinalOwners
         }
     }
 }
+

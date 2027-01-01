@@ -313,6 +313,41 @@ final class IntranetConsultaInformacioEdit
         if (self::technical($value)) throw new RuntimeException('No es permeten marcadors tècnics en notes humanes',422);
         return $old?$value:trim($value);
     }
+    // Validate before creating an UNKNOWN intent. A rejected strict-mode
+    // conversion must not leave the enrollment awaiting manual review.
+    public static function checkNoteStorage(string $value,string $charset,int $characters,int $bytes): void
+    {
+        $encoded=$value;
+        if ($charset==='latin1') {
+            if (!function_exists('iconv')) throw new RuntimeException('Validació de caràcters no disponible',503);
+            $encoded=@iconv('UTF-8','Windows-1252',$value);
+            if (is_string($encoded) && @iconv('Windows-1252','UTF-8',$encoded)!==$value) $encoded=false;
+        } elseif (in_array($charset,['utf8','utf8mb3'],true)) {
+            if (preg_match('/[\x{10000}-\x{10FFFF}]/u',$value)) $encoded=false;
+        } elseif ($charset==='ascii') {
+            if (preg_match('/[^\x00-\x7f]/',$value)) $encoded=false;
+        } elseif ($charset!=='utf8mb4') {
+            throw new RuntimeException('Codificació de les observacions no disponible',503);
+        }
+        if ($encoded===false)
+            throw new RuntimeException('Les observacions contenen caràcters que aquesta matrícula no admet. Revisa el text.',422);
+        if (strlen($encoded)>$bytes || preg_match_all('/./us',$value)>$characters)
+            throw new RuntimeException('Les observacions són massa llargues. Escurça el text.',422);
+    }
+
+    private static function validateNoteColumn(mysqli $db,string $value): void
+    {
+        $stmt=self::execute($db,"SELECT CHARACTER_SET_NAME, CHARACTER_MAXIMUM_LENGTH, CHARACTER_OCTET_LENGTH
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND COLUMN_NAME=?",
+            's',['OBSERVACIONS_HUMANES']);
+        try {
+            if (!$stmt->store_result() || $stmt->num_rows!==1 || !$stmt->bind_result($charset,$characters,$bytes)
+                || $stmt->fetch()!==true || !$charset || !$characters || !$bytes)
+                throw new RuntimeException('Esquema de les observacions no disponible',503);
+            self::checkNoteStorage($value,$charset,(int)$characters,(int)$bytes);
+        } finally {$stmt->close();}
+    }
+
     private static function technical(mixed $s): bool
     {
         return is_string($s) && (preg_match('/(?:^|[^A-Z0-9_])(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i',$s)===1
@@ -440,7 +475,7 @@ final class IntranetConsultaInformacioEdit
             if ($before!==($row[11]===null?null:(string)$row[11])) throw new RuntimeException('Observació modificada',409);
             if ($before!==$after && !($before===null && $after==='')) {
                 $sets[]='i.OBSERVACIONS_HUMANES=?';$new[]=$after;
-                $where[]='(BINARY i.OBSERVACIONS_HUMANES <=> BINARY ?)';$old[]=$before;
+                // The anchor below compares the previous note in UTF-8, including for Latin1 tables.
             }
         }
         if (!$sets) throw new RuntimeException('No hi ha canvis per desar',422);
@@ -496,6 +531,8 @@ final class IntranetConsultaInformacioEdit
                 $writer=IntranetConsultaInformacioCertificate::writer($conn,IntranetLegacyDatabaseConfig::read('WEB')['user']);
             } else {
                 $plan=self::plan($id,$dni,$changes,$row,$postal,$humanNotesAvailable,$certificateMailAvailable);
+                if (isset($plan['effects'][self::NOTE_FIELD]))
+                    self::validateNoteColumn($conn,$plan['effects'][self::NOTE_FIELD]['after']);
             }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);
@@ -597,10 +634,6 @@ final class IntranetStudentAdminWebWriter
         $casColumns=$scope==='enrollment'?array_merge($allowed,['ANY','MES','CURS','Grup','INSC CURS','GENERAT','USUARI','CERTIFICAT','correu_curs_superat']):$allowed;
         $compared=[];
         foreach (explode(' AND ',$tail) as $predicate) {
-            if ($predicate==='(BINARY i.OBSERVACIONS_HUMANES <=> BINARY ?)') {
-                if ($scope!=='enrollment') self::deny('WRITER_SCOPE');
-                $compared[]='OBSERVACIONS_HUMANES';continue;
-            }
             if (!preg_match('/^\(BINARY CONVERT\(i\.\x60([^\x60]+)\x60 USING utf8mb4\) <=> BINARY \?\)$/D',$predicate,$match)
                 ||!in_array($match[1],$casColumns,true)) self::deny('WRITER_SCOPE');
             $compared[]=$match[1];
