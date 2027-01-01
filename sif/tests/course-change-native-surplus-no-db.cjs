@@ -35,3 +35,17 @@ assert.match(queue,/\$display=self::normalizedReservationDisplay\(\$display\)/);
 assert.ok(funds.indexOf('->reserveBeforeTransfer(')<funds.indexOf('TransitionalCourseChangeScopedTransfer::execute(',funds.indexOf('->reserveBeforeTransfer(')));
 assert.match(funds,/ROLLBACK TO SAVEPOINT/);
 console.log('PASS native surplus/fiscal preflight, exact scope and FAC044 atomic wiring (source-only)');
+// The V3 original has exactly one durable UC004 claim and no money.
+assert.match(producer,/UC071_FISCAL_ISSUE_PLAN_V3/);
+assert.match(multi,/UC071_MULTI_FISCAL_HANDOFF_V3/);
+assert.match(handoff,/FiscalCorrectionSourceGuard\(\)\)->assertUsable/);
+assert.match(handoff,/FROM invoice_before_payment_coverage\s+WHERE UUID_FACTURA=\?/);
+assert.match(handoff,/FROM payment_allocation WHERE UUID_FACTURA=\? LIMIT 1 FOR UPDATE/);
+assert.match(handoff,/OR SOURCE_UUID_FACTURA=\? OR DESTINATION_UUID_FACTURA=\? LIMIT 1 FOR UPDATE/);
+assert.match(context,/assertUnfundedOriginalLocked\(\$sif,\$doc\['uuid_factura'\],\$origin,false,\$source\['idpag'\]\)/);
+assert.match(context,/\$doc\['native_unfunded_original'\]=true/);
+assert.match(context,/unfundedScope\(\$plan\)===\$unfunded/);
+assert.match(producer,/!in_array\(\$m\['UUID_FACTURA'\],self::unfundedScope\(\$p\),true\)/);
+assert.ok(producer.indexOf('assertUnfundedOriginalLocked(')<producer.indexOf("self::append($db,$a,'UC071_FISCAL_PREPARED'"));
+assert.match(multi,/\$d\['unfunded_originals'\]\?\?null\)===\$unfunded/);
+assert.match(multi,/assertUnfundedOriginalLocked\(\$db,\$id,\$origin,true\)/);

@@ -189,6 +189,24 @@ final class TransitionalCourseChangeEvidenceContext
         return $facts;
     }
 
+    /** Only the live inspection marks the single dedicated unpaid UC004
+     * claim. It is not a receipt candidate and has no balance to transfer. */
+    public static function nativeUnfundedOriginals(array $packet):array
+    {
+        $ids=[];
+        foreach($packet['source_documents']??[] as $doc){
+            if(($doc['native_unfunded_original']??null)!==true)continue;
+            $id=$doc['uuid_factura']??null;
+            self::check(CourseReceiptOwnershipJournal::uuid($id)&&$ids===[]
+                &&($doc['historical']??null)===false&&($doc['issued_before_payment']??null)===true
+                &&($doc['status']??null)==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
+                &&array_key_exists('attributed_charge_cents',$doc)&&$doc['attributed_charge_cents']===null
+                &&($doc['receipt_roots']??null)===[]&&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET');
+            $ids[]=$id;
+        }
+        return $ids;
+    }
+
     /** Exact scope of the existing native fiscal producer. No new fiscal
      * classification: direct, fully allocated receipt roots, no historical
      * or shared document, no fees or retained excess. The issuer rechecks all real
@@ -198,13 +216,16 @@ final class TransitionalCourseChangeEvidenceContext
         $m=$packet['intent']['amounts']??null;$groups=$packet['receipt_fiscal_groups']??null;
         $docs=$packet['source_documents']??null;$origin=$packet['origin']['enrollment_id']??null;
         self::check(is_array($m)&&is_array($groups)&&array_is_list($groups)&&count($groups)>=1&&count($groups)<=64
-            &&is_array($docs)&&array_is_list($docs)&&count($docs)===count($groups)
+            &&is_array($docs)&&array_is_list($docs)&&count($docs)<=64
             &&is_int($origin)&&$origin>0&&($packet['destination_documents']??null)===[]
             &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]);
         TransitionalCourseChangeDriver::nativeAmountSplit($m);
+        $unfunded=self::nativeUnfundedOriginals($packet);
+        self::check(count($docs)===count($groups)+count($unfunded));
         $byDoc=[];$lots=[];$total=0;
         foreach($docs as $doc) {
             $id=$doc['uuid_factura']??null;
+            if(in_array($id,$unfunded,true)) {self::check(($doc['native_unfunded_original']??null)===true);continue;}
             self::check(CourseReceiptOwnershipJournal::uuid($id)&&!isset($byDoc[$id])
                 &&($doc['historical']??null)===false&&($doc['status']??null)==='ATTRIBUTED_CHARGE'
                 &&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET'
@@ -258,8 +279,11 @@ final class TransitionalCourseChangeEvidenceContext
             self::check(isset($lots[$lot])&&$pair['source_invoice']===$lots[$lot]&&$a['roots'][$lot]===$lot);
         foreach($plan['reserve_by_lot']??[] as $lot=>$invoice)
             self::check(isset($lots[$lot])&&$lots[$lot]===$invoice);
-        self::check(array_diff(array_unique(array_values($lots)),array_keys($plan['corrections']))===[]
-            &&array_diff(array_keys($plan['corrections']),array_unique(array_values($lots)))===[]);
+        $unfunded=self::nativeUnfundedOriginals($packet);
+        self::check(TransitionalCourseChangeFiscalProducer::unfundedScope($plan)===$unfunded);
+        $expected=array_unique(array_merge(array_values($lots),$unfunded));
+        self::check(array_diff($expected,array_keys($plan['corrections']))===[]
+            &&array_diff(array_keys($plan['corrections']),$expected)===[]);
     }
 
     /** All known original fragments are supplied to the independent producer.
@@ -610,6 +634,17 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($funds['ledger_cents']===$source['payment_cents']&&$funds['owner_verified']===($source['payment_cents']===0)
                 &&$funds['receipts_verified']===true&&array_sum($funds['eligible_lots'])===$source['payment_cents']);
             $documents=$snapshot->inspectInvoiceReceipts($sif,$origin);
+            if ($source['payment_cents']>0) foreach($documents as &$doc) {
+                if (($doc['historical']??null)!==false||($doc['status']??null)!=='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
+                    ||($doc['document_line_status']??null)!=='DIRECT_DOCUMENT_NET')continue;
+                try {
+                    TransitionalCourseChangeFiscalHandoff::assertUnfundedOriginalLocked($sif,$doc['uuid_factura'],$origin,false,$source['idpag']);
+                    $doc['native_unfunded_original']=true;
+                } catch (\DomainException|\Prisma\Sif\Exception\SifException) {
+                    // Unknown is never unpaid, and never acceptable as a native source.
+                }
+            }
+            unset($doc);
             $destinationDocuments=$destination>0?$snapshot->inspectInvoiceReceipts($sif,$destination):[];
             $reservations=(new PendingRefundCases($sif))->reservations($origin);
             if (($preparation||$unpaidFiscal)&&$source['payment_cents']===0) {
@@ -703,7 +738,9 @@ final class TransitionalCourseChangeEvidenceContext
                     if(($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V2') {
                         self::check($nativeEligible&&$scoped&&($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE');
                         $packet['native_fiscal_intent']=true;
-                        if ($amounts['reserved_at_origin']>0&&count($groups)>1)
+                        if(self::nativeUnfundedOriginals($packet)!==[])
+                            $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::UNFUNDED_SCHEMA];
+                        elseif ($amounts['reserved_at_origin']>0&&count($groups)>1)
                             $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::SCHEMA,
                                 TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA];
                     } elseif (count($groups)!==1) {

@@ -20,6 +20,8 @@ final class TransitionalCourseChangeFiscalHandoff
         $plan=$a['fiscal_issue_plan']??null;
         if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA)
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA);
+        if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::UNFUNDED_SCHEMA)
+            self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::UNFUNDED_SCHEMA);
         if(is_array($d)&&TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
             return TransitionalCourseChangeMultiFiscalHandoff::envelope($a);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
@@ -55,6 +57,46 @@ final class TransitionalCourseChangeFiscalHandoff
         $r=RefundRegistrationSql::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels
             WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' LIMIT 2 FOR UPDATE",[$invoice]);
         self::need(count($r)===1&&$r[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$r[0]['SOURCE_ID']===(string)$id);
+    }
+
+    /** Read actual dedicated UC004 coverage, not just absence of a confirmed
+     * charge. Pending/reversed/refunded/compensated allocations are excluded.
+     * The claim and original ALTA remain immutable after rectification. */
+    public static function assertUnfundedOriginalLocked(PDO $db,string $invoice,int $origin,bool $allowRectified=false,?int $idpag=null):array
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
+        $doc=self::document($db,$invoice);
+        self::source($db,$invoice,$origin);
+        $relation=self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN'
+            LIMIT 2 FOR UPDATE",[$invoice]);
+        self::need((int)$relation['IDPAG']>0&&(string)(int)$relation['IDPAG']===(string)$relation['IDPAG']
+            &&($idpag===null||(int)$relation['IDPAG']===$idpag));
+        $head=self::one($db,'SELECT SOURCE_CHANNEL,EMESA_ABANS_COBRAMENT,IDEMPOTENCY_KEY,ESTAT_AEAT,ESTAT_COBRAMENT,DATA_PAGAMENT
+            FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        $record=self::one($db,"SELECT TIPUS_REGISTRE,ESTAT_AEAT FROM factura_registres WHERE UUID_FACTURA=?
+            AND TIPUS_REGISTRE='ALTA' LIMIT 2 FOR UPDATE",[$invoice]);
+        (new FiscalCorrectionSourceGuard())->assertUsable($doc+$head,$record);
+        self::need($doc['TIPUS_FACTURA']==='F1'&&in_array($doc['ESTAT_FACTURA'],$allowRectified?['ISSUED','RECTIFIED']:['ISSUED'],true)
+            &&$head['SOURCE_CHANNEL']==='INTRANET'&&(string)$head['EMESA_ABANS_COBRAMENT']==='1'
+            &&$head['DATA_PAGAMENT']===null&&($doc['ESTAT_FACTURA']==='RECTIFIED'||$head['ESTAT_COBRAMENT']==='PENDING')
+            &&is_string($head['IDEMPOTENCY_KEY'])&&$head['IDEMPOTENCY_KEY']!==''
+            &&!GroupedUc004Coverage::isShared($db,$invoice,true)&&DecimalAmount::cents($doc['TOTAL'])>0);
+        // Deliberately only one dedicated, positive course line, never a fee,
+        // grouped or manually adjusted mixed document.
+        $line=self::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia
+            WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
+        self::need((int)$line['ID']>0&&$line['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$line['SOURCE_ID']===(string)$origin
+            &&DecimalAmount::cents($line['TOTAL'])===DecimalAmount::cents($doc['TOTAL'])
+            &&DecimalAmount::cents($line['DESC_IMPORT'])===0);
+        $claims=RefundRegistrationSql::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage
+            WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
+        self::need(count($claims)===1&&$claims[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$claims[0]['SOURCE_ID']===(string)$origin
+            &&$claims[0]['IDEMPOTENCY_KEY']===$head['IDEMPOTENCY_KEY']
+            &&RefundRegistrationSql::rows($db,'SELECT ID FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]
+            &&RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_FACTURA=?
+                OR SOURCE_UUID_FACTURA=? OR DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice,$invoice,$invoice])===[]);
+        return ['origin'=>$origin,'invoice'=>$invoice,'idpag'=>(int)$relation['IDPAG'],'line_id'=>(int)$line['ID'],
+            'cents'=>DecimalAmount::cents($line['TOTAL']),'claim'=>$claims[0]['IDEMPOTENCY_KEY'],'alta'=>$doc['snapshot_hash']];
     }
 
     private static function holder(array $doc):string

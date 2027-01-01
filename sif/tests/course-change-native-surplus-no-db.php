@@ -112,6 +112,50 @@ Handoff::assertFullCorrection($orig,$r);
 rejects(static fn()=>Handoff::assertFullCorrection($orig,array_replace($r,['TOTAL'=>'-29.99'])));
 rejects(static fn()=>Handoff::assertSameHolder($orig,['BILLING_NIF_CIF'=>'OTHER']));
 
+// A paid original and a genuinely unfunded dedicated UC004 invoice.
+// The latter is corrected but never enters the monetary parts or pairs.
+$mixedPlan=array_replace($explicitPlan,['schema'=>Producer::UNFUNDED_SCHEMA,
+    'reserve_by_lot'=>[],'unfunded_originals'=>[$f1]]);
+$mixed=array_replace($whole,['parts'=>[$l2=>6000],'reserve_parts'=>[],
+    'amounts'=>['paid'=>6000,'price'=>6000,'fee'=>0,'due'=>0,'refund'=>0,'treatment'=>'',
+        'destination_paid'=>6000,'reserved_at_origin'=>0],
+    'baseline'=>[10=>['idpag'=>1010,'before_cents'=>6000],20=>['idpag'=>1020,'before_cents'=>0]],
+    'fiscal_issue_plan'=>$mixedPlan]);
+same($mixedPlan,Producer::plan($mixed));
+foreach ([[],[$f2],[$f1,$f1],[id(99)]] as $wrong) {
+    $bad=$mixed;$bad['fiscal_issue_plan']['unfunded_originals']=$wrong;
+    rejects(static fn()=>Producer::plan($bad));
+}
+$bad=$mixed;$bad['fiscal_issue_plan']['reserve_by_lot']=[$l2=>$f1];rejects(static fn()=>Producer::plan($bad));
+$mixDocs=array_replace($docs,['schema'=>Multi::UNFUNDED_SCHEMA,'reserve_by_lot'=>[],'unfunded_originals'=>[$f1]]);
+$mixDone=array_replace($mixed,['fiscal_resolved'=>true,'event'=>$event,'fiscal_documents'=>$mixDocs,
+    'invoice_scope'=>$done['invoice_scope']]);
+$mixSeal=Handoff::envelope($mixDone);
+same([$f2=>[$replacement]],$mixSeal['pairs']);
+same([$f1],$mixSeal['unfunded_originals']);
+same([],$mixSeal['reserve_by_lot']);
+rejects(static fn()=>Multi::assertPair($mixSeal,$f1,$replacement));
+$bad=$mixDone;$bad['fiscal_documents']['unfunded_originals']=[$f2];rejects(static fn()=>Handoff::envelope($bad));
+$bad=$mixDone;unset($bad['fiscal_documents']['unfunded_originals']);rejects(static fn()=>Handoff::envelope($bad));
+$context='Prisma\\Sif\\Service\\TransitionalCourseChangeEvidenceContext';
+$packet=['source_documents'=>[['uuid_factura'=>$f1,'native_unfunded_original'=>true,
+    'historical'=>false,'issued_before_payment'=>true,'status'=>'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE',
+    'receipt_roots'=>[],'attributed_charge_cents'=>null,'document_line_status'=>'DIRECT_DOCUMENT_NET']]];
+same([$f1],$context::nativeUnfundedOriginals($packet));
+$packet['intent']['amounts']=$mixed['amounts'];
+$packet['origin']['enrollment_id']=10;
+$packet['destination_documents']=$packet['unresolved_lots']=$packet['reservations']=[];
+$packet['source_documents'][]=['uuid_factura'=>$f2,'historical'=>false,'status'=>'ATTRIBUTED_CHARGE',
+    'document_line_status'=>'DIRECT_DOCUMENT_NET','attributed_charge_cents'=>6000,
+    'receipt_roots'=>[['root_movement_uuid'=>$l2,'uuid_payment'=>$payment,'line_id'=>1,'original_cents'=>6000]]];
+$packet['receipt_fiscal_groups']=[['current_invoice_uuid'=>$f2,'cents'=>6000,'lots'=>[
+    $l2=>['root'=>$l2,'original_invoice'=>$f2,'original_enrollment'=>10,'payment'=>$payment,'original_line'=>1,'cents'=>6000]]]];
+same([$l2=>$f2],$context::nativeFiscalGroups($packet));
+$bad=$packet;unset($bad['source_documents'][0]['native_unfunded_original']);rejects(static fn()=>$context::nativeFiscalGroups($bad));
+$bad=$packet;unset($bad['source_documents'][0]['native_unfunded_original']);same([],$context::nativeUnfundedOriginals($bad));
+$bad=$packet;$bad['source_documents'][0]['receipt_roots']=[$l1];rejects(static fn()=>$context::nativeUnfundedOriginals($bad));
+$bad=$packet;$bad['source_documents'][0]['historical']=true;rejects(static fn()=>$context::nativeUnfundedOriginals($bad));
+
 $lot=static fn(string $id,string $invoice,string $n):array=>['UUID_MOVEMENT'=>$id,'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'IMPORT'=>$n];
 $alloc=static fn(string $invoice,string $n,string $type):array=>['UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
     'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','TIPUS_ASSIGNACIO'=>$type,'IDPAG'=>1010,'IMPORT'=>'90.00','IMPORT_ASSIGNAT'=>$n];
