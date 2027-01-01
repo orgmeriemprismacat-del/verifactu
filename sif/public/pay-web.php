@@ -122,7 +122,8 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $otpStage = 'SIF_CONNECTION';
         $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
         $otpStage = 'WEB_CONNECTION';
-        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config,
+            str_starts_with($token, 'v1.') ? 'CURS' : null);
         $otpStage = 'OTP_SERVICE';
         $groupedOtp = preg_match('/^([pg][12])\\./D', $token) === 1;
         if ($groupedOtp && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
@@ -489,7 +490,8 @@ if (getenv('SIF_ENV')==='development' && in_array($route['file']??'',[
 
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
-if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+if ((getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+        || \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())
     && \Prisma\Sif\Service\PaymentAccessOtpService::courseEnabled()
     && in_array($route['file'] ?? '', [
         'pagina_confirmar_facturacio_automatic.php',
@@ -501,12 +503,12 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
         $config = require dirname(__DIR__) . '/config/sif.php';
         $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
             \Prisma\Sif\Database\ConnectionFactory::make($config),
-            \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config), $config
+            \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'), $config
         );
         if (array_key_exists('fresh_authorization', $_POST)) {
             $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
                 \Prisma\Sif\Database\ConnectionFactory::make($config),
-                \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config)
+                \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config, 'CURS')
             );
             $GLOBALS['prisma_payment_verified_payer'] = $fresh->authorizeCheckout(
                 $token, is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',

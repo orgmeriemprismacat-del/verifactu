@@ -144,7 +144,7 @@ final class HistoricalPaymentAccessController
                 try {
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', false, 'pagament', $old['token']);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
-                    $service = new HistoricalPaymentAccess(ConnectionFactory::makePaymentAccessWebReader($config),
+                    $service = new HistoricalPaymentAccess(ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'),
                         ConnectionFactory::make($config), $config);
                     if ($service->isProductionLegacyTaller($old['token'])) {
                         self::stageCourseTransport($view, $old['token']);
@@ -160,7 +160,7 @@ final class HistoricalPaymentAccessController
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', true);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
                     $service = new HistoricalPaymentAccess(
-                        ConnectionFactory::makePaymentAccessWebReader($config), ConnectionFactory::make($config), $config
+                        ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'), ConnectionFactory::make($config), $config
                     );
                     $scope = $service->resolve($old['prefix'], $old['token']);
                     // No OTP grant is created here. The canonical renderer and
@@ -368,8 +368,7 @@ final class HistoricalPaymentAccessController
             $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
             $stage = 'WEB_CONNECTION';
-            $web = getenv('SIF_ENV') === 'production'
-                ? ConnectionFactory::makePaymentAccessWebReader($config) : ConnectionFactory::makeLegacy($config);
+            $web = ConnectionFactory::makePaymentAccessWebReader($config, $old['prefix'] === 'pagament' ? 'CURS' : null);
             $service = new HistoricalPaymentAccess($web, $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
