@@ -302,6 +302,9 @@ final class IndependentInvoiceCompensationOwner
     public static function assertRoute(PDO $db,array $payload):void
     {
         if(Fac044UsocEntityTransfer::owns($db,$payload))return;
+        // Direct repository writers also pass here, including external receipts
+        // that bypass PaymentService. Only guard existing reassignments.
+        UsocEntityRefundOwner::assertRoute($db,$payload,reassignedOnly:true);
         if(($payload['movement_type']??null)!=='COMPENSATION'||(!UsocEntityRefundOwner::selected()&&!isset($payload['target_invoice_line_id'])))return;
         foreach($payload['allocations']??[] as $a){
             $uuid=$a['uuid_factura'];

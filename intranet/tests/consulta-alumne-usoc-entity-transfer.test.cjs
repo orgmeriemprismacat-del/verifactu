@@ -73,3 +73,6 @@ for(const invalid of [{a:'2,01'}, {a:'1,99'}, {a:'-1',b:'3'}, {c:'2'}, {a:'1.999
 assert.equal(choose(sources,{b:'2.51'},251),null);
 assert.ok(form.includes('funding:r.funding')&&form.includes("on('input',clearSplit)"));
 console.log('USOC manual source allocation PASS');
+
+assert.ok(svc('IndependentInvoiceCompensationOwner').includes('UsocEntityRefundOwner::assertRoute($db,$payload,reassignedOnly:true)'));
+assert.ok(svc('UsocEntityRefundOwner').includes("&&$part['amount']===$payload['amount']"));

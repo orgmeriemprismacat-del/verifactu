@@ -27,7 +27,7 @@ final class UsocEntityRefundOwner
 
     /** Close generic UC028/manual REFUND bypass in qualified transition.
      * The capability exists only while the owner calls the normal writer. */
-    public static function assertRoute(PDO $db,array $payload):void
+    public static function assertRoute(PDO $db,array $payload,bool $reassignedOnly=false):void
     {
         if(Fac044UsocEntityTransfer::owns($db,$payload)||!self::selected())return;
         $refund=strtoupper((string)($payload['movement_type']??''))==='REFUND';
@@ -39,12 +39,17 @@ final class UsocEntityRefundOwner
                 if($case!==null)self::need(!Fac044UsocEntityTransfer::hasEvents($db,$uuid));
                 continue;
             }
-            $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
-            if($case===null&&$related===[])continue;
+            if($case===null){
+                if($reassignedOnly)continue;
+                $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
+                if($related===[])continue;
+            }
             if(Fac044UsocEntityTransfer::hasEvents($db,$uuid)){
                 self::need(self::$verifiedTransferRefund===[$db,$uuid,$payload['idempotency_key']??null,$payload['amount']??null]
-                    &&self::$active===[$db,$uuid]&&$part['allocation_type']==='INVOICE_REFUND');
-            }
+                    &&self::$active===[$db,$uuid]&&count($payload['allocations'])===1
+                    &&!array_key_exists('source_enrollment_id',$payload)&&$part['allocation_type']==='INVOICE_REFUND'
+                    &&$part['amount']===$payload['amount']);
+            }elseif($reassignedOnly)continue;
             ManualLinkedRuntime::assertCoherentFence();
             self::need((self::$active===[$db,$uuid]&&count($payload['allocations'])===1
                 &&!array_key_exists('source_enrollment_id',$payload))||Fac044SpecialistReceipt::owns($db,$uuid,$payload));

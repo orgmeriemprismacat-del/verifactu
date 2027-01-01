@@ -6,7 +6,7 @@ Des de la matrícula de destí, obriu «Reassigna la quota de l’entitat USOC»
 
 L’origen ha d’estar cobert íntegrament, amb baixa UC013 resolta sense devolució i rectificativa íntegra. Cal el mateix alumne i NIF d’entitat. La F1 de destí pot estar pendent o parcialment coberta per reassignacions. Es comproven les dues traces de cada operació, els documents congelats i els imports de cada cobrament. La suma de les aplicacions i devolucions no pot superar la procedència acreditada. No es creen crèdits ni lots de matrícula.
 
-Si conflueixen cobraments, la proposta assigna primer els UUID en ordre lexicogràfic i incorpora els trams exactes a la signatura. És un criteri tècnic pendent de validació fiscal. La conservació de la quota no acredita el consentiment per reassignar-la.
+Si l’import és parcial i hi ha més d’un cobrament possible, indiqueu quant cal aplicar de cadascun. Deixeu en blanc els que no s’utilitzin. La suma ha de quadrar exactament i cada tram ha de respectar el màxim del cobrament. Reviseu de nou per obtenir la proposta signable. Quan hi ha un sol cobrament o s’aplica tot el romanent, el repartiment és inequívoc. La sol·licitud de signatura inclou els UUID i els imports exactes en cèntims. La conservació de la quota no acredita el consentiment per reassignar-la.
 
 ## Custòdia independent
 
@@ -20,7 +20,7 @@ El resum signat incorpora actor, referència, ambdues matrícules i casos, factu
 
 ## Validació pendent
 
-1. Executar `php sif/tests/fac044-usoc-entity-transfer-no-db.php` i les proves PHP FAC044. Revisar la disposició del modal amb Chromium.
+1. Comproveu el resultat del workflow «FAC044 USOC entity» al commit de la PR. Comprova la sintaxi PHP, els contractes sense base de dades, el repartiment i el formulari a Chrome amb amplades de 320, 480 i 900 píxels. A DEV cal revisar també el modal complet amb el shell real i els camps de repartiment.
 2. En DEV qualificat, revisar una parella real autoritzada. Verificar que la revisió no escriu i que una signatura absent, caducada o d’un altre actor impedeix confirmar.
 3. Verificar que es rebutgen imports excessius, mateixa matrícula, baixa del destí, NIF diferent, reserva, crèdit, rectificativa insuficient, cicles i doble consum.
 4. Validar trams successius, diferents imports de factura, diversos cobraments per factura, diversos orígens cap a una F1 i una segona baixa amb reassignació. Cada operació ha de deixar una compensació, dues traces i els romanents previstos. Revisar concurrència, reversió i recuperació després de perdre la resposta. WEB i els moviments de l’alumne han de quedar intactes.

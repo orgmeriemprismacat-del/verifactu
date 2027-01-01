@@ -37,4 +37,17 @@ no(fn()=>Owner::receiptAmount($account,array_replace($e,['allocations'=>[array_r
 no(fn()=>Owner::receiptAmount($account,array_replace($e,['method'=>'MANUAL'])));
 no(fn()=>Owner::receiptAmount($account,array_replace($e,['amount'=>'43.00'])));
 no(fn()=>Owner::receiptAmount($account,array_replace($e,['status'=>'PENDING'])));
+// A reassignment payment is not the physical charge to be returned.
+$compensation='33333333-3333-4333-8333-333333333333';
+$account['entries']=[['UUID_PAYMENT'=>$compensation,'TIPUS_MOVIMENT'=>'COMPENSATION']];
+$account['entity_transfer']=['spent'=>0,'funding'=>[$charge=>4200]];
+yes(Owner::receiptAmount($account,$e)===4200);
+foreach([[$compensation],[$charge,$compensation]] as $origins){
+    $wrong=array_replace($part,['origin_payment_uuids'=>$origins]);
+    no(fn()=>Owner::receiptAmount($account,array_replace($e,['allocations'=>[$wrong]])));
+}
+$account['entity_transfer']['funding']=[$charge=>4199,'44444444-4444-4444-8444-444444444444'=>1];
+no(fn()=>Owner::receiptAmount($account,$e));
+$account['entity_transfer']=['spent'=>1,'funding'=>[$charge=>4200]];
+no(fn()=>Owner::receiptAmount($account,$e));
 echo "PASS $checks independent entity decision/receipt scope checks\n";
