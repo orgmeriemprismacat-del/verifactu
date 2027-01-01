@@ -6,6 +6,24 @@ require_once __DIR__.'/executor.php';
  * movement, actual APPLY or a production cutover proof. No writer callable. */
 final class PackFinalDevCheck
 {
+    /** The migration owners' fiscal-off gates protect potential writers.
+     * This observer has a separate, exact-DEV, read-only connection scope.
+     * Never alter runtime flags, acquire a shared writer or contact AEAT. */
+    static function runtimePolicy(string|false $env,array $cfg,string|false $productionFlag):array{
+        PackFinalPlan::check($env==='development','DEV_CHECK_ENV_NOT_DEVELOPMENT');
+        PackFinalPlan::check(($cfg['env']??null)==='development','DEV_CHECK_CONFIG_NOT_DEVELOPMENT');
+        PackFinalPlan::check(in_array($productionFlag,[false,'0'],true)&&($cfg['aeat']['production_enabled']??false)===false,'DEV_CHECK_PRODUCTION_AEAT_FLAG');
+        PackFinalPlan::check(!isset($cfg['shared_dev_owner'])&&($cfg['legacy_db_profile']??'reader')==='reader','DEV_CHECK_READER_PROFILE_REQUIRED');
+        PackFinalPlan::check(is_bool($cfg['aeat']['send_enabled']??null)&&is_bool($cfg['documents']['fiscal_qr_enabled']??null),'DEV_CHECK_FISCAL_CONFIG');
+        return ['aeat_enabled'=>$cfg['aeat']['send_enabled'],'fiscal_qr_enabled'=>$cfg['documents']['fiscal_qr_enabled'],'production_aeat_enabled'=>false];
+    }
+    static function connectionBundles(array $cfg,array $history):array{
+        SifDatabaseCredentialBoundary::assertSafe($cfg);
+        $bundles=['gestio_dev'=>$history,'web_dev'=>$cfg['legacy_db']??[],'sif_dev'=>$cfg['db']??[]];
+        // Validate ALL three DSNs before opening even the first connection.
+        foreach($bundles as $schema=>$b)DevMigrationWebScope::dsn($b,$b,$schema);
+        return $bundles;
+    }
     /** Exercise the exact final verifier against an in-memory copy of the
      * actual observed graph. Never call the native monetary writer. */
     static function projected(array $case,array $graph):array{

@@ -55,4 +55,28 @@ $bad=$afterGraph;$bad['moves'][2]['UUID_CREDIT']='foreign';deny(fn()=>PackFinalR
 $bad=$paidGraph;$bad['moves'][0]['UUID_MOVEMENT']='not-uuid';deny(fn()=>PackFinalReconciliation::transfers($paidCase,$bad));
 $bad=$paidGraph;$bad['lines'][1]['SOURCE_ID']='99';deny(fn()=>PackFinalReconciliation::transfers($paidCase,$bad));
 $bad=$paidGraph;$bad['payments'][0]['IMPORT']='119.99';deny(fn()=>PackFinalReconciliation::transfers($paidCase,$bad));
+// Dedicated read-only runtime admission: existing test transport / QR states
+// do not need to be disabled for a DB observer. No env flags are changed.
+require_once dirname(__DIR__,3).'/config/SifDatabaseCredentialBoundary.php';
+if(!defined('PRISMA_BATCH_PRIVATE'))define('PRISMA_BATCH_PRIVATE',true);
+require_once dirname(__DIR__,2).'/migration/incremental-dev/panell/web-scope.php';
+$bundle=static fn(string $schema)=>['dsn'=>'mysql:host=localhost;dbname='.$schema.';charset=utf8mb4','user'=>$schema.'_fixture','password'=>$schema.'_fixture_pw'];
+$cfg=['env'=>'development','db'=>$bundle('sif_dev'),'legacy_db'=>$bundle('web_dev'),'legacy_intranet_db'=>$bundle('intra_dev'),'aeat'=>['production_enabled'=>false,'send_enabled'=>false],'documents'=>['fiscal_qr_enabled'=>false]];
+foreach([false,true] as $aeat)foreach([false,true] as $qr){
+    $runtime=$cfg;$runtime['aeat']['send_enabled']=$aeat;$runtime['documents']['fiscal_qr_enabled']=$qr;
+    ck(PackFinalDevCheck::runtimePolicy('development',$runtime,'0')===['aeat_enabled'=>$aeat,'fiscal_qr_enabled'=>$qr,'production_aeat_enabled'=>false],'DEV read only permits existing test flags');
+}
+foreach(['production','preproduction','local','test',false] as $env)deny(fn()=>PackFinalDevCheck::runtimePolicy($env,$cfg,'0'));
+$bad=$cfg;$bad['env']='production';deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$bad,'0'));
+deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$cfg,'1'));
+deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$cfg,'invalid'));
+$bad=$cfg;$bad['aeat']['production_enabled']=true;deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$bad,'0'));
+$bad=$cfg;$bad['legacy_db_profile']='writer';deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$bad,'0'));
+$bad=$cfg;$bad['shared_dev_owner']='FAC044';deny(fn()=>PackFinalDevCheck::runtimePolicy('development',$bad,'0'));
+ck(array_keys(PackFinalDevCheck::connectionBundles($cfg,$bundle('gestio_dev')))===['gestio_dev','web_dev','sif_dev'],'read-only scope exact DEV');
+foreach(['gestio','factures','web_pre','web','sif_pre'] as $schema){
+    deny(fn()=>PackFinalDevCheck::connectionBundles($cfg,$bundle($schema)));
+}
+$bad=$cfg;$bad['legacy_db']=$bundle('gestio');deny(fn()=>PackFinalDevCheck::connectionBundles($bad,$bundle('gestio_dev')));
+$bad=$cfg;$bad['db']=$bundle('factures');deny(fn()=>PackFinalDevCheck::connectionBundles($bad,$bundle('gestio_dev')));
 echo "PACK final executor pure: $checks PASS / 0 FAIL\n";

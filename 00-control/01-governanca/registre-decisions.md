@@ -7091,3 +7091,6 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 — Reintent local sense consulta bancària
 
 **ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md). SUPERADA PARCIALMENT la necessitat de consulta bancària/prova definitiva per preparar un nou checkout CURS/PACK/GRUP/USOC/REGAL DEV/PROD. SUPERSEDED preserva l'intent, allibera l'owner local sota transacció, no acredita impagament ni altera saldo. Cinc custòdies locals, replay idempotent, incidència HIGH de possible doble cobrament per autoritzacions solapades, sense assignació automàtica del segon resultat. 99 comprovacions PHP WASM amb PDO doble, lint PASS. MySQL/HTTP/concurrència/hosting pendents; cap flag, DDL, cobrament o consulta bancària. No s'ha retirat l'ordre real.
+
+
+**01/01/2027 · Seguiment DEC-MIG-PACK-FINAL-QA-2027-01-01-01:** [informe DEV_ONLY i correcció](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md#seguiment-01012027--informe-dev-dev_only). Diagnòstic separat del propietari de migració, exclusiu a les tres DSN DEV, read-only i veta AEAT PROD/perfils escriptors; QR/AEAT de proves no bloquegen la lectura ni es modifiquen. 23 contractes nous; regressió 10.148 PASS. Cal tornar a executar al hosting. Cap canvi del migrador, dades, flags, secrets o cobrament.
