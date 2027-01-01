@@ -56,5 +56,57 @@ try{
     chk(file_get_contents($c['state'].'/'.$rep['backup'])===$raw,'exact backup');
     $newRaw=file_get_contents($file);$rep=[];ivrRecover($c,$root,$rep,$plan);
     chk($rep['status']==='ALREADY_COMPATIBLE'&&file_get_contents($file)===$newRaw,'idempotent');
+    // Actual shared code bytes from main. The old fixture footprint is assembled
+    // only from the reviewed Github bytes of stage 1 and the prior WEB bulk.
+    $migration=dirname($source);$destMigration=dirname($lots);
+    foreach(['lots/document-plan.php','lots/sif-dev-transfer.php','lots/pending-issue.php','produccio/jobs.php','produccio/bulk.php'] as $name){
+        copy($migration.'/'.$name,$destMigration.'/'.$name);
+    }
+    $evidence=$root.'/private/migration-data/evidence';mkdir($evidence,0700);
+    $seal=static function(array $v)use($evidence):string{
+        $raw=json_encode($v,JSON_THROW_ON_ERROR);$h=hash('sha256',$raw);file_put_contents($evidence.'/'.$h,$raw);return $h;
+    };
+    $snap=str_repeat('a',64);$server='12345678-1234-1234-1234-123456789abc';
+    $currentConfig=$c;$currentConfig['config']=['private'=>$evidence,'snapshot'=>$snap,'pins'=>['gestio'=>['server'=>$server]]];
+    $build=static function(bool $newFeature=false)use($seal,$snap,$server,$currentConfig):array{
+        $cfg=$currentConfig;$g=[];$hashes=[];$id=0;
+        foreach(array_merge(array_fill(0,84,17),[2,40]) as $n){
+            $entries=[];for($i=0;$i<$n;$i++){
+                $id++;$a=['approved'=>true,'proof'=>str_repeat('b',64),'type'=>'F1','rectifies'=>[]];
+                // Stage 1 already has original reference support; stage 4 does not
+                // apply unless the historical member policy appears in the plan.
+                if($newFeature&&$id===1)$a['member_policy']='HISTORICAL_ORIGINAL_MEMBER_LINK_V1';
+                $entries[]=['kind'=>'INVOICE','invoice'=>$id,'decision'=>$a];
+            }
+            $h=$seal(['format'=>'GESTIO_INITIAL_DOCUMENTS_V1','source'=>'gestio','source_server'=>$server,'environment'=>'production','snapshot'=>$snap,'approved'=>true,'entries'=>$entries]);
+            $hashes[]=$h;$g[]=['class'=>'INVOICE','manifest'=>$h,'base'=>0,'n'=>$n];
+        }
+        $cfg['manifests']=$hashes;$cfg['document_plan']=$seal(['format'=>'SIF_COORDINATED_DOCUMENTS_V1','status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','environment'=>'production','source'=>'gestio','snapshot'=>$snap,'source_server'=>$server,'dev_final_manifest'=>$snap,'gestio_index'=>$snap,'sif_dev_index'=>$snap,'fingerprint_index'=>$snap,'manifests'=>$hashes]);
+        return [$cfg,$g];
+    };
+    $legacyFixture=static function(array $cfg,array $g)use($root,$destMigration):array{
+        $current=ivrInputs($root,$cfg);$old=$current;
+        foreach(ivrTransitions() as $name=>$versions){chk($current[0][$destMigration.'/'.$name]===$versions[5],'reviewed current stage bytes');$old[0][$destMigration.'/'.$name]=$versions[1];}
+        chk($current[0][$destMigration.'/produccio/bulk.php']===ivrBulkVersions()[1],'reviewed current bulk bytes');
+        $old[0][$destMigration.'/produccio/bulk.php']=ivrBulkVersions()[0];
+        unset($old[0][$destMigration.'/lots/pending-issue.php'],$old[0][$destMigration.'/lots/final-sif-audit.local.php'],$old[0][$destMigration.'/lots/final-sif-audit.php']);
+        $s=lotInit($cfg,$g,lotId($old));$s['index']=85;$s['completed']=85;$s['done']=1430;$s['rev']=172;$s['phase']='apply';$s['armed']=true;$s['auto']=false;$s['receipt']='old';$s['approval']='old';$s['until']=time()+1800;return $s;
+    };
+    [$cfg,$g]=$build(true);$s=$legacyFixture($cfg,$g);lotSave($file,$s);$raw=file_get_contents($file);$rep=[];
+    reject(function()use($cfg,$root,&$rep,$s){ivrRecover($cfg,$root,$rep,$s['plan']);},'ACTIVE_HISTORICAL_MEMBER_CHANGE');
+    chk(file_get_contents($file)===$raw,'new policy cannot rebind');
+    [$cfg,$g]=$build();$s=$legacyFixture($cfg,$g);lotSave($file,$s);$raw=file_get_contents($file);
+    $bad=$s;$bad['groups'][0]['manifest']=str_repeat('f',64);$rep=[];reject(function()use($cfg,$bad,&$rep){ivrCheckSealedPlan($cfg,$bad,[2,3,4,5,6],$rep);},'SEALED_GROUPS_CHANGED');
+    $first=$evidence.'/'.$cfg['manifests'][0];$bytes=file_get_contents($first);file_put_contents($first,$bytes.' ');$rep=[];
+    reject(function()use($cfg,$root,&$rep,$s){ivrRecover($cfg,$root,$rep,$s['plan']);},'SEALED_CHANGED');chk(file_get_contents($file)===$raw,'changed sealed evidence leaves state');file_put_contents($first,$bytes);
+    $rep=[];ivrRecover($cfg,$root,$rep,$s['plan']);chk($rep['status']==='RECOVERED'&&$rep['sealed_plan_check']['entries']===1470&&$rep['conditional_stages']===[2,3,4,5,6],'shared verified recovery');
+    $recovered=json_decode(file_get_contents($file),true,128,JSON_THROW_ON_ERROR);
+    foreach(['plan','groups','index','offset','after','completed','done','total','batches','stats','busy'] as $key)chk($recovered[$key]===$s[$key],'shared preserve '.$key);
+    chk($recovered['version']===lotVersion($cfg)&&!$recovered['armed']&&!$recovered['auto']&&$recovered['phase']==='preview','shared fresh preview');
+    $entry=['kind'=>'INVOICE','decision'=>['approved'=>true,'proof'=>str_repeat('b',64),'relation_references'=>[]]];
+    ivrEntryCompatible($entry,[2,3,4,5,6]);reject(fn()=>ivrEntryCompatible($entry,[1]),'ACTIVE_RELATION_REFERENCE_CHANGE');
+    $entry['decision']['operation_description']='x';reject(fn()=>ivrEntryCompatible($entry,[2]),'ACTIVE_DESCRIPTION_CHANGE');
+    $pending=['kind'=>'PENDING_ISSUE','decision'=>['approved'=>true,'proof'=>str_repeat('b',64)]];reject(fn()=>ivrEntryCompatible($pending,[5]),'NEW_OR_UNKNOWN_DOCUMENT_KIND');
+    echo "PASS V2: exact previous shared bytes, all sealed groups, compatible shared transition, tampered seal/new policy rejected, progress preserved.\n";
     echo "PASS: exact fingerprint, bounded proof, cursor, fail-closed engine/config/unknown changes, backup, rebind, fresh authorization, idempotence.\n";
 }finally{clean($root);}
