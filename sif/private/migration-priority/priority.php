@@ -5,6 +5,23 @@ final class MigrationPriority
 {
     const FORMAT='PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1';
     const MAX=200;
+    const PENDING_COLUMNS=['source_id','original_reference','family_id','original_amount','status'];
+    const PENDING_STATES=['OBSERVABLE','NOT_PRESENT','STRUCTURE_REVIEW'];
+    // Fixed diagnostic labels only, never raw SQL, arguments or exception text.
+    private static string $stage='BOOT';
+    static function stage(string $stage):void{self::$stage=$stage;}
+    static function failureStage():string{return self::$stage;}
+    static function pendingStatus(array $meta):string{
+        self::need(is_array($meta['SIF']??null),'PRIORITY_SCHEMA_METADATA');
+        if(!isset($meta['SIF']['historical_pending_issue']))return 'NOT_PRESENT';
+        return MigrationCoverage::have($meta,'SIF','historical_pending_issue',self::PENDING_COLUMNS)?'OBSERVABLE':'STRUCTURE_REVIEW';
+    }
+    // No SELECT against an optional table which has not been installed or is
+    // incompatible. Absence is UNOBSERVABLE, not evidence that pending rows=0.
+    static function pendingRows(string $status,callable $read):array{
+        self::need(in_array($status,self::PENDING_STATES,true),'PRIORITY_PENDING_STATUS');
+        return $status==='OBSERVABLE'?$read():[];
+    }
     // Do not infer settlement from status alone. Closed with debt, uncertain
     // money, or unknown states remain in the priority lane. D alone is not debt evidence.
     const FILTER="(`INSC CURS` IS NULL OR UPPER(`INSC CURS`) NOT IN ('C','X','D') OR (UPPER(`INSC CURS`)<>'D' AND (A_PAGAR IS NULL OR PAGAMENT IS NULL OR A_PAGAR<0 OR PAGAMENT<0 OR A_PAGAR<>PAGAMENT)))";
@@ -23,11 +40,14 @@ final class MigrationPriority
     static function next(array $db,int $cursor):?int{
         $ids=[];
         foreach(['gestio','web'] as $role){
+            self::stage('NEXT_'.strtoupper($role).'_INSCRIPCIONS');
             $r=self::read($db[$role],'SELECT IDPAG FROM inscripcions WHERE IDPAG>? AND '.self::FILTER.' ORDER BY IDPAG LIMIT 1',[$cursor]);
             if($r)$ids[]=self::id($r[0]['IDPAG']);
         }
+        self::stage('NEXT_SIF_INTENTS');
         $r=self::read($db['factures'],'SELECT IDPAG FROM redsys_payment_intent WHERE IDPAG>? AND '.self::INTENTS.' ORDER BY IDPAG LIMIT 1',[$cursor]);
         if($r)$ids[]=self::id($r[0]['IDPAG']);
+        self::stage('NEXT_SIF_PAYMENTS');
         $r=self::read($db['factures'],"SELECT IDPAG FROM payment_transaction WHERE IDPAG>? AND (ESTAT IS NULL OR ESTAT<>'CONFIRMED') ORDER BY IDPAG LIMIT 1",[$cursor]);
         if($r)$ids[]=self::id($r[0]['IDPAG']);
         return $ids?min($ids):null;
@@ -76,40 +96,47 @@ final class MigrationPriority
         if($paid&&!$families)$codes['PAID_WITHOUT_LEGACY_FAMILY']=true;
         return ['codes'=>array_keys($codes),'members'=>array_keys($ids),'families'=>array_keys($families),'paid'=>$paid,'active'=>$active,'pack'=>$pack];
     }
-    static function reportFamily(array $db,int $id,array $cols,bool $clockMatch):array{
-        $g=self::members($db['gestio'],$id,$cols);$w=self::members($db['web'],$id,$cols);
+    static function reportFamily(array $db,int $id,array $cols,bool $clockMatch,string $pendingStatus):array{
+        self::need(in_array($pendingStatus,self::PENDING_STATES,true),'PRIORITY_PENDING_STATUS');
+        self::stage('MEMBERS_GESTIO_INSCRIPCIONS');$g=self::members($db['gestio'],$id,$cols);
+        self::stage('MEMBERS_WEB_INSCRIPCIONS');$w=self::members($db['web'],$id,$cols);
+        self::stage('CLASSIFY_MEMBERS');
         $r=self::classify($g,$w,$cols);$codes=$r['codes'];$docs=[];$missing=[];$pending=0;
         if(!$clockMatch)$codes[]='SESSION_CLOCK_REVIEW';
         if(!in_array('COHORT_TOO_LARGE',$codes,true)){
             // Full original invoice family (not one arbitrary invoice ID).
             foreach($r['families'] as $family){
+                self::stage('LEGACY_GESTIO_FACTURES');
                 $found=self::read($db['gestio'],'SELECT id,num,import,E_FACT,generada,factura_relacionada FROM factures WHERE factura_relacionada=? ORDER BY id LIMIT '.(self::MAX+1),[$family]);
                 if(!$found){$codes[]='LEGACY_FAMILY_NOT_FOUND';continue;}
                 if(count($found)>self::MAX||count($docs)+count($found)>self::MAX){$codes[]='DOCUMENT_FAMILY_TOO_LARGE';break;}
                 $ids=array_map(fn($v)=>self::id($v['id']),$found);
-                $coverage=MigrationCoverageSupport::coverage($db['factures'],$ids);
-                $pendingRows=MigrationCoverageSupport::groups(MigrationCoverageSupport::in($db['factures'],'SELECT source_id,original_reference,family_id,original_amount,status FROM historical_pending_issue WHERE source_id IN',$ids),'source_id');
+                self::stage('SIF_COVERAGE_CLAIMS');$coverage=MigrationCoverageSupport::coverage($db['factures'],$ids);
+                self::stage('SIF_PENDING_ISSUE');
+                $pendingRows=self::pendingRows($pendingStatus,static fn()=>MigrationCoverageSupport::groups(MigrationCoverageSupport::in($db['factures'],'SELECT source_id,original_reference,family_id,original_amount,status FROM historical_pending_issue WHERE source_id IN',$ids),'source_id'));
+                $pendingObservable=$pendingStatus==='OBSERVABLE';
                 foreach($found as $original){
-                    $source=self::id($original['id']);$class=MigrationCoverage::fiscalClass($original,$coverage[$source]??[],$pendingRows[$source]??[],true);
+                    $source=self::id($original['id']);$class=MigrationCoverage::fiscalClass($original,$coverage[$source]??[],$pendingRows[$source]??[],$pendingObservable);
                     $docs[$source]=$class;
+                    if($class==='NO_FISCAL_CLAIM_PENDING_UNOBSERVABLE')$codes[]='PENDING_ISSUE_EVIDENCE_UNAVAILABLE';
                     if($class==='PENDING_ISSUE_MATCH'){$pending++;$codes[]='PENDING_ISSUE_REVIEW';continue;}
                     if($class!=='ORIGIN_CLAIM_MATCH'){$missing[]=$source;$codes[]='DOCUMENT_DEPENDENCY_REVIEW';continue;}
                     $uuid=$coverage[$source][0]['UUID_FACTURA'];
-                    $rel=self::read($db['factures'],"SELECT ID FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? AND RELATION_TYPE='HISTORIC_LINK' AND FACTURA_RELACIONADA=? LIMIT 2",[$uuid,$source,$family]);
+                    self::stage('SIF_HISTORIC_BRIDGE');$rel=self::read($db['factures'],"SELECT ID FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? AND RELATION_TYPE='HISTORIC_LINK' AND FACTURA_RELACIONADA=? LIMIT 2",[$uuid,$source,$family]);
                     if(count($rel)!==1)$codes[]='HISTORIC_BRIDGE_REVIEW';
                     // Fiscal coverage is not payment coverage nor proof of native ownership.
-                    $members=self::read($db['factures'],"SELECT SOURCE_ID,IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN' LIMIT ".(self::MAX+1),[$uuid]);
+                    self::stage('SIF_ORIGIN_MEMBER_LINK');$members=self::read($db['factures'],"SELECT SOURCE_ID,IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN' LIMIT ".(self::MAX+1),[$uuid]);
                     if(!$members||count($members)>self::MAX)$codes[]='ORIGIN_MEMBER_LINK_REVIEW';
                     else foreach($members as $m)if((string)$m['IDPAG']!==(string)$id||!in_array((int)$m['SOURCE_ID'],$r['members'],true))$codes[]='SHARED_OR_FOREIGN_MEMBER_REVIEW';
                 }
             }
         }
-        $payments=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM payment_transaction WHERE IDPAG=?',[$id])[0]['n'];
-        $intents=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM redsys_payment_intent WHERE IDPAG=? AND '.self::INTENTS,[$id])[0]['n'];
+        self::stage('SIF_PAYMENT_TRANSACTION');$payments=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM payment_transaction WHERE IDPAG=?',[$id])[0]['n'];
+        self::stage('SIF_REDSYS_INTENT');$intents=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM redsys_payment_intent WHERE IDPAG=? AND '.self::INTENTS,[$id])[0]['n'];
         $allocations=0;$funds=0;
         if($payments){
-            $allocations=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE p.IDPAG=?',[$id])[0]['n'];
-            $funds=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT WHERE p.IDPAG=?',[$id])[0]['n'];
+            self::stage('SIF_PAYMENT_ALLOCATION');$allocations=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE p.IDPAG=?',[$id])[0]['n'];
+            self::stage('SIF_ENROLLMENT_FUND');$funds=(int)self::read($db['factures'],'SELECT COUNT(*) n FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT WHERE p.IDPAG=?',[$id])[0]['n'];
         }
         if($r['paid']||$payments){
             $codes[]='ECONOMIC_PROVENANCE_REVIEW'; // Never equate legacy payment or SIF row count with settlement.
@@ -122,14 +149,14 @@ final class MigrationPriority
         if($intents)$codes[]='INTENT_REVIEW_NO_BANK_QUERY';
         $packStatus=null;
         if($r['pack']){
-            $p=PackFinalReader::inspect($db,$id,[]);
+            self::stage('PACK_READER');$p=PackFinalReader::inspect($db,$id,[]);
             $packStatus=$p['status'];
             if(!in_array($packStatus,['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true))$codes[]='PACK_REVIEW';
         }
         $codes=array_values(array_unique($codes));sort($codes,SORT_STRING);
         // Only private identities and reason codes. No personal or financial data, no runnable commands.
         return ['idpag'=>$id,'members'=>$r['members'],'family_ids'=>$r['families'],'document_classes'=>$docs,'document_ids_review'=>$missing,
-            'pending_originals'=>$pending,'payment_rows'=>$payments,'allocation_rows'=>$allocations,'fund_rows'=>$funds,'nonprocessed_intents'=>$intents,'pack_status'=>$packStatus,'reasons'=>$codes,
+            'pending_originals'=>$pendingStatus==='OBSERVABLE'?$pending:null,'pending_issue_observation'=>$pendingStatus,'payment_rows'=>$payments,'allocation_rows'=>$allocations,'fund_rows'=>$funds,'nonprocessed_intents'=>$intents,'pack_status'=>$packStatus,'reasons'=>$codes,
             'assessment'=>$codes?'REVIEW_REQUIRED':'OBSERVED_NO_HOLD_IN_SCOPE','apply_authorized'=>false];
     }
     static function countResult(array &$counts,array $r):void{
@@ -142,9 +169,10 @@ final class MigrationPriority
     }
     static function counts():array{return ['families'=>0,'review'=>0,'observed'=>0,'document_families'=>0,'economic_families'=>0,'pack_families'=>0,'intent_families'=>0,'reasons'=>[]];}
     static function report(array $s,string $status,?string $code=null):array{
+        $pendingStatus=$s['pending_issue_observation']??'UNKNOWN';
         return ['format'=>self::FORMAT,'environment'=>'production','run'=>$s['run'],'status'=>$status,'counts'=>$s['counts'],'no_key'=>$s['no_key'],
-            'assessment'=>$status!=='FINISHED'?'INCOMPLETE':($s['counts']['review']||array_sum($s['no_key'])?'REVIEW_REQUIRED':'OBSERVED_NO_HOLD_IN_SCOPE'),
+            'assessment'=>$status!=='FINISHED'?'INCOMPLETE':($s['counts']['review']||array_sum($s['no_key'])||$pendingStatus!=='OBSERVABLE'?'REVIEW_REQUIRED':'OBSERVED_NO_HOLD_IN_SCOPE'),
             'go'=>'NO_GO','apply_authorized'=>false,'database_writes'=>0,'historical_archive_complete'=>false,'global_snapshot'=>false,
-            'code'=>$code,'updated_at'=>gmdate('c')];
+            'pending_issue_observation'=>$pendingStatus,'code'=>$code,'diagnostic_stage'=>$status==='ERROR'?self::failureStage():null,'updated_at'=>gmdate('c')];
     }
 }
