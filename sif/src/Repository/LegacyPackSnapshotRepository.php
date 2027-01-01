@@ -169,13 +169,18 @@ final class LegacyPackSnapshotRepository
                     ADRECA, Codi_Postal, Poblacio, FACTURA_RELACIONADA, A_PAGAR,
                     `INSC CURS`, PAGAMENT, FRACCIO, FRACCIONAT, OBSERVACIONS, pag_observacions
              FROM inscripcions
-             WHERE IDPAG = ? AND TIPUS_INSC = \'P\'
+             WHERE IDPAG = ?
                AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
              ORDER BY A_PAGAR DESC, ID'
         );
         $stmt->execute([$idpag]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
+        foreach ($rows as $row) {
+            if (($row['TIPUS_INSC'] ?? null) !== 'P') {
+                throw SifException::conflict('Legacy pack contains another active product');
+            }
+        }
         return is_array($rows) ? $rows : [];
     }
 

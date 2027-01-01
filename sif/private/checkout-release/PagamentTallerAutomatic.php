@@ -42,7 +42,8 @@ class PagamentTallerAutomatic {
          AND TIPUS_INSC='T'
          AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
                          WHERE other.IDPAG = inscripcions.IDPAG
-                           AND other.ID <> inscripcions.ID)";
+                           AND other.ID <> inscripcions.ID
+                            AND other.`INSC CURS` IN ('0', '1', 'M'))";
       // A V2 confirmation must remain bound to its authenticated enrollment,
       // even if IDPAG changes between the reader and this second connection.
       if ($expectedEnrollmentId !== null) $cnsInsc .= " AND ID=?";

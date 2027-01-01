@@ -92,7 +92,7 @@ try {
             $original_idInsc = $claims['idpag'];
             $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
             // All IDPAG members must have the authenticated product type.
-            $scope = $connexio->prepare('SELECT DISTINCT TIPUS_INSC FROM inscripcions WHERE IDPAG=? LIMIT 2');
+            $scope = $connexio->prepare('SELECT DISTINCT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
             if (!$scope || !$scope->bind_param('i', $original_idInsc) || !$scope->execute()
                 || !$scope->store_result() || $scope->num_rows !== 1
                 || !$scope->bind_result($actualType) || $scope->fetch() !== true || $actualType !== $expected) {

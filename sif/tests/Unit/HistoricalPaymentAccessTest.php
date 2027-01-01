@@ -33,6 +33,18 @@ check(!Access::legacyShape($token . ' '));
 check(Access::scope([row(10, 'I')], 'pagament') === ['source' => 'CURS', 'id_insc' => 10]);
 check(Access::scope([row(11, 'P'), row(12, 'P')], 'pagaments') === ['source' => 'PACK']);
 check(Access::scope([row(13, 'G')], 'pagaments') === ['source' => 'GRUP']);
+// A course change keeps the old economic record but never creates a second payable owner.
+foreach (['0', '1', 'M'] as $activeStatus) {
+    check(Access::scope([row(125548, 'I', 'C'), row(125549, 'I', $activeStatus)], 'pagament')
+        === ['source' => 'CURS', 'id_insc' => 125549]);
+}
+check(Access::scope([row(1, 'G', 'C'), row(2, 'I')], 'pagament') === ['source' => 'CURS', 'id_insc' => 2]);
+check(Access::scope([row(1, 'I', 'C'), row(2, 'P'), row(3, 'P', 'M')], 'pagaments') === ['source' => 'PACK']);
+check(Access::scope([row(1, 'I', 'C'), row(2, 'G')], 'pagaments') === ['source' => 'GRUP']);
+denied(fn() => Access::scope([row(1, 'I', 'C')], 'pagament'));
+denied(fn() => Access::scope([row(1, 'I', 'C'), row(2, 'I'), row(3, 'I')], 'pagament'));
+denied(fn() => Access::scope([row(1, 'P', 'C'), row(2, 'P')], 'pagaments'));
+denied(fn() => Access::scope([row(1, 'G', 'C'), row(2, 'G'), row(3, 'P')], 'pagaments'));
 denied(fn() => Access::scope([], 'pagament'));
 denied(fn() => Access::scope([row(1, 'I'), row(2, 'I')], 'pagament'));
 denied(fn() => Access::scope([row(1, 'P'), row(2, 'G')], 'pagaments'));

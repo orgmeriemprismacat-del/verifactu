@@ -40,7 +40,8 @@ class PagamentCursAutomatic {
          AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T')
          AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
                          WHERE other.IDPAG = inscripcions.IDPAG
-                           AND other.ID <> inscripcions.ID)";
+                           AND other.ID <> inscripcions.ID
+                            AND other.`INSC CURS` IN ('0', '1', 'M'))";
       // Keep a V2 confirmation bound to the authenticated enrollment across
       // the reader's lookup and this separate database connection.
       if ($expectedEnrollmentId !== null) $cnsInsc .= " AND ID=?";

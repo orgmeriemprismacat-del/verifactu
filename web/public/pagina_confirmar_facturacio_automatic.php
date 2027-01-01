@@ -172,7 +172,7 @@ try {
         $billingStage = 'ENROLLMENT_FETCH';
         $stmt = $db->connexio->prepare(
             'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT
-               FROM inscripcions WHERE IDPAG = ? AND ID = ? LIMIT 1'
+               FROM inscripcions WHERE IDPAG = ? AND ID = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 1'
         );
         $enrollmentId = (int) $approved['enrollment_id'];
         $stmt->bind_param('si', $idPag, $enrollmentId);

@@ -198,10 +198,14 @@ final class GroupedPaymentInvitationPolicy
         return self::withLock($sif,$source,$idpag,function () use($sif,$web,$source,$idpag,$action,$expected,$actor) {
             // READ and mutations check every member before exposing any version.
             // REVOKE remains possible after cancellation or full payment.
-            $q = self::query($web, 'SELECT ID,TIPUS_INSC FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001', [$idpag]);
+            $q = self::query($web, 'SELECT ID,TIPUS_INSC,`INSC CURS` FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001', [$idpag]);
             $rows = $q->fetchAll(PDO::FETCH_ASSOC);
             if ($rows === [] || count($rows)>2000) throw new RuntimeException('GROUPED_INVITATION_SCOPE_INVALID', 409);
             $type = $source === 'PACK' ? 'P' : 'G';
+            // Preserve revocation of a fully historical invitation, but a
+            // course-change row must not invalidate the current product.
+            $currentRows = array_values(array_filter($rows, static fn(array $row): bool => ($row['INSC CURS'] ?? null) !== 'C'));
+            if ($currentRows !== []) $rows = $currentRows;
             foreach ($rows as $row) {
                 if (($row['TIPUS_INSC'] ?? null) !== $type || (int)($row['ID']??0)<1)
                     throw new RuntimeException('GROUPED_INVITATION_SCOPE_INVALID', 409);

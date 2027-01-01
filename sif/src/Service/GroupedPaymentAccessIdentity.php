@@ -78,16 +78,14 @@ final class GroupedPaymentAccessIdentity
             $block->execute([$source, (string)$idpag, $idpag]);
             if ($block->fetchColumn() !== false) throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
         }
-        // The scope is *all* rows under the link, not a representative member.
-        // Any conflicting type or absent academic activation invalidates it.
-        // Same opt-in revision fence as ordinary CURS. Membership remains
-        // all rows, not just the current paying participants; historical
-        // financial records and the explicitly authorized payer stay intact.
+        // New payment membership excludes course-change history (C).
+        // Keep the revision fence for the remaining original roster and
+        // keep all historical financial records and authorized payers intact.
         $revisionEnabled=AcademicIdentityCheckoutFence::enabled();
         $revisionColumn=$revisionEnabled?',ACADEMIC_IDENTITY_REVISION':'';
         $stmt = $legacy->prepare(
             "SELECT ID,TIPUS_INSC,`INSC CURS`,NOM,COGNOMS,DNI,CORREU,A_PAGAR,PAGAMENT".$revisionColumn."
-             FROM inscripcions WHERE IDPAG=? ORDER BY ID ASC LIMIT 2001"
+             FROM inscripcions WHERE IDPAG=? AND (`INSC CURS` IS NULL OR `INSC CURS` <> 'C') ORDER BY ID ASC LIMIT 2001"
         );
         $stmt->execute([$idpag]);
         $all = $stmt->fetchAll(PDO::FETCH_ASSOC);

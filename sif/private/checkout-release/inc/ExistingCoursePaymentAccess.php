@@ -13,7 +13,7 @@ final class ExistingCoursePaymentAccess
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
-WHERE i.ID = ?
+WHERE i.ID = ? AND i.`INSC CURS` IN ('0', '1', 'M')
   AND (
     (UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%')
     OR (
@@ -25,7 +25,8 @@ WHERE i.ID = ?
     )
   )
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
-                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
+                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
+                    AND other.`INSC CURS` IN ('0', '1', 'M'))
 LIMIT 2
 SQL;
 
@@ -34,6 +35,7 @@ SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.IDPAG = ? AND i.USUARI = ? AND i.USUARI <> '0'
+  AND i.`INSC CURS` IN ('0', '1', 'M')
   AND (
     (UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%')
     OR (
@@ -45,7 +47,8 @@ WHERE i.IDPAG = ? AND i.USUARI = ? AND i.USUARI <> '0'
     )
   )
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
-                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
+                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
+                    AND other.`INSC CURS` IN ('0', '1', 'M'))
 LIMIT 2
 SQL;
 
@@ -53,7 +56,8 @@ SQL;
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES,
        CASE WHEN EXISTS (SELECT 1 FROM inscripcions other
-                         WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
+                         WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
+                    AND other.`INSC CURS` IN ('0', '1', 'M'))
             THEN 0 ELSE 1 END AS IDPAG_UNIQUE
 FROM inscripcions i
 WHERE i.USUARI = ? AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0', '1', 'M')
