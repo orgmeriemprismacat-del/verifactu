@@ -608,7 +608,7 @@ final class CourseCancellationIngressFence
      * With the DEV fence OFF keep the prior native behavior. */
     public static function withCurrentEnrollment(PDO $sif,PDO $web,int $id,?int $expectedIdpag,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceRequested()) return $run();
+        if (!in_array(getenv('SIF_ENV'),['development','preproduction'],true) || !ManualLinkedRuntime::fenceRequested()) return $run();
         ManualLinkedRuntime::assertCoherentFence();
         self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $id<1 || $web->inTransaction()) throw SifException::conflict('CUR010 invalid native enrollment');

@@ -40,6 +40,8 @@ try {
     $client = new SifInternalUsocClient();
     $action = strtolower(trim((string) ($_POST['action'] ?? '')));
 
+    if (getenv('SIF_ENV')==='preproduction' && !in_array($action,['view','lifecycle_plan'],true))
+        throw new RuntimeException('Operació fora del circuit de baixa.',403);
     if ($action === 'view') {
         $result = $client->viewCase(
             $actorId,

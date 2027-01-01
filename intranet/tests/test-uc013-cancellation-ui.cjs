@@ -2,7 +2,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 let checks=0;const check=(a,b)=>{assert.deepEqual(a,b);checks++;};
 function harness(saved=new Map(),initial=''){
- const ids=['usoc-cancellation','usoc-cancel-request','usoc-cancel-code','usoc-cancel-date','usoc-cancel-confirm','usoc-cancel-status','usoc-cancel-form','usoc-cancel-execute','usoc-cancel-academic','usoc-cancel-new','usoc-cancel-message','usoc-cancel-reason','usoc-id-insc','usoc-idpag'];
+ const ids=['usoc-cancel-skip','usoc-cancel-retry','usoc-cancellation','usoc-cancel-request','usoc-cancel-code','usoc-cancel-date','usoc-cancel-confirm','usoc-cancel-status','usoc-cancel-form','usoc-cancel-execute','usoc-cancel-academic','usoc-cancel-new','usoc-cancel-message','usoc-cancel-reason','usoc-id-insc','usoc-idpag'];
  for(const role of ['student','entity'])for(const key of ['fiscal','economic','fiscal_reason','economic_reason','approval','rectification_amount','rectification_reason','refund_amount','refund_reference','refund_movement_date'])ids.push('usoc-cancel-'+role+'-'+key);
  const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',checked:false,disabled:false,textContent:'',events:{},addEventListener(e,fn){this.events[e]=fn;}}]));
  const queue=[],calls=[];
@@ -13,7 +13,7 @@ function harness(saved=new Map(),initial=''){
 }
 (async()=>{
  const h=harness();check(h.calls.length,0);check(h.nodes['usoc-cancel-academic'].disabled,true);
- h.nodes['usoc-cancel-confirm'].checked=true;await h.emit('usoc-cancel-form','submit');check(h.calls.length,0);
+ h.nodes['usoc-cancel-confirm'].checked=true;await h.emit('usoc-cancel-confirm','change');await h.emit('usoc-cancel-form','submit');check(h.calls.length,0);
  for(const role of ['student','entity']){h.nodes['usoc-cancel-'+role+'-fiscal'].value='DEFER_FISCAL';h.nodes['usoc-cancel-'+role+'-economic'].value='DEFER_REFUND';}
  h.nodes['usoc-cancel-code'].value='CANCEL_REQUEST';h.nodes['usoc-cancel-date'].value='2026-10-26T12:00:00';
  const execution={STATE:'COMPLETED',OPERATION:'CANCELLATION',ID_INSC:88,IDPAG:188,REQUEST_ID:'cancel-11111111-1111-4111-8111-111111111111'};
@@ -38,6 +38,12 @@ function harness(saved=new Map(),initial=''){
  const lost=harness();lost.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;
  lost.nodes['usoc-cancel-confirm'].checked=true;lost.nodes['usoc-cancel-date'].value='2026-10-26T12:00:00';lost.nodes['usoc-cancel-code'].value='CANCEL_REQUEST';
  for(const role of ['student','entity']){lost.nodes['usoc-cancel-'+role+'-fiscal'].value='DEFER_FISCAL';lost.nodes['usoc-cancel-'+role+'-economic'].value='DEFER_REFUND';}
+ await lost.emit('usoc-cancel-confirm','change');
+ lost.nodes['usoc-id-insc'].value='99';lost.nodes['usoc-idpag'].value='199';
+ await lost.emit('usoc-cancel-form','submit');
+ check(lost.calls.length,0);check(lost.nodes['usoc-cancel-confirm'].checked,false);
+ lost.nodes['usoc-id-insc'].value='88';lost.nodes['usoc-idpag'].value='188';
+ lost.nodes['usoc-cancel-confirm'].checked=true;await lost.emit('usoc-cancel-confirm','change');
  lost.queue.push(new Error('Synthetic timeout'));await lost.emit('usoc-cancel-form','submit');check(lost.nodes['usoc-cancel-execute'].disabled,true);
  lost.queue.push({ok:true,resolution:'NOT_FOUND',request_id:'another-reference',execution:null});await lost.emit('usoc-cancel-status');check(lost.nodes['usoc-cancel-execute'].disabled,true);
  lost.queue.push({ok:true,resolution:'NOT_FOUND',request_id:execution.REQUEST_ID,execution:null});await lost.emit('usoc-cancel-status');check(lost.nodes['usoc-cancel-execute'].disabled,false);check(lost.nodes['usoc-cancel-request'].value,execution.REQUEST_ID);check([...lost.saved.values()],[execution.REQUEST_ID]);
@@ -68,5 +74,19 @@ function harness(saved=new Map(),initial=''){
  await replay.emit('usoc-cancel-academic');
  check(replay.calls.filter(c=>c.action==='complete_cancellation_academic').length,1);
  check(replay.calls.filter(c=>c.action==='execute_cancellation').length,0);
+ const notices=harness(new Map(),execution.REQUEST_ID);
+ notices.queue.push({ok:true,execution,academic:{state:'PENDING',reason:'Calendari',skip_student:true}});
+ await notices.emit('usoc-cancel-status');
+ check(notices.nodes['usoc-cancel-skip'].checked,true);
+ check(notices.nodes['usoc-cancel-skip'].disabled,true);
+ notices.queue.push({ok:true,request_id:execution.REQUEST_ID,academic_completed:true,notices:{TUTOR:'blocked'}});
+ await notices.emit('usoc-cancel-academic');
+ check(notices.calls[1].skip_student,true);
+ check(notices.nodes['usoc-cancel-retry'].hidden,false);
+ notices.queue.push({ok:true,notices:{TUTOR:'sent'}});
+ await notices.emit('usoc-cancel-retry');
+ check(notices.calls[2].action,'retry_cancellation_notices');
+ check(notices.nodes['usoc-cancel-retry'].hidden,true);
+ check(notices.calls.filter(c=>c.action==='complete_cancellation_academic').length,1);
  console.log('UC013 cancellation UI: '+checks+' assertions PASS');
 })();

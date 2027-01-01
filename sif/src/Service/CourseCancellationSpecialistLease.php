@@ -39,7 +39,7 @@ final class CourseCancellationSpecialistLease
      * be free of admission markers, including the selected edition. */
     private static function assertMarkerScope(PDO $web,array $scope,string $root,?string $request):void
     {
-        if ($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+        if ($web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web')
             || !is_array($scope['editions']??null)||!in_array($root,$scope['editions'],true))
             throw new \DomainException('CUR010 specialist marker scope unavailable');
         foreach ($scope['editions'] as $edition) {
@@ -203,7 +203,8 @@ final class CourseCancellationSpecialistLease
         $individual=$mode!=='COURSE';
         if ($individual&&(array_key_exists('operation_id',$binding)||!in_array($binding['owner']??null,['PACK','GRUP','USOC'],true)))
             throw new \DomainException('Invalid individual specialist binding',409);
-        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
+        if (($mode==='INDIVIDUAL_PREVIEW' ? !TransitionalBusinessRuntime::individualCancellation() : getenv('SIF_ENV')!=='development')
+            || !ManualLinkedRuntime::fenceEnabled()
             || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)

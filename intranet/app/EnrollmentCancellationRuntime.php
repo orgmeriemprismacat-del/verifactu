@@ -10,15 +10,24 @@ final class EnrollmentCancellationRuntime
 {
     /** One mode decision for the cancellation owner. When selected, the
      * historical direct-money entry must not coexist with the #2008 modal. */
+    public static function environmentAllowed():bool
+    {
+        if (getenv('SIF_ENV')==='development') return true;
+        require_once __DIR__.'/TransitionalBusinessRuntime.php';
+        return getenv('SIF_ENV')==='preproduction'
+            && TransitionalBusinessRuntime::enabled('PAYMENT_PROJECTION_FENCE')
+            && TransitionalBusinessRuntime::enabled('PAYMENT_PROJECTION_FENCE_QUALIFIED');
+    }
+
     public static function transitionalEnabled(): bool
     {
-        return getenv('SIF_ENV')==='development' && getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')==='1'
+        return self::environmentAllowed() && getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')==='1'
             && getenv('INTRA_CANCELLATION_2008_DEV')==='1';
     }
 
     public static function webForCancellation(): PDO
     {
-        if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Només DEV',503);
+        if (!self::environmentAllowed()) throw new RuntimeException('Entorn de baixa no habilitat',503);
         return self::connection('WEB');
     }
 
@@ -57,7 +66,7 @@ final class EnrollmentCancellationRuntime
     private static function connection(string $name): PDO
     {
         $environment = (string) getenv('SIF_ENV');
-        if (!in_array($environment, ['development', 'test', 'preproduction'], true)) { throw new RuntimeException('Circuit acadèmic UC006 preparat només per DEV/TEST', 503); }
+        if (!in_array($environment, ['development', 'test', 'preproduction'], true)) { throw new RuntimeException('Circuit acadèmic UC006 preparat només per DEV/TEST/PRE', 503); }
         if ($environment==='development' && (self::transitionalEnabled()
             || ($name!=='WEB' && getenv('INTRA_COURSE_STATUS_EXECUTION_DEV')==='1'))) {
             require_once __DIR__.'/IntranetDevOwnerConnection.php';
@@ -66,6 +75,11 @@ final class EnrollmentCancellationRuntime
         $prefix = 'SIF_ENROLLMENT_CANCELLATION_' . $name;
         $dsn = (string) getenv($prefix . '_DSN'); $user = (string) getenv($prefix . '_USER');
         $expected = (string) getenv($prefix . '_DATABASE'); $options = [];
+        if ($environment==='preproduction' && in_array($name,['MOODLE','MOODLE_PREVIOUS'],true)) {
+            $campus=$name==='MOODLE'?'CURRENT':'OLD';
+            if ($expected==='' || $expected!==getenv('INTRA_MOODLE_'.$campus.'_PRE_DATABASE'))
+                throw new RuntimeException('Cal verificar la base Moodle de PRE.',503);
+        }
         if (!str_starts_with($dsn, 'mysql:') || $user === '' || $expected === '') { throw new RuntimeException('Connexió acadèmica UC006 no configurada', 503); }
         foreach (explode(';', substr($dsn, 6)) as $part) {
             if (!str_contains($part, '=')) { throw new RuntimeException('DSN acadèmic no vàlid', 503); }
@@ -91,7 +105,7 @@ final class EnrollmentCancellationRuntime
             if ($name==='WEB') {
                 require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
                 TransitionalDedicatedWebWriter::assertIndependent($user,(string)getenv($prefix.'_PASSWORD'),'CANCELLATION');
-                TransitionalDedicatedWebWriter::assertPdo($db,'CANCELLATION');
+                TransitionalDedicatedWebWriter::assertPdo($db,'CANCELLATION',$environment==='preproduction' && self::transitionalEnabled());
             }
             return $db;
         } catch (PDOException $error) { throw new RuntimeException('No es pot connectar a la base acadèmica', 503, $error); }

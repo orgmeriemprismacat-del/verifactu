@@ -34,6 +34,14 @@ final class UsocCourseChangeAcademicRuntime
         });
     }
 
+    public static function preflightCancellation(SifInternalUsocClient $client,array $roles,string $actor,int $id,int $pay,string $request):void
+    {
+        $service=self::createCancellation($client,$roles);
+        $service->preflight($id,$pay);
+        require_once __DIR__.'/UsocCancellationNotices.php';
+        UsocCancellationNotices::remember($actor,$id,$pay,$request);
+    }
+
     public static function createCancellation(SifInternalUsocClient $client,array $roles): UsocCancellationAcademicService
     {
         if (getenv('SIF_USOC_CANCELLATION_ACADEMIC_ENABLED')!=='1') throw new RuntimeException('USOC academic cancellation is disabled',503);
@@ -52,6 +60,11 @@ final class UsocCourseChangeAcademicRuntime
         $dsn=(string)getenv($prefix.'_DSN'); $user=(string)getenv($prefix.'_USER');
         $expected=(string)getenv($prefix.'_DATABASE');
         if (!str_starts_with($dsn,'mysql:') || $user === '' || $expected === '') throw new RuntimeException('Academic database account is not configured',503);
+        if ($environment==='preproduction' && in_array($name,['MOODLE','MOODLE_PREVIOUS'],true)) {
+            $campus=$name==='MOODLE'?'CURRENT':'OLD';
+            if ($expected==='' || $expected!==getenv('INTRA_MOODLE_'.$campus.'_PRE_DATABASE'))
+                throw new RuntimeException('Cal verificar la base Moodle de PRE.',503);
+        }
         $options=[];
         foreach (explode(';',substr($dsn,6)) as $part) {
             if (!str_contains($part,'=')) throw new RuntimeException('Invalid academic DSN',503);

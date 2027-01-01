@@ -39,7 +39,7 @@ final class EnrollmentCancellationPreviewService
         }
 
         try {
-            if (getenv('SIF_ENV')==='development' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
+            if (TransitionalBusinessRuntime::individualCancellation() && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
                 $this->cases->lockTransitionalScope($this->db,$enrollmentId,$requestId);
             }
             $case = $this->cases->begin(

@@ -114,9 +114,11 @@ class SifInternalApiClient
             return;
         }
         if ($scope === 'UC006_INDIVIDUAL') {
-            $host='https://pay-dev.prisma.cat';
+            require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+            require_once __DIR__.'/TransitionalBusinessRuntime.php';
+            $host='https://'.TransitionalBusinessRuntime::payHost();
             $path='/api/enrollment-cancellations/manage.php';
-            if (getenv('SIF_ENV')!=='development'
+            if (!EnrollmentCancellationRuntime::environmentAllowed()
                 || !in_array(trim((string)getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')),['',$host.$path,$host.':443'.$path],true)
                 || !in_array(trim((string)getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')),['',$path],true)) {
                 throw new RuntimeException('UC006 cancellation target unavailable',503);
@@ -265,8 +267,9 @@ class SifInternalApiClient
                         'apply_signed','propose_grouped_rectification','individual_link_preview','individual_link_block'],true),
                 default=>false,
             };
-            if (getenv('SIF_ENV')!=='development'||!$allowed||!in_array($url,['https://pay-dev.prisma.cat'.$path,'https://pay-dev.prisma.cat:443'.$path],true))
-                throw new RuntimeException('Operació fora de l’àmbit UC006 individual DEV',403);
+            $host='https://'.TransitionalBusinessRuntime::payHost();
+            if (!EnrollmentCancellationRuntime::environmentAllowed()||!$allowed||!in_array($url,[$host.$path,$host.':443'.$path],true))
+                throw new RuntimeException('Operació fora de l’àmbit UC006 individual',403);
             return;
         }
         if ($this->devScope==='CUR010') {
@@ -2327,7 +2330,8 @@ class SifInternalApiClient
         // Validate legacy pins above even in DEV. Never retry a refused
         // command via the administrative endpoint or the bulk child owner.
         if ($this->hasIndividualCancellationContext()) {
-            if (!in_array($url,['https://pay-dev.prisma.cat'.$signedPath,'https://pay-dev.prisma.cat:443'.$signedPath],true)
+            $pay='https://'.TransitionalBusinessRuntime::payHost();
+            if (!in_array($url,[$pay.$signedPath,$pay.':443'.$signedPath],true)
                 || $sourceType!=='CURS' || $reasonCode!==($preview?'ADMIN_INVALIDATION':'WITHDRAWAL')
                 || !in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED',$roles,true)
                 || in_array('PAYMENT_CHANNEL',$roles,true))

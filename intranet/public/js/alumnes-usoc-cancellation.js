@@ -11,8 +11,22 @@
     const openingKey=storageKey(), openingReference=value('usoc-cancel-request');
     const message=get('usoc-cancel-message'); let busy=false, completed=null, uncertain=false, resolved=false;
     const reasonField=get('usoc-cancel-reason');
+    const skip=get('usoc-cancel-skip'), retry=get('usoc-cancel-retry');
+    let retryFor=null;
+    let reviewed=null;
+    get('usoc-cancel-confirm').addEventListener('change',()=>{reviewed=identity();});
+    function noticeSummary(results) {
+        if (!results) return '';
+        const values=Object.values(results);
+        const pending=values.some(v=>!['sent','duplicate'].includes(v));
+        retryFor=pending?identity():null;
+        if(values.includes('review')) return ' Hi ha avisos amb resultat incert. Revisa’ls abans de reenviar.';
+        return pending?' Hi ha avisos pendents d’enviament.':' Avisos enviats.';
+    }
     let frozen=false;
     const refresh=()=>{
+        if(skip) skip.disabled=busy||frozen||completed!==identity();
+        if(retry) retry.hidden=busy||retryFor!==identity();
         reasonField.readOnly=busy||frozen;
         reasonField.disabled=completed!==identity();
         const selection=get('usoc-cancel-selection');
@@ -28,11 +42,13 @@
     async function request(payload) {
         const csrf=document.querySelector('meta[name="csrf-token-alumnes-lifecycle"]')?.content||'';
         const response=await fetch('/ajax/alumnes/sifUsoc.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
+        if(response.status===401) throw new Error('La sessió ha caducat. Torna a entrar i recupera la baixa amb la mateixa referència.');
         const data=await response.json(); if (!response.ok||data.ok!==true) throw new Error(data.error||'Operació no confirmada.');return data;
     }
     function showStatus(data,context) {
         if (data.resolution==='NOT_FOUND' && data.execution===null && data.request_id===value('usoc-cancel-request') && context===identity()) {
-            completed=null;resolved=false;uncertain=false;
+            completed=null;resolved=false;uncertain=false;retryFor=null;
+        if(skip) skip.checked=false;
             message.textContent='No consta cap resolució guardada. Pots corregir i reenviar amb aquesta mateixa referència; això no acredita cap resultat bancari.';
             return;
         }
@@ -52,8 +68,11 @@
             if(tax && refund) lines.push(label+' · '+tax+' · '+refund);
         }
         const academic=data.academic;
+        retryFor=null;
+        if(skip) skip.checked=academic?.skip_student===true;
         switch(academic?.state){
             case 'COMPLETE':
+                if(typeof academic.skip_student==='boolean') retryFor=context;
                 resolved=true;
                 reasonField.value='';
                 lines.push('Baixa acadèmica ja registrada a WEB. No cal repetir cap pas a Moodle.');
@@ -90,6 +109,11 @@
     get('usoc-cancel-form').addEventListener('input',event=>{if(event.target?.id!=='usoc-cancel-confirm')get('usoc-cancel-confirm').checked=false;});
     get('usoc-cancel-form').addEventListener('submit',async event=>{
         event.preventDefault();if(busy||uncertain||!storageKey()||!get('usoc-cancel-confirm').checked)return;
+        if (reviewed!==identity()) {
+            get('usoc-cancel-confirm').checked=false;
+            message.textContent='Ha canviat la inscripció. Revisa les decisions abans de confirmar.';
+            return;
+        }
         const input={reason_code:value('usoc-cancel-code'),effective_at:value('usoc-cancel-date').replace('T',' ')};
         if(input.effective_at.length===16)input.effective_at+=':00';
         for(const role of ['student','entity']) {
@@ -109,10 +133,18 @@
             showStatus(await request({action:'cancellation_execution_status',request_id:reference}),selected);
         }catch(error){message.textContent=error.message+' Consulta l’estat amb la mateixa referència.';}finally{busy=false;get('usoc-cancel-confirm').checked=false;refresh();}
     });
+    retry?.addEventListener('click',async()=>{
+        if(busy||retryFor!==identity())return;
+        busy=true;refresh();
+        try {
+            const data=await request({action:'retry_cancellation_notices',request_id:value('usoc-cancel-request')});
+            message.textContent='Baixa registrada.'+noticeSummary(data.notices);
+        } catch(error) {message.textContent=error.message;} finally {busy=false;refresh();}
+    });
     get('usoc-cancel-academic').addEventListener('click',async()=>{
         if(busy||completed!==identity())return;const reference=value('usoc-cancel-request'),reason=value('usoc-cancel-reason');if(!reason){message.textContent='Indica el motiu acadèmic de baixa.';return;}const selected=identity();
         busy=true;completed=null;refresh();
-        try {const data=await request({action:'complete_cancellation_academic',request_id:reference,reason});if(data.academic_completed!==true || data.request_id!==reference)throw new Error('Baixa acadèmica no confirmada.');if(identity()!==selected)throw new Error('La selecció ha canviat; consulta la baixa '+reference);completed=null;resolved=true;reasonField.value='';message.textContent='Baixa acadèmica i Moodle confirmades. Els pendents fiscals o econòmics s’han de resoldre separadament.';}catch(error){message.textContent=error.message+' Conserva la mateixa referència per recuperar la baixa.';}finally{busy=false;refresh();}
+        try {const data=await request({action:'complete_cancellation_academic',request_id:reference,reason,skip_student:skip?.checked===true});if(data.academic_completed!==true || data.request_id!==reference)throw new Error('Baixa acadèmica no confirmada.');if(identity()!==selected)throw new Error('La selecció ha canviat; consulta la baixa '+reference);completed=null;resolved=true;reasonField.value='';message.textContent='Baixa acadèmica i Moodle confirmades. Els pendents fiscals o econòmics s’han de resoldre separadament.'+noticeSummary(data.notices);}catch(error){message.textContent=error.message+' Conserva la mateixa referència per recuperar la baixa.';}finally{busy=false;refresh();}
     });
     function restoreReference(){
         const key=storageKey();frozen=false;

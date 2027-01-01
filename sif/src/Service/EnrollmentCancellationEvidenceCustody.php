@@ -25,7 +25,7 @@ final class EnrollmentCancellationEvidenceCustody
 
     private static function request(string $request): void
     {
-        self::guard(getenv('SIF_ENV')==='development'
+        self::guard(TransitionalBusinessRuntime::individualCancellation()
             && getenv('SIF_CANCELLATION_2008_PAID')==='1'
             && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request)===1);
     }

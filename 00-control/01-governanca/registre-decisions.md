@@ -7167,3 +7167,9 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
   tests/workflow-contract.php. Implementació i proves locals de contracte,
   acceptació HTTP/CLI real, MySQL i desplegament pendents; cap prova amb
   dades reals o aplicació a PROD.
+
+### DEC-AL012-PRE-2027-01-01-01 · Baixa individual a PRE
+
+Meriem demana l’01/01/2027 que el runtime governi la baixa i que es pugui utilitzar a intranet PRE. Seguiment de DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01 a la PR #3093. Es descarta identificar PRE com a DEV perquè barrejaria permisos, dades i correu. Es mantenen la sessió, l’ACL de Consulta alumne, els controls de pagament i les aprovacions fiscals. En baixa finançada USOC es recuperen els avisos originals quan WEB i Moodle han acabat. No hi ha autorització de desplegament ni activació SMTP.
+
+Per validar PRE cal comprovar els comptes separats, els dos noms de campus PRE i els dominis intranet-pre i pay-pre. El circuit individual conserva la clau històrica INTRA_CANCELLATION_2008_DEV i requereix la protecció de pagaments PRE qualificada. Aplicar només a web_pre la migració 2027_01_01_002008_cancellation_web_pre.sql si falta la taula. El compte UC006 requereix els permisos de columna del registre comprovats a cancellation-runtime-notices.php. El compte acadèmic USOC conserva els permisos limitats a la matrícula. La recuperació USOC requereix emmagatzematge persistent privat intranet/private/uc013-preproduction, compartit entre els processos. Conservar les marques d’enviament durant els reintents. No repetir un lliurament de resultat incert sense conciliació. Pendent validar al hosting la sessió, els permisos, els casos especials i el lliurament real.

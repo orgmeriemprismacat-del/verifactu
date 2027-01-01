@@ -55,7 +55,16 @@ final class UsocCancellationAcademicService
             && (int)$row['VALID_DESC']===1 && $row['USOC_PAYMENT_MODEL']==='ENTITY_FINANCING';
     }
 
-    public function complete(string $actor,array $roles,string $requestId,string $reason,?Closure $onClaim=null): array
+    public function preflight(int $id,int $pay):void
+    {
+        $this->inspectSchema();
+        $source=$this->source($id,$pay);
+        if (!self::eligible($source) || str_contains((string)$source['OBSERVACIONS'],'[SIF_USOC_CANCELLATION_'))
+            throw new RuntimeException('Cal recuperar o revisar la baixa anterior.',409);
+        $this->assertExclusiveAccess($source);
+    }
+
+    public function complete(string $actor,array $roles,string $requestId,string $reason,?Closure $onClaim=null,?Closure $prepareNotices=null): array
     {
         $requestId=UsocInput::requestId($requestId);
         if ($actor==='' || trim($reason)==='' || strlen($reason)>1000 || preg_match('/SIF[-_]USOC/i',$reason)) throw new RuntimeException('Invalid cancellation reason',422);
@@ -83,6 +92,7 @@ final class UsocCancellationAcademicService
             // the request or withdrawing either campus access.
             $this->assertStorableReason($reason);
             $this->assertExclusiveAccess($source);
+            if ($prepareNotices!==null) $prepareNotices($this->web,$source);
             if (!str_contains((string)$source['OBSERVACIONS'],$pending)) {
                 $this->web->beginTransaction();
                 if ($this->source($id,$idpag,true)!==$source) throw new RuntimeException('Cancellation source changed before claim',409);

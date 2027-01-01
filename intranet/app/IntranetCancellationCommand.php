@@ -678,6 +678,18 @@ final class IntranetCancellationCommand
         return ['notices'=>$notices,'mail'=>self::mailContext($db,$person,$user,$notices)];
     }
 
+    public static function tutorAddress(PDO $db,array $person,?string $hash):?string
+    {
+        if ($hash===null) return null;
+        $course=self::one($db,IntranetEnrollmentAcademicReader::CANCELLATION_EDITION_SQL,
+            [$person['ANY'].$person['CURS'].$person['MES'],$person['Grup']]);
+        self::ensure((bool)$course);
+        $recipient=self::one($db,self::TUTOR_SQL,[$course['ID_CUHO']]);
+        $email=strtolower(trim((string)($recipient['MAIL_PRISMA']??'')));
+        self::ensure(hash_equals($hash,hash('sha256',$email)));
+        return $email;
+    }
+
     private static function phase(PDO $db,string $request,string $phase): void
     {
         $db->prepare('UPDATE '.self::TABLE.' SET phase=? WHERE request_id=?')->execute([$phase,$request]);

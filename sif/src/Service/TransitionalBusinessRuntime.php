@@ -27,6 +27,12 @@ final class TransitionalBusinessRuntime
             && ($config['documents']['fiscal_qr_enabled'] ?? null) === false);
     }
 
+    public static function individualCancellation(): bool
+    {
+        return getenv('SIF_ENV')==='development'
+            || (getenv('SIF_ENV')==='preproduction' && ManualLinkedRuntime::fenceEnabled());
+    }
+
     public static function schema(string $kind): string
     {
         $env = getenv('SIF_ENV');

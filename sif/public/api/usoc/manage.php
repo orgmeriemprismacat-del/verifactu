@@ -713,7 +713,7 @@ try {
             (string)($actor['actor_id']??''),(array)($actor['roles']??[]),$input,$cancellationAudit,$cancellationAttempt
         );
         $execution=$execute;
-        if (getenv('SIF_ENV')==='development' && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+        if (in_array(getenv('SIF_ENV'),['development','preproduction'],true) && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
             // A terminal replay is validated again by the canonical owner;
             // it does not initiate fiscal or academic effects on a closed row.
             $prior=(new UsocLifecycleExecutionRepository(new UuidGenerator()))

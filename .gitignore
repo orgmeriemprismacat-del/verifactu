@@ -55,3 +55,6 @@ playwright/.cache/
 
 # Fotografies personals d'INTRANET: només emmagatzematge privat FTP.
 intranet/private/assets/img/profiles/
+
+# Private USOC recovery and delivery receipts
+/intranet/private/uc013-*/

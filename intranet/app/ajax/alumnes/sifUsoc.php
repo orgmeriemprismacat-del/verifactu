@@ -48,6 +48,9 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if (getenv('SIF_ENV')==='preproduction' && !in_array($action,[
+        'view','execute_cancellation','cancellation_execution_status','complete_cancellation_academic','retry_cancellation_notices',
+    ],true)) throw new RuntimeException('Operació fora del circuit de baixa.',403);
     $client = new SifInternalUsocClient();
 
     if ($action === 'view') {
@@ -61,19 +64,40 @@ try {
             '/alumnes/mostrar-alumne/'
         );
 
-        if ($action === 'complete_cancellation_academic') {
-            if (array_diff(array_keys($payload),['action','request_id','reason'])!==[]) throw new InvalidArgumentException('Unknown cancellation field',422);
+        if ($action==='retry_cancellation_notices') {
+            require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
+            require_once $root.'/app/UsocCancellationNotices.php';
+            $requestId=UsocInput::requestId($payload['request_id']??null);
+            $result=$client->cancellationExecutionStatus($actorId,$roles,$requestId);
+            if (($result['ok']??false)!==true || !is_array($result['execution']??null))
+                throw new RuntimeException('Cal verificar la baixa.',409);
+            $execution=$result['execution'];
+            $state=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)->status($actorId,$requestId,$execution);
+            if ($state['state']!=='COMPLETE') throw new RuntimeException('Baixa encara no confirmada.',409);
+            $response=['ok'=>true,'notices'=>UsocCancellationNotices::deliver($actorId,$requestId,
+                (int)$execution['ID_INSC'],(int)$execution['IDPAG'])];
+        } elseif ($action === 'complete_cancellation_academic') {
+            if (array_diff(array_keys($payload),['action','request_id','reason','skip_student'])!==[]) throw new InvalidArgumentException('Unknown cancellation field',422);
             if (!is_string($payload['reason'] ?? null)) throw new InvalidArgumentException('Missing cancellation reason',422);
             require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
             $requestId=UsocInput::requestId($payload['request_id']??null);
             $reason=$payload['reason'];
+            require_once $root.'/app/UsocCancellationNotices.php';
+            $skip=$payload['skip_student']??false;
+            if (!is_bool($skip)) throw new InvalidArgumentException('Opció de correu incorrecta.',422);
+            $prepare=static fn(PDO $web,array $source)=>UsocCancellationNotices::freeze(
+                $web,$source,$usuariObject,$actorId,$requestId,$reason,$skip);
             $remember=static function(int $id,int $idpag)use($actorId,$requestId,$reason):void {
                 $_SESSION['usoc_cancellation_hint'][$id]=[
                     'actor'=>$actorId,'idpag'=>$idpag,'request_id'=>$requestId,'pending_reason'=>$reason,
                 ];
             };
             $response=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)
-                ->complete($actorId,$roles,$requestId,$reason,$remember);
+                ->complete($actorId,$roles,$requestId,$reason,$remember,$prepare);
+            try {
+                $plan=UsocCancellationNotices::read($actorId,$requestId);
+                if ($plan) $response['notices']=UsocCancellationNotices::deliver($actorId,$requestId,$plan['id'],$plan['pay']);
+            } catch (Throwable $error) { $response['notices']=['status'=>'review']; }
             foreach (($_SESSION['usoc_cancellation_hint']??[]) as $id=>$hint) {
                 if (($hint['actor']??null)===$actorId && ($hint['request_id']??null)===$requestId)
                     unset($_SESSION['usoc_cancellation_hint'][$id]['pending_reason']);
@@ -101,8 +125,12 @@ try {
                         && (string)($hint['idpag']??'')===(string)$execution['IDPAG'] ? ($hint['pending_reason']??null) : null;
                     require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
                     try {
-                        $response['academic']=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)
-                            ->status($actorId,$requestId,$execution,$saved);
+                        $service=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles);
+                        require_once $root.'/app/UsocCancellationNotices.php';
+                        $plan=UsocCancellationNotices::read($actorId,$requestId);
+                        $response['academic']=$service->status($actorId,$requestId,$execution,$plan['reason']??$saved);
+                        if ($plan) $response['academic']['skip_student']=$plan['skip'];
+                        // The stored plan cannot authorize closure.
                     } catch (Throwable $failure) {
                         // Preserve the financial receipt when the independent WEB check fails.
                         $response['academic']=['state'=>match((int)$failure->getCode()){
@@ -204,6 +232,8 @@ try {
             ) {
                 throw new RuntimeException('Invalid USOC cancellation input', 422);
             }
+            require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
+            UsocCourseChangeAcademicRuntime::preflightCancellation($client,$roles,$actorId,$idInsc,$idpag,$requestId);
             // Keep a lookup hint even if the response is lost after SIF commits.
             // Only a fresh, actor-authorized SIF read can authorize the next step.
             if (!is_array($_SESSION['usoc_cancellation_hint']??null)) $_SESSION['usoc_cancellation_hint']=[];

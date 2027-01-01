@@ -234,7 +234,8 @@ try {
     unlink($root.'/app/fiscal-ui-enabled');
     touch($root.'/app/cancellation-enabled');
     [$status]=$request('sifUsoc.php',['action'=>'execute_cancellation','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[]]);
-    $check($status===200,'Signed cancellation dispatch');
+    $check($status===503,'No economic write when academic cancellation is disabled');
+    file_put_contents($root.'/app/hint',json_encode([12=>['actor'=>'server-actor','idpag'=>13,'request_id'=>'cancel-test']]));
     [$status,$body]=$request('sifUsoc.php',['action'=>'cancellation_execution_status','request_id'=>'cancel-test']);
     $check($status===200 && $body['execution']['STATE']==='COMPLETED' && $body['academic']['state']==='UNAVAILABLE','Financial receipt survives disabled academic runtime');
     $check($body['decisions']['entity']['economic_action']==='DEFER_REFUND' && !str_contains(json_encode($body),'private')

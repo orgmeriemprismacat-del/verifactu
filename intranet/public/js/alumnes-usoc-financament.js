@@ -60,7 +60,9 @@
         }
     }
 
-    function renderCase(data) {        if (!data) return;
+    function renderCase(data) {
+        if (!data || (data.ID_INSC && String(data.ID_INSC)!==field('usoc-id-insc'))
+            || (data.IDPAG && String(data.IDPAG)!==field('usoc-idpag'))) return;
         $('#usoc-student-invoice').text(data.UUID_STUDENT_INVOICE || '—');
         $('#usoc-student-amount').text(data.STUDENT_AMOUNT ? money(data.STUDENT_AMOUNT) + ' €' : '—');
         $('#usoc-student-status').text(data.STUDENT_PAYMENT_STATUS || '—');
@@ -75,8 +77,7 @@
         if (data.STUDENT_AMOUNT) $('#usoc-student-input-amount').val(money(data.STUDENT_AMOUNT));
         if (data.ENTITY_AMOUNT) $('#usoc-entity-input-amount').val(money(data.ENTITY_AMOUNT));
         if (data.UUID_ENTITY_INVOICE) $('#usoc-payment-uuid').val(data.UUID_ENTITY_INVOICE);
-        if (data.ID_INSC) $('#usoc-id-insc').val(data.ID_INSC);
-        if (data.IDPAG) $('#usoc-idpag').val(data.IDPAG);
+
     }
 
     function post(action, payload) {

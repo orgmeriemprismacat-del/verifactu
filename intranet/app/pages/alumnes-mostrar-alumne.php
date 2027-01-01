@@ -17,13 +17,15 @@ try {
         $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
         throw new RuntimeException('Sessió no disponible', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
     }
-    if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Canal no disponible',404);
+    $host=IntranetStudentConsultationAccess::host();
+    if (!in_array($_SERVER['HTTP_HOST']??'',[$host,$host.':443'],true)) throw new RuntimeException('Canal no disponible',404);
     $stage = 'ACL';
     require_once $app . '/SifAuthenticatedActor.php';
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
     [$actor] = SifAuthenticatedActor::fromUser($user);
     $technicalNotices=IntranetStudentConsultationAccess::technicalNotices($actor);
     LegacyInvoiceReadAuthorization::assertCanView($user, IntranetStudentConsultationAccess::ROUTE);
+    if (getenv('SIF_ENV')==='preproduction' && empty($_SESSION['dev_csrf'])) $_SESSION['dev_csrf']=bin2hex(random_bytes(32));
     $logoutCsrf = $_SESSION['dev_csrf'] ?? '';
     if (!is_string($logoutCsrf) || $logoutCsrf === '') throw new RuntimeException('Sessió incompleta',401);
     $csrfLogoutField = '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">';

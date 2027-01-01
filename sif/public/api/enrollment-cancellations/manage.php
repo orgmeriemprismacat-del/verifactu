@@ -2,6 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
+use Prisma\Sif\Service\TransitionalBusinessRuntime;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -93,8 +94,8 @@ try {
     if (in_array($action,['individual_link_preview','individual_link_block'],true)) {
         $stage='REQUEST';
         try {
-            if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
-                || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            if (($config['env']??null)!==getenv('SIF_ENV') || !TransitionalBusinessRuntime::individualCancellation()
+                || $db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
                 || !\Prisma\Sif\Service\EnrollmentCancellationRouteAuthority::allowsIndividualLink($payload,(array)$actor['roles']))
                 throw SifException::forbidden('Individual link outside scope');
             $actorId=(string)$actor['actor_id'];
@@ -157,9 +158,9 @@ try {
     if (array_key_exists('individual_preparation',$payload)) {
         if ($payload['individual_preparation']!==true || $hasCur010Context
             || !in_array($action,['status','preview','specialist_preview'],true)
-            || ($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+            || ($config['env']??null)!==getenv('SIF_ENV') || !TransitionalBusinessRuntime::individualCancellation()
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true)
-            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            || $db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif'))
             throw SifException::forbidden('Individual preparation scope unavailable');
         unset($payload['individual_preparation']);
         try {
@@ -273,7 +274,7 @@ try {
             ||!is_string($payload['final_amount'])||!is_string($payload['mode'])
             ||!is_string($payload['type'])||!is_string($payload['facts']))
             throw SifException::validation('Invalid grouped cancellation proposal');
-        if(getenv('SIF_ENV')!=='development')throw SifException::forbidden('Transitional grouped cancellation proposal unavailable');
+        if(!TransitionalBusinessRuntime::individualCancellation())throw SifException::forbidden('Transitional grouped cancellation proposal unavailable');
         $fiscalConfig=$config['fiscal_correction']??[];
         if(($fiscalConfig['enabled']??false)!==true)throw SifException::forbidden('UC074 disabled');
         $fiscalActor=\Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver::resolveForRectification($config,$actor);
@@ -331,7 +332,7 @@ try {
                 if($document!==null)$response['fiscal_auto_document']=$document;
             }
         }
-        if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
+        if (($response['decision']['mode']??null)==='INTRA_2008' && TransitionalBusinessRuntime::individualCancellation()
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
             // The economic proof is immutable; live reservation amounts can
             // legitimately change in V5 after academic ACK. Only the final
@@ -419,7 +420,7 @@ try {
     if (in_array($action,['apply_signed','apply_operator','apply_operator_course'],true)) {
         if ($courseScoped&&getenv('SIF_CANCELLATION_2008_PAID')!=='1')
             throw SifException::forbidden('CUR010_UC006_PAY_PAID_DISABLED');
-        if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+        if (($config['env']??null)!==getenv('SIF_ENV') || !TransitionalBusinessRuntime::individualCancellation()
             || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || ($action==='apply_signed' && getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1')
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
             throw SifException::forbidden('Signed cancellation unavailable');
@@ -433,8 +434,8 @@ try {
         $web=ConnectionFactory::makeLegacy($config);
         if ($web===$db || $db->inTransaction() || $web->inTransaction()
             || $db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql' || $web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
-            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            || $db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
+            || $web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web'))
             throw SifException::forbidden('Wrong cancellation environment');
         $web->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
         $web->exec("SET time_zone='+00:00'");
@@ -535,7 +536,7 @@ try {
 
         if ($action === 'communicate') {
             $notices = $payload['intra_2008'] ?? null;
-            if ($notices !== null && (getenv('SIF_ENV') !== 'development' || !is_array($notices)
+            if ($notices !== null && (!TransitionalBusinessRuntime::individualCancellation() || !is_array($notices)
                 || array_keys($notices) !== ['tutor_hash']
                 || ($notices['tutor_hash'] !== null && (!is_string($notices['tutor_hash'])
                     || !preg_match('/^[a-f0-9]{64}$/D', $notices['tutor_hash']))))) {

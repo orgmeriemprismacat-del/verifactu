@@ -281,7 +281,7 @@ final class EnrollmentCancellationReservation
     /** Read-only recheck before WEB applies an approved decision. */
     public static function current(PDO $db, array $case, array $live): bool
     {
-        if (getenv('SIF_ENV')!=='development' || getenv('SIF_CANCELLATION_2008_PAID')!=='1'
+        if (!TransitionalBusinessRuntime::individualCancellation() || getenv('SIF_CANCELLATION_2008_PAID')!=='1'
             || !class_exists(PendingRefundCases::class) || !class_exists(TransitionalEnrollmentFundSnapshot::class)) return false;
         $decision=json_decode($case['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
         $result=json_decode($case['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -331,7 +331,7 @@ final class EnrollmentCancellationReservation
         string $request, string $actor, string $actorName, array $approved,
         array $display, array $parts, array $grants, callable $commercialEvidence, int $protectedCents=0,?array $receiptScope=null
     ): ?string {
-        if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()
+        if (!TransitionalBusinessRuntime::individualCancellation() || !$this->db->inTransaction()
             || !is_callable([PendingRefundCases::class, 'cancellationDecision'])
             || !method_exists(PendingRefundCases::class, 'reserveCancellation')) {
             throw new \LogicException('DEV transaction and pending refund service required');

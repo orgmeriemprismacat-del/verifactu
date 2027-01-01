@@ -34,7 +34,7 @@ final class PaymentLinkSourceBlockGuard
      * A separate withdrawn-course debt is not an original course checkout. */
     public function assertNoUsocCancellation(\PDO $db,int $idInsc,int $idpag,bool $locked=false):void
     {
-        if (!in_array(getenv('SIF_ENV'),['dev','development','test'],true)) return;
+        if (!in_array(getenv('SIF_ENV'),['dev','development','test','preproduction'],true)) return;
         if ($locked && !$db->inTransaction()) throw new \LogicException('Expected an enrollment payment transaction');
         try {
             $stmt=$db->prepare("SELECT ID FROM usoc_lifecycle_execution
@@ -64,6 +64,7 @@ final class PaymentLinkSourceBlockGuard
         // staged separately: this change must not enable new production writes.
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         if (!in_array($environment, ['dev', 'development', 'test'], true)
+            && !($environment==='preproduction' && TransitionalBusinessRuntime::individualCancellation())
             && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
         ) {
             return;

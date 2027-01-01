@@ -530,6 +530,7 @@ final class RedsysPaymentIntentService
             $environment=getenv('SIF_ENV');
             if (in_array($sourceType,['CURS','USOC_ALUMNE'],true)
                 && (in_array($environment,['development','dev','test'],true)
+                    || ($environment==='preproduction' && TransitionalBusinessRuntime::individualCancellation())
                     || ($environment==='production' && ManualLinkedRuntime::fenceEnabled()))) {
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
                 if ($environment!=='test') Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);

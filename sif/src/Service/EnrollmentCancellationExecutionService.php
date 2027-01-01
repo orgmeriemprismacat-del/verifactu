@@ -71,7 +71,7 @@ final class EnrollmentCancellationExecutionService
         \Closure $approval, \Closure $obligation, \Closure $ownership
     ): array {
         if ($web===$this->db || $web->inTransaction() || $this->db->inTransaction()
-            || getenv('SIF_ENV')!=='development' || getenv('SIF_CANCELLATION_2008_PAID')!=='1') {
+            || !TransitionalBusinessRuntime::individualCancellation() || getenv('SIF_CANCELLATION_2008_PAID')!=='1') {
             throw new \LogicException('Independent DEV connections required');
         }
         // Serialize with the modal before acquiring SIF row locks. WEB is
@@ -138,7 +138,7 @@ final class EnrollmentCancellationExecutionService
         string $requestId, string $actorId, string $actorName, int $enrollment, callable $readApproval,
         callable $commercialEvidence
     ): array {
-        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
+        if (!TransitionalBusinessRuntime::individualCancellation() || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
             || $this->db->inTransaction()) {
             throw new \LogicException('Paid cancellation requires a dedicated DEV transaction');
         }
@@ -340,7 +340,7 @@ final class EnrollmentCancellationExecutionService
         string $requestId, string $actorId, string $actorName, callable $readApproval,
         callable $commercialEvidence
     ): ?string {
-        if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()) {
+        if (!TransitionalBusinessRuntime::individualCancellation() || !$this->db->inTransaction()) {
             throw new \LogicException('DEV cancellation transaction required');
         }
         $case = $this->cases->findByRequestId($this->db, $requestId, true);
@@ -530,7 +530,7 @@ final class EnrollmentCancellationExecutionService
         // executor share FLOW. The caller supplies the existing enrollment
         // identity: a nonlocking probe before FLOW could establish a stale
         // consistent-read snapshot under MySQL REPEATABLE READ.
-        if (getenv('SIF_ENV')==='development' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
+        if (TransitionalBusinessRuntime::individualCancellation() && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
             if ($enrollmentScope===null || $enrollmentScope<=0)
                 throw SifException::conflict('Transitional cancellation enrollment scope required');
             $this->cases->lockTransitionalScope($this->db,$enrollmentScope,$requestId);

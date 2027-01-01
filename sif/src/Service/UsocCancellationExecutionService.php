@@ -250,7 +250,7 @@ final class UsocCancellationExecutionService
             try {
                 // Serialize the first durable claim with new card intents.
                 // A committed replay above must never repeat this preflight.
-                if (in_array(getenv('SIF_ENV'),['dev','development','test'],true)) {
+                if (in_array(getenv('SIF_ENV'),['dev','development','test','preproduction'],true)) {
                     (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$idInsc);
                     try {
                         CourseCancellationSpecialistLease::assertIdlePay($db,['idpag'=>$idpag]);

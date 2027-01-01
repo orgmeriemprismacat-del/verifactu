@@ -28,6 +28,9 @@ final class LegacyInvoiceMutationAuthorization
             && (!is_string($configuredValue) || trim($configuredValue) !== 'https://intranet-dev.prisma.cat')) {
             throw new RuntimeException('Origen DEV de peticions fiscals no configurat', 403);
         }
+        if (in_array($_SERVER['HTTP_HOST']??'', ['intranet-pre.prisma.cat','intranet-pre.prisma.cat:443'],true)
+            && trim((string)$configuredValue)!=='https://intranet-pre.prisma.cat')
+            throw new RuntimeException('Origen PRE no configurat',403);
         $configured = $configuredValue ?: 'https://intranet.prisma.cat';
         $allowedOrigins = array_values(array_filter(array_map(
             static fn (string $value): string => rtrim(trim($value), '/'),

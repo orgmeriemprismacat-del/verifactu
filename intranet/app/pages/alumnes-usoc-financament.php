@@ -39,6 +39,15 @@ try {
             if (($hint['actor']??null)===$actorId) $pendingReference=$hint['request_id'];
         } catch (RuntimeException $error) { /* No verified actor, no recovery hint. */ }
     }
+    if ($initialId && $initialIdpag && $pendingReference==='') {
+        try {
+            require_once dirname(__DIR__).'/SifAuthenticatedActor.php';
+            require_once dirname(__DIR__).'/UsocInput.php';
+            require_once dirname(__DIR__).'/UsocCancellationNotices.php';
+            [$actorId]=SifAuthenticatedActor::fromUser($usocUser);
+            $pendingReference=UsocCancellationNotices::reference($actorId,$initialId,$initialIdpag);
+        } catch (Throwable $error) { /* Manual recovery by verified reference remains available. */ }
+    }
 ?>
 <!DOCTYPE html>
 <html lang="ca">
@@ -303,12 +312,15 @@ try {
 <button class="btn btn-danger" type="submit" id="usoc-cancel-execute">Registrar resolució de baixa</button>
 </form>
 <label>Motiu acadèmic de baixa <input class="form-control" id="usoc-cancel-reason" maxlength="1000"></label>
+<label><input id="usoc-cancel-skip" type="checkbox" disabled> No enviar el correu a l’alumne</label>
+<p>En confirmar la baixa s’avisarà Secretaria i, si escau, el tutor. Els avisos no confirmen cap devolució.</p>
+<button type="button" id="usoc-cancel-retry" hidden>Reintentar avisos pendents</button>
 <button type="button" class="btn btn-warning" id="usoc-cancel-academic" disabled>Confirmar baixa a WEB i Moodle</button>
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
-</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270101-recovery"></script>
+</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270101-notices"></script>
 <?php } ?>
 <script src="/js/prisma-fiscal-province.js?ver=20261230b"></script>
-<script src="/js/alumnes-usoc-financament.js?ver=20261230"></script>
+<script src="/js/alumnes-usoc-financament.js?ver=20270101"></script>
 <script src="/js/alumnes-usoc-canvi-curs.js?ver=20261026"></script>
 <script src="/js/alumnes-usoc-canvi-curs-fiscal.js?ver=20261230"></script>
 </body>

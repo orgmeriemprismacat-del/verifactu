@@ -247,7 +247,7 @@ final class TransitionalDedicatedWebWriter
             self::deny();
         }
     }
-    public static function assertPdo(PDO $db,string $profile): void
+    public static function assertPdo(PDO $db,string $profile,bool $journal=false): void
     {
         if(!self::requested()&&$profile!=='COURSE_TERMS'){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
@@ -263,18 +263,25 @@ final class TransitionalDedicatedWebWriter
             $row=$db->query('SELECT DATABASE(), @@GLOBAL.partial_revokes')->fetch(PDO::FETCH_NUM);
             if(($row[0]??null)!==self::schema())self::deny();
             self::assertGrants($db->query('SHOW GRANTS FOR CURRENT_USER()')->fetchAll(PDO::FETCH_COLUMN),
-                self::schema(),$profile,(string)$row[1]==='1');
+                self::schema(),$profile,(string)$row[1]==='1',$journal);
         }catch(Throwable){self::deny();}
     }
     /** Exact column grants; no broad writes, roles, proxy or delegation. The only
      * cross-schema exception is the named INTRA table of a DEV owner.
      * SELECT on the one WEB schema is needed by existing business validations.
      */
-    public static function assertGrants(array $grants,string $schema,string $profile,bool $literal=false): void
+    public static function assertGrants(array $grants,string $schema,string $profile,bool $literal=false,bool $journal=false): void
     {
         if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_dev','web_pre','gestio','web'],true)||!$grants)self::deny();
         if(self::intraTable($profile)!==null&&$schema!=='web_dev')self::deny();
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
+        if ($journal) {
+            if ($profile!=='CANCELLATION' || $schema!=='web_pre' || self::suffix()!=='PRE') self::deny();
+            $expected['intra_course_cancellation_2008']=[
+                'INSERT'=>['enrollment_id','request_id','actor','source_hash','input_hash','decision_json','phase'],
+                'UPDATE'=>['source_hash','input_hash','decision_json','phase'],
+            ];
+        }
         $intra=self::intraTable($profile);$intraRead=false;
         foreach($grants as $grant){
             if(!is_string($grant)||preg_match('/\bWITH\s+(?:GRANT|ADMIN)\s+OPTION\b/i',$grant)
