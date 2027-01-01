@@ -640,17 +640,23 @@
                 const paidWork=paidFiscalWork(confirmation,s.id);
                 if(paidWork&&!work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
-                    row(fiscal,'Origen · matrícula '+paidWork.origin_id,'Verifica i rectifica la factura d’origen pel circuit fiscal existent.');
+                    row(fiscal,'Origen · matrícula '+paidWork.origin_id,'Comprova les factures d’origen. El circuit fiscal existent verifica les rectificacions que corresponguin.');
                     row(fiscal,'Destí · matrícula '+paidWork.destination_id,paidWork.fee_cents>0
-                        ? 'Nova factura amb curs i despeses separats; cal verificar-ne la cobertura.'
-                        : 'Nova factura amb la cobertura que correspongui als cobraments i al curs.');
+                        ? 'Documents amb curs i despeses separats; cal verificar-ne la cobertura.'
+                        : 'Documents amb la cobertura que correspongui als cobraments i al curs.');
                     const amounts=[['Curs',money(paidWork.course_cents)]];
                     if(paidWork.fee_cents>0) amounts.push(['Despeses de gestió acumulades',money(paidWork.fee_cents)]);
                     amounts.push(['Total del destí',money(paidWork.total_cents)],['Import ja cobrat',money(paidWork.paid_cents)],
                         ['Traspàs previst',money(paidWork.transfer_cents)],['Pendent de cobrament',money(paidWork.pending_cents)]);
+                    if(paidWork.fee_cents>0&&paidWork.pending_cents>0) {
+                        const pending=courseFirst(paidWork.course_cents,paidWork.fee_cents,paidWork.transfer_cents);
+                        if(pending&&pending.course_pending+pending.fee_pending===paidWork.pending_cents)
+                            amounts.push(['Pendent del curs',money(pending.course_pending)],
+                                ['Pendent de despeses de gestió',money(pending.fee_pending)]);
+                    }
                     if(paidWork.reserved_at_origin_cents>0) amounts.push(['Excés a tractar a l’origen',money(paidWork.reserved_at_origin_cents)]);
                     grid(fiscal,amounts);
-                    fiscal.append(E('small','','Imports de la sol·licitud confirmada. El SIF comprova les factures i els cobraments abans de finalitzar; no emetis un document que ja existeix.'));
+                    fiscal.append(E('small','','Imports de la sol·licitud confirmada, no imports transferits. Reprèn la mateixa sol·licitud quan el circuit fiscal estigui acreditat. No emetis ni rectifiquis documents pel teu compte; no repeteixis els cobraments.'));
                 }
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
                     const status=E('p','cc-status');status.setAttribute('role','status');

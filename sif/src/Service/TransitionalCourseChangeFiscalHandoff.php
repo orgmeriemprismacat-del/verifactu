@@ -116,13 +116,12 @@ final class TransitionalCourseChangeFiscalHandoff
             &&$head['DATA_PAGAMENT']===null&&($doc['ESTAT_FACTURA']==='RECTIFIED'||$head['ESTAT_COBRAMENT']==='PENDING')
             &&is_string($head['IDEMPOTENCY_KEY'])&&$head['IDEMPOTENCY_KEY']!==''
             &&!GroupedUc004Coverage::isShared($db,$invoice,true)&&DecimalAmount::cents($doc['TOTAL'])>0);
-        // Deliberately only one dedicated, positive course line, never a fee,
-        // grouped or manually adjusted mixed document.
-        $line=self::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia
-            WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
-        self::need((int)$line['ID']>0&&$line['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$line['SOURCE_ID']===(string)$origin
-            &&DecimalAmount::cents($line['TOTAL'])===DecimalAmount::cents($doc['TOTAL'])
-            &&DecimalAmount::cents($line['DESC_IMPORT'])===0);
+        // Reuse the already approved UC071 original-document grammar.
+        // A genuine discount is fiscal coverage, never proof of a charge.
+        // Management fees, unrelated products and ambiguous lines stay out.
+        $lines=RefundRegistrationSql::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$invoice]);
+        $line=self::unfundedCourseLine($lines,$origin,DecimalAmount::cents($doc['TOTAL']));
         $claims=RefundRegistrationSql::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage
             WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
         self::need(count($claims)===1&&$claims[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$claims[0]['SOURCE_ID']===(string)$origin
@@ -130,8 +129,21 @@ final class TransitionalCourseChangeFiscalHandoff
             &&RefundRegistrationSql::rows($db,'SELECT ID FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]
             &&RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_FACTURA=?
                 OR SOURCE_UUID_FACTURA=? OR DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice,$invoice,$invoice])===[]);
-        return ['origin'=>$origin,'invoice'=>$invoice,'idpag'=>(int)$relation['IDPAG'],'line_id'=>(int)$line['ID'],
-            'cents'=>DecimalAmount::cents($line['TOTAL']),'claim'=>$claims[0]['IDEMPOTENCY_KEY'],'alta'=>$doc['snapshot_hash']];
+        return ['origin'=>$origin,'invoice'=>$invoice,'idpag'=>(int)$relation['IDPAG'],'line_id'=>$line['line_id'],
+            'cents'=>$line['cents'],'claim'=>$claims[0]['IDEMPOTENCY_KEY'],'alta'=>$doc['snapshot_hash']]
+            +array_intersect_key($line,['discount_lines_sha256'=>true]);
+    }
+
+    /** Same canonical tuition/discount shape as the paid source path.
+     * Keep the original no-discount proof byte-compatible; newly admitted
+     * discount shapes additionally bind every line in the sealed handoff. */
+    public static function unfundedCourseLine(array $lines,int $origin,int $total):array
+    {
+        $anchor=TransitionalCourseChangeFiscalResolution::assertOriginalCourseLine($lines,$origin,$total);
+        $proof=['line_id'=>$anchor,'cents'=>$total];
+        if(count($lines)>1||DecimalAmount::cents($lines[0]['DESC_IMPORT'])>0)
+            $proof['discount_lines_sha256']=TransitionalCourseChangeEventBinding::digest($lines);
+        return $proof;
     }
 
     private static function holder(array $doc):string

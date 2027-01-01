@@ -144,7 +144,7 @@
             'no fictional rectification when original invoice absent');
         assert(panel.querySelector('.cc-to').hidden,'staged fiscal work does not reopen editor');
     }
-    for (const paid of [3000,12000]) {
+    for (const paid of [3000,8500,9500,12000]) {
         const panel=document.createElement('main');
         const total=9500,transfer=Math.min(paid,total);
         const work={origin_id:7,destination_id:12,course_cents:8000,fee_cents:1500,total_cents:total,
@@ -156,6 +156,10 @@
             &&panel.textContent.includes('Pendent de cobrament')&&panel.textContent.includes('Import ja cobrat'),
             'paid fiscal work shows the reviewed monetary partition, not a terminal result');
         assert(panel.textContent.includes('Excés a tractar a l’origen')===(paid>total),'show excess only when present');
+        assert(panel.textContent.includes('Pendent del curs')===(paid<total)&&panel.textContent.includes('Pendent de despeses de gestió')===(paid<total),
+            'staged fee work shows course-first pending components only while pending');
+        assert(panel.textContent.includes('No emetis ni rectifiquis documents pel teu compte'),
+            'staged fiscal work never directs independent duplicate effects');
         assert(panel.querySelector('.cc-to').hidden,'paid staged work remains pending');
     }
     const donePanel=document.createElement('main');body.append(donePanel);
