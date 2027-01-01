@@ -203,3 +203,23 @@ $badBatch=$singleBatch;$badBatch['children'][$m]=$child($unpaid,$x,'30.00');
 $badRows=[$move($m,$unpaid,$x,'30.00'),$singleRows[1]];
 refuses(static fn()=>$validate($e,$badBatch,$journal,$badRows));
 echo "PASS native V5 collection seal and no new charge; reject missing unpaid proof or fabricated receipt\n";
+
+// Multiple individually reconciled unpaid original F1s retain the same
+// collection proof without allowing any of them to fund the destination.
+$unpaid2=id(94);
+$feeMixed2=$feeMixed;
+$feeMixed2['fiscal_documents']['unfunded_originals']=[$unpaid,$unpaid2];
+$feeMixed2['fiscal_documents']['corrections'][$unpaid2]=[
+    'rectification_invoice_uuid'=>id(95),'classification_event_uuid'=>id(96)];
+$e=$event;$e['DECISION_JSON']=json_encode($feeMixed2,JSON_THROW_ON_ERROR);
+same(5000,$validate($e,$singleBatch,$journal,$singleRows)['already_paid_cents']);
+foreach ([[$unpaid,$unpaid],[$unpaid2,$unpaid],[$unpaid,$a],[$unpaid,id(99)]] as $wrong) {
+    $bad=$feeMixed2;$bad['fiscal_documents']['unfunded_originals']=$wrong;
+    $e=$event;$e['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($e,$singleBatch,$journal,$singleRows));
+}
+$e=$event;$e['DECISION_JSON']=json_encode($feeMixed2,JSON_THROW_ON_ERROR);
+$badBatch=$singleBatch;$badBatch['children'][$m]=$child($unpaid2,$x,'30.00');
+$badRows=[$move($m,$unpaid2,$x,'30.00'),$singleRows[1]];
+refuses(static fn()=>$validate($e,$badBatch,$journal,$badRows));
+echo "PASS V5 multiple unpaid originals excluded from PAY coverage\n";

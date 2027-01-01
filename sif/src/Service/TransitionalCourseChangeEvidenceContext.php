@@ -197,13 +197,14 @@ final class TransitionalCourseChangeEvidenceContext
         foreach($packet['source_documents']??[] as $doc){
             if(($doc['native_unfunded_original']??null)!==true)continue;
             $id=$doc['uuid_factura']??null;
-            self::check(CourseReceiptOwnershipJournal::uuid($id)&&$ids===[]
+            self::check(CourseReceiptOwnershipJournal::uuid($id)&&count($ids)<64&&!in_array($id,$ids,true)
                 &&($doc['historical']??null)===false&&($doc['issued_before_payment']??null)===true
                 &&($doc['status']??null)==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
                 &&array_key_exists('attributed_charge_cents',$doc)&&$doc['attributed_charge_cents']===null
                 &&($doc['receipt_roots']??null)===[]&&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET');
             $ids[]=$id;
         }
+        sort($ids,SORT_STRING);
         return $ids;
     }
 
@@ -356,6 +357,36 @@ final class TransitionalCourseChangeEvidenceContext
         }
         foreach (['fiscal_plan','source_fraction_sha256'] as $optional)
             self::check(array_key_exists($optional,$facts)===array_key_exists($optional,$approval));
+    }
+
+    /** Classify the exact candidate's ownership authority. The native
+     * three-role domain uses a different digest from the original approval.
+     * No certificate, payer or approving role may be substituted. */
+    public static function nativeOwnershipHashes(array $packet):array
+    {
+        $facts=self::paidReceiptFacts($packet);
+        $out=['receipt_scope_hashes'=>[],'accounting_scope_hashes'=>[]];
+        foreach ($packet['receipt_candidates'] as $lot=>$entry) {
+            $scope=$entry['scope']+['verified'=>true];
+            $accounting=array_key_exists('accounting_certificate',$scope);
+            self::check(in_array($scope['evidence_source']??null,['PROVIDER_VERIFIED','ACCOUNTING_APPROVED'],true)
+                &&(!$accounting||(($scope['evidence_source']??null)==='ACCOUNTING_APPROVED'
+                &&is_array($scope['accounting_certificate']))));
+            $field=$accounting?'accounting_scope_hashes':'receipt_scope_hashes';
+            self::check(isset($facts['receipt_scope_sha256'][$lot]));
+            $out[$field][]=TransitionalCourseChangeApprovedRuntime::scopeHash($scope);
+        }
+        foreach ($out as &$hashes) sort($hashes,SORT_STRING);
+        unset($hashes);
+        return $out;
+    }
+
+    public static function assertNativeOwnership(array $packet,array $proof):void
+    {
+        foreach (self::nativeOwnershipHashes($packet) as $field=>$expected) {
+            self::check(is_array($proof[$field]??null));
+            foreach ($expected as $hash) self::check(in_array($hash,$proof[$field],true));
+        }
     }
 
     /** A signer may only attest the exact materialized packet. Signature
@@ -617,16 +648,18 @@ final class TransitionalCourseChangeEvidenceContext
             $funds=$snapshot->read($sif,$origin,static function(PDO $db,int $id,array $roots,?int $dest)
                 use($sif,$web,$source,$origin,$checkpoint,&$candidates,&$missing):array {
                     self::check($db===$sif&&$id===$origin&&$dest===null&&count($roots)<=200);
-                    $reader=TransitionalCourseChangeReceiptEvidence::reader(
-                        static function(PDO $s,PDO $w,array $scope)use($sif,$web,$checkpoint,&$candidates):bool {
-                            $checkpoint();self::check($s===$sif&&$w===$web);
-                            // Candidate fingerprint of the REAL scope. Remove
-                            // the verification marker from the candidate itself.
-                            $hash=TransitionalCourseChangeApprovedEvidence::fingerprint($scope);
-                            unset($scope['verified']);
-                            $candidates[$scope['lot_uuid']]=['scope'=>$scope,'candidate_sha256'=>$hash];
-                            return false; // NEVER attest ownership in discovery
-                        });
+                    $captureReceipt=static function(PDO $s,PDO $w,array $scope)use($sif,$web,$checkpoint,&$candidates):bool {
+                        $checkpoint();self::check($s===$sif&&$w===$web);
+                        // Candidate fingerprint of the REAL scope. Remove
+                        // the verification marker from the candidate itself.
+                        $hash=TransitionalCourseChangeApprovedEvidence::fingerprint($scope);
+                        unset($scope['verified']);
+                        $candidates[$scope['lot_uuid']]=['scope'=>$scope,'candidate_sha256'=>$hash];
+                        return false; // NEVER attest ownership in discovery
+                    };
+                    // Read either certified rail, not only TPV. Capture is
+                    // read-only and cannot approve either independent owner.
+                    $reader=TransitionalCourseChangeReceiptEvidence::reader($captureReceipt,$captureReceipt);
                     foreach ($roots as $lot=>$root) {
                         $checkpoint();self::check($reader($db,$web,$lot,$root,$source)===[]);
                         if (!isset($candidates[$lot])) $missing[]=$lot;
@@ -733,6 +766,7 @@ final class TransitionalCourseChangeEvidenceContext
                             `INSC CURS` AS state,FRACCIONAT,FRACCIO,DATA_BAIXA FROM inscripcions WHERE ID=? FOR UPDATE',[$i]);
                         self::check($row!==null);$rows[$i]=$row;
                     }
+                    $packet['native_ownership_hashes']=self::nativeOwnershipHashes($packet);
                     $packet['paid_original_candidate']=self::paidStageFacts($packet,$job,$scope,$rows[$origin],
                         $rows[$destination],TransitionalCourseChangePaidNoticeRuntime::originalDigest($web,$request))
                         +self::paidReceiptFacts($packet);

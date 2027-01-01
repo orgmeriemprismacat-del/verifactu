@@ -544,10 +544,16 @@ final class TransitionalCourseChangeCollectionEvidence
             if(($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
                 $unfunded=$documents['unfunded_originals']??null;
                 $corrections=$documents['corrections']??null;$pairs=$documents['pairs']??null;$reserve=$documents['reserve_by_lot']??null;
-                if(!is_array($unfunded)||!array_is_list($unfunded)||count($unfunded)!==1||!self::uuid($unfunded[0])
-                    ||!self::sha($documents['unfunded_sha256']??null)||!is_array($corrections)||!isset($corrections[$unfunded[0]])
-                    ||!is_array($pairs)||isset($pairs[$unfunded[0]])||!is_array($reserve)||in_array($unfunded[0],$reserve,true))
+                if(!is_array($unfunded)||!array_is_list($unfunded)||$unfunded===[]||count($unfunded)>=64
+                    ||count(array_unique($unfunded,SORT_REGULAR))!==count($unfunded)
+                    ||!self::sha($documents['unfunded_sha256']??null)||!is_array($corrections)
+                    ||!is_array($pairs)||!is_array($reserve))
                     throw new \DomainException('REVIEW: native unpaid fee source differs');
+                $sorted=$unfunded;sort($sorted,SORT_STRING);
+                if($sorted!==$unfunded) throw new \DomainException('REVIEW: unordered native unpaid fee scope');
+                foreach($unfunded as $invoice)
+                    if(!self::uuid($invoice)||!isset($corrections[$invoice])||isset($pairs[$invoice])||in_array($invoice,$reserve,true))
+                        throw new \DomainException('REVIEW: native unpaid fee source differs');
             }elseif(array_key_exists('unfunded_originals',$documents)||array_key_exists('unfunded_sha256',$documents))
                 throw new \DomainException('REVIEW: unexpected native unpaid fee source');
         }elseif(array_key_exists('management_fee_breakdown',$d)) throw new \DomainException('REVIEW: unexpected native fee coverage');
@@ -590,7 +596,7 @@ final class TransitionalCourseChangeCollectionEvidence
             foreach($rows as $r){
                 if(($r['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER')continue;
                 $source=$r['SOURCE_UUID_FACTURA'];$target=$r['DESTINATION_UUID_FACTURA'];
-                if(!self::uuid($source)||!isset($documents['corrections'][$source])||$source===$unfunded[0])
+                if(!self::uuid($source)||!isset($documents['corrections'][$source])||in_array($source,$unfunded,true))
                     throw new \DomainException('REVIEW: unpaid fee invoice cannot fund transfer');
                 $actualPairs[$source]=[$target];
             }

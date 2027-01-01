@@ -167,6 +167,7 @@ final class TransitionalCourseChangeApprovedRuntime
         $raw=json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
         $docs=self::verify($raw,$key,false);
         TransitionalCourseChangeEvidenceContext::assertNativeFiscalCandidate($candidate,$docs['APPROVAL']['proof']);
+        TransitionalCourseChangeEvidenceContext::assertNativeOwnership($candidate,$docs['OWNERSHIP']['proof']);
         return self::publishPacket($key,$raw,false,$docs);
     }
 

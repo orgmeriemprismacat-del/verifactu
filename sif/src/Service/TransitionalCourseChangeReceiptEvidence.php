@@ -59,10 +59,10 @@ final class TransitionalCourseChangeReceiptEvidence
     /** Consume ONLY the verified roots supplied by TransitionalEnrollmentFundSnapshot.
      * The independent current-approval callback receives the actual current
      * scope, never an approval for another lot or a superseded residual. */
-    public static function reader(\Closure $approval):\Closure
+    public static function reader(\Closure $approval,?\Closure $accountingApproval=null):\Closure
     {
-        $direct=CourseTermsFundEvidence::verifiedReceiptReader($approval);
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source)use($direct,$approval):array {
+        $direct=CourseTermsFundEvidence::verifiedReceiptReader($approval,false,$accountingApproval);
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source)use($direct,$approval,$accountingApproval):array {
             CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
             if ($lot===($root['root_movement_uuid']??null)) return $direct($sif,$web,$lot,$root,$source);
             try {
@@ -105,14 +105,19 @@ final class TransitionalCourseChangeReceiptEvidence
                 // The canonical reader verifies real certificate, original
                 // amount, original line and allocation before this closure.
                 // Reuse it even on successive changes; never read a new payer.
-                $reader=CourseTermsFundEvidence::verifiedReceiptReader(
-                    static function(PDO $s,PDO $w,array $scope)use($sif,$web,$lot,$root,$source,$originalIdpag,$approval,&$bound):bool {
+                // Each rail retains its own independent approval, including
+                // the accounting certificate and its exact inherited scope.
+                $bind=static function(\Closure $current)use($sif,$web,$lot,$root,$source,$originalIdpag,&$bound):\Closure {
+                    return static function(PDO $s,PDO $w,array $scope)use($sif,$web,$lot,$root,$source,$originalIdpag,$current,&$bound):bool {
                         if ($s!==$sif||$w!==$web) return false;
                         $candidate=self::inheritedScope($scope,$lot,$root,$source,$originalIdpag);
-                        if ($candidate===null||$approval($s,$w,$candidate)!==true) return false;
+                        if ($candidate===null||$current($s,$w,$candidate)!==true) return false;
                         $bound=$candidate;
                         return true;
-                    });
+                    };
+                };
+                $reader=CourseTermsFundEvidence::verifiedReceiptReader($bind($approval),false,
+                    $accountingApproval===null?null:$bind($accountingApproval));
                 $proof=$reader($sif,$web,$root['root_movement_uuid'],$physicalRoot,$physicalSource);
                 if ($proof===[]||$bound===null) return [];
                 // Only canonical opaque ownership fields enter the shared
@@ -129,9 +134,9 @@ final class TransitionalCourseChangeReceiptEvidence
     /** Course-change-specific receiver for the existing typed snapshot
      * adapter. The destination follows the original owner per lot; no
      * consent evidence, replacement owner or new monetary capability. */
-    public static function ownership(\Closure $approval,bool $destinationAllowed):\Closure
+    public static function ownership(\Closure $approval,bool $destinationAllowed,?\Closure $accountingApproval=null):\Closure
     {
-        $reader=self::reader($approval);
+        $reader=self::reader($approval,$accountingApproval);
         return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target)use($reader,$destinationAllowed):array {
             if ($target!==null&&!$destinationAllowed) return [];
             $proof=$reader($sif,$web,$lot,$root,$source);

@@ -96,6 +96,11 @@ final class TransitionalCourseChangeApprovedEvidence
             },
             'ownership_receipt_approval'=>static fn(PDO $sif,PDO $web,array $scope):bool=>
                 self::approvesReceipt($current($sif,$web),$scope),
+            // Accounting is independently certified by its canonical reader;
+            // this original also binds the exact certificate, owner and lot.
+            'ownership_accounting_receipt_approval'=>static fn(PDO $sif,PDO $web,array $scope):bool=>
+                is_array($scope['accounting_certificate']??null)
+                &&self::approvesReceipt($current($sif,$web),$scope),
         ];
     }
 }

@@ -128,13 +128,15 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         self::need(is_array($reserve)&&is_array($unfunded)&&array_is_list($unfunded)&&count($reserve)<=256
             &&(match($d['schema']){self::SCHEMA=>$reserve===[]&&$unfunded===[],
                 self::RESERVE_SCHEMA=>$reserve!==[]&&$unfunded===[],
-                self::UNFUNDED_SCHEMA=>count($unfunded)===1,
+                self::UNFUNDED_SCHEMA=>$unfunded!==[]&&count($unfunded)<64,
                 self::FEE_SCHEMA=>$unfunded===[]&&count($d['replacements'])===1,
-                self::FEE_UNFUNDED_SCHEMA=>count($unfunded)===1&&count($d['replacements'])===1}));
+                self::FEE_UNFUNDED_SCHEMA=>$unfunded!==[]&&count($unfunded)<64&&count($d['replacements'])===1}));
         $feeBearing=self::isFeeSchema($d['schema']);
         if($feeBearing) self::need(self::feeScopeMatches($d,$price));
         else self::need(!array_key_exists('fee_scope',$d));
         $unfundedFacts=[];
+        $sorted=$unfunded;sort($sorted,SORT_STRING);
+        self::need($unfunded===$sorted&&count(array_unique($unfunded,SORT_REGULAR))===count($unfunded));
         foreach($unfunded as $id){
             self::need(CourseReceiptOwnershipJournal::uuid($id)&&isset($d['corrections'][$id])
                 &&!isset($d['pairs'][$id])&&!in_array($id,$reserve,true));

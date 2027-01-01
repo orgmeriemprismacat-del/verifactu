@@ -77,12 +77,14 @@ final class TransitionalCourseChangeFiscalProducer
             return [];
         }
         $ids=$p['unfunded_originals']??null;
-        self::need(is_array($ids)&&array_is_list($ids)&&count($ids)===1
+        self::need(is_array($ids)&&array_is_list($ids)&&count($ids)>=1&&count($ids)<64
+            &&count(array_unique($ids,SORT_REGULAR))===count($ids)
             &&is_array($p['by_lot']??null)&&is_array($p['reserve_by_lot']??null)&&is_array($p['corrections']??null));
         $paid=array_column($p['by_lot'],'source_invoice');
         $reserved=array_values($p['reserve_by_lot']);
         foreach($ids as $id)
             self::need(self::uuid($id)&&isset($p['corrections'][$id])&&!in_array($id,$paid,true)&&!in_array($id,$reserved,true));
+        $sorted=$ids;sort($sorted,SORT_STRING);self::need($ids===$sorted);
         return $ids;
     }
 

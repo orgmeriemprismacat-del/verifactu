@@ -334,3 +334,37 @@ rejects(static fn()=>$context::nativeFiscalGroups($bad));
 $bad=$mixedFeePacket;$bad['source_documents'][2]['native_unfunded_original']=false;
 rejects(static fn()=>$context::nativeFiscalGroups($bad));
 echo "PASS native V5 mixed paid/unpaid F1 with first fee; exact receipt/reserve coverage, no fake payment or role downgrade\n";
+
+// More than one independently proven F1 without a receipt. Preserve the
+// existing signed V3/V5 lists and never create transfer pairs for either.
+$unpaid2=id(94);
+$twoFeePlan=$mixedFeePlan;
+$twoFeePlan['corrections'][$unpaid2]=$c(95);
+$twoFeePlan['unfunded_originals']=[$unpaid,$unpaid2];
+$twoFee=array_replace($mixedFee,['fiscal_issue_plan'=>$twoFeePlan]);
+same($twoFeePlan,Producer::plan($twoFee));
+$twoFeeDocs=$mixedFeeDocs;
+$twoFeeDocs['corrections'][$unpaid2]=['rectification_invoice_uuid'=>id(96),'classification_event_uuid'=>id(97)];
+$twoFeeDocs['unfunded_originals']=[$unpaid,$unpaid2];
+$twoFeeDone=array_replace($mixedFeeDone,['fiscal_issue_plan'=>$twoFeePlan,'fiscal_documents'=>$twoFeeDocs]);
+$seal=Handoff::envelope($twoFeeDone);
+same([$unpaid,$unpaid2],$seal['unfunded_originals']);
+same($mixedFeeSeal['pairs'],$seal['pairs']);
+rejects(static fn()=>Multi::assertPair($seal,$unpaid2,$replacement));
+$twoPacket=$mixedFeePacket;
+$twoPacket['source_documents'][]=array_replace($mixedFeePacket['source_documents'][2],['uuid_factura'=>$unpaid2]);
+same([$unpaid,$unpaid2],$context::nativeUnfundedOriginals($twoPacket));
+same([$l1=>$f1,$l2=>$f2,$l3=>$f2],$context::nativeFiscalGroups($twoPacket));
+foreach ([[$unpaid,$unpaid],[$unpaid2,$unpaid],[$unpaid,$f1],[$unpaid]] as $wrong) {
+    $bad=$twoFee;$bad['fiscal_issue_plan']['unfunded_originals']=$wrong;
+    rejects(static fn()=>Producer::plan($bad));
+}
+$bad=$twoPacket;$bad['source_documents'][3]['receipt_roots']=[$l1];
+rejects(static fn()=>$context::nativeFiscalGroups($bad));
+// V3 (without fees) uses the same exhaustive unpaid list.
+$twoNoFeePlan=$mixedPlan;
+$twoNoFeePlan['corrections'][$unpaid2]=$c(95);
+$twoNoFeePlan['unfunded_originals']=[$f1,$unpaid2];
+$twoNoFee=array_replace($mixed,['fiscal_issue_plan'=>$twoNoFeePlan]);
+same($twoNoFeePlan,Producer::plan($twoNoFee));
+echo "PASS V3/V5 multiple unpaid originals with independent correction and exact monetary exclusion\n";
