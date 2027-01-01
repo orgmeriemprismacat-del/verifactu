@@ -26,6 +26,18 @@ ck(!F::config(array_replace($c,['password_hash'=>'plaintext'])),'literal plain t
 putenv('SIF_ENV=development');ck(!F::config($c),'runtime dev blocked');putenv('SIF_ENV=production');
 foreach([['HTTPS'=>'off'],['HTTP_HOST'=>'pay-dev.prisma.cat'],['HTTP_HOST'=>'pay.prisma.cat.attacker.invalid'],['QUERY_STRING'=>'0'],['REQUEST_METHOD'=>'HEAD']] as $bad)
     ck(!F::origin(array_replace($server,$bad)),'exact production origin');
+// Incident browsing is an authenticated GET only; query metadata cannot
+// smuggle actions, credentials, arrays, duplicate keys or separators into PHP.
+$goodQueries=['inc_reason=MONEY_REVIEW&inc_page=1','inc_reason=DOCUMENT_DEPENDENCY_REVIEW&inc_page=1&utm_source=chatgpt.com',
+    'inc_page=7','inc_idpag=123456','inc_page=1&inc_reason=ALL','utm_source=chatgpt.com'];
+foreach($goodQueries as $query){
+    ck(F::origin(array_replace($server,['QUERY_STRING'=>$query])),'read-only filter GET allowed');
+    ck(!F::origin(array_replace($postServer,['QUERY_STRING'=>$query])),'POST query remains rejected');
+}
+foreach(['action=master_enqueue','password=secret','inc_page[]=1','inc_page=1&inc_page=2','inc_page=0',
+    'inc_page=1%26action%3Dmaster_enqueue','inc_page=1;action=master_enqueue','inc_reason=../../x','inc_idpag=0',
+    'inc_idpag=12345678901','inc.page=1','inc%5Fpage=1','inc_page=1&','utm_source=other','inc_reason=','inc_page','inc_reason=X'.str_repeat('A',300)] as $query)
+    ck(!F::origin(array_replace($server,['QUERY_STRING'=>$query])),'malformed or unexpected GET query blocked');
 $ss=F::newSession($c,$now);
 ck(F::authorized($c,$server,$ss,true,$now),'GET authorized');
 ck(F::authorized($c,$postServer,$ss,true,$now),'action POST authenticated, not authorized for execution');
@@ -97,6 +109,11 @@ try{
     ck(F::authorized($c,$server,$session,true,time()),'real persisted authenticated session');
     [$r,$html,$id3,$session]=routeRequest($c,$server,[],$root,$id2);
     ck(is_array($r)&&$r['cookie_present']===true&&$r['form_token']===$session[F::FORM_CSRF]&&$id3===$id2,'authenticated GET reaches controller');
+    foreach($goodQueries as $query){
+        [$r,$html,$filteredId,$session]=routeRequest($c,array_replace($server,['QUERY_STRING'=>$query]),[],$root,$id2);
+        ck(is_array($r)&&$r['cookie_present']===true&&$filteredId===$id2,'filtered authenticated GET reaches controller');
+    }
+    rejects(fn()=>F::route($c,array_replace($postServer,['QUERY_STRING'=>'inc_page=1']),['action'=>'master_enqueue','token'=>$session['token']],$root),'PROD_FORM_ORIGIN');
     $actionToken=$session['token'];$formToken=$session[F::FORM_CSRF];
     [$r]=routeRequest($c,$postServer,['action'=>'master_enqueue','token'=>$actionToken],$root,$id2);
     ck(is_array($r),'authenticated action returns to ORIGINAL checks; no action here');
@@ -106,6 +123,8 @@ try{
     ck($r===null&&$status===303&&$logoutId!==$id2&&!isset($session[F::LOGIN]),'real logout invalidates session');
     [$r,$html,$newId,$session,$status]=routeRequest($c,$server,[],$root,$id2);
     ck($r===null&&$status===200&&str_contains($html,'Accés privat'),'old cookie cannot resume after logout');
+    [$r,$html,$newId,$session,$status]=routeRequest($c,array_replace($server,['QUERY_STRING'=>'inc_reason=MONEY_REVIEW&inc_page=1']),[],$root);
+    ck($r===null&&$status===200&&str_contains($html,'Accés privat'),'filter GET without cookie still requires login');
     [$r,$html,$id5,$session,$status]=routeRequest($c,$postServer,array_replace($login,['token'=>$session[F::FORM_CSRF],'password'=>'wrong-credential-long-enough']),$root,$newId);
     ck($r===null&&$status===401&&str_contains($html,'incorrectes'),'bad password does not emit challenge or dispatch');
     [$r,$html,$id6,$session,$status]=routeRequest($c,array_replace($postServer,['HTTP_ORIGIN'=>'https://evil.invalid']),array_replace($login,['token'=>$session[F::FORM_CSRF]]),$root,$id5);

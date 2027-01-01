@@ -296,3 +296,7 @@ el lector, cap local.php, public/migracio.php, tasks, workflow, catalog o
 estat. La correcció WEB CHECK de la PR anterior conserva l'ordre de
 desplegament després del cens (el panell més nou ja inclou la presentació).
 Proves locals PHP 8.3 WASM i Chromium; hosting real pendent.
+
+### Correcció dels enllaços d'incidències PROD (01/01/2027)
+
+El formulari d'operadora accepta ara els tres filtres de GET de consulta i el literal `utm_source=chatgpt.com`; manté POST sense query i la sessió original. Si l'enllaç extern obliga a autenticar de nou, obrir-lo des de dins del panell. Els motius es filtren per blocs (navegar Bloc següent); tornar al resum sense query abans de les accions POST. Per corregir el bloqueig del formulari en el run de prioritat actiu, **només** substituir atòmicament `sif/private/migration-master/form-operator.php` a `htdocs/private/migration-master/form-operator.php`, fora dels pins comprovats. No penjar el controlador públic ni fitxers de cua/propietari ni canviar dades, configuració, cron o flags. Vegeu [addenda de la decisió](../../../00-control/01-governanca/DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md#correcció-dintegració-del-get-autenticat-01012027). 175 contractes auth i 35 incidències PASS, hosting pendent.
