@@ -261,7 +261,29 @@ final class HistoricalPaymentAccessController
     private static function historicalFailureReason(Throwable $error): string
     {
         if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        $fixed = ['Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
+            'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
+            'Invalid AEAT queue retry setting.' => 'CONFIG_AEAT_RETRY_INVALID',
+            'Invalid AEAT queue retry backoff configuration.' => 'CONFIG_AEAT_BACKOFF_INVALID',
+            'Legacy DB DSN not configured' => 'WEB_DSN_MISSING', 'SIF DB DSN not configured' => 'SIF_DSN_MISSING'];
+        if (isset($fixed[$error->getMessage()])) return $fixed[$error->getMessage()];
         $known = [
+            'SIF_DATABASE_RUNTIME_ENVIRONMENT_MISMATCH',
+            'SIF_DATABASE_RUNTIME_SCHEMA_MISMATCH',
+            'SIF_DATABASE_SESSION_IDENTITY_MISMATCH',
+            'SIF_DB_WRONG_ENVIRONMENT_DB',
+            'SIF_DB_WRONG_ENVIRONMENT_LEGACY_DB',
+            'SIF_DB_WRONG_ENVIRONMENT_LEGACY_INTRANET_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_LEGACY_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_LEGACY_INTRANET_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_LEGACY_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_LEGACY_INTRANET_DB',
+            'SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES',
+            'SIF_DB_USER_REUSED_ACROSS_DATABASES',
+            'SIF_DB_ENVIRONMENT_UNKNOWN',
+            'SIF_DB_ROLE_UNKNOWN',
             'HISTORICAL_BALANCE_INVALID',
             'HISTORICAL_NO_PENDING_AMOUNT',
             'HISTORICAL_SCOPE_INVALID',
@@ -313,7 +335,7 @@ final class HistoricalPaymentAccessController
     private static function logHistoricalOutcome(string $action, string $stage, string $outcome, ?Throwable $error = null): void
     {
         if (!in_array($action, ['request', 'verify'], true)) return;
-        $safeStages = ['VIEW','PRIVATE_CODEC','CONNECTION','SCOPE','OTP','CANONICAL','INIT','TOKEN','CONTACT',
+        $safeStages = ['VIEW','PRIVATE_CODEC','CONNECTION','CONFIG','SIF_CONNECTION','WEB_CONNECTION','SCOPE','OTP','CANONICAL','INIT','TOKEN','CONTACT',
             'SCHEMA','SMTP_PROFILE','QA_RECIPIENT','SMTP_TRANSPORT','RATE_AND_CHALLENGE','SESSION',
             'CHALLENGE_CLAIM','SMTP_SNAPSHOT','SMTP_SEND','SMTP_EVIDENCE','DONE'];
         if (!in_array($stage, $safeStages, true)) $stage = 'UNCLASSIFIED';
@@ -341,9 +363,11 @@ final class HistoricalPaymentAccessController
                 \CourseCheckoutToken::verifyInvitation($old['token']);
                 $nativeAuthenticated = true;
             }
-            $stage = 'CONNECTION';
+            $stage = 'CONFIG';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
+            $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
+            $stage = 'WEB_CONNECTION';
             $web = getenv('SIF_ENV') === 'production'
                 ? ConnectionFactory::makePaymentAccessWebReader($config) : ConnectionFactory::makeLegacy($config);
             $service = new HistoricalPaymentAccess($web, $sif, $config);

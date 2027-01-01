@@ -62,6 +62,8 @@ return [
         'mostrar_confirmacio_inscripcio_tastet_automatic.php',
         'mostrarErrorEfectuarPagamentAutomatic.php',
     ],
+    // Only the canonical course payment stylesheet is served by PAY.
+    'styles' => ['pagamentInscripcio.min.css'],
     'scripts' => [
         'pay-billing-confirmation-shell.js',
         'prisma-fiscal-province.js',

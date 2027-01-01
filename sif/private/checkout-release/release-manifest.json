@@ -443,7 +443,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "1933dbe5b5f206361e53b9f6609fa364a249c818cf871fa67e2afdc77dd36bae"
+      "sha256": "8fc2fd63506e2289d947bb13247f6e0ef9418bcca12102adf31753a87b46ba3a"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
@@ -1339,7 +1339,7 @@
     },
     {
       "path": "css1619773569/pagamentInscripcio.min.css",
-      "sha256": "7ae19cd69028562d3068e2c529224a6cfcaf41b75d75817d7e8b286094f4b4db"
+      "sha256": "b481b0be8655dc257e835bbcfdd83e9ca03d830ef3f5258c7ebe58bfffcec8d5"
     },
     {
       "path": "css1619773569/pagamentRegal.min.css",
