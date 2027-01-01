@@ -65,9 +65,52 @@ try {
             if (array_diff(array_keys($payload),['action','request_id','reason'])!==[]) throw new InvalidArgumentException('Unknown cancellation field',422);
             if (!is_string($payload['reason'] ?? null)) throw new InvalidArgumentException('Missing cancellation reason',422);
             require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
-            $response=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)->complete($actorId,$roles,UsocInput::requestId($payload['request_id'] ?? null),$payload['reason']);
+            $requestId=UsocInput::requestId($payload['request_id']??null);
+            $reason=$payload['reason'];
+            $remember=static function(int $id,int $idpag)use($actorId,$requestId,$reason):void {
+                $_SESSION['usoc_cancellation_hint'][$id]=[
+                    'actor'=>$actorId,'idpag'=>$idpag,'request_id'=>$requestId,'pending_reason'=>$reason,
+                ];
+            };
+            $response=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)
+                ->complete($actorId,$roles,$requestId,$reason,$remember);
+            foreach (($_SESSION['usoc_cancellation_hint']??[]) as $id=>$hint) {
+                if (($hint['actor']??null)===$actorId && ($hint['request_id']??null)===$requestId)
+                    unset($_SESSION['usoc_cancellation_hint'][$id]['pending_reason']);
+            }
         } elseif ($action === 'cancellation_execution_status') {
-            $response=$client->cancellationExecutionStatus($actorId,$roles,UsocInput::requestId($payload['request_id'] ?? null));
+            $requestId=UsocInput::requestId($payload['request_id']??null);
+            $response=$client->cancellationExecutionStatus($actorId,$roles,$requestId);
+            if (($response['ok']??false)===true && is_array($response['execution']??null)) {
+                $execution=$response['execution'];
+                if (($execution['ACTOR_ID']??null)!==$actorId || ($execution['REQUEST_ID']??null)!==$requestId
+                    || ($execution['OPERATION']??null)!=='CANCELLATION') throw new RuntimeException('Invalid cancellation status',409);
+                // Do not expose the full SIF journal, payment references or actor roles.
+                $response=['ok'=>true,'execution'=>array_intersect_key($execution,array_flip([
+                    'REQUEST_ID','OPERATION','STATE','ID_INSC','IDPAG',
+                ]))];
+                if (($execution['STATE']??null)==='COMPLETED') {
+                    $stored=json_decode((string)($execution['REQUEST_JSON']??''),true);
+                    foreach (['student','entity'] as $payer) {
+                        $decision=$stored[$payer]??[];
+                        if (is_array($decision)) $response['decisions'][$payer]=array_intersect_key($decision,
+                            ['fiscal_action'=>true,'economic_action'=>true]);
+                    }
+                    $hint=$_SESSION['usoc_cancellation_hint'][$execution['ID_INSC']]??null;
+                    $saved=($hint['actor']??null)===$actorId && ($hint['request_id']??null)===$requestId
+                        && (string)($hint['idpag']??'')===(string)$execution['IDPAG'] ? ($hint['pending_reason']??null) : null;
+                    require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
+                    try {
+                        $response['academic']=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)
+                            ->status($actorId,$requestId,$execution,$saved);
+                    } catch (Throwable $failure) {
+                        // Preserve the financial receipt when the independent WEB check fails.
+                        $response['academic']=['state'=>match((int)$failure->getCode()){
+                            403=>'FORBIDDEN',409=>'REVIEW',default=>'UNAVAILABLE',
+                        }];
+                    }
+                }
+            }
         } elseif ($action === 'complete_course_change_academic') {
             if (array_diff(array_keys($payload),['action','request_id','reason']) !== []) throw new InvalidArgumentException('Academic change accepts preparation reference and reason only',422);
             require_once $root . '/app/UsocCourseChangeAcademicRuntime.php';

@@ -397,6 +397,38 @@ final class UsocCourseChangeAcademicServiceTest
         Assert::same('1',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=89')->fetchColumn());
     }
 
+    public function testCancellationStatusDistinguishesDecisionClaimAndAcademicReceipt(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $execution=$sif->cancellationExecutionStatus('operator',[],'cancel-academic')['execution'];
+        $read=fn(?string $reason=null)=>$service->status('operator','cancel-academic',$execution,$reason);
+        Assert::same(['state'=>'READY'],$read());
+        Assert::throws(\RuntimeException::class,fn()=> $service->status('other','cancel-academic',$execution),409);
+        $web->exec("CREATE TRIGGER fail_cancel_close BEFORE UPDATE ON inscripcions FOR EACH ROW BEGIN IF NEW.`INSC CURS`='X' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic outage'; END IF; END");
+        $saved=[];
+        $claim=static function($id,$idpag)use(&$saved){$saved=[$id,$idpag];};
+        try {Assert::throws(\PDOException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic','Petició',$claim));}
+        finally {$web->exec('DROP TRIGGER fail_cancel_close');}
+        Assert::same([88,188],$saved);
+        Assert::same(['state'=>'PENDING'],$read('wrong'));
+        Assert::same(['state'=>'PENDING','reason'=>'Petició'],$read('Petició'));
+        $service->complete('operator',['ADMIN'],'cancel-academic','Petició');
+        Assert::same(['state'=>'COMPLETE'],$read());
+        $web->exec("UPDATE inscripcions SET QUI_BAIXA='other' WHERE ID=88");
+        Assert::same(['state'=>'REVIEW'],$read());
+    }
+
+    public function testCancellationRejectsLossyReasonBeforeCampusOrClaim(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $web->exec('ALTER TABLE inscripcions MODIFY MOTIU_BAIXA VARCHAR(32) CHARACTER SET latin1');
+        foreach (['Petició 📚',str_repeat('a',33)] as $reason) {
+            Assert::throws(\RuntimeException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic',$reason),422);
+            Assert::same('Original note',$web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=88')->fetchColumn());
+            foreach ([$current,$previous] as $campus) Assert::same(3,(int)$campus->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+        }
+    }
+
     private function cancellationFixture(): array
     {
         [$db,$web,$current,$previous]=$this->fixture();

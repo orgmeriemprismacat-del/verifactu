@@ -17,7 +17,7 @@ function harness(saved=new Map(),initial=''){
  for(const role of ['student','entity']){h.nodes['usoc-cancel-'+role+'-fiscal'].value='DEFER_FISCAL';h.nodes['usoc-cancel-'+role+'-economic'].value='DEFER_REFUND';}
  h.nodes['usoc-cancel-code'].value='CANCEL_REQUEST';h.nodes['usoc-cancel-date'].value='2026-10-26T12:00:00';
  const execution={STATE:'COMPLETED',OPERATION:'CANCELLATION',ID_INSC:88,IDPAG:188,REQUEST_ID:'cancel-11111111-1111-4111-8111-111111111111'};
- h.queue.push({ok:true},{ok:true,execution});await h.emit('usoc-cancel-form','submit');
+ h.queue.push({ok:true},{ok:true,execution,academic:{state:'READY'}});await h.emit('usoc-cancel-form','submit');
  check(h.calls[0].action,'execute_cancellation');check(h.calls[0].input.student.fiscal_action,'DEFER_FISCAL');check(h.calls[1].action,'cancellation_execution_status');check(h.nodes['usoc-cancel-academic'].disabled,false);
  check(h.nodes['usoc-cancel-new'].disabled,true);
  const reopened=harness(h.saved);
@@ -33,7 +33,7 @@ function harness(saved=new Map(),initial=''){
  check(freshTab.nodes['usoc-cancel-academic'].disabled,true);check(freshTab.nodes['usoc-cancel-execute'].disabled,true);
  check(freshTab.calls,[]);
  check([...h.saved.values()],[execution.REQUEST_ID]);h.nodes['usoc-cancel-reason'].value='Calendari';h.queue.push({ok:true,academic_completed:true,request_id:execution.REQUEST_ID});await h.emit('usoc-cancel-academic');check(h.calls[2].action,'complete_cancellation_academic');check(h.nodes['usoc-cancel-academic'].disabled,true);
- await h.emit('usoc-cancel-new');check(h.nodes['usoc-cancel-execute'].disabled,false);check(h.saved.size,0);
+ await h.emit('usoc-cancel-new');check(h.nodes['usoc-cancel-execute'].disabled,true);check(h.nodes['usoc-id-insc'].value,'');check(h.saved.size,1);
  const f=harness();f.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;f.queue.push({ok:true,execution:{...execution,ID_INSC:999}});await f.emit('usoc-cancel-status');check(f.nodes['usoc-cancel-academic'].disabled,true);
  const lost=harness();lost.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;
  lost.nodes['usoc-cancel-confirm'].checked=true;lost.nodes['usoc-cancel-date'].value='2026-10-26T12:00:00';lost.nodes['usoc-cancel-code'].value='CANCEL_REQUEST';
@@ -43,7 +43,30 @@ function harness(saved=new Map(),initial=''){
  lost.queue.push({ok:true,resolution:'NOT_FOUND',request_id:execution.REQUEST_ID,execution:null});await lost.emit('usoc-cancel-status');check(lost.nodes['usoc-cancel-execute'].disabled,false);check(lost.nodes['usoc-cancel-request'].value,execution.REQUEST_ID);check([...lost.saved.values()],[execution.REQUEST_ID]);
  lost.nodes['usoc-cancel-confirm'].checked=true;await lost.emit('usoc-cancel-form','input');check(lost.nodes['usoc-cancel-confirm'].checked,false);
  const wrong=harness();wrong.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;wrong.queue.push({ok:true,execution:{...execution,OPERATION:'COURSE_CHANGE'}});await wrong.emit('usoc-cancel-status');check(wrong.nodes['usoc-cancel-academic'].disabled,true);check(wrong.nodes['usoc-cancel-new'].disabled,true);
- const stale=harness();stale.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;stale.queue.push({ok:true,execution});await stale.emit('usoc-cancel-status');stale.nodes['usoc-cancel-reason'].value='Motiu';
+ const stale=harness();stale.nodes['usoc-cancel-request'].value=execution.REQUEST_ID;stale.queue.push({ok:true,execution,academic:{state:'READY'}});await stale.emit('usoc-cancel-status');stale.nodes['usoc-cancel-reason'].value='Motiu';
  stale.queue.push(()=>{stale.nodes['usoc-id-insc'].value='999';return {ok:true,academic_completed:true,request_id:execution.REQUEST_ID};});await stale.emit('usoc-cancel-academic');check(stale.nodes['usoc-cancel-message'].textContent.includes('La selecció ha canviat'),true);check(stale.nodes['usoc-cancel-academic'].disabled,true);
+ const replay=harness(new Map(),execution.REQUEST_ID);
+ for(const state of ['UNAVAILABLE','REVIEW','FORBIDDEN',undefined,'COMPLETE']){
+    replay.queue.push({ok:true,execution,academic:{state}});
+    await replay.emit('usoc-cancel-status');
+    check(replay.nodes['usoc-cancel-academic'].disabled,true);
+    check(replay.nodes['usoc-cancel-execute'].disabled,true);
+    check(replay.nodes['usoc-cancel-new'].disabled,state!=='COMPLETE');
+ }
+ const decisions={student:{fiscal_action:'NO_FISCAL_EFFECT',economic_action:'NO_REFUND'},entity:{fiscal_action:'DEFER_FISCAL',economic_action:'DEFER_REFUND'}};
+ replay.queue.push({ok:true,execution,decisions,academic:{state:'PENDING',reason:'Petició'}});
+ await replay.emit('usoc-cancel-status');
+ check(replay.nodes['usoc-cancel-reason'].value,'Petició');
+ check(replay.nodes['usoc-cancel-reason'].readOnly,true);
+ check(replay.nodes['usoc-cancel-message'].textContent.includes('Entitat · Decisió fiscal pendent'),true);
+ check(replay.nodes['usoc-cancel-academic'].disabled,false);
+ replay.queue.push(new Error('Lost academic reply'));
+ await replay.emit('usoc-cancel-academic');
+ check(replay.nodes['usoc-cancel-academic'].disabled,true);
+ replay.queue.push({ok:true,execution,academic:{state:'COMPLETE'}});
+ await replay.emit('usoc-cancel-status');
+ await replay.emit('usoc-cancel-academic');
+ check(replay.calls.filter(c=>c.action==='complete_cancellation_academic').length,1);
+ check(replay.calls.filter(c=>c.action==='execute_cancellation').length,0);
  console.log('UC013 cancellation UI: '+checks+' assertions PASS');
 })();

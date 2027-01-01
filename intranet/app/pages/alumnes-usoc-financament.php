@@ -305,7 +305,7 @@ try {
 <label>Motiu acadèmic de baixa <input class="form-control" id="usoc-cancel-reason" maxlength="1000"></label>
 <button type="button" class="btn btn-warning" id="usoc-cancel-academic" disabled>Confirmar baixa a WEB i Moodle</button>
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
-</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270101"></script>
+</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270101-recovery"></script>
 <?php } ?>
 <script src="/js/prisma-fiscal-province.js?ver=20261230b"></script>
 <script src="/js/alumnes-usoc-financament.js?ver=20261230"></script>
