@@ -7139,3 +7139,31 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
   locals de contracte; acceptació HTTP autenticada i desplegament PAY pendents.
   Les decisions específiques de migració fiscal, econòmica, WEB fase 2 i PACK
   continuen vigents.
+
+
+## DEC-MIG-MASTER-WORKFLOW-2027-01-01-01 — Cua única de propietaris de migració
+
+- **Aprovació i abast:** 01/01/2027, Meriem demana finalitzar programació i
+  integrar processos de migració al mateix panell i main, sense repetir
+  plans executats, modificar dades ni activar flags. SUPERADA PARCIALMENT
+  DEC-MIG-MASTER-PANEL-2027-01-01-01 només en la limitació a lectura i crons
+  dispersos. No s'autoritza cap execució, tall, DML o canvi de criteri fiscal.
+- **Decisió:** cua privada d'una sola plaça, catàleg fix, POST amb
+  autenticació/origen/CSRF i revisió, run explícit i hashes de fitxers.
+  Un cron CLI delega a propietaris natius, un tick cada vegada; el controlador
+  de lots conserva la seva autorització, cursor i fingerprint. No s'executen
+  tasques encadenades ni scripts lliures. Resultat terminal atura; crash
+  d'escriptura queda incert; cap retry o renovació de permís implícits.
+- **Alternatives descartades:** executar des de GET/HTTP, crear permisos
+  automàticament, reconstruir checkpoints, invocar SQL genèric, substituir
+  proves originals o inventar operacions/consentiments/owners.
+- **Límits:** els modes i configuracions reals dels propietaris es conserven;
+  canvis de fase/pla i evidències/decisions humanes segueixen regulats pel
+  runbook. No saltar gates de set plans/auditoria/backup. Sense canvis al
+  motor, schemas, fiscalitat, flags, dades o manifests. Aturar crons antics
+  i no modificar fitxers actius; public/migracio.php és dins VERSION.
+- **Traçabilitat:** [runbook](../../sif/private/migration-master/README.md),
+  tasks.php, workflow.php, cron.php, public/migracio.php,
+  tests/workflow-contract.php. Implementació i proves locals de contracte,
+  acceptació HTTP/CLI real, MySQL i desplegament pendents; cap prova amb
+  dades reals o aplicació a PROD.
