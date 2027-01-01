@@ -91,6 +91,61 @@ final class RedsysProductionWriters
         return $checks;
     }
 
+    // Exact schema contract from the original UC047 migrations. These are
+    // operational journals, not historical fiscal records to be copied from DEV.
+    private const SCHEMA = [
+        'sif' => [
+            'revision' => ['UUID_FACTURA','VERSION_NO','SNAPSHOT_HASH','LAST_CHECKED_AT'],
+            'projection' => ['PROJECTION_KEY','UUID_FACTURA','UUID_PAYMENT','PAYLOAD_JSON','STATUS','ATTEMPTS','LAST_ERROR_CODE','CREATED_AT','UPDATED_AT','SUPERSEDED_BY'],
+            'projection_item' => ['PROJECTION_KEY','SOURCE_TYPE','SOURCE_ID','RESULT','LAST_ERROR_CODE','UPDATED_AT'],
+            'projection_event' => ['ID','PROJECTION_KEY','ACTION','ACTOR_ID','REASON_CODE','OUTCOMES_JSON','CREATED_AT'],
+        ],
+        'web' => [
+            'state' => ['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','VERSION_NO','NUM_VISIBLE','ESTAT_COBRAMENT','SNAPSHOT_HASH','PROJECTION_KEY','UPDATED_AT'],
+            'history' => ['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','VERSION_NO','NUM_VISIBLE','ESTAT_COBRAMENT','SNAPSHOT_HASH','PROJECTION_KEY','RECORDED_AT'],
+        ],
+    ];
+
+    /** Read-only metadata; populate every fixed check even if the driver fails. */
+    public static function schemaChecks(\PDO $db, string $role, array &$checks): void
+    {
+        if (!isset(self::SCHEMA[$role])) throw new \InvalidArgumentException('Unknown UC047 schema role');
+        foreach (self::SCHEMA[$role] as $name => $columns) {
+            $key = 'uc047_'.$role.'_'.$name;
+            $checks[$key] = false;
+            $checks[$key.'_columns'] = false;
+        }
+        foreach (self::SCHEMA[$role] as $name => $columns) {
+            $key = 'uc047_'.$role.'_'.$name;
+            $table = 'sif_legacy_summary_'.$name;
+            $q = $db->prepare("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+                AND BINARY TABLE_NAME=BINARY ? AND TABLE_TYPE='BASE TABLE' LIMIT 1");
+            $checks[$key] = $q && $q->execute([$table]) && (int)$q->fetchColumn() === 1;
+            if ($q) $q->closeCursor();
+            if (!$checks[$key]) continue;
+            $q = $db->prepare("SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA=DATABASE() AND BINARY TABLE_NAME=BINARY ?");
+            if (!$q || !$q->execute([$table])) continue;
+            $actual = array_map('strtoupper', $q->fetchAll(\PDO::FETCH_COLUMN));
+            $q->closeCursor();
+            $checks[$key.'_columns'] = array_diff($columns, $actual) === [];
+        }
+    }
+
+    /** Fixed safe fields only; never output a SQL exception or arbitrary key. */
+    public static function diagnosticKeys(): array
+    {
+        $keys = ['redsys_writer_session','uc047_writer_session'];
+        foreach (self::SCHEMA as $role => $tables) {
+            foreach ($tables as $name => $columns) {
+                $key = 'uc047_'.$role.'_'.$name;
+                $keys[] = $key;
+                $keys[] = $key.'_columns';
+            }
+        }
+        return $keys;
+    }
+
     /** The dedicated path never falls back to the shared account. */
     public static function open(array $config, \PDO $reader, \PDO $sif, array &$checks): array
     {
@@ -101,6 +156,12 @@ final class RedsysProductionWriters
         if ($reader->inTransaction() || $sif->inTransaction() || $reader === $sif) {
             throw new \RuntimeException('REDSYS_WRITER_CONTEXT_INVALID');
         }
+        // In the shared account lane, the reader has the same DB identity.
+        // Check both schemas before even preparing any DML on the writers.
+        self::schemaChecks($sif, 'sif', $checks);
+        if (self::shared()) self::schemaChecks($reader, 'web', $checks);
+        if (in_array(false, $checks, true)) throw new \RuntimeException('UC047_SCHEMA_INCOMPLETE');
+
         $checks['redsys_writer_session'] = false;
         $payment = self::shared() ? RedsysSharedWebSession::openProjection($config, 'payment')
             : ConnectionFactory::makeRedsysProjectionWriter($config);
@@ -109,16 +170,9 @@ final class RedsysProductionWriters
         $summary = self::shared() ? RedsysSharedWebSession::openProjection($config, 'summary')
             : Uc047LegacyWebWriterConnection::open($config, $reader);
         $checks['uc047_writer_session'] = true;
-        foreach (['sif'=>[$sif, ['revision','projection','projection_item','projection_event']],
-                  'web'=>[$summary, ['state','history']]] as $role=>[$db,$names]) {
-            foreach ($names as $name) {
-                $key = 'uc047_'.$role.'_'.$name;
-                $checks[$key] = false;
-                $q = $db->prepare("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
-                    AND BINARY TABLE_NAME=BINARY ? AND TABLE_TYPE='BASE TABLE' LIMIT 1");
-                $checks[$key] = $q && $q->execute(['sif_legacy_summary_'.$name]) && (int)$q->fetchColumn() === 1;
-            }
-        }
+        // The dedicated reader may not have visibility of the writer tables.
+        // Verify them on the actual writer, as before, without issuing DML.
+        self::schemaChecks($summary, 'web', $checks);
         if (in_array(false, $checks, true)) throw new \RuntimeException('UC047_SCHEMA_INCOMPLETE');
         return [$payment, $summary];
     }

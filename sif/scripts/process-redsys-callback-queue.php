@@ -334,6 +334,12 @@ try {
         'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
         'stage' => $stage,
     ];
+    if ($stage === 'WORKER_SETUP_UC047_WRITER' && isset($writerChecks)) {
+        $failure['setup_writer_failed_checks'] = array_values(array_intersect(
+            \Prisma\Sif\Database\RedsysProductionWriters::diagnosticKeys(),
+            array_keys(array_filter($writerChecks, static fn ($value) => $value === false))
+        ));
+    }
     if (str_starts_with($stage, 'WORKER_SETUP')) {
         $failure['setup_error_kind'] = match (true) {
             $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',
