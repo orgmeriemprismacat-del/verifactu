@@ -2,26 +2,7 @@
 
 [DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01.md). **Preparació en main, NO GO operatiu.** No es canvien INITIAL_DOCUMENTS, els set plans, el migrador existent, els flags, GESTIO, les dades ni l'esquema. No s'engega cap aplicació. El cron nou és autònom.
 
-## Ruta operativa prioritària (2027-01-01)
-
-[DEC-MIG-PRIORITY-REBUILD-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). S'ha separat la comprovació d'un lot concret de l'auditoria global. El cron i les opcions `economic-queue`, `economic-preview`, `economic-apply`, `economic-verify` del panell són els mateixos. **No repetir el cens econòmic FINISHED.** Aturar el cens priority-check al final del tick si està ocupant la cua. QUEUE usa economics-prod-20270101-01 i genera candidats, no escriu dades ni proofs aprovats.
-
-Per PREVIEW d'un lot operatiu, utilitzar el format alternatiu:
-```json
-{
-  "format":"PRISMA_OPERATIONAL_ECONOMIC_BATCH_V1",
-  "environment":"production",
-  "snapshot":"<snapshot del motor>",
-  "prior_plans":["<SHA plans segellats, en ordre>"],
-  "document_manifests":["<SHA manifest amb INVOICE/BRIDGE dels originals afectats>"],
-  "reviewed_proofs":["<SHA prova original revisada>"]
-}
-```
-No cal `audit_report` en aquest format. Els plans han de ser els segellats de la mateixa cadena, vinculats al snapshot documental de final-sif-audit.local.php; no cal que estiguin tots aplicats. Per CHARGE/REFUND/MATCH_REDSYS/PRICE/CHANGE/BRIDGE calen els set plans **segellats** per reservar refs i claus i impedir solapament (n'hi pot haver encara pendents d'aplicar). Les rutes derivades BEFORE_PAYMENT, FUND_PARTITION, OPERATION_LINK i TEMPORAL_RESTORE poden usar un prefix acreditat. Els manifest hashes seleccionats han de pertànyer a la cadena, amb fingerprint exacte. Per rebuts, cobertura prèvia i vincle d'operació es contrasten els INVOICE/BRIDGE concrets, amb el rellotge original; BRIDGE nou requereix INVOICE acreditat. Si falta un document, claim, línia o relació exacta queda bloquejat aquest lot, no tot l'arxiu.
-
-No s'ha creat cap vincle ORIGIN sintètic: HISTORIC_LINK no és ORIGIN. Els rebuts necessiten prova real, no només PAGAMENT o la factura original. Un canvi de curs pagat necessita la prova del cobrament i del canvi, sense deduir roots o un nou rebut. Es mantenen la còpia verificable, freeze, autorització PREVIEW exacta, un únic destí per transacció, VERIFY i journal. La ruta històrica V1 conserva la porta completa d'auditoria. No desplegar durant PREVIEW aprovat o APPLY/VERIFY incert; el nou hash de codi invalidaria el preview.
-
-## Fase QUEUE, només fitxers, DEV i PROD
+## Fase actual: QUEUE, només fitxers, DEV i PROD
 
 Prerequisit: cron existent `private/migration-economics/cron.php` finalitzat (`report.json.status=FINISHED`). Deixa el cens com està i atura aquell cron. Crear via FTP `htdocs/private/migration-economic-final/` (0700), i pujar:
 - `cron.php`
@@ -61,7 +42,7 @@ La matriu de 33 taules distingeix aquestes rutes dels propietaris natius. Els ro
 
 ## PREVIEW / APPLY / VERIFY (PROD, futura autorització separada)
 
-**Ruta històrica:** no utilitzar fins a auditoria completa. Per la ruta operativa, vegeu l'apartat inicial. El programari usa la configuració privada existent del motor de producció, pins GESTIO / WEB / factures, LEGACY clock, release i snapshot. Exigeix els set plans immutables i el seu informe final **estable dues passades**, exactes SHA; els índexs de fingerprint impedeixen repetir originals/refs prèviament planificats. Exigeix còpia verificable, files/config i rollback intranet, finestra congelada (writers aturats), prova de restauració i caducitat, sense excepció de backup. No toca cap dels fitxers previs. Els locks es prenen pels mateixos noms que el productor. El lot es limita a 100 proves i un únic destí (WEB o SIF); les devolucions han de ser d'arrels prèviament compromeses. Les comprovacions també vinculen empremtes de codi i release. Si una sola feina falla abans del commit, es desfà tota la transacció destí. Això no substitueix verificació del hosting/MySQL, comptabilitat, ni aprovació humana dels originals.
+**No usar ara.** QUEUE és l'única modalitat d'aquesta intervenció a executar. El programari de futur usa la configuració privada existent del motor de producció, pins GESTIO / WEB / factures, LEGACY clock, release i snapshot. Exigeix els set plans immutables i el seu informe final **estable dues passades**, exactes SHA; els índexs de fingerprint impedeixen repetir originals/refs prèviament planificats. Exigeix còpia verificable, files/config i rollback intranet, finestra congelada (writers aturats), prova de restauració i caducitat, sense excepció de backup. No toca cap dels fitxers previs. Els locks es prenen pels mateixos noms que el productor. El lot es limita a 100 proves i un únic destí (WEB o SIF); les devolucions han de ser d'arrels prèviament compromeses. Les comprovacions també vinculen empremtes de codi i release. Si una sola feina falla abans del commit, es desfà tota la transacció destí. Això no substitueix verificació del hosting/MySQL, comptabilitat, ni aprovació humana dels originals.
 
 Al directori privat `private` de `private/migration/produccio/config.php`, guardar cada original i JSON de prova revisat amb nom SHA256 exacte (sense extensió, 0600), no exportar-los a Git. Les proves usen el contracte existent `migration-economics/README.md`. A més de CHARGE/REFUND/PRICE, admeten:
 - `artifact_kind=REDSYS_SETTLEMENT`, `decision={kind:MATCH_REDSYS,method:REDSYS,ref,date,idpag,amount}`.
@@ -124,7 +105,7 @@ No exportar comprovants, UUIDs o dades personals al panell ni a Git.
 
 - Penjar `reconstruction.php`, `batch.php`, `owners.php`, `executor.php`,
   `schema.php`, `cron.php` a `htdocs/private/migration-economic-final/`;
-  `runtime.php` a `htdocs/private/migration-economics/`. Per la ruta operativa, penjar també `priority-documents.php`.
+  `runtime.php` a `htdocs/private/migration-economics/`.
   El cron inclou els nous fitxers i el preview fixa també les dependències
   natives (repositori de links, solver, política monetària i de snapshots).
   Si alguna dependència ja existent falta, penjar-ne els blobs del mateix
@@ -163,3 +144,68 @@ replays parcials i hashes, contracte preexistent i regressió del panell.
 PHP 8.3 WASM, adaptació de PHP_SAPI exclusivament a memòria del test;
 no MySQL, cap execució d'escriptor real ni deploy. PENDENT VALIDACIÓ
 FISCAL per a l'aplicació, i verificació funcional a hosting/DEV/PROD.
+
+## Preparar els lots des de QUEUE (PROD, prioritat A)
+
+Nou propietari de només lectura `prepare-cron.php`; no cal tornar a executar
+`economics` o `economic-queue`. Només crea fitxers privats segellats, sense
+escritures a BD, canvi de flags ni permís d'aplicació. No és una auditoria
+global ni una autorització de tall. La prioritat és el saldo observat
+d'inscripcions actives (`0`, `1`, `M`) a GESTIO/WEB; això no prova cap rebut.
+
+1. Pujar `prepare-cron.php` i `prepare.php`; copiar la plantilla
+   `prepare.local.example.php` a `prepare.local.php` privat (0600).
+   Indicar run nou, `queue_run` existent i SHA256 dels **bytes** del seu
+   `migration-economic-final-data/{queue_run}/report.json`. El fitxer i
+   l'artefacte segellat i cens original s'han de conservar.
+2. Deixar `evidence_index_sha256=''` si no hi ha cap comprovant real revisat.
+   El procés prepara pàgines de peticions de prova amb prioritats, no
+   les aprova ni inventa rebuts. Un cens anterior amb corpus revisat i
+   configuració exacta utilitzable es reutilitza sense executar el cens.
+   Si hi ha originals revisats, escriure un índex privat amb format:
+   ```json
+   {
+     "format": "PRISMA_ECONOMIC_PREPARE_INPUT_V1",
+     "environment": "production",
+     "reviewed_proofs": [],
+     "redsys_exports": []
+   }
+   ```
+   Les llistes contenen hashes SHA-256 de fitxers privats del vault del
+   motor; cada prova individual segueix el contracte de propietari de dalt.
+   Per importar conjuntament una exportació Redsys, conservar els bytes
+   originals sota el seu SHA i, només després de revisió humana, generar
+   un JSON amb format `PRISMA_REVIEWED_REDSYS_EXPORT_V1`, environment
+   production, reviewed=true, reviewer real, reviewed_at en format
+   YYYY-MM-DD HH:MM:SS, original_artifact = SHA original i receipts amb
+   ref numèrica, date (mateix format), amount decimal exacte i idpag
+   opcional. **No** és una consulta automàtica al banc; el responsable
+   acredita que el fitxer original correspon als rebuts confirmats.
+   No construir aquest JSON des de PAGAMENT o factures. Màxim 5.000
+   rebuts per exportació revisada i 20.000 entrades d'intake per run.
+3. Encarregar al panell `economic-prepare`, confirmació
+   `PREPARAR economic-prepare <run>`. Un sol cron mestre; no executar
+   simultàniament un propietari independent. El run reprendrà els seus
+   fitxers privats; una configuració o prova nova exigeix un run nou.
+4. Si hi ha lots segellables, el panell mostra hash, run determinista i
+   prioritat. Configurar el propietari existent per `economic-preview`
+   (`operation=PREVIEW`, aquest run, `review_batch_sha256` exacte,
+   `preview_sha256=''`, `census_run` existent). Mantenir les còpies,
+   permisos i dependències de la ruta canònica. Els lots es componen de
+   màxim 50 proves, sense combinar destins/tipus ni conflictes d'identitat.
+   Els especialistes són un sol cas al lot i el PREVIEW verifica la
+   cobertura material i els bloquejos. No repetir cap APPLY ni convertir
+   un PREVIEW en una autorització. APPLY i VERIFY són processos separats.
+5. Resultat `REVIEW_REQUIRED` sense lots: no hi ha prova executable
+   acreditada. Consultar fitxers privats del run en
+   `migration-economic-prepare-data/{run}/` (no publicar rebuts/IDPAGs).
+   Els set manifests han d'estar segellats abans del lot de receipts,
+   PRICE, CHANGE o BRIDGE. Les altres vies conserven les seves portes.
+   Amb el cens PROD aportat (64.674 originals, zero proves revisades)
+   no es pot prometre cap CHARGE/REFUND sense font autèntica. La preparació
+   no fa aparèixer les proves ni substitueix DDL o propietaris natius
+   pendents. No es creen dades a partir de l'absència d'una taula.
+
+El nou compilador i el panell no canvien el codi del propietari PACK ni
+el fingerprint de l'executor econòmic preexistent. Proves de contracte
+PHP WASM i regressions, no MySQL PROD/DEV ni desplegament. NO GO.

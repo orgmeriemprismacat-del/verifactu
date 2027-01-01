@@ -34,6 +34,7 @@ final class MigrationMasterProgress
         $status=$r['status']??'';$phase=$r['phase']??$r['stage']??'';
         $p=self::pair(null,null,'unitats','execució observada','unknown');
         if($task==='priority-check')$p=self::pair($r['counts']['families']??null,null,'famílies IDPAG','cens operatiu','priority');
+        elseif($task==='economic-prepare')$p=self::pair($r['processed']??null,$r['total']??null,$phase==='MANIFESTS'?'manifests':($phase==='PROOFS'?'proves':'pàgines'),'preparació de lots (cap aplicació)','prepare-'.$phase);
         elseif($task==='complement')$p=self::pair($r['task']??null,$r['tasks_total']??null,'tasques','tasques del diagnòstic','complement');
         elseif($task==='coverage'&&$phase==='INVENTORY')$p=self::pair($r['inventory_done']??null,$r['inventory_total']??null,'elements','fase inventari','inventory-'.(int)($r['pass']??0));
         elseif($task==='economics'&&$phase==='REVIEW')$p=self::pair($r['review_examined']??null,$r['review_total']??null,'proves','fase revisió','review');

@@ -18,6 +18,7 @@ final class MigrationMasterPanel
         'coverage'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1',
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
+        'economic-prepare'=>'PRISMA_ECONOMIC_PREPARATION_V1',
         'audit'=>'PROD_SIF_FINAL_RECONCILIATION_V1',
     ];
     public static function h(mixed $v): string {
@@ -113,6 +114,7 @@ final class MigrationMasterPanel
             'complement'=>['migration-complement-data','report.json'],
             'economics'=>['migration-economics-data','report.json'],
             'economic-final'=>['migration-economic-final-data','report.json'],
+            'economic-prepare'=>['migration-economic-prepare-data','report.json'],
             'audit'=>['migration-data/final-sif-audit','report.json'],
             'web-fields'=>['migration-data/web-prod-phase2','execution/online/report.json'],
             'pack-final'=>['migration-data/pack-final-normalization','reconciliation-report.json'],
@@ -133,7 +135,7 @@ final class MigrationMasterPanel
         } elseif ($env==='development' && isset($dev[$id])) {
             $rel='migration-data/'.$dev[$id].'/report.json';
             if ($r=self::json($private,$rel)) $hit=[$r,self::name($r['run']??null)?$r['run']:null,@filemtime($private.'/'.$rel)];
-        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['custody-preview','priority-check','audit','web-fields','pack-final'],true))) {
+        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['custody-preview','priority-check','audit','web-fields','pack-final','economic-prepare'],true))) {
             $hit=self::latest($private,...$paths[$id]);
         }
         if (!$hit) return null;
@@ -182,6 +184,14 @@ final class MigrationMasterPanel
         if ($id==='audit') {
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
+        }
+        if ($id==='economic-prepare') {
+            if (($r['environment']??null)!=='production'||($r['go']??null)!=='NO_GO'||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return null;
+            $n=$r['sealed_batches']??0;$p=$r['sealed_proofs']??0;$e=$r['evidence_items']??0;
+            foreach([$n,$p,$e] as $v)if(!is_int($v)||$v<0||$v>20000)return null;
+            $detail=$n.' lots segellats · '.$p.' proves de '.$e.' entrades · cap aplicació.';
+            if($n===0&&$status==='REVIEW_REQUIRED')$detail.=' No hi ha cap lot executable: cal aportar originals revisats o resoldre dependències.';
+            $c=$r['code']??null;if(is_string($c)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$c))$detail.=' · '.$c;
         }
         if ($id==='economic-final') {
             $mode=$r['mode']??null;
@@ -334,6 +344,40 @@ final class MigrationMasterPanel
             ||!self::digest($j['key']??null)||!hash_equals(hash('sha256',$env."\0".$j['task']."\0".$j['run']),$j['key']))return false;
         return in_array($j['status']??null,['QUEUED','RUNNING'],true);
     }
+    /** Display sealed batch references, never the originals or receipt IDs.
+     * Each run/hash is deterministic; completed or uncertain runs are not
+     * suggested as a new batch. All owner gates remain in the master. */
+    private static function preparedEconomics(string $private,string $env):string {
+        if($env!=='production')return '';
+        $hit=self::latest($private,'migration-economic-prepare-data','report.json');
+        if(!$hit)return '';$r=$hit[0];$run=$hit[1];
+        if(($r['format']??null)!==self::FORMATS['economic-prepare']||($r['environment']??null)!==$env
+            ||($r['run']??null)!==$run||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return '';
+        $h=[self::class,'h'];$out='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>Lots econòmics preparats</b></summary>';
+        $counts=$r['priority_requests']??[];
+        if(is_array($counts)&&count($counts)===3&&count(array_filter($counts,fn($v)=>is_int($v)&&$v>=0))===3)
+            $out.='<p>Peticions de prova: '.$h($counts[0]).' prioritàries amb pendent observat · '.$h($counts[1]).' actives · '.$h($counts[2]).' resta. No acrediten un cobrament.</p>';
+        $holds=$r['hold_counts']??[];
+        if(is_array($holds))foreach(array_slice($holds,0,30,true) as $code=>$n)
+            if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code)&&is_int($n)&&$n>=0)$out.='<p>'.$h($code).' · '.$h($n).'</p>';
+        if(($r['status']??null)!=='FINISHED'||!self::digest($r['batches_index']??null))
+            return $out.'<p>Cap lot disponible per PREVIEW amb aquesta observació; no facis APPLY. Les proves originals i les peticions són privades.</p></details>';
+        $index=self::json($private,'migration-economic-prepare-data/'.$run.'/'.$r['batches_index'],$r['batches_index'],8388608);
+        if(($index['format']??null)!=='PRISMA_ECONOMIC_SEALED_BATCH_INDEX_V1'||($index['run']??null)!==$run||($index['environment']??null)!==$env
+            ||($index['apply_authorized']??null)!==false||!is_array($index['batches']??null)||count($index['batches'])>20000)return $out.'<p>Índex privat no verificable.</p></details>';
+        $n=0;
+        foreach($index['batches'] as $b){
+            if(!is_array($b)||!self::digest($b['batch']??null)||($b['run']??null)!=='econ-batch-'.$b['batch']||!in_array($b['role']??null,['web','factures'],true)
+                ||!in_array($b['priority']??null,[0,1,2],true)||!is_int($b['proofs']??null)||$b['proofs']<1||$b['proofs']>50)continue;
+            $path='migration-economic-final-data/'.$b['run'].'/report.json';
+            // Even a report unreadable by the panel belongs to an existing
+            // run and must be reconciled, not automatically selected again.
+            if(file_exists($private.'/'.$path)||is_link($private.'/'.$path))continue;
+            if(++$n>20)break;
+            $out.='<p><b>'.$h(['Actives amb pendent','Actives','Històric'][$b['priority']]).' · '.$h($b['role']).' · '.$h($b['proofs']).' proves</b><br>Run: <code>'.$h($b['run']).'</code><br>Lot: <code>'.$h($b['batch']).'</code><br>Confirmació: <code>PREPARAR economic-preview '.$h($b['run']).'</code></p>';
+        }
+        return $out.($n===0?'<p>No queda cap lot nou en aquest índex. Contrasta els runs existents.</p>':'<p>Configura economic-final.local.php amb operation=PREVIEW, run i review_batch_sha256 del lot; preview_sha256 buit. No dona permís d’APPLY.</p>').'</details>';
+    }
     public static function render(string $private,array $cfg,array $current): string {
         $env=$cfg['environment']??null;
         if (!in_array($env,['production','development'],true) || realpath($private)!==$private) return '';
@@ -352,6 +396,7 @@ final class MigrationMasterPanel
                 .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
         }
         $out.=self::incidents($private,$env,$job,$owners);
+        $out.=self::preparedEconomics($private,$env);
         if ($current) {
             $st=self::lotState($current);
             $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · ' .$h($st['detail']).'</p>'.MigrationMasterProgress::html($st['progress']??null);
@@ -364,7 +409,7 @@ final class MigrationMasterPanel
         }
         foreach ($catalog as $group=>$rows) {
             $out.=$group==='operational'
-                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Executar primer els originals pendents, els lots de reconstrucció amb dependències exactes i la normalització operativa de PACK. QUEUE/PREVIEW preparen; APPLY és la migració real i requereix permís separat. El cens priority-check és contrast posterior, no un prerequisit global. Els plans documentals existents no es reexecuten. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
+                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Executar primer els originals pendents, els lots de reconstrucció amb dependències exactes i la normalització operativa de PACK. QUEUE/PREPARE/PREVIEW preparen; APPLY és la migració real i requereix permís separat. El cens priority-check és contrast posterior, no un prerequisit global. Els plans documentals existents no es reexecuten. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
                 :'<h3>B · Històric i reconstrucció de registres</h3><p>Conservar els set plans, ordre i proves existents. No confondre originals importats amb cobraments o registres que s’han de reconstruir. La conciliació final és posterior.</p>';
             foreach ($rows as [$id,$title,$desc,$lane,$cron,$doc,$report]) {
                 $known=null;
@@ -474,4 +519,5 @@ JS
         return substr_replace($page,$panel,strrpos($page,'</main>'),0);
     }
 }
+
 
