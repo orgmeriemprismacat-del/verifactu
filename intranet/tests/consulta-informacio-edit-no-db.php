@@ -188,6 +188,15 @@ foreach (['general'=>['nom'=>['old'=>'Old','value'=>'New'],'telefon'=>['old'=>'1
     rejects(fn()=>$admin::assertPlan($scope,$id+1,$dni,$plan),503);
     rejects(fn()=>$admin::assertPlan($scope,$id,'OTHER',$plan),503);
 }
+$storage=IntranetConsultaInformacioEdit::checkNoteStorage(...);
+$storage('À€','latin1',2,2);
+$storage('À🙂','utf8mb4',2,6);
+$storage('À','utf8mb3',1,2);
+foreach (['latin1','utf8mb3','utf8','ascii'] as $charset)
+    rejects(fn()=>$storage('🙂',$charset,10,40),422);
+rejects(fn()=>$storage('À🙂','utf8mb4',2,5),422);
+rejects(fn()=>$storage('À🙂','utf8mb4',1,8),422);
+rejects(fn()=>$storage('Nota','unknown',10,40),503);
 $accentRow=$row;$accentRow[11]='Inscripció';
 $accentPlan=IntranetConsultaInformacioEdit::plan($id,$dni,
     ['observacions_humanes'=>['old'=>'Inscripció','value'=>'Revisió']],$accentRow);
