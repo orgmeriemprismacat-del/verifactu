@@ -246,3 +246,8 @@ credencials d'escriptors dedicats, mitja qualificació, UC047 OFF o mode fiscal 
 continua bloquejada. No canviar els flags actuals per aquest canvi.
 Els gates SMTP globals i per circuit, els drains, els cutoffs i els ACK es mantenen;
 un informe IDLE o BLOCKED no acredita el lliurament ni la creació de factura.
+
+
+### PAY PROD transitori: UC047 opcional (01/01/2027)
+
+Després de desplegar la via expressament aprovada, l'operadora pot posar només `SIF_UC047_WEB_WRITE_ENABLED="0"` mentre conserva els flags `SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED="1"`, `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED="1"` i `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED="1"`. No tocar la resta del runtime. El RUN/PREFLIGHT no prepara SQL de les sis taules de journal UC047 quan OFF; el resum legacy té sessió separada i validació. ON conserva les precomprovacions d'esquema. No cal DDL per a la via OFF, no repetir el cobrament ni la migració. El cron existent reclama la notificació validada segons els seus gates. Verificar registres reals, PDF i correus separadament.

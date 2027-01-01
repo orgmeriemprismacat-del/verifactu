@@ -1,5 +1,7 @@
 # PAY PROD: completar dependències UC047
 
+> **Actualització 01/01/2027:** [DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01](../../00-control/01-governanca/DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01.md) supera l'obligatorietat de les sis taules per al cron Redsys transitori compartit amb UC047 explícitament OFF i fence qualificat ON. Els passos DDL d'aquest document són només per al mode UC047 ON, no per desbloquejar l'actual cobrament en mode legacy.
+
 El bootstrap READY no significa una factura emesa. El RUN fallava abans del claim perquè a WEB PROD no s'han desplegat les taules estructurades UC047. No repetir les migracions econòmiques o documentals, ni copiar files DEV, ni forçar la cua.
 
 ## 1. Inventari de només lectura

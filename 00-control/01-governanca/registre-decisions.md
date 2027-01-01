@@ -7252,3 +7252,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01 · Dependències d'esquema UC047
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-UC047-SCHEMA-2027-01-01.md). Inventari WEB PROD sense les dues taules operatives; reutilització dels SQL canònics, detecció anticipada de taules/columnes inclosa SUPERSEDED_BY, diagnòstic segur. No DDL automàtica, no dades, flags, recobrament ni plans de migració modificats. Pendent desplegament i verificació MySQL/hosting.
+
+
+### DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01 · UC047 opcional al cron transitori
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01.md). **SUPERADA PARCIALMENT** DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01 només per la via OFF explícita: no exigir les sis taules UC047. Compte compartit CLI, fence qualificat ON, escriptor monetari intacte i resum no versionat verificat en sessió SQL limitada. ON conserva schema, revisions i journal. Operadora ha de posar UC047=0 després de desplegar; no s'han canviat flags, dades ni migracions. Proves de contracte PASS, hosting pendent.

@@ -40,7 +40,7 @@ final class RedsysSharedWebSession extends PDO
 
     public static function openProjection(array $config, string $role): self
     {
-        if (!in_array($role,['payment','summary'],true)
+        if (!self::roleRequested($role)
             || getenv('SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED') !== '1'
             || in_array(false, RedsysProductionWriters::checks($config), true)) {
             throw new \RuntimeException('REDSYS_SHARED_ACCOUNT_DISABLED');
@@ -60,14 +60,30 @@ final class RedsysSharedWebSession extends PDO
         }
     }
 
+    /** Separate lanes: never prepare versioned journal SQL when UC047 is OFF. */
+    public static function roleRequested(string $role): bool
+    {
+        return match ($role) {
+            'payment' => true,
+            'summary' => getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1',
+            'legacy_summary' => RedsysProductionWriters::legacySummaryRequested(),
+            default => false,
+        };
+    }
+
+    public function isLegacySummarySession(): bool
+    {
+        return $this->role === 'legacy_summary' && self::roleRequested($this->role);
+    }
+
     private static function templates(string $role): array
     {
-        return match ($role) {'payment'=>self::PAYMENT, 'summary'=>self::SUMMARY, default=>[]};
+        return match ($role) {'payment'=>self::PAYMENT, 'summary'=>self::SUMMARY, 'legacy_summary'=>array_slice(self::SUMMARY,0,2), default=>[]};
     }
 
     public static function allows(string $role, string $sql): bool
     {
-        if (!in_array($role,['payment','summary'],true)) return false;
+        if (!in_array($role,['payment','summary','legacy_summary'],true)) return false;
         $sql = trim((string)preg_replace('/\s+/', ' ', $sql));
         if (preg_match('/^SELECT /i', $sql)) {
             return !preg_match('~;|/\*|--|#|\bINTO\b~i', $sql);

@@ -316,6 +316,19 @@ final class LegacySyncService
         return null;
     }
 
+    /** Restricted transitional legacy lane: reuse the existing non-versioned
+     * WEB verification, without opening the UC047 journal or SIF writer. */
+    public function syncLegacyVerified(
+        \Prisma\Sif\Database\RedsysSharedWebSession $web,
+        array $relations, string $invoice, string $number, string $state
+    ): array {
+        if (!$web->isLegacySummarySession()) {
+            throw SifException::conflict('Invalid legacy summary session');
+        }
+        return (new LegacySyncPostCommitVerifier($this->repository))
+            ->sync($web, $relations, $invoice, $number, $state);
+    }
+
     /** All allocated invoices of an already committed receipt, including shared receipts. */
     public function refreshPaymentSummaries(\PDO $sifDb, \PDO $legacyDb, string $payment): array
     {

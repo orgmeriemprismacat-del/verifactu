@@ -204,9 +204,27 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 $estatCobrament, $sifDb, $result['uuid_payment']
             );
         } elseif (ManualLinkedRuntime::fenceEnabled()) {
-            // No direct historical summary update through the payment account.
-            // Keep the original callback recoverable; never replay a new charge.
-            throw SifException::unavailable('UC047 dedicated summary projection requires recovery');
+            // Explicit UC047 OFF on the qualified shared PROD cron only.
+            // Keep the legacy notes/links on an independent, SQL-restricted
+            // session. The versioned journal is not a dependency in this lane.
+            $summary = $this->summaryWriterDb;
+            if (!$summary instanceof \Prisma\Sif\Database\RedsysSharedWebSession
+                || !$summary->isLegacySummarySession()
+                || $summary === $this->legacyDb || $summary === $sifDb
+                || $summary->inTransaction() || $sifDb->inTransaction()
+                || $this->legacyDb->inTransaction()
+                || ($result['ok'] ?? null) !== true
+                || !is_string($result['uuid_payment'] ?? null)
+                || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $result['uuid_payment']) !== 1
+                || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $uuidFactura) !== 1) {
+                throw SifException::unavailable('UC047 dedicated summary projection requires recovery');
+            }
+            // Same non-versioned legacy projection as DEV, but atomic and
+            // verified using existing UC047 verifier without a journal version.
+            // No charge, invoice or balance is created by the summary.
+            $result['legacy_summary_projection'] = $this->legacySync->syncLegacyVerified(
+                $summary, $relations, $uuidFactura, $numVisible, $estatCobrament
+            );
         } else {
             $this->legacySync->syncAfterSifSuccess(
                 $this->legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament

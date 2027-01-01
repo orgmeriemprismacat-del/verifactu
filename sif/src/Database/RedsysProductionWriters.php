@@ -21,6 +21,16 @@ final class RedsysProductionWriters
         return getenv('SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED') === '1';
     }
 
+    /** Explicit UC047 OFF is supported only by the already authorized
+     * shared PROD cron, with the qualified cross-channel fence still ON. */
+    public static function legacySummaryRequested(): bool
+    {
+        return getenv('SIF_ENV') === 'production' && self::shared()
+            && getenv('SIF_UC047_WEB_WRITE_ENABLED') === '0'
+            && ManualLinkedRuntime::fenceEnabled()
+            && TransitionalCronEnvironment::runtimeTransitional();
+    }
+
     /** Only the destination may be inherited. Never inherit reader credentials. */
     public static function settings(array $config, string $prefix): array
     {
@@ -52,6 +62,11 @@ final class RedsysProductionWriters
         if (self::shared()) {
             unset($checks['projection_fence_requested'], $checks['projection_fence_qualified']);
             $checks['shared_cli_only'] = PHP_SAPI === 'cli';
+            if (self::legacySummaryRequested()) {
+                // Optional feature OFF, not a failed writer check.
+                unset($checks['uc047_enabled']);
+                $checks['shared_legacy_summary_mode'] = true;
+            }
             // The transversal fence remains ON for the other channels. For
             // this private CLI only, a coherent fence can coexist with the
             // existing SQL-allowlisted shared payment/summary sessions.
@@ -135,7 +150,7 @@ final class RedsysProductionWriters
     /** Fixed safe fields only; never output a SQL exception or arbitrary key. */
     public static function diagnosticKeys(): array
     {
-        $keys = ['redsys_writer_session','uc047_writer_session'];
+        $keys = ['redsys_writer_session','uc047_writer_session','legacy_summary_writer_session'];
         foreach (self::SCHEMA as $role => $tables) {
             foreach ($tables as $name => $columns) {
                 $key = 'uc047_'.$role.'_'.$name;
@@ -156,16 +171,25 @@ final class RedsysProductionWriters
         if ($reader->inTransaction() || $sif->inTransaction() || $reader === $sif) {
             throw new \RuntimeException('REDSYS_WRITER_CONTEXT_INVALID');
         }
-        // In the shared account lane, the reader has the same DB identity.
-        // Check both schemas before even preparing any DML on the writers.
-        self::schemaChecks($sif, 'sif', $checks);
-        if (self::shared()) self::schemaChecks($reader, 'web', $checks);
-        if (in_array(false, $checks, true)) throw new \RuntimeException('UC047_SCHEMA_INCOMPLETE');
+        $legacySummary = self::legacySummaryRequested();
+        // UC047 ON retains the full admission. In explicit OFF mode the
+        // commercial projection does not reference any UC047 journal table.
+        if (!$legacySummary) {
+            self::schemaChecks($sif, 'sif', $checks);
+            if (self::shared()) self::schemaChecks($reader, 'web', $checks);
+            if (in_array(false, $checks, true)) throw new \RuntimeException('UC047_SCHEMA_INCOMPLETE');
+        }
 
         $checks['redsys_writer_session'] = false;
         $payment = self::shared() ? RedsysSharedWebSession::openProjection($config, 'payment')
             : ConnectionFactory::makeRedsysProjectionWriter($config);
         $checks['redsys_writer_session'] = true;
+        if ($legacySummary) {
+            $checks['legacy_summary_writer_session'] = false;
+            $summary = RedsysSharedWebSession::openProjection($config, 'legacy_summary');
+            $checks['legacy_summary_writer_session'] = true;
+            return [$payment, $summary];
+        }
         $checks['uc047_writer_session'] = false;
         $summary = self::shared() ? RedsysSharedWebSession::openProjection($config, 'summary')
             : Uc047LegacyWebWriterConnection::open($config, $reader);
