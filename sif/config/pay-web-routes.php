@@ -41,7 +41,7 @@ return [
         'respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php',
         'respostaOkPagamentRegal.php', 'respostaKoPagamentRegal.php',
         'respostaPagamentPack.php',
-        'respostaPagamentReceptor.php',
+        'respostaPagamentReceptor.php', 'respostaRetornPagament.php',
     ],
     'ajax' => [
         'consultar_estat_pagament_curs.php',
@@ -63,13 +63,13 @@ return [
         'mostrarErrorEfectuarPagamentAutomatic.php',
     ],
     // Only the canonical course payment stylesheet is served by PAY.
-    'styles' => ['pagamentInscripcio.min.css'],
+    'styles' => ['pagamentInscripcio.min.css','mostrarRespostaOkPagamentAutomatic.min.css','mostrarRespostaKoPagamentAutomatic.min.css'],
     'scripts' => [
         'pay-billing-confirmation-shell.js',
         'prisma-fiscal-province.js',
         'prisma-autocomplete-off.js',
         'prisma-email-reentry.js',
-        'pay-course-return.js',
+        'pay-course-return.js', 'pay-return-ui.js',
         'pay-gift-return.js',
         'pay-group-return.js',
         'pay-pack-return.js',

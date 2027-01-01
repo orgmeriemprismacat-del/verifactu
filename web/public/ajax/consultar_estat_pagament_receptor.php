@@ -19,6 +19,9 @@ try {
     $payment = $client->status($identity);
 
     $payment['summary'] = RecipientScopedReturnContext::summary($_GET['view'], $payment);
+    require_once PrismaWebLayout::path('inc/PayReturnNavigation.php');
+    $continuation = PayReturnNavigation::link('recipient',(int)$identity['idpag'],(string)($_GET['view']??''));
+    if($continuation!==null)$payment['return_url']=$continuation;
     echo json_encode(['ok' => true, 'payment' => $payment], JSON_THROW_ON_ERROR);
 } catch (Throwable $e) {
     http_response_code(in_array($e->getCode(), [403, 405, 410], true) ? $e->getCode() : 503);

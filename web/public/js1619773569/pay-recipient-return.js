@@ -94,6 +94,7 @@
         active = controller;
         retry.disabled = true;
         retry.hidden = true;
+        if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(panel);
         reads++;
         var timeout = root.setTimeout(function () { controller.abort(); }, 10000);
         try {
@@ -119,6 +120,7 @@
             panel.setAttribute('data-payment-state', payment.status);
             if (payment.status === 'PENDING' || payment.status === 'PROCESSING') {
                 if (waiting()) schedule();
+                if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(panel,payment);
                 return;
             }
             terminal = true;
@@ -143,6 +145,7 @@
                 render('CANCELLED', 'Aquest intent de pagament no està disponible',
                     'Consulta amb secretaria abans d’iniciar un altre intent.', '', true, false, false);
             }
+            if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(panel,payment);
         } catch (_) {
             if (generation === serial && !stopped) unavailable(false);
         } finally {
@@ -172,6 +175,7 @@
     });
     root.addEventListener('pagehide', function () {
         stopped = true;
+        if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(panel);
         ++serial;
         if (timer !== null) root.clearTimeout(timer);
         timer = null;
