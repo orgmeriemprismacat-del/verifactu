@@ -7167,3 +7167,7 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
   tests/workflow-contract.php. Implementació i proves locals de contracte,
   acceptació HTTP/CLI real, MySQL i desplegament pendents; cap prova amb
   dades reals o aplicació a PROD.
+
+## DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01 — Reconstrucció específica i recuperació del mateix run
+
+**ACORDADA quant a programació/integració per Meriem, 01/01/2027.** [Decisió i límits](DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Candidats originals de fons amb partició exclusiva, link/slices append-only, vincle d'una línia comercial/fiscal existent, recuperació de fotos originals temporal i combinada WEB. Una prova revisada per lot, mateix propietari i PREVIEW/APPLY/VERIFY, set plans, auditoria, backup/freeze. VERIFY després de resultat incert del mateix run; cap repetició cega. 31 proves noves, 25 anteriors, 20 panell i 41 cua PASS PHP 8.3 WASM, lint PASS. Sense MySQL ni hosting, cap DML, DDL, flag, run o desplegament real. No es declara completitud de 33 taules; els propietaris no derivables i credit_balance es mantenen en revisió/diferit. PENDENT VALIDACIÓ FISCAL, NO GO.

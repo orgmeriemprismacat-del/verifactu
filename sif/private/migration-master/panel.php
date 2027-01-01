@@ -144,6 +144,17 @@ final class MigrationMasterPanel
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
         }
+        if ($id==='economic-final') {
+            $mode=$r['mode']??null;
+            if ($mode==='queue') {
+                $n=0;foreach(($r['rebuild_routes']??[]) as $count)if(is_int($count)&&$count>=0&&$count<=33)$n+=$count;
+                $owners=0;foreach(($r['owner_candidate_counts']??[]) as $count)if(is_int($count)&&$count>=0&&$count<=200000)$owners+=$count;
+                $detail='QUEUE · '.($n===33?'33 objectius classificats':'matriu pendent de contrast').' · '.$owners.' candidats de propietari en revisió; cap aplicació.';
+            } else {
+                $label=in_array($mode,['preview','apply','verify'],true)?strtoupper($mode):'Informe';
+                $detail=$label.' del lot observat; no certifica que les 33 projeccions estiguin reconstruïdes.';
+            }
+        }
         if ($id==='pack-final' && $status==='RECONCILED') $detail='Reconciliació reportada pel propietari PACK; no és GO global.';
         return ['state'=>$status,'detail'=>$detail,'run'=>$run,'time'=>is_int($time)?gmdate('Y-m-d H:i',$time).' UTC':null];
     }

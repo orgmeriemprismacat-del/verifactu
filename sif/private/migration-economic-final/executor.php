@@ -19,10 +19,21 @@ final class EconomicFinalExecutor
         });
         $matrix=EconomicFinalSchema::matrix($p['tables']);
         $mh=EconomicFinalFiles::save($out,['format'=>'PRISMA_HISTORIC_REBUILD_ROUTES_V1','apply_authorized'=>false,'tables'=>$matrix]);
+        $routeCounts=[];foreach($matrix as $t)$routeCounts[$t['execution_route']]=($routeCounts[$t['execution_route']]??0)+1;
+        $candidatePages=[];$candidateCounts=[];$candidateSource=null;
+        if(file_exists($root.'/private-owner-candidates.json')||is_link($root.'/private-owner-candidates.json')){
+            $owner=EconomicFinalFiles::json($root.'/private-owner-candidates.json',67108864);
+            self::need($owner['format']===MigrationEconomic::FORMAT&&$owner['environment']===$cfg['environment']&&$owner['run']===$cfg['census_run']&&$owner['apply_authorized']===false,'FINAL_OWNER_CENSUS_BINDING');
+            $candidateSource=hash_file('sha256',$root.'/private-owner-candidates.json');
+            foreach(array_chunk(EconomicFinalReconstruction::candidateQueue($owner['reconstruction_candidates']),250) as $page){
+                foreach($page as $r)$candidateCounts[$r['kind']]=($candidateCounts[$r['kind']]??0)+1;
+                $candidatePages[]=EconomicFinalFiles::save($out,['format'=>'PRISMA_HISTORIC_RECONSTRUCTION_REVIEW_PAGE_V1','environment'=>$cfg['environment'],'census_run'=>$cfg['census_run'],'apply_authorized'=>false,'candidates'=>$page]);
+            }
+        }
         return ['format'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','mode'=>'queue','status'=>'FINISHED','environment'=>$cfg['environment'],
             'census_run'=>$cfg['census_run'],'source_report_sha256'=>hash_file('sha256',$root.'/report.json'),
             'source_review_sha256'=>hash_file('sha256',$root.'/private-receipt-review.json'),'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false,
-            'counts'=>$r['counts'],'lanes'=>$queue['summary'],'review_pages'=>$index,'rebuild_matrix'=>$mh,'credit_balance'=>'DEFERRED','time'=>time()];
+            'counts'=>$r['counts'],'lanes'=>$queue['summary'],'review_pages'=>$index,'rebuild_matrix'=>$mh,'rebuild_routes'=>$routeCounts,'owner_candidate_source_sha256'=>$candidateSource,'owner_candidate_pages'=>$candidatePages,'owner_candidate_counts'=>$candidateCounts,'credit_balance'=>'DEFERRED','time'=>time()];
     }
     static function prior(string $pay,array $c,array $batch):array{
         $old=$pay.'/private/migration';$a=self::config($old.'/lots/final-sif-audit.local.php');
@@ -51,12 +62,12 @@ final class EconomicFinalExecutor
     /** Bind installed code and all canonical writers used by this executor.
      * Hashes are calculated from bytes, not a configurable label. */
     static function code(string $pay):array{
-        $local=['cron.php','private-files.php','batch.php','settlement.php','owners.php','executor.php','schema.php'];
+        $local=['cron.php','private-files.php','batch.php','settlement.php','reconstruction.php','owners.php','executor.php','schema.php'];
         $files=array_map(fn($p)=>'private/migration-economic-final/'.$p,$local);
         foreach(['economic.php','runtime.php','projection.php'] as $p)$files[]='private/migration-economics/'.$p;
         foreach(['audit-support.php','coverage.php'] as $p)$files[]='private/migration-coverage/'.$p;
         foreach(['produccio/engine.php','produccio/core.php','produccio/jobs.php','produccio/bulk.php','lots/initial-source.php','lots/final-sif-audit.php','lots/document-plan.php','lots/pending-issue.php','lots/analysis-core.php','lots/analysis-db.php','incremental-dev/panell/base.php','incremental-dev/panell/sif.php','incremental-dev/panell/canvi.php','incremental-dev/panell/preus.php','incremental-dev/panell/runner.php','incremental-dev/panell/mapa.json'] as $p)$files[]='private/migration/'.$p;
-        foreach(['Service/PaymentService.php','Service/PaymentPayloadValidator.php','Service/PaymentSingleRecipientGuard.php','Service/SensitiveDiscountPaymentFence.php','Service/InvoicePaymentReservationGuard.php','Service/RedsysGiftPrincipalAccount.php','Repository/PaymentRepository.php','Repository/EnrollmentFundMovementRepository.php','Repository/InvoiceBeforePaymentCoverageRepository.php','Repository/OperationalEventRepository.php','Repository/SifAuditEventRepository.php','Domain/PaymentStatusCalculator.php','Domain/UuidGenerator.php','Database/TransactionRunner.php'] as $p)$files[]='src/'.$p;
+        foreach(['Service/HistoricalReceiptExactPartition.php','Service/ManualLinkedSettlementPolicy.php','Repository/HistoricalFundFiscalLinkRepository.php','Repository/HistoricalFiscalLotProvenanceRepository.php','Repository/OperationLineInvoiceLinkRepository.php','Repository/TemporalCourseSnapshotPolicy.php','Repository/TemporalCourseStackedSnapshotPolicy.php','Exception/SifException.php','Service/PaymentService.php','Service/PaymentPayloadValidator.php','Service/PaymentSingleRecipientGuard.php','Service/SensitiveDiscountPaymentFence.php','Service/InvoicePaymentReservationGuard.php','Service/RedsysGiftPrincipalAccount.php','Repository/PaymentRepository.php','Repository/EnrollmentFundMovementRepository.php','Repository/InvoiceBeforePaymentCoverageRepository.php','Repository/OperationalEventRepository.php','Repository/SifAuditEventRepository.php','Domain/PaymentStatusCalculator.php','Domain/UuidGenerator.php','Database/TransactionRunner.php'] as $p)$files[]='src/'.$p;
         $h=[];foreach($files as $p){self::need(is_file($pay.'/'.$p)&&!is_link($pay.'/'.$p),'FINAL_WRITER_DEPENDENCY');$h[$p]=hash_file('sha256',$pay.'/'.$p);}return $h;
     }
     static function run(string $pay,array $cfg,string $out):array{
@@ -77,6 +88,7 @@ final class EconomicFinalExecutor
             $p=EconomicFinalBatch::proof(EconomicFinalFiles::json($dir.'/'.$h,1048576,$h),$h);
             EconomicFinalFiles::bytes($dir.'/'.$p['original_artifact'],33554432,$p['original_artifact']);
             $r=EconomicFinalOwners::type($p);self::need($role===null||$role===$r,'FINAL_BATCH_ONE_DATABASE');$role=$r;
+            if(in_array($p['decision']['kind'],EconomicFinalReconstruction::KINDS,true))self::need(count($batch['reviewed_proofs'])===1,'FINAL_REBUILD_SINGLE_PROOF');
             $proofs[$h]=$p;
         }
         $plan=prodHash(['economic-final-v1',$bh,$c['pins'],$c['release'],$c['snapshot'],$c['backup'],$role,self::code($pay)]);
@@ -97,6 +109,23 @@ final class EconomicFinalExecutor
             $baseline=safety($sif);if($apply||$verify)self::need($baseline===$prior['safety'],'FINAL_FISCAL_DRIFT');
             foreach($proofs as $h=>$p){
                 prodFreeze($backup,$c);
+                $rebuild=in_array($p['decision']['kind'],EconomicFinalReconstruction::KINDS,true);
+                if($rebuild){
+                    $e=EconomicFinalReconstruction::prepare($logical,$spec,$p,$h,EconomicFinalFiles::bytes($dir.'/'.$p['original_artifact'],33554432,$p['original_artifact']));
+                    self::need(EconomicFinalBatch::role($e)===$role,'FINAL_BATCH_ROLE');
+                    EconomicFinalBatch::reserve($e,$s);
+                    $key=EconomicFinalBatch::eventKey($e);
+                    if($verify){
+                        $expected=$prior['results'][count($results)]??null;
+                        self::need(is_array($expected)&&$expected['proof']===$h&&$expected['key']===$key&&$expected['body_hash']===$e['body_hash'],'FINAL_VERIFY_SOURCE_CHANGED');
+                        if($e['existing'])$verified++;
+                        $results[]=['proof'=>$h,'key'=>$key,'state'=>$e['existing']?'VERIFIED':'NOT_COMMITTED'];
+                    }else{
+                        $results[]=['proof'=>$h,'key'=>$key,'digest'=>prodHash($e),'body_hash'=>$e['body_hash'],'state'=>$e['existing']?'ALREADY_COVERED':'CHECKED'];
+                        $prepared[]=[$e,null];
+                    }
+                    continue;
+                }
                 if($verify){
                     $expected=$prior['results'][count($results)]??null;
                     self::need(is_array($expected)&&$expected['proof']===$h,'FINAL_VERIFY_PROOF');
@@ -146,7 +175,15 @@ final class EconomicFinalExecutor
                 prodApproval($prior,$plan);self::need($results===$prior['results'],'FINAL_PREVIEW_CHANGED');
                 foreach($prepared as [$e,$j]){
                     prodFreeze($backup,$c);prodApproval($prior,$plan);
-                    if($j===null){EconomicFinalOwners::before($target,$e,true);if(!$e['existing'])$writes++;}
+                    if($j===null){
+                        if(in_array($e['kind'],EconomicFinalReconstruction::KINDS,true)){
+                            EconomicFinalReconstruction::apply($target,$e);
+                            $proofHash=array_key_first($proofs);$proof=$proofs[$proofHash];
+                            $post=EconomicFinalReconstruction::prepare($logical,$spec,$proof,$proofHash,EconomicFinalFiles::bytes($dir.'/'.$proof['original_artifact'],33554432,$proof['original_artifact']));
+                            self::need($post['existing']&&$post['body_hash']===$e['body_hash'],'FINAL_REBUILD_POST');
+                        }else EconomicFinalOwners::before($target,$e,true);
+                        if(!$e['existing'])$writes++;
+                    }
                     else{
                         verifyProofs($j,$dir);
                         self::need(migrationUnit($target,$src,$web,$sif,$j,[],true,$c['vault'],$plan,true)==='COMMITTED','FINAL_COMMIT_STATE');
@@ -167,3 +204,4 @@ final class EconomicFinalExecutor
             'apply_authorized'=>false,'credit_balance'=>'DEFERRED','backup_policy'=>'BACKUP_VERIFIED'];
     }
 }
+
