@@ -114,7 +114,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((action === 'personal_fields' && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -133,7 +133,8 @@
             dataType: 'json',
             // A personal editor save must not hold the navigation indefinitely. A timeout
             // is an uncertain write, never an invitation to send it again.
-            timeout: action === 'personal_save' && data && ['general','enrollment','payment'].includes(data.scope) ? 45000 : 0,
+            timeout: action === 'terms_preview' ? 25000 : (action === 'terms_confirm' ||
+                (['personal_save','identity_save','identity_projection_save'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) ? 45000 : 0),
             data: JSON.stringify(data)
         });
     }
@@ -3968,7 +3969,7 @@
             personalSaveInFlight = true;
             var controls = section.find('input,textarea,button').filter(':enabled').prop('disabled', true);
             status.text(commit ? 'Confirmant…' : 'Comprovant les dades…');
-            function failure(xhr) {
+            function failure(xhr, reason) {
                 if (!personalContextCurrent(context)) return;
                 if (!uncertain && xhr && [401,403,409,422].indexOf(xhr.status) !== -1) {
                     proposal = null;
@@ -3980,8 +3981,12 @@
                 uncertain = commit;
                 context.termsUncertain = uncertain;
                 if (uncertain && !frozen) frozen = controls;
-                if (commit) confirm.text('Recupera amb la mateixa clau');
-                status.text(commit ? 'Resultat sense confirmar. Reintenta la mateixa operació o torna a consultar la matrícula.' :
+                if (commit) {
+                    confirm.text('Recupera amb la mateixa clau');
+                    section.find('#prisma-personal-cancel').text('Torna a consultar');
+                }
+                status.text(commit ? 'Resultat sense confirmar. Recupera la mateixa operació o torna a consultar la matrícula.' :
+                    reason === 'timeout' ? 'PAY no ha respost a temps. Torna a previsualitzar la proposta.' :
                     'No s’ha pogut validar la proposta. Revisa imports, motiu, tarifa i disponibilitat.');
             }
             write(commit ? 'terms_confirm' : 'terms_preview', payload).done(function (reply) {
@@ -4038,7 +4043,13 @@
             personalEditor.section.find('.prisma-identity-preview-editor [role="status"]').text(message).toggleClass('text-danger',!!error);
             return;
         }
-        $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
+        var status = $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
+        // When the action bar scrolls with the fields, a rejected tab change
+        // must still explain how to leave the editor.
+        if (error && status.is(':visible') && status.closest('#prisma-modal-academic-enrollment').length &&
+            status.closest('#prisma-personal-editor-actions').css('position') === 'static') {
+            status[0].scrollIntoView({block:'nearest'});
+        }
     }
     function startIdentityPreview(scope, projection) {
         var actionPrefix=projection?'identity_projection_':'identity_';
@@ -4069,6 +4080,7 @@
             $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG. Per defecte no s’actualitza Moodle ni PAY/SIF. Si està disponible, pots revisar la correcció vinculada per separat.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
             status,form,cancel);
         section.append(panel);
+        if (scope === 'enrollment') panel.attr('tabindex','-1').trigger('focus');
         cancel.on('click',function(){ if(personalContextCurrent(context)&&!personalSaveInFlight) clearPersonalEditor(); });
         function current(){return personalContextCurrent(context);}
         function report(message){if(current())status.text(message);}
@@ -4130,7 +4142,7 @@
                                 report('No s’ha pogut verificar la proposta.');return;
                             }
                             if(reply.can_save===true){
-                                if(reply.blockers.length||typeof reply.ticket!=='string'||!reply.proposed||
+                                if(reply.blockers.length||typeof reply.ticket!=='string'||!reply.ticket.trim()||!reply.proposed||
                                     typeof reply.proposed.dni!=='string'||
                                     (reply.proposed.correu!==null&&typeof reply.proposed.correu!=='string')){
                                     report('La confirmació del servidor és incompleta.');return;
@@ -5154,6 +5166,14 @@
         }
         if (noteReadOnly || noteReadFailed) section.find('.afegir-observacio,.amagar-observacio').remove();
     }
+    function matchesInfoResume(row, enrollmentId) {
+        var id = String(enrollmentId);
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 || row.disabled) return false;
+        if (row.classList.contains('v12-scoped-info')) {
+            return row.id === 'scope-info-' + id && row.getAttribute('data-enrollment-id') === id;
+        }
+        return row.classList.contains('cns-academic-enrollment') && row.id === 'info-academic-' + id;
+    }
     function showStudent(dni, expectedVersion, successMessage, resume) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
@@ -5206,9 +5226,9 @@
                 createNoteEditor(false);
                 syncNoteControls();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
-                if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
-                    return this.id === 'info-academic-' + resume.id;
-                }).length) openAcademicDetail(resume.id, false, resume.tab);
+                if (successMessage && resume && resume.id && $('#resultats-cerca').find('.cns-academic-enrollment, .v12-scoped-info').filter(function () {
+                    return matchesInfoResume(this, resume.id);
+                }).length) openAcademicDetail(resume.id, false, resume.tab, {text:successMessage,review:!!resume.review});
                 if (pendingCourseChange && pendingCourseChange.version === version) {
                     pendingCourseChange.loaded = true;
                     maybeOpenPendingCourseChange();
