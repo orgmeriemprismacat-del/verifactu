@@ -47,14 +47,10 @@ final class DevHistoricalGraphTarget
         }else DevHistoricalGraph::need(self::normalized($t,$r,$s)===self::normalized($t,$dst,$s),'GRAPH_DOCUMENT_RELATION_DRIFT');
         return $dst;
     }
-    static function checkReceipt(PDO $d,array $r,?array $existing,bool $lock):void{
-        foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c){
-            if(empty($r[$c])||$r[$c]==='0')continue;
-            $sql='SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT=? AND '.DevHistoricalGraph::q($c).'=?';
-            $a=[$r['TIPUS_MOVIMENT'],$r[$c]];
-            if($c==='DS_ORDER'){$sql='SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT=? AND TRIM(LEADING \'0\' FROM DS_ORDER)=TRIM(LEADING \'0\' FROM ?)';}
-            foreach(DevHistoricalGraph::read($d,$sql.($lock?' FOR UPDATE':''),$a) as $v)DevHistoricalGraph::need($existing!==null&&$v['UUID_PAYMENT']===$existing['UUID_PAYMENT'],'GRAPH_RECEIPT_COLLISION');
-        }
+    static function checkReceipt(PDO $d,array $r,?array $existing,bool $lock,array $schema=[]):void{
+        foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c)
+            foreach(DevHistoricalGraph::receiptMatches($d,$r,$c,$schema,$lock) as $v)
+                DevHistoricalGraph::need($existing!==null&&$v['UUID_PAYMENT']===$existing['UUID_PAYMENT'],'GRAPH_RECEIPT_COLLISION');
     }
     static function checkProfile(PDO $d,array $r,?array $existing,bool $lock):void{
         foreach(DevHistoricalGraph::find($d,'billing_profile_history',DevHistoricalGraph::pick($r,['SUBJECT_TYPE','SUBJECT_ID']),$lock) as $v){
@@ -99,7 +95,7 @@ final class DevHistoricalGraphTarget
                         foreach(['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','OPERATION_TYPE','REASON_CODE','FISCAL_IMPACT','ECONOMIC_IMPACT','STATUS'] as $c)DevHistoricalGraph::need($r[$c]===$dst[$c],'GRAPH_DOCUMENT_EVENT_DRIFT');
                         $r=$dst;
                     }else $dst=DevHistoricalGraph::candidate($d,$t,$r,$s,$lock);
-                    if($t==='payment_transaction')self::checkReceipt($d,$r,$dst,$lock);
+                    if($t==='payment_transaction')self::checkReceipt($d,$r,$dst,$lock,$s);
                     if($t==='billing_profile_history')self::checkProfile($d,$r,$dst,$lock);
                     if($dst!==null){
                         DevHistoricalGraph::need(self::normalized($t,$r,$s)===self::normalized($t,$dst,$s),'GRAPH_EXISTING_DIVERGENT_'.$t);
@@ -142,6 +138,16 @@ final class DevHistoricalGraphTarget
         }
         foreach($all as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))self::jsonReferences($n['row'],$remaps);
         ksort($out);return $out;
+    }
+    static function nonSharedPlan(array $p):array{return array_filter($p,static fn($r)=>!in_array($r['table'],DevHistoricalGraph::SHARED_PARENT,true));}
+    static function sharedActions(array $p):array{
+        return array_map(static fn($r)=>$r['action'],array_filter($p,static fn($r)=>in_array($r['table'],DevHistoricalGraph::SHARED_PARENT,true)));
+    }
+    static function sharedTransition(array $expected,array $p):bool{
+        $actual=self::sharedActions($p);
+        if(array_keys($actual)!==array_keys($expected))return false;
+        foreach($expected as $k=>$action)if($actual[$k]!==$action&&!($action==='INSERT'&&$actual[$k]==='EXISTS'))return false;
+        return true;
     }
     static function bodies(array $p):array{return array_map(static fn($r)=>[$r['table'],$r['body']],$p);}
     static function inserts(array $p):int{return count(array_filter($p,static fn($r)=>$r['action']==='INSERT'));}

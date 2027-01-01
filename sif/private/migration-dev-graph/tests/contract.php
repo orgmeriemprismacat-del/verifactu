@@ -43,6 +43,49 @@ $g=['edges'=>[$k=>[['P',['UUID_PAYMENT'=>'UUID_PAYMENT']],['F',['UUID_FACTURA'=>
 gassert($ok&&$mapped['UUID_PAYMENT']==='prod-P'&&$mapped['UUID_FACTURA']==='prod-F'&&$mapped['IMPORT_ASSIGNAT']==='60.00');
 [$ok,$mapped]=DevHistoricalGraphTarget::joined(new GraphDummyPDO(),$node,$m,$g,['P'=>['UUID_PAYMENT'=>'prod-P']],false);
 gassert(!$ok);
+// Exact FK closure is isolated from batch correlation IDs and receipt labels.
+class GraphFixtureStatement extends PDOStatement{
+    private array $out=[];
+    public function __construct(private string $sql,private array $rows){}
+    public function execute(?array $params=null):bool{
+        if(!preg_match('/SELECT \* FROM `([^`]+)` WHERE (.+) LIMIT (\d+)$/D',$this->sql,$m))throw new RuntimeException('unexpected fixture query');
+        preg_match_all('/`([^`]+)` <=> \?/',$m[2],$cols);
+        $this->out=array_slice(array_values(array_filter($this->rows[$m[1]]??[],static function($r)use($cols,$params){
+            foreach($cols[1] as $i=>$c)if(($r[$c]??null)!==$params[$i])return false;return true;
+        })),0,(int)$m[3]);return true;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->out;}
+}
+class GraphFixturePDO extends PDO{
+    public function __construct(private array $rows){}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{return new GraphFixtureStatement($query,$this->rows);}
+}
+$fixture=[
+ 'payment_transaction'=>[['UUID_PAYMENT'=>'P1','DS_ORDER'=>'000123'],['UUID_PAYMENT'=>'P2','DS_ORDER'=>'123']],
+ 'payment_allocation'=>[['ID'=>'1','UUID_PAYMENT'=>'P1','UUID_FACTURA'=>'F1'],['ID'=>'2','UUID_PAYMENT'=>'P1','UUID_FACTURA'=>'F2'],['ID'=>'3','UUID_PAYMENT'=>'P2','UUID_FACTURA'=>'F3']],
+ 'factura'=>[['UUID_FACTURA'=>'F1'],['UUID_FACTURA'=>'F2'],['UUID_FACTURA'=>'F3']],
+ 'operational_event'=>[['ID'=>'1','UUID_PAYMENT'=>'P1','CORRELATION_ID'=>'BATCH'],['ID'=>'2','UUID_PAYMENT'=>'P2','CORRELATION_ID'=>'BATCH']],
+ 'enrollment_import_run'=>[['UUID_IMPORT_RUN'=>'R1','STATUS'=>'COMPLETED']],
+ 'enrollment_import_item'=>[['ID'=>'1','UUID_IMPORT_RUN'=>'R1'],['ID'=>'2','UUID_IMPORT_RUN'=>'R1']],
+];
+$spec=[];foreach($fixture as $t=>$rows)$spec[$t]=['keys'=>['PRIMARY'=>[array_key_first($rows[0])]]];
+$spec['payment_allocation']['refs']=['payment'=>['table'=>'payment_transaction','map'=>['UUID_PAYMENT'=>'UUID_PAYMENT']],'document'=>['table'=>'factura','map'=>['UUID_FACTURA'=>'UUID_FACTURA']]];
+$spec['operational_event']['refs']=['payment'=>['table'=>'payment_transaction','map'=>['UUID_PAYMENT'=>'UUID_PAYMENT']]];
+$spec['enrollment_import_item']['refs']=['run'=>['table'=>'enrollment_import_run','map'=>['UUID_IMPORT_RUN'=>'UUID_IMPORT_RUN']]];
+$fd=new GraphFixturePDO($fixture);
+$closure=DevHistoricalGraph::closure($fd,$spec,'payment_transaction',$fixture['payment_transaction'][0],$diag);
+gassert(count($closure['rows'])===6&&$diag['rows']===6&&$diag['tables']['factura']===2&&$diag['tables']['payment_transaction']===1&&$diag['tables']['operational_event']===1);
+gassert(!isset($closure['rows'][DevHistoricalGraph::key('payment_transaction',$fixture['payment_transaction'][1],$spec)]));
+$closure=DevHistoricalGraph::closure($fd,$spec,'enrollment_import_item',$fixture['enrollment_import_item'][0],$diag);
+gassert(count($closure['rows'])===2&&$diag['tables']['enrollment_import_item']===1&&$diag['tables']['enrollment_import_run']===1);
+gassert(!in_array('enrollment_import_run',DevHistoricalGraph::ROOTS,true));
+gassert(in_array('000000000123',DevHistoricalGraph::receiptValues('DS_ORDER','00123'),true));
+gassert(DevHistoricalGraph::receiptValues('DS_ORDER','0000')===[]);
+$shared=['run'=>['table'=>'enrollment_import_run','action'=>'INSERT','body'=>'R'],'x'=>['table'=>'payment_allocation','action'=>'INSERT','body'=>'X']];
+$ready=DevHistoricalGraphTarget::sharedActions($shared);$shared['run']['action']='EXISTS';
+gassert(DevHistoricalGraphTarget::sharedTransition($ready,$shared));
+$notReady=DevHistoricalGraphTarget::sharedActions($shared);$shared['run']['action']='INSERT';
+gassert(!DevHistoricalGraphTarget::sharedTransition($notReady,$shared));
 define('PRISMA_BATCH_PRIVATE',true);$tasks=require dirname(__DIR__,2).'/migration-master/tasks.php';
 foreach(['export','preview','apply','verify'] as $m)gassert($tasks['dev-graph-'.$m]['write']===($m==='apply'));
 gassert($tasks['dev-graph-export']['env']===['development']&&$tasks['dev-graph-apply']['env']===['production']);

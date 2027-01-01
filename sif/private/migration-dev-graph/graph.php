@@ -38,7 +38,7 @@ final class DevHistoricalGraph
         'enrollment_import_item'=>[['UUID_IMPORT_RUN','ROW_HASH']],
         'operational_event'=>[['UUID_FACTURA','UUID_PAYMENT','OPERATION_TYPE','SOURCE_TYPE','SOURCE_ID','REASON_CODE','OCCURRED_AT']],
     ];
-    const ROOTS=['factura','enrollment_import_run','payment_transaction','commercial_operation','enrollment_fund_movement','credit_balance','enrollment_import_item','operational_event','payment_action_event','billing_profile_history'];
+    const ROOTS=['factura','payment_transaction','commercial_operation','enrollment_fund_movement','credit_balance','enrollment_import_item','operational_event','payment_action_event','billing_profile_history'];
     static function need(bool $b,string $code):void{if(!$b)throw new DomainException($code);}
     static function hash(mixed $v):string{return hash('sha256',json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));}
     static function row(array $r):array{foreach($r as &$v)if($v!==null)$v=(string)$v;unset($v);ksort($r);return $r;}
@@ -97,47 +97,68 @@ final class DevHistoricalGraph
         $r=self::one(self::read($g,'SELECT ID,IDPAG,FACTURA_RELACIONADA,DATA_INSC FROM inscripcions WHERE ID=?',[$id]),'GRAPH_ENROLLMENT_MISSING');
         self::need(preg_match('/^\d{4}-\d{2}-\d{2}/D',$r['DATA_INSC']??'')===1&&!str_starts_with($r['DATA_INSC'],'0000-')&&substr($r['DATA_INSC'],0,10)<self::CUT,'GRAPH_ENROLLMENT_NOT_HISTORIC');return $r;
     }
-    static function closure(PDO $d,array $m,string $table,array $seed):array{
-        $all=[];$queue=[[$table,$seed]];$edges=[];$deadline=microtime(true)+45;
+    // A run header is a shared historical container, not the identity of
+    // every item in it. Keep the child's FK, but do not traverse siblings.
+    const SHARED_PARENT=['enrollment_import_run'];
+    static function reverseEdge(string $parent,string $child):bool{
+        return !($parent==='enrollment_import_run'&&$child==='enrollment_import_item');
+    }
+    static function closure(PDO $d,array $m,string $table,array $seed,?array &$diagnostic=null):array{
+        $all=[];$queue=[];$scheduled=[];$edges=[];$deadline=microtime(true)+45;
+        $diagnostic=['rows'=>0,'edge'=>'ROOT','tables'=>[]];
+        $enqueue=static function(string $t,array $r)use(&$queue,&$scheduled,$m,&$diagnostic):void{
+            $key=self::key($t,$r,$m);if(isset($scheduled[$key]))return;
+            self::need(count($scheduled)<self::LIMIT,'GRAPH_COMPONENT_LIMIT');
+            $scheduled[$key]=true;$queue[]=[$t,$r];$diagnostic['rows']=count($scheduled);
+            $diagnostic['tables'][$t]=($diagnostic['tables'][$t]??0)+1;
+        };
+        $enqueue($table,$seed);
         for($i=0;$i<count($queue);$i++){
             self::need(microtime(true)<$deadline,'GRAPH_COMPONENT_BUDGET');
-            [$t,$r]=$queue[$i];$key=self::key($t,$r,$m);if(isset($all[$key]))continue;
-            self::need(count($all)<self::LIMIT&&count($queue)<self::LIMIT*12,'GRAPH_COMPONENT_LIMIT');
+            [$t,$r]=$queue[$i];$key=self::key($t,$r,$m);
             $all[$key]=['table'=>$t,'row'=>$r];
             foreach($m[$t]['refs']??[] as $ref){
                 $k=self::refKey($r,$ref['map']);if($k===null)continue;
-                $p=$ref['table'];
-                // Native intent/order references are never copied. Other
-                // external parents are explicit unresolved dependencies.
-                if(!isset($m[$p]))continue;
-                $parent=self::one(self::find($d,$p,$k),'GRAPH_PARENT_MISSING');
+                $p=$ref['table'];if(!isset($m[$p]))continue;
+                $diagnostic['edge']=$t.'>'.$p;
+                $parent=self::one(self::find($d,$p,$k,false,3),'GRAPH_PARENT_MISSING');
                 $pk=self::key($p,$parent,$m);$edges[$key][]=[$pk,$ref['map']];
-                if(!isset($all[$pk]))$queue[]=[$p,$parent];
+                $enqueue($p,$parent);
             }
-            // Include every item of an import run; never copy partial run counters.
-            {
-                foreach($m as $child=>$s)foreach($s['refs']??[] as $ref){
-                    if($ref['table']!==$t)continue;
-                    $k=[];foreach($ref['map'] as $c=>$p){if(($r[$p]??null)===null)continue 2;$k[$c]=$r[$p];}
-                    foreach(self::find($d,$child,$k) as $v)if(!isset($all[self::key($child,$v,$m)]))$queue[]=[$child,$v];
-                }
+            foreach($m as $child=>$spec)foreach($spec['refs']??[] as $ref){
+                if($ref['table']!==$t||!self::reverseEdge($t,$child))continue;
+                $k=[];foreach($ref['map'] as $c=>$p){if(($r[$p]??null)===null)continue 2;$k[$c]=$r[$p];}
+                $diagnostic['edge']=$t.'<'.$child;
+                foreach(self::find($d,$child,$k) as $v)$enqueue($child,$v);
             }
-            if($t==='payment_transaction'){
-                foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c)if(!empty($r[$c])&&$r[$c]!=='0'){
-                    foreach(self::find($d,$t,[$c=>$r[$c],'TIPUS_MOVIMENT'=>$r['TIPUS_MOVIMENT']]) as $v)if(!isset($all[self::key($t,$v,$m)]))$queue[]=[$t,$v];
-                }
-            }
-            // Exact correlation (not actor/person ID) joins historical snapshots
-            // and events without sweeping a user's entire account.
-            if(!empty($r['CORRELATION_ID'])&&in_array($t,['operational_event','payment_action_event','enrollment_fund_movement'],true)){
-                foreach(['billing_profile_history','operational_event','payment_action_event'] as $ct)
-                    foreach(self::find($d,$ct,['CORRELATION_ID'=>$r['CORRELATION_ID']]) as $v)
-                        if(!isset($all[self::key($ct,$v,$m)]))$queue[]=[$ct,$v];
-            }
+            // CORRELATION_ID (including import-wide correlations) is audit
+            // metadata only. Retain the original value. Never sweep siblings
+            // by it. Typed FK/resource relationships still join real records.
+            // Likewise a repeated receipt label is a duplicate check, not an
+            // economic edge: genuine shared payments use UUID_PAYMENT/allocations.
         }
-        ksort($all);ksort($edges);return ['rows'=>$all,'edges'=>$edges];
+        ksort($all);ksort($edges);$diagnostic['edge']='COMPLETE';return ['rows'=>$all,'edges'=>$edges];
     }
-    static function evidence(PDO $d,PDO $g,PDO $w,array $graph):array{
+    static function receiptValues(string $col,string $value,array $schema=[]):array{
+        if(trim($value)===''||preg_match('/^0+$/D',$value))return [];
+        if($col!=='DS_ORDER')return [$value];
+        $base=ltrim($value,'0');$type=$schema['cols'][$col][0]??'varchar(12)';
+        $width=preg_match('/(?:var)?char\((\d+)\)/i',$type,$m)?min(64,(int)$m[1]):max(12,strlen($value));
+        $values=[$value,$base];for($i=strlen($base)+1;$i<=$width;$i++)$values[]=str_pad($base,$i,'0',STR_PAD_LEFT);
+        return array_values(array_unique($values));
+    }
+    static function receiptMatches(PDO $d,array $r,string $col,array $schema=[],bool $lock=false):array{
+        $values=self::receiptValues($col,(string)($r[$col]??''),$schema);if(!$values)return [];
+        // Indexed equality lookups, including leading-zero order aliases.
+        $q='SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT=? AND '.self::q($col).' IN ('.implode(',',array_fill(0,count($values),'?')).') LIMIT 2'.($lock?' FOR UPDATE':'');
+        return self::read($d,$q,[$r['TIPUS_MOVIMENT'],...$values]);
+    }
+    static function sourceReceipts(PDO $d,array $r,array $schema=[]):void{
+        foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $col)
+            foreach(self::receiptMatches($d,$r,$col,$schema) as $v)
+                self::need($v['UUID_PAYMENT']===$r['UUID_PAYMENT'],'GRAPH_DUPLICATE_SOURCE_RECEIPT');
+    }
+    static function evidence(PDO $d,PDO $g,PDO $w,array $graph,array $schema=[]):array{
         $docs=[];$members=[];$occupied=false;$idpags=[];
         foreach($graph['rows'] as $n){
             $t=$n['table'];$r=$n['row'];
@@ -150,7 +171,9 @@ final class DevHistoricalGraph
             if(in_array($t,['payment_transaction','payment_allocation','enrollment_fund_movement','credit_balance'],true))$occupied=true;
             if($t==='payment_transaction'){
                 self::need($r['ESTAT']==='CONFIRMED'&&in_array($r['TIPUS_MOVIMENT'],['CHARGE','REFUND'],true)&&!str_starts_with($r['DATA_MOVIMENT'],'0000-')&&substr($r['DATA_MOVIMENT'],0,10)<self::CUT,'GRAPH_NONHISTORIC_PAYMENT');
+                self::sourceReceipts($d,$r,$schema['payment_transaction']??[]);
             }
+            if($t==='enrollment_import_run')self::need(in_array(strtoupper((string)($r['STATUS']??'')),['COMPLETED','FINISHED','DONE','APPLIED','SUCCESS','SUCCEEDED','COMPLETED_WITH_ERRORS','COMPLETED_WITH_WARNINGS','COMPLETED_WITH_HOLDS'],true)&&!empty($r['COMPLETED_AT']),'GRAPH_IMPORT_RUN_NOT_CLOSED');
             if($t==='commercial_operation')self::need(empty($r['UUID_INTENT'])&&!in_array($r['STATUS'],['DRAFT','PENDING','EXPIRED'],true),'GRAPH_NATIVE_OPERATION');
             foreach(['ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_ENROLLMENT_ID','RESULT_ENROLLMENT_ID','ENROLLMENT_ID','TARGET_ENROLLMENT_ID'] as $c){
                 if(!empty($r[$c])){$id=$r[$c];$e=self::enrollment($g,$id);self::need(self::enrollment($w,$id)===$e,'GRAPH_DEV_ENROLLMENT_DRIFT');$members[$id]=$e;}
@@ -172,7 +195,7 @@ final class DevHistoricalGraph
         // evidence and explicit migration provenance (not just an old IDPAG).
         if(!$docs){
             self::need($members!==[],'GRAPH_UNANCHORED');
-            $proven=false;foreach($graph['rows'] as $n)if(preg_match('/MIGRACI|HISTORIC|LEGACY_IMPORT/i',(string)($n['row']['SOURCE_CHANNEL']??'').'|'.($n['row']['SOURCE_TYPE']??'').'|'.($n['row']['IDEMPOTENCY_KEY']??'')))$proven=true;
+            $proven=false;foreach($graph['rows'] as $n)if(preg_match('/MIGRACI|HISTORIC|LEGACY_IMPORT/i',(string)($n['row']['SOURCE_CHANNEL']??'').'|'.($n['row']['SOURCE_TYPE']??'').'|'.($n['row']['IDEMPOTENCY_KEY']??'').'|'.($n['row']['CHANGE_REASON']??'')))$proven=true;
             self::need($proven,'GRAPH_UNANCHORED');
         }
         foreach($members as $e)if(!empty($e['IDPAG']))$idpags[$e['IDPAG']]=true;
@@ -186,7 +209,7 @@ final class DevHistoricalGraph
             if($n['table']==='payment_transaction'){
                 $u=$r['UUID_PAYMENT'];$payments[$u]=MigrationEconomic::dbCents($r['IMPORT']);
                 self::need($payments[$u]>0,'GRAPH_PAYMENT_AMOUNT');
-                foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c)if(!empty($r[$c])&&$r[$c]!=='0'){
+                foreach(['DS_ORDER','PROVIDER_REF','REFERENCIA_BANCARIA'] as $c)if(self::receiptValues($c,(string)($r[$c]??''))!==[]){
                     $v=$c==='DS_ORDER'?ltrim($r[$c],'0'):$r[$c];$h=self::hash([$c,$r['TIPUS_MOVIMENT'],$v]);
                     self::need(!isset($refs[$h])||$refs[$h]===$u,'GRAPH_DUPLICATE_SOURCE_RECEIPT');$refs[$h]=$u;
                 }

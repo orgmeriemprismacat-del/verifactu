@@ -58,12 +58,14 @@ try{
             $p=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,$mode==='APPLY');
             $n=DevHistoricalGraphTarget::inserts($p);$body=DevHistoricalGraph::hash(DevHistoricalGraphTarget::bodies($p));$plan=DevHistoricalGraph::hash($p);
             if($mode==='PREVIEW'){
-                $s['ready'][$h]=['body'=>$body,'plan'=>$plan,'inserts'=>$n];
+                $s['ready'][$h]=['body'=>$body,'plan'=>$plan,'inserts'=>$n,'non_shared_plan'=>DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p)),'non_shared_inserts'=>DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p)),'shared_actions'=>DevHistoricalGraphTarget::sharedActions($p)];
                 if(!$n)$s['covered']++;
             }else{
                 $expected=$prior['ready'][$h];DevHistoricalGraph::need($expected['body']===$body,'GRAPH_PREVIEW_CHANGED');
                 if($mode==='APPLY'&&$n>0){
-                    DevHistoricalGraph::need($expected['plan']===$plan&&$expected['inserts']===$n,'GRAPH_PREVIEW_CHANGED');
+                    $same=$expected['plan']===$plan&&$expected['inserts']===$n;
+                    $sharedAlready=isset($expected['non_shared_plan'],$expected['non_shared_inserts'],$expected['shared_actions'])&&DevHistoricalGraphTarget::sharedTransition($expected['shared_actions'],$p)&&$expected['non_shared_plan']===DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p))&&$expected['non_shared_inserts']===DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p))&&$n<=$expected['inserts'];
+                    DevHistoricalGraph::need($same||$sharedAlready,'GRAPH_PREVIEW_CHANGED');
                     $fiscalBefore=safety($target);
                     DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true,true);
                     $after=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true);
