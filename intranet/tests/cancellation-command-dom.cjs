@@ -464,3 +464,40 @@ for(const phase of ['READY','APPROVED']){
     assert.doesNotMatch(result.textContent,/INTRA_ACL_UNAVAILABLE/);
 }
 console.log('OK resumed READY and APPROVED require current PAY evidence, history follows recheck');
+
+for(const cents of [0,4500]){
+    const node=originalPanel.cloneNode(true);
+    node.dataset.specialist='1';
+    const host=w.document.createElement('div');
+    host.append(node);
+    w.document.body.append(host);
+    const find=selector=>node.querySelector(selector);
+    const actions=[];
+    const ticket='a'.repeat(64);
+    const receipt={ok:true,phase:'COMPLETE',specialist_cases:{
+        STUDENT:{case_id:null,cents:0},
+        ENTITY:{case_id:cents?'11111111-2222-4333-8444-555555555555':null,cents}
+    }};
+    w.PrismaBaixa.init(host,(action,payload)=>({
+        done(cb){
+            actions.push([action,payload.ticket]);
+            cb(actions.length===1 ? {ok:true,phase:'SPECIALIST_READY',owner:'USOC',ticket,draft:recoveryDraft,
+                partitions:[{payer_role:'ALUMNE',receipt_cents:0,receipt_lots:0,documents:0},
+                    {payer_role:'ENTITAT',receipt_cents:cents,receipt_lots:cents?1:0,documents:cents?1:0}]} : receipt);
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    find('[data-resume]').click();
+    assert.equal(find('[data-confirm]').hidden,false);
+    find('[data-confirm]').click();
+    assert.match(find('[aria-label="Confirmació de baixa"] p').textContent,cents?/ENTITAT.*45,00/:/No s’obrirà cap expedient/);
+    find('[data-accept-context]').click();
+    const recorded=find('[data-result]').textContent;
+    assert.match(recorded,cents?/Entitat USOC.*45,00.*reservats/:/no ha obert cap expedient/);
+    assert.doesNotMatch(recorded,/11111111/);
+    find('[data-resume]').click();
+    assert.equal(find('[data-result]').textContent,recorded);
+    assert.deepEqual(actions,[['resume',undefined],['confirm',ticket],['resume',undefined]]);
+    host.remove();
+}
+console.log('OK specialist confirmation and replay with and without entity funds');
