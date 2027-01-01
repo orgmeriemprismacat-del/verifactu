@@ -94,3 +94,8 @@ permisos/configuracions/rebuts redactats manualment. Es recomana conservar
 la còpia prèvia real de WEB; la via simplificada no verifica aquesta còpia
 i ho identifica expressament a l'informe. Tests de paritat del circuit
 d'aplicació amb el motor original; cap execució real de producció.
+
+
+### Addenda tècnica: CHECK del panell mestre (01/01/2027)
+
+Report PROD rebut `ERROR / check / PROOF / PREPARATION_HASH / state=null`. El diagnòstic no identifica el fitxer divergent. S'adapta el propietari de lectura `web-check` a la mateixa validació aprovada de les quatre proves que usa la via simplificada, sense canviar executors d'aplicació, bytes originals, binding, estats, dades o flags. El nou punt d'entrada només pot comprovar; si les proves necessiten normalització, no genera una proposta de permís per a l'antic APPLY estricte. No és GO ni autorització. Manté la còpia real i l'autorització separades. El panell mostra etapa, codi i classificacions fixes. [Procediment FTP després del cens i proves](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md). Proves PHP WASM: entrada CHECK, paritat direct, regressions panell/cua/accés/prioritat/reconstrucció/progrés; cap DML, cron real o hosting. No canvi de criteri fiscal.

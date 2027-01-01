@@ -162,6 +162,23 @@ final class MigrationMasterPanel
             foreach($nokey as $v)if(!is_int($v)||$v<0)return null;
             $detail=implode(' · ',$parts).' · '.array_sum($nokey).' files sense IDPAG vàlid (pot haver-hi coincidències entre entorns). Diagnòstic parcial/rolling, no GO. Fitxers per família només a private.';
         }
+        if ($id==='web-fields') {
+            $label=($r['mode']??null)==='check'?'CHECK · només lectura; no autoritza ni acredita una aplicació.':'Informe WEB fase 2; no és GO.';
+            $parts=[$label];
+            foreach(['stage'=>'etapa','code'=>'codi'] as $k=>$label){
+                if(is_string($r[$k]??null)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$r[$k])===1)$parts[]=$label.' '.$r[$k];
+            }
+            $proof=$r['proof_evidence']??null;
+            foreach(['PREFIX','DIAGNOSTIC','PREVIEW','PLAN'] as $key){
+                $match=$proof[$key]['match']??null;
+                if(in_array($match,['EXACT','FORMAT_ONLY','TIMESTAMP_OR_FORMAT_ONLY','DOCUMENT_PROGRESS_ONLY','UNREAD','CONTENT_MISMATCH','INVALID_JSON','INVALID_TIMESTAMP'],true))
+                    $parts[]=$key.' '.$match;
+            }
+            $n=$r['checked_batches']??null;$total=$r['total_batches']??null;
+            if(is_int($n)&&is_int($total)&&$n>=0&&$n<=$total&&$total===238)$parts[]=$n.' / '.$total.' lots contrastats';
+            if(($r['proof_compatibility']??null)==='DIRECT_ONLY')$parts[]='Prova històrica normalitzada: només via simplificada amb còpia i autorització separades; no executar ara.';
+            $detail=implode(' · ',$parts);
+        }
         if ($id==='audit') {
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';

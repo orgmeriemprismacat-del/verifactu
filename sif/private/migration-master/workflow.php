@@ -158,6 +158,10 @@ final class MigrationMasterWorkflow
         }
     }
     static function stageGuard(string $private,array $t,string $run,?array $report,bool $recovery=false):void{
+        // A normalized historical receipt is accepted only by the explicit
+        // direct entry, not by the old byte-exact permitted engine.
+        if($t['write']&&$t['entry']==='migration/tools/web-prod-phase2-online-cron.php')
+            self::need(($report['value']['proof_compatibility']??null)!=='DIRECT_ONLY','MASTER_WEB_PROOF_DIRECT_ONLY');
         if($t['mode']&&$t['mode'][0]==='operation'){
             $mode=$t['mode'][1];$r=$report['value']??[];
             if($mode==='APPLY')self::need(in_array($r['mode']??null,['preview','apply'],true)&&($r['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
@@ -258,7 +262,7 @@ final class MigrationMasterWorkflow
             self::need(($code===0||(str_starts_with($t['entry'],'@scripts/')&&$code===1))&&$after!==null&&$after['sha']!==$j['report_sha'],'MASTER_NO_NEW_RECEIPT');
             if(isset($after['value']['environment']))self::need($after['value']['environment']===$j['environment'],'MASTER_REPORT_ENV');
             // Matching result mode required; no stale check/preview used as apply completion.
-            if(!$t['write']&&$t['entry']==='migration/tools/web-prod-phase2-online-cron.php')self::need(($after['value']['mode']??null)==='check','MASTER_RESULT_MODE');
+            if(!$t['write']&&$j['task']==='web-check')self::need(($after['value']['mode']??null)==='check','MASTER_RESULT_MODE');
             if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online'))self::need(($after['value']['mode']??null)==='apply'||($after['value']['status']??null)==='ALREADY_FINISHED_NO_WRITES','MASTER_RESULT_MODE');
             if($t['mode']&&$t['mode'][0]==='operation')self::need(($after['value']['mode']??null)===strtolower($t['mode'][1]),'MASTER_RESULT_MODE');
             $s['job']['owner_status']=$after['value']['status']??null;$s['job']['report_sha']=$after['sha'];
