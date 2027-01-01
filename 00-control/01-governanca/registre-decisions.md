@@ -6977,6 +6977,8 @@ PR #3075 · La revisió comprova l’autorització de la custòdia independent i
 
 PR #3075 · Després d’una confirmació incerta, la consulta del justificant USOC conserva la referència, comprova el permís sobre l’expedient original i contrasta la compensació amb les dues traces. Sota bloqueig de petició, només l’absència de totes les evidències permet tornar a revisar. Cap reintent automàtic. La consulta és independent de la projecció necessària per a noves operacions.
 
+PR #3075 · La confirmació ordinària torna a contrastar la selecció i el límit vigent. Els terminis de consulta i confirmació no activen reintents. L’historial de l’entitat exigeix el mateix vincle entre expedient, factura original i operador que la recuperació.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.
@@ -7108,3 +7110,80 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 
 **01/01/2027 · Seguiment DEC-MIG-PACK-FINAL-QA-2027-01-01-01:** [informe DEV_ONLY i correcció](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md#seguiment-01012027--informe-dev-dev_only). Diagnòstic separat del propietari de migració, exclusiu a les tres DSN DEV, read-only i veta AEAT PROD/perfils escriptors; QR/AEAT de proves no bloquegen la lectura ni es modifiquen. 23 contractes nous; regressió 10.148 PASS. Cal tornar a executar al hosting. Cap canvi del migrador, dades, flags, secrets o cobrament.
+
+## DEC-UC020-PAY-APPROVED-NET-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** respectar el descompte ja validat i l'import de les matrícules antigues en checkout canònic CURS. [Decisió, límits i proves](DEC-UC020-PAY-APPROVED-NET-2027-01-01-01.md). SUPERADA PARCIALMENT la reavaluació d'elegibilitat a cada pagament de ALUMNE_PRISMA_WEB_LEGACY_V2. Net A_PAGAR i base històrica acreditada, validació prèvia compatible i locks conservats. PHP WASM 33 comprovacions i sintaxi PASS; MySQL/HTTP/FTP pendents, cap flag, cobrament o consulta bancària.
+
+## 2027-01-01 · DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01 — Font segellada del sisè lector
+
+**ACORDADA per Meriem.** [Decisió](DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01.md) · [manual](../../sif/private/migration/lots/SIF-DEV-RESIDUAL-RECTIFICATIONS.md). Nova font prior-only opcional per acreditar el cinquè manifest definitiu, per defecte v2 per compatibilitat; controls d'empremtes, cadena, deu parelles i binding intactes. Lint PHP WASM i 47 contractes PASS. Sense dades, flags, plans previs, executor PROD ni impacte WEB/INTRANET. Hosting i BD pendents; NO GO.
+
+## 2027-01-01 · DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01 — Executor complementari històric WEB/SIF
+
+**ACORDADA per Meriem només la programació i integració.** [Decisió](DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Cua privada DEV/PROD; executor revisat CHARGE/REFUND, assignacions i roots exactes, MATCH_REDSYS inequívoc, PRICE, CHANGE, BRIDGE i cobertura prèvia. PREVIEW/APPLY/VERIFY futurs, set plans immutables, auditoria estable, backup verificat, lot atòmic, sense flags. Matriu 33 propietaris, DDL només referenciades (UC106 obsoleta), crèdit diferit. PHP WASM 25 contractes i lint; cens PROD offline complet; cap connexió BD, aplicació, desplegament ni impacte funcional INTRANET. PENDENT VALIDACIÓ FISCAL i hosting. NO GO operatiu.
+
+## 2027-01-01 · DEC-UC112-FRESH-CHECKOUT-2027-01-01-01 — Nova comanda immediata sense esperar el TTL
+
+**ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-FRESH-CHECKOUT-2027-01-01-01.md). SUPERADA PARCIALMENT DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 per a la nova confirmació PAY signada DEV/PROD i clau nova UC088: substitució local immediata del PENDING, replay tècnic preservat, comanda nova, custòdia local i detecció de duplicats intactes. 196 comprovacions offline i lint PHP WASM PASS; MySQL/HTTP/concurrència/FTP pendents. Cap flag, consulta bancària, cobrament o mutació de dades de producció.
+
+
+## DEC-MIG-MASTER-PANEL-2027-01-01-01 — Full mestre de migracions WEB / SIF
+
+- **Data i aprovació:** 2027-01-01. Meriem aprova centralitzar el seguiment i
+  diferenciar el que cal per operar WEB/SIF del que resta per importar i
+  reconstruir els registres. No equival a autorització de producció, tall,
+  escriptura de dades, canvi de flags o reexecució de plans.
+- **Decisió:** afegir al panell existent un full de seguiment A (prerequisits
+  operatius, inclosa cobertura fiscal/econòmica activa) i B (històric i registres
+  derivats). Mantenir ordre i identitat dels set plans, proves d'origen,
+  conciliacions i propietaris. Els casos actius dependents de l'històric
+  continuen subjectes a prova; cap manifest segellat es divideix.
+- **Alternatives descartades:** un migrador nou o executable genèric que
+  repetiria lògica i podria saltar-se permisos; considerar FINISHED sinònim
+  de GO; declarar els dos runs fets sense vincular-ne l'evidència exacta.
+- **Abast:** `sif/private/migration-master/` i vista GET autenticada
+  `sif/public/migracio.php`. Registre local opcional per run i hash del
+  controlador; lectura limitada d'informes privats; proposta de configuració
+  d'un nou pla coordinat amb permit nul. Els propietaris especialitzats
+  mantenen els crons separats. Cap canvi al motor, BD, flags o secrets.
+- **Desplegament:** fitxer públic dins el fingerprint VERSION. Només canviar-lo
+  després de finalitzar i conciliar tots els runs actius de la versió anterior,
+  aturar cron i confirmar absència d'estat incert. No tocar checkpoints.
+- **Traçabilitat i acceptació:** `sif/private/migration-master/README.md`,
+  `tests/contract.php`. Documentat i implementat al repositori amb proves
+  locals de contracte; acceptació HTTP autenticada i desplegament PAY pendents.
+  Les decisions específiques de migració fiscal, econòmica, WEB fase 2 i PACK
+  continuen vigents.
+
+
+## DEC-MIG-MASTER-WORKFLOW-2027-01-01-01 — Cua única de propietaris de migració
+
+- **Aprovació i abast:** 01/01/2027, Meriem demana finalitzar programació i
+  integrar processos de migració al mateix panell i main, sense repetir
+  plans executats, modificar dades ni activar flags. SUPERADA PARCIALMENT
+  DEC-MIG-MASTER-PANEL-2027-01-01-01 només en la limitació a lectura i crons
+  dispersos. No s'autoritza cap execució, tall, DML o canvi de criteri fiscal.
+- **Decisió:** cua privada d'una sola plaça, catàleg fix, POST amb
+  autenticació/origen/CSRF i revisió, run explícit i hashes de fitxers.
+  Un cron CLI delega a propietaris natius, un tick cada vegada; el controlador
+  de lots conserva la seva autorització, cursor i fingerprint. No s'executen
+  tasques encadenades ni scripts lliures. Resultat terminal atura; crash
+  d'escriptura queda incert; cap retry o renovació de permís implícits.
+- **Alternatives descartades:** executar des de GET/HTTP, crear permisos
+  automàticament, reconstruir checkpoints, invocar SQL genèric, substituir
+  proves originals o inventar operacions/consentiments/owners.
+- **Límits:** els modes i configuracions reals dels propietaris es conserven;
+  canvis de fase/pla i evidències/decisions humanes segueixen regulats pel
+  runbook. No saltar gates de set plans/auditoria/backup. Sense canvis al
+  motor, schemas, fiscalitat, flags, dades o manifests. Aturar crons antics
+  i no modificar fitxers actius; public/migracio.php és dins VERSION.
+- **Traçabilitat:** [runbook](../../sif/private/migration-master/README.md),
+  tasks.php, workflow.php, cron.php, public/migracio.php,
+  tests/workflow-contract.php. Implementació i proves locals de contracte,
+  acceptació HTTP/CLI real, MySQL i desplegament pendents; cap prova amb
+  dades reals o aplicació a PROD.
+
+## DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01 — Reconstrucció específica i recuperació del mateix run
+
+**ACORDADA quant a programació/integració per Meriem, 01/01/2027.** [Decisió i límits](DEC-MIG-REBUILD-SPECIALISTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Candidats originals de fons amb partició exclusiva, link/slices append-only, vincle d'una línia comercial/fiscal existent, recuperació de fotos originals temporal i combinada WEB. Una prova revisada per lot, mateix propietari i PREVIEW/APPLY/VERIFY, set plans, auditoria, backup/freeze. VERIFY després de resultat incert del mateix run; cap repetició cega. 31 proves noves, 25 anteriors, 20 panell i 41 cua PASS PHP 8.3 WASM, lint PASS. Sense MySQL ni hosting, cap DML, DDL, flag, run o desplegament real. No es declara completitud de 33 taules; els propietaris no derivables i credit_balance es mantenen en revisió/diferit. PENDENT VALIDACIÓ FISCAL, NO GO.

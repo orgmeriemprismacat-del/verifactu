@@ -105,3 +105,26 @@ for(const [pending,expected] of [[10000,'50,00'],[2000,'20,00'],[1,'0,01'],[0,nu
     });
     assert.equal(filled,expected);
 }
+
+const vmWallet=require('node:vm');
+const ajaxWallet=vmWallet.runInNewContext(ui.slice(ui.indexOf('function read('),ui.indexOf('function val(selector)'))+
+    '\n({read,write})',{api:'/test',csrf:'', $:{ajax:options=>options}});
+for(const flow of ['wallet_transfer','wallet_multi_origin','gift_right','gift_course','usoc_entity_transfer','usoc_student_invoice','usoc_entity_invoice']){
+    for(const step of ['confirm','recover'])assert.equal(ajaxWallet.write(flow+'_'+step,{}).timeout,45000);
+    assert.equal(ajaxWallet.read(flow+'_preview',{}).timeout,25000);
+    if(!flow.startsWith('usoc'))assert.equal(ajaxWallet.read(flow+'_draft',{}).timeout,25000);
+}
+assert.equal(ajaxWallet.write('unrelated',{}).timeout,0);
+const recheckWallet=part.slice(part.indexOf('function selectionStillValid('),part.indexOf('function renderTransferPreview('));
+for(const direction of ['OUT','IN']){
+    const data={direction,counterpart:'42',request_id:'abc',amount_cents:500};
+    const scope={direction,fixed:false,request:{val:()=>'abc'},counterpart:{val:()=>'42'},enteredCents:()=>500,
+        transferLimit:()=>500,view:{attr:k=>k==='data-wallet-kind'?'CALCULATED':'0'}};
+    const check=vmWallet.runInNewContext(recheckWallet+'\nselectionStillValid',scope);
+    assert(check(data,500));
+    for(const change of [{counterpart:'44'},{request_id:'def'},{direction:'other'}])assert(!check({...data,...change},500));
+    assert(!check(data,501));
+    scope.transferLimit=()=>499;assert(!check(data,500));
+    scope.transferLimit=()=>null;assert(!check(data,500));
+    scope.fixed=true;assert(check(data,500));assert(!check({...data,request_id:'other'},500));
+}

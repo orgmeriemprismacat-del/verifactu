@@ -242,3 +242,22 @@ el mateix cron. Validat amb els quatre documents reals aprovats, el
 diagnòstic regenerat real i versions formatades i amb timestamps nous;
 els canvis de contingut es rebutgen. L'origen exacte del report del servidor
 no s'ha pogut observar fins a la reexecució amb el diagnòstic ampliat.
+
+### Diagnòstic regenerat després d'actualitzar documentació
+
+El report de les 05:17 UTC va identificar DIAGNOSTIC/CONTENT_MISMATCH. El
+fitxer real posterior confirma el mateix hash normalitzat de contingut i
+l'única diferència no temporal: les 325 candidates de l'última pàgina han
+passat de `CANDIDATE_BEFORE_MATCH` a `CANDIDATE_ALREADY_PRESENT`.
+Es mantenen 159 excloses, 2 holds, les claus 125548/125549, tots els detalls i
+tot el pla. L'entrada simplificada només permet reconstruir la prova
+històrica si l'observació té 325 candidates totals abans/presents, 159
+excloses, 2 holds i cap altre outcome; després de restaurar en memòria
+la distribució original i la data, exigeix l'SHA original exacte. Registra
+`DOCUMENT_PROGRESS_ONLY` i els recomptes observats al report. No acredita
+l'aplicació de tot el pla, no salta ni un sol tram, ni modifica/força l'estat:
+l'executor online valida els camps i identitats en viu i reconeix les dades
+ja correctes com PRESENT sense UPDATE. Les dues exclusions continuen
+immutables. Validat amb el diagnòstic real regenerat i casos parcials;
+rebutjats canvis d'identitat, recomptes o outcomes aliens. Pujar únicament
+el cron d'entrada actualitzat i continuar la mateixa execució.

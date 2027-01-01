@@ -13,7 +13,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class LegacyPrismaStudentPriceSnapshotResolver
 {
-    public function resolve(\PDO $legacyDb, array $courseContext): array
+    public function resolve(\PDO $legacyDb, array $courseContext, bool $respectApprovedNet = false): array
     {
         $inscription = $courseContext['inscription'] ?? null;
         $course = $courseContext['course'] ?? null;
@@ -134,13 +134,27 @@ final class LegacyPrismaStudentPriceSnapshotResolver
                 (string) $inscription['MES'],
             ]
         );
-        if (count($discountRows) !== 1) {
+        // Only the canonical online checkout opts in, after reading the
+        // actual WEB enrollment and checking specialist/documentary lineage.
+        // Manual pricing and new price calculations keep strict tariff proof.
+        $approved = $respectApprovedNet
+            && in_array($inscription['TIPUS_DESC'] ?? null, [1, '1'], true)
+            && in_array($inscription['VALID_DESC'] ?? null, [1, '1'], true)
+            && !isset($courseContext['discount']);
+        if (!$approved && count($discountRows) !== 1) {
             throw SifException::conflict('Historical Alumne PrisMa tariff is missing or ambiguous.');
         }
 
         $gross = $this->moneyToCents($baseRows[0]['IMPORT'] ?? null, 'historical base tariff');
-        $net = $this->moneyToCents($discountRows[0]['PREU'] ?? null, 'historical Alumne PrisMa tariff');
         $persistedNet = $this->moneyToCents($inscription['A_PAGAR'], 'legacy A_PAGAR');
+        $catalogueNet = count($discountRows) === 1
+            ? $this->moneyToCents($discountRows[0]['PREU'] ?? null, 'historical Alumne PrisMa tariff')
+            : null;
+        $net = $approved ? $persistedNet : $catalogueNet;
+        // The unique historical base still supplies the original price;
+        // the approved contractual net (not a current tariff) determines the
+        // actual discount. Never fabricate a base or stack a promotion.
+        $retainedNet = $approved && $catalogueNet !== $persistedNet;
 
         if ($gross <= 0 || $net <= 0 || $gross <= $net || $net !== $persistedNet) {
             throw SifException::conflict(
@@ -153,7 +167,7 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             'discount_amount' => $this->centsToMoney($gross - $net),
             'net_amount' => $this->centsToMoney($net),
             'course_title' => trim((string) $course['NOM_CURS']),
-            'price_rule_version' => 'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1',
+            'price_rule_version' => $retainedNet ? 'LEGACY_AP_APPROVED_NET_V1' : 'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1',
             'price_source' => [
                 'id_preu' => $idPreu,
                 'evaluated_at' => $evaluationAt,

@@ -99,3 +99,5 @@ const missing=form.slice(form.indexOf("if(kind==='recover'&&r.status==='NOT_FOUN
 assert.match(missing,/submitted=null;locked=false;reset\(\)/);
 assert.doesNotMatch(missing,/send\(|write\(|ref\.val\(/);
 assert.match(bridge,/unset\(\$r\['_http_status'\]\);\s*if\(\$action==='usoc_entity_transfer_recover'/);
+assert.ok(transfer.includes('self::canReadReceipt($db,$event,$actor)')&&transfer.includes('self::canReadReceipt($db,$done,$actor)'));
+assert.ok(history.includes('c.origin_key=?')&&history.includes("'UC013|ENTITY|'.$event['source']"));

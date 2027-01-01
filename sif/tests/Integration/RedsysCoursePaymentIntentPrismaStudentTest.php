@@ -65,7 +65,7 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
             Assert::same('FIXED_PRICE', $snapshot['discount']['mode']);
             Assert::same('120.00', $snapshot['discount']['base']);
             Assert::same('30.00', $snapshot['discount']['amount']);
-            Assert::same(PrismaStudentDiscountPolicy::RULE_VERSION, $snapshot['discount']['rule_version']);
+            Assert::same(PrismaStudentDiscountPolicy::APPROVED_CHECKOUT_RULE_VERSION, $snapshot['discount']['rule_version']);
 
 
             Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
@@ -158,23 +158,22 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         }
     }
 
-    public function testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice(): void
+    public function testPrismaStudentCheckoutRetainsApprovedNetWithoutHistoricalDiscountPrice(): void
     {
         try {
             $db = $this->fixture(false);
             $db->exec('DELETE FROM descomptes');
 
-            Assert::throws(SifException::class, function () use ($db): void {
-                $this->service()->create($db, $db, [
+            $result = $this->service()->create($db, $db, [
                     'idpag' => 900,
                     'requested_amount' => '90.00',
                     'terminal' => '1',
                     'ds_order' => '720000000004',
                 ]);
-            }, 409);
+            Assert::same('90.00', $result['amount']);
 
-            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
         } finally {
             $this->cleanupAcademicHistoryTables();
         }
@@ -210,7 +209,7 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         }
     }
 
-    public function testPrismaStudentCheckoutRejectsAmbiguousHistoricalDiscountPrice(): void
+    public function testPrismaStudentCheckoutRetainsApprovedNetWithAmbiguousHistoricalDiscountPrice(): void
     {
         try {
             $db = $this->fixture(false);
@@ -220,16 +219,32 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                  VALUES (5, 1, '2026-01-01', '2026-12-31', 'ABC', '30', '10', 90.00)"
             );
 
-            Assert::throws(SifException::class, function () use ($db): void {
-                $this->service()->create($db, $db, [
+            $result = $this->service()->create($db, $db, [
                     'idpag' => 900,
                     'requested_amount' => '90.00',
                     'terminal' => '1',
                     'ds_order' => '720000000003',
                 ]);
-            }, 409);
+            Assert::same('90.00', $result['amount']);
 
-            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
+    }
+
+    public function testApprovedEnrollmentKeepsContractWithoutPriorHistory(): void
+    {
+        try {
+            $db = $this->fixture(false);
+            $db->exec('DELETE FROM inscripcions WHERE IDPAG IS NULL OR IDPAG <> 900');
+            $result = $this->service()->create($db, $db, [
+                'idpag' => 900, 'requested_amount' => '90.00',
+                'terminal' => '1', 'ds_order' => '720000000009',
+            ]);
+            Assert::same('90.00', $result['amount']);
+            Assert::same(PrismaStudentDiscountPolicy::APPROVED_CHECKOUT_RULE_VERSION, $result['rule_version']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
         } finally {
             $this->cleanupAcademicHistoryTables();
         }

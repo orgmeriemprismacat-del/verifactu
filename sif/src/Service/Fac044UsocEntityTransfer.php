@@ -308,9 +308,7 @@ final class Fac044UsocEntityTransfer
         $others=[];
         foreach($graph['events']??[] as $event){
             if($event['actor']!==$actor)continue;
-            $access=RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_access WHERE case_id=? AND actor_id=? FOR UPDATE',
-                [$event['case_id'],$actor]);
-            if(count($access)!==1)continue;
+            if(!self::canReadReceipt($db,$event,$actor))continue;
             $out=$event['from']===$id;
             self::need($out||$event['to']===$id);
             $other=$event[$out?'to':'from'];
@@ -320,6 +318,15 @@ final class Fac044UsocEntityTransfer
             $reply['receipts'][]=self::receipt($event);
         }
         return $reply;
+    }
+
+    private static function canReadReceipt(PDO $db,array $event,string $actor):bool
+    {
+        return $event['actor']===$actor&&CourseReceiptOwnershipJournal::uuid($event['case_id']??null)
+            &&count(RefundRegistrationSql::rows($db,'SELECT a.case_id FROM pending_refund_access a
+                JOIN pending_refund_case c ON c.case_id=a.case_id
+                WHERE a.case_id=? AND a.actor_id=? AND c.origin_key=? FOR UPDATE',
+                [$event['case_id'],$actor,hash('sha256','UC013|ENTITY|'.$event['source'],true)]))===1;
     }
 
     /** No authorization material, identity, raw audit payload or unrelated balances. */
@@ -412,8 +419,7 @@ final class Fac044UsocEntityTransfer
         foreach($scope as $k=>$v)self::need($done[$k]===$v);
         if($cmd['action']==='confirm_usoc_entity_transfer')
             self::need(hash_equals(self::originalToken($done),$cmd['review_token']));
-        self::need(count(RefundRegistrationSql::rows($db,'SELECT a.case_id FROM pending_refund_access a
-            JOIN pending_refund_case c ON c.case_id=a.case_id WHERE a.case_id=? AND a.actor_id=? AND c.origin_key=? FOR UPDATE',[$done['case_id'],$actor,hash('sha256','UC013|ENTITY|'.$source,true)]))===1);
+        self::need(self::canReadReceipt($db,$done,$actor));
         return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment'],'scope_sha256'=>self::originalToken($done)];
     }
 

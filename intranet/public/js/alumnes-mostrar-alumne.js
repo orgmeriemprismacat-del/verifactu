@@ -114,7 +114,9 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['usoc_entity_transfer_preview','usoc_entity_transfer_history','wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['usoc_entity_transfer_preview','usoc_entity_transfer_history','search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_kind','cancellation_context','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['wallet_transfer_draft','wallet_transfer_preview','wallet_multi_origin_draft','wallet_multi_origin_preview',
+                'gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','usoc_student_invoice_preview','usoc_entity_invoice_preview',
+                'usoc_entity_transfer_preview','usoc_entity_transfer_history','search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_kind','cancellation_context','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -134,7 +136,10 @@
             // A personal editor save must not hold the navigation indefinitely. A timeout
             // is an uncertain write, never an invitation to send it again.
             timeout: action === 'payer_v2' && data && data.op ? (data.op === 'confirm' ? 45000 : 25000) :
-                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' || ['usoc_entity_transfer_confirm','usoc_entity_transfer_recover'].includes(action) ||
+                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' || ['wallet_transfer_confirm','wallet_transfer_recover',
+                'wallet_multi_origin_confirm','wallet_multi_origin_recover','gift_right_confirm','gift_right_recover',
+                'gift_course_confirm','gift_course_recover','usoc_student_invoice_confirm','usoc_student_invoice_recover',
+                'usoc_entity_invoice_confirm','usoc_entity_invoice_recover','usoc_entity_transfer_confirm','usoc_entity_transfer_recover'].includes(action) ||
                 (['personal_save','identity_save','identity_projection_save'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) ? 45000 : 0),
             data: JSON.stringify(data)
         });
@@ -2480,6 +2485,17 @@
             }
             return false;
         }
+        function selectionStillValid(data,cents){
+            if(data.counterpart!==counterpart.val()||data.request_id!==request.val().trim().toLowerCase()||
+                data.direction!==direction||enteredCents()!==cents)return false;
+            // A signed fiscal plan and a pinned retry are reconciled by the owner.
+            // A new native transfer must still fit the latest enrollment balances.
+            if(fixed||data.amount_cents===undefined)return true;
+            if(direction==='OUT'&&(view.attr('data-wallet-kind')!=='CALCULATED'||
+                view.attr('data-wallet-transfer-restricted')==='1'))return false;
+            var limit=transferLimit(data.counterpart);
+            return Number.isSafeInteger(limit)&&cents>0&&cents<=limit;
+        }
         function renderTransferPreview(r,data){
                 var p=r.preview;
                 var fiscal=r.status==='FISCAL_REVIEW';
@@ -2492,11 +2508,19 @@
                     status.text('L’import autoritzat és '+balanceCurrency(p.cents)+'. Revisa l’import introduït abans de continuar.');
                     return true;
                 }
+                if(!amount.val().trim())amount.val((p.cents/100).toFixed(2).replace('.',','));
+                function recheck(){
+                    if(selectionStillValid(data,p.cents))return true;
+                    preview.empty();
+                    status.text('La selecció o la disponibilitat ha canviat. Actualitza les dades i torna a revisar el traspàs.');
+                    return false;
+                }
+                if(!recheck())return true;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Emissió fiscal autoritzada · ':data.amount_cents?'Saldo lliure disponible · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
                     $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
-                        if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                        if(!current()||busy||mutationBusy()||!recheck()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
                         // Pin the original typed amount only for a native
                         // read-only plan, not for a signed fiscal workflow.
                         if(!fiscal&&data.amount_cents!==undefined)nativeReview=Object.assign({},data);

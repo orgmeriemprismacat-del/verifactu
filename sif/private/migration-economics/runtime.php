@@ -87,14 +87,14 @@ final class MigrationEconomicRuntime
     }
     /** Conservative historical partition subset. All roots unlinked and no
      * competing allocation/consumption. The canonical solver rejects ambiguity. */
-    static function partition(array $db,array $spec,array $p,array $alloc,array $roots,string $env):array{
+    static function partition(array $db,array $spec,array $p,array $alloc,array $roots,string $env,bool $verifyBindings=false):array{
         $d=$db['SIF'];$lots=[];$lines=[];$residual=[];$members=[];
         self::check(count($roots)>0&&count($roots)<=64,'ECON_PARTITION_ROOTS');
         foreach($roots as $r){
             $u=$r['UUID_MOVEMENT'];
             self::check(MigrationEconomic::uuid($u)&&!isset($lots[$u])&&$r['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'
                 &&$r['UUID_CREDIT']===null&&$r['UUID_FACTURA']===null&&$r['ID_FACTURA_LINIA']===null&&$r['CURRENCY']==='EUR','ECON_PARTITION_ROOT');
-            foreach(['historical_fund_fiscal_link','historical_fund_fiscal_slice','shared_receipt_fund_ownership','uc090_family_payer_lot_reservation'] as $t)
+            foreach($verifyBindings?['shared_receipt_fund_ownership','uc090_family_payer_lot_reservation']:['historical_fund_fiscal_link','historical_fund_fiscal_slice','shared_receipt_fund_ownership','uc090_family_payer_lot_reservation'] as $t)
                 self::check(!self::read($d,'SELECT UUID_MOVEMENT FROM '.MigrationCoverage::id($t).' WHERE UUID_MOVEMENT=? LIMIT 1',[$u]),'ECON_PARTITION_PRIOR');
             self::check(!self::read($d,'SELECT UUID_SOURCE_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? LIMIT 1',[$u]),'ECON_PARTITION_CONSUMED');
             $m=MigrationEconomic::dbId($r['ID_INSC_DESTI']);$members[$m]=true;$lots[$u]=['id_insc'=>$m,'amount'=>$r['IMPORT']];
@@ -105,7 +105,7 @@ final class MigrationEconomicRuntime
             $residual[$u]=MigrationEconomic::dbCents($a['IMPORT_ASSIGNAT']);
             self::check(!self::read($d,'SELECT ID FROM payment_allocation WHERE UUID_FACTURA=? AND UUID_PAYMENT<>? LIMIT 1',[$u,$p['UUID_PAYMENT']]),'ECON_PARTITION_COMPETING');
             self::check(!self::read($d,'SELECT ID FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1',[$u]),'ECON_PARTITION_RECTIFIED');
-            foreach(['enrollment_fund_movement','historical_fund_fiscal_link','historical_fund_fiscal_slice'] as $t)
+            foreach($verifyBindings?['enrollment_fund_movement']:['enrollment_fund_movement','historical_fund_fiscal_link','historical_fund_fiscal_slice'] as $t)
                 self::check(!self::read($d,'SELECT UUID_MOVEMENT FROM '.MigrationCoverage::id($t).' WHERE UUID_FACTURA=? LIMIT 1',[$u]),'ECON_PARTITION_PRIOR');
             $h=self::one(self::read($d,"SELECT SOURCE_ID FROM historical_invoice_legacy_coverage WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES'",[$u]),'ECON_PARTITION_CLAIM');
             $i=MigrationEconomic::dbId($h['SOURCE_ID']);$f=self::one(MigrationCoverageSupport::coverage($d,[$i])[$i]??[],'ECON_PARTITION_CLAIM');
@@ -295,3 +295,4 @@ final class MigrationEconomicRuntime
         $s['steps']++;
     }
 }
+

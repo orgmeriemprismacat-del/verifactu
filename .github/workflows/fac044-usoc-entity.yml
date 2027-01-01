@@ -39,6 +39,7 @@ jobs:
         run: |
           node --check intranet/public/js/alumnes-mostrar-alumne.js
           node intranet/tests/consulta-alumne-usoc-entity-transfer.test.cjs
+          node intranet/tests/consulta-alumne-free-transfer.test.cjs
           python3 sif/tests/fac044-matriu-operativa-static.py
       - name: Chrome form layout
         if: always()
