@@ -65,8 +65,10 @@ final class RedsysCallbackService
         // merely because it has not received a notification yet. Already
         // validated notifications still preserve their settled replay.
         $externalOwned = $status === 'VALIDATED' && ManualExternalTpvReceipt::ownsCallbackIntent($db,$intent,$signedData);
+        $retryDuplicates=$status==='VALIDATED' ? RedsysRetryDuplicateReceipt::candidates($db,$intent) : [];
         $review = $status === 'VALIDATED'
             && (($existing['STATUS'] ?? null) === 'REVIEW'
+                || ($existing === null && $retryDuplicates!==[])
                 || ($existing === null && !$externalOwned && (
                     strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING'
                     || $this->intentExpired($intent)
@@ -84,7 +86,8 @@ final class RedsysCallbackService
 
         $job = null;
         if ($review) {
-            $this->intents->markReviewByDsOrder($db, $payload['ds_order']);
+            // Preserve the local supersession marker; REVIEW is in the signed notification.
+            if(($intent['STATUS']??null)!==RedsysLocalCheckoutRetry::STATE)$this->intents->markReviewByDsOrder($db, $payload['ds_order']);
             $details = json_encode([
                 'ds_order' => $payload['ds_order'],
                 'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -114,6 +117,17 @@ final class RedsysCallbackService
             );
         }
 
+        foreach($retryDuplicates as $other){
+            $pair=[$payload['ds_order'],$other];sort($pair,SORT_STRING);
+            $key=hash('sha256',implode('|',$pair));
+            $this->incidents->openDetailedWithJournal($db,[
+                'source_type'=>'REDSYS_RETRY','source_id'=>$key,
+                'type'=>'REDSYS_DUPLICATE_CHARGE','severity'=>'HIGH',
+                'message'=>json_encode(['orders'=>$pair,'message'=>'Two signed authorizations overlap a superseded checkout; reconcile actual charges'],JSON_THROW_ON_ERROR),
+                'correlation_id'=>'REDSYS_RETRY_DUPLICATE:'.$key,
+                'idempotency_key'=>'REDSYS_RETRY_DUPLICATE|'.$key,'reason_code'=>'REDSYS_RETRY_DUPLICATE',
+            ]);
+        }
         return [
             'ok' => true,
             'duplicate' => (bool) $record['duplicate'],

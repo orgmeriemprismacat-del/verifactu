@@ -2489,6 +2489,7 @@
     "inc/PackBillingScope.php",
     "inc/PackConfirmationToken.php",
     "inc/PackPaymentGate.php",
+    "inc/PackNormalizedCommercialSnapshot.php",
     "inc/PersonalPromotionPreview.php",
     "inc/PublicAccreditationDetailPage.php",
     "inc/PublicAuthorDetailPage.php",

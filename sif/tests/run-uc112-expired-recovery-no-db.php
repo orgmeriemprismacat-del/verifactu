@@ -23,6 +23,30 @@ function envelope(array $batch,string $key):string{$payload=json_encode($batch,J
 $read=static fn($digest)=>$digest===$hash?$hash:null;
 $auth=static fn($data)=>Proof::authenticate(envelope($data,$key),$key,$merchant,$read,$now);
 $proof=$auth($batch)[0];
+// Compatibility is literal, not a merchant alias or numeric coercion.
+$merchant8='12345678';$padded9='012345678';
+foreach([$merchant8,$padded9,$merchant] as $validMerchant){
+    ok(Proof::merchantCode($validMerchant),'valid merchant format');
+    foreach(['development','production'] as $env){
+        $b=$batch;$b['merchant_code']=$validMerchant;$b['environment']=$env;
+        ok(count(Proof::authenticate(envelope($b,$key),$key,$validMerchant,$read,$now,$env))===1,'exact merchant manifest '.$env);
+    }
+}
+foreach(['','1234567','1234567890','1234567a',' 12345678','12345678 ','12345678'."\n",12345678,null] as $invalidMerchant){
+    ok(!Proof::merchantCode($invalidMerchant),'invalid merchant format');
+    if(is_string($invalidMerchant))refused(fn()=>Proof::authenticate(envelope($batch,$key),$key,$invalidMerchant,$read,$now),'invalid configured merchant');
+}
+$b8=$batch;$b8['merchant_code']=$merchant8;
+refused(fn()=>Proof::authenticate(envelope($b8,$key),$key,$padded9,$read,$now),'eight digits cannot alias padded nine');
+$b9=$batch;$b9['merchant_code']=$padded9;
+refused(fn()=>Proof::authenticate(envelope($b9,$key),$key,$merchant8,$read,$now),'padded nine cannot alias eight');
+$b8numeric=$b8;$b8numeric['merchant_code']=12345678;
+refused(fn()=>Proof::authenticate(envelope($b8numeric,$key),$key,$merchant8,$read,$now),'numeric manifest cannot alias literal merchant');
+refused(fn()=>Proof::authenticate(envelope($b8,$key),str_repeat('a',64),$merchant8,$read,$now),'eight digits still require HMAC');
+$b8unpaid=$b8;$b8unpaid['orders'][0]['bank_non_payable']=false;
+refused(fn()=>Proof::authenticate(envelope($b8unpaid,$key),$key,$merchant8,$read,$now),'eight digits still require final closure');
+$b8duplicate=$b8;$b8duplicate['orders'][]=$row;
+refused(fn()=>Proof::authenticate(envelope($b8duplicate,$key),$key,$merchant8,$read,$now),'eight digits still reject duplicate evidence');
 $productionBatch=$batch;$productionBatch['environment']='production';
 $productionProof=Proof::authenticate(envelope($productionBatch,$key),$key,$merchant,$read,$now,'production')[0];
 $productionProof->assertEnvironment('production');ok(true,'scoped PROD proof');
@@ -101,6 +125,14 @@ if(PHP_SAPI==='cli'){
     refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'PROD refuses DEV schema');
     $prodDb=new DiscoveryDb('factures');
     Policy::assertCli($prodDb,Policy::actor(),false);ok(true,'PROD preflight with pinned schema');
+    foreach([$merchant8,$padded9] as $compatibleMerchant){
+        $compatibleJob=new Job($prodDb,$compatibleMerchant,Policy::actor());
+        $compatibleReport=$compatibleJob->run(null,'',false);
+        ok($compatibleReport['status']==='WAITING_PRIVATE_INBOX'&&$compatibleReport['retired']===0,'PROD compatible merchant discovery only');
+    }
+    foreach(['1234567','1234567890','1234567a',' 12345678'] as $badMerchant){
+        refused(fn()=>new Job($prodDb,$badMerchant,Policy::actor()),'invalid merchant job');
+    }
     $prodJob=new Job($prodDb,$merchant,Policy::actor());
     $prodReport=$prodJob->run(null,'',false);
     ok($prodReport['status']==='WAITING_PRIVATE_INBOX'&&$prodReport['retired']===0,'PROD discovery only');
@@ -159,6 +191,21 @@ try{
         ok(json_decode(file_get_contents($dir.'/requests.json'),true)['environment']==='production','PROD request environment');
         refused(fn()=>$inbox->cursor($merchant),'DEV refuses PROD request cursor');
         foreach($prodDb->queries as $sql)ok(str_starts_with($sql,'SELECT'),'PROD read only discovery SQL');
+        // Full private PROD job, literal eight-digit scope, no matching intent.
+        unlink($dir.'/requests.json');
+        $prod8=$productionBatch;$prod8['merchant_code']=$merchant8;
+        file_put_contents($dir.'/verified-orders.json',envelope($prod8,$key));
+        $prod8Job=new Job($prodDb,$merchant8,Policy::actor());
+        $prod8Report=$prod8Job->run($prodInbox,$key,false);
+        ok($prod8Report['proofs']===1&&$prod8Report['skipped']===1&&$prod8Report['retired']===0,'PROD eight-digit proof no retirement');
+        ok(json_decode(file_get_contents($dir.'/requests.json'),true)['merchant_code']===$merchant8,'request preserves exact eight digits');
+        ok($prodInbox->cursor($merchant8)==='','exact eight-digit cursor');
+        refused(fn()=>$prodInbox->cursor($padded9),'padded merchant cursor refused');
+        refused(fn()=>$prodInbox->proofs($key,$padded9),'padded merchant manifest refused');
+        refused(fn()=>$prodInbox->publish('1234567',[],''),'invalid merchant publication refused');
+        refused(fn()=>$prodInbox->cursor('1234567'),'invalid cursor merchant refused');
+        refused(fn()=>$prodInbox->proofs($key,'1234567'),'invalid proof merchant refused');
+        foreach($prodDb->queries as $sql)ok(str_starts_with($sql,'SELECT'),'eight-digit PROD read only SQL');
         putenv('SIF_ENV=development');
     }
 }finally{

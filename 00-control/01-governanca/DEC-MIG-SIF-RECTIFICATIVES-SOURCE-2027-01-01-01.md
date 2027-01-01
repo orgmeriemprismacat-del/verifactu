@@ -1,0 +1,9 @@
+# DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01 · Font segellada del sisè lector
+
+Data: 01/01/2027. **ACORDADA** per Meriem: «Sí, corregeix-ho i integra-ho a main», respecte de l'únic bloqueig del sisè lector lligat al cinquè run buit; sense dades, flags ni plans anteriors.
+
+El cinquè lector definitiu que incorpora 63028 com a PENDING_ISSUE té un manifest diferent del cinquè lector buit. El run prior-only antic v2 continua immutable i ja no acredita aquesta nova cadena. No reutilitzar-lo ni editar-lo. Es conserva DEC-MIG-SIF-RECTIFICATIVES-RESIDUALS-2026-12-31-01 i DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01; se substitueix només el requisit operatiu de font fixa v2 per una font prior-only explícita opcional, amb v2 com a valor per defecte per compatibilitat.
+
+Regla (compatible amb l'aïllament de configuració #3134): `sif_residual_recovery_source_run` és el nom de run prior-only de la mateixa família; no ruta, recovery, run actual ni cap dels cinc previs. Crear i segellar la nova prova amb el lector prior-only i els cinc manifests definitius. El lector recovery comprova exactes run, manifest, cadena dels cinc SHA/noms, baseline, les deu parelles, motius, zero candidats, pàgines i índexs buits; la font i el seu digest formen part del binding. Si no coincideixen, bloqueig; si hi ha candidats al prior-only, revisar abans de recuperar. No reescriure run ni debilitar cap control. Alternativa descartada: reutilitzar v2 amb refs diferents o saltar la prova.
+
+Abast: únic lector DEV de rectificatives, regressions i [manual del sisè pla](../../sif/private/migration/lots/SIF-DEV-RESIDUAL-RECTIFICATIONS.md). No impacte WEB/INTRANET, executor PROD, dades, flags, plans o configuració efectiva. DOCUMENTAT / IMPLEMENTAT; PROVAT localment amb PHP WASM: lint dels dos PHP i 47 comprovacions PASS, dependències iguals a main de base. Hosting, proves BD i execució real pendents; NO GO fins controls de producció.

@@ -103,12 +103,16 @@ final class SignedDeniedGiftIntentRetirement
     }
 
     /** Prior orders must be provably retired, even if the feature is later disabled. */
-    public function assertPrior(\PDO $db,int $giftId,string $operation,?string $current): void
+    public function assertPrior(\PDO $db,int $giftId,string $operation,?string $current,bool $localCheckout=false): void
     {
         if(!$db->inTransaction()) throw SifException::conflict('REGAL history requires transaction');
         self::assertSourceLock($db,$giftId);
         foreach(self::history($db,$giftId,true) as $intent) {
             if(($intent['UUID_INTENT']??null)===$current) continue;
+            if($localCheckout&&($intent['STATUS']??null)===RedsysLocalCheckoutRetry::STATE){
+                self::frozenGift($intent,$giftId,$operation);self::assertOrderLock($db,$intent['DS_ORDER']);
+                RedsysLocalCheckoutRetry::assertNoLocalReceipt($db,$intent);continue;
+            }
             $this->verifyRetired($db,$intent,$giftId,$operation);
         }
     }

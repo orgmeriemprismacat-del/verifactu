@@ -28,6 +28,8 @@ final class LegacyPackSnapshotRepositoryTest
                     'ADRECA' => 'Carrer Exemple 1',
                     'Codi_Postal' => '08001',
                     'Poblacio' => 'Barcelona',
+                    'Provincia' => 'Barcelona',
+                    'Pais' => 'ES',
                     'FACTURA_RELACIONADA' => 701,
                     'A_PAGAR' => '120.00',
                     'INSC CURS' => '1',
@@ -51,6 +53,8 @@ final class LegacyPackSnapshotRepositoryTest
                     'ADRECA' => 'Carrer Exemple 1',
                     'Codi_Postal' => '08001',
                     'Poblacio' => 'Barcelona',
+                    'Provincia' => 'Barcelona',
+                    'Pais' => 'ES',
                     'FACTURA_RELACIONADA' => 702,
                     'A_PAGAR' => '90.00',
                     'INSC CURS' => '1',
@@ -128,6 +132,8 @@ final class LegacyPackSnapshotRepositoryTest
                     'ADRECA' => 'Carrer Exemple 1',
                     'Codi_Postal' => '08001',
                     'Poblacio' => 'Barcelona',
+                    'Provincia' => 'Barcelona',
+                    'Pais' => 'ES',
                     'FACTURA_RELACIONADA' => null,
                     'A_PAGAR' => '90.00',
                     'INSC CURS' => '1',
@@ -151,6 +157,8 @@ final class LegacyPackSnapshotRepositoryTest
                     'ADRECA' => 'Carrer Exemple 1',
                     'Codi_Postal' => '08001',
                     'Poblacio' => 'Barcelona',
+                    'Provincia' => 'Barcelona',
+                    'Pais' => 'ES',
                     'FACTURA_RELACIONADA' => null,
                     'A_PAGAR' => '120.00',
                     'INSC CURS' => '1',
@@ -198,6 +206,26 @@ final class LegacyPackSnapshotRepositoryTest
         Assert::same('30.00', $payload['lines'][1]['discount_amount']);
         Assert::same('25.00', $payload['lines'][1]['discount_pct']);
         Assert::same('90.00', $payload['lines'][1]['total']);
+    }
+
+    public function testLoadsDerivedNormalizationJournalWithoutRewritingLegacyMarkers(): void
+    {
+        $rows=[
+            ['ID'=>31,'IDPAG'=>901,'ANY'=>2026,'MES'=>'06','CURS'=>'ABC','TIPUS_INSC'=>'P','A_PAGAR'=>'67.50','OBSERVACIONS'=>'PACK|44'],
+            ['ID'=>32,'IDPAG'=>901,'ANY'=>2026,'MES'=>'07','CURS'=>'DEF','TIPUS_INSC'=>'P','A_PAGAR'=>'52.50','OBSERVACIONS'=>'original'],
+        ];
+        $lines=[];
+        foreach($rows as $i=>$r)$lines[]=['id'=>$r['ID'],'ordinal'=>$i+1,'base_cents'=>[9000,7000][$i],'fee_cents'=>0,
+            'net_cents'=>[6750,5250][$i],'observations_sha256'=>hash('sha256',$r['OBSERVACIONS'])];
+        $db=new LegacyPackSnapshotSpyPdo([$rows,['payload'=>json_encode(['pack_id'=>44,'lines'=>$lines,'transfers'=>[]])],
+            ['ID_PACK'=>44,'TITOL'=>'Pack','CODI'=>'P44'],['NOM_CURS'=>'Course A','DATAI'=>'2026-06-10','DATAF'=>'2026-06-20','HORES'=>'12'],
+            ['NOM_CURS'=>'Course B','DATAI'=>'2026-07-10','DATAF'=>'2026-07-20','HORES'=>'12']]);
+        $snapshot=(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($db,901);
+        Assert::same('67.50',$snapshot['items'][0]['inscription']['TOTAL']);
+        Assert::same('52.50',$snapshot['items'][1]['inscription']['TOTAL']);
+        Assert::same('PACK|44',$rows[0]['OBSERVACIONS']);
+        Assert::stringContainsString("pack_final_normalization_journal",$db->preparedSql[1]);
+        Assert::same(2,count($db->optionalSql));
     }
 
     public function testRejectsInconsistentExplicitPackCommercialAmounts(): void
@@ -303,6 +331,7 @@ final class LegacyPackSnapshotSpyPdo extends \PDO
 {
     public array $preparedSql = [];
     public array $executedParams = [];
+    public array $optionalSql = [];
 
     public function __construct(private array $rows)
     {
@@ -310,6 +339,10 @@ final class LegacyPackSnapshotSpyPdo extends \PDO
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
+        if(str_contains($query,'FROM informacio i')){
+            $this->optionalSql[]=$query;
+            return new LegacyPackSnapshotSpyStatement($this,true);
+        }
         $this->preparedSql[] = $query;
 
         return new LegacyPackSnapshotSpyStatement($this);
@@ -334,12 +367,13 @@ final class LegacyPackSnapshotSpyStatement extends \PDOStatement
 {
     private mixed $row = null;
 
-    public function __construct(private LegacyPackSnapshotSpyPdo $db)
+    public function __construct(private LegacyPackSnapshotSpyPdo $db,private bool $optional=false)
     {
     }
 
     public function execute(?array $params = null): bool
     {
+        if($this->optional){$this->row=false;return true;}
         $this->db->recordParams($params);
         $this->row = $this->db->nextRow();
 

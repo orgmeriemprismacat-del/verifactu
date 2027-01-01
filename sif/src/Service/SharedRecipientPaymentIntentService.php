@@ -54,7 +54,7 @@ final class SharedRecipientPaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag,$authoritativeSnapshot);
             $snapshot = $this->stager->stage($db, $authoritativeSnapshot, $type, $idpag, $actor);
             $operation = self::operationUuid($snapshot);
-            $scope = $this->scopes->lockScope($db, $operation, $idpag);
+            $scope = $this->scopes->lockScope($db, $operation, $idpag,null,true);
             return $this->publicScope($scope, $snapshot, $type, $idpag, $operation);
         });
     }
@@ -124,6 +124,8 @@ final class SharedRecipientPaymentIntentService
             if ($existing !== null) {
                 return $this->reuse($db, $existing, $requestHash, $operation, $type, $idpag);
             }
+            // A distinct recipient request_key is a new confirmed attempt. Same key replays above.
+            RedsysLocalCheckoutRetry::scope($db,$type,$idpag,null,$operation,true);
             $scope = $this->scopes->lockScope($db, $operation, $idpag);
             if (!hash_equals(self::scopeHash($scope), $scopeHash)) {
                 throw SifException::conflict('Recipient payment preview changed; review the current SIF balance');

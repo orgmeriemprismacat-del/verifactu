@@ -5,6 +5,70 @@ declare(strict_types=1);
 // applies it. Operator takes a real backup first; this entry does not pretend
 // that a backup or restore has been verified. Reuse the exact online engine,
 // original preview, state binding and receipts, not an alternative SQL path.
+// File identity is still pinned to the original approved SHA-256. A JSON
+// file may be transferred with different whitespace or a read-only receipt
+// may be regenerated with a new timestamp. Re-encode using the original
+// serializer and, only for the two receipts, restore the approved timestamp
+// in memory. The last-page diagnostic may also observe that the same 325
+// approved candidates are now PRESENT instead of BEFORE; its other counts,
+// issue details and all other bytes must still reproduce the approved SHA.
+// This is historical-proof normalization only, never skipping a live row.
+// Never adopt changed plan/state data or rewrite evidence on disk.
+final class WebProdPhase2DirectEvidence
+{
+    private static function diagnosticProgress(array $value):?array{
+        $counts=$value['outcome_counts']??null;
+        $allowed=['CANDIDATE_BEFORE_MATCH','CANDIDATE_ALREADY_PRESENT','EXCLUDED_MATCH','CANDIDATE_HOLD'];
+        if(!is_array($counts)||array_diff(array_keys($counts),$allowed))return null;
+        foreach($counts as $n)if(!is_int($n)||$n<0||$n>486)return null;
+        $before=$counts['CANDIDATE_BEFORE_MATCH']??0;$present=$counts['CANDIDATE_ALREADY_PRESENT']??0;
+        if($present<1||$before+$present!==325||($counts['EXCLUDED_MATCH']??null)!==159||($counts['CANDIDATE_HOLD']??null)!==2)return null;
+        // The original distribution is the historical proof used to authorize
+        // precisely the two holds. The live online engine will still classify
+        // every sealed candidate under its own row lock before applying.
+        return ['CANDIDATE_BEFORE_MATCH'=>325,'EXCLUDED_MATCH'=>159,'CANDIDATE_HOLD'=>2];
+    }
+    static function read(string $path,int $limit,string $approved,string $name,array &$report,?array $clock=null,bool $allowDocumentProgress=false):array{
+        $report[$name]=['expected_sha256'=>$approved,'actual_sha256'=>null,'match'=>'UNREAD'];
+        if(!is_file($path)||is_link($path)||filesize($path)>$limit)throw new DomainException('WEB2O_PROOF_'.$name.'_FILE');
+        $bytes=file_get_contents($path);
+        if(!is_string($bytes)||strlen($bytes)>$limit)throw new DomainException('WEB2O_PROOF_'.$name.'_FILE');
+        $actual=hash('sha256',$bytes);$report[$name]['actual_sha256']=$actual;
+        try{$value=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);}
+        catch(JsonException){$report[$name]['match']='INVALID_JSON';throw new DomainException('WEB2O_PROOF_'.$name.'_JSON');}
+        if(!is_array($value))throw new DomainException('WEB2O_PROOF_'.$name.'_JSON');
+        if(hash_equals($approved,$actual)){$report[$name]['match']='EXACT';return $value;}
+        $candidate=$value;
+        if($clock!==null){
+            [$field,$original]=$clock;$observed=$candidate[$field]??null;
+            if(!is_string($observed)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D',$observed)){
+                $report[$name]['match']='INVALID_TIMESTAMP';throw new DomainException('WEB2O_PROOF_'.$name.'_HASH');
+            }
+            $candidate[$field]=$original;
+        }
+        $progress=false;
+        if($allowDocumentProgress&&$name==='DIAGNOSTIC'&&$clock!==null&&$clock[0]==='updated_at'){
+            $originalCounts=self::diagnosticProgress($value);
+            if($originalCounts!==null){$candidate['outcome_counts']=$originalCounts;$progress=true;}
+        }
+        try{$normalized=hash('sha256',json_encode($candidate,JSON_THROW_ON_ERROR));}
+        catch(JsonException){throw new DomainException('WEB2O_PROOF_'.$name.'_JSON');}
+        $report[$name]['normalized_sha256']=$normalized;
+        if(!hash_equals($approved,$normalized)){$report[$name]['match']='CONTENT_MISMATCH';throw new DomainException('WEB2O_PROOF_'.$name.'_HASH');}
+        if($progress){
+            $report[$name]['match']='DOCUMENT_PROGRESS_ONLY';
+            $report[$name]['observed_outcome_counts']=$value['outcome_counts'];
+            // Return the reconstructed approved historical document solely
+            // to the existing strict proof validator. Keep observed counts
+            // separately in the report; no plan/evidence/cursor is changed.
+            return $candidate;
+        }
+        $report[$name]['match']=$clock!==null&&$observed!==$original?'TIMESTAMP_OR_FORMAT_ONLY':'FORMAT_ONLY';
+        return $value;
+    }
+}
+if(defined('PRISMA_WEB2O_DIRECT_EVIDENCE_LIBRARY')&&PRISMA_WEB2O_DIRECT_EVIDENCE_LIBRARY===true)return;
+
 if(PHP_SAPI!=='cli')exit(1);
 $onlineLibrary=__DIR__.'/web-prod-phase2-online-cron.php';
 if(!is_file($onlineLibrary)||is_link($onlineLibrary)||!hash_equals('3e522e015b8c41afd4e4ca318d9e63dcfebb6f1e41039b9726a4db7a9f44478a',hash_file('sha256',$onlineLibrary))){
@@ -15,7 +79,7 @@ define('PRISMA_WEB2_ONLINE_LIBRARY',true);
 require_once $onlineLibrary;
 if(isset($argc)&&$argc!==1){echo "WEB2O_ERROR ARGUMENTS\n";exit(1);}
 ini_set('display_errors','0');umask(0077);
-$stage='RUNTIME';$work=null;$lock=null;$src=null;$web=null;$s=null;$active=false;$mode='apply';
+$stage='RUNTIME';$work=null;$lock=null;$src=null;$web=null;$s=null;$active=false;$mode='apply';$evidence=[];
 try{
     $pay=dirname(__DIR__,3);require_once $pay.'/config/load-runtime-secrets.php';
     WebProdPhase2Online::ck(getenv('SIF_ENV')==='production','WEB2_PROD_ONLY');
@@ -25,11 +89,16 @@ try{
     $lock=fopen($old.'/lock','r+');WebProdPhase2Online::ck(is_resource($lock),'PATH');
     if(!flock($lock,LOCK_EX|LOCK_NB)){echo "WEB2O_BUSY\n";exit;}
     $work=$old.'/online';MigrationPreparation::privateDir($work);$active=true;
+    $stage='PROOF_PREFIX';
+    $prefix=WebProdPhase2DirectEvidence::read($old.'/preview-state.json',65536,WebProdPhase2Recovery::PREFIX,'PREFIX',$evidence);
+    $stage='PROOF_DIAGNOSTIC';
+    $diag=WebProdPhase2DirectEvidence::read($old.'/last-page-diagnostic.json',1048576,WebProdPhase2Recovery::DIAGNOSTIC,'DIAGNOSTIC',$evidence,['updated_at','2027-01-01T01:19:01+00:00'],true);
+    WebProdPhase2Recovery::proof($prefix,$diag);
+    $stage='PROOF_PREVIEW';
+    $pr=WebProdPhase2DirectEvidence::read($recovery.'/preview.json',65536,WebProdPhase2Online::PREVIEW,'PREVIEW',$evidence,['completed_at','2027-01-01T03:01:01+00:00']);
+    $stage='PROOF_PLAN';
+    $p=WebProdPhase2DirectEvidence::read($input.'/plan.json',16777216,WebProdPhase2Execution::PLAN,'PLAN',$evidence);$refs=WebProdPhase2Execution::plan($p);
     $stage='PROOF';
-    $prefix=MigrationPreparation::read($old.'/preview-state.json',65536,WebProdPhase2Recovery::PREFIX);
-    $diag=MigrationPreparation::read($old.'/last-page-diagnostic.json',1048576,WebProdPhase2Recovery::DIAGNOSTIC);WebProdPhase2Recovery::proof($prefix,$diag);
-    $pr=MigrationPreparation::read($recovery.'/preview.json',65536,WebProdPhase2Online::PREVIEW);
-    $p=MigrationPreparation::read($input.'/plan.json',16777216,WebProdPhase2Execution::PLAN);$refs=WebProdPhase2Execution::plan($p);
     WebProdPhase2Online::ck($refs[237]['sha256']===$diag['last_batch_sha256'],'WEB2O_LAST_PROOF');
     // No original or recovery apply can coexist with this independent online run.
     foreach([$old.'/permit.json',$old.'/apply-state.json',$old.'/preview.json',$recovery.'/permit.json',$recovery.'/apply-state.json'] as $f)
@@ -117,16 +186,18 @@ try{
         $status=$s['new_holds']?'FINISHED_WITH_HOLDS':'FINISHED';
     }
     $stage='REPORT';
-    WebProdPhase2Online::ck(hash_equals(WebProdPhase2Online::PREVIEW,hash_file('sha256',$recovery.'/preview.json')),'WEB2O_PREVIEW_CHANGED');
+    $finalEvidence=[];
+    WebProdPhase2DirectEvidence::read($recovery.'/preview.json',65536,WebProdPhase2Online::PREVIEW,'PREVIEW',$finalEvidence,['completed_at','2027-01-01T03:01:01+00:00']);
+    WebProdPhase2Online::ck($evidence['PREVIEW']['actual_sha256']===$finalEvidence['PREVIEW']['actual_sha256'],'WEB2O_PREVIEW_CHANGED');
     $report=['status'=>$status,'mode'=>$mode,'stage'=>$stage,'run'=>WebProdPhase2Execution::RUN,'online_scope_sha256'=>WebProdPhase2Online::scope(),
-        'plan_sha256'=>WebProdPhase2Execution::PLAN,'preview_sha256'=>WebProdPhase2Online::PREVIEW,'backup_policy'=>'OPERATOR_BACKUP_NOT_VERIFIED_BY_CRON','database'=>$schema,
+        'plan_sha256'=>WebProdPhase2Execution::PLAN,'preview_sha256'=>WebProdPhase2Online::PREVIEW,'backup_policy'=>'OPERATOR_BACKUP_NOT_VERIFIED_BY_CRON','proof_evidence'=>$evidence,'database'=>$schema,
         'total_slices'=>WebProdPhase2Online::SLICES,'total_rows'=>WebProdPhase2Execution::N,'state'=>$s,'confirmed'=>$s['written']+$s['present'],
         'original_quarantine'=>WebProdPhase2Recovery::HOLD,'holds_sha256'=>$holdsHash,'coverage'=>'PER_SLICE_COMMITTED_OR_PRESENT_NO_GLOBAL_LIVE_CENSUS','authorization'=>'EXPLICIT_PRIVATE_APPLY_CRON','entry_sha256'=>hash_file('sha256',__FILE__),'updated_at'=>gmdate('c')];
     MigrationLiveAnalysis::atomic($work.'/report.json',$report);echo 'WEB2O_'.$status."\n";
 }catch(Throwable $e){
     $code=$e instanceof DomainException&&preg_match('/^[A-Z0-9_]+$/D',$e->getMessage())?$e->getMessage():MigrationAnalysisDb::error($e);
     foreach([$src,$web] as $db)if($db instanceof PDO)try{if($db->inTransaction())$db->rollBack();}catch(Throwable){}
-    if($active&&$work!==null)try{MigrationLiveAnalysis::atomic($work.'/report.json',['status'=>'ERROR','mode'=>$mode,'stage'=>$stage,'code'=>$code,'state'=>$s,'updated_at'=>gmdate('c')]);}catch(Throwable){}
+    if($active&&$work!==null)try{MigrationLiveAnalysis::atomic($work.'/report.json',['status'=>'ERROR','mode'=>$mode,'stage'=>$stage,'code'=>$code,'proof_evidence'=>$evidence,'state'=>$s,'updated_at'=>gmdate('c')]);}catch(Throwable){}
     error_log('MIGRATION_WEB2O stage='.$stage.' code='.$code);echo "WEB2O_ERROR ".$stage.' '.$code."\n";exit(1);
 }finally{
     if(is_resource($lock)){flock($lock,LOCK_UN);fclose($lock);}

@@ -15,3 +15,8 @@
 ## Seguiment 01/01/2027 — Informe privat del cron
 
 **ACORDADA expressament per Meriem** («adapta'l» després d'identificar que el cron només escrivia a stdout): conservar l'informe de cada execució amb data/hora UTC i una còpia latest a `htdocs/private/logs/`, també davant d'errors capturables abans de la descoberta. La publicació és atòmica, fitxers 0600, directori nou 0700, sense enllaços simbòlics; no s'amplia l'accés ni s'escriuen identificadors, credencials o missatges d'excepció originals. Manté el contracte stdout/stderr i els codis de sortida originals si es desa correctament; si no es pot escriure, stderr RECOVERY_PRIVATE_REPORT_WRITE_FAILED i codi 1. No crea el directori d'evidència, no canvia el productor, mode, gates, cron programat ni propietaris. No s'incorporen dades de pagament ni cap regla fiscal. Alternativa descartada: dependre exclusivament de stdout de Comvive. [Operativa UC112](../../documentacio/04-casos-us/UC-112/2026-12-31-automatitzacio-recuperacio-intents.md#informe-privat-del-cron-01012027). 51 comprovacions offline (CLI PHP WASM i FS temporal, fixtures no DB) PASS; hosting/FTP i recuperació bancària real pendents.
+
+
+## Seguiment 01/01/2027 — Format literal del comerç
+
+**SUPERADA PER [DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01](DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01.md)** exclusivament la restricció de nou dígits del cron i manifest interns: 8 o 9 dígits ASCII literals, sense equivalències ni modificar credencials. Resta intacta la verificació de comerç original, HMAC, custòdia, gates, ordre i prova bancària definitiva. PREFLIGHT, sense flags ni cobrament.

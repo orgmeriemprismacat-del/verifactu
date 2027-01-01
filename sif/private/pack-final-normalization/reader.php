@@ -7,7 +7,11 @@ final class PackFinalReader
 {
     const COLUMNS = 'ID,IDPAG,`ANY`,MES,CURS,DATA_INSC,DNI,TIPUS_INSC,`INSC CURS` AS STATE,A_PAGAR,PAGAMENT,FACTURA_RELACIONADA,`DATA PAG` AS DATA_PAG,FRACCIONAT,OBSERVACIONS,CASE WHEN forma_pagament IS NOT NULL AND TRIM(forma_pagament)<>\'\' THEN 1 ELSE 0 END AS FORMA_PAGAMENT_PRESENT';
     const PACK_FILTER = "(UPPER(TIPUS_INSC)='P' OR OBSERVACIONS LIKE '%PACK|%')";
-    static function read(PDO $d,string $sql,array $args=[]):array {return FinalSifAudit::read($d,$sql,$args);}
+    static function read(PDO $d,string $sql,array $args=[]):array {
+        PackFinalPlan::check($d->inTransaction(),'PACK_READ_TRANSACTION');
+        MigrationLiveAnalysis::readSql($sql);
+        $q=$d->prepare($sql);$q->execute($args);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();return $rows;
+    }
     static function census(PDO $d,int $cursor):array{
         $rows=self::read($d,'SELECT DISTINCT IDPAG FROM inscripcions WHERE IDPAG>? AND '.self::PACK_FILTER.' ORDER BY IDPAG LIMIT '.PackFinalPlan::PAGE,[$cursor]);
         return array_map(static fn(array $r):int=>PackFinalPlan::id($r['IDPAG']),$rows);
@@ -18,9 +22,9 @@ final class PackFinalReader
     static function cohort(PDO $d,int $idpag):array{
         return self::read($d,'SELECT '.self::COLUMNS.' FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT '.(PackFinalPlan::MAX_MEMBERS+1),[$idpag]);
     }
-    static function price(PDO $d,string $id,string $date):array{
+    static function price(PDO $d,mixed $id,mixed $date):array{
         PackFinalPlan::id($id);
-        PackFinalPlan::check(preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',$date)===1,'ENROLLMENT_DATE_INVALID');
+        PackFinalPlan::check(is_string($date)&&preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',$date)===1,'ENROLLMENT_DATE_INVALID');
         $rows=self::read($d,'SELECT ID,IMPORT,DATAI,DATAF FROM preu WHERE ID=? AND DATAI<=? AND (DATAF IS NULL OR DATAF>=?) ORDER BY DATAI LIMIT 2',[$id,$date,$date]);
         PackFinalPlan::check(count($rows)===1,'HISTORICAL_TARIFF_NOT_UNIQUE');
         $r=$rows[0];$r['cents']=PackFinalPlan::cents($r['IMPORT']);
@@ -71,7 +75,7 @@ final class PackFinalReader
     static function evidence(PDO $sif,array $ids,int $idpag):array{
         $ph=implode(',',array_fill(0,count($ids),'?'));
         $queries=[
-            'sif_relations'=>["SELECT COUNT(*) n FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID IN ($ph)",$ids],
+            'sif_relations'=>["SELECT COUNT(*) n FROM fact_rels WHERE UPPER(SOURCE_TYPE) IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID IN ($ph)",$ids],
             'sif_funds'=>["SELECT COUNT(*) n FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($ph) OR ID_INSC_DESTI IN ($ph)",array_merge($ids,$ids)],
             'sif_redsys_intents'=>['SELECT COUNT(*) n FROM redsys_payment_intent WHERE IDPAG=?',[$idpag]],
         ];

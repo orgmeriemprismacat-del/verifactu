@@ -1,0 +1,21 @@
+# DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 — Reintents locals independents de la consulta bancària
+
+**ACORDADA expressament per Meriem, 01/01/2027 (xat de treball):** «adapta els cinc circuits perquè els intents anteriors no bloquegin nous pagaments a DEV i PROD i es detectin els cobraments duplicats. integra-ho amb el main, sense activar cap flag ni efectuar cap cobrament ni consulta bancaria.»
+
+**SUPERADA PARCIALMENT PER [DEC-UC112-FRESH-CHECKOUT-2027-01-01-01](DEC-UC112-FRESH-CHECKOUT-2027-01-01-01.md):** una nova confirmació PAY autenticada pot substituir també un PENDING vigent; el replay tècnic i les evidències locals conserven els seus controls.
+
+## Regla i abast
+
+Un intent és una reserva local, no un cobrament. Un PENDING amb termini vençut o una negativa final signada i coherent que ja consti a SIF pot quedar SUPERSEDED, conservant UUID, DS_ORDER, import, snapshot i termini. En la transacció/lock del checkout canònic, rellegir custòdia local i alliberar només el punter de l'owner quan correspon; si la creació posterior falla, rollback. La substitució no acredita tancament bancari ni impagament. La nova comanda no reutilitza l'ordre anterior. La sol·licitud activa compatible continua amb replay idempotent; una sol·licitud de destinatari reutilitzada conserva la seva identitat i no reobre un TPV substituït. Per històrics sense TTL, finestra local de 30 minuts des del CREATED_AT interpretat com a UTC; aquesta convenció pot diferir del rellotge històric, no és una data bancària. Els nous PACK/GRUP sense termini reben 30 minuts. REGAL gestiona UTC.
+
+Els cinc tipus (CURS inclòs AP, USOC alumne, PACK, GRUP i REGAL), rails ordinaris i variants UC088/UC019A connectades sota les seves fronteres, DEV/PROD, sense activar cap flag. PRE no aplica la nova substitució. Cap alteració dels imports, saldo, fiscalitat, destinataris verificats o controls de negoci. No es canvien els protocols d'altres operacions administratives de retirada acreditada ni s'insereix cap prova de banc simulada. Es manté la verificació dels cinc ledgers locals i l'ACL/autenticació existent. Una prova de cobrament, revisió no resolta, identitat incompatible o error SQL no es pot ignorar.
+
+**Risc acceptat en el nou comportament:** dues comandes independents poden arribar a ser autoritzades al TPV. Idempotència del mateix DS_ORDER intacta, una autorització tardana de SUPERSEDED entra a REVIEW amb notificació signada; davant dues autoritzacions de comandes diferents del mateix interval/àmbit (o interval històric desconegut), incidència HIGH REDSYS_DUPLICATE_CHARGE, parell estable i sense assignació automàtica del segon resultat. No és una devolució automàtica ni una certificació de doble càrrec efectiu. Fraccions no solapades i seleccions de destinataris disjuntes no es classifiquen com duplicat. L'operativa de gestió d'una autorització tardana/possible doble cobrament segueix revisió existent.
+
+## Decisió anterior
+
+**SUPERADA PARCIALMENT** DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01 i DEC-UC112-AUTOMATED-RECOVERY-2026-12-31-01 únicament per a l'autorització del *nou checkout local*; no s'exigeix contracte ni consulta externa com a prerequisit. Es conserva la infraestructura privada no activada de prova definitiva per a altres operacions que sí requereixen aquesta prova, no es presenta SUPERSEDED com CANCELLED verificat. No s'executa ni es necessita cap cron bancari per al nou checkout.
+
+## Evidència/estat
+
+IMPLEMENTAT: RedsysLocalCheckoutRetry, RedsysRetryDuplicateReceipt, cinc serveis d'intents i variants AP/USOC/recipient, consulta de pendents explícitament de checkout i callback comú. Estat SUPERSEDED al VARCHAR existent, sense DDL nou. PROVAT offline: 99 comprovacions sintètiques de treball transaccional amb PDO doble, identitats, evidències, source, termini, solapament, DEV/PROD i PRE; sintaxi PHP WASM. Suites anteriors 183+115+63+42 PASS abans de l'últim ajust de paritat; no banc ni MySQL físic. Pendent validació integral d'HTTP, SQL real, concurrència i desplegament; no es declara cobrament ni retirada de l'ordre PROD real. No canvis de dades, secrets, flags o cobraments ni consultes bancàries. Impacte INTRANET: la incidència apareix a la infraestructura existent, cap nova pantalla, ACL ni circuit INTRANET.
