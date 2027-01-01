@@ -62,3 +62,14 @@ assert.ok(form.includes("kind==='recover'?null:entityTransferCents"));
 assert.ok(transfer.includes("$visited===count($nodes)")&&transfer.includes("$received-$spent-$nodes[$id]['refunded']"));
 assert.ok(svc('UsocEntityPendingRefund').includes("['funding'][$part['origin_payment_uuids'][0]]"));
 console.log('USOC partial amounts and residuals PASS');
+const choose=require('node:vm').runInNewContext(js.slice(js.indexOf('function entityTransferCents('),
+    js.indexOf('function mountEntityReassignment('))+'\nentityFundingSelection');
+const sources={a:500,b:250};
+assert.deepEqual({...choose(sources,{a:'1,50',b:'2'},350)},{a:150,b:200});
+assert.deepEqual({...choose(sources,{a:'',b:'2'},200)},{b:200});
+for(const invalid of [{a:'2,01'}, {a:'1,99'}, {a:'-1',b:'3'}, {c:'2'}, {a:'1.999'}]){
+    assert.equal(choose(sources,invalid,200),null);
+}
+assert.equal(choose(sources,{b:'2.51'},251),null);
+assert.ok(form.includes('funding:r.funding')&&form.includes("on('input',clearSplit)"));
+console.log('USOC manual source allocation PASS');

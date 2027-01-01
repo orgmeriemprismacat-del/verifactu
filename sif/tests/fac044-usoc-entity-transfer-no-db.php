@@ -41,7 +41,7 @@ $roots=['A'=>['first'=>5000],'B'=>['second'=>3000]];
 $graph=Transfer::reconcileGraph(array_reverse($edges),$totals,$roots,['D'=>['first'=>1000]]);
 if(array_column($graph,'remaining')!==[1500,1000,1500,2500,500]
     ||array_sum(array_column($graph,'remaining'))!==7000
-    ||Transfer::slices(['second'=>500,'first'=>2000],2100)!==['first'=>2000,'second'=>100])
+    ||Transfer::slices(['second'=>500,'first'=>2000],2100,['first'=>1600,'second'=>500])!==['first'=>1600,'second'=>500])
     throw new RuntimeException('Partial or chained reconciliation differs');
 $legacy=[['source'=>'A','target'=>'B','payment'=>'old','charge'=>'first','cents'=>100]];
 if(Transfer::reconcileGraph($legacy,['A'=>100,'B'=>100],['A'=>['first'=>100]],[])['B']['remaining']!==100)
@@ -68,3 +68,14 @@ echo "USOC per-charge conservation, partial, multi-origin, chaining and returns 
 $split=Transfer::reconcileGraph([$edge('A','B','split',['one'=>60,'two'=>20])],
     ['A'=>100,'B'=>80],['A'=>['one'=>60,'two'=>40]],[]);
 if($split['A']['remaining']!==20||$split['B']['funding']['two']!==20)throw new RuntimeException('Split payment lost');
+
+$parts=[$request=>15,$body['payment']=>25];
+foreach([$command,$confirm] as $input)Transfer::parse($input+['funding'=>$parts,'amount_cents'=>40]);
+$reject(fn()=>Transfer::parse($command+['funding'=>$parts,'amount_cents'=>39]));
+$reject(fn()=>Transfer::parse($command+['funding'=>['unknown'=>40],'amount_cents'=>40]));
+$reject(fn()=>Transfer::slices($parts,20));
+$reject(fn()=>Transfer::slices($parts,20,[$request=>20]));
+$reject(fn()=>Transfer::slices($parts,20,['foreign'=>20]));
+if(Transfer::slices($parts,40)!==$parts||Transfer::slices([$request=>25],10)!==[$request=>10])
+    throw new RuntimeException('Unexpected unambiguous selection');
+echo "USOC explicit allocation PASS\n";

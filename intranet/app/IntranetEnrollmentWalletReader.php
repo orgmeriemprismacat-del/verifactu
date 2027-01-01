@@ -297,6 +297,21 @@ final class IntranetEnrollmentWalletReader
                     throw new RuntimeException('Import invàlid.',422);
                 $cmd['amount_cents']=$input['amount_cents'];
             }
+            $checkFunding=static function(mixed $parts):array{
+                if(!is_array($parts)||!$parts)throw new RuntimeException('Falten cobraments.',422);
+                foreach($parts as $uuid=>$amount){
+                    if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)
+                        ||!is_int($amount)||$amount<=0||$amount>999999999999)
+                        throw new RuntimeException('Cobrament invàlid.',422);
+                }
+                ksort($parts,SORT_STRING);
+                return $parts;
+            };
+            if(array_key_exists('funding',$input)){
+                $cmd['funding']=$checkFunding($input['funding']);
+                if(array_sum($cmd['funding'])!==($cmd['amount_cents']??null))
+                    throw new RuntimeException('El repartiment no quadra.',422);
+            }
             if($action==='usoc_entity_transfer_confirm'){
                 if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))
                     throw new RuntimeException('Confirmació invàlida.',422);
@@ -304,16 +319,29 @@ final class IntranetEnrollmentWalletReader
             }
             $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
             foreach([$from,$id] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+            $select=($r['status']??null)==='SELECT_FUNDING';
             $preview=($r['status']??null)==='REVIEW';
             if(($r['ok']??null)!==true||($r['origin']??null)!==$from||($r['destination']??null)!==$id
                 ||($r['request_id']??null)!==$input['request_id']||!is_int($r['amount_cents']??null)
                 ||$r['amount_cents']<=0||$r['amount_cents']>999999999999
                 ||(isset($cmd['amount_cents'])&&$cmd['amount_cents']!==$r['amount_cents'])
-                ||($preview?($action!=='usoc_entity_transfer_preview'||!is_string($r['review_token']??null)
+                ||($select&&($action!=='usoc_entity_transfer_preview'||isset($cmd['funding'])))
+                ||(!$select&&($preview?($action!=='usoc_entity_transfer_preview'||!is_string($r['review_token']??null)
                     ||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])):
-                    (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment']))))
+                    (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment'])))))
                 throw new RuntimeException('Reassignació no acreditada.',409);
             $out=['id'=>$id]+array_intersect_key($r,array_flip(['ok','origin','destination','request_id','status','amount_cents',$preview?'review_token':'payment']));
+            if($select){
+                $out['available']=$checkFunding($r['available']??null);
+                if(count($out['available'])<2||array_sum($out['available'])<=$r['amount_cents'])
+                    throw new RuntimeException('Repartiment invàlid.',409);
+                return $out;
+            }
+            if($preview){
+                $out['funding']=$checkFunding($r['funding']??null);
+                if(array_sum($out['funding'])!==$r['amount_cents']||($cmd['funding']??$out['funding'])!==$out['funding'])
+                    throw new RuntimeException('El repartiment ha canviat.',409);
+            }
             if(!$preview){
                 $scope=$r['scope_sha256']??null;
                 if(!is_string($scope)||!preg_match('/^[a-f0-9]{64}$/D',$scope)

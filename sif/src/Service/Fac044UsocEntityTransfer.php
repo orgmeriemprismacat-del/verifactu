@@ -30,7 +30,15 @@ final class Fac044UsocEntityTransfer
         $partial=array_key_exists('amount_cents',$cmd);
         if($partial)self::need(($cmd['action']??null)!=='recover_usoc_entity_transfer'&&is_int($cmd['amount_cents'])
             &&$cmd['amount_cents']>0&&$cmd['amount_cents']<=999999999999);
-        self::need(self::handles($cmd['action']??null)&&count($cmd)===($confirm?5:4)+(int)$partial
+        $explicit=array_key_exists('funding',$cmd);
+        if($explicit){
+            self::need(($cmd['action']??null)!=='recover_usoc_entity_transfer'&&$partial
+                &&is_array($cmd['funding'])&&$cmd['funding']!==[]);
+            foreach($cmd['funding'] as $uuid=>$value)
+                self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&is_int($value)&&$value>0&&$value<=$cmd['amount_cents']);
+            self::need(array_sum($cmd['funding'])===$cmd['amount_cents']);
+        }
+        self::need(self::handles($cmd['action']??null)&&count($cmd)===($confirm?5:4)+(int)$partial+(int)$explicit
             &&CourseReceiptOwnershipJournal::uuid($cmd['request_id']??null)
             &&is_array($s)&&count($s)===2&&is_string($s['dni']??null)&&trim($s['dni'])!==''&&strlen($s['dni'])<=32
             &&is_int($from)&&is_int($to)&&min($from,$to)>0&&max($from,$to)<=2147483647&&$from!==$to
@@ -80,19 +88,20 @@ final class Fac044UsocEntityTransfer
     }
 
     /** Bind the exact original charge slices to the independently signed scope. */
-    public static function slices(array $available,int $cents):array
+    public static function slices(array $available,int $cents,?array $selected=null):array
     {
-        self::need($cents>0);
-        ksort($available,SORT_STRING);
-        $parts=[];
-        foreach($available as $uuid=>$balance){
-            self::need(is_int($balance)&&$balance>=0);
-            if(!$balance)continue;
-            $parts[$uuid]=min($balance,$cents);
-            $cents-=$parts[$uuid];
-            if(!$cents)return $parts;
+        foreach($available as $balance)self::need(is_int($balance)&&$balance>=0);
+        $available=array_filter($available);
+        self::need($cents>0&&$cents<=array_sum($available));
+        if($selected===null){
+            if($cents===array_sum($available))return $available;
+            self::need(count($available)===1);
+            return [array_key_first($available)=>$cents];
         }
-        throw new \DomainException('Insufficient retained USOC amount');
+        foreach($selected as $uuid=>$value)
+            self::need(is_int($value)&&$value>0&&$value<=($available[$uuid]??0));
+        self::need(array_sum($selected)===$cents);
+        return $selected;
     }
 
     /** Conserve every original charge independently, even when paths merge.
@@ -289,6 +298,7 @@ final class Fac044UsocEntityTransfer
         $done=$prior['events'][$request]??null;
         if($done!==null){
             self::need(!isset($cmd['amount_cents'])||$cmd['amount_cents']===$done['cents']);
+            if(isset($cmd['funding']))self::need(self::hash($cmd['funding'])===self::hash($done['funding']??[]));
             foreach($scope as $k=>$v)self::need($done[$k]===$v);
             if($cmd['action']==='confirm_usoc_entity_transfer')
                 self::need(hash_equals(self::originalToken($done),$cmd['review_token']));
@@ -327,8 +337,13 @@ final class Fac044UsocEntityTransfer
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN IN (?,?,?) FOR UPDATE',[$source,$r,$target])
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$r])
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA IN (?,?) FOR UPDATE',[$r,$target]));
+        $available=array_filter($funding);
+        if($cmd['action']==='preview_usoc_entity_transfer'&&!isset($cmd['funding'])
+            &&count($available)>1&&$cents<array_sum($available)){
+            return $reply+['status'=>'SELECT_FUNDING','amount_cents'=>$cents,'available'=>$available];
+        }
         $scope+=['cents'=>$cents,'source_before_cents'=>$src['available_cents'],'target_before_cents'=>$dst['paid_cents'],
-            'funding'=>self::slices($funding,$cents),
+            'funding'=>self::slices($funding,$cents,$cmd['funding']??null),
             'source_funding_sha256'=>self::hash($funding),'target_funding_sha256'=>self::hash($targetHistory['funding']??[]),
             'rectification'=>$r,'holder_sha256'=>hash('sha256',$nif($src)),
             'case_id'=>$ctx['case']['case_id'],'version'=>(int)$ctx['case']['version'],'source_hash'=>$src['invoice_hash'],'target_hash'=>$dst['invoice_hash'],
@@ -337,7 +352,7 @@ final class Fac044UsocEntityTransfer
         $pending=$dst['total_cents']-$dst['paid_cents']-$cents;
         $token=self::hash($scope);
         if($cmd['action']==='preview_usoc_entity_transfer')return $reply+['status'=>'REVIEW','amount_cents'=>$cents,'review_token'=>$token,
-            'remaining_cents'=>$remaining,'pending_cents'=>$pending,
+            'funding'=>$scope['funding'],'remaining_cents'=>$remaining,'pending_cents'=>$pending,
             'source_number'=>$src['document']['invoice']['num_visible'],'target_number'=>$dst['document']['invoice']['num_visible']];
         self::need(hash_equals($token,$cmd['review_token']));
         $approval=self::approval($db,$config(),$request,$token);
