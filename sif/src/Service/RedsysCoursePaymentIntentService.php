@@ -409,7 +409,7 @@ final class RedsysCoursePaymentIntentService
                 );
             }
 
-            $trustedPrice = $this->prismaStudentPrices->resolve($legacyDb, $context);
+            $trustedPrice = $this->prismaStudentPrices->resolve($legacyDb, $context, true);
             if ($uc019DenialProof !== null) {
                 // Snapshot is still only a server-side commercial proof;
                 // the AP checkout service performs its own re-read and
