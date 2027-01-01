@@ -68,3 +68,8 @@ L'informe conserva estat, etapa, entorn/ mode validats quan disponibles, comptad
 ## Nucli de lliurament en dues fases (01/01/2027)
 
 [Seguiment decisió](../../../00-control/01-governanca/DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md#seguiment-01012027--nucli-de-custòdia-de-lliurament). Nucli nou `sif/src/Service/RedsysDeferredLaunchCustody.php`, DDL candidat i fixture 115 proves. Encara no connectat als emissors ni els owners. La inserció diferida ha de ser nova i protegida per locks, retorna una capacitat opaca; cap payload o ordre cobrable pot sortir abans de transició EXPOSED confirmada. La retirada només la pot realitzar l'owner canònic amb marca local i canvi de l'intent en la mateixa transacció; revalidació en renovació. Cap adopció retroactiva. No pujar/aplicar com a solució completa. El cron anterior i el productor bancari segueixen intactes; els intents exposats o històrics necessiten prova externa.
+
+
+## Barrera compatible i productor privat (01/01/2027)
+
+Vegeu [decisió i límits](../../../00-control/01-governanca/DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md). Els cinc orígens passen per la barrera de lliurament de la resposta SIF; els històrics sense journal continuen el protocol antic, els RESERVED/RETIRED_UNEXPOSED mai no es publiquen per aquesta ruta. 63 proves de contracte. Productor privat del sobre existent (42 proves), només amb adaptador bancari de confiança, sense endpoint, publicació o adaptador real instal·lat. No és encara renovació automàtica de custòdia; falta el protocol complet de WEB/PAY, els locks de renovació i el contracte del terminal. No executar el DDL candidat ni afirmar resolució PROD; sense flags ni cobrament.

@@ -93,6 +93,9 @@ final class RecipientScopedCheckoutEndpoint
                         : $service->create($db, $payload, $snapshot);
                 }
             ));
+            if ($action === 'intent') {
+                \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($db,$result);
+            }
             JsonResponse::send(['ok' => true, $action === 'scope' ? 'scope' : 'intent' => $result]);
         } catch (\Throwable $error) {
             $status = $error instanceof SifException ? $error->getCode() : 503;
