@@ -7081,3 +7081,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01 — Migració econòmica i reconstrucció
 
 **ACORDADA quant a preparació, per Meriem:** [decisió i límits](DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01.md); [runbook](../../sif/private/migration-economics/README.md). Cens per lots i conciliació de rebuts/assignacions/roots, no inferir cobraments de factures ni usar liquidacions de tutors. Candidats CHARGE/REFUND/PRICE amb originals revisats, grafs/claims, imports exactes, deduplicació i set plans/auditoria abans de considerar noves decisions a PROD. Cobertura prèvia i partició fiscal única via propietaris, matriu 11 WEB + 22 SIF, resta en revisió amb originals. credit_balance diferit. 26 contractes PHP WASM, lint i contracte estàtic PASS. MySQL/hosting, fiscalitat i executors/especialistes restants pendents; no es declara migració completa. Cap canvi del motor existent, plans, flags, dades ni desplegament. NO GO.
+
+
+## 2027-01-01 · DEC-MIG-PACK-FINAL-QA-2027-01-01-01 — Validació PACK DEV no destructiva
+
+**ACORDADA per Meriem:** [decisió i límits](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md). Ajust als set plans fiscals, cens segellat, verificació estricta de procedència i moviments, dependències PAY i cron privat DEV de lectura. 10.000 propietats, 125 proves PHP WASM i sintaxi PASS. Pendent execució real del cron DEV i report; la conciliació es projecta en memòria i no aplica ni certifica una escriptura real. Cap canvi del migrador actual, dades, DDL, flag o cobrament. NO GO productiu.

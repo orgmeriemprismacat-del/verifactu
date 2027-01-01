@@ -21,26 +21,43 @@ final class PackFinalExecutor
         PackFinalPlan::check($last===$report['last_idpag']&&$chain===$report['preview_chain_sha256'],'PREVIEW_CHAIN_HASH');
         return $rows;
     }
+    /** A new/removed IDPAG during the supposed frozen window invalidates
+     * the sealed census. Never report success over only a stale subset. */
+    static function assertCensus(array $db,array $preview,array $noKey):void{
+        $cursor=0;$actual=[];
+        do{
+            $ids=array_values(array_unique(array_merge(PackFinalReader::census($db['gestio'],$cursor),PackFinalReader::census($db['web'],$cursor))));
+            sort($ids,SORT_NUMERIC);$ids=array_slice($ids,0,PackFinalPlan::PAGE);
+            if(!$ids)break;
+            foreach($ids as $id){PackFinalPlan::check(count($actual)<count($preview)&&$id===$preview[count($actual)]['idpag'],'SEALED_CENSUS_CHANGED');$actual[]=$id;}
+            $cursor=end($ids);
+        }while(true);
+        PackFinalPlan::check(count($actual)===count($preview)&&$noKey===['gestio'=>PackFinalReader::noKey($db['gestio']),'web'=>PackFinalReader::noKey($db['web'])],'SEALED_CENSUS_CHANGED');
+    }
     static function compile(array $db,array $p,array $fees,array $cols):array{
         if(!isset($p['lines']))return ['idpag'=>$p['idpag'],'status'=>$p['status'],'reason'=>$p['code']??null];
         try{
             $fresh=PackFinalReader::inspect($db,$p['idpag'],$fees);
             PackFinalPlan::check($fresh===$p,'PREVIEW_CASE_DRIFT');
-            // Fees are retained on their original enrollment; an unpaid pack
-            // with fees needs a dedicated fiscal checkout line, not a fake tariff.
-            PackFinalPlan::check($p['totals']['fees_cents']===0||$p['totals']['before_pending_cents']===0,'UNPAID_FEE_CHECKOUT_REVIEW');
             $p['web_proof']=PackFinalReconciliation::webProof($db,$p,$cols,false);
-            $g=PackFinalReconciliation::graph($db['factures'],$p);
-            if(!$g['inv']){
-                foreach(PackFinalReader::cohort($db['gestio'],$p['idpag']) as $row){
-                    if(PackFinalPlan::state($row)==='D')continue;
-                    PackFinalPlan::check(in_array($row['FACTURA_RELACIONADA'],[null,'','0'],true)&&$row['DATA_PAG']===null&&$row['FORMA_PAGAMENT_PRESENT']==='0','LEGACY_PAYMENT_OR_INVOICE_NOT_RECONSTRUCTED');
-                }
-            }
-            $p['transfers']=PackFinalReconciliation::transfers($p,$g);
-            $p['fiscal_sha256']=$g['immutable'];$p['original_movements_sha256']=PackFinalPlan::hash($g['moves']);
+            [$p,$g]=self::fiscalPlan($db,$p);
             $p['status']='READY';return $p;
         }catch(DomainException $e){return ['idpag'=>$p['idpag'],'status'=>'REVIEW','reason'=>$e->getMessage()];}
+    }
+    /** Shared read-only fiscal preflight. DEV observation can exercise this
+     * without implying a production original claim or authorizing writing. */
+    static function fiscalPlan(array $db,array $p):array{
+        PackFinalPlan::check($p['totals']['fees_cents']===0||$p['totals']['before_pending_cents']===0,'UNPAID_FEE_CHECKOUT_REVIEW');
+        $g=PackFinalReconciliation::graph($db['factures'],$p);
+        if(!$g['inv']){
+            foreach(PackFinalReader::cohort($db['gestio'],$p['idpag']) as $row){
+                if(PackFinalPlan::state($row)==='D')continue;
+                PackFinalPlan::check(in_array($row['FACTURA_RELACIONADA'],[null,'','0'],true)&&$row['DATA_PAG']===null&&$row['FORMA_PAGAMENT_PRESENT']==='0','LEGACY_PAYMENT_OR_INVOICE_NOT_RECONSTRUCTED');
+            }
+        }
+        $p['transfers']=PackFinalReconciliation::transfers($p,$g);
+        $p['fiscal_sha256']=$g['immutable'];$p['original_movements_sha256']=PackFinalPlan::hash($g['moves']);
+        return [$p,$g];
     }
     static function journal(PDO $d,int $id,bool $lock=false):?array{
         $r=PackFinalReconciliation::rows($d,'SELECT * FROM pack_final_normalization_journal WHERE idpag=?'.($lock?' FOR UPDATE':''),[$id]);
@@ -118,7 +135,8 @@ final class PackFinalExecutor
         $s->beginTransaction();
         $j=self::journal($s,$id,true);
         PackFinalPlan::check($j!==null,'SIF_JOURNAL_MISSING');
-        self::assertJournal($j,$plan,$hash,['SIF_PREPARED','ACK']);
+        $ack=self::assertJournal($j,$plan,$hash,['SIF_PREPARED','ACK']);
+        PackFinalPlan::check(self::samePayload($ack,json_decode(self::payload($c,$created),true)),'SIF_JOURNAL_PAYLOAD_CHANGED');
         PackFinalReconciliation::verify($c,PackFinalReconciliation::graph($s,$c),$created);
         $q=$s->prepare("UPDATE pack_final_normalization_journal SET state='ACK' WHERE idpag=? AND plan_sha256=? AND case_sha256=? AND state='SIF_PREPARED'");
         $q->execute([$id,$plan,$hash]);$s->commit();

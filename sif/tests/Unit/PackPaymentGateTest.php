@@ -4,7 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php';
+require_once dirname(__DIR__,3) . '/web/app/inc/PackPaymentGate.php';
 
 final class PackPaymentGateTest
 {
@@ -160,6 +160,23 @@ final class PackPaymentGateTest
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
             \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
+    }
+
+    public function testDerivedProportionalCheckoutSnapshot(): void
+    {
+        require_once dirname(__DIR__,3).'/web/app/inc/PackNormalizedCommercialSnapshot.php';
+        $rows=$this->rows();$lines=[];
+        foreach($rows as $i=>&$r){
+            $r['A_PAGAR']='105.00';
+            $lines[]=['id'=>$r['ID'],'ordinal'=>$i+1,'base_cents'=>12000,'fee_cents'=>0,'net_cents'=>10500,
+                'observations_sha256'=>hash('sha256',$r['OBSERVACIONS'])];
+        }unset($r);
+        $derived=\PackNormalizedCommercialSnapshot::overlay($rows,910,json_encode(['pack_id'=>77,'lines'=>$lines,'transfers'=>[]]));
+        $checkout=\PackPaymentGate::authorizeRows($derived,['importPagare'=>'210.00','dni'=>'12345678Z'],910);
+        Assert::same('105.00',$checkout['snapshot']['items'][0]['inscription']['TOTAL']);
+        Assert::same('105.00',$checkout['snapshot']['items'][1]['inscription']['TOTAL']);
+        Assert::same('210.00',$checkout['payment_amount']);
+        Assert::stringContainsString('PACK_TOTAL|120.00',$rows[0]['OBSERVACIONS']);
     }
 
     private function rows(): array
