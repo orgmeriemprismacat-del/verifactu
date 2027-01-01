@@ -39,10 +39,10 @@ final class DevHistoricalGraphExport
             $r=$rr[0];$s['cursor']=$r[$m[$t]['keys']['PRIMARY'][0]];$s['processed']++;
             $key=DevHistoricalGraph::key($t,$r,$m);
             if(isset($s['seen'][$key]))continue;
-            $graph=null;$hold=null;$priority=false;$e=null;
+            $graph=null;$hold=null;$priority=false;$e=null;$diag=null;
             try{
-                $graph=DevHistoricalGraph::closure($d,$m,$t,$r);
-                $e=DevHistoricalGraph::evidence($d,$g,$w,$graph);$graph['evidence']=$e;
+                $graph=DevHistoricalGraph::closure($d,$m,$t,$r,$diag);
+                $e=DevHistoricalGraph::evidence($d,$g,$w,$graph,$m);$graph['evidence']=$e;
                 // Document-only components with no extra nodes are existing
                 // documentary work: do not schedule them for economic APPLY.
                 $useful=false;foreach($graph['rows'] as $n)if(!in_array($n['table'],DevHistoricalGraph::DOC,true))$useful=true;
@@ -52,6 +52,11 @@ final class DevHistoricalGraphExport
             foreach($keys as $k){$kt=explode(':',$k,2)[0];if(in_array($kt,$seeds,true))$s['seen'][$k]=true;}
             $s['digest']=DevHistoricalGraph::hash([$s['digest'],$key,$graph===null?$r:DevHistoricalGraph::hash($graph),$hold,$priority]);
             if($s['pass']!==1)continue;
+            $s['max_component_rows']=max($s['max_component_rows']??0,$diag['rows']??0);
+            if($hold===null&&$useful)$s['transferable_components']=($s['transferable_components']??0)+1;
+            if($hold!==null&&in_array($hold,['GRAPH_COMPONENT_LIMIT','GRAPH_COMPONENT_BUDGET','GRAPH_FANOUT'],true)){
+                $edge=$diag['edge']??'UNKNOWN';$s['hold_edges'][$edge]=($s['hold_edges'][$edge]??0)+1;
+            }
             if($hold!==null){
                 $s['holds'][$hold]=($s['holds'][$hold]??0)+1;
                 // Even a held graph occupies its historical originals. Only
@@ -73,7 +78,12 @@ final class DevHistoricalGraphExport
                         if(!empty($er[0]['IDPAG']))$s['orphans'][$er[0]['IDPAG']]=true;
                     }
                 }
-                $h=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'root'=>$key,'hold'=>$hold]);$s['components'][]=['sha'=>$h,'priority'=>false,'hold'=>$hold];continue;
+                $h=EconomicFinalFiles::save($dir,['format'=>DevHistoricalGraph::FORMAT,'root'=>$key,'hold'=>$hold]);$s['components'][]=['sha'=>$h,'priority'=>false,'hold'=>$hold];
+                // Persist the checkpoint, then stop a systemic fan-out failure.
+                // No partial manifest or residual permission is produced.
+                $limits=($s['holds']['GRAPH_COMPONENT_LIMIT']??0)+($s['holds']['GRAPH_COMPONENT_BUDGET']??0)+($s['holds']['GRAPH_FANOUT']??0);
+                if($limits>=16&&$limits*2>=count($s['components'])){$s['blocked']='GRAPH_SYSTEMIC_FANOUT';break;}
+                continue;
             }
             if($e['occupied'])foreach($e['originals'] as $id=>$v)$s['occupied'][$id]=true;
             if(!$e['originals'])foreach($e['idpags'] as $id)$s['orphans'][$id]=true;
