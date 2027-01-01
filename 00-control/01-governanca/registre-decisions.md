@@ -7094,3 +7094,7 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 
 **01/01/2027 · Seguiment DEC-MIG-PACK-FINAL-QA-2027-01-01-01:** [informe DEV_ONLY i correcció](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md#seguiment-01012027--informe-dev-dev_only). Diagnòstic separat del propietari de migració, exclusiu a les tres DSN DEV, read-only i veta AEAT PROD/perfils escriptors; QR/AEAT de proves no bloquegen la lectura ni es modifiquen. 23 contractes nous; regressió 10.148 PASS. Cal tornar a executar al hosting. Cap canvi del migrador, dades, flags, secrets o cobrament.
+
+## DEC-UC020-PAY-APPROVED-NET-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** respectar el descompte ja validat i l'import de les matrícules antigues en checkout canònic CURS. [Decisió, límits i proves](DEC-UC020-PAY-APPROVED-NET-2027-01-01-01.md). SUPERADA PARCIALMENT la reavaluació d'elegibilitat a cada pagament de ALUMNE_PRISMA_WEB_LEGACY_V2. Net A_PAGAR i base històrica acreditada, validació prèvia compatible i locks conservats. PHP WASM 33 comprovacions i sintaxi PASS; MySQL/HTTP/FTP pendents, cap flag, cobrament o consulta bancària.

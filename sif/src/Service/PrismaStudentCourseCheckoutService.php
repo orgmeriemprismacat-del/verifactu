@@ -83,6 +83,11 @@ final class PrismaStudentCourseCheckoutService
         $apRoute=$documentaryRule?'DOCUMENTARY_AP':UsocPrismaStudentCheckoutStatePolicy::resolve(
             $enrollment, $trustedPriceSnapshot['price_rule_version'] ?? null
         );
+        // Only the canonical ordinary WEB price routes may honour persisted
+        // approval. Other internal pricing and specialist proofs stay strict.
+        $approvedCheckout = $apRoute === UsocPrismaStudentCheckoutStatePolicy::ORDINARY
+            && in_array($trustedPriceSnapshot['price_rule_version'] ?? null,
+                ['LEGACY_AP_TARIFF_AT_ENROLLMENT_V1', 'LEGACY_AP_APPROVED_NET_V1'], true);
         if($documentaryRule){
             $documentaryProof=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sifDb,$legacyDb,$enrollment);
             $decision=DocumentaryPrismaStudentDecisionPolicy::fromProof($documentaryProof,$trustedPriceSnapshot,$enrollment);
@@ -97,8 +102,10 @@ final class PrismaStudentCourseCheckoutService
             $decision = UsocDeniedPrismaStudentDecisionPolicy::fromProof(
                 $denialProof, $trustedPriceSnapshot, $enrollment
             );
+        } elseif ($approvedCheckout) {
+            $decision = $this->policy->approvedCheckout($enrollment);
         } else {
-            // Normal Alumne PrisMa keeps the original enrollment-time policy.
+            // Non-canonical internal pricing retains its original eligibility policy.
             $history = $this->history->findByDocument(
                 $legacyDb,
                 (string) $enrollment['DNI'],
@@ -156,6 +163,17 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            if ($approvedCheckout) {
+                $fresh = $this->enrollment($legacyDb, $enrollmentId);
+                $this->policy->approvedCheckout($fresh);
+                foreach (['ID','IDPAG','ANY','MES','CURS','DATA_INSC','DNI',
+                    'TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','TIPUS_DESC','VALID_DESC',
+                    'USOC_PAYMENT_MODEL','ENTITAT','A_PAGAR','PAGAMENT'] as $field) {
+                    if (($fresh[$field] ?? null) !== ($enrollment[$field] ?? null)) {
+                        throw SifException::conflict('Approved WEB enrollment changed during checkout');
+                    }
+                }
+            }
             $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'CURS',$enrollmentId,(int)$enrollment['IDPAG']);
             foreach($replaced as $old)if($dsOrder===$old['DS_ORDER'])$dsOrder=(new RedsysDsOrderGenerator())->generate();
             // UC-112 cross-channel recovery: a historical USOC or CURS order
@@ -227,6 +245,22 @@ final class PrismaStudentCourseCheckoutService
             $linkedIntent = '';
             $createdOperation = false;
             if ($existing !== null) {
+                if ($approvedCheckout) {
+                    // A change in the discount catalogue can only change the
+                    // provenance label, not a previously frozen operation.
+                    $oldSnapshot = json_decode((string) $existing['PRICE_SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+                    if (is_array($oldSnapshot)
+                        && in_array($oldSnapshot['price_rule_version'] ?? null,
+                            ['LEGACY_AP_TARIFF_AT_ENROLLMENT_V1','LEGACY_AP_APPROVED_NET_V1'], true)) {
+                        $comparable = $trustedPriceSnapshot;
+                        $comparable['price_rule_version'] = $oldSnapshot['price_rule_version'];
+                        if ($this->canonicalJson(json_encode($comparable, JSON_THROW_ON_ERROR))
+                            === $this->canonicalJson((string) $existing['PRICE_SNAPSHOT_JSON'])) {
+                            $trustedPriceSnapshot = $oldSnapshot;
+                            $price = $this->price($trustedPriceSnapshot, (string) $enrollment['A_PAGAR']);
+                        }
+                    }
+                }
                 if ($this->moneyToCents((string) $existing['NET_AMOUNT']) !== $price['net_cents']
                     || $this->canonicalJson((string) $existing['PRICE_SNAPSHOT_JSON'])
                         !== $this->canonicalJson($price['price_json'])
@@ -304,6 +338,22 @@ final class PrismaStudentCourseCheckoutService
             );
 
             $validation = $this->discounts->findByIdempotencyKey($sifDb, $validationKey, true);
+            if ($approvedCheckout) {
+                // Preserve an existing UC020 validation and its signed intent
+                // identity; never create a second approval on retry.
+                $legacyValidation = $this->discounts->findByIdempotencyKey(
+                    $sifDb, $operationKey . '|VALIDATION|' . PrismaStudentDiscountPolicy::RULE_VERSION, true
+                );
+                if ($legacyValidation !== null) {
+                    if ($validation !== null || $createdOperation
+                        || (string) $legacyValidation['UUID_OPERATION'] !== $uuidOperation) {
+                        throw SifException::conflict('Conflicting approved WEB discount validation lineage');
+                    }
+                    $validation = $legacyValidation;
+                    $decision['rule_version'] = PrismaStudentDiscountPolicy::RULE_VERSION;
+                    // The original validation row is not rewritten.
+                }
+            }
             if ($validation === null) {
                 $uuidValidation = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
@@ -326,7 +376,7 @@ final class PrismaStudentCourseCheckoutService
                     'evidence_hash' => null,
                     'requested_at' => $now,
                     'validated_at' => $now,
-                    'validated_by' => 'PrismaStudentDiscountPolicy',
+                    'validated_by' => $approvedCheckout ? 'WEB_PERSISTED_APPROVAL' : 'PrismaStudentDiscountPolicy',
                     'rejection_reason' => null,
                     'result_discount_amount' => $price['discount'],
                     'future_entitlement_ref' => null,
@@ -336,6 +386,9 @@ final class PrismaStudentCourseCheckoutService
                 $uuidValidation = (string) $validation['UUID_VALIDATION'];
                 if ((string) $validation['RULE_VERSION'] !== (string) $decision['rule_version']
                     || (string) $validation['STATUS'] !== 'VALIDATED'
+                    || (string) $validation['UUID_OPERATION'] !== $uuidOperation
+                    || (string) $validation['SUBJECT_PARTY_KEY'] !== $canonicalPartyKey
+                    || (string) $validation['DISCOUNT_TYPE'] !== 'ALUMNE_PRISMA'
                     || $this->moneyToCents((string) $validation['RESULT_DISCOUNT_AMOUNT']) !== $price['discount_cents']
                 ) {
                     throw SifException::conflict('A conflicting Alumne PrisMa validation already exists.');
