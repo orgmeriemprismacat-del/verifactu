@@ -7086,3 +7086,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-PACK-FINAL-QA-2027-01-01-01 — Validació PACK DEV no destructiva
 
 **ACORDADA per Meriem:** [decisió i límits](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md). Ajust als set plans fiscals, cens segellat, verificació estricta de procedència i moviments, dependències PAY i cron privat DEV de lectura. 10.000 propietats, 125 proves PHP WASM i sintaxi PASS. Pendent execució real del cron DEV i report; la conciliació es projecta en memòria i no aplica ni certifica una escriptura real. Cap canvi del migrador actual, dades, DDL, flag o cobrament. NO GO productiu.
+
+
+## 2027-01-01 · DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 — Reintent local sense consulta bancària
+
+**ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md). SUPERADA PARCIALMENT la necessitat de consulta bancària/prova definitiva per preparar un nou checkout CURS/PACK/GRUP/USOC/REGAL DEV/PROD. SUPERSEDED preserva l'intent, allibera l'owner local sota transacció, no acredita impagament ni altera saldo. Cinc custòdies locals, replay idempotent, incidència HIGH de possible doble cobrament per autoritzacions solapades, sense assignació automàtica del segon resultat. 99 comprovacions PHP WASM amb PDO doble, lint PASS. MySQL/HTTP/concurrència/hosting pendents; cap flag, DDL, cobrament o consulta bancària. No s'ha retirat l'ordre real.

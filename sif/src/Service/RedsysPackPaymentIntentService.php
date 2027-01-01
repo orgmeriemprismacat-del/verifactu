@@ -187,6 +187,11 @@ final class RedsysPackPaymentIntentService
                 (array) $staged['line_uuids_by_ordinal']
             );
 
+            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,(string)$staged['uuid_operation']);
+            foreach($replaced as $old){
+                if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;
+                if(($input['ds_order']??null)===$old['DS_ORDER'])$input['ds_order']=(new RedsysDsOrderGenerator())->generate();
+            }
             $this->intents->assertRetiredSharedOrdersStillUnpaid($db, 'PACK', $idpag);
 
             if ($staged['uuid_intent'] !== null) {
@@ -224,6 +229,7 @@ final class RedsysPackPaymentIntentService
             $intentInput['snapshot'] = $snapshot;
             $intentInput['created_by'] = $createdBy;
 
+            $intentInput['expires_at']=RedsysLocalCheckoutRetry::deadline($intentInput['expires_at']??null);
             $intent = $this->intents->create($db, $intentInput);
             $this->commercialStager->attachIntent(
                 $db,
@@ -305,6 +311,11 @@ final class RedsysPackPaymentIntentService
                 'idpag' => $idpag, 'amount' => $requestedAmount,
             ];
 
+            $replaced=RedsysLocalCheckoutRetry::scope($db,'PACK',$idpag,null,$operation);
+            foreach($replaced as $old){
+                if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;
+                if(($input['ds_order']??null)===$old['DS_ORDER'])$input['ds_order']=(new RedsysDsOrderGenerator())->generate();
+            }
             $locked = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
                 ->lockForNewInvoice($db, $operation, $idpag);
             $fiscal = $locked['fiscal'];
@@ -339,7 +350,7 @@ final class RedsysPackPaymentIntentService
                 throw SifException::conflict('Earlier PACK callback must settle before a second receipt');
             }
             $pending = $this->intentRecords->findUnnotifiedByIdpag(
-                $db, 'PACK', $idpag, true, true
+                $db, 'PACK', $idpag, true, true, true
             );
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
@@ -364,6 +375,7 @@ final class RedsysPackPaymentIntentService
             $command['terminal'] = $terminal;
             $command['snapshot'] = $snapshot;
             $command['created_by'] = $createdBy;
+            $command['expires_at']=RedsysLocalCheckoutRetry::deadline($command['expires_at']??null);
             $intent = $this->intents->create($db, $command);
             if ($staged['uuid_intent'] === null) {
                 $this->commercialStager->attachIntent(
