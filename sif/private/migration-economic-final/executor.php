@@ -37,11 +37,15 @@ final class EconomicFinalExecutor
     }
     static function prior(string $pay,array $c,array $batch):array{
         $old=$pay.'/private/migration';$a=self::config($old.'/lots/final-sif-audit.local.php');
-        self::need(MigrationLiveAnalysis::validRun($a['run']??null)&&$a['plans']===$batch['prior_plans'],'FINAL_PRIOR_CHAIN');
-        $r=EconomicFinalFiles::json($pay.'/private/migration-data/final-sif-audit/'.$a['run'].'/report.json',16777216,$batch['audit_report']);
-        self::need($r['format']==='PROD_SIF_FINAL_RECONCILIATION_V1'&&$r['run']===$a['run']&&$r['status']==='FINISHED'
-            &&$r['stable_two_passes']===true&&$r['plan_chain_complete']===true&&array_column($r['plans'],'hash')===$a['plans'],'FINAL_STABLE_AUDIT_REQUIRED');
-        [$plans,$manifests]=FinalSifAudit::plans($c['private'],$a['plans'],$a['document_snapshot'],$c['pins']['gestio']['server']);
+        $op=EconomicFinalBatch::operational($batch);
+        self::need(MigrationLiveAnalysis::validRun($a['run']??null)&&is_array($a['plans']??null)
+            &&($op?array_slice($batch['prior_plans'],0,min(count($a['plans']),count($batch['prior_plans'])))===array_slice($a['plans'],0,min(count($a['plans']),count($batch['prior_plans']))):$a['plans']===$batch['prior_plans']),'FINAL_PRIOR_CHAIN');
+        if(!$op){
+            $r=EconomicFinalFiles::json($pay.'/private/migration-data/final-sif-audit/'.$a['run'].'/report.json',16777216,$batch['audit_report']);
+            self::need($r['format']==='PROD_SIF_FINAL_RECONCILIATION_V1'&&$r['run']===$a['run']&&$r['status']==='FINISHED'
+                &&$r['stable_two_passes']===true&&$r['plan_chain_complete']===true&&array_column($r['plans'],'hash')===$a['plans'],'FINAL_STABLE_AUDIT_REQUIRED');
+        }
+        [$plans,$manifests]=FinalSifAudit::plans($c['private'],$batch['prior_plans'],$a['document_snapshot'],$c['pins']['gestio']['server']);
         $s=['keys'=>[],'seen'=>[],'taken'=>[],'date_parts'=>[],'environment'=>'production'];
         foreach($plans as $plan){
             $p=FinalSifAudit::artifact($c['private'],$plan['hash']);
@@ -57,12 +61,13 @@ final class EconomicFinalExecutor
                 }
             }
         }
+        if($op)$s['priority_documents']=EconomicPriorityDocuments::select($c,$a,$batch,$manifests,$plans);
         return $s;
     }
     /** Bind installed code and all canonical writers used by this executor.
      * Hashes are calculated from bytes, not a configurable label. */
     static function code(string $pay):array{
-        $local=['cron.php','private-files.php','batch.php','settlement.php','reconstruction.php','owners.php','executor.php','schema.php'];
+        $local=['cron.php','private-files.php','batch.php','settlement.php','reconstruction.php','owners.php','executor.php','schema.php','priority-documents.php'];
         $files=array_map(fn($p)=>'private/migration-economic-final/'.$p,$local);
         foreach(['economic.php','runtime.php','projection.php'] as $p)$files[]='private/migration-economics/'.$p;
         foreach(['audit-support.php','coverage.php'] as $p)$files[]='private/migration-coverage/'.$p;
@@ -89,6 +94,7 @@ final class EconomicFinalExecutor
             EconomicFinalFiles::bytes($dir.'/'.$p['original_artifact'],33554432,$p['original_artifact']);
             $r=EconomicFinalOwners::type($p);self::need($role===null||$role===$r,'FINAL_BATCH_ONE_DATABASE');$role=$r;
             if(in_array($p['decision']['kind'],EconomicFinalReconstruction::KINDS,true))self::need(count($batch['reviewed_proofs'])===1,'FINAL_REBUILD_SINGLE_PROOF');
+            if(EconomicFinalBatch::operational($batch))EconomicPriorityDocuments::proofScope($p,count($batch['prior_plans']));
             $proofs[$h]=$p;
         }
         $plan=prodHash(['economic-final-v1',$bh,$c['pins'],$c['release'],$c['snapshot'],$c['backup'],$role,self::code($pay)]);
@@ -107,6 +113,10 @@ final class EconomicFinalExecutor
             // selected destination may run a writer and only that connection commits.
             foreach($db as $d)$d->beginTransaction();
             $baseline=safety($sif);if($apply||$verify)self::need($baseline===$prior['safety'],'FINAL_FISCAL_DRIFT');
+            if(EconomicFinalBatch::operational($batch)){
+                EconomicPriorityDocuments::validate($pay,$c,$s['priority_documents'],$proofs,$logical);
+                prodFreeze($backup,$c);
+            }
             foreach($proofs as $h=>$p){
                 prodFreeze($backup,$c);
                 $rebuild=in_array($p['decision']['kind'],EconomicFinalReconstruction::KINDS,true);
@@ -199,7 +209,7 @@ final class EconomicFinalExecutor
             foreach($db as $d)if($d->inTransaction())$d->rollBack();
         }
         return ['format'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','mode'=>$apply?'apply':($verify?'verify':'preview'),'status'=>$verify&&$verified!==count($proofs)?'REVIEW_REQUIRED':'FINISHED',
-            'environment'=>'production','role'=>$role,'batch'=>$bh,'plan'=>$plan,'time'=>time(),'results'=>$results,'safety'=>$baseline,
+            'environment'=>'production','scope'=>EconomicFinalBatch::operational($batch)?'OPERATIONAL':'HISTORICAL','role'=>$role,'batch'=>$bh,'plan'=>$plan,'time'=>time(),'results'=>$results,'safety'=>$baseline,
             'committed'=>$committed,'committed_jobs'=>$writes,'verified_jobs'=>$verified,'database_writes'=>$apply?'CANONICAL_WRITER_JOBS_ONLY':0,'flags_changed'=>0,
             'apply_authorized'=>false,'credit_balance'=>'DEFERRED','backup_policy'=>'BACKUP_VERIFIED'];
     }

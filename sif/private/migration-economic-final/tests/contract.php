@@ -55,5 +55,16 @@ $before=['kind'=>'BEFORE_PAYMENT','invoice'=>123,'decision'=>['proof'=>$h]];
 ok(EconomicFinalBatch::role($before)==='factures'&&EconomicFinalBatch::eventKey($before)==='BEFORE_PAYMENT:123','before role');
 $bridge=['kind'=>'BRIDGE','invoice'=>123,'decision'=>['proof'=>$h]];
 EconomicFinalBatch::reserve($bridge,$s);ok(isset($s['keys']['BRIDGE:123']),'bridge cannot be payment');
+require_once dirname(__DIR__).'/priority-documents.php';
+require_once $private.'/migration/lots/final-sif-audit.php';
+$op=['format'=>EconomicFinalBatch::OPERATIONAL_FORMAT,'environment'=>'production','snapshot'=>$h,'prior_plans'=>[$plans[0],$plans[1]],'document_manifests'=>[$b],'reviewed_proofs'=>[$h]];
+ok(EconomicFinalBatch::layout($op)===$op,'priority batch independent of audit');
+reject(fn()=>EconomicFinalBatch::layout(array_replace($op,['document_manifests'=>[$b,$b]])),'PRIORITY_MANIFESTS');
+reject(fn()=>EconomicPriorityDocuments::proofScope($proof,2),'PRIORITY_SEAL_DOCUMENT_CHAIN');
+EconomicPriorityDocuments::proofScope($proof,7);ok(true,'receipt with full sealed plan chain');
+EconomicPriorityDocuments::proofScope(['decision'=>['kind'=>'BEFORE_PAYMENT']],2);ok(true,'derived route with sealed prefix');
+ok(EconomicPriorityDocuments::invoiceIds($proof,[])===[1],'exact receipt document scope');
+ok(EconomicPriorityDocuments::invoiceIds(['decision'=>['kind'=>'REFUND','original'=>1,'rectifier'=>2,'parts'=>[['invoice'=>2]]]],[])===[2,1],'refund parent and rectifier scope');
+reject(fn()=>EconomicPriorityDocuments::select([],[],$op,[],[]),'PRIORITY_MANIFEST_NOT_IN_CHAIN');
 echo "OK $n assertions\n";
 

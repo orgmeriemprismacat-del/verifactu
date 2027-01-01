@@ -10,7 +10,6 @@ $add=static function(string $id,string $label,array $env,string $entry,?string $
     $t[$id]=compact('label','env','entry','cfg','runKey','report','fixed','mode','done','write','extra','runField');
 };
 $d=['development'];$p=['production'];$both=['development','production'];
-$add('priority-check','PRIORITAT · famílies operatives, dependències i PACK (lectura PROD)',$p,'migration-priority/cron.php','migration-priority/priority.local.php','run','migration-priority-data/{run}/report.json',null,null,['FINISHED'],false,[]);
 $add('schema-check','Identitat i connexions de BD PROD',$p,'@scripts/comvive-production-db-connections.php',null,null,'logs/production-db-connections-last.json','prod-db-check',null,['VERIFIED','REVIEW_REQUIRED'],false,[],false);
 $add('services-check','Disponibilitat dels serveis PROD',$p,'@scripts/comvive-production-services-readiness.php',null,null,'logs/production-services-readiness-last.json','prod-services-check',null,['VERIFIED','REVIEW_REQUIRED'],false,[],false);
 $add('production-check','Contrast de preparació PROD des de DEV',$d,$lots.'production-check-cron.php',$lots.'production-check.local.php','run',$data.'preparation-live/production-check/status.json');
@@ -47,16 +46,17 @@ $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-co
 $add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)',$p,'migration-custody-preview/cron.php','migration-custody-preview/custody.local.php','run','migration-custody-preview-data/{run}/report.json');
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
 foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
-    $add('economic-'.strtolower($mode),'Economia, fons i reconstrucció · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
+    $add('economic-'.strtolower($mode),'Reconstrucció econòmica A/B · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
         'migration-economic-final/economic-final.local.php','run','migration-economic-final-data/{run}/report.json',null,
         ['operation',$mode],['FINISHED','REVIEW_REQUIRED'],$mode==='APPLY',[],false);
 }
 $add('pack-dev','PACK · comprovació DEV',$d,'pack-final-normalization/dev-check-cron.php',null,null,'pack-final-dev-check-data/report.json','pack-dev-check',null,['FINISHED'],false,[],false);
-$add('pack-preview','PACK · previsualització PROD',$p,'pack-final-normalization/preview-cron.php','pack-final-normalization/preview.local.php','run',$data.'pack-final-normalization/{run}/report.json');
+$add('pack-preview','PACK · PREVIEW A/B (operatiu sense pagaments o històric)',$p,'pack-final-normalization/preview-cron.php','pack-final-normalization/preview.local.php','run',$data.'pack-final-normalization/{run}/report.json');
 foreach(['PREPARE'=>['prepare-report.json',['SEALED']],'APPLY'=>['apply-report.json',['APPLY_COMPLETE_RECONCILE_REQUIRED']],'RECONCILE'=>['reconciliation-report.json',['RECONCILED','REVIEW_REQUIRED']]] as $mode=>[$report,$done]){
-    $add('pack-'.strtolower($mode),'PACK · '.$mode,$p,'pack-final-normalization/final-cron.php','pack-final-normalization/final.local.php','run',
+    $add('pack-'.strtolower($mode),'PACK · '.$mode.' A/B',$p,'pack-final-normalization/final-cron.php','pack-final-normalization/final.local.php','run',
         $data.'pack-final-normalization/{run}/'.$report,null,['mode',$mode],$done,$mode==='APPLY',
         $mode==='APPLY'?['pack-final-normalization/apply.local.php']:[],false);
 }
+$add('priority-check','CONTRAST · famílies operatives (lectura; després dels lots)',$p,'migration-priority/cron.php','migration-priority/priority.local.php','run','migration-priority-data/{run}/report.json',null,null,['FINISHED'],false,[]);
 return $t;
 

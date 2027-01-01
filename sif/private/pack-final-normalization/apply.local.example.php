@@ -8,6 +8,8 @@ return [
     'plan_sha256'=>'',
     'approved_by'=>'',
     'freeze_evidence'=>'',
+    'operational_review_evidence'=>'', // only OPERATIONAL_UNPAID: reviewed concrete plan and dependencies
+    'backup_evidence'=>'', // only OPERATIONAL_UNPAID: actual recoverable backup reference
     'audit_review_evidence'=>'', // resolved or explicitly reviewed fiscal audit findings
     'writers_stopped'=>false,
     'expires'=>0,

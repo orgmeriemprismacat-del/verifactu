@@ -9,6 +9,17 @@ final class PackFinalPlan
     const VERSION = '20270101-DEV-QA-02';
     const PAGE = 12;
     const MAX_MEMBERS = 200;
+    const OPERATIONAL='OPERATIONAL_UNPAID';
+    const HISTORICAL='HISTORICAL';
+    static function scopeMode(array $c):string {
+        $scope=$c['scope']??self::HISTORICAL;
+        self::check(in_array($scope,[self::OPERATIONAL,self::HISTORICAL],true),'PACK_SCOPE');
+        return $scope;
+    }
+    static function operationalCandidate(array $p):bool {
+        return ($p['status']??null)==='CANDIDATE_COMMERCIAL_ONLY'&&($p['totals']['before_pagament_cents']??null)===0
+            &&($p['totals']['proposed_pagament_cents']??null)===0&&($p['totals']['fees_cents']??null)===0;
+    }
 
     static function check(bool $ok, string $code): void {
         if (!$ok) throw new DomainException($code);

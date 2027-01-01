@@ -12,12 +12,14 @@ final class PackFinalReader
         MigrationLiveAnalysis::readSql($sql);
         $q=$d->prepare($sql);$q->execute($args);$rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();return $rows;
     }
-    static function census(PDO $d,int $cursor):array{
-        $rows=self::read($d,'SELECT DISTINCT IDPAG FROM inscripcions WHERE IDPAG>? AND '.self::PACK_FILTER.' ORDER BY IDPAG LIMIT '.PackFinalPlan::PAGE,[$cursor]);
+    static function census(PDO $d,int $cursor,bool $operational=false):array{
+        $filter=$operational?" AND `INSC CURS` IN ('0','1')":'';
+        $rows=self::read($d,'SELECT DISTINCT IDPAG FROM inscripcions WHERE IDPAG>? AND '.self::PACK_FILTER.$filter.' ORDER BY IDPAG LIMIT '.($operational?50:PackFinalPlan::PAGE),[$cursor]);
         return array_map(static fn(array $r):int=>PackFinalPlan::id($r['IDPAG']),$rows);
     }
-    static function noKey(PDO $d):int{
-        return (int)self::read($d,'SELECT COUNT(*) AS n FROM inscripcions WHERE (IDPAG IS NULL OR IDPAG<=0) AND (`INSC CURS` IS NULL OR UPPER(`INSC CURS`)<>\'D\') AND '.self::PACK_FILTER)[0]['n'];
+    static function noKey(PDO $d,bool $operational=false):int{
+        $filter=$operational?" AND `INSC CURS` IN ('0','1')":'';
+        return (int)self::read($d,'SELECT COUNT(*) AS n FROM inscripcions WHERE (IDPAG IS NULL OR IDPAG<=0) AND (`INSC CURS` IS NULL OR UPPER(`INSC CURS`)<>\'D\') AND '.self::PACK_FILTER.$filter)[0]['n'];
     }
     static function cohort(PDO $d,int $idpag):array{
         return self::read($d,'SELECT '.self::COLUMNS.' FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT '.(PackFinalPlan::MAX_MEMBERS+1),[$idpag]);

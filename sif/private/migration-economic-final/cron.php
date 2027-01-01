@@ -11,7 +11,7 @@ try{
     require_once $old.'/lots/analysis-db.php';require_once $old.'/lots/initial-source.php';
     require_once $cov.'/audit-support.php';require_once $cov.'/coverage.php';
     require_once $eco.'/economic.php';require_once $eco.'/projection.php';require_once $eco.'/runtime.php';
-    foreach(['batch','settlement','reconstruction','owners','schema','private-files','executor'] as $name)require_once __DIR__.'/'.$name.'.php';
+    foreach(['batch','settlement','reconstruction','owners','schema','private-files','priority-documents','executor'] as $name)require_once __DIR__.'/'.$name.'.php';
     EconomicFinalFiles::dir($base,true);
     $cfg=EconomicFinalExecutor::config(__DIR__.'/economic-final.local.php');
     MigrationEconomic::keys($cfg,['operation','environment','run','census_run','review_batch_sha256','preview_sha256']);

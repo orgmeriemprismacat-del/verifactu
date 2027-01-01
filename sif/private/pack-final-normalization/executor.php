@@ -6,11 +6,13 @@ final class PackFinalExecutor
 {
     const FORMAT='PACK_FINAL_EXECUTION_V1';
     static function previewRows(string $root,array $report):array{
+        $op=PackFinalPlan::scopeMode($report)===PackFinalPlan::OPERATIONAL;$pass=$op?1:2;
         PackFinalPlan::check(($report['format']??null)===PackFinalPlan::FORMAT&&($report['status']??null)==='FINISHED'
-            &&($report['stable_two_passes']??null)===true&&($report['pass']??null)===2&&($report['database_writes']??null)===0,'PREVIEW_NOT_STABLE');
+            &&($op?(($report['single_pass_operational']??null)===true&&($report['stable_two_passes']??null)===false):($report['stable_two_passes']??null)===true)
+            &&($report['pass']??null)===$pass&&($report['database_writes']??null)===0,'PREVIEW_NOT_STABLE');
         $chain=PackFinalPlan::hash([str_repeat('0',64),$report['no_idpag']]);$last=0;$rows=[];
         for($i=1;$i<=$report['detail_pages'];++$i){
-            $p=MigrationPreparation::read($root.'/pass-2/page-'.sprintf('%06d',$i).'.json',16777216);
+            $p=MigrationPreparation::read($root.'/pass-'.$pass.'/page-'.sprintf('%06d',$i).'.json',16777216);
             PackFinalPlan::check($p['page']===$i&&$p['sha256']===PackFinalPlan::hash($p['rows']),'PREVIEW_PAGE_HASH');
             foreach($p['rows'] as $r){
                 PackFinalPlan::check(is_int($r['idpag'])&&$r['idpag']>$last,'PREVIEW_PAGE_ORDER');
@@ -23,24 +25,36 @@ final class PackFinalExecutor
     }
     /** A new/removed IDPAG during the supposed frozen window invalidates
      * the sealed census. Never report success over only a stale subset. */
-    static function assertCensus(array $db,array $preview,array $noKey):void{
+    static function assertCensus(array $db,array $preview,array $noKey,bool $operational=false):void{
         $cursor=0;$actual=[];
         do{
-            $ids=array_values(array_unique(array_merge(PackFinalReader::census($db['gestio'],$cursor),PackFinalReader::census($db['web'],$cursor))));
-            sort($ids,SORT_NUMERIC);$ids=array_slice($ids,0,PackFinalPlan::PAGE);
+            $ids=array_values(array_unique(array_merge(PackFinalReader::census($db['gestio'],$cursor,$operational),PackFinalReader::census($db['web'],$cursor,$operational))));
+            sort($ids,SORT_NUMERIC);$ids=array_slice($ids,0,$operational?50:PackFinalPlan::PAGE);
             if(!$ids)break;
             foreach($ids as $id){PackFinalPlan::check(count($actual)<count($preview)&&$id===$preview[count($actual)]['idpag'],'SEALED_CENSUS_CHANGED');$actual[]=$id;}
             $cursor=end($ids);
         }while(true);
-        PackFinalPlan::check(count($actual)===count($preview)&&$noKey===['gestio'=>PackFinalReader::noKey($db['gestio']),'web'=>PackFinalReader::noKey($db['web'])],'SEALED_CENSUS_CHANGED');
+        PackFinalPlan::check(count($actual)===count($preview)&&$noKey===['gestio'=>PackFinalReader::noKey($db['gestio'],$operational),'web'=>PackFinalReader::noKey($db['web'],$operational)],'SEALED_CENSUS_CHANGED');
     }
-    static function compile(array $db,array $p,array $fees,array $cols):array{
+    static function compile(array $db,array $p,array $fees,array $cols,bool $operational=false):array{
+        if($operational&&!PackFinalPlan::operationalCandidate($p)){
+            $status=in_array($p['status'],['ALREADY_NORMALIZED','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true)?$p['status']:'DEFERRED_FISCAL_REVIEW';
+            return ['idpag'=>$p['idpag'],'status'=>$status,'reason'=>$p['code']??$p['status']];
+        }
         if(!isset($p['lines']))return ['idpag'=>$p['idpag'],'status'=>$p['status'],'reason'=>$p['code']??null];
+        // Never start a second normalization over an existing journal. Its own
+        // sealed run must be reconciled, including if its ACK was interrupted.
+        foreach(['web','factures'] as $name)if(PackFinalReconciliation::table($db[$name],'pack_final_normalization_journal')&&self::journal($db[$name],$p['idpag'])!==null)
+            return ['idpag'=>$p['idpag'],'status'=>'REVIEW','reason'=>'PREVIOUS_NORMALIZATION_RECONCILE_ORIGINAL_RUN'];
         try{
             $fresh=PackFinalReader::inspect($db,$p['idpag'],$fees);
             PackFinalPlan::check($fresh===$p,'PREVIEW_CASE_DRIFT');
             $p['web_proof']=PackFinalReconciliation::webProof($db,$p,$cols,false);
             [$p,$g]=self::fiscalPlan($db,$p);
+            if($operational){
+                PackFinalPlan::check(!$g['inv']&&!$g['payments']&&!$g['moves']&&!$g['intents']&&!$p['transfers'],'OPERATIONAL_PACK_FISCAL_DEPENDENCY');
+                self::operationalFence($db,$p);
+            }
             $p['status']='READY';return $p;
         }catch(DomainException $e){return ['idpag'=>$p['idpag'],'status'=>'REVIEW','reason'=>$e->getMessage()];}
     }
@@ -58,6 +72,18 @@ final class PackFinalExecutor
         $p['transfers']=PackFinalReconciliation::transfers($p,$g);
         $p['fiscal_sha256']=$g['immutable'];$p['original_movements_sha256']=PackFinalPlan::hash($g['moves']);
         return [$p,$g];
+    }
+    /** No new receipt can be inferred from absent member links. Check direct
+     * family identity as well, both at prepare and again under writer freeze. */
+    static function operationalFence(array $db,array $case):void{
+        $id=$case['idpag'];$s=$db['factures'];
+        foreach(['fact_rels','payment_transaction','redsys_payment_intent','redsys_notifications'] as $table)
+            PackFinalPlan::check(!PackFinalReconciliation::rows($s,'SELECT IDPAG FROM '.$table.' WHERE IDPAG=? LIMIT 1',[$id]),'OPERATIONAL_PACK_DIRECT_EVIDENCE');
+        foreach(PackFinalReader::cohort($db['gestio'],$id) as $row){
+            if(PackFinalPlan::state($row)==='D')continue;
+            PackFinalPlan::check(in_array($row['FACTURA_RELACIONADA'],[null,'','0'],true)&&$row['DATA_PAG']===null&&$row['FORMA_PAGAMENT_PRESENT']==='0'
+                &&PackFinalPlan::cents($row['PAGAMENT'])===0,'OPERATIONAL_PACK_LEGACY_EVIDENCE');
+        }
     }
     static function journal(PDO $d,int $id,bool $lock=false):?array{
         $r=PackFinalReconciliation::rows($d,'SELECT * FROM pack_final_normalization_journal WHERE idpag=?'.($lock?' FOR UPDATE':''),[$id]);
