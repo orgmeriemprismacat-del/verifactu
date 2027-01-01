@@ -1,0 +1,21 @@
+# DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01 · Paritat transitòria dels circuits de pagament
+
+**Data:** 2027-01-01. **Aprovació:** Meriem, encàrrec explícit: «revisa tots els circuits de pagament i corregeix les restriccions de DEV perquè funcionin també a PROD en mode transitori. integra-ho amb el main, sense activar cap flag ni efectuar cap cobrament». Incident CURS: cURL 28, elapsed 10002 ms, timeout_s=10 (log PAY PROD).
+
+**Decisió:** recuperar les capacitats ordinàries ja admeses a cada font sense activar flags ni concedir nous permisos físics. El timeout de resposta del propietari canònic CURS a PROD transitori passa a 30s com DEV, amb connexió 5s, un sol POST i diagnòstic temporitzat autenticat. PACK/GRUP/REGAL tenen finestra de resposta equivalent en el seu endpoint canònic PROD transitori; els timeouts explícits i altres destins no s'amplien. La recuperació no pren una fallada HTTP com a prova d'impagament.
+
+## Abast i traçabilitat
+- SUPERADA PARCIALMENT la limitació tècnica del lector compartit de #3106 exclusiu CURS: els lectors només en l'HTTPS PAY correcte, esquema pinat, credencials existents, fence qualificat, font amb els gates de PROD corresponents; HMAC i rol PAYMENT_CHANNEL quan es crea un intent. PACK/GRUP resolen font i OTP de nou; REGAL manté gates propis i compatibilitat històrica només amb l'opt-in de recuperació existent. La ruta administrativa i el writer genèric no canvien.
+- UC014/015/017/088/1764: fresh handoff i OTP connecten al perfil de lectura correcte; miralls WEB/PAY i quatre hashes del release-manifest alineats. UC019 USOC conserva l'owner separat de fraccions; l'existència d'owner i la reserva UC023/UC004 es comproven també a PROD sota el fence qualificat.
+- UC112: retirada automàtica CURS/USOC només des del checkout qualificat, amb esquema factures, mateix mutex, prova bancària de denegació terminal signada, absència de fons/cua i journal immutable; no obre el comandament administratiu ni la retirada per caducitat, timeout o absència de notificació. Revalidació de la prova en reintents conservada.
+- No hi ha canvi en import, facturació, HMAC, OTP, deduplicació, fiscalitat, destinataris SMTP, gates AEAT/QR, DDL, DML o credencials. L'alternativa de substituir indiscriminadament DEV per PROD es rebutja.
+
+## Límits i accions pendents
+La reserva de cobraments és protecció transversal, no autorització d'operacions intranet. L'inventari funcional INTRANET no canvia perquè no s'obren pantalles, ACL, operacions ni escriptors nous d'aquest canal.
+- UC071 destí de canvi de curs i UC004 multilínia USOC/GRUP: l'entrada, els propietaris de liquidació, les proves d'ACK i projeccions tenen encara límits DEV. No eliminar només l'admissió i deixar el callback sense implementació qualificada. Cal adaptar i validar el propietari de principi a fi amb evidència migrada real; no fingir jornals ni convertir DEV en PROD.
+- UC130, canvi de pagador/identitat acadèmica, CUR010 projecció independent, recuperació postcommit manual i intents caducats sense prova bancària: conservar les barreres; qualificació i contracte propis pendents.
+- Worker Redsys: comprovar amb preflight privat existent la identitat i les dues sessions d'escriptura UC047/Redsys; no heretar permisos d'escriptor des del lector ni canviar el mode compartit/fence a cegues. SMTP/PDF i callback real no acreditats.
+- Revisar producció sobre dades coherents i la migració actual (codi desplegat separat de Git). No canviar el fingerprint d'un run o lots en execució sense el procediment de recuperació/versionat autoritzat.
+
+## Evidència
+DOCUMENTAT i IMPLEMENTAT a la candidata. Proves locals PHP 8.3 WASM, parse de PHP, proves de contracte de lector de producció multiorigen (68), invitació de curs PROD (47) i accés històric (137); cap BD/SMTP/TPV ni xarxa bancària en les proves. Miralls i manifest verificats per SHA-256. Desplegament FTP, temps de resposta real, MySQL, prova de callback/worker i qualificació de fluxos especials pendents. No GO de cobrament real deduït del merge.

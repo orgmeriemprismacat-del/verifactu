@@ -33,7 +33,7 @@ $courseIntentTimingMarks = [];
 $logSlowCourseIntent = static function (int $status) use (
     &$courseIntentTimingId, &$courseIntentTimingMarks, &$courseIntentPhase, $courseIntentStartedAt
 ): void {
-    // Only the authenticated DEV request ID and fixed phases/counters enter
+    // Only the authenticated request ID and fixed phases/counters enter
     // this log. No fiscal data, IDs of students, payload, SQL or secrets.
     if ($courseIntentTimingId === null) {
         return;
@@ -98,7 +98,7 @@ try {
         throw SifException::forbidden('PAYMENT_CHANNEL role is required');
     }
 
-    if (getenv('SIF_ENV') === 'development'
+    if (in_array(getenv('SIF_ENV'), ['development', 'production'], true)
         && is_string($actor['request_id'] ?? null)
         && preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $actor['request_id']) === 1) {
         $courseIntentTimingId = $actor['request_id'];

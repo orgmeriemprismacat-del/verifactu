@@ -7027,6 +7027,10 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 **ACORDADA per Meriem**: preparar com a últim pas de la migració la normalització proporcional d'A_PAGAR dels packs vigents amb tarifa original i suma exacta en cèntims; PAGAMENT per ID, despeses/excedents, C/X i D protegits. [Decisió i runbook](DEC-MIG-PACK-FINAL-2027-01-01-01.md). Lector privat independent després de l'auditoria fiscal estable, informe i proposta segellats, sense escriptura de BD ni canvi de migrador/flags. Proves pures PHP 8.3 WASM, MySQL/FTP NV. Pendent paritat de l'allocator WEB greedy respecte de preu proporcional, conciliació de casos facturats/pagats i aprovació del manifest real i executor separat. NO GO d'aplicació.
 
+### 01/01/2027 · DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01
+
+**ACORDADA expressament per Meriem:** paritat dels pagaments a PROD transitori, cap flag ni cobrament. [Decisió, abast i límits](DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01.md). SUPERADA PARCIALMENT la limitació tècnica de #3106 exclusiva CURS: lectors OTP i intents per font ja qualificada, timeout canònic PROD 30s sense retry, diagnòstic privat, reserva manual sota fence i retirada CURS només amb prova bancària signada terminal. Miralls i hashes alineats. Proves PHP WASM 68 + 47 + 137; especials UC071/UC004, recuperació sense prova bancària, writers, MySQL/FTP i verificació real pendents. No canvi de dades, fiscalitat, flags ni inventari INTRANET.
+
 
 ## DEC-MIG-PACK-FINAL-2027-01-01-02 — Normalització executable i paritat de l'alta PACK
 
