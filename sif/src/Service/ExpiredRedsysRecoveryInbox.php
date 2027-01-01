@@ -56,6 +56,7 @@ final class ExpiredRedsysRecoveryInbox
     /** Evidence must be present in immutable private custody and match the digest. */
     public function proofs(string $key,string $merchant): ?array
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $manifest=$this->read($this->directory.'/verified-orders.json',262144);
         if($manifest===null)return null;
         return ExpiredRedsysRecoveryProof::authenticate($manifest,$key,$merchant,function(string $digest):?string {
@@ -69,6 +70,7 @@ final class ExpiredRedsysRecoveryInbox
     /** Previous private request is merely a pagination cursor, never bank proof. */
     public function cursor(string $merchant): string
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $old=$this->read($this->directory.'/requests.json',262144);
         if($old===null)return '';
         $value=json_decode($old,true,16,JSON_THROW_ON_ERROR);
@@ -82,6 +84,7 @@ final class ExpiredRedsysRecoveryInbox
     /** Atomic publication; no raw identifiers in stdout or server logs. */
     public function publish(string $merchant,array $rows,string $cursor):void
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $path=$this->directory.'/requests.json';
         if(is_link($path)||(file_exists($path)&&(!is_file($path)||realpath($path)!==$path)))throw new \RuntimeException('RECOVERY_REQUEST_PATH_INVALID');
         $body=json_encode(['version'=>1,'environment'=>$this->environment,'merchant_code'=>$merchant,

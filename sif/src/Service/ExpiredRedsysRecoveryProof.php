@@ -23,6 +23,12 @@ final class ExpiredRedsysRecoveryProof
         return $now && $now->format('Y-m-d H:i:s') === $value ? $now : null;
     }
 
+    /** Preserve the bank-assigned literal identity; never pad or coerce a FUC. */
+    public static function merchantCode(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^[0-9]{8,9}$/D', $value) === 1;
+    }
+
     public static function order(mixed $value): bool
     {
         return is_string($value) && preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $value) === 1;
@@ -47,7 +53,7 @@ final class ExpiredRedsysRecoveryProof
     {
         $now ??= time();
         if (!in_array($environment, ['development','production'], true) || strlen($envelope) > 262144 || !preg_match('/^[a-f0-9]{64}$/D', $keyHex)
-            || !preg_match('/^[0-9]{9}$/D', $merchant)) throw new \RuntimeException('RECOVERY_TRUST_CONFIG_INVALID');
+            || !self::merchantCode($merchant)) throw new \RuntimeException('RECOVERY_TRUST_CONFIG_INVALID');
         $outer = json_decode($envelope, true, 16, JSON_THROW_ON_ERROR);
         if (!is_array($outer) || count($outer) !== 2 || !is_string($outer['payload_b64'] ?? null)
             || !is_string($outer['hmac_sha256'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $outer['hmac_sha256'])) {
