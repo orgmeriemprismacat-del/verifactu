@@ -368,3 +368,59 @@ $twoNoFeePlan['unfunded_originals']=[$f1,$unpaid2];
 $twoNoFee=array_replace($mixed,['fiscal_issue_plan'=>$twoNoFeePlan]);
 same($twoNoFeePlan,Producer::plan($twoNoFee));
 echo "PASS V3/V5 multiple unpaid originals with independent correction and exact monetary exclusion\n";
+
+// The partial route is explicitly manual, with every original already
+// rectified. It must not impersonate a native full-funded plan.
+$F=\Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution::class;
+$p=$a;unset($p['fiscal_issue_plan'],$p['case_id'],$p['display'],$p['grants']);
+$p['amounts']=['paid'=>5000,'price'=>6000,'fee'=>500,'due'=>1500,'refund'=>0,'treatment'=>'',
+    'fee_prior'=>0,'fee_increment'=>500];
+$p['parts']=[$l1=>3000,$l2=>2000];$p['roots']=[$l1=>$l1,$l2=>$l2];$p['reserve_parts']=[];
+$p['baseline'][10]['before_cents']=5000;$p['fiscal_resolved']=true;$p['source_invoices']=[$f1,$f2];
+$p['fiscal_plan']=$F::PARTIAL_MULTI_MODE;
+$p['invoice_scope']=['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>[$l1=>['source_invoice'=>$f1,'destination_invoice'=>$slot],
+    $l2=>['source_invoice'=>$f2,'destination_invoice'=>$slot]]];
+$p['fiscal_documents']=['schema'=>Multi::PARTIAL_FEE_SCHEMA,'corrections'=>[
+    $f1=>['rectification_invoice_uuid'=>id(101),'classification_event_uuid'=>id(102)],
+    $f2=>['rectification_invoice_uuid'=>id(103),'classification_event_uuid'=>id(104)]],
+    'replacements'=>[$slot=>6500],'fee_scope'=>['course_cents'=>6000,'fee_cents'=>500,'transferred_cents'=>5000,
+        'fee_transfer_cents'=>0,'destination_idpag'=>1020]];
+same(['price'=>6000,'prior'=>0,'increment'=>500,'total'=>6500],$F::feePlan($p));
+$F::assertNewFeePolicy($p);same(null,$F::envelope($p));
+same([$f1=>[$slot],$f2=>[$slot]],Handoff::envelope($p)['pairs']);
+foreach ([
+    ['source_invoices'=>[$f1,$f1]],['source_invoices'=>[$f2,$f1]],['source_invoices'=>[$f1]],
+    ['fiscal_plan'=>'MANUAL_REPLACEMENT'],['reserve_parts'=>[$l1=>1]],['parts'=>[$l1=>5000]],
+    ['baseline'=>[20=>['idpag'=>1021]]],
+] as $patch)rejects(static fn()=>Handoff::envelope(array_replace($p,$patch)));
+foreach ([['fee_transfer_cents'=>1],['transferred_cents'=>5001],['destination_idpag'=>0]] as $patch){
+    $bad=$p;$bad['fiscal_documents']['fee_scope']=array_replace($p['fiscal_documents']['fee_scope'],$patch);
+    rejects(static fn()=>Handoff::envelope($bad));
+}
+$bad=$p;$bad['amounts']['fee_prior']=100;$bad['amounts']['fee_increment']=400;
+rejects(static fn()=>Handoff::envelope($bad));
+echo "PASS V6 exact signed first-fee partial multi scope, reject mixed modes, reserves and changed fiscal parts\n";
+
+// Physical receipt evidence must remain complete and dedicated before the
+// approval can name this fiscal family. Neither the number of documents
+// nor matching totals suffice to approve roots.
+$pp=$feePacket;$pp['intent']['amounts']=$p['amounts']+['destination_paid'=>5000,'reserved_at_origin'=>0];
+$pp['source_documents'][0]['issued_before_payment']=false;
+$pp['source_documents'][0]['document_line_net_cents']=3000;
+$pp['source_documents'][1]['issued_before_payment']=false;
+$pp['source_documents'][1]['attributed_charge_cents']=2000;
+$pp['source_documents'][1]['document_line_net_cents']=2000;
+$pp['source_documents'][1]['receipt_roots']=[['root_movement_uuid'=>$l2,'uuid_payment'=>$payment,'line_id'=>2,'original_cents'=>2000]];
+$pp['receipt_fiscal_groups'][1]=['current_invoice_uuid'=>$f2,'cents'=>2000,'lots'=>[$l2=>$entry($l2,$f2,2,2000)]];
+same([$l1=>$f1,$l2=>$f2],$context::nativeFiscalGroups($pp,true));
+foreach ([
+    ['historical'=>true],['issued_before_payment'=>true],['document_line_net_cents'=>2001],['attributed_charge_cents'=>2001],
+] as $patch){
+    $bad=$pp;$bad['source_documents'][1]=array_replace($bad['source_documents'][1],$patch);
+    rejects(static fn()=>$context::nativeFiscalGroups($bad,true));
+}
+$bad=$pp;$bad['receipt_fiscal_groups'][1]['lots'][$l2]['original_invoice']=$f1;
+rejects(static fn()=>$context::nativeFiscalGroups($bad,true));
+$bad=$pp;$bad['source_documents'][]=$pp['source_documents'][0];
+rejects(static fn()=>$context::nativeFiscalGroups($bad,true));
+echo "PASS V6 pre-approval physical receipt groups require exact nonhistorical receipt-only documents\n";

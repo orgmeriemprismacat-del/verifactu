@@ -31,6 +31,18 @@ final class IntranetPaidCourseChangePreparation
         return $source===$sorted;
     }
 
+    public static function validPartialMulti(array $a):bool
+    {
+        $ids=$a['source_invoices']??null;$paid=$a['paid_cents']??null;$target=$a['destination_price_cents']??null;
+        $fee=$a['fee_increment_cents']??null;$source=$a['source_price_cents']??null;
+        if(($a['fiscal_plan']??null)!=='MANUAL_MULTI_REPLACEMENT'||!is_array($ids)||!array_is_list($ids)
+            ||count($ids)<2||count($ids)>16||!is_int($paid)||!is_int($target)||!is_int($source)||!is_int($fee)
+            ||$paid<=0||$paid>$source||$paid>=$target||$fee<=0||$fee>=$target||($a['fee_prior_cents']??null)!==0)return false;
+        foreach($ids as $id)if(!is_string($id)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))return false;
+        $sorted=array_values(array_unique($ids));sort($sorted,SORT_STRING);
+        return $ids===$sorted;
+    }
+
     /** Exact, non-PII scope for a durable preparation. The independent
      * authorization reader is responsible for current commercial/fiscal
      * evidence; none of these fields are inferred from the target price.
@@ -48,7 +60,7 @@ final class IntranetPaidCourseChangePreparation
             &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
         $validUnpaid=$unpaid&&self::validUnpaidOriginals($a);
         $fiscalReady=$manual
-            ? ($unpaid?$validUnpaid:$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
+            ? ($unpaid?$validUnpaid:($mode==='MANUAL_REPLACEMENT'||self::validPartialMulti($a)))&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
             : ($fiscalIntent||($a['fiscal_resolved']??null)===true)&&!array_key_exists('manual_fiscal_resolution',$a);
         if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
@@ -91,6 +103,7 @@ final class IntranetPaidCourseChangePreparation
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         }
         if ($manual) $scope['fiscal_plan']=$mode;
+        if(self::validPartialMulti($a))$scope['source_invoices']=$a['source_invoices'];
         if ($unpaid) {
             // Reserve and stage only. No positive monetary approval, no
             // payment/transfer and no implicit fiscal resolution.

@@ -304,3 +304,16 @@ $check(Command::originalSurplus(['actor'=>'other']+$record,$historical,$prepared
 $check(Command::originalSurplus($record,['refund'=>601]+$historical,$prepared)===[]);
 $check(Command::originalSurplus($record,$historical,['target_edition'=>[2027,'02','B']]+$prepared)===[]);
 echo "PASS $n command and preparation evidence assertions\n";
+
+$multiPaidScope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>11,'fiscal_plan'=>'MANUAL_MULTI_REPLACEMENT',
+    'requires_invoice_scope'=>true,'source_price_cents'=>7200,'destination_price_cents'=>6500,'paid_cents'=>5000,
+    'fee_prior_cents'=>0,'fee_increment_cents'=>500,
+    'source_invoices'=>['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002']];
+$multiPaidAmounts=['price'=>6000,'fee'=>500,'paid'=>5000,'destination_paid'=>5000,'reserved_at_origin'=>0,
+    'fee_prior'=>0,'fee_increment'=>500,'due'=>1500,'pending'=>1500,'excess'=>0];
+$check(Command::paidFiscalWork($multiPaidScope,$multiPaidAmounts,12)['rectification_count']===2);
+foreach ([
+    ['source_invoices'=>array_reverse($multiPaidScope['source_invoices'])],['source_invoices'=>[$multiPaidScope['source_invoices'][0]]],
+    ['fee_prior_cents'=>1],['source_price_cents'=>4999],['paid_cents'=>6500]
+] as $patch)$reject(fn()=>Command::paidFiscalWork(array_replace($multiPaidScope,$patch),$multiPaidAmounts,12));
+echo "PASS partial multi-first-fee operator work exposes only exact rectification count and amounts\n";

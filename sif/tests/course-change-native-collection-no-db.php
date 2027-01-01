@@ -223,3 +223,61 @@ $badBatch=$singleBatch;$badBatch['children'][$m]=$child($unpaid2,$x,'30.00');
 $badRows=[$move($m,$unpaid2,$x,'30.00'),$singleRows[1]];
 refuses(static fn()=>$validate($e,$badBatch,$journal,$badRows));
 echo "PASS V5 multiple unpaid originals excluded from PAY coverage\n";
+
+// V6: same 50.00 transferred receipts, 65.00 actual UC004 obligation,
+// first fee still unpaid. PAY must collect 15.00, not 65.00 a second time.
+$partial=$feeMixed;
+$partial['fiscal_target_cents']=6500;
+$partial['management_fee_breakdown']=['price'=>6000,'prior'=>0,'increment'=>500,'total'=>6500];
+$partial['fiscal_documents']=[
+    'schema'=>'UC071_MULTI_FISCAL_HANDOFF_V6','replacements'=>[$x=>6500],
+    'corrections'=>[$a=>$feeMixed['fiscal_documents']['corrections'][$a],$b=>$feeMixed['fiscal_documents']['corrections'][$b]],
+    'pairs'=>[$a=>[$x],$b=>[$x]],'fee_scope'=>['course_cents'=>6000,'fee_cents'=>500,
+        'transferred_cents'=>5000,'fee_transfer_cents'=>0,'destination_idpag'=>$idpag],
+    'course_line_id'=>34,'fee_line_id'=>35,'fee_lines_sha256'=>str_repeat('a',64)];
+$e=$event;$e['DECISION_JSON']=json_encode($partial,JSON_THROW_ON_ERROR);
+$proof=$validate($e,$singleBatch,$journal,$singleRows);
+same(true,$proof['partial_multi_fee']);
+same(5000,$proof['already_paid_cents']);
+same(5000,Evidence::invoicePaid($proof,$x,0,6500));
+same(6500,Evidence::invoicePaid($proof,$x,1500,6500));
+refuses(static fn()=>Evidence::invoicePaid($proof,$x,1501,6500));
+$one=$alloc($x,$new,'15.00');
+$pending=Evidence::priorFeeAllocations($proof,$singleRows,[$one],$new);
+same([],$pending);
+Evidence::assertNativeDirectReceipts($proof,$singleRows,$pending);
+$feeDirect=$direct(id(97),$x,$new,'15.00')+['ID_FACTURA_LINIA'=>34];
+$proof['fee_collection']['direct_by_payment']=Evidence::feeDirectMovements($proof,$singleRows);
+Evidence::assertFeeReceipt($proof,$new,1500,[$one]);
+refuses(static fn()=>Evidence::assertFeeReceipt($proof,$new,1500,[$one,$one]));
+refuses(static fn()=>Evidence::assertFeeReceipt($proof,$receipt,1500,[$alloc($x,$receipt,'15.00')]));
+refuses(static fn()=>Evidence::priorFeeAllocations($proof,$singleRows,[$one,$one],$new));
+refuses(static fn()=>Evidence::priorFeeAllocations($proof,$singleRows,[$alloc($x,$receipt,'15.00')],$receipt));
+same([$new=>1500],Evidence::feeDirectMovements($proof,[...$singleRows,$feeDirect]));
+Evidence::assertNativeDirectReceipts($proof,[...$singleRows,$feeDirect],[$one]);
+same([$one],Evidence::priorFeeAllocations($proof,[...$singleRows,$feeDirect],[$one],$new));
+foreach ([
+    ['fee_transfer_cents'=>1],['destination_idpag'=>1018],['transferred_cents'=>4999],
+] as $patch) {
+    $bad=$partial;$bad['fiscal_documents']['fee_scope']=array_replace($bad['fiscal_documents']['fee_scope'],$patch);
+    $be=$event;$be['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($be,$singleBatch,$journal,$singleRows));
+}
+foreach ([
+    ['course_line_id'=>35],['pairs'=>[$a=>[$x]]],['reserve_by_lot'=>[]],
+    ['corrections'=>[$a=>$partial['fiscal_documents']['corrections'][$a],id(98)=>$partial['fiscal_documents']['corrections'][$b]]],
+] as $patch) {
+    $bad=$partial;$bad['fiscal_documents']=array_replace($bad['fiscal_documents'],$patch);
+    $be=$event;$be['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($be,$singleBatch,$journal,$singleRows));
+}
+// Course covered, 2.00 of fee covered, 3.00 only to pay.
+$partial['fiscal_target_cents']=5300;
+$partial['management_fee_breakdown']=['price'=>4800,'prior'=>0,'increment'=>500,'total'=>5300];
+$partial['fiscal_documents']['replacements']=[$x=>5300];
+$partial['fiscal_documents']['fee_scope']=array_replace($partial['fiscal_documents']['fee_scope'],['course_cents'=>4800,'fee_transfer_cents'=>200]);
+$e=$event;$e['DECISION_JSON']=json_encode($partial,JSON_THROW_ON_ERROR);
+$proof=$validate($e,$singleBatch,$journal,$singleRows);
+same(5300,Evidence::invoicePaid($proof,$x,300,5300));
+refuses(static fn()=>Evidence::invoicePaid($proof,$x,301,5300));
+echo "PASS V6 multi-original partially funded first fee, pending receipt callback, replay and fee-only remainder\n";

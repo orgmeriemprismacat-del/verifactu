@@ -152,6 +152,15 @@
     assert(unpaidMultiPanel.textContent.includes('Rectificar les 3 factures anteriors')
         &&unpaidMultiPanel.textContent.includes('Nova factura del curs abans del cobrament')
         &&unpaidMultiPanel.querySelector('.cc-to').hidden,'multi-F1 unpaid scope requires all originals and only one destination');
+    const partialMultiPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(partialMultiPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            paid_fiscal_work:{origin_id:7,destination_id:12,rectification_count:3,course_cents:8000,fee_cents:1500,total_cents:9500,
+                paid_cents:8500,transfer_cents:8500,pending_cents:1000,reserved_at_origin_cents:0}}},()=>true,request,()=>{},cmd);
+    assert(partialMultiPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&partialMultiPanel.textContent.includes('Nova factura abans del cobrament')
+        &&partialMultiPanel.textContent.includes('Pendent de despeses de gestió')
+        &&partialMultiPanel.querySelector('.cc-to').hidden,'paid multi-F1 scope shows rectifications, new obligation and remaining fee');
     for (const paid of [3000,8500,9500,12000]) {
         const panel=document.createElement('main');
         const total=9500,transfer=Math.min(paid,total);

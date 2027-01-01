@@ -175,7 +175,7 @@ final class TransitionalCourseChangeEvidenceContext
             'academic'=>$academic,'notice_data_sha256'=>$noticeHash,
             'baseline'=>[$id=>['idpag'=>$o['idpag'],'before_cents'=>$o['payment_cents']],
                 $dest=>['idpag'=>$d['idpag'],'before_cents'=>0]]];
-        foreach (['fiscal_plan','source_fraction_sha256'] as $name)
+        foreach (['fiscal_plan','source_fraction_sha256','source_invoices'] as $name)
             if (array_key_exists($name,$scope)) $facts[$name]=$scope[$name];
         if($scope['schema']==='PAID_COURSE_CHANGE_PREPARATION_V2') {
             self::check(($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
@@ -213,7 +213,7 @@ final class TransitionalCourseChangeEvidenceContext
      * or shared document. First fees can use V4/V5 when fully funded, with an
      * exact separate line; no retained credit. The issuer rechecks all real
      * document/case/ownership constraints under its native writer locks. */
-    public static function nativeFiscalGroups(array $packet):array
+    public static function nativeFiscalGroups(array $packet,bool $partial=false):array
     {
         $m=$packet['intent']['amounts']??null;$groups=$packet['receipt_fiscal_groups']??null;
         $docs=$packet['source_documents']??null;$origin=$packet['origin']['enrollment_id']??null;
@@ -221,9 +221,12 @@ final class TransitionalCourseChangeEvidenceContext
             &&is_array($docs)&&array_is_list($docs)&&count($docs)<=64
             &&is_int($origin)&&$origin>0&&($packet['destination_documents']??null)===[]
             &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]);
-        TransitionalCourseChangeDriver::nativeAmountSplit($m);
+        if($partial) self::check(TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)
+            &&count($groups)>=2&&count($groups)<=16&&($m['destination_paid']??null)===$m['paid']
+            &&($m['reserved_at_origin']??null)===0);
+        else TransitionalCourseChangeDriver::nativeAmountSplit($m);
         $unfunded=self::nativeUnfundedOriginals($packet);
-        self::check(count($docs)===count($groups)+count($unfunded));
+        self::check(count($docs)===count($groups)+count($unfunded)&&(!$partial||$unfunded===[]));
         $byDoc=[];$lots=[];$total=0;
         foreach($docs as $doc) {
             $id=$doc['uuid_factura']??null;
@@ -232,6 +235,8 @@ final class TransitionalCourseChangeEvidenceContext
                 &&($doc['historical']??null)===false&&($doc['status']??null)==='ATTRIBUTED_CHARGE'
                 &&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET'
                 &&is_int($doc['attributed_charge_cents']??null)&&is_array($doc['receipt_roots']??null));
+            if($partial)self::check(($doc['issued_before_payment']??null)===false
+                &&($doc['document_line_net_cents']??null)===$doc['attributed_charge_cents']);
             $byDoc[$id]=$doc;
         }
         $seen=[];
@@ -355,7 +360,7 @@ final class TransitionalCourseChangeEvidenceContext
             self::check(is_array($value)?(is_array($actual)&&TransitionalCourseChangeEventBinding::digest($actual)
                 ===TransitionalCourseChangeEventBinding::digest($value)):$actual===$value);
         }
-        foreach (['fiscal_plan','source_fraction_sha256'] as $optional)
+        foreach (['fiscal_plan','source_fraction_sha256','source_invoices'] as $optional)
             self::check(array_key_exists($optional,$facts)===array_key_exists($optional,$approval));
     }
 
@@ -755,7 +760,23 @@ final class TransitionalCourseChangeEvidenceContext
                 // V2 fiscal plan, not the single-invoice manual contract.
                 $nativeEligible=false;
                 try {self::nativeFiscalGroups($packet);$nativeEligible=true;}catch (\DomainException) {}
-                if (count($groups)!==1&&!$nativeEligible) {
+                $partialEligible=false;
+                if($preparation&&count($groups)>1&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts)
+                    &&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED'){
+                    try {
+                        $ids=array_values(array_unique(array_values(self::nativeFiscalGroups($packet,true))));sort($ids,SORT_STRING);
+                        $partialScope=['fiscal_plan'=>TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,'source_invoices'=>$ids,
+                            'origin'=>$origin,'source_idpag'=>$source['idpag'],'paid_cents'=>$source['payment_cents'],
+                            'source_price_cents'=>$source['price_cents'],'destination_price_cents'=>$amounts['price']+$amounts['fee'],
+                            'fee_prior_cents'=>0,'fee_increment_cents'=>$amounts['fee']];
+                        TransitionalCourseChangeFiscalResolution::multiPaidSourcesLocked($sif,$partialScope);
+                        $packet['partial_multi_originals']=$ids;$partialEligible=true;
+                    } catch(\DomainException|\Prisma\Sif\Exception\SifException) {}
+                }
+                // During recovery the independently signed scope, not the
+                // original no-destination-document eligibility test, decides.
+                $partialRecovery=!$preparation&&count($groups)>1&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($amounts);
+                if (count($groups)!==1&&!$nativeEligible&&!$partialEligible&&!$partialRecovery) {
                     $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                 } elseif (!$preparation&&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED') {
                     self::check($job!==null&&$target!==null);
@@ -793,6 +814,22 @@ final class TransitionalCourseChangeEvidenceContext
                         elseif ($amounts['reserved_at_origin']>0&&count($groups)>1)
                             $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::SCHEMA,
                                 TransitionalCourseChangeFiscalProducer::RESERVE_SCHEMA];
+                    } elseif (TransitionalCourseChangeFiscalResolution::isPartialMulti($scope)) {
+                        self::check($partialRecovery&&$scoped);
+                        $ids=TransitionalCourseChangeFiscalResolution::partialMultiOriginals($scope);
+                        $filtered=$packet;
+                        $filtered['destination_documents']=[];
+                        $filtered['source_documents']=array_values(array_filter($documents,static fn(array $doc):bool=>in_array($doc['uuid_factura'],$ids,true)));
+                        $actual=array_values(array_unique(array_values(self::nativeFiscalGroups($filtered,true))));sort($actual,SORT_STRING);
+                        self::check($actual===$ids);
+                        $fiscal=TransitionalCourseChangeFiscalResolution::discoverPartialMultiLocked($sif,$scope,$amounts,$destination,$target['idpag'],$fiscalWait);
+                        if($fiscal===null){
+                            $packet['status']='AWAITING_FISCAL_DOCUMENTS';$packet['fiscal_document_wait']=$fiscalWait;
+                            TransitionalCourseChangeFiscalResolution::pendingCaptureStatus($packet);
+                        }else{
+                            $packet['paid_fiscal_candidate']=$fiscal;
+                            $packet['paid_original_candidate']+=$fiscal;
+                        }
                     } elseif (count($groups)!==1) {
                         $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
                     } elseif ($scoped) {

@@ -51,6 +51,10 @@ final class TransitionalCourseChangeNativePreparation
             self::need(($m['paid']===0
                     ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                        ||(TransitionalCourseChangeFiscalResolution::isPartialMulti($a)&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)
+                            &&($a['fiscal_action']??null)==='NONE'&&($a['fiscal_resolved']??null)===false
+                            &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
+                            &&$m['paid']<=$a['source_price_cents']&&TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a)!==[])
                         ||(!array_key_exists('fiscal_plan',$a)&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
                             &&($a['fiscal_resolved']??null)===false&&($a['requires_invoice_scope']??null)===true
                             &&TransitionalCourseChangeDriver::nativeFeeAmounts($m))))

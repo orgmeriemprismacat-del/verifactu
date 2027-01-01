@@ -87,7 +87,7 @@ final class TransitionalCourseChangeEventBinding
         self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
         // All scoped replacements must be backed by committed manual
         // UC074/UC005 evidence, not merely two issued invoice UUIDs.
-        if (isset($approval['invoice_scope_proposal'])) {
+        if (isset($approval['invoice_scope_proposal'])||TransitionalCourseChangeFiscalResolution::isPartialMulti($approval)) {
             $job=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
             if (!$job->execute([$origin])) throw new \RuntimeException('Prepared fiscal scope unavailable');
             $rows=$job->fetchAll(PDO::FETCH_ASSOC);

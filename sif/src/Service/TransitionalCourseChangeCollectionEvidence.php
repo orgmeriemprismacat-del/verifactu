@@ -28,10 +28,11 @@ final class TransitionalCourseChangeCollectionEvidence
      * yet the actual write tx; use a short read transaction for its proof.
      * Never commit or roll back a caller-owned transaction.
      */
-    public static function forCollection(PDO $db,int $destination,int $idpag):?array
+    public static function forCollection(PDO $db,int $destination,int $idpag,?string $pendingFeePayment=null):?array
     {
         if (!self::enabled()) return null;
-        if ($db->inTransaction()) return self::locked($db,$destination,$idpag);
+        if ($db->inTransaction()) return self::locked($db,$destination,$idpag,$pendingFeePayment);
+        if($pendingFeePayment!==null)throw new \LogicException('Owning receipt transaction required');
         if (!$db->beginTransaction()) throw new \RuntimeException('Course collection read transaction unavailable');
         try {
             $proof=self::locked($db,$destination,$idpag);
@@ -314,7 +315,7 @@ final class TransitionalCourseChangeCollectionEvidence
      * unscoped, reversed or incompletely acknowledged transfer is REVIEW.
      * The caller owns the DEV CURS checkout/settlement lock and transaction.
      */
-    public static function locked(PDO $db,int $destination,?int $idpag=null):?array
+    public static function locked(PDO $db,int $destination,?int $idpag=null,?string $pendingFeePayment=null):?array
     {
         if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             ||$destination<1||($idpag!==null&&$idpag<1))
@@ -331,13 +332,13 @@ final class TransitionalCourseChangeCollectionEvidence
             ['sif:uc014:course:'.$destination,'SIF.CURS.'.substr(hash('sha256',(string)$destination),0,40)]);
         if (count($locks)!==1||((int)$locks[0]['checkout']!==1&&(int)$locks[0]['settlement']!==1))
             throw new \DomainException('REVIEW: collection requires the existing enrollment mutex');
-        [$proof,$rows]=self::readProvenanceLocked($db,$destination,$idpag);
+        [$proof,$rows]=self::readProvenanceLocked($db,$destination,$idpag,$pendingFeePayment);
         if (isset($proof['fee_collection'])) {
             $f=$proof['fee_collection'];
             $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],
                 $destination,$f['price'],$f['fee'],$f['fee_line_id']);
-            if (($proof['zero_fiscal']??false)===true&&$anchor!==$f['course_line_id'])
-                throw new \DomainException('REVIEW: zero-paid course invoice anchor changed');
+            if ((($proof['zero_fiscal']??false)===true||($proof['partial_multi_fee']??false)===true)&&$anchor!==$f['course_line_id'])
+                throw new \DomainException('REVIEW: course invoice anchor changed');
             $proof['fee_collection']['course_line_id']=$anchor;
             $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
         } elseif (isset($proof['course_only_collection'])) {
@@ -360,7 +361,7 @@ final class TransitionalCourseChangeCollectionEvidence
      * to verify a recorded, closed predecessor under the existing FLOW
      * locks; it cannot use this private read as a collection authorization.
      */
-    private static function readProvenanceLocked(PDO $db,int $destination,?int $idpag):array
+    private static function readProvenanceLocked(PDO $db,int $destination,?int $idpag,?string $pendingFeePayment=null):array
     {
         $events=self::rows($db,'SELECT * FROM course_change_event WHERE TARGET_ENROLLMENT_ID=? LIMIT 2',
             [$destination]);
@@ -395,7 +396,7 @@ final class TransitionalCourseChangeCollectionEvidence
         $decision=json_decode((string)($candidate['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if (($decision['invoice_scope']??null)==='UC071_EXISTING_INVOICE_SCOPE_V1'
             &&($candidate['FISCAL_ACTION']??null)==='RECTIFY_AND_REISSUE') {
-            return self::readNativeFiscalLocked($db,$candidate,$destination,$idpag);
+            return self::readNativeFiscalLocked($db,$candidate,$destination,$idpag,$pendingFeePayment);
         }
         // The canonical scope verifier takes the existing ordered FLOW
         // locks and checks every child, CONSUMES edge, reversal and seal.
@@ -444,7 +445,7 @@ final class TransitionalCourseChangeCollectionEvidence
     /** Native fiscal handoff is a different seal from the manual V1
      * journal. Use the existing multi-scope verifier and bind EVERY child
      * and replacement to the same committed economic and academic ACK. */
-    private static function readNativeFiscalLocked(PDO $db,array $candidate,int $destination,?int $idpag):array
+    private static function readNativeFiscalLocked(PDO $db,array $candidate,int $destination,?int $idpag,?string $pendingFeePayment=null):array
     {
         // Acquire the same ordered FLOW locks before reading event and
         // invoice rows; the existing verifier will re-enter those locks.
@@ -485,6 +486,11 @@ final class TransitionalCourseChangeCollectionEvidence
             p.IDPAG,p.ESTAT,p.TIPUS_MOVIMENT FROM payment_allocation a JOIN payment_transaction p
             ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA IN ('.implode(',',array_fill(0,count($invoices),'?')).')
             ORDER BY a.UUID_FACTURA,a.UUID_PAYMENT LIMIT 1001 FOR UPDATE',$invoices);
+        if(($proof['partial_multi_fee']??false)===true&&$pendingFeePayment!==null){
+            // Only the owning allocation callback may observe the one
+            // just-inserted allocation before its physical movement.
+            $allocations=self::priorFeeAllocations($proof,$rows,$allocations,$pendingFeePayment);
+        }
         self::assertNativeDirectReceipts($proof,$rows,$allocations);
         // The ordinary allocation owner has exactly one positive enrollment
         // line per collectible F1. Recheck the historic direct lot anchor;
@@ -534,6 +540,7 @@ final class TransitionalCourseChangeCollectionEvidence
             ||!is_array($documents)||!is_int($price)||$price<=0)
             throw new \DomainException('REVIEW: native collection scope changed');
         $nativeFee=TransitionalCourseChangeMultiFiscalHandoff::isFeeSchema($documents['schema']??null);
+        $partial=($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::PARTIAL_FEE_SCHEMA;
         if($nativeFee){
             $fees=$d['management_fee_breakdown']??null;
             if(!is_array($fees)||count($fees)!==4||!TransitionalCourseChangeMultiFiscalHandoff::feeScopeMatches($documents,$price)
@@ -541,6 +548,12 @@ final class TransitionalCourseChangeCollectionEvidence
                 ||($fees['price']??null)!==$documents['fee_scope']['course_cents']||($fees['total']??null)!==$price
                 ||!is_int($documents['fee_line_id']??null)||$documents['fee_line_id']<=0||!self::sha($documents['fee_lines_sha256']??null))
                 throw new \DomainException('REVIEW: native fee coverage differs');
+            if($partial&&(!is_int($documents['course_line_id']??null)||$documents['course_line_id']<=0
+                ||$documents['course_line_id']===$documents['fee_line_id']
+                ||array_key_exists('reserve_by_lot',$documents)||!is_array($documents['corrections']??null)
+                ||count($documents['corrections'])<2||count($documents['corrections'])>16
+                ||!is_array($documents['pairs']??null)))
+                throw new \DomainException('REVIEW: partial multi-fee coverage differs');
             if(($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
                 $unfunded=$documents['unfunded_originals']??null;
                 $corrections=$documents['corrections']??null;$pairs=$documents['pairs']??null;$reserve=$documents['reserve_by_lot']??null;
@@ -589,7 +602,8 @@ final class TransitionalCourseChangeCollectionEvidence
             $transferred[$invoice]+=$n;$total+=$n;
         }
         $moves=array_keys($children);sort($moves,SORT_STRING);
-        if(($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
+        if($partial||($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA){
+            $unfunded=$unfunded??[];
             // The independently proven unpaid invoice is never an economic
             // source, even if a corrupted event/child claims the contrary.
             $actualPairs=[];
@@ -600,14 +614,16 @@ final class TransitionalCourseChangeCollectionEvidence
                     throw new \DomainException('REVIEW: unpaid fee invoice cannot fund transfer');
                 $actualPairs[$source]=[$target];
             }
-            if($actualPairs===[]||TransitionalCourseChangeEventBinding::digest($actualPairs)
+            if(($partial&&array_diff_key($documents['corrections'],$actualPairs)!==[])||$actualPairs===[]||TransitionalCourseChangeEventBinding::digest($actualPairs)
                 !==TransitionalCourseChangeEventBinding::digest($documents['pairs']))
                 throw new \DomainException('REVIEW: V5 fee transfer pairs differ');
         }
         if (array_diff($moves,array_keys($seen))!==[]||$total!==self::cents($p['amount']??null)
-            ||in_array(0,$transferred,true)||$total>$price||($nativeFee&&$total!==$price))
+            ||in_array(0,$transferred,true)||$total>$price||($nativeFee&&$total!==($partial?$documents['fee_scope']['transferred_cents']:$price)))
             throw new \DomainException('REVIEW: incomplete native invoice transfer');
         $indexed=self::assertTransferAck($destination,$idpag,$event,$phases,$journal,$moves,$total);
+        if($partial&&$indexed[$destination]['idpag']!==$documents['fee_scope']['destination_idpag'])
+            throw new \DomainException('REVIEW: partial multi-fee IDPAG changed');
         ksort($coverage,SORT_STRING);ksort($transferred,SORT_STRING);
         $payments=[];
         foreach ($batch['manifest']['groups']??[] as $g) foreach ($g['proposal']['manifest']['lots']??[] as $lot) {
@@ -619,11 +635,31 @@ final class TransitionalCourseChangeCollectionEvidence
         return ['event'=>$eventId,'idpag'=>$indexed[$destination]['idpag'],'destination'=>$destination,
             'already_paid_cents'=>$total,'invoice_uuid'=>count($coverage)===1?array_key_first($coverage):null,
             'movement_uuids'=>$moves,'native_invoice_coverage'=>$coverage,'native_transferred_by_invoice'=>$transferred,
-            'native_original_payments'=>array_keys($payments)];
+            'native_original_payments'=>array_keys($payments)]
+            +($partial?['partial_multi_fee'=>true,'fee_collection'=>[
+                'price'=>$documents['fee_scope']['course_cents'],'fee'=>$documents['fee_scope']['fee_cents'],'total'=>$price,
+                'course_line_id'=>$documents['course_line_id'],'fee_line_id'=>$documents['fee_line_id'],'course_first'=>true]]:[]);
     }
 
     /** One exact direct receipt may have a separate allocation on multiple
      * existing F1s. Do not equate any original payment with a fresh charge. */
+    public static function priorFeeAllocations(array $proof,array $moves,array $allocations,string $payment):array
+    {
+        if(($proof['partial_multi_fee']??false)!==true||!self::uuid($payment)||in_array($payment,$proof['native_original_payments'],true)
+            ||count($allocations)>1000)throw new \DomainException('REVIEW: unrelated pending fee receipt');
+        foreach($moves as $row)if(($row['UUID_PAYMENT']??null)===$payment)return $allocations; // exact replay
+        $matches=0;$out=[];
+        foreach($allocations as $row){
+            if(($row['UUID_PAYMENT']??null)!==$payment){$out[]=$row;continue;}
+            if(++$matches!==1||($row['UUID_FACTURA']??null)!==$proof['invoice_uuid']||self::cents($row['IMPORT_ASSIGNAT']??null)<=0
+                ||($row['TIPUS_ASSIGNACIO']??null)!=='INSTALLMENT_PAYMENT'||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'
+                ||($row['ESTAT']??null)!=='CONFIRMED'||(string)($row['IDPAG']??'')!==(string)$proof['idpag'])
+                throw new \DomainException('REVIEW: invalid pending fee allocation');
+        }
+        if($matches!==1)throw new \DomainException('REVIEW: pending fee allocation missing');
+        return $out;
+    }
+
     public static function assertNativeDirectReceipts(array $proof,array $moves,array $allocations):void
     {
         $expected=[];$actual=[];$totals=array_fill_keys(array_keys($proof['native_invoice_coverage']),0);
@@ -901,7 +937,7 @@ final class TransitionalCourseChangeCollectionEvidence
             if (($row['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION') continue;
             $payment=$row['UUID_PAYMENT']??null;
             $cents=self::cents($row['IMPORT']??null);
-            if (!self::uuid($payment)||isset($map[$payment])||$cents<=0
+            if (!self::uuid($payment)||isset($map[$payment])||in_array($payment,$proof['native_original_payments']??[],true)||$cents<=0
                 ||($row['UUID_FACTURA']??null)!==$proof['invoice_uuid']
                 ||(string)($row['ID_FACTURA_LINIA']??'')!==(string)$f['course_line_id'])
                 throw new \DomainException('REVIEW: new receipt has an unrelated fiscal line');
@@ -954,7 +990,8 @@ final class TransitionalCourseChangeCollectionEvidence
         foreach ($rows as $row) {
             $id=$row['UUID_PAYMENT']??null;
             $cents=self::cents($row['IMPORT_ASSIGNAT']??null);
-            if (!self::uuid($id)||$cents<=0||($row['ESTAT']??null)!=='CONFIRMED'
+            if (!self::uuid($id)||$cents<=0||in_array($id,$proof['native_original_payments']??[],true)
+                ||(($proof['partial_multi_fee']??false)===true&&isset($actual[$id]))||($row['ESTAT']??null)!=='CONFIRMED'
                 ||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'||(string)($row['IDPAG']??'')!==(string)$proof['idpag'])
                 throw new \DomainException('REVIEW: fee invoice contains unverified money');
             $actual[$id]=($actual[$id]??0)+$cents;

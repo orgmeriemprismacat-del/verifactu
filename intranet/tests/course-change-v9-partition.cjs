@@ -154,3 +154,9 @@ assert.equal(linkedHold.destination_paid,10500);
 assert.equal(linkedHold.reserved_at_origin,1500);
 assert.equal(linkedHold.kept_at_destination,0);
 console.log('PASS linked hold without invoice overpayment');
+const multiPaidWork={origin_id:7,destination_id:12,course_cents:6000,fee_cents:500,total_cents:6500,paid_cents:5000,
+    transfer_cents:5000,pending_cents:1500,reserved_at_origin_cents:0,rectification_count:2};
+const multiPaidStatus={status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,paid_fiscal_work:multiPaidWork};
+assert.equal(paidFiscalWork(multiPaidStatus,7),multiPaidWork);
+for(const n of [0,1,17,2.1,'2'])assert.equal(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:{...multiPaidWork,rectification_count:n}},7),null);
+console.log('PASS partial multi-first-fee staged fiscal instructions');

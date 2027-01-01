@@ -177,7 +177,7 @@ final class CourseEnrollmentFundAllocationService
                 $idpag=$snapshot['payment']['idpag']??null;
                 if ((!is_int($idpag)&&!is_string($idpag))||!ctype_digit((string)$idpag)||(int)$idpag<=0)
                     throw SifException::conflict('Course receipt lacks its original IDPAG');
-                $courseChange=TransitionalCourseChangeCollectionEvidence::forCollection($db,$idInsc,(int)$idpag);
+                $courseChange=TransitionalCourseChangeCollectionEvidence::forCollection($db,$idInsc,(int)$idpag,$uuidPayment);
                 $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
                     $courseChange,$uuidFactura,$idInsc,$this->cents($invoiceTotal),$invoiceLines);
                 if ($feeAnchor!==null) {

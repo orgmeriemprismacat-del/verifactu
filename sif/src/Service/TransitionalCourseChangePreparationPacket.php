@@ -152,6 +152,11 @@ final class TransitionalCourseChangePreparationPacket
             self::check(!$unpaid&&!$manual&&($a['fiscal_resolved']??null)===false
                 &&$a['requires_invoice_scope']===true);
             TransitionalCourseChangeEvidenceContext::nativeFiscalGroups($p);
+        } elseif (TransitionalCourseChangeFiscalResolution::isPartialMulti($a)) {
+            self::check(!$unpaid&&$a['requires_invoice_scope']===true&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m));
+            $ids=array_values(array_unique(array_values(TransitionalCourseChangeEvidenceContext::nativeFiscalGroups($p,true))));sort($ids,SORT_STRING);
+            self::check($ids===TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a)
+                &&($p['partial_multi_originals']??null)===$ids);
         } elseif (!$unpaid) {
             self::check(is_array($p['receipt_fiscal_groups']??null));
             TransitionalCourseChangeFiscalResolution::requireReceiptScope($p['receipt_fiscal_groups'],$a['requires_invoice_scope']);
@@ -174,7 +179,7 @@ final class TransitionalCourseChangePreparationPacket
             }
             self::check($mode===$expectedMode&&array_key_exists('source_invoice',$a)&&$a['source_invoice']===$invoice);
         }
-        self::check($native||($manual?(($unpaid||$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
+        self::check($native||($manual?(($unpaid||in_array($mode,['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE],true))&&($a['fiscal_resolved']??null)===false
             &&$a['requires_invoice_scope']===true):(!$unpaid&&($a['fiscal_resolved']??null)===true)));
         foreach (['approval_ref','fiscal_evidence_ref'] as $f) {
             $v=$a[$f]??null;
@@ -198,6 +203,7 @@ final class TransitionalCourseChangePreparationPacket
         } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a)
             &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m));
         if ($manual) $scope['fiscal_plan']=$mode;
+        if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))$scope['source_invoices']=TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a);
         if ($unpaid) $scope['source_invoice']=$invoice;
         if (array_key_exists('source_fraction_sha256',$a)||$p['source_fraction_requires_attestation']) {
             self::check(($a['source_fraction_sha256']??null)===$p['source_fraction_sha256']);

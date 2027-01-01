@@ -111,7 +111,14 @@ final class TransitionalCourseChangeInvoiceDraft
                 &&($mode==='MANUAL_UNPAID_NEW'?(TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)===[]&&$m['fee']>0
                     &&array_key_exists('FACTURA_RELACIONADA',$o)&&in_array((string)$o['FACTURA_RELACIONADA'],['','0'],true)):
                     TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)!==[]));
-        } else self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'&&$mode==='MANUAL_REPLACEMENT');
+        } else {
+            self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'&&in_array($mode,
+                ['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE],true));
+            if(TransitionalCourseChangeFiscalResolution::isPartialMulti($s)){
+                self::check(TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m));
+                TransitionalCourseChangeFiscalResolution::partialMultiOriginals($s);
+            }
+        }
         $prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
         self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$m['fee']
             &&$prior<$s['source_price_cents']

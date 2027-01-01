@@ -255,10 +255,12 @@ final class TransitionalCourseChangeAcademicClosure
             throw new \DomainException('REVIEW: mixed native and manual fiscal preparation');
         if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
         if (array_key_exists('fiscal_plan',$a)) {
-            if ($a['fiscal_plan']!=='MANUAL_REPLACEMENT'||($a['requires_invoice_scope']??null)!==true
+            if (!in_array($a['fiscal_plan'],['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE],true)||($a['requires_invoice_scope']??null)!==true
                 ||($a['fiscal_resolved']??null)!==true)
                 throw new \DomainException('REVIEW: manual fiscal preparation has not been resolved');
-            $expected['fiscal_plan']='MANUAL_REPLACEMENT';
+            $expected['fiscal_plan']=$a['fiscal_plan'];
+            if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))
+                $expected['source_invoices']=TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a);
         }
         $fees=TransitionalCourseChangeFiscalResolution::feePlan($a);
         if ($fees!==null) {

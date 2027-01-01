@@ -253,7 +253,7 @@ final class IntranetCourseChangeCommand
                 // document identifiers, signatures or fiscal snapshots.
                 $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
                     &&in_array($prep['scope']['fiscal_plan']??null,
-                        ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                        ['MANUAL_REPLACEMENT','MANUAL_MULTI_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
                 if ($phase==='COMPLETE'&&$job['paid_notice_ack']!==null) {
                     // Do not turn malformed historic evidence into a replay.
@@ -295,7 +295,7 @@ final class IntranetCourseChangeCommand
                 self::check(is_array($prep['scope'])&&hash_equals($job['request_hash'],
                     IntranetPaidCourseChangePreparation::digest($prep['scope']))&&$target!==null);
                 $reviewed=json_decode($request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
-                if (($prep['scope']['fiscal_plan']??null)==='MANUAL_REPLACEMENT') {
+                if (in_array($prep['scope']['fiscal_plan']??null,['MANUAL_REPLACEMENT','MANUAL_MULTI_REPLACEMENT'],true)) {
                     // Older staged intents may contain a disposition outside
                     // the single-scope fiscal writer contract. Keep their
                     // previous generic REVIEW/Resume UI, do not misstate a
@@ -375,7 +375,7 @@ final class IntranetCourseChangeCommand
         $origin=$s['origin']??null;$price=$m['price']??null;$fee=$m['fee']??null;$paid=$m['paid']??null;
         $transfer=$m['destination_paid']??null;$reserve=$m['reserved_at_origin']??null;
         self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'
-            &&($s['fiscal_plan']??null)==='MANUAL_REPLACEMENT'&&($s['requires_invoice_scope']??null)===true
+            &&(($s['fiscal_plan']??null)==='MANUAL_REPLACEMENT'||IntranetPaidCourseChangePreparation::validPartialMulti($s))&&($s['requires_invoice_scope']??null)===true
             &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target
             &&is_int($price)&&$price>0&&is_int($fee)&&$fee>=0&&$price+$fee<=9999999999
             &&is_int($paid)&&$paid>0&&$paid<=9999999999&&($s['paid_cents']??null)===$paid
@@ -391,7 +391,8 @@ final class IntranetCourseChangeCommand
             &&!array_key_exists('fee_prior_cents',$s)&&!array_key_exists('fee_increment_cents',$s));
         return ['origin_id'=>$origin,'destination_id'=>$target,'course_cents'=>$price,'fee_cents'=>$fee,
             'total_cents'=>$price+$fee,'paid_cents'=>$paid,'transfer_cents'=>$transfer,
-            'pending_cents'=>$m['pending'],'reserved_at_origin_cents'=>$reserve];
+            'pending_cents'=>$m['pending'],'reserved_at_origin_cents'=>$reserve]
+            +(IntranetPaidCourseChangePreparation::validPartialMulti($s)?['rectification_count'=>count($s['source_invoices'])]:[]);
     }
 
     /** Current WEB amounts are informational, after terminal proof only.
@@ -967,7 +968,7 @@ final class IntranetCourseChangeCommand
                     if ($amounts['fee']>0) {
                         self::check(($amounts['paid']===0
                                 ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
-                                :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
+                                :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'||IntranetPaidCourseChangePreparation::validPartialMulti($a)))
                             &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
                             &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
                     } else {
