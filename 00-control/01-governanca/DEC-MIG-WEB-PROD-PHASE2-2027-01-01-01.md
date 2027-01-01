@@ -60,3 +60,10 @@ WEB2_ORIGINAL_OR_OWNER_DRIFT a l'últim lot. Afegir només lector de diagnòstic
 segellat a l'estat i binding originals, sense alterar el cursor ni l'executor.
 Separar divergències de font, destí, propietat i classificacions ja excloses;
 no obviar cap discrepància ni autoritzar cap canvi. Diagnòstic real pendent.
+
+**Diagnòstic rebut i represa (01/01/2027):** 325 de 327 candidates de l'últim
+lot concorden; 159 exclusions concorden. ID 125548 i 125549 tenen canvis
+a WEB PROD amb font i claim originals intactes. Preparar quarantena exacta
+d'aquests dos IDs, 118.135 candidates per a un preview propi, sense mutacions
+ni permisos; conservar segellats el pla i els 237 lots. Qualsevol altre drift
+bloqueja. Aplicació futura requereix revalidació i autorització independent.
