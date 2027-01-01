@@ -107,6 +107,28 @@ try{
     ivrEntryCompatible($entry,[2,3,4,5,6]);reject(fn()=>ivrEntryCompatible($entry,[1]),'ACTIVE_RELATION_REFERENCE_CHANGE');
     $entry['decision']['operation_description']='x';reject(fn()=>ivrEntryCompatible($entry,[2]),'ACTIVE_DESCRIPTION_CHANGE');
     $pending=['kind'=>'PENDING_ISSUE','decision'=>['approved'=>true,'proof'=>str_repeat('b',64)]];reject(fn()=>ivrEntryCompatible($pending,[5]),'NEW_OR_UNKNOWN_DOCUMENT_KIND');
+    // V3: test the exact prefix verifier, not a substitute for real MySQL.
+    // Use the sealed fixture groups from the V2 test and real cursor functions.
+    $rep=[];$calls=0;$safety=str_repeat('d',64);
+    $preview=static function(array $p)use(&$calls,$safety):array{
+        chk($p['authorization']===null&&$p['migration_scope']==='INITIAL_DOCUMENTS'&&$p['request']['kind']==='INITIAL_DOCUMENTS','preview scope/authorization');
+        $calls++;
+        return ['hash'=>lotId($p['request']),'receipt'=>['mode'=>'preview','plan'=>str_repeat('c',64),'safety'=>$safety,'results'=>array_fill(0,$p['request']['limit'],['digest'=>str_repeat('e',64),'existing'=>true])]];
+    };
+    $proof=ivrJournalProof($cfg,$s,$rep,fn($c)=>$s['groups'],$preview);
+    chk($calls===85&&$proof['summary']['verified_units']===1430&&$proof['summary']['verified_lots']===85&&$proof['summary']['status']==='VERIFIED','exact journal prefix checked');
+    $rep=[];$n=0;$absent=static function(array $p)use(&$n,$safety):array{
+        $n++;
+        return ['hash'=>lotId($p['request']),'receipt'=>['mode'=>'preview','plan'=>str_repeat('c',64),'safety'=>$safety,'results'=>array_fill(0,$p['request']['limit'],['digest'=>str_repeat('e',64),'existing'=>$n<2])]];
+    };
+    reject(function()use($cfg,$s,&$rep,$absent){ivrJournalProof($cfg,$s,$rep,fn($c)=>$s['groups'],$absent);},'JOURNAL_NOT_COMMITTED');
+    chk($rep['journal_reconciliation']['verified_lots']===1,'missing ledger blocks next unit');
+    $rep=[];reject(function()use($cfg,$s,&$rep,$preview){ivrJournalProof($cfg,$s,$rep,fn($c)=>[],$preview);},'JOURNAL_INVENTORY_CHANGED');
+    $rep=[];$n=0;$drift=static function(array $p)use(&$n):array{$n++;return ['hash'=>lotId($p['request']),'receipt'=>['mode'=>'preview','plan'=>str_repeat('c',64),'safety'=>str_repeat($n===1?'d':'a',64),'results'=>array_fill(0,$p['request']['limit'],['digest'=>str_repeat('e',64),'existing'=>true])]];};
+    reject(function()use($cfg,$s,&$rep,$drift){ivrJournalProof($cfg,$s,$rep,fn($c)=>$s['groups'],$drift);},'JOURNAL_FISCAL_DRIFT');
+    $observed=['plan'=>IVR_PLAN,'version'=>IVR_JOURNAL_OLD,'completed'=>85,'done'=>1430,'total'=>75091,'batches'=>3918,'busy'=>false];
+    chk(ivrJournalEligible($observed,IVR_JOURNAL_NEW)&&!ivrJournalEligible($observed,str_repeat('0',64)),'pin observed footprint');
+    echo "PASS V3: exact 85 lots/1430 units receipt contract, missing ledger, fiscal drift, inventory change and other footprints blocked.\n";
     echo "PASS V2: exact previous shared bytes, all sealed groups, compatible shared transition, tampered seal/new policy rejected, progress preserved.\n";
     echo "PASS: exact fingerprint, bounded proof, cursor, fail-closed engine/config/unknown changes, backup, rebind, fresh authorization, idempotence.\n";
 }finally{clean($root);}
