@@ -14,9 +14,33 @@ final class MigrationProdOperatorForm
     const LOGIN='prod_operator_login';
     const FORM_CSRF='prod_operator_csrf';
     static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
+    // GET filters only: keep the original no-query contract on every POST.
+    // Validate raw pairs (no PHP key normalization, arrays, duplicate keys,
+    // percent-encoded separators, arbitrary arguments, or URL credentials).
+    static function readQuery(string $query):bool{
+        if($query==='')return true;
+        if(strlen($query)>256)return false;
+        $rules=['inc_reason'=>'/^[A-Z][A-Z0-9_]{1,79}$/D','inc_page'=>'/^[1-9][0-9]{0,5}$/D',
+            'inc_idpag'=>'/^[1-9][0-9]{0,9}$/D','utm_source'=>'/^chatgpt\\.com$/D'];
+        $seen=[];
+        foreach(explode('&',$query) as $part){
+            $pair=explode('=',$part,2);
+            if(count($pair)!==2)return false;
+            [$key,$value]=$pair;
+            if(!isset($rules[$key])||isset($seen[$key])||preg_match($rules[$key],$value)!==1)return false;
+            $seen[$key]=true;
+        }
+        return true;
+    }
     static function origin(array $server):bool{
-        return ($server['HTTPS']??null)==='on'&&($server['HTTP_HOST']??null)===self::HOST
-            &&($server['QUERY_STRING']??'')===''&&in_array($server['REQUEST_METHOD']??null,['GET','POST'],true);
+        if(($server['HTTPS']??null)!=='on'||($server['HTTP_HOST']??null)!==self::HOST)return false;
+        $query=$server['QUERY_STRING']??'';
+        if(!is_string($query))return false;
+        return match($server['REQUEST_METHOD']??null){
+            'GET'=>self::readQuery($query),
+            'POST'=>$query==='',
+            default=>false
+        };
     }
     static function config(array $c):bool{
         return ($c['environment']??null)==='production'&&getenv('SIF_ENV')==='production'
