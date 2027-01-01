@@ -78,8 +78,8 @@
     function unavailable(expired) {
         terminal = expired;
         render('UNAVAILABLE', 'No podem consultar l’estat del pagament',
-            expired ? 'L’enllaç de consulta no és vàlid o ha caducat. Secretaria pot comprovar l’operació.'
-                : 'Ara mateix no hem pogut consultar el resultat. Pots tornar-ho a provar sense repetir el pagament.',
+            expired ? 'L’enllaç de consulta no és vàlid o ha caducat. Si necessites ajuda, escriu a suport.informatic@prisma.cat.'
+                : 'Ara mateix no hem pogut consultar el resultat. Pots tornar-ho a provar sense repetir el pagament. Si el problema persisteix, escriu a suport.informatic@prisma.cat.',
             AGAIN, expired, !expired, false);
     }
     function schedule() {

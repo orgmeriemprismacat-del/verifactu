@@ -43,7 +43,7 @@
     async function read() {
         const version = ++readVersion;
         if (stopped || !view) {
-            show('No es pot consultar aquest rebut', 'La referència de consulta no és vàlida. Contacta amb secretaria i no repeteixis el pagament.');
+            show('No es pot consultar aquest rebut', 'La referència de consulta no és vàlida. Escriu a suport.informatic@prisma.cat i no repeteixis el pagament.');
             return;
         }
         clearPending();
@@ -67,14 +67,14 @@
                 || payment.document_status !== 'NOT_CHECKED') throw new Error('invalid response');
             show(states[payment.status][0], states[payment.status][1],
                 payment.status === 'CONFIRMED' ? confirmedEmailNotice : '');
-            if(card){card.setAttribute('data-state',payment.status);retry.hidden=payment.status==='CONFIRMED'||payment.status==='REJECTED'||payment.status==='CANCELLED';if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(card,payment);}
+            if(card){var contact=card.querySelector('.prisma-course-return-contact');if(contact)contact.hidden=payment.status!=='REVIEW';card.setAttribute('data-state',payment.status);retry.hidden=payment.status==='CONFIRMED'||payment.status==='REJECTED'||payment.status==='CANCELLED';if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(card,payment);}
             if ((payment.status === 'PENDING' || payment.status === 'PROCESSING') && ++attempt <= 5) {
                 timer = root.setTimeout(function () { timer = null; read(); }, Math.min(1000 * Math.pow(2, attempt), 10000));
             }
         } catch (_error) {
             if (version === readVersion && !stopped) {
                 if(card){card.setAttribute('data-state','UNAVAILABLE');retry.hidden=false;}
-                show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Contacta amb secretaria; no tornis a pagar.');
+                show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Escriu a suport.informatic@prisma.cat; no tornis a pagar.');
             }
         } finally {
             root.clearTimeout(timeout);

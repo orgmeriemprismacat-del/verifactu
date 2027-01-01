@@ -38,8 +38,8 @@
         note.textContent = '';
         title.textContent = 'Estat del rebut de grup no disponible';
         message.textContent = expired
-            ? 'La referència o sessió és invàlida o ha caducat. Contacta amb secretaria; no repeteixis el pagament.'
-            : 'No hem pogut recuperar el resultat. Pots reconsultar l’estat sense repetir el cobrament.';
+            ? 'La referència o sessió és invàlida o ha caducat. Escriu a suport.informatic@prisma.cat; no repeteixis el pagament.'
+            : 'No hem pogut recuperar el resultat. Pots reconsultar l’estat sense repetir el cobrament. Si el problema persisteix, escriu a suport.informatic@prisma.cat.';
         retry.hidden = expired;
     }
 

@@ -1,4 +1,4 @@
-# Retorns PAY: CURS, PACK, GRUP, USOC/receptor i REGAL
+# Retorns PAY: CURS, PACK, GRUP, USOC (via CURS), receptor de PACK/GRUP i REGAL
 
 ## Contracte visual i funcional
 

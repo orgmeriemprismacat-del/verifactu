@@ -7178,6 +7178,6 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 
 ### DEC-PAY-RETURN-STATUS-NAVIGATION-2027-01-01-01
 
-- Retorns CURS, PACK, GRUP, USOC/receptor i REGAL: recuperar el disseny comú i les còpies privades, preservar els missatges aprovats de confirmació, correu (5 minuts) i imports confirmats.
+- Retorns CURS, PACK, GRUP, USOC (via CURS) i REGAL, inclòs el retorn per receptor de PACK/GRUP: recuperar el disseny comú i les còpies privades, preservar els missatges aprovats de confirmació, correu (5 minuts) i imports confirmats.
 - Retorn OK: mostrar «Torna a la pàgina de pagament» únicament amb cobrament CONFIRMED/PARTIAL_CONFIRMED verificat i accés original encara disponible. KO: incentivar la consulta del pagament, distingint rebuig/cancel·lació signada, intents substituïts i pendents locals sense afirmar que el banc no ha cobrat. Conservació de REVIEW davant evidència ambigua.
 - Navegació per sessió local acotada; revalidació d'accés original, OTP i saldo al checkout. No es creen comandes, no s'activen flags, no s'efectuen cobraments ni consultes bancàries. Vegeu `documentacio/07-operacio-i-desplegaments/PAY-RETORNS-CINC-CIRCUITS-2027-01-01.md`.
