@@ -30,6 +30,7 @@ copy(__DIR__ . '/../src/Service/OriginalPaymentMailTemplate.php',
     $fixtureRoot . '/src/Service/OriginalPaymentMailTemplate.php');
 copy(__DIR__ . '/../src/Service/CourseCampusMailPolicy.php',
     $fixtureRoot . '/src/Service/CourseCampusMailPolicy.php');
+copy(__DIR__.'/../src/Service/CoursePaymentBillingRecipient.php', $fixtureRoot.'/src/Service/CoursePaymentBillingRecipient.php');
 file_put_contents($fixtureRoot . '/config/sif.php', <<<'CONFIG'
 <?php
 return ['env' => getenv('UC058_FIXTURE_ENV') ?: 'test'];
@@ -57,6 +58,10 @@ namespace Prisma\Sif\Tests\Uc058 {
                 event('WRITE_SQL');
                 throw new \LogicException('Only fixture SELECT is allowed');
             }
+            if (!$this->legacy && str_contains($query, 'FROM redsys_payment_intent')) {
+                event('INTENT_SELECT');
+                return new FixtureStatement(false, intent: true);
+            }
             event($this->legacy ? 'WEB_SELECT' : 'SIF_SELECT');
             return new FixtureStatement(
                 $this->legacy,
@@ -72,7 +77,8 @@ namespace Prisma\Sif\Tests\Uc058 {
             private bool $legacy,
             private bool $selector = false,
             private bool $payment = false,
-            private bool $fiscalLink = false
+            private bool $fiscalLink = false,
+            private bool $intent = false
         ) {}
         public function execute(?array $params = null): bool {
             $this->uuid = isset($params[0]) ? (string) $params[0] : null;
@@ -159,14 +165,16 @@ namespace Prisma\Sif\Tests\Uc058 {
                 ), true, 512, JSON_THROW_ON_ERROR);
                 return array_column(array_slice($fixture['batch_rows'] ?? [], 0, 20), 'UUID_NOTIFICATION');
             }
-            if (!$this->legacy) { throw new \LogicException('Unexpected fetchAll'); }
+            if (!$this->intent) { throw new \LogicException('Unexpected fetchAll'); }
             $events = file((string) getenv('UC058_FIXTURE_EVENTS'),
                 FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
             $email = in_array('CLAIM', $events, true)
-                && (string) getenv('UC058_FIXTURE_POSTCLAIM_WEB_EMAIL') !== ''
-                ? (string) getenv('UC058_FIXTURE_POSTCLAIM_WEB_EMAIL')
+                && (string) getenv('UC058_FIXTURE_POSTCLAIM_BILLING_EMAIL') !== ''
+                ? (string) getenv('UC058_FIXTURE_POSTCLAIM_BILLING_EMAIL')
                 : ((string) getenv('UC058_FIXTURE_EMAIL') ?: 'student@example.test');
-            return [['NOM' => 'Prova', 'COGNOMS' => 'Sintetica', 'CORREU' => $email]];
+            return [['IDPAG'=>12, 'SOURCE_TYPE'=>'CURS', 'SOURCE_ID'=>34,
+                'SNAPSHOT_JSON'=>json_encode(['inscription'=>['ID'=>34], 'payment'=>['idpag'=>12],
+                    'confirmed_billing'=>['name'=>'Prova Sintetica','email'=>$email]], JSON_THROW_ON_ERROR)]];
         }
     }
 }
@@ -189,7 +197,21 @@ namespace Prisma\Sif\Service {
     // This isolated worker probe intentionally tests SMTP/claim fences, not
     // the real signed bank source. The real evidence service is exercised
     // by run-uc058-original-course-full-template-no-db.php with fake PDO.
+    final class CoursePaymentFiscalMailAttachment {
+        public function prepare(\PDO $db, string $invoice, string $email, string $root): array {
+            return ['ready'=>true,'name'=>'fixture.pdf','bytes'=>'%PDF-test','sha256'=>hash('sha256','%PDF-test')];
+        }
+    }
+    final class PaymentResguardCopyPolicy {
+        public static function address(string $env, bool $enabled): ?string { return null; }
+    }
+    final class WorkerSmtpProfile {
+        public static function resolve(array $config, string $circuit): array {
+            return ['from_name'=>'Test','from_email'=>'qa@example.test','reply_to'=>'qa@example.test'];
+        }
+    }
     final class CoursePaymentMailPresentation {
+        public static function withoutWeb(array $payload): array { return $payload; }
         public function enrich(
             \PDO $sif, \PDO $web, array $payload, string $env
         ): array {
@@ -231,7 +253,13 @@ namespace Prisma\Sif\Service {
         }
     }
 }
+namespace Prisma\Mail {
+    final class MailConfig {
+        public static function applyTransport($mail, array $settings): void { $mail->isSMTP(); }
+    }
+}
 namespace {
+    require_once __DIR__ . '/Service/CoursePaymentBillingRecipient.php';
     require_once __DIR__ . '/Service/CourseCampusMailPolicy.php';
     require_once __DIR__ . '/Service/OriginalPaymentMailTemplate.php';
 }
@@ -251,10 +279,14 @@ final class PHPMailer {
     public function __construct(bool $exceptions = false) {}
     public function isSMTP(): void {}
     public function isHTML(bool $enabled): void {}
-    public function setFrom(string $email, string $name): void {}
-    public function addReplyTo(string $email, string $name): void {}
-    public function addAddress(string $email, string $name): void {
+    public function setFrom(string $email, string $name): bool { return true; }
+    public function addReplyTo(string $email, string $name): bool { return true; }
+    public function addAddress(string $email, string $name): bool {
         \Prisma\Sif\Tests\Uc058\event('MAIL_ADDRESS');
+        return true;
+    }
+    public function addStringAttachment(string $bytes, string $name, string $encoding, string $type): bool {
+        return $bytes === '%PDF-test' && $type === 'application/pdf';
     }
     public function addBCC(string $email, string $name = ''): bool {
         \Prisma\Sif\Tests\Uc058\event('MAIL_BCC');
@@ -283,6 +315,7 @@ $baseRow = [
     'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
     'STATUS' => 'PENDING',
     'PAYLOAD_JSON' => json_encode([
+        'source_type'=>'CURS', 'recipient_resolution'=>'FROZEN_PAY_BILLING_EMAIL_HASH',
         'inscription_id' => 34, 'idpag' => 12, 'ds_order' => '1234',
         'course_title' => 'Curs sintetic', 'payment_amount' => '10.00',
         'num_visible' => 'F1-TEST-1', 'payment_status' => 'PARTIALLY_PAID',
@@ -307,7 +340,7 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_EMAIL' => 'student@example.test',
         'UC058_FIXTURE_CLAIM_OK' => '0',
         'UC058_FIXTURE_POSTCLAIM_SIF_DRIFT' => '0',
-        'UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => '',
+        'UC058_FIXTURE_POSTCLAIM_BILLING_EMAIL' => '',
         'UC058_FIXTURE_SMTP_FALSE' => '0',
         'UC058_FIXTURE_CHARGE_MISSING' => '0',
         'UC058_FIXTURE_CHARGE_STATE' => 'CONFIRMED',
@@ -377,8 +410,9 @@ try {
     ): void {
         [$exit, $result, $events] = $run($baseRow, [$uuid],
             ['UC058_FIXTURE_STOP_AT_WEB' => '1']);
-        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'Expected WEB sentinel');
-        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN'], 'Supported version was not dispatched');
+        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'Expected missing DEV recipient to block after optional WEB lookup');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'INTENT_SELECT', 'SIF_SELECT',
+            'SIF_SELECT', 'MAIL_EVIDENCE_READ', 'WEB_OPEN'], 'Supported version was not dispatched');
     });
     foreach (['SENT', 'SENDING', 'FAILED', 'CANCELLED'] as $status) {
         $check('historical terminal ' . $status, static function () use (
@@ -437,7 +471,7 @@ try {
         ]);
         $expect($exit === 0 && ($result['status'] ?? '') === 'DRY_RUN_READY',
             'Future PENDING dry-run was treated as delivery');
-        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN', 'WEB_SELECT'],
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'INTENT_SELECT'],
             'Read-only future dry-run changed DB or SMTP state');
     });
     foreach (['development', 'test', 'local'] as $environment) {
@@ -450,7 +484,7 @@ try {
             $expect(($result['transport_verified'] ?? null) === false, 'Dry-run claimed SMTP validation');
             $expect(($result['smtp_attempted'] ?? null) === false, 'Dry-run claimed SMTP attempt');
             $expect(($result['delivery_attempt_created'] ?? null) === false, 'Dry-run created an attempt');
-            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN', 'WEB_SELECT'], 'Unexpected dry-run side effect');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'INTENT_SELECT'], 'Unexpected dry-run side effect');
             $expect(!str_contains(json_encode($result), 'student@example.test'), 'Dry-run disclosed email');
         });
     }
@@ -497,9 +531,10 @@ try {
                 'UC058_FIXTURE_STOP_AT_WEB' => '1',
             ]);
             $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR',
-                'Allowed mode did not reach safe WEB sentinel');
-            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN'],
-                'Authorized mode changed route before WEB');
+                'Allowed mode did not hit the synthetic claim rejection');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'INTENT_SELECT', 'SIF_SELECT',
+                'SIF_SELECT', 'MAIL_EVIDENCE_READ', 'WEB_OPEN', 'PHPMAILER_LOAD', 'MAIL_ADDRESS', 'CLAIM'],
+                'Optional WEB outage did not stop at the synthetic claim');
         });
     }
     $check('malformed UUID rejected before database', static function () use (
@@ -657,16 +692,16 @@ try {
             'SIF drift did not journal a known pre-SMTP failure');
         $expect(!in_array('SMTP_SEND', $events, true), 'SIF drift reached SMTP');
     });
-    $check('postclaim WEB recipient drift completes FAILED before SMTP', static function () use (
+    $check('postclaim billing recipient drift completes FAILED before SMTP', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
     ): void {
         [$exit, $result, $events] = $run($baseRow, [$uuid],
-            $smtpFixture + ['UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => 'changed@example.test']);
+            $smtpFixture + ['UC058_FIXTURE_POSTCLAIM_BILLING_EMAIL' => 'changed@example.test']);
         $expect($exit === 1 && ($result['reason'] ?? '') === 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
-            'WEB recipient drift was not blocked');
+            'Billing recipient drift was not blocked');
         $expect(in_array('CLAIM', $events, true) && in_array('COMPLETE', $events, true),
-            'WEB drift did not journal a known pre-SMTP failure');
-        $expect(!in_array('SMTP_SEND', $events, true), 'WEB drift reached SMTP');
+            'Billing drift did not journal a known pre-SMTP failure');
+        $expect(!in_array('SMTP_SEND', $events, true), 'Billing drift reached SMTP');
     });
     $check('stable postclaim reaches only synthetic ambiguous SMTP sentinel', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
@@ -702,7 +737,7 @@ try {
 } finally {
     foreach (['scripts/worker.php', 'src/autoload.php',
         'src/Service/OriginalPaymentMailTemplate.php',
-        'src/Service/CourseCampusMailPolicy.php',
+        'src/Service/CourseCampusMailPolicy.php', 'src/Service/CoursePaymentBillingRecipient.php',
         'config/sif.php', 'row.json', 'events.txt',
         'vendor/phpmailer/src/Exception.php', 'vendor/phpmailer/src/SMTP.php',
         'vendor/phpmailer/src/PHPMailer.php'] as $file) {

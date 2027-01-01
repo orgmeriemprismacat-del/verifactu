@@ -9,7 +9,7 @@ final class Fixtures
         return array_replace_recursive([
             'idempotency_key' => 'REDSYS|CURS|IDPAG:123|ORDER:999999',
             'series' => 'A',
-            'year' => 2026,
+            'year' => (new \Prisma\Sif\Service\FiscalYearResolver())->currentIssueYear(),
             'type' => 'F1',
             'source_channel' => 'REDSYS',
             'created_by' => 'test-runner',
