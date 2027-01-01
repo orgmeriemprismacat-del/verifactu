@@ -7065,3 +7065,8 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ### 01/01/2027 · DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01 — Perímetre complementari i saldos diferits
 
 **ACORDADA la preparació per Meriem:** [decisió i límits](DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01.md). Promocions/codis_errors_web/tramitsDep importació manual; provincies/keywords excloses; REGAL només necessitat acreditada (criteri concret pendent); credit_balance diferit, no backfill ni esborrat. Deu taules amb SELECTs privats de PK absents, divergències i extres en revisió; lector independent de claims WEB/inscripcions, diagnòstic de rellotge i residuals fiscals, no executor ni classificació definitiva dels set plans. [Runbook](../../sif/private/migration-complement/README.md) i [roadmap](../../sif/private/migration-complement/ROADMAP.md). 27 contractes PHP WASM i lint, prova estàtica PASS; MySQL/hosting i verificació fiscal pendents. Cap canvi del migrador, dades, flags, DDL, secrets, plans o codi de runtime. NO GO d'aplicació.
+
+
+## 2027-01-01 · DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01 — Recuperació sense bloqueig indefinit
+
+**ACORDADA (objectiu) per Meriem:** completar recuperació automàtica de cinc circuits sense flags ni cobrament. [Decisió i límits](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md). Protocol de no-exposició de dues fases PENDENT; mai inferir prova de no-exposició d'absència de registre històric, timeout o caducitat. Productor bancari segueix pendent del contracte; no tocar regles UC112/owners. Implementat només SQL de contrast exacte de custòdia i owner, 61 fixtures SQLite PASS; MySQL/ordre real no resolta, cap mutació, cobrament o activació.
