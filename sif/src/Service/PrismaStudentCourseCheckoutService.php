@@ -156,6 +156,8 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'CURS',$enrollmentId,(int)$enrollment['IDPAG']);
+            foreach($replaced as $old)if($dsOrder===$old['DS_ORDER'])$dsOrder=(new RedsysDsOrderGenerator())->generate();
             // UC-112 cross-channel recovery: a historical USOC or CURS order
             // may be retired yet receive a late signed callback or CHARGE.
             // Reuse the canonical five-source check while the enrollment lock
@@ -586,6 +588,11 @@ final class PrismaStudentCourseCheckoutService
             // A verified-retired order was rechecked against the bank journal
             // under the same enrollment lock above. A merely CANCELLED intent,
             // or a previously notified USOC payment, is NOT clearance for AP.
+            if (($intent['INTENT_STATUS'] ?? null) === RedsysLocalCheckoutRetry::STATE && $recorded===0) {
+                $local=$this->intentRecords->findByDsOrder($db,(string)$intent['DS_ORDER'],true);
+                if(!$local)throw SifException::conflict('Superseded checkout disappeared');
+                RedsysLocalCheckoutRetry::assertNoLocalReceipt($db,$local);continue;
+            }
             if (($intent['INTENT_STATUS'] ?? null) === 'CANCELLED'
                 && is_string($intent['VERIFIED_RETIRED_UUID'] ?? null)
                 && $intent['VERIFIED_RETIRED_UUID'] !== ''

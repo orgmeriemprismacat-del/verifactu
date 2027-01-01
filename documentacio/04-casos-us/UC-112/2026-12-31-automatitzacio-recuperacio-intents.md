@@ -73,3 +73,8 @@ L'informe conserva estat, etapa, entorn/ mode validats quan disponibles, comptad
 ## Barrera compatible i productor privat (01/01/2027)
 
 Vegeu [decisió i límits](../../../00-control/01-governanca/DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md). Els cinc orígens passen per la barrera de lliurament de la resposta SIF; els històrics sense journal continuen el protocol antic, els RESERVED/RETIRED_UNEXPOSED mai no es publiquen per aquesta ruta. 63 proves de contracte. Productor privat del sobre existent (42 proves), només amb adaptador bancari de confiança, sense endpoint, publicació o adaptador real instal·lat. No és encara renovació automàtica de custòdia; falta el protocol complet de WEB/PAY, els locks de renovació i el contracte del terminal. No executar el DDL candidat ni afirmar resolució PROD; sense flags ni cobrament.
+
+
+## Nova regla de checkout local (01/01/2027)
+
+[DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01](../../../00-control/01-governanca/DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md) reemplaça la consulta bancària com a requisit del reintent. DEV/PROD: els PENDING vençuts amb owner canònic i sense evidència local de cobrament passen a SUPERSEDED, nou DS_ORDER; la prova de negativa final signada que ja existeix també permet la substitució. No fer DELETE ni omplir la taula de retirada verificada amb evidència local. Les autoritzacions tardanes es conserven en REVIEW; un segon ordre autoritzat que solapa la mateixa obligació obre incidència HIGH. No cal cron per aquest circuit. 99 comprovacions offline; SQL real/HTTP/FTP no verificats.

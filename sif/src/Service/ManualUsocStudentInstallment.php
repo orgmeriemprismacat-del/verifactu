@@ -338,9 +338,11 @@ final class ManualUsocStudentInstallment
         $suffix=$lock?' FOR UPDATE':'';
         $proofs=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_OPERATION=? ORDER BY UUID_INTENT LIMIT 1001'.$suffix,[$op['UUID_OPERATION']]);
         if(count($proofs)>1000)self::conflict();
-        if($proofs===[])return [];
+        $local=RedsysLocalCheckoutRetry::operationHistory($db,$op['UUID_OPERATION'],'USOC_ALUMNE',$id,$idpag,$lock);
+        if($proofs===[]&&$local===[])return [];
         $guard=new RedsysPaymentIntentService(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new \Prisma\Sif\Domain\UuidGenerator());
-        $guard->assertVerifiedIndividualRetirementStillUnpaid($db,$op,$idpag,$id,'USOC_ALUMNE',$lock);
+        if($proofs!==[])$guard->assertVerifiedIndividualRetirementStillUnpaid($db,$op,$idpag,$id,'USOC_ALUMNE',$lock);
+        foreach($local as $old)$proofs[]=['SOURCE_TYPE'=>'USOC_ALUMNE','UUID_INTENT'=>$old['UUID_INTENT']];
         $result=[];
         foreach($proofs as $proof){
             if($proof['SOURCE_TYPE']!=='USOC_ALUMNE')self::conflict();
