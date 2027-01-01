@@ -50,7 +50,10 @@ final class TransitionalCourseChangeNativePreparation
         if($m['fee']>0){
             self::need(($m['paid']===0
                     ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-                    :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
+                    :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                        ||(!array_key_exists('fiscal_plan',$a)&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                            &&($a['fiscal_resolved']??null)===false&&($a['requires_invoice_scope']??null)===true
+                            &&TransitionalCourseChangeDriver::nativeFeeAmounts($m))))
                 &&($a['fee_prior_cents']??null)===($m['fee_prior']??null)
                 &&($a['fee_increment_cents']??null)===($m['fee_increment']??null));
         }else{

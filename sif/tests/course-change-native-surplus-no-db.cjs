@@ -11,7 +11,7 @@ const reserve=read('PendingRefundCourseChange');
 const queue=read('PendingRefundCases');
 const multi=read('TransitionalCourseChangeMultiFiscalHandoff');
 const handoff=read('TransitionalCourseChangeFiscalHandoff');
-assert.match(driver,/\$split\['reserved'\]===max\(0,\$paid-\$price\)/);
+assert.match(driver,/\$split\['reserved'\]===max\(0,\$paid-\$total\)/);
 assert.match(driver,/\$split\['kept'\]===0/);
 assert.match(context,/\$combined\[\$lot\]===\$entry\['cents'\]/);
 assert.match(context,/\$a\['roots'\]\[\$lot\]===\$lot/);
@@ -49,3 +49,16 @@ assert.match(producer,/!in_array\(\$m\['UUID_FACTURA'\],self::unfundedScope\(\$p
 assert.ok(producer.indexOf('assertUnfundedOriginalLocked(')<producer.indexOf("self::append($db,$a,'UC071_FISCAL_PREPARED'"));
 assert.match(multi,/\$d\['unfunded_originals'\]\?\?null\)===\$unfunded/);
 assert.match(multi,/assertUnfundedOriginalLocked\(\$db,\$id,\$origin,true\)/);
+
+// V4 fees are covered by the same native document and receipt owners.
+const resolution=read('TransitionalCourseChangeFiscalResolution');
+const scoped=read('TransitionalCourseChangeScopedTransfer');
+assert.match(producer,/UC071_FISCAL_ISSUE_PLAN_V4/);
+assert.match(multi,/UC071_MULTI_FISCAL_HANDOFF_V4/);
+assert.match(producer,/assertFeePayload\(\$a,\$payload\)/);
+assert.match(producer,/assertOriginalCourseLine\(\$lines,\$a\['origin'\]/);
+assert.match(context,/native_fiscal_plan_schemas'\]=\[TransitionalCourseChangeFiscalProducer::FEE_SCHEMA\]/);
+assert.match(multi,/identifyFeeLine\(\$lines,\$target/);
+assert.match(scoped,/array_sum\(\$p\['parts'\]\)===\$total/);
+assert.match(resolution,/TransitionalCourseChangeDriver::nativeFeeAmounts\(\$n\)/);
+console.log('PASS native V4 fee and full transfer source wiring (source-only)');

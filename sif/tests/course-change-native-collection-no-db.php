@@ -141,3 +141,32 @@ $ap=$approval;$ap['parts']=[$m=>4000,$n=>1000];
 $check($portfolio,$ap);
 $ap['parts']=[$m=>3000,$n=>2000];refuses(static fn()=>$check($portfolio,$ap));
 echo "PASS native multi-F1 collection, exact direct receipts and rejection matrix\n";
+
+// Fully covered first native management fee must not create another charge.
+// Same genuine child history; the new F1 covers tuition + separate fee.
+$feeDecision=$single;
+$feeDecision['fiscal_target_cents']=5000;
+$feeDecision['management_fee_breakdown']=['price'=>4500,'prior'=>0,'increment'=>500,'total'=>5000];
+$feeDecision['fiscal_documents']=['schema'=>'UC071_MULTI_FISCAL_HANDOFF_V4',
+    'replacements'=>[$x=>5000],'fee_scope'=>['course_cents'=>4500,'fee_cents'=>500],
+    'fee_line_id'=>35,'fee_lines_sha256'=>str_repeat('a',64)];
+$feeEvent=$event;$feeEvent['DECISION_JSON']=json_encode($feeDecision,JSON_THROW_ON_ERROR);
+$feeProof=$validate($feeEvent,$singleBatch,$journal,$singleRows);
+same(5000,$feeProof['already_paid_cents']);
+same(5000,Evidence::invoicePaid($feeProof,$x,0,5000));
+Evidence::assertNativeDirectReceipts($feeProof,$singleRows,[]);
+refuses(static fn()=>Evidence::invoicePaid($feeProof,$x,1,5000));
+foreach ([
+    ['fee_line_id'=>0],['fee_lines_sha256'=>''],['fee_scope'=>['course_cents'=>4501,'fee_cents'=>499]],
+    ['schema'=>'UC071_MULTI_FISCAL_HANDOFF_V3'],
+] as $patch) {
+    $bad=$feeDecision;$bad['fiscal_documents']=array_replace($bad['fiscal_documents'],$patch);
+    $e=$event;$e['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+    refuses(static fn()=>$validate($e,$singleBatch,$journal,$singleRows));
+}
+$bad=$feeDecision;$bad['fiscal_target_cents']=5100;$bad['management_fee_breakdown']['total']=5100;
+$bad['management_fee_breakdown']['increment']=600;$bad['fiscal_documents']['fee_scope']['fee_cents']=600;
+$bad['fiscal_documents']['replacements'][$x]=5100;
+$e=$event;$e['DECISION_JSON']=json_encode($bad,JSON_THROW_ON_ERROR);
+refuses(static fn()=>$validate($e,$singleBatch,$journal,$singleRows));
+echo "PASS native V4 collection evidence, full coverage and rejection of altered or underfunded fees\n";

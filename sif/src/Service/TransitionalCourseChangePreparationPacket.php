@@ -175,7 +175,8 @@ final class TransitionalCourseChangePreparationPacket
         if ($native) $scope['fiscal_action']='RECTIFY_AND_REISSUE';
         if ($m['fee']>0) {
             $prior=$m['fee_prior']??null;$increment=$m['fee_increment']??null;
-            self::check($manual&&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0
+            self::check(($manual||($native&&TransitionalCourseChangeDriver::nativeFeeAmounts($m)))
+                &&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0
                 &&$prior+$increment===$m['fee']&&$prior<$o['price_cents']
                 &&($prior===0||$m['paid']<=$o['price_cents'])
                 &&($a['fee_prior_cents']??null)===$prior&&($a['fee_increment_cents']??null)===$increment);

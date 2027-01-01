@@ -179,3 +179,94 @@ foreach (['TIPUS_ASSIGNACIO'=>'REFUND','ESTAT'=>'PENDING','IDPAG'=>999,'IMPORT_A
     rejects(static fn()=>Producer::receiptPartition($payment,1010,$lots,$bad,$integrity));
 }
 echo "PASS native surplus split, fiscal plan, FAC044 authority, original lot scope and installment CHARGE\n";
+
+// Native V4: several separately attributed original F1s and the first,
+// fully funded fee. All excess remains on the original receipts in FAC044.
+$feeAmounts=array_replace($m,['fee'=>500,'fee_prior'=>0,'fee_increment'=>500,
+    'due'=>-2500,'destination_paid'=>6500,'reserved_at_origin'=>2500]);
+$feePayload=$payload;
+$feePayload['totals']['total']='65.00';
+$feePayload['lines']=[
+    ['concept'=>'Curs','source_type'=>'INSCRIPCIO','source_id'=>'20','total'=>'70.00','discount_amount'=>'0.00'],
+    ['concept'=>'Descompte Alumne PrisMa','source_type'=>null,'source_id'=>null,'total'=>'-10.00','discount_amount'=>'10.00','base'=>'0.00'],
+    ['concept'=>'Despeses de gestió de canvi de curs','source_type'=>null,'source_id'=>null,'total'=>'5.00','discount_amount'=>'0.00','base'=>'5.00'],
+];
+$feePlan=array_replace($plan,['schema'=>Producer::FEE_SCHEMA,'replacements'=>[$slot=>$feePayload],
+    'reserve_by_lot'=>[$l2=>$f2,$l3=>$f2]]);
+$feeApproval=array_replace($a,['amounts'=>$feeAmounts,'parts'=>[$l1=>3000,$l2=>3500],
+    'reserve_parts'=>[$l2=>500,$l3=>2000],'fiscal_issue_plan'=>$feePlan]);
+same(['transfer'=>6500,'reserve'=>2500],Driver::nativeAmountSplit($feeAmounts));
+same($feePlan,Producer::plan($feeApproval));
+Producer::assertCollectibleReplacements($feeApproval,$feePlan);
+same(['price'=>6000,'prior'=>0,'increment'=>500,'total'=>6500],
+    \Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution::feePlan($feeApproval));
+foreach ([
+    ['fee_prior'=>100,'fee_increment'=>400],
+    ['paid'=>6400,'due'=>100,'destination_paid'=>6400,'reserved_at_origin'=>0],
+    ['fee_increment'=>501],
+] as $patch) {
+    $bad=$feeApproval;$bad['amounts']=array_replace($feeAmounts,$patch);rejects(static fn()=>Producer::plan($bad));
+}
+foreach ([
+    ['concept'=>'Altres conceptes'],
+    ['source_type'=>'INSCRIPCIO','source_id'=>'20'],
+    ['discount_amount'=>'1.00'],
+    ['total'=>'4.99'],
+] as $patch) {
+    $bad=$feeApproval;$bad['fiscal_issue_plan']['replacements'][$slot]['lines'][2]=array_replace($feePayload['lines'][2],$patch);
+    rejects(static fn()=>Producer::plan($bad));
+}
+$bad=$feeApproval;$bad['fiscal_issue_plan']['replacements'][$slot]['lines'][]=$feePayload['lines'][2];rejects(static fn()=>Producer::plan($bad));
+$bad=$feeApproval;$bad['fiscal_issue_plan']['schema']=Producer::RESERVE_SCHEMA;rejects(static fn()=>Producer::plan($bad));
+$bad=$feeApproval;$bad['fiscal_issue_plan']['reserve_by_lot'][$l3]=$f1;
+// The pure plan does not know the physical receipt owner of a reserve-only
+// lot, but the subsequent candidate/locked verification must reject it.
+$bad['fiscal_issue_plan']['reserve_by_lot'][$l2]=$f1;rejects(static fn()=>Producer::plan($bad));
+$feeDocs=array_replace($docs,['schema'=>Multi::FEE_SCHEMA,'replacements'=>[$replacement=>6500],
+    'reserve_by_lot'=>$feePlan['reserve_by_lot'],'fee_scope'=>['course_cents'=>6000,'fee_cents'=>500]]);
+$feeDone=array_replace($feeApproval,['fiscal_resolved'=>true,'event'=>$event,'fiscal_documents'=>$feeDocs,
+    'invoice_scope'=>['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>[
+        $l1=>['source_invoice'=>$f1,'destination_invoice'=>$replacement],
+        $l2=>['source_invoice'=>$f2,'destination_invoice'=>$replacement]]]]);
+$feeSeal=Handoff::envelope($feeDone);
+same(true,Multi::feeScopeMatches($feeSeal,6500));
+same([$l2=>$f2,$l3=>$f2],$feeSeal['reserve_by_lot']);
+same(null,\Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution::envelope($feeDone));
+$fp=Funds::approvedPartition($feeDone,$event,'qa',10,20);
+Funds::assertScopedSurplusAttribution($fp,$source);
+same([$l2=>['enrollment_id'=>10,'cents'=>500],$l3=>['enrollment_id'=>10,'cents'=>2000]],
+    Change::beforeTransferCommand($event,'qa',$feeDone)['lots']);
+$bad=$feeDone;$bad['fiscal_documents']['fee_scope']['course_cents']=5999;rejects(static fn()=>Handoff::envelope($bad));
+$bad=$feeDone;$bad['fiscal_documents']['replacements'][$replacement]=6000;rejects(static fn()=>Handoff::envelope($bad));
+$bad=$feeDone;$bad['fiscal_documents']['schema']=Multi::RESERVE_SCHEMA;rejects(static fn()=>Handoff::envelope($bad));
+// First fee with a single receipt and no surplus: V4 still requires a
+// separate fee line and canonical signed empty reserve map.
+$onePlan=array_replace($feePlan,['corrections'=>[$f1=>$c(10)],'by_lot'=>[$l1=>$pair($f1)],'reserve_by_lot'=>[]]);
+$one=array_replace($feeApproval,['fiscal_issue_plan'=>$onePlan,'parts'=>[$l1=>6500],'roots'=>[$l1=>$l1],'reserve_parts'=>[],
+    'baseline'=>[10=>['idpag'=>1010,'before_cents'=>6500],20=>['idpag'=>1020,'before_cents'=>0]],
+    'amounts'=>array_replace($feeAmounts,['paid'=>6500,'due'=>0,'reserved_at_origin'=>0,'treatment'=>''])]);
+same($onePlan,Producer::plan($one));
+Producer::assertCollectibleReplacements($one,$onePlan);
+echo "PASS native V4 first fully funded management fee, multi/original reserve, discount and fail-closed cases\n";
+$feePacket=$packet;
+$feePacket['intent']['amounts']=$feeAmounts;
+$feePacket['source_documents']=[
+    ['uuid_factura'=>$f1,'historical'=>false,'status'=>'ATTRIBUTED_CHARGE','document_line_status'=>'DIRECT_DOCUMENT_NET',
+        'attributed_charge_cents'=>3000,'receipt_roots'=>[
+            ['root_movement_uuid'=>$l1,'uuid_payment'=>$payment,'line_id'=>1,'original_cents'=>3000]]],
+    ['uuid_factura'=>$f2,'historical'=>false,'status'=>'ATTRIBUTED_CHARGE','document_line_status'=>'DIRECT_DOCUMENT_NET',
+        'attributed_charge_cents'=>6000,'receipt_roots'=>[
+            ['root_movement_uuid'=>$l2,'uuid_payment'=>$payment,'line_id'=>2,'original_cents'=>4000],
+            ['root_movement_uuid'=>$l3,'uuid_payment'=>$payment,'line_id'=>2,'original_cents'=>2000]]],
+];
+$entry=static fn(string $lot,string $invoice,int $line,int $cents):array=>[
+    'root'=>$lot,'original_invoice'=>$invoice,'original_enrollment'=>10,'payment'=>$payment,'original_line'=>$line,'cents'=>$cents];
+$feePacket['receipt_fiscal_groups']=[
+    ['current_invoice_uuid'=>$f1,'cents'=>3000,'lots'=>[$l1=>$entry($l1,$f1,1,3000)]],
+    ['current_invoice_uuid'=>$f2,'cents'=>6000,'lots'=>[$l2=>$entry($l2,$f2,2,4000),$l3=>$entry($l3,$f2,2,2000)]],
+];
+same([$l1=>$f1,$l2=>$f2,$l3=>$f2],$context::nativeFiscalGroups($feePacket));
+$bad=$feePacket;$bad['source_documents'][1]['historical']=true;rejects(static fn()=>$context::nativeFiscalGroups($bad));
+$bad=$feePacket;$bad['receipt_fiscal_groups'][1]['lots'][$l2]['original_enrollment']=99;rejects(static fn()=>$context::nativeFiscalGroups($bad));
+$bad=$feePacket;$bad['source_documents'][]=$packet['source_documents'][0];rejects(static fn()=>$context::nativeFiscalGroups($bad));
+echo "PASS native V4 evidence candidate exact source lot set and historical rejection\n";

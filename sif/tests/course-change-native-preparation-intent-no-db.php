@@ -35,3 +35,19 @@ foreach(['request_input_hash'=>str_repeat('b',64),'source_idpag'=>124,'target_ed
 $changed=array_replace($request,['sif_attempted_at'=>'2027-01-01 10:00:00']);
 rejected(static fn()=>Native::assertIntent($approval,$changed));
 echo "PASS native preparation intent binding, unpaid management fees, wrong identity/amount/plan and attempted request\n";
+
+$draft['paid']=7700;ksort($draft,SORT_STRING);
+$input=['target'=>$target,'draft'=>$draft];
+$hash=hash('sha256',json_encode(['UC071_REQUEST_V1',$actor,$id,123,$input],
+    JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+$amounts=array_replace($amounts,['paid'=>7700,'destination_paid'=>7700,'pending'=>0,'due'=>0]);
+$request=array_replace($request,['input_hash'=>$hash,'reviewed_input'=>json_encode($input,JSON_THROW_ON_ERROR),
+    'reviewed_amounts'=>json_encode($amounts,JSON_THROW_ON_ERROR)]);
+$approval=array_replace($approval,['request_input_hash'=>$hash,'paid_cents'=>7700,
+    'fiscal_action'=>'RECTIFY_AND_REISSUE','fiscal_resolved'=>false,'requires_invoice_scope'=>true]);
+unset($approval['fiscal_plan']);
+Native::assertIntent($approval,$request);
+foreach (['fiscal_action'=>'NONE','fiscal_resolved'=>true,'requires_invoice_scope'=>false,'fee_increment_cents'=>499] as $field=>$value) {
+    $bad=array_replace($approval,[$field=>$value]);rejected(static fn()=>Native::assertIntent($bad,$request));
+}
+echo "PASS native first fully funded fee preparation intent\n";

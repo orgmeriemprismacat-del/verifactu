@@ -22,10 +22,13 @@ final class TransitionalCourseChangeFiscalHandoff
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA);
         if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::UNFUNDED_SCHEMA)
             self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::UNFUNDED_SCHEMA);
+        if (is_array($plan)&&($plan['schema']??null)===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA)
+            self::need(is_array($d)&&($d['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA);
         if(is_array($d)&&TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
             return TransitionalCourseChangeMultiFiscalHandoff::envelope($a);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
-            &&is_array($d)&&count($d)===4&&is_int($a['amounts']['price']??null)&&$a['amounts']['price']>0);
+            &&is_array($d)&&count($d)===4&&is_int($a['amounts']['price']??null)&&$a['amounts']['price']>0
+            &&($a['amounts']['fee']??0)===0);
         foreach(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid'] as $k)
             self::need(CourseReceiptOwnershipJournal::uuid($d[$k]??null));
         self::need(count(array_unique(array_values($d)))===4);

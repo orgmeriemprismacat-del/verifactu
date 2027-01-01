@@ -64,16 +64,30 @@ final class TransitionalCourseChangeDriver
 
     /** Native fiscal replacements cover the new course, not retained excess.
      * Hold the entire surplus on the original receipts through FAC044.
-     * No fee-bearing or retained-credit decision is inferred here. */
+     * Native management fees are limited to a first, fully funded fee.
+     * An independent V4 fiscal plan still has to verify its separate line. */
     public static function nativeAmountSplit(array $reviewed):array
     {
         $split=PendingRefundCourseChange::split($reviewed);
         $paid=$reviewed['paid'];$price=$reviewed['price'];
-        self::check($paid>0&&$price>0&&$reviewed['fee']===0&&$split['kept']===0
-            &&$split['reserved']===max(0,$paid-$price)
-            &&($reviewed['destination_paid']??null)===min($paid,$price)
+        $fee=$reviewed['fee'];$total=$price+$fee;
+        self::check($paid>0&&$price>0&&($fee===0
+                ?(!array_key_exists('fee_prior',$reviewed)&&!array_key_exists('fee_increment',$reviewed))
+                :self::nativeFeeAmounts($reviewed))
+            &&$split['kept']===0&&$split['reserved']===max(0,$paid-$total)
+            &&($reviewed['destination_paid']??null)===min($paid,$total)
             &&($reviewed['reserved_at_origin']??null)===$split['reserved']);
-        return ['transfer'=>min($paid,$price),'reserve'=>$split['reserved']];
+        return ['transfer'=>min($paid,$total),'reserve'=>$split['reserved']];
+    }
+
+    /** No new collection or prior-fee history is inferred from this plan. */
+    public static function nativeFeeAmounts(array $m):bool
+    {
+        return is_int($m['price']??null)&&$m['price']>0
+            &&is_int($m['fee']??null)&&$m['fee']>0
+            &&($m['fee_prior']??null)===0&&($m['fee_increment']??null)===$m['fee']
+            &&is_int($m['paid']??null)&&$m['paid']>=$m['price']+$m['fee']
+            &&$m['price']+$m['fee']<=9999999999&&$m['paid']<=9999999999;
     }
 
     public static function assertNativeAmounts(array $reviewed,array $parts,array $reserve=[]):void

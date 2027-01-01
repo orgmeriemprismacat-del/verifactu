@@ -67,3 +67,30 @@ a WEB PROD amb font i claim originals intactes. Preparar quarantena exacta
 d'aquests dos IDs, 118.135 candidates per a un preview propi, sense mutacions
 ni permisos; conservar segellats el pla i els 237 lots. Qualsevol altre drift
 bloqueja. Aplicació futura requereix revalidació i autorització independent.
+
+### Aplicació online dels camps documentals — 01/01/2027
+
+L'operadora autoritza preparar una via independent, sense aturar WEB/SIF,
+preservant el preview de recuperació complet (118.986 files, 118.135
+candidates després de les dues quarantenes originals). El nou executor
+`tools/web-prod-phase2-online-cron.php` no pren el lock nominal SIF, només
+l'observa; usa transaccions de màxim 50 IDs segellats amb espera de fila
+acotada, owner i DNI exactes, comprova l'origen segellat i conserva tots els
+camps aliens a la documentació. Noves files no afectades; divergències
+documentals o d'origen queden en revisió, no se sobreescriuen. Cap canvi al
+motor SIF, al pla ni a l'executor/previsualització anteriors. L'aplicació
+requereix una còpia real declarada, permís privat lligat al preview i al codi,
+i configuració local explícita; no parar serveis ni afirmar que no hi ha
+contenció puntual. Procediment i conciliació de rebuts a
+`sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md`.
+
+### Simplificació operativa — 01/01/2027
+
+A petició de l'operadora, l'execució deliberada del cron privat dedicat
+`tools/web-prod-phase2-online-apply-cron.php` constitueix l'autorització
+d'aplicar el pla documental ja previsualitzat. Reutilitza el motor online
+inalterat (empremta exacta), mateix binding, cursors i rebuts. No calen
+permisos/configuracions/rebuts redactats manualment. Es recomana conservar
+la còpia prèvia real de WEB; la via simplificada no verifica aquesta còpia
+i ho identifica expressament a l'informe. Tests de paritat del circuit
+d'aplicació amb el motor original; cap execució real de producció.

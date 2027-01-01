@@ -68,7 +68,9 @@ final class IntranetPaidCourseChangePreparation
         $hasFees=array_key_exists('fee_prior_cents',$a)||array_key_exists('fee_increment_cents',$a);
         if ($hasFees) {
             $prior=$a['fee_prior_cents']??null;$increment=$a['fee_increment_cents']??null;
-            if (!$manual||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
+            if ((!$manual&&!($fiscalIntent&&$prior===0&&is_int($increment)&&$increment>0
+                    &&$a['paid_cents']>=$a['destination_price_cents']))
+                ||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
                 ||$prior+$increment<=0||$prior+$increment>=$a['destination_price_cents']
                 ||$prior>=$a['source_price_cents']
                 ||($prior>0&&$a['paid_cents']>$a['source_price_cents']))

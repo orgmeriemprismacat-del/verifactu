@@ -54,7 +54,9 @@ final class TransitionalCourseChangeFiscalResolution
         $n=$a['amounts']??[];
         $fee=$n['fee']??0;
         self::check(is_int($fee)&&$fee>=0);
+        $native=isset($a['fiscal_issue_plan']['schema'])&&$a['fiscal_issue_plan']['schema']===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA;
         if ($fee===0) {
+            self::check(!$native);
             self::check(!array_key_exists('fee_prior',$n)&&!array_key_exists('fee_increment',$n));
             return null;
         }
@@ -66,7 +68,12 @@ final class TransitionalCourseChangeFiscalResolution
             &&($n['due']??null)===$price+$fee-$paid
             &&is_array($reserve)&&count($reserve)<=256
             &&($a['requires_invoice_scope']??null)===true
-            &&($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+            &&($native
+                ?(TransitionalCourseChangeDriver::nativeFeeAmounts($n)
+                    &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                    &&!array_key_exists('fiscal_plan',$a)&&!array_key_exists('manual_fiscal_resolution',$a)
+                    &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a))
+                :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
             &&($a['invoice_coverage_mode']??'FULL_OBLIGATION')==='FULL_OBLIGATION');
         $due=$price+$fee-$paid;
         if ($due>0) {
@@ -133,7 +140,8 @@ final class TransitionalCourseChangeFiscalResolution
         $planned=array_key_exists('fiscal_plan',$a);
         $provided=array_key_exists('manual_fiscal_resolution',$a);
         if (array_key_exists('invoice_scope',$a)) {
-            self::check($scope===true&&$fees===null&&!$planned&&!$provided
+            $nativeFee=isset($a['fiscal_issue_plan']['schema'])&&$a['fiscal_issue_plan']['schema']===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA;
+            self::check($scope===true&&($fees===null||$nativeFee)&&!$planned&&!$provided
                 &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a));
             TransitionalCourseChangeScopedTransfer::scope($a);
             return null;

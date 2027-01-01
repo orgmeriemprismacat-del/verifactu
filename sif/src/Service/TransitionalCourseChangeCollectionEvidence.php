@@ -521,7 +521,7 @@ final class TransitionalCourseChangeCollectionEvidence
             ||($d['fiscal_action']??null)!=='RECTIFY_AND_REISSUE'
             ||($event['FISCAL_ACTION']??null)!=='RECTIFY_AND_REISSUE'
             ||($event['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'
-            ||array_key_exists('management_fee_breakdown',$d)||array_key_exists('manual_fiscal_resolution',$d)
+            ||array_key_exists('manual_fiscal_resolution',$d)
             ||($event['STATUS']??null)!=='COMPLETED'||!self::uuid($eventId)||!self::sha($digest)
             ||($event['PREVIEW_FINGERPRINT']??null)!==$digest||($batch['course_event']??null)!==$eventId
             ||($batch['approval_sha256']??null)!==$digest||!self::uuid($d['uuid_operation']??null)
@@ -533,6 +533,15 @@ final class TransitionalCourseChangeCollectionEvidence
             ||!is_array($children)||$children===[]||count($children)>256||count($rows)>1000
             ||!is_array($documents)||!is_int($price)||$price<=0)
             throw new \DomainException('REVIEW: native collection scope changed');
+        $nativeFee=($documents['schema']??null)===TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA;
+        if($nativeFee){
+            $fees=$d['management_fee_breakdown']??null;
+            if(!is_array($fees)||count($fees)!==4||!TransitionalCourseChangeMultiFiscalHandoff::feeScopeMatches($documents,$price)
+                ||($fees['prior']??null)!==0||($fees['increment']??null)!==$documents['fee_scope']['fee_cents']
+                ||($fees['price']??null)!==$documents['fee_scope']['course_cents']||($fees['total']??null)!==$price
+                ||!is_int($documents['fee_line_id']??null)||$documents['fee_line_id']<=0||!self::sha($documents['fee_lines_sha256']??null))
+                throw new \DomainException('REVIEW: native fee coverage differs');
+        }elseif(array_key_exists('management_fee_breakdown',$d)) throw new \DomainException('REVIEW: unexpected native fee coverage');
         $coverage=TransitionalCourseChangeMultiFiscalHandoff::isMulti($documents)?($documents['replacements']??[]):
             [($documents['replacement_invoice_uuid']??'')=>$price];
         if (!is_array($coverage)||$coverage===[]||count($coverage)>64||array_sum($coverage)!==$price)
@@ -566,7 +575,7 @@ final class TransitionalCourseChangeCollectionEvidence
         }
         $moves=array_keys($children);sort($moves,SORT_STRING);
         if (array_diff($moves,array_keys($seen))!==[]||$total!==self::cents($p['amount']??null)
-            ||in_array(0,$transferred,true)||$total>$price)
+            ||in_array(0,$transferred,true)||$total>$price||($nativeFee&&$total!==$price))
             throw new \DomainException('REVIEW: incomplete native invoice transfer');
         $indexed=self::assertTransferAck($destination,$idpag,$event,$phases,$journal,$moves,$total);
         ksort($coverage,SORT_STRING);ksort($transferred,SORT_STRING);

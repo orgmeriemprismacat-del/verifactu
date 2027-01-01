@@ -209,7 +209,8 @@ final class TransitionalCourseChangeEvidenceContext
 
     /** Exact scope of the existing native fiscal producer. No new fiscal
      * classification: direct, fully allocated receipt roots, no historical
-     * or shared document, no fees or retained excess. The issuer rechecks all real
+     * or shared document. First fees can use V4 when fully funded, with an
+     * exact separate line; no retained credit. The issuer rechecks all real
      * document/case/ownership constraints under its native writer locks. */
     public static function nativeFiscalGroups(array $packet):array
     {
@@ -221,7 +222,8 @@ final class TransitionalCourseChangeEvidenceContext
             &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]);
         TransitionalCourseChangeDriver::nativeAmountSplit($m);
         $unfunded=self::nativeUnfundedOriginals($packet);
-        self::check(count($docs)===count($groups)+count($unfunded));
+        self::check(count($docs)===count($groups)+count($unfunded)
+            &&(($m['fee']??0)===0||$unfunded===[]));
         $byDoc=[];$lots=[];$total=0;
         foreach($docs as $doc) {
             $id=$doc['uuid_factura']??null;
@@ -739,7 +741,9 @@ final class TransitionalCourseChangeEvidenceContext
                     if(($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V2') {
                         self::check($nativeEligible&&$scoped&&($scope['fiscal_action']??null)==='RECTIFY_AND_REISSUE');
                         $packet['native_fiscal_intent']=true;
-                        if(self::nativeUnfundedOriginals($packet)!==[])
+                        if($amounts['fee']>0)
+                            $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::FEE_SCHEMA];
+                        elseif(self::nativeUnfundedOriginals($packet)!==[])
                             $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::UNFUNDED_SCHEMA];
                         elseif ($amounts['reserved_at_origin']>0&&count($groups)>1)
                             $packet['native_fiscal_plan_schemas']=[TransitionalCourseChangeFiscalProducer::SCHEMA,

@@ -108,7 +108,15 @@ final class TransitionalCourseChangeScopedTransfer
         foreach (self::scope($a) as $lot=>$entry) $destinations[$lot]=$entry['destination_invoice'];
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$p['parts'],$destinations,$source['receipt_attributions_by_lot']);
         self::assertPlan($plan,$p,$a);
-        PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
+        if(($a['fiscal_issue_plan']['schema']??null)===TransitionalCourseChangeFiscalProducer::FEE_SCHEMA){
+            // The generic net-line guard intentionally excludes unlinked
+            // management fees. UC071 V4 verifies the entire issued document
+            // with its exact separate fee and full transfer under these locks.
+            $d=TransitionalCourseChangeFiscalHandoff::envelope($a);
+            $total=$a['amounts']['price']+$a['amounts']['fee'];
+            self::check(array_sum($p['parts'])===$total&&TransitionalCourseChangeMultiFiscalHandoff::feeScopeMatches($d,$total));
+            TransitionalCourseChangeMultiFiscalHandoff::facts($db,$d,$origin,$target,$total);
+        }else PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         // Zero WEB and ledger balance is not enough if the target has prior
         // debit/credit history. Do not consume document capacity twice.
         self::check(self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$target,$target])===[]);

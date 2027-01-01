@@ -106,3 +106,119 @@ Requereix un nou fitxer privat de mode, permís traçable amb l'empremta del
 rebut, scope de recuperació, tall de writers, SIF quiescent i comprovació
 del rebut de còpia. Cap permís creat. Proves de contracte local; MySQL i
 l'aplicació real pendents.
+
+## Aplicació online separada (WEB i SIF operatius)
+
+L'operadora ha demanat no aturar serveis només per emplenar els dos camps
+documentals. Es conserva **sense canvis** el rebut de recuperació
+`execution/recovery/preview.json` SHA-256
+`a344fd16aed3d912f4d7667cad61e581a7990843bc02f224c2036499a3a79822`.
+La via anterior d'aplicació congelada i tots els motors existents es mantenen
+intactes, però no s'han d'armar alhora amb aquesta via.
+
+El nou `web-prod-phase2-online-cron.php` revalida el pla, les identitats de
+connexió, el binding original i els tres rebuts originals/recuperació. Recorre
+només els IDs del manifest segellat (238 pàgines/2.380 trams de màxim 50
+files), sense exigir un cens global constant: les noves inscripcions no formen
+part del pla. GESTIO és només de lectura, consultat per claus segellades. Es
+deté cada candidat si l'origen segellat ha canviat, falta la fila, no és el
+propietari acreditat o ha canviat el DNI o un valor documental incompatible.
+Es poden conservar diferències no documentals a WEB i completar un camp si
+l'altre ja coincideix. Els IDs 125548 i 125549 continuen exclosos expressament.
+No es sobreescriu cap valor documental no buit incompatible; no s'apliquen
+les 849 exclusions ni projeccions. La lectura completa bloquejada, la
+transacció InnoDB i el readback exigeixen igualtat de tots els altres camps.
+Les comprovacions de PK, triggers, FK entrants i warnings són fail-closed.
+
+Es comprova si el lock nominal del migrador SIF està lliure **sense adquirir-lo**:
+si està ocupat, es torna al següent tick. Si un procés arrenca després de la
+comprovació, els locks de files i el timeout local d'1 segon permeten cedir
+davant contenció o deadlock. No hi ha LOCK TABLES, bloqueig global de negoci,
+changes de flags ni actualitzacions SIF. Es conserva el flock de l'executor
+WEB per evitar executors alternatius simultanis. És operació online, no
+absència de breus esperes sobre la mateixa fila. El pressupost de temps de
+l'executor original es conserva; és cooperatiu entre trams, no un límit
+dur de temps de consulta. Si hi ha un commit abans de persistir el rebut,
+la represa reconeix les dades ja correctes com PRESENT; no afirma una xifra
+exacta d'UPDATEs en aquest cas. Reconciliació final dels 2.380 rebuts privats;
+la cobertura és per tram compromès, no un cens viu posterior al tall.
+
+### Procediment PAY PROD
+
+1. Aturar només els crons de preview/aplicació de WEB phase2 antics
+   (`web-prod-phase2-execute-cron.php` i `web-prod-phase2-recovery-cron.php`).
+   Conservar els seus fitxers i mode preview. No aturar SIF, WEB ni pagaments.
+   Pujar només `sif/private/migration/tools/web-prod-phase2-online-cron.php`
+   a `htdocs/private/migration/tools/` en binari. No pujar directoris
+   sencers, ni substituir cap fitxer de lots, producció o panell.
+2. Executar el fitxer nou com a cron CLI privat sense arguments. Sense
+   `web-prod-phase2-online.local.php` fa `check`, no DML. Crea:
+   `htdocs/private/migration-data/web-prod-phase2/web-prod-phase2-20270101-01/execution/online/report.json`.
+   `BACKUP_REQUIRED` significa preflight correcte, pendent de rebut de
+   còpia. En cas d'ERROR, no crear un permís: revisar stage/code.
+3. Fer una còpia real de WEB PROD que inclogui `inscripcions`. No pujar la
+   còpia SQL al servidor PAY ni al xat. A `execution/online/`, crear
+   `backup-receipt.json` (0600) amb aquestes claus:
+   `database` (nom exacte retornat a report.json), `includes_inscripcions`
+   (true només si s'ha inclòs realment), `backup_at` (ISO-8601 amb zona,
+   hora real de creació; còpia de menys de 48h) i `backup_reference`
+   (nom/referència real del fitxer de còpia guardat). El programa valida
+   la declaració i la seva empremta; no acredita per si sol la restaurabilitat
+   de la còpia.
+4. Tornar a executar en check. `READY_NO_WRITES` retorna
+   `permit_template` amb els valors exactes del pla, preview, scope,
+   binding de l'executor, backup i caducitat UTC (23 h des del check).
+   Copiar **només l'objecte** `permit_template` a
+   `execution/online/permit.json` (0600), després de revisar-lo
+   i decidir que es vol aplicar. No alterar hashes ni confirmar una còpia
+   no feta. Cap permís s'escriu automàticament.
+5. Crear a `htdocs/private/migration/tools/web-prod-phase2-online.local.php`
+   (0600) el contingut `<?php return ['mode'=>'apply'];`. Aquesta és
+   l'autorització operativa privada del cron, no un flag d'aplicació.
+   Executar el mateix cron repetidament, per exemple cada minut. Els
+   estats `WAITING_MIGRATION_LOCK` i `WAITING_ROW_LOCK` són represa
+   segura; no esborreu els locks ni els rebuts. `IN_PROGRESS` continua.
+   Si el permís caduca, retornar a check i generar un nou permís legítim
+   sobre la mateixa còpia vigent i el mateix binding, sense reiniciar cursors.
+6. Quan `FINISHED` o `FINISHED_WITH_HOLDS`, aturar el cron nou i retornar
+   el seu local.php a check. Enviar els fitxers `execution/online/report.json`
+   i `execution/online/holds.json`; revisar holds nous abans de considerar
+   completa l'enriquiment. Els rebuts de trams, preview i originals no
+   s'han d'esborrar. Cap altra fase és autoritzada amb aquest permís.
+
+Validació: contractes PHP 8.3, PDO simulat (canvis no documentals, camps
+parcialment emplenats, nova matrícula, owners/document divergents,
+quarantena original, readback i warnings, reexecució idempotent, caducitat i
+bounds dels trams) i verificació del preview JSON real. No s'ha connectat a
+MySQL de producció ni executat l'aplicació d'aquesta etapa.
+
+### Via simplificada: un únic cron d'aplicació explícit
+
+A petició de l'operadora, és alternativa a les instruccions 2–5 de permisos
+manuals de l'apartat online. S'afegeix
+`web-prod-phase2-online-apply-cron.php`; no es modifica el motor
+`web-prod-phase2-online-cron.php`, que s'utilitza com a llibreria amb
+empremta exacta. La invocació deliberada del nou fitxer privat CLI és
+l'autorització operativa d'aquest únic pla/preview; el cron anterior continua
+sent check per defecte. El nou punt d'entrada no fa cap DML propi, reutilitza
+les mateixes funcions, comprovacions, transaccions, bloquejos, binding, cursor,
+rebuts i conciliació de l'executor online. Si hi ha progrés online previ,
+el reprèn sense reiniciar-lo.
+
+1. Pujar a `htdocs/private/migration/tools/` de PAY PROD el
+   `web-prod-phase2-online-apply-cron.php` i, només si encara no s'ha pujat,
+   el `web-prod-phase2-online-cron.php` de la PR anterior (mateix SHA).
+2. Fer una còpia de seguretat real que inclogui WEB `inscripcions` abans
+   d'executar. No cal elaborar ni penjar un justificant, un permís JSON o
+   una configuració nova. La via simplificada deixa explícit a l'informe
+   que NO ha verificat la còpia (`OPERATOR_BACKUP_NOT_VERIFIED_BY_CRON`).
+   No confondre els rebuts de lot amb una còpia restaurable.
+3. Aturar només els altres crons d'aquest pla WEB; si existeix configuració
+   online anterior en mode apply, retornar-la a check. No aturar WEB/SIF.
+   Executar únicament `web-prod-phase2-online-apply-cron.php` sense arguments
+   com a cron privat repetit. Aquesta invocació **sí aplica** els dos camps,
+   després dels controls previs, sense modificar flags ni el motor SIF.
+4. Mateixos estats que la via online: `IN_PROGRESS`, esperes de lock, error
+   o finalització. Quan `FINISHED` / `FINISHED_WITH_HOLDS`, parar el cron i
+   enviar `execution/online/report.json` i `holds.json`. No esborrar els
+   rebuts ni recuperar el mode apply anterior; cap permís separat necessari.
