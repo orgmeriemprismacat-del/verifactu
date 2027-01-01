@@ -7,6 +7,7 @@ require_once __DIR__.'/preparation.php';
 require_once __DIR__.'/initial-evidence.php';
 require_once dirname(__DIR__).'/incremental-dev/panell/base.php';
 require_once dirname(__DIR__).'/produccio/jobs.php';
+use Prisma\Sif\Service\HistoricalLegacyAliasPolicy as D17;
 
 final class SifDevTransfer
 {
@@ -50,10 +51,11 @@ final class SifDevTransfer
         if($a===null||$b===null)return $a===$b;
         return (string)$a===(string)$b;
     }
-    static function originalMatch(array $source,array $f):bool {
+    static function originalMatch(array $source,array $f,bool $allowAlias=false):bool {
         // DATE vs DATETIME at exactly midnight is a representation difference,
         // never infer an offset or compare only calendar days for a real time.
         $copy=$source;$d=$source['data']??null;$v=$f['DATA_EMISSIO']??null;
+        if($allowAlias){if(D17::metadata($source,$f)===null)return false;$copy['num']=$f['NUM_VISIBLE'];}
         if(MigrationPreparation::date($d)&&$v===$d.' 00:00:00')$copy['data']=$v;
         return MigrationInitialEvidence::devObservation($copy,[$f])==='DEV_ORIGINAL_FIELDS_MATCH_UNVERIFIED';
     }
@@ -79,7 +81,7 @@ final class SifDevTransfer
         $out=[];foreach($rows as $r){$id=self::id($r['ID']);self::check(!isset($out[$id]),'TRANSFER_DUP_MEMBER');$out[$id]=MigrationInitialSource::digest($r,$columns);}
         ksort($out,SORT_NUMERIC);return $out;
     }
-    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false,bool $historicalLinks=false,array $linkedGestio=[],array $linkedWeb=[]):array {
+    static function invoice(array $f,array $g,?array $source,array $members,array $memberColumns,array $rectified,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false,bool $historicalLinks=false,array $linkedGestio=[],array $linkedWeb=[],bool $allowAlias=false):array {
         self::check(self::uuid($f['UUID_FACTURA']??null),'TRANSFER_UUID');
         self::check(($f['ESTAT_FACTURA']??null)==='HISTORICAL'&&($f['ESTAT_AEAT']??null)==='NO_VERIFACTU'
             &&($f['SOURCE_CHANNEL']??null)==='MIGRACIO','EXCLUDED_NATIVE_OR_TEST');
@@ -87,7 +89,8 @@ final class SifDevTransfer
         $claim=$g['claims'][0];$id=self::id($claim['SOURCE_ID']);
         self::check($claim['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&$claim['UUID_FACTURA']===$f['UUID_FACTURA']
             &&$claim['IDEMPOTENCY_KEY']===$f['IDEMPOTENCY_KEY']&&(int)$source['id']===$id,'TRANSFER_COVERAGE');
-        self::check(self::originalMatch($source,$f),'TRANSFER_ORIGINAL_DIFFERS');
+        self::check(self::originalMatch($source,$f,$allowAlias),'TRANSFER_ORIGINAL_DIFFERS');
+        if($allowAlias)self::check($recordOnly&&D17::metadata($source,$f)!==null&&!empty($g['alias_evidence']),'D17_EVIDENCE');
         self::check($recordOnly||MigrationPreparation::date($source['generada']??null),'TRANSFER_ORIGINAL_NOT_GENERATED');
         self::check(!$g['native_records']&&!$g['queue'],'EXCLUDED_NATIVE_FISCAL');
         // Fields not representable by the current canonical production importer
@@ -161,6 +164,7 @@ final class SifDevTransfer
             'family_members'=>array_values(array_map('intval',array_keys($byId))),'before'=>(int)$f['EMESA_ABANS_COBRAMENT'],
             'type'=>$f['TIPUS_FACTURA'],'issuer'=>['nif'=>$f['EMISSOR_NIF'],'name'=>$f['EMISSOR_NOM']],
             'country'=>$f['BILLING_PAIS'],'totals'=>self::totals($f),'lines'=>$lines,'rectifies'=>$rect];
+        if($allowAlias)$decision['legacy_alias']=D17::metadata($source,$f);
         sort($decision['students'],SORT_NUMERIC);sort($decision['family_members'],SORT_NUMERIC);
         if($references)$decision['relation_references']=$references;
         if($historicalLinks&&$historicalMembers){
@@ -179,7 +183,7 @@ final class SifDevTransfer
         }
         // Run exactly the canonical payload builder as a pure validation.
         $payload=prodInvoice($source,$decision,array_values($students),$recordOnly);
-        $p=(new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build($payload);
+        $p=prodHistoricalPayload($payload);
         self::check($p['series']===$f['TIPUS_SERIE']&&$p['year']===(int)$f['ANY_FACT']&&$p['num_seq']===(int)$f['NUM_SEQ'],'TRANSFER_NUMBER');
         return ['kind'=>'INVOICE','invoice'=>$id,'source_digest'=>MigrationInitialSource::invoice($source),
             'member_digests'=>self::memberDigests($members,$memberColumns),'decision'=>$decision]+($recordOnly?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]);
@@ -220,6 +224,12 @@ final class SifDevTransfer
         return $out;
     }
     static function stepInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly=false,bool $preserveReferences=false,bool $preserveRemainder=false,bool $structuredRectification=false,bool $historicalMembers=false):array {
+        return self::stepInvoicesInternal($dev,$gest,$web,$page,$memberColumns,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification,$historicalMembers,false);
+    }
+    static function stepAliasInvoices(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault):array {
+        return self::stepInvoicesInternal($dev,$gest,$web,$page,$memberColumns,$vault,true,true,true,true,true,true);
+    }
+    private static function stepInvoicesInternal(PDO $dev,PDO $gest,PDO $web,array $page,array $memberColumns,string $vault,bool $recordOnly,bool $preserveReferences,bool $preserveRemainder,bool $structuredRectification,bool $historicalMembers,bool $allowAlias):array {
         $uuids=array_column($page,'UUID_FACTURA');$bridges=self::group(self::select($web,'fact_rels','SIF_UUID_FACTURA',$uuids),'SIF_UUID_FACTURA');$claims=self::group(self::select($dev,'historical_invoice_legacy_coverage','UUID_FACTURA',$uuids),'UUID_FACTURA');
         $sources=array_column(self::select($gest,'factures','id',array_column(array_merge(...array_values($claims?:[[]])),'SOURCE_ID')),null,'id');
         $historicalLinks=self::group(array_values(array_filter(self::select($dev,'fact_rels','SOURCE_ID',array_keys($sources)),fn($r)=>$r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES')),'SOURCE_ID');
@@ -258,7 +268,12 @@ final class SifDevTransfer
             $m=$members[$source['factura_relacionada']??'']??[];
             try{
                 if($source!==null){$links=$historicalLinks[$source['id']]??[];self::check(count($links)===1&&$links[0]['UUID_FACTURA']===$uuid,'TRANSFER_AMBIGUOUS_ORIGINAL_LINK');}
-                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification,$historicalMembers,$linkedGestio,$linkedWeb);
+                if($allowAlias){
+                    // The original approved event must still exist in live DEV.
+                    $g['alias_evidence']=self::read($dev,"SELECT * FROM operational_event WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? AND OPERATION_TYPE='HISTORICAL_ALIAS_IMPORT' AND REASON_CODE='APPROVED_LEGACY_ALIAS' ORDER BY ID",[$uuid,(string)($source['id']??'')]);
+                    self::check(count($g['alias_evidence'])===1,'D17_EVIDENCE');
+                }
+                $entry=self::invoice($f,$g,$source,$m,$memberColumns,$pmap,$vault,$recordOnly,$preserveReferences,$preserveRemainder,$structuredRectification,$historicalMembers,$linkedGestio,$linkedWeb,$allowAlias);
                 // The fingerprint covers the complete selected graph and the
                 // original material, not only count, timestamp or invoice amount.
                 $graph=$g;if($recordOnly)unset($graph['documents']);
@@ -272,6 +287,7 @@ final class SifDevTransfer
                     &&is_string($b[0]['TIPUS_DOCUMENT'])&&$b[0]['TIPUS_DOCUMENT']!=='';
                 if($exact&&($structuredRectification?$optional!==null:($m&&is_string($method)&&$method!==''))){
                     $decision=['approved'=>false,'family'=>(int)$source['factura_relacionada'],'document'=>$b[0]['TIPUS_DOCUMENT']];
+                    if($allowAlias)$decision['legacy_alias']=$entry['decision']['legacy_alias'];
                     if($structuredRectification)$decision+=$optional+['bridge_policy'=>MigrationDocumentPlan::HISTORICAL_BRIDGE_POLICY,'member_count'=>count($m),'member_ids'=>$entry['decision']['family_members']];
                     else $decision+=['method'=>$method]+($methodSource?['method_source'=>'GESTIO_FACTURES']:[]);
                     $be=['kind'=>'BRIDGE','invoice'=>$entry['invoice'],'source_digest'=>$entry['source_digest'],'member_digests'=>$entry['member_digests'],
