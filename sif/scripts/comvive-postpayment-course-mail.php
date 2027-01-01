@@ -28,7 +28,7 @@ try {
     require_once $root . '/src/autoload.php';
     if ($env !== 'development') {
         if ($env === 'production') $policy::assertTransitional($config);
-        $policy::assertDatabases($config, true);
+        $policy::assertCronDatabases($config, true);
     }
     $recipientReady = $env === 'production'
         ? getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'

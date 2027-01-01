@@ -47,6 +47,16 @@ final class TransitionalCronEnvironment
         }
     }
 
+    /** Separate narrow path for the approved private cron readers only. */
+    public static function assertCronDatabases(array $config, bool $withWeb = false): void
+    {
+        self::assertDatabases($config);
+        if ($withWeb) {
+            $web = \SifDatabaseCredentialBoundary::configuredDatabase($config, 'legacy_db');
+            self::assertSchema(ConnectionFactory::makeCronWebReader($config), $web);
+        }
+    }
+
     /** Separate opt-ins; no generic production SMTP authorization widens a scope. */
     private const MAIL_FLAGS = [
         'MANUAL' => 'SIF_CRON_MANUAL_MAIL',

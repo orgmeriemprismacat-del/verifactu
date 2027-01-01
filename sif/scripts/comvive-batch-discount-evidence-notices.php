@@ -28,7 +28,7 @@ try {
     if ($env==='production' && !$policy::productionMailReady('DISCOUNT')) {
         $recorder::blocked($root,$role,'DISCOUNT_PROD_DISABLED'); exit(0);
     }
-    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
     if ($env!=='production') foreach (['SIF_UC116_SMTP_DEV_ENABLED'] as $flag) {
         if (getenv($flag) !== '1') {
             $recorder::blocked($root, $role, 'DISCOUNT_NOTICE_SMTP_DISABLED');

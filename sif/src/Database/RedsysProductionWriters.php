@@ -52,7 +52,12 @@ final class RedsysProductionWriters
         if (self::shared()) {
             unset($checks['projection_fence_requested'], $checks['projection_fence_qualified']);
             $checks['shared_cli_only'] = PHP_SAPI === 'cli';
-            $checks['shared_mode_exclusive'] = !ManualLinkedRuntime::fenceRequested();
+            // The transversal fence remains ON for the other channels. For
+            // this private CLI only, a coherent fence can coexist with the
+            // existing SQL-allowlisted shared payment/summary sessions.
+            $checks['shared_fence_coherent'] = !ManualLinkedRuntime::fenceRequested()
+                || ManualLinkedRuntime::fenceEnabled();
+            $checks['shared_mode_exclusive'] = true;
             foreach (['SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE'] as $prefix) {
                 foreach (['_DSN','_USER','_PASSWORD'] as $suffix) {
                     if ((string)getenv($prefix.$suffix) !== '') $checks['shared_mode_exclusive'] = false;

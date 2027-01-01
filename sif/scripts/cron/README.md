@@ -235,3 +235,14 @@ No programar, canviar flags o reactivar avisos per aquesta revisió.
 - Els bloquejos de correu intern CURS indiquen ara la porta de PROD exacta;
   els permisos, cutoff, drain, AEAT/QR i idempotència es mantenen. No copiar
   ni activar cap flag. Els fitxers QA són puntuals de DEV, no tasques de PROD.
+
+### Continuació: compte WEB compartit + fence qualificat
+
+Els crons Redsys i de correu revisats obren una sessió WEB separada i verificada
+com a només lectura quan el compte compartit de PROD està autoritzat i el mode
+transitori és coherent. El worker Redsys conserva les dues sessions de projecció
+amb SQL restringit i admet el fence qualificat simultàniament. La combinació amb
+credencials d'escriptors dedicats, mitja qualificació, UC047 OFF o mode fiscal actiu
+continua bloquejada. No canviar els flags actuals per aquest canvi.
+Els gates SMTP globals i per circuit, els drains, els cutoffs i els ACK es mantenen;
+un informe IDLE o BLOCKED no acredita el lliurament ni la creació de factura.
