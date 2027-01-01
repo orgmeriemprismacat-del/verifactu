@@ -25,12 +25,16 @@ final class CoursePaymentLegacySmtpProfile
     public const SOURCE = 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT';
 
     /** Same destination used by SMTP and the durable OTP challenge. */
-    public static function deliveryDestination(string $environment, string $recipient, bool $giftOtpProduction = false, bool $courseOtpProduction = false): string
+    public static function deliveryDestination(string $environment, string $recipient, bool $giftOtpProduction = false, bool $courseOtpProduction = false, bool $groupedOtpProduction = false): string
     {
+        if ($groupedOtpProduction && ($giftOtpProduction || $courseOtpProduction || $environment !== 'production')) {
+            throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+        }
         $destination = match ($environment) {
             'development' => strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))),
             'preproduction' => $recipient,
-            'production' => getenv('SIF_ENV') === 'production' && (($giftOtpProduction && !$courseOtpProduction && PaymentAccessOtpService::giftEnabled())
+            'production' => getenv('SIF_ENV') === 'production' && (($groupedOtpProduction && GroupedPaymentAccessOtpService::productionEnabled())
+                || ($giftOtpProduction && !$courseOtpProduction && PaymentAccessOtpService::giftEnabled())
                 || ($courseOtpProduction && !$giftOtpProduction && PaymentAccessOtpService::courseProductionEnabled()))
                 ? $recipient : throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
             default => throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
@@ -48,11 +52,18 @@ final class CoursePaymentLegacySmtpProfile
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
-    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false, ?string $transitionalScope = null, bool $courseOtpProduction = false): array
+    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false, ?string $transitionalScope = null, bool $courseOtpProduction = false, bool $groupedOtpProduction = false): array
     {
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         $expectedDatabases = $expectedDatabase === null ? [] : [$expectedDatabase];
-        if ($courseOtpProduction && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+        if ($groupedOtpProduction) {
+            if ($environment !== 'production' || $courseOtpProduction || $giftOtpProduction
+                || $giftReceiptProduction || $giftDeniedProduction || $transitionalScope !== null
+                || !GroupedPaymentAccessOtpService::productionEnabled()) {
+                throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+            }
+            $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];
+        } elseif ($courseOtpProduction && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
             && $transitionalScope === null && $environment === 'production'
             && PaymentAccessOtpService::courseProductionEnabled()) {
             $expectedDatabases = [TransitionalBusinessRuntime::schema('web')];

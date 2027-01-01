@@ -75,7 +75,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "31debe5ff1c09b21609cfd59590d51f5900e783225836f9738fb31e9ee96bc72"
+      "sha256": "506aa7516744a123d26b25b044d6a9ea3cd33d52d5ea48dba0529fefefd66a7c"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -443,7 +443,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "1933dbe5b5f206361e53b9f6609fa364a249c818cf871fa67e2afdc77dd36bae"
+      "sha256": "8fc2fd63506e2289d947bb13247f6e0ef9418bcca12102adf31753a87b46ba3a"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
@@ -535,11 +535,11 @@
     },
     {
       "path": "ajax/consultar_estat_pagament_receptor.php",
-      "sha256": "2abb3723b730c7bc1ef1e83a91f47ff231de72e047e94941b3448b9b5b6998f4"
+      "sha256": "e14a9113034541166801f2d996b97d16d85449445631c753d7f6c63441f8da3f"
     },
     {
       "path": "js1619773569/pay-recipient-return.js",
-      "sha256": "2ef296b7b56e143ee08b84860e78b848122e4f03e1b5fb427a4ed05b3fb672a1"
+      "sha256": "96a8284e1446ec530acbcdce27c94dd56db80cf715fd8acdbefb16a9ac43bdde"
     },
     {
       "path": "js1619773569/pay-recipient-handoff.js",
@@ -547,11 +547,11 @@
     },
     {
       "path": "pagina_pagament_receptor.php",
-      "sha256": "7a55741a31b5afceaa53cc45ec1b7442b5d4e8591202004c826888fae6d90cb9"
+      "sha256": "e877441d94bcb137435c371c13197114a4c656c7e57336ab65dae8dc251b25e1"
     },
     {
       "path": "respostaPagamentReceptor.php",
-      "sha256": "ba3eefd6c9f6ba6f7b1e92d35768a395352a90f0ab13cc28a96ed1c8b8e16807"
+      "sha256": "d511a2614d60f002b586a91f4e6531851adeb6860990448625fed0f385890eba"
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
@@ -1339,7 +1339,7 @@
     },
     {
       "path": "css1619773569/pagamentInscripcio.min.css",
-      "sha256": "7ae19cd69028562d3068e2c529224a6cfcaf41b75d75817d7e8b286094f4b4db"
+      "sha256": "b481b0be8655dc257e835bbcfdd83e9ca03d830ef3f5258c7ebe58bfffcec8d5"
     },
     {
       "path": "css1619773569/pagamentRegal.min.css",
@@ -3487,11 +3487,11 @@
     },
     {
       "path": "inc/RecipientScopedBillingConfirmation.php",
-      "sha256": "937a95e8599503078cb187e24f61d295723b6a36c22fa6dcb64f6eb5f14bca0e"
+      "sha256": "409684455c82b1867d34e435c024cfd66c42b6f75fc216b183f21bc8120e0f5f"
     },
     {
       "path": "inc/RecipientScopedCheckout.php",
-      "sha256": "d400d14073dd578204a476e93f08eefec27eb13273fbbe6ea9772807907411f2"
+      "sha256": "ae94e3fdf93e75d3ae3fea3fde04ebfc6aea4f22ad3b6340493c224027b8e87b"
     },
     {
       "path": "inc/RecipientScopedGateway.php",
@@ -3499,11 +3499,11 @@
     },
     {
       "path": "inc/RecipientScopedReturnContext.php",
-      "sha256": "990f1d39141edb2f5aa0f733ea55e4354c2320ea74c2d3472dfab772ea8e6d11"
+      "sha256": "9c5cc41bf24d5f7f8a3be737f96b1148e6c356fef9ed57523fc8bde405d37107"
     },
     {
       "path": "inc/SifRecipientPaymentIntentClient.php",
-      "sha256": "9c9f3be97e149ce9ccdd6966c24ad2b80a0f170eda24ac07cf39ed420b672063"
+      "sha256": "45c8e2999cc06ab65f81fe6cc3cf29b77b5e1880279e192ccb685632ed1fb52d"
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
@@ -3743,7 +3743,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "f6f1ab4c5bb9f349831bd35a0becd4f331fc1268148c42f664713b1325636e16"
+      "sha256": "f538f63b7624c8e2aa47aa052d4e71e6a7d4124760c1cae1ee6ce7908e73b73d"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",
@@ -3843,7 +3843,7 @@
     },
     {
       "path": "inc/FreshConfirmationTicket.php",
-      "sha256": "b6610e1f4f469b6af5909b23d0e4b7552c1f8afbb5400bb40bed780931316740"
+      "sha256": "93457a593cda30908a93092416fa76375599fe7fc5111bc00e99bf2f10918cd5"
     },
     {
       "path": "js1619773569/prisma-email-reentry.js",

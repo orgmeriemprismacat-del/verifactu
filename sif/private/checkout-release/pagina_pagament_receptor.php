@@ -39,10 +39,11 @@ try {
     }
     PrismaPayUrls::assertSignedRedsysCallbackUrl($callback);
     RecipientScopedGateway::assertCryptoReady($key);
-    $request = RecipientScopedBillingConfirmation::forLaunch($sourceType, (int) $rawIdpag, $token, $nonce);
+    $scope = null;
+    $request = RecipientScopedBillingConfirmation::forLaunch($sourceType, (int) $rawIdpag, $token, $nonce, $scope);
     $request['terminal'] = $terminal;
     $intent = (new SifRecipientPaymentIntentClient())->create($request);
-    $view = RecipientScopedReturnContext::remember($intent, $token);
+    $view = RecipientScopedReturnContext::remember($intent, $token, $scope);
     $return = PrismaPayUrls::url('/respostaPagamentReceptor.php?view=' . $view);
     // A settled/review attempt is consultable, never resubmitted as a new charge.
     if ($intent['status'] !== 'PENDING') {

@@ -72,8 +72,13 @@ final class RefundRegistrationPendingReservation
         catch(\DomainException $e){throw SifException::conflict('This reservation requires the exact directly allocated original receipt');}
         // A registered but not yet reconciled return still owns its reserve.
         // Do not allow another external receipt to spend that same authorization.
-        self::require((new PendingRefundCases($db))->unlinkedRegistrationCandidates($id,$actor)===[]);
-        (new PendingRefundCases($db))->assertPriorSettlementAcknowledged($id,$case);
+        $pending = new PendingRefundCases($db);
+        try {
+            self::require($pending->unlinkedRegistrationCandidates($id,$actor)===[]);
+            $pending->assertPriorSettlementAcknowledged($id,$case);
+        } catch (\DomainException $e) {
+            throw SifException::conflict('Previous refund settlement is not verified');
+        }
         $authorized = self::integer($case['authorized_cents']);
         $confirmed = self::integer($case['confirmed_cents']);
         $reserved = self::integer($case['reserved_cents']);

@@ -116,8 +116,11 @@ foreach ($views as $prefix => [$endpoint]) {
     ob_start();
     check(Controller::renderIfHistorical(['file' => 'ajax/' . $endpoint], 'GET'));
     $html = ob_get_clean();
-    check(str_contains($html, '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1"'));
-    check(str_ends_with($html, '</section>'));
+    // CURS uses the existing checkout layout wrapper; other products keep the neutral shell.
+    $course = $prefix === 'pagament';
+    check(str_contains($html, ($course ? '<h1>Pagament d’inscripció</h1><div class="form-dades prisma-course-installment-checkout">' : '<h1>Pagament</h1>')
+        . '<section class="prisma-pay-otp" data-prisma-historical-access="1"'));
+    check(str_ends_with($html, $course ? '</section></div>' : '</section>'));
     check(!str_contains($html, 'prisma-pay-use-code'));
     check(str_contains($html, 'h1.' . $view));
     foreach (['prisma-pay-request-code', 'prisma-pay-verify-code', 'prisma-pay-code', 'prisma-pay-code-step', 'prisma-pay-code-status', 'prisma-pay-otp-verified'] as $id) {

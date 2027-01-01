@@ -224,19 +224,22 @@ final class ManualRefundServiceTest
         );
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
-        $reconciled = $funds->insertOrReuseRefundExit(
-            $db,
-            [
-                'idempotency_key' =>
-                    'RECON|ALT|REFUND|' . $first['uuid_payment'],
-                'order' => 99,
-                'uuid_payment' => $first['uuid_payment'],
-                'uuid_factura' => $invoice['uuid_factura'],
-                'id_insc_origin' => 10,
-                'amount' => '40.00',
-                'currency' => 'EUR',
-                'correlation_id' => 'RECON|ALT|REFUND',
-            ]
+        // Reconcile under the same source-lot transaction contract as the writer.
+        $reconciled = (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            fn () => $funds->insertOrReuseRefundExit(
+                $db,
+                [
+                    'idempotency_key' =>
+                        'RECON|ALT|REFUND|' . $first['uuid_payment'],
+                    'order' => 99,
+                    'uuid_payment' => $first['uuid_payment'],
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'id_insc_origin' => 10,
+                    'amount' => '40.00',
+                    'currency' => 'EUR',
+                    'correlation_id' => 'RECON|ALT|REFUND',
+                ]
+            )
         );
         Assert::same(true, $reconciled['idempotency_reused']);
         Assert::same(

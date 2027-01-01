@@ -39,7 +39,7 @@ final class RefundWorkflowPdo extends \PDO
     public function __construct()
     {
         $this->state = [
-            'invoice' => ['UUID_FACTURA' => self::INVOICE, 'NUM_VISIBLE' => 'A2026/28',
+            'invoice' => ['UUID_FACTURA' => self::INVOICE, 'NUM_VISIBLE' => 'A2026/28', 'IDEMPOTENCY_KEY' => 'SYNTHETIC-INVOICE-28',
                 'TOTAL' => '100.00', 'ESTAT_COBRAMENT' => 'PAID'],
             'payments' => [self::CHARGE => ['UUID_PAYMENT' => self::CHARGE,
                 'IDEMPOTENCY_KEY' => 'SYNTHETIC-CHARGE', 'TIPUS_MOVIMENT' => 'CHARGE',
@@ -62,7 +62,7 @@ final class RefundWorkflowPdo extends \PDO
         }
         $this->state['invoice'] += ['ESTAT_FACTURA' => 'ISSUED', 'DATA_EMISSIO' => '2026-09-01 12:00:00'];
         $this->state['invoices'] = [self::INVOICE => $this->state['invoice'], self::INVOICE_TWO => [
-            'UUID_FACTURA' => self::INVOICE_TWO, 'NUM_VISIBLE' => 'A2026/29', 'TOTAL' => '60.00',
+            'UUID_FACTURA' => self::INVOICE_TWO, 'NUM_VISIBLE' => 'A2026/29', 'IDEMPOTENCY_KEY' => 'SYNTHETIC-INVOICE-29', 'TOTAL' => '60.00',
             'ESTAT_COBRAMENT' => 'PAID', 'ESTAT_FACTURA' => 'ISSUED', 'DATA_EMISSIO' => '2026-09-02 12:00:00']];
         $this->state['payments'][self::CHARGE_TWO] = ['UUID_PAYMENT' => self::CHARGE_TWO, 'IDEMPOTENCY_KEY' => 'SYNTHETIC-CHARGE-2',
             'TIPUS_MOVIMENT' => 'CHARGE', 'IMPORT' => '60.00', 'ESTAT' => 'CONFIRMED'];
@@ -75,13 +75,19 @@ final class RefundWorkflowPdo extends \PDO
             'ID_INSC_DESTI' => 29, 'IMPORT' => '60.00']);
         $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => [],
             'pending_settlements' => [], 'imported_refund_evidence' => [],
-            'pending_case' => ['case_id' => self::PENDING_CASE, 'state' => 'AUTHORIZED', 'version' => 1,
+            'pending_case' => ['case_id' => self::PENDING_CASE, 'state' => 'AUTHORIZED', 'version' => 1, 'display_json' => '{}',
                 'authorized_cents' => 6000, 'confirmed_cents' => 0, 'reserved_cents' => 6000],
             'pending_lots' => [
                 ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_ONE, 'reserved_cents' => 2000],
                 ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_TWO, 'reserved_cents' => 2000],
                 ['enrollment_id' => 29, 'lot_uuid' => self::SOURCE_THREE, 'reserved_cents' => 2000],
             ]];
+    }
+
+    public function getAttribute(int $attribute): mixed
+    {
+        if ($attribute === \PDO::ATTR_ERRMODE) return \PDO::ERRMODE_EXCEPTION;
+        throw new \LogicException('Unexpected PDO attribute ' . $attribute);
     }
 
     public function beginTransaction(): bool
@@ -208,6 +214,59 @@ final class RefundWorkflowPdo extends \PDO
             }
             return array_map(static fn ($id) => ['RESOURCE_ID' => $id], array_slice(array_values(array_unique($ids)), 0, 2));
         }
+        if (str_starts_with($sql, 'SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id = ? AND version<=?')) {
+            return $p[0] === self::PENDING_CASE && $p[1] >= 1
+                ? [['action_name' => 'authorize', 'allocation_json' => '{}']] : [];
+        }
+        if (str_starts_with($sql, 'SELECT s.case_id,s.registration_id,s.uuid_payment,s.cents,s.version,e.action_name FROM pending_refund_settlement')) {
+            $rows = [];
+            foreach ($this->state['pending_settlements'] as $registration => $row) {
+                if ($row['case_id'] === $p[0] && $row['version'] <= $p[1]) {
+                    $rows[] = ['registration_id' => $registration] + $row;
+                }
+            }
+            usort($rows, static fn ($a, $b) => $a['version'] <=> $b['version']);
+            return $rows;
+        }
+        if (str_starts_with($sql, 'SELECT version FROM pending_refund_event WHERE case_id = ? AND version<=?')) {
+            return $p[0] === self::PENDING_CASE && $p[1] >= 2 ? [['version' => 2]] : [];
+        }
+        if (str_starts_with($sql, 'SELECT DISTINCT CORRELATION_ID FROM sif_audit_event')) {
+            $ids = [];
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['RESOURCE_TYPE'] === 'TRANSITIONAL_FUND_PROJECTION'
+                    && $event['ACTION'] === 'FUND_PROJECTION_PREPARED' && $event['RESULT'] === 'PENDING'
+                    && json_decode($event['CHANGESET_JSON'], true)['refund_case_id'] === $p[0]) {
+                    $ids[$event['CORRELATION_ID']] = ['CORRELATION_ID' => $event['CORRELATION_ID']];
+                }
+            }
+            return array_slice(array_values($ids), 0, 2);
+        }
+        if (str_starts_with($sql, 'SELECT UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,')) {
+            return $this->filter('sif_audit', static fn ($r) => $r['RESOURCE_TYPE'] === $p[0] && $r['CORRELATION_ID'] === $p[1]);
+        }
+        if ($sql === 'SELECT DISTINCT enrollment_id FROM pending_refund_lot WHERE case_id = ? ORDER BY enrollment_id') {
+            if ($p !== [self::PENDING_CASE]) return [];
+            $ids = array_unique(array_column($this->state['pending_lots'], 'enrollment_id'));
+            sort($ids, SORT_NUMERIC);
+            return array_map(static fn ($id) => ['enrollment_id' => $id], $ids);
+        }
+        if (str_starts_with($sql, 'SELECT c.case_id FROM pending_refund_case c JOIN pending_refund_access a')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [['case_id' => self::PENDING_CASE]] : [];
+        }
+        if (str_starts_with($sql, 'SELECT DISTINCT a.RESOURCE_ID FROM sif_audit_event a')) {
+            $rows = [];
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['RESOURCE_TYPE'] !== 'REFUND_REGISTRATION_CASE') continue;
+                $case = json_decode($event['CHANGESET_JSON'], true)['case'] ?? [];
+                $id = $event['RESOURCE_ID'];
+                if (($case['state'] ?? null) !== 'COMPLETED'
+                    || (($case['input']['decision_ref'] ?? null) !== $p[0] && !isset($case['reservation_proof']['cases'][$p[2]]))
+                    || ($this->state['pending_settlements'][$id]['case_id'] ?? null) === $p[2]) continue;
+                $rows[$id] = ['RESOURCE_ID' => $id];
+            }
+            return array_slice(array_values($rows), 0, 2);
+        }
         if (str_starts_with($sql, 'SELECT e.RESOURCE_ID FROM sif_audit_event e')) {
             foreach ($this->state['sif_audit'] as $event) {
                 if ($event['ACTION'] !== 'REFUND_REGISTRATION_COMPLETED') continue;
@@ -277,6 +336,9 @@ final class RefundWorkflowPdo extends \PDO
         }
         if (str_contains($sql, 'FROM factura WHERE UUID_FACTURA = ')) {
             $row = $this->state['invoices'][$p[0]] ?? null;
+            if ($sql === 'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?') {
+                return $row ? [['IDEMPOTENCY_KEY' => $row['IDEMPOTENCY_KEY'] ?? 'SYNTHETIC-ORDINARY']] : [];
+            }
             if (str_starts_with($sql, 'SELECT TOTAL FROM')) return $row ? [['TOTAL' => $row['TOTAL']]] : [];
             return $row ? [$row] : [];
         }
@@ -573,6 +635,18 @@ final class RefundWorkflowPdo extends \PDO
         $f = &$this->state['cancellation'];
         if (preg_match('/^(?:INSERT|UPDATE|DELETE) /D', $sql) && !$this->active
             && !str_starts_with($sql, 'INSERT INTO payment_action_event ')) throw new \RuntimeException('Cancellation producer write outside transaction');
+        if ($sql === "SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID = ? UNION SELECT UUID_FACTURA FROM factura_linia WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID = ?") {
+            $ids = [];
+            foreach (['relations', 'direct_lines'] as $index => $source) {
+                foreach ($f[$source] as $row) {
+                    if (in_array($row['SOURCE_TYPE'] ?? 'INSCRIPCIO', ['INSCRIPCIO', 'ENROLLMENT'], true)
+                        && (int) $row['SOURCE_ID'] === (int) $p[$index]) {
+                        $ids[$row['UUID_FACTURA']] = true;
+                    }
+                }
+            }
+            return array_map(static fn ($id) => ['UUID_FACTURA' => $id], array_keys($ids));
+        }
         if ($sql === 'SELECT DISTINCT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE = ? AND SOURCE_ID IN (?)') {
             $ids = [];
             foreach ($f['relations'] as $row) if (($row['SOURCE_TYPE'] ?? 'INSCRIPCIO') === $p[0] && (int) $row['SOURCE_ID'] === (int) $p[1]) $ids[$row['UUID_FACTURA']] = true;
@@ -707,6 +781,11 @@ final class RefundWorkflowStatement extends \PDOStatement
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         return $this->rows[$this->cursor++] ?? false;
+    }
+
+    public function getIterator(): \Iterator
+    {
+        while (($row = $this->fetch()) !== false) yield $row;
     }
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array

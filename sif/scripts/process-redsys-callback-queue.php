@@ -120,8 +120,17 @@ try {
     $db = ConnectionFactory::make($config);
     $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
-    $projectionDb = \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
-        ? ConnectionFactory::makeRedsysProjectionWriter($config) : $legacyDb;
+    $productionWriters = \Prisma\Sif\Database\RedsysProductionWriters::requested($config);
+    if ($productionWriters) {
+        $stage = 'WORKER_SETUP_UC047_WRITER';
+        $writerChecks = [];
+        [$projectionDb, $summaryWriterDb] = \Prisma\Sif\Database\RedsysProductionWriters::open(
+            $config, $legacyDb, $db, $writerChecks
+        );
+    } else {
+        $projectionDb = \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
+            ? ConnectionFactory::makeRedsysProjectionWriter($config) : $legacyDb;
+    }
     $stage = 'WORKER_SETUP';
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
@@ -252,9 +261,11 @@ try {
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.
     $stage = 'WORKER_SETUP_UC047_WRITER';
-    $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
-        ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
-        : null;
+    if (!$productionWriters) {
+        $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
+            ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
+            : null;
+    }
     $stage = 'WORKER_SETUP_PROCESSOR';
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,

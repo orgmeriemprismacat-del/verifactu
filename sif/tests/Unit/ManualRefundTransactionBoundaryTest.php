@@ -586,6 +586,13 @@ final class ManualRefundBoundaryPdo extends \PDO
         return 0;
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
+    {
+        $statement = $this->prepare($query);
+        $statement->execute();
+        return $statement;
+    }
+
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         return new ManualRefundBoundaryStatement($this, trim((string) preg_replace('/\s+/', ' ', $query)));
@@ -609,6 +616,18 @@ final class ManualRefundBoundaryPdo extends \PDO
         if (preg_match('/^(?:INSERT|UPDATE|DELETE) /D', $sql) && !$this->active) {
             throw new \RuntimeException('write outside transaction in UC028 PDO double');
         }
+        if ($sql === 'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? ORDER BY ID FOR UPDATE') {
+            $rows = $this->filter('funds', static fn ($r) => $r['ID_INSC_DESTI'] === $p[0] || $r['ID_INSC_ORIGEN'] === $p[1]);
+            usort($rows, static fn ($a, $b) => $a['ID'] <=> $b['ID']);
+            return array_map(static fn ($r) => ['UUID_MOVEMENT' => $r['UUID_MOVEMENT']], $rows);
+        }
+        // The invoice in this fixture has no grouped UC004 key.
+        if (str_starts_with($sql, 'SELECT l.SOURCE_TYPE,l.SOURCE_ID,f.IDEMPOTENCY_KEY FROM factura_linia l JOIN factura f')) return [];
+        if ($sql === 'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?') {
+            return $p === [self::INVOICE] ? [['IDEMPOTENCY_KEY' => 'SYNTHETIC-ORDINARY']] : [];
+        }
+        if (str_starts_with($sql, 'SELECT TABLE_NAME FROM information_schema.VIEWS ')
+            || str_starts_with($sql, 'SELECT TABLE_NAME FROM information_schema.TABLES ')) return [];
         if (str_starts_with($sql, 'SELECT * FROM factura WHERE ')) {
             $column = str_contains($sql, 'NUM_VISIBLE =') ? 'NUM_VISIBLE' : 'UUID_FACTURA';
             return $this->state['invoice'][$column] === $p[0] ? [$this->state['invoice']] : [];
@@ -778,6 +797,10 @@ final class ManualRefundBoundaryStatement extends \PDOStatement
         $this->rows = $this->db->executeSql($this->sql, $params ?? []);
         return true;
     }
+
+    public function closeCursor(): bool { $this->cursor = count($this->rows); return true; }
+    public function errorCode(): ?string { return '00000'; }
+    public function rowCount(): int { return str_starts_with($this->sql, 'INSERT INTO ') ? 1 : count($this->rows); }
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {

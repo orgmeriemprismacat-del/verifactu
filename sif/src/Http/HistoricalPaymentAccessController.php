@@ -37,11 +37,9 @@ final class HistoricalPaymentAccessController
 
     private static function sameOrigin(): bool
     {
-        $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
-        return $host !== '' && ($_SERVER['HTTP_HOST'] ?? '') === $host
-            && (($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host
-                || ($host === 'pay-dev.prisma.cat' && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'null'
-                    && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin'));
+        $environment = (string) getenv('SIF_ENV');
+        return in_array($environment, ['development', 'preproduction', 'production'], true)
+            && PayBrowserPrivacy::acceptsFragmentPost($environment, $_SERVER);
     }
 
     public static function candidate(array $route, string $method, ?string $postToken = null): ?array
@@ -146,7 +144,7 @@ final class HistoricalPaymentAccessController
                 try {
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', false, 'pagament', $old['token']);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
-                    $service = new HistoricalPaymentAccess(ConnectionFactory::makePaymentAccessWebReader($config),
+                    $service = new HistoricalPaymentAccess(ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'),
                         ConnectionFactory::make($config), $config);
                     if ($service->isProductionLegacyTaller($old['token'])) {
                         self::stageCourseTransport($view, $old['token']);
@@ -162,7 +160,7 @@ final class HistoricalPaymentAccessController
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', true);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
                     $service = new HistoricalPaymentAccess(
-                        ConnectionFactory::makePaymentAccessWebReader($config), ConnectionFactory::make($config), $config
+                        ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'), ConnectionFactory::make($config), $config
                     );
                     $scope = $service->resolve($old['prefix'], $old['token']);
                     // No OTP grant is created here. The canonical renderer and
@@ -178,21 +176,35 @@ final class HistoricalPaymentAccessController
                     // Ordinary errors are still handled by the existing OTP action.
                 }
             }
-            echo '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
-                . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
-                . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.</p>'
-                . '<input type="hidden" id="checkout_token" value="h1.' . $view . '">'
-                . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
-                . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
-                . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
-                . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
-                . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
-                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            echo self::neutralAccessHtml($old['prefix'], $view);
         } catch (Throwable) {
             http_response_code(403);
             echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
         }
         return true;
+    }
+
+    /** Same CURS UI styling, but no enrollment or balance disclosure before OTP. */
+    private static function neutralAccessHtml(string $prefix, string $view): string
+    {
+        $course = $prefix === 'pagament';
+        $heading = $course ? '<h1>Pagament d’inscripció</h1>' : '<h1>Pagament</h1>';
+        // Match the existing UC014 stylesheet's scoped OTP rules; no form
+        // or payment button is emitted and the existing OTP JS IDs stay intact.
+        $wrapper = $course ? '<div class="form-dades prisma-course-installment-checkout">' : '';
+        $description = $course
+            ? 'Per consultar la informació del pagament i continuar, sol·licita un codi temporal al correu autoritzat.'
+            : 'Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.';
+        return $heading . $wrapper . '<section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
+            . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
+            . '<p class="prisma-pay-otp-description">' . $description . '</p>'
+            . '<input type="hidden" id="checkout_token" value="h1.' . htmlspecialchars($view, ENT_QUOTES, 'UTF-8') . '">'
+            . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
+            . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+            . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+            . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
+            . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
+            . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>' . ($course ? '</div>' : '');
     }
 
     /**
@@ -245,6 +257,93 @@ final class HistoricalPaymentAccessController
         }
     }
 
+    /** Fixed private diagnostics only; never log tokens, recipients, SQL or raw exception text. */
+    private static function historicalFailureReason(Throwable $error): string
+    {
+        if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        $fixed = ['Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
+            'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
+            'Invalid AEAT queue retry setting.' => 'CONFIG_AEAT_RETRY_INVALID',
+            'Invalid AEAT queue retry backoff configuration.' => 'CONFIG_AEAT_BACKOFF_INVALID',
+            'Legacy DB DSN not configured' => 'WEB_DSN_MISSING', 'SIF DB DSN not configured' => 'SIF_DSN_MISSING'];
+        if (isset($fixed[$error->getMessage()])) return $fixed[$error->getMessage()];
+        $known = [
+            'SIF_DATABASE_RUNTIME_ENVIRONMENT_MISMATCH',
+            'SIF_DATABASE_RUNTIME_SCHEMA_MISMATCH',
+            'SIF_DATABASE_SESSION_IDENTITY_MISMATCH',
+            'SIF_DB_WRONG_ENVIRONMENT_DB',
+            'SIF_DB_WRONG_ENVIRONMENT_LEGACY_DB',
+            'SIF_DB_WRONG_ENVIRONMENT_LEGACY_INTRANET_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_LEGACY_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INVALID_LEGACY_INTRANET_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_LEGACY_DB',
+            'SIF_DB_CREDENTIAL_CONFIGURATION_INCOMPLETE_LEGACY_INTRANET_DB',
+            'SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES',
+            'SIF_DB_USER_REUSED_ACROSS_DATABASES',
+            'SIF_DB_ENVIRONMENT_UNKNOWN',
+            'SIF_DB_ROLE_UNKNOWN',
+            'HISTORICAL_BALANCE_INVALID',
+            'HISTORICAL_NO_PENDING_AMOUNT',
+            'HISTORICAL_SCOPE_INVALID',
+            'HISTORICAL_RECOVERY_DISABLED',
+            'HISTORICAL_PRIVATE_ROOT_INVALID',
+            'HISTORICAL_KEY_ALLOWLIST_INVALID',
+            'HISTORICAL_KEY_UNAVAILABLE',
+            'HISTORICAL_KEY_OR_TOKEN_INVALID',
+            'HISTORICAL_INVITATION_SUPERSEDED',
+            'HISTORICAL_VIEW_INVALID',
+            'HISTORICAL_COOKIE_UNAVAILABLE',
+            'HISTORICAL_SCOPE_CHANGED',
+            'HISTORICAL_GRANT_REQUIRED',
+            'HISTORICAL_RATE_LIMITED',
+            'HISTORICAL_CODE_INVALID',
+            'PAYMENT_OTP_PRE_DATABASE_MISMATCH',
+            'PAYMENT_OTP_GIFT_PROD_DATABASE_MISMATCH',
+            'PAYMENT_OTP_FEATURE_DISABLED',
+            'PAYMENT_OTP_SECRET_MISSING',
+            'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID',
+            'PAYMENT_OTP_TOKEN_INVALID',
+            'PAYMENT_OTP_SCOPE_NOT_PAYABLE',
+            'PAYMENT_OTP_RECIPIENT_UNAVAILABLE',
+            'PAYMENT_OTP_SCOPE_AMBIGUOUS',
+            'PAYMENT_OTP_IDENTITY_REVISION_UNAVAILABLE',
+            'PAYMENT_OTP_LINK_REVOKED',
+            'PAYMENT_OTP_CONTACT_AMBIGUOUS',
+            'PAYMENT_OTP_CONTACT_REVOKED',
+            'PAYMENT_OTP_CONTACT_CHANGED',
+            'PAYMENT_OTP_SESSION_CONFLICT',
+            'PAYMENT_OTP_SESSION_UNAVAILABLE',
+            'PAYMENT_OTP_BUSY',
+            'PAYMENT_OTP_RATE_LIMITED',
+            'PAYMENT_OTP_CHALLENGE_REVOKED',
+            'PAYMENT_OTP_DELIVERY_UNAVAILABLE',
+            'PAYMENT_OTP_CODE_INVALID',
+            'PAYMENT_OTP_SESSION_REQUIRED',
+            'PAYMENT_OTP_CODE_EXPIRED',
+            'PAYMENT_OTP_SCOPE_CHANGED',
+            'PAYMENT_OTP_VERIFICATION_REQUIRED',
+            'PAY_ACCESS_WEB_READER_CONTEXT',
+            'PAY_ACCESS_WEB_READER_CONFIG',
+            'PAY_ACCESS_WEB_READER_CONNECTION',
+            'PAY_ACCESS_WEB_READER_READ_ONLY',
+        ];
+        return in_array($error->getMessage(), $known, true) ? $error->getMessage() : 'UNCLASSIFIED';
+    }
+
+    private static function logHistoricalOutcome(string $action, string $stage, string $outcome, ?Throwable $error = null): void
+    {
+        if (!in_array($action, ['request', 'verify'], true)) return;
+        $safeStages = ['VIEW','PRIVATE_CODEC','CONNECTION','CONFIG','SIF_CONNECTION','WEB_CONNECTION','SCOPE','OTP','CANONICAL','INIT','TOKEN','CONTACT',
+            'SCHEMA','SMTP_PROFILE','QA_RECIPIENT','SMTP_TRANSPORT','RATE_AND_CHALLENGE','SESSION',
+            'CHALLENGE_CLAIM','SMTP_SNAPSHOT','SMTP_SEND','SMTP_EVIDENCE','DONE'];
+        if (!in_array($stage, $safeStages, true)) $stage = 'UNCLASSIFIED';
+        if (!in_array($outcome, ['NOT_CONFIRMED','REQUEST_ACCEPTED','VERIFIED'], true)) $outcome = 'NOT_CONFIRMED';
+        error_log('PAY_HISTORICAL_OTP_' . strtoupper($action) . ' outcome=' . $outcome
+            . ' stage=' . $stage . ' reason=' . ($error === null ? 'NONE' : self::historicalFailureReason($error)));
+    }
+
     /** Called inside the existing OTP JSON gateway after its host/origin/method checks. */
     public static function otp(string $action, string $handle, mixed $code, string $publicRoot): array
     {
@@ -264,11 +363,12 @@ final class HistoricalPaymentAccessController
                 \CourseCheckoutToken::verifyInvitation($old['token']);
                 $nativeAuthenticated = true;
             }
-            $stage = 'CONNECTION';
+            $stage = 'CONFIG';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
+            $stage = 'SIF_CONNECTION';
             $sif = ConnectionFactory::make($config);
-            $web = getenv('SIF_ENV') === 'production'
-                ? ConnectionFactory::makePaymentAccessWebReader($config) : ConnectionFactory::makeLegacy($config);
+            $stage = 'WEB_CONNECTION';
+            $web = ConnectionFactory::makePaymentAccessWebReader($config, $old['prefix'] === 'pagament' ? 'CURS' : null);
             $service = new HistoricalPaymentAccess($web, $sif, $config);
             $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
@@ -278,6 +378,7 @@ final class HistoricalPaymentAccessController
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
                     // Never forward masked_destination or existence to a legacy candidate.
+                    self::logHistoricalOutcome($action, 'OTP', 'REQUEST_ACCEPTED');
                     return ['ok' => true, 'already_verified' => false];
                 }
             } elseif ($action === 'verify') {
@@ -308,6 +409,7 @@ final class HistoricalPaymentAccessController
                 throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
             }
             setcookie(self::cookieName($view), '', self::cookieOptions(true));
+            self::logHistoricalOutcome($action, 'CANONICAL', 'VERIFIED');
             return ['ok' => true, 'already_verified' => true, 'verified' => true,
                 'redirect' => '/' . $prefix . '/?view=' . $newView];
         } catch (Throwable $error) {
@@ -331,6 +433,9 @@ final class HistoricalPaymentAccessController
                 if ($status === (int)$error->getCode() && $error instanceof RuntimeException) throw $error;
                 throw new RuntimeException('HISTORICAL_NATIVE_OTP_UNAVAILABLE', $status);
             }
+            $reasonStage = $stage === 'OTP' && isset($otp) && $otp instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+                ? $otp->diagnosticStage() : $stage;
+            self::logHistoricalOutcome($action, $reasonStage, 'NOT_CONFIRMED', $error);
             // Legacy/invalid locator request failures retain constant public shape.
             if ($action === 'request') return ['ok' => true, 'already_verified' => false];
             if ($action === 'status') return ['ok' => true, 'verified' => false];

@@ -13,10 +13,18 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         ||($s['tipus']==='R'&&preg_match('/^R[1-5]$/D',$a['type'])&&!empty($a['rectifies'])),'TYPE');
     $rel=[['source_type'=>'HISTORIC_WEB_FACTURES','source_id'=>$id,'relation_type'=>'HISTORIC_LINK',
         'factura_relacionada'=>$family?:null,'visible_alumne'=>0]];
-    foreach($members as $m){
+    guard(array_key_exists('member_policy',$a)===array_key_exists('historical_members',$a),'TRANSFER_HISTORICAL_MEMBER_POLICY');
+    if(array_key_exists('member_policy',$a)){
+        guard($recordOnly,'TRANSFER_HISTORICAL_LINK_SCOPE');
+        array_push($rel,...MigrationDocumentPlan::historicalMemberRelations($a,$s,$members));
+    }else foreach($members as $m){
         guard($family>0&&(int)$m['FACTURA_RELACIONADA']===$family,'FAMILY');
         $rel[]=['source_type'=>'INSCRIPCIO','source_id'=>(int)$m['ID'],'relation_type'=>'ORIGIN',
             'idpag'=>(int)$m['IDPAG']?:null,'factura_relacionada'=>$family,'visible_alumne'=>0];
+    }
+    if(array_key_exists('relation_references',$a)){
+        guard($recordOnly&&is_array($a['relation_references']),'TRANSFER_RELATION_SCOPE');
+        $rel=MigrationDocumentPlan::applyRelationReferences($rel,$a['relation_references'],$s,count($a['lines']));
     }
     $lines=[];$sum=0;
     foreach($a['lines'] as $line){
@@ -28,6 +36,10 @@ function prodInvoice(array $s,array $a,array $members,bool $recordOnly=false):ar
         'legacy_e_fact'=>(int)$s['E_FACT'],'emesa_abans_cobrament'=>$a['before'],'issuer'=>$a['issuer'],
         'billing'=>['nif'=>$s['cif'],'name'=>$s['rao'],'address'=>$s['adreca'],'city'=>$s['poblacio'],'cp'=>$s['cp'],'country'=>$a['country']],
         'totals'=>$a['totals'],'lines'=>$lines,'relations'=>$rel,'payment_status'=>'UNKNOWN','idempotency_key'=>'HISTORIC_WEB_FACTURES:'.$id];
+    if(array_key_exists('operation_description',$a)){
+        guard($recordOnly&&MigrationDocumentPlan::historicalDescription($a['operation_description']),'TRANSFER_DESCRIPTION');
+        $p['operation_description']=$a['operation_description'];
+    }
     if(isset($a['document']))$p['document']=$a['document'];
     return $p;
 }
@@ -164,7 +176,7 @@ function prodDevTransferEntry(array $e):void{
     $t=$e['dev_transfer']??null;$d=$e['decision']??null;
     guard(is_array($t)&&is_array($d)&&MigrationInitialSource::hex($t['dev_digest']??null)&&MigrationInitialSource::hex($t['source_digest']??null),'DEV_TRANSFER_ENTRY');
     if(isset($e['record_policy']))MigrationDocumentPlan::recordEvidence($e);
-    if(in_array($e['kind'],['INVOICE','BRIDGE'],true)){
+    if(in_array($e['kind'],['INVOICE','BRIDGE','PENDING_ISSUE'],true)){
         guard($t['key']===$e['kind'].':'.$e['invoice']&&$t['source_digest']===$e['source_digest']&&is_array($e['member_digests']??null),'DEV_TRANSFER_ENTRY');
     }else{
         guard($e['kind']==='EVENT'&&in_array($d['kind']??null,['CHARGE','REFUND','TRANSFER','EXIT','CREDIT'],true)
@@ -180,6 +192,16 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     guard($a['approved']===true&&!isset($entry['source'])&&!isset($entry['payload']),'APPROVAL');
     $recordOnly=array_key_exists('record_policy',$entry);
     guard(!$recordOnly||$devTransfer,'TRANSFER_RECORD_SCOPE');
+    if($kind==='PENDING_ISSUE'){
+        guard($initial&&$devTransfer&&$recordOnly&&$cache===null,'PENDING_ISSUE_SCOPE');
+        MigrationPendingIssue::proof($entry);
+        $evidence=['source_digest'=>$entry['source_digest'],'member_digests'=>$entry['member_digests']];
+        MigrationPendingIssue::recheck($db['gestio'],$db['web'],$a,$evidence,prodMap()['inscripcions']['cols']);
+        unset($a['proof'],$a['approved']);
+        return MigrationDocumentPlan::canonical(['kind'=>$kind,'proof'=>$entry['decision']['proof'],
+            'record_evidence'=>MigrationDocumentPlan::recordEvidence($entry),'pending_issue'=>$a,'pending_evidence'=>$evidence,
+            'id'=>prodHash(['production',$kind,$entry['invoice']])]);
+    }
     $j=['kind'=>$kind,'proof'=>$a['proof']];$ids=[];$docs=[];
     if($recordOnly)$j['record_evidence']=MigrationDocumentPlan::recordEvidence($entry);
     $src=static function($id)use($db,$cache){
@@ -206,6 +228,12 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             $j['source']=$src($entry['invoice']);
             $f=doc($db['factures'],$entry['invoice']);
             guard((int)$j['source']['factura_relacionada']===$a['family']&&$f['NUM_VISIBLE']===$j['source']['num'],'BRIDGE_FAMILY');
+            if(array_key_exists('bridge_policy',$a)){
+                guard($recordOnly&&MigrationDocumentPlan::optionalBridgeDecision($a,$j['source']),'TRANSFER_BRIDGE_OPTIONAL');
+                $j['bridge_policy']=$a['bridge_policy'];$j['member_count']=$a['member_count'];$j['member_ids']=$a['member_ids'];$j['method_source']=$a['method_source'];
+            }elseif(array_key_exists('method_source',$a))
+                guard($recordOnly&&$a['method_source']==='GESTIO_FACTURES'&&is_string($a['method'])
+                    &&$a['method']===MigrationDocumentPlan::originalMethod($j['source']),'TRANSFER_BRIDGE_METHOD_SOURCE');
             $j+=['uuid'=>$f['UUID_FACTURA'],'document'=>$a['document'],'method'=>$a['method']];break;
         default:throw new DomainException('PROD_JOB');
     }
@@ -216,12 +244,15 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             guard($family>0,'DEV_TRANSFER_BRIDGE_FAMILY');
             $members=rows($db['gestio'],'SELECT * FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]);
             prodInitialMemberProof($entry,$members);
+            if(isset($j['bridge_policy']))guard(array_map('intval',array_column($members,'ID'))===$j['member_ids'],'TRANSFER_BRIDGE_MEMBER_IDS');
         }
         if($kind==='INVOICE'){
             $family=(int)$j['source']['factura_relacionada'];
             $members=$family>0?array_map('intval',array_column(rows($db['gestio'],'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID',[$family]),'ID')):[];
             guard(is_array($a['family_members']??null)&&array_is_list($a['family_members']),'INITIAL_DOCUMENT_MEMBERS');
-            prodInitialFamily($members,$a['family_members'],$ids);
+            $historicalMembers=array_key_exists('member_policy',$a);
+            guard(!$historicalMembers||($recordOnly&&$devTransfer&&($a['member_policy']??null)===MigrationDocumentPlan::HISTORICAL_MEMBER_POLICY),'TRANSFER_HISTORICAL_LINK_SCOPE');
+            prodInitialFamily($members,$a['family_members'],$historicalMembers?[]:$ids);
             if($devTransfer)prodInitialMemberProof($entry,array_values(prodLookupSource($db['gestio'],'inscripcions','ID',$members)));
             if(!$recordOnly){
                 $generation=$j['source']['generada']??null;
@@ -253,7 +284,21 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
     }
     if($kind==='INVOICE'){
         $j['payload']=prodInvoice($j['source'],$a,$j['students'],$recordOnly);
+        if(array_key_exists('member_policy',$a)){
+            guard($devTransfer&&$recordOnly,'TRANSFER_HISTORICAL_LINK_SCOPE');
+            $memberProof=[];foreach($a['historical_members'] as $m)$memberProof[$m['source_id']]=$m['source_digest'];
+            prodInitialMemberProof(['member_digests'=>$memberProof],$j['students']);
+            $j['member_policy']=$a['member_policy'];
+        }
         $j['rectifies']=$a['rectifies']??[];
+        foreach($j['rectifies'] as $r)if(array_key_exists('parent_source_digest',$r)||array_key_exists('details',$r)){
+            guard($recordOnly&&MigrationDocumentPlan::historicalRectification($r)&&$r['invoice']!==$entry['invoice']
+                &&(!isset($r['details_policy'])||$r['rectifier_invoice']===$entry['invoice']),'TRANSFER_RECTIFICATION_METADATA');
+            $parent=$src($r['invoice']);
+            guard(MigrationInitialSource::invoice($parent)===$r['parent_source_digest']&&$parent['num']===$r['parent_number']
+                &&cents($parent['import'])===cents($r['parent_total']),'TRANSFER_RECTIFICATION_SOURCE_CHANGED');
+            $j['sources'][]=$parent;
+        }
     }
     $j['id']=prodHash(['production',$kind,$entry['invoice']??$a['idpag']??$a['ref']]);
     // Stable associative-map order for all coordinated initial jobs. List
@@ -273,11 +318,12 @@ function prodInitialDocumentManifest(array $m,array $c):void{
     $seen=[];
     foreach($m['entries'] as $e){
         $key=MigrationDocumentPlan::key($e);guard(!isset($seen[$key]),'INITIAL_DOCUMENT_DUPLICATE');$seen[$key]=true;
-        guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
+        guard(in_array($e['kind']??null,['INVOICE','BRIDGE','EVENT','PRICE','PENDING_ISSUE'],true)&&($e['decision']['approved']??null)===true&&MigrationInitialSource::hex($e['decision']['proof']??null),'INITIAL_DOCUMENT_EVIDENCE');
         guard(isset($e['dev_transfer'])===isset($m['dev_transfer_manifest']),'DEV_TRANSFER_MANIFEST');
+        if($e['kind']==='PENDING_ISSUE')guard(isset($e['record_policy'],$e['dev_transfer']),'PENDING_ISSUE_SCOPE');
         guard(!isset($e['record_policy'])||isset($m['dev_transfer_manifest']),'TRANSFER_RECORD_SCOPE');
         if(isset($m['dev_transfer_manifest']))prodDevTransferEntry($e);
-        if(in_array($e['kind'],['INVOICE','BRIDGE'],true))
+        if(in_array($e['kind'],['INVOICE','BRIDGE','PENDING_ISSUE'],true))
             guard(is_int($e['invoice']??null)&&$e['invoice']>0&&MigrationInitialSource::hex($e['source_digest']??null),'INITIAL_DOCUMENT_SOURCE');
     }
 }

@@ -48,7 +48,9 @@ try {
 $mode = strtoupper(trim((string) (getenv('SIF_REDSYS_CRON_' . $suffix . '_MODE') ?: 'PREFLIGHT')));
 if ($mode === 'PREFLIGHT') {
     try {
-        if ($env !== 'development') $policy::assertDatabases($config, true);
+        // PROD checks both database identities in makePrimary inside the recorded
+        // preflight. Keep grant failures visible in the private JSON report.
+        if ($env === 'preproduction') $policy::assertDatabases($config, true);
     } catch (\Throwable) {
         fwrite(STDERR, "REDSYS_CRON_DATABASE_MISMATCH\n");
         exit(1);

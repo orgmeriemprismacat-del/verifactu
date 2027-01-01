@@ -70,6 +70,12 @@ final class RecipientScopedCheckoutEndpoint
                 JsonResponse::send(['ok' => true, 'payment' => $result]);
                 return;
             }
+            // New scopes/intents require the channel opt-in. Status and settlement
+            // of a frozen receipt do not depend on the SMTP service being up.
+            if (getenv('SIF_ENV') === 'production'
+                && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::productionSource($payload['source_type'])) {
+                throw SifException::unavailable('Grouped payment access unavailable');
+            }
             $phase = 'CONNECT_WEB_DB';
             $legacy = ConnectionFactory::makePayCheckoutWebReader($config, $actor, $payload['source_type'], $action);
             $phase = 'CHECKOUT';

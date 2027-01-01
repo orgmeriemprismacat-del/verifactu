@@ -264,7 +264,16 @@ jobs:
 
       - name: Preparar BD legacy de proves
         run: |
-          mysql -h 127.0.0.1 -P 3306 -uroot -proot             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS sif_test_uc006_web; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle_previous;"
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot <<'SQL'
+          CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc006_web;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle_previous;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc013_legacy_validation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_web CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_moodle CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE DATABASE IF NOT EXISTS sif_test_uc013_academic_previous CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          SQL
 
       - name: Lint UC-015 pack web flow
         run: |

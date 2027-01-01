@@ -215,8 +215,14 @@ function bridge(PDO $d,PDO $s,array $j,bool $write):void{
     schema($d,'fact_rels');
     $r=['FACTURA_RELACIONADA'=>$family,'SIF_UUID_FACTURA'=>$u,'TIPUS_DOCUMENT'=>$j['document'],'FORMA_PAGAMENT'=>$j['method']];
     $existing=rows($d,'SELECT * FROM fact_rels WHERE SIF_UUID_FACTURA=? FOR UPDATE',[$u]);
+    if(isset($j['bridge_policy'])){
+        require_once dirname(__DIR__,2).'/lots/document-plan.php';
+        guard(isset($j['record_evidence'])&&MigrationDocumentPlan::optionalBridgeDecision($j,$src),'TRANSFER_BRIDGE_OPTIONAL');
+        $students=rows($d,'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? ORDER BY ID FOR UPDATE',[$family]);
+        guard(array_map('intval',array_column($students,'ID'))===$j['member_ids'],'BRIDGE_MEMBER_IDS');
+    }
     if($existing){guard(count($existing)===1&&matches($existing[0],$r),'BRIDGE_CONFLICT');return;}
-    guard(rows($d,'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? FOR UPDATE',[$family]),'NO_STUDENTS');
+    if(!isset($j['bridge_policy']))guard(rows($d,'SELECT ID FROM inscripcions WHERE FACTURA_RELACIONADA=? FOR UPDATE',[$family]),'NO_STUDENTS');
     if($write){
         insertRow($d,'fact_rels',$r+['SYNC_STATE'=>'PENDING','IDEMPOTENCY_KEY'=>'HISTORIC_WEB_FACTURES:'.$src['id'].':'.$u]);
         guard(matches(single($d,'SELECT * FROM fact_rels WHERE SIF_UUID_FACTURA=?',[$u]),$r),'BRIDGE_READBACK');

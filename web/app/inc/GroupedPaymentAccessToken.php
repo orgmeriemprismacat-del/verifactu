@@ -140,6 +140,7 @@ final class GroupedPaymentAccessToken
      * historical keyEncriptar. Keep gp2 decoding intact for issued links. */
     public static function encodeNative(int $idpag, string $source, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null, int $version = 0): string
     {
+        if (getenv('SIF_ENV') === 'production') throw new RuntimeException('GROUPED_NATIVE_INVITATION_UNAVAILABLE');
         if ($version < 0) throw new RuntimeException('GROUPED_NATIVE_INVITATION_INVALID');
         $key = self::nativeKey($source,$version);
         $inner = self::encode($idpag, $key, $expiresAt, $now);
@@ -152,6 +153,11 @@ final class GroupedPaymentAccessToken
     public static function encodeCanonical(int $idpag,string $source,DateTimeImmutable $expiresAt,
         DateTimeImmutable $now,int $version=0): string
     {
+        if (getenv('SIF_ENV') === 'production' && $version >= 0) {
+            // Private post-OTP cookie only. Do not enable public native issuance.
+            $inner = self::encode($idpag, self::nativeKey($source, $version, true), $expiresAt, $now);
+            return self::NATIVE_PREFIX.$source.'.'.($version > 0 ? $version.'.' : '').substr($inner, strlen(self::PREFIX));
+        }
         $token=self::encodeNative($idpag,$source,$expiresAt,$now,$version);
         return $version===0 ? $token : self::NATIVE_PREFIX.substr($token,strlen(self::VERSIONED_PREFIX));
     }
@@ -168,7 +174,7 @@ final class GroupedPaymentAccessToken
         if (strlen($token) > 2048 || !preg_match('/^gp3[.](PACK|GRUP)[.]([A-Za-z0-9_-]+)$/D', $token, $m)) {
             throw new RuntimeException('GROUPED_NATIVE_INVITATION_INVALID');
         }
-        return ['idpag' => self::decode(self::PREFIX . $m[2], self::nativeKey($m[1]), $now), 'source' => $m[1]];
+        return ['idpag' => self::decode(self::PREFIX . $m[2], self::nativeKey($m[1], 0, true), $now), 'source' => $m[1]];
     }
 
     public static function nativeEnabled(string $source): bool
@@ -186,14 +192,19 @@ final class GroupedPaymentAccessToken
         };
     }
 
-    private static function nativeKey(string $source, int $version = 0): string
+    private static function nativeKey(string $source, int $version = 0, bool $canonical = false): string
     {
         $secret = match ($source) {
             'PACK' => (string) getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET'),
             'GRUP' => (string) getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'),
             default => '',
         };
-        if (!self::nativeEnabled($source) || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
+        $privatePay = getenv('SIF_ENV') === 'production'
+            && class_exists(\Prisma\Sif\Service\GroupedPaymentAccessOtpService::class)
+            && \Prisma\Sif\Service\GroupedPaymentAccessOtpService::productionSource($source)
+            && (getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
+                || ($canonical && $version === 0 && getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'));
+        if ((!self::nativeEnabled($source) && !$privatePay) || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('GROUPED_NATIVE_INVITATION_UNAVAILABLE');
         }
         return hash_hmac('sha256', ($version===0?'GROUPED_INVITATION_V3|':'GROUPED_INVITATION_V4|') . getenv('SIF_ENV') . '|' . $source . ($version===0?'':'|'.$version), $secret, true);

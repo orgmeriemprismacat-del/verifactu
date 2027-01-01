@@ -22,6 +22,22 @@ try{
         &&$digest===SifDevTransfer::hash($manifest),'TRANSFER_MANIFEST');
     $records=($manifest['record_policy']??null)===MigrationDocumentPlan::RECORD_POLICY;
     SifDevTransfer::check(!isset($manifest['record_policy'])||$records,'TRANSFER_RECORD_POLICY');
+    $supplement=isset($manifest['supplement_of']);
+    if($supplement)SifDevTransfer::check($records&&MigrationInitialSource::hex($manifest['supplement_of'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_source_run']??null),'TRANSFER_SUPPLEMENT');
+    $remainder=isset($manifest['supplement_previous']);
+    if($remainder)SifDevTransfer::check($supplement&&MigrationInitialSource::hex($manifest['supplement_previous'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_previous_run']??null),'TRANSFER_REMAINDER');
+    $structured=isset($manifest['supplement_remainder']);
+    if($structured)SifDevTransfer::check($remainder&&MigrationInitialSource::hex($manifest['supplement_remainder'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_remainder_run']??null),'TRANSFER_STRUCTURED');
+    $historical=isset($manifest['supplement_structured']);
+    if($historical)SifDevTransfer::check($structured&&MigrationInitialSource::hex($manifest['supplement_structured'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_structured_run']??null),'TRANSFER_HISTORICAL_LINKS');
+    $residual=isset($manifest['supplement_historical']);
+    if($residual)SifDevTransfer::check($historical&&MigrationInitialSource::hex($manifest['supplement_historical'])
+        &&MigrationLiveAnalysis::validRun($manifest['supplement_historical_run']??null)
+        &&MigrationInitialSource::hex($manifest['residual_original_plan']??null),'TRANSFER_RESIDUAL_RECTIFICATIONS');
     if($records){
         $gRun=$c['initial_run']??$c['run'];
         SifDevTransfer::check(MigrationLiveAnalysis::validRun($gRun),'INITIAL_RUN');
@@ -83,6 +99,10 @@ try{
             if($e['kind']==='EVENT'){
                 SifDevTransfer::check(!isset($state['proofs'][$e['decision']['proof']]),'TRANSFER_PAYMENT_PROOF_REUSED');$state['proofs'][$e['decision']['proof']]=true;
             }
+            if($e['kind']==='PENDING_ISSUE'){
+                SifDevTransfer::check($historical&&!$residual&&$records,'PENDING_ISSUE_SCOPE');
+                $state['pending_count']=($state['pending_count']??0)+1;
+            }
             $entryBuffer[]=$e;$state['counts'][$stage]++;
         }
         // Per-page outputs are deterministic. Crash before checkpoint leaves
@@ -121,8 +141,13 @@ try{
     MigrationLiveAnalysis::atomic($output.'/index.json',['format'=>SifDevTransfer::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT',
         'go'=>'NO_GO','manifest'=>$digest,'snapshot'=>$info['snapshot'],'source_server'=>$manifest['source_server'],
         'review_sha256'=>$info['review_sha256'],'manifests'=>$state['hashes'],
-        'counts'=>['F1'=>$counts[0],'RECTIFICATION'=>$counts[1],'BRIDGE'=>$counts[2],'CHARGE'=>$counts[3],'OTHER'=>$counts[4]],
-        'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]+($records?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[]));
+        'counts'=>['F1'=>$counts[0],'RECTIFICATION'=>$counts[1],'BRIDGE'=>$counts[2],'CHARGE'=>$counts[3],'OTHER'=>$counts[4]-($state['pending_count']??0)]+(isset($state['pending_count'])?['PENDING_ISSUE'=>$state['pending_count']]:[]),
+        'approved'=>count($state['seen']),'candidate_counts'=>$manifest['counts']]+($records?['record_policy'=>MigrationDocumentPlan::RECORD_POLICY]:[])
+        +($supplement?['supplement_of'=>$manifest['supplement_of'],'supplement_source_run'=>$manifest['supplement_source_run']]:[])
+        +($remainder?['supplement_previous'=>$manifest['supplement_previous'],'supplement_previous_run'=>$manifest['supplement_previous_run']]:[])
+        +($structured?['supplement_remainder'=>$manifest['supplement_remainder'],'supplement_remainder_run'=>$manifest['supplement_remainder_run']]:[])
+        +($historical?['supplement_structured'=>$manifest['supplement_structured'],'supplement_structured_run'=>$manifest['supplement_structured_run']]:[])
+        +($residual?['supplement_historical'=>$manifest['supplement_historical'],'supplement_historical_run'=>$manifest['supplement_historical_run'],'residual_original_plan'=>$manifest['residual_original_plan']]:[]));
     MigrationLiveAnalysis::atomic($dir.'/compile-status.json',['status'=>'FINISHED','go'=>'NO_GO','binding'=>$compileId,'approved_candidates'=>count($state['seen']),
         'index_sha256'=>hash_file('sha256',$output.'/index.json')]);
     echo "SIF_DEV_TRANSFER_COMPILED\n";
