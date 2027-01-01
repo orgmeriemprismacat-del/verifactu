@@ -1,0 +1,240 @@
+<?php
+declare(strict_types=1);
+if (!defined('PRISMA_BATCH_PRIVATE')) exit(1);
+
+/** Read-only presentation. Never execute a CLI, load runtime secrets, a manifest, or a permit. */
+final class MigrationMasterPanel
+{
+    private const MAX_REPORT = 2097152;
+    private const STATES = ['FINISHED','FINISHED_WITH_HOLDS','ERROR','BLOCKED','IN_PROGRESS','RUNNING',
+        'READY_NO_WRITES','BACKUP_REQUIRED','WAITING_MIGRATION_LOCK','WAITING_ROW_LOCK','SEALED',
+        'APPLY_COMPLETE_RECONCILE_REQUIRED','RECONCILED','REVIEW_REQUIRED','COMPILED_REQUIRES_PROD_PREFLIGHT',
+        'PREVIEW_COMPLETE','VERIFIED','NO_GO','SCHEMA_READY_NO_SEND','SCHEMA_DRIFT_INSPECTED','PARTIAL_INSPECTION'];
+    private const LOT_ROWS = ['enrollment','plan1','plan2','plan3','plan4','plan5','plan6','plan7'];
+    private const FORMATS = [
+        'coverage'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1',
+        'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
+        'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
+        'audit'=>'PROD_SIF_FINAL_RECONCILIATION_V1',
+    ];
+    public static function h(mixed $v): string {
+        return htmlspecialchars((string)$v, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
+    }
+    private static function name(mixed $v): bool {
+        return is_string($v) && preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$v)===1 && !str_contains($v,'..');
+    }
+    private static function digest(mixed $v): bool {
+        return is_string($v) && preg_match('/^[a-f0-9]{64}$/D',$v)===1;
+    }
+    /** Only an allowlisted relative location under the PAY private root. No symlinks,
+     * no group/world-readable files, no raw report content returned to HTTP. */
+    private static function json(string $private,string $relative,?string $sha=null): ?array {
+        if (!preg_match('~^[A-Za-z0-9_.\-/]+$~D',$relative) || str_contains($relative,'..')) return null;
+        $path=$private.'/'.$relative;
+        if (realpath($private)!==$private || realpath($path)!==$path || !is_file($path) || is_link($path)) return null;
+        $fh=@fopen($path,'rb'); if (!$fh) return null;
+        try {
+            $st=fstat($fh);
+            if (!$st || ($st['mode']&0170000)!==0100000 || ($st['mode']&0077)!==0 ||
+                $st['size']<2 || $st['size']>self::MAX_REPORT) return null;
+            $bytes=stream_get_contents($fh,self::MAX_REPORT+1);
+            if (!is_string($bytes) || strlen($bytes)!==$st['size'] || ($sha!==null&&!hash_equals($sha,hash('sha256',$bytes)))) return null;
+            $r=json_decode($bytes,true,64,JSON_THROW_ON_ERROR);
+            return is_array($r)?$r:null;
+        } catch (Throwable) {return null;} finally {fclose($fh);}
+    }
+    // A previous run is only associated with a stage by the operator's exact
+    // stored controller hash, never a guess based on a run name or audit input.
+    private static function registrations(string $private,string $env): array {
+        $r=self::json($private,'migration-master/runs.local.json');
+        if (($r['environment']??null)!==$env || !is_array($r['lots']??null)) return [];
+        $out=[];$seen=[];
+        foreach ($r['lots'] as $id=>$row) {
+            if (!in_array($id,self::LOT_ROWS,true) || !is_array($row) || !self::name($row['run']??null)
+                || !self::digest($row['controller_plan']??null) || isset($seen[$row['run']])) continue;
+            $seen[$row['run']]=true;$out[$id]=$row;
+        }
+        // Reject ambiguous duplicates as a whole; no arbitrary winner.
+        return count($out)===count($r['lots'])?$out:[];
+    }
+    public static function lotState(array $s): array {
+        if (($s['busy']??null)==='write') return ['state'=>'RESULTAT INCERT','detail'=>'Concilia abans de reprendre.'];
+        if (!self::digest($s['plan']??null)) return ['state'=>'SENSE EVIDÈNCIA','detail'=>'Cap pla de controlador verificable.'];
+        foreach (['done','total','completed','batches'] as $k)
+            if (!is_int($s[$k]??null) || $s[$k]<0) return ['state'=>'REVISIÓ','detail'=>'Comptadors no vàlids.'];
+        if ($s['done']>$s['total'] || $s['completed']>$s['batches'])
+            return ['state'=>'REVISIÓ','detail'=>'Comptadors inconsistents.'];
+        $detail=$s['done'].' / '.$s['total'].' unitats · '.$s['completed'].' / '.$s['batches'].' lots';
+        if (isset($s['error'])) return ['state'=>'BLOQUEJAT','detail'=>$detail];
+        if (($s['phase']??null)==='finished' && ($s['busy']??null)===false
+            && $s['total']>0 && $s['batches']>0 && $s['done']===$s['total'] && $s['completed']===$s['batches'])
+            return ['state'=>'LOTS FINALITZATS','detail'=>$detail.' · falta conciliació.'];
+        return ['state'=>'EN CURS / ATURAT','detail'=>$detail.' · conserva el run.'];
+    }
+    /** Only the exact registered plan/run, not a document manifest hash. */
+    private static function registeredLot(string $private,string $env,array $row): ?array {
+        $file='migration-data/state/'.hash('sha256',serialize([$env,$row['run']])).'.json';
+        $s=self::json($private,$file);
+        if (!$s || ($s['plan']??null)!==$row['controller_plan']) return null;
+        return self::lotState($s)+['run'=>$row['run']];
+    }
+    private static function latest(string $private,string $base,string $suffix): ?array {
+        $dir=$private.'/'.$base;
+        if (realpath($dir)!==$dir || !is_dir($dir)) return null;
+        // Bound directory enumeration even if the private vault is large.
+        $files=[];$n=0;
+        try {
+            foreach (new DirectoryIterator($dir) as $entry) {
+                if ($entry->isDot()) continue;
+                if (++$n>200) return null;
+                $run=$entry->getFilename();
+                if (!self::name($run) || !$entry->isDir() || $entry->isLink()) continue;
+                $rel=$base.'/'.$run.'/'.$suffix;$p=$private.'/'.$rel;
+                if (realpath($p)!==$p || !is_file($p)) continue;
+                $mtime=@filemtime($p);if ($mtime!==false) $files[]=[$mtime,$run,$rel];
+            }
+        } catch (Throwable) {return null;}
+        // Show only the latest report observed; do not silently fall back to
+        // an older successful report if the newest is corrupted or rejected.
+        if (!$files) return null;
+        rsort($files);
+        $r=self::json($private,$files[0][2]);
+        if (!$r || (isset($r['run']) && $r['run']!==$files[0][1])) return null;
+        return [$r,$files[0][1],$files[0][0]];
+    }
+    public static function report(string $private,string $env,string $id): ?array {
+        $paths=[
+            'coverage'=>['migration-coverage-data','report.json'],
+            'complement'=>['migration-complement-data','report.json'],
+            'economics'=>['migration-economics-data','report.json'],
+            'economic-final'=>['migration-economic-final-data','report.json'],
+            'audit'=>['migration-data/final-sif-audit','report.json'],
+            'web-fields'=>['migration-data/web-prod-phase2','execution/online/report.json'],
+            'pack-final'=>['migration-data/pack-final-normalization','reconciliation-report.json'],
+        ];
+        $dev=[
+            'plan1'=>'sif-dev-transfer','plan2'=>'sif-dev-relations-transfer','plan3'=>'sif-dev-remainder-transfer',
+            'plan4'=>'sif-dev-structured-transfer','plan5'=>'sif-dev-historical-links-transfer',
+            'plan6'=>'sif-dev-residual-originals-transfer','plan7'=>'d17-complement',
+        ];
+        $hit=null;
+        if ($id==='readiness' && $env==='production') {
+            foreach (['logs/production-services-readiness-last.json','production-services-readiness-last.json'] as $rel) {
+                if ($r=self::json($private,$rel)) {$hit=[$r,null,@filemtime($private.'/'.$rel)];break;}
+            }
+        } elseif ($id==='pack-dev' && $env==='development') {
+            $rel='pack-final-dev-check-data/report.json';
+            if ($r=self::json($private,$rel)) $hit=[$r,null,@filemtime($private.'/'.$rel)];
+        } elseif ($env==='development' && isset($dev[$id])) {
+            $rel='migration-data/'.$dev[$id].'/report.json';
+            if ($r=self::json($private,$rel)) $hit=[$r,self::name($r['run']??null)?$r['run']:null,@filemtime($private.'/'.$rel)];
+        } elseif (isset($paths[$id]) && ($env==='production'||!in_array($id,['audit','web-fields','pack-final'],true))) {
+            $hit=self::latest($private,...$paths[$id]);
+        }
+        if (!$hit) return null;
+        [$r,$run,$time]=$hit;
+        if (isset(self::FORMATS[$id]) && ($r['format']??null)!==self::FORMATS[$id]) return null;
+        if (is_string($r['environment']??null) && $r['environment']!==$env) return null;
+        $status=$r['status']??null;
+        if ($id==='readiness') $status=($r['ok']??false)===true&&($r['environment_verified']??false)===true&&($r['environment']['ini_environment']??null)==='production'?'VERIFIED':'REVIEW_REQUIRED';
+        if (!in_array($status,self::STATES,true)) $status='REVISIÓ';
+        $detail='Informe observat; no autoritza ni acredita una aplicació.';
+        if ($id==='readiness') $detail='Resultat de diagnòstic de serveis; no és GO de producció.';
+        if ($id==='audit') {
+            $n=is_array($r['plans']??null)?count($r['plans']):0;
+            $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
+        }
+        if ($id==='pack-final' && $status==='RECONCILED') $detail='Reconciliació reportada pel propietari PACK; no és GO global.';
+        return ['state'=>$status,'detail'=>$detail,'run'=>$run,'time'=>is_int($time)?gmdate('Y-m-d H:i',$time).' UTC':null];
+    }
+    /** Optional exact config snippet for a new INITIAL_DOCUMENTS run.
+     * The old controller still validates all manifests and gates at inventory/preview.
+     * There is no write, capability, implicit phase advance or approval here. */
+    public static function documentFragment(string $private,array $cfg,array $current,array $next): ?string {
+        if (($cfg['environment']??null)!=='production' || ($cfg['permit']??null)!==null
+            || ($current && (($current['phase']??null)!=='finished'||($current['busy']??null)!==false
+                || ($current['auto']??null)!==false || self::lotState($current)['state']!=='LOTS FINALITZATS'))) return null;
+        $run=$next['run']??null;$sha=$next['document_plan']??null;
+        $engine=$cfg['config']??[];$vault=$engine['private']??null;
+        if (!self::name($run)||!self::digest($sha)||$run===($cfg['run']??null)||!is_string($vault)
+            || !str_starts_with($vault,$private.'/')||realpath($vault)!==$vault) return null;
+        // Never suggest reusing an existing checkpoint, even if it is unreadable.
+        $state=$cfg['state']??null;
+        if (!is_string($state)||!str_starts_with($state,$private.'/')||realpath($state)!==$state
+            || file_exists($state.'/'.hash('sha256',serialize(['production',$run])).'.json')
+            || is_link($state.'/'.hash('sha256',serialize(['production',$run])).'.json')) return null;
+        $p=self::json($private,substr($vault,strlen($private)+1).'/'.$sha,$sha);
+        $m=$p['manifests']??null;
+        if (($p['format']??null)!=='SIF_COORDINATED_DOCUMENTS_V1'
+            || ($p['status']??null)!=='COMPILED_REQUIRES_PROD_PREFLIGHT'
+            || !self::digest($engine['snapshot']??null)||($p['snapshot']??null)!==$engine['snapshot']
+            || !is_string($engine['pins']['gestio']['server']??null)
+            || ($p['source_server']??null)!==$engine['pins']['gestio']['server']
+            || !is_array($m)||!array_is_list($m)||!$m||count($m)>20000) return null;
+        $seen=[];
+        foreach ($m as $item) {
+            if (!self::digest($item)||isset($seen[$item])) return null;
+            $seen[$item]=true;
+        }
+        // Existence only: the existing engine will independently validate every manifest's bytes and ownership.
+        foreach ($m as $item) if (realpath($vault.'/'.$item)!==$vault.'/'.$item||!is_file($vault.'/'.$item)) return null;
+        $values=['environment'=>'production','run'=>$run,'scope'=>'INITIAL_DOCUMENTS','size'=>20,
+            'interval'=>60,'tables'=>[],'initial_manifest'=>null,'document_plan'=>$sha,'manifests'=>$m,'permit'=>null];
+        $lines=[];foreach ($values as $key=>$value) $lines[]=var_export($key,true).' => '.var_export($value,true).',';
+        return implode("\n",$lines);
+    }
+    public static function render(string $private,array $cfg,array $current): string {
+        $env=$cfg['environment']??null;
+        if (!in_array($env,['production','development'],true) || realpath($private)!==$private) return '';
+        $registered=self::registrations($private,$env);
+        $catalog=require __DIR__.'/catalog.php';
+        $registry=self::json($private,'migration-master/runs.local.json');
+        $h=[self::class,'h'];
+        $out='<div id="migration-master" style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
+            .'<h2>Full mestre de migracions · '.$h(strtoupper($env)).'</h2>'
+            .'<p><b>Cap GO automàtic.</b> Els controls de lots de dalt segueixen sent els únics controls del motor. El full només observa estats locals i orienta el següent pas.</p>';
+        if ($current) {
+            $st=self::lotState($current);
+            $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · '.$h($st['detail']).'</p>';
+        }
+        if (($registry['environment']??null)===$env && is_array($registry['next_documents']??null)) {
+            $fragment=self::documentFragment($private,$cfg,$current,$registry['next_documents']);
+            if ($fragment!==null) $out.='<details style="border-top:1px solid #dde5ea;padding:.75rem 0">'
+                .'<summary><b>Configuració del següent pla documental segellat (proposta, no aplica)</b></summary>'
+                .'<p>Només després de conciliar l’anterior i aturar el cron. Fusiona aquests camps dins del return de local.php; conserva config, state, secrets i pins. El permís és nul; cal el preflight i una autorització nova. La llista prové del pla exactament identificat pel SHA; encara no acredita els manifests ni el tall.</p><pre style="overflow:auto;max-height:24rem">'.$h($fragment).'</pre></details>';
+        }
+        foreach ($catalog as $group=>$rows) {
+            $out.=$group==='operational'
+                ?'<h3>A · Deixar WEB i SIF operatius (prioritat)</h3><p>Validar les dades dels fluxos vigents abans d’obrir-los. No cal importar tot l’arxiu tancat si les dependències actives estan acreditades. Els casos no resolts continuen bloquejats; un manifest segellat no es parteix.</p>'
+                :'<h3>B · Històric i reconstrucció de registres</h3><p>Conservar els set plans, ordre i proves existents. No confondre originals importats amb cobraments o registres que s’han de reconstruir. La conciliació final és posterior.</p>';
+            foreach ($rows as [$id,$title,$desc,$lane,$cron,$doc,$report]) {
+                $known=null;
+                if (isset($registered[$id])) {
+                    $row=$registered[$id];
+                    $known=(($cfg['run']??null)===$row['run']&&($current['plan']??null)===$row['controller_plan'])
+                        ?self::lotState($current)+['run'=>$row['run']]
+                        :self::registeredLot($private,$env,$row);
+                } elseif ($id==='enrollment'&&($cfg['scope']??null)==='INITIAL_WEB'&&($cfg['tables']??null)===['inscripcions']&&$current) {
+                    $known=self::lotState($current)+['run'=>$cfg['run']];
+                }
+                $observed=$report?self::report($private,$env,$report):null;
+                $state=$known['state']??$observed['state']??'PENDENT DE CONTRAST';
+                $out.='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary style="cursor:pointer"><b>'
+                    .$h($title).'</b> · '.$h($state).'</summary><p>'.$h($desc).'</p>';
+                foreach (array_filter([$known,$observed]) as $e) {
+                    $out.='<p>'.$h($e['state']).' · '.$h($e['detail'])
+                        .(isset($e['run'])?' · Run '.$h($e['run']):'').(isset($e['time'])?' · '.$h($e['time']):'').'</p>';
+                }
+                $out.='<p><small>'.$h($lane).'</small><br>';
+                if ($cron) $out.='Propietari CLI: <code>'.$h(preg_replace('~^sif/~','htdocs/',$cron)).'</code><br>';
+                $out.='Procediment: <a target="_blank" rel="noopener noreferrer" href="https://github.com/orgmeriemprismacat-del/verifactu/blob/main/'.$h($doc).'">'.$h(basename($doc)).'</a></p></details>';
+            }
+        }
+        return $out.'<p><small>Estats del mateix PAY i última observació disponible. Els altres entorns, informes absents, snapshots antics i autoritzacions s’han de contrastar. No executa crons, SQL o escriptures en obrir aquesta pantalla.</small></p></div>';
+    }
+    // Keep the existing form, section nodes, JS and CSRF unchanged.
+    public static function insert(string $page,string $panel): string {
+        if ($panel==='' || !str_contains($page,'</main>')) return $page;
+        return substr_replace($page,$panel,strrpos($page,'</main>'),0);
+    }
+}

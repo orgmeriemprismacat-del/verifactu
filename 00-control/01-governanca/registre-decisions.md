@@ -7110,3 +7110,32 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-UC112-FRESH-CHECKOUT-2027-01-01-01 — Nova comanda immediata sense esperar el TTL
 
 **ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-FRESH-CHECKOUT-2027-01-01-01.md). SUPERADA PARCIALMENT DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 per a la nova confirmació PAY signada DEV/PROD i clau nova UC088: substitució local immediata del PENDING, replay tècnic preservat, comanda nova, custòdia local i detecció de duplicats intactes. 196 comprovacions offline i lint PHP WASM PASS; MySQL/HTTP/concurrència/FTP pendents. Cap flag, consulta bancària, cobrament o mutació de dades de producció.
+
+
+## DEC-MIG-MASTER-PANEL-2027-01-01-01 — Full mestre de migracions WEB / SIF
+
+- **Data i aprovació:** 2027-01-01. Meriem aprova centralitzar el seguiment i
+  diferenciar el que cal per operar WEB/SIF del que resta per importar i
+  reconstruir els registres. No equival a autorització de producció, tall,
+  escriptura de dades, canvi de flags o reexecució de plans.
+- **Decisió:** afegir al panell existent un full de seguiment A (prerequisits
+  operatius, inclosa cobertura fiscal/econòmica activa) i B (històric i registres
+  derivats). Mantenir ordre i identitat dels set plans, proves d'origen,
+  conciliacions i propietaris. Els casos actius dependents de l'històric
+  continuen subjectes a prova; cap manifest segellat es divideix.
+- **Alternatives descartades:** un migrador nou o executable genèric que
+  repetiria lògica i podria saltar-se permisos; considerar FINISHED sinònim
+  de GO; declarar els dos runs fets sense vincular-ne l'evidència exacta.
+- **Abast:** `sif/private/migration-master/` i vista GET autenticada
+  `sif/public/migracio.php`. Registre local opcional per run i hash del
+  controlador; lectura limitada d'informes privats; proposta de configuració
+  d'un nou pla coordinat amb permit nul. Els propietaris especialitzats
+  mantenen els crons separats. Cap canvi al motor, BD, flags o secrets.
+- **Desplegament:** fitxer públic dins el fingerprint VERSION. Només canviar-lo
+  després de finalitzar i conciliar tots els runs actius de la versió anterior,
+  aturar cron i confirmar absència d'estat incert. No tocar checkpoints.
+- **Traçabilitat i acceptació:** `sif/private/migration-master/README.md`,
+  `tests/contract.php`. Documentat i implementat al repositori amb proves
+  locals de contracte; acceptació HTTP autenticada i desplegament PAY pendents.
+  Les decisions específiques de migració fiscal, econòmica, WEB fase 2 i PACK
+  continuen vigents.
