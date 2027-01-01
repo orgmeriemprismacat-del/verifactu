@@ -184,7 +184,7 @@ final class RedsysCallbackService
             && $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
                 === $this->decimalCents($payload['amount'], 'Invalid Redsys callback amount')
             && (string) $intent['CURRENCY'] === $payload['currency']
-            && (string) $intent['TERMINAL'] === $payload['terminal'];
+            && RedsysTerminalIdentity::matches($intent['TERMINAL'] ?? null, $payload['terminal']);
 
         if (!$matches) {
             throw SifException::validation('Redsys callback does not match payment intent');
