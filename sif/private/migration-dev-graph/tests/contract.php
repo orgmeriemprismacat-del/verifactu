@@ -103,6 +103,59 @@ gassert($diag['exception_type']==='TypeError'&&!str_contains(json_encode($diag),
 $runner=file_get_contents(dirname(__DIR__).'/export-diagnostic-cron.php');
 gassert(str_contains($runner,"devGraphConfig(__DIR__.'/export.local.php','development')")&&str_contains($runner,"devGraphLock($". "private,'migration-dev-graph-export-data'"));
 gassert(str_contains($runner,'DevHistoricalGraphExport::tick(')&&str_contains($runner,'devGraphCode()')&&str_contains($runner,'START TRANSACTION READ ONLY'));
+// Canonical DEV import is split: history has invoices, WEB has enrollment.
+// Deliberately fail if any query routes inscripcions to history or vice versa.
+class GraphRouteStatement extends PDOStatement{
+    private array $out=[];
+    public function __construct(private string $role,private string $sql,private bool $missing=false){}
+    public function execute(?array $params=null):bool{
+        $table=$this->role==='history'?'factures':'inscripcions';
+        if(str_contains($this->sql,'information_schema.COLUMNS')){
+            if(($params[0]??null)!==$table)throw new RuntimeException('wrong schema route');
+            $cols=$this->role==='history'?['id','num','import','E_FACT','data','factura_relacionada','num_comanda','data_pagament']:['ID','IDPAG','FACTURA_RELACIONADA','DATA_INSC','DATA_BAIXA','A_PAGAR','PAGAMENT','ANY'];
+            if($this->missing)array_pop($cols);
+            $this->out=array_map(static fn($v)=>['COLUMN_NAME'=>$v],$cols);
+            return true;
+        }
+        if(!str_contains($this->sql,' FROM '.$table.' '))throw new RuntimeException('wrong schema route');
+        if($this->role==='history'){$this->out=[['id'=>'42','num'=>'F42','import'=>'100.00','E_FACT'=>'F','data'=>'2020-01-01','factura_relacionada'=>'51','num_comanda'=>'','data_pagament'=>null]];return true;}
+        $row=['ID'=>(string)($params[0]??'51'),'IDPAG'=>'7','FACTURA_RELACIONADA'=>'51','DATA_INSC'=>'2020-01-01'];
+        $this->out=[str_starts_with($this->sql,'SELECT IDPAG FROM')?['IDPAG'=>'7']:(str_starts_with($this->sql,'SELECT ID FROM')?['ID'=>'51']:$row)];return true;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->out;}
+}
+class GraphRoutePDO extends PDO{
+    public function __construct(private string $role,private bool $missing=false){}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{return new GraphRouteStatement($this->role,$query,$this->missing);}
+}
+$history=new GraphRoutePDO('history');$web=new GraphRoutePDO('web');
+DevHistoricalGraphExport::sourceSchema($history,$web);gassert(true);
+greject(fn()=>DevHistoricalGraphExport::sourceSchema($history,new GraphRoutePDO('web',true)));
+greject(fn()=>DevHistoricalGraphExport::sourceSchema(new GraphRoutePDO('history',true),$web));
+$graph=['rows'=>[
+    ['table'=>'operational_event','row'=>['ENROLLMENT_ID'=>'51','SOURCE_CHANNEL'=>'MIGRACIO']],
+    ['table'=>'fact_rels','row'=>['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'52']],
+    ['table'=>'billing_profile_history','row'=>['SUBJECT_TYPE'=>'ENROLLMENT','SUBJECT_ID'=>'53','CHANGE_REASON'=>'HISTORIC']],
+]];
+$e=DevHistoricalGraph::evidence(new GraphDummyPDO(),$history,$web,$graph);
+gassert(array_keys($e['members'])===[51,52,53]&&$e['members'][51]['IDPAG']==='7');
+gassert(DevHistoricalGraph::original($history,'42')['num']==='F42');
+gassert(DevHistoricalGraphExport::priority($web,$e));
+gassert(DevHistoricalGraphExport::priority($web,['originals'=>[['factura_relacionada'=>'51']],'members'=>[]]));
+gassert(DevHistoricalGraphExport::memberIdpag($web,'51')==='7');
+$pins=['gestio_dev'=>'A','web_dev'=>'B','sif_dev'=>'C'];$counts=['factura'=>2];$schema=['factura'=>[]];$cfg=['run'=>'dev-historical-graph-20270101-02','environment'=>'development','budget_seconds'=>15];$newCode=str_repeat('a',64);
+$previous=DevHistoricalGraph::hash([$pins,$counts,$schema,DevHistoricalGraphExport::PREVIOUS_CODE,$cfg]);
+$pristine=DevHistoricalGraphExport::initial($previous,$cfg['run'],$counts);
+$fresh=DevHistoricalGraphExport::checkpoint($pristine,$pins,$counts,$schema,$newCode,$cfg);
+gassert($fresh['processed']===0&&$fresh['binding']!==$previous);
+gassert(DevHistoricalGraphExport::checkpoint(null,$pins,$counts,$schema,$newCode,$cfg)===$fresh);
+gassert(DevHistoricalGraphExport::checkpoint($fresh,$pins,$counts,$schema,$newCode,$cfg)===$fresh);
+$used=$pristine;$used['processed']=1;greject(fn()=>DevHistoricalGraphExport::checkpoint($used,$pins,$counts,$schema,$newCode,$cfg));
+$used=$pristine;$used['components']=[['sha'=>'aa']];greject(fn()=>DevHistoricalGraphExport::checkpoint($used,$pins,$counts,$schema,$newCode,$cfg));
+$changed=$pins;$changed['web_dev']='changed';greject(fn()=>DevHistoricalGraphExport::checkpoint($pristine,$changed,$counts,$schema,$newCode,$cfg));
+$changed=$cfg;$changed['budget_seconds']=16;greject(fn()=>DevHistoricalGraphExport::checkpoint($pristine,$pins,$counts,$schema,$newCode,$changed));
+$changed=$cfg;$changed['run']='other-run';greject(fn()=>DevHistoricalGraphExport::checkpoint($pristine,$pins,$counts,$schema,$newCode,$changed));
+gassert(str_contains(file_get_contents(dirname(__DIR__).'/target.php'),'DevHistoricalGraph::enrollment($gestio,(string)$id)===$row&&DevHistoricalGraph::enrollment($web,(string)$id)===$row'));
 define('PRISMA_BATCH_PRIVATE',true);$tasks=require dirname(__DIR__,2).'/migration-master/tasks.php';
 foreach(['export','preview','apply','verify'] as $m)gassert($tasks['dev-graph-'.$m]['write']===($m==='apply'));
 gassert($tasks['dev-graph-export']['env']===['development']&&$tasks['dev-graph-apply']['env']===['production']);
