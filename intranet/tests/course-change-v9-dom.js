@@ -46,6 +46,11 @@
     // Preview cannot execute the operation; duplicate clicks are suppressed.
     const activePanel=document.createElement('main');let confirmed=[];
     commandPreview=true;
+    // One ordinary partial-payment prior F1, from the first review through
+    // all mocked checkpoint replies of the SAME request. No server effects.
+    const receiptOnly=source.economic_evidence.rows[0];
+    source.economic_evidence.rows[0]={...receiptOnly,before_payment:true,total:'80',
+        lines:[{label:'EE',amount:'80'}]};
     const confirmCommand=(action,payload)=>({done(fn){confirmed.push({action,payload,fn});return this;},fail(){return this;}});
     window.PrismaCourseChange.mount(activePanel,{source,catalog,confirmation:{enabled:true,status:'NONE',can_resume:false}},
         ()=>true,request,()=>{},confirmCommand);
@@ -66,6 +71,39 @@
     assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes('Sol·licitud confirmada'),
         'confirmation is not reported as completed');
 
+    const ordinaryWork={origin_id:7,destination_id:12,course_cents:8000,fee_cents:1500,total_cents:9500,
+        paid_cents:3000,transfer_cents:3000,pending_cents:6500,reserved_at_origin_cents:0};
+    const checkpoints=[
+        {status:'PAID_PREPARED',label:'Canvi preparat'},
+        {status:'PAID_PAY_BLOCKED',label:'Enllaç original bloquejat'},
+        {status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,paid_fiscal_work:ordinaryWork,label:'Facturació pendent'},
+        {status:'PAID_MOODLE_PENDING',target_id:12,label:'Pendent confirmar Moodle'},
+        {status:'PAID_MOODLE_ACKNOWLEDGED',target_id:12,label:'Pendent tancament UC071 i comunicacions'},
+        {status:'COMPLETE',target_id:12,can_resume:false,label:'Canvi completat i verificat',
+            result:{origin_id:7,origin_paid_cents:0,destination_id:12,destination_course:'AD',destination_year:2027,
+                destination_month:'02',destination_state:'0',destination_price_cents:9500,destination_paid_cents:3000,
+                destination_pending_cents:6500,destination_excess_cents:0,course_price_cents:8000,fee_prior_cents:0,fee_increment_cents:1500}}
+    ];
+    for(const checkpoint of checkpoints) {
+        const resume=activeBtn('Reprèn el canvi'),before=confirmed.length;
+        assert(resume&&!resume.disabled,'ordinary recovery '+checkpoint.status);
+        resume.click();resume.click();
+        assert(confirmed.length===before+1&&confirmed[before].action==='resume'
+            &&Object.keys(confirmed[before].payload).length===0,'one resume, no new amounts '+checkpoint.status);
+        confirmed[before].fn({ok:true,enabled:true,can_resume:true,...checkpoint});
+        assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes(checkpoint.label),
+            'ordinary checkpoint '+checkpoint.status);
+        assert(activePanel.textContent.includes('Resultat actual a la intranet (WEB)')===(checkpoint.status==='COMPLETE'),
+            'no premature terminal receipt '+checkpoint.status);
+        if(checkpoint.status==='PAID_DESTINATION_STAGED') assert(activePanel.textContent.includes('65,00')
+            &&activePanel.textContent.includes('Pendent de despeses de gestió'),'ordinary remaining tuition and fees');
+    }
+    assert(!activeBtn('Reprèn el canvi')&&!activeBtn('Confirma el canvi')&&activePanel.textContent.includes('95,00')
+        &&activePanel.textContent.includes('30,00')&&activePanel.textContent.includes('65,00'),
+        'one ordinary request finished: original 0, dest 30 of 95, due 65');
+    assert(confirmed.filter(c=>c.action==='confirm').length===1,'ordinary change cannot be initiated twice');
+    console.log('PASS ordinary UC071 same-request preview-confirm-resume-Moodle-notice-terminal DOM (mocked responses)');
+    source.economic_evidence.rows[0]=receiptOnly;
     commandPreview=false;
     btn('Tornar a editar').click();
     const [price,fee,why]=body.querySelectorAll('.cc-adjustments input');

@@ -68,3 +68,15 @@ ordered(locked,'unpaidEnvelope','multiUnpaidSourcesLocked','rectification_ready'
     'assertCollectibleUnpaidInvoice','IDPAG','InvoiceBeforePaymentFiscalConfirmationRepository');
 assert.match(read('TransitionalCourseChangeUnpaidFiscalEvent'),/fiscal_resolution_sha256/);
 console.log('PASS multiple zero-paid F1 source and rectifier re-checks, one real destination, IDPAG and UC069 wiring (static)');
+const paid=section(fiscal,'public static function discoverPaidLocked','public static function assertPaidCandidate');
+ordered(paid,'assertReplacementLocked',"$scope['source_idpag'],$destinationIdpag",'assertPaidCollectionReadyLocked','return [\'source_invoice\'');
+const ready=section(fiscal,'private static function assertPaidCollectionReadyLocked','private static function fiscalInvoiceLocked');
+ordered(ready,'paidCoverage','FULL_OBLIGATION','assertCollectibleUnpaidInvoice','assertPriorIssueConfirmation');
+const newPaid=section(fiscal,'public static function assertLocked','public static function assertPaidFiscalIdentity');
+ordered(newPaid,'assertReplacementLocked','assertFeePairLocked','assertPaidCollectionReadyLocked');
+const replacement=fiscal.slice(fiscal.indexOf('private static function assertReplacementLocked'));
+ordered(replacement,'verifyReplacement','assertPaidFiscalIdentity','FiscalCorrectionSourceFingerprint');
+const debit=read('TransitionalEnrollmentFundTransferGuard');
+ordered(debit,'self::assertIssuedInvoicePair','transferScopedChildInTransaction','private static function assertIssuedInvoicePair','TransitionalCourseChangeFiscalResolution::assertLocked');
+assert.match(read('TransitionalCourseChangeEvidenceContext'),/discoverPaidLocked\(\$sif,\$scope,\$amounts,\s*\$destination,\$target\['idpag'\],\$groups,\$fiscalWait\)/);
+console.log('PASS single paid prior F1: original/new IDPAG, issue order, UC004 and UC069 before signing and NEW debit (static)');

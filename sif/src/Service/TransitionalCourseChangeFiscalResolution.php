@@ -1104,6 +1104,9 @@ final class TransitionalCourseChangeFiscalResolution
             &&$amount===((int)$before===1?$scope['source_price_cents']:$paid)
             &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels
                 WHERE UUID_FACTURA=? FOR UPDATE',[$source]),$origin));
+        if ($paid>0) self::assertPaidRelation(self::rows($db,
+            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$source]),
+            $origin,$stage['source_idpag']);
         $nif=self::nif($row['BILLING_NIF_CIF']);
         // Verify the exact original tuition/fees before proposing a new
         // invoice. A matching total or NIF alone is not a commercial line.
@@ -1121,6 +1124,8 @@ final class TransitionalCourseChangeFiscalResolution
             'rectification_ready'=>false,'rectification'=>null];
         self::assertRectificationProofLocked($db,$source,$amount,$proof);
         $rect=$proof['rectification_invoice_uuid'];
+        if ($paid>0) self::check($row['ESTAT_FACTURA']==='RECTIFIED'
+            &&(int)self::fiscalInvoiceLocked($db,$rect)['ISSUE_ORDER']>(int)$row['ISSUE_ORDER']);
         if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
             WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
         return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
@@ -1229,7 +1234,7 @@ final class TransitionalCourseChangeFiscalResolution
     /** Existing fiscal documents for a staged paid change. No slot is
      * chosen by price alone: all physical lots must share current scope,
      * destination has exactly one F1, and UC005/074 are revalidated. */
-    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,array $groups,?string &$wait=null):?array
+    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,int $destinationIdpag,array $groups,?string &$wait=null):?array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -1281,7 +1286,7 @@ final class TransitionalCourseChangeFiscalResolution
         $manifest=['source_invoice'=>$source,'destination_invoice'=>$dest,'source_enrollment_id'=>$origin,
             'target_enrollment_id'=>$destination,'amount_cents'=>$m['destination_paid']];
         self::assertReplacementLocked($db,$proof,$manifest,['invoice_destination_coverage'=>$coverage],
-            $scope['source_price_cents'],$m['paid'],null);
+            $scope['source_price_cents'],$m['paid'],null,[$scope['source_idpag'],$destinationIdpag]);
         $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]);
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
@@ -1301,6 +1306,7 @@ final class TransitionalCourseChangeFiscalResolution
             $line=$repo->findNetInvoiceLineForInscription($db,$source,$origin);
             self::check((int)($line['ID']??0)>0);
         }
+        self::assertPaidCollectionReadyLocked($db,$manifest,$proof,$coverage,$m);
         ksort($proof,SORT_STRING);
         return ['source_invoice'=>$source,'destination_invoice'=>$dest,'coverage'=>$coverage,'proof'=>$proof];
     }
@@ -1483,8 +1489,51 @@ final class TransitionalCourseChangeFiscalResolution
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION);
         $m=$a['invoice_scope_proposal']['manifest'];
-        self::assertReplacementLocked($db,$p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,null);
+        self::assertReplacementLocked($db,$p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,null,
+            [$a['baseline'][$a['origin']]['idpag'],$a['baseline'][$a['destination']]['idpag']]);
         self::assertFeePairLocked($db,$a,$originalPrice);
+        self::assertPaidCollectionReadyLocked($db,$m,$p,$partition['invoice_destination_coverage'],$a['amounts']);
+    }
+
+    /** New single-invoice replacements must follow the actual fiscal order
+     * and retain the original and new WEB payment anchors. No new fiscal
+     * event is produced; these are read-side checks on committed documents. */
+    public static function assertPaidFiscalIdentity(array $m,array $proof,array $source,array $rect,array $destination,
+        array $sourceRelations,array $destinationRelations,int $sourceIdpag,int $destinationIdpag):void
+    {
+        self::check($sourceIdpag>0&&$destinationIdpag>0&&$sourceIdpag!==$destinationIdpag);
+        self::exactInvoice($source,$m['source_invoice'],['RECTIFIED']);
+        self::exactInvoice($rect,$proof['rectification_invoice_uuid'],['ISSUED']);
+        self::exactInvoice($destination,$m['destination_invoice'],['ISSUED']);
+        self::check(count(array_unique([$m['source_invoice'],$proof['rectification_invoice_uuid'],$m['destination_invoice']]))===3
+            &&(int)$source['ISSUE_ORDER']<(int)$rect['ISSUE_ORDER']&&(int)$rect['ISSUE_ORDER']<(int)$destination['ISSUE_ORDER']);
+        self::assertPaidRelation($sourceRelations,$m['source_enrollment_id'],$sourceIdpag);
+        self::assertPaidRelation($destinationRelations,$m['target_enrollment_id'],$destinationIdpag);
+    }
+
+    private static function assertPaidRelation(array $rows,int $enrollment,int $idpag):void
+    {
+        self::check($idpag>0&&self::exclusive($rows,$enrollment)
+            &&(string)($rows[0]['IDPAG']??'')===(string)$idpag);
+    }
+
+    /** Unlike a receipt-only F1, a prior-issued full obligation with a
+     * remaining payment must already have the actual UC004 and UC069
+     * evidence that PAY will need. Check before signing and again before
+     * transferring; never manufacture a collection claim or confirmation. */
+    private static function assertPaidCollectionReadyLocked(PDO $db,array $m,array $proof,array $coverage,array $amounts):void
+    {
+        $price=$amounts['price'];$fee=$amounts['fee'];$paid=$amounts['paid'];
+        $amounts['destination_paid']=min($price+$fee,$paid);
+        $amounts['reserved_at_origin']=$paid-$amounts['destination_paid'];
+        $invoice=self::fiscalInvoiceLocked($db,$m['destination_invoice']);
+        self::check($m['amount_cents']===$amounts['destination_paid']
+            &&$coverage===self::paidCoverage($amounts,$invoice['EMESA_ABANS_COBRAMENT'],self::cents($invoice['TOTAL'])));
+        if ($coverage['mode']==='FULL_OBLIGATION'&&$amounts['due']>0) {
+            self::assertCollectibleUnpaidInvoice($db,$m['destination_invoice'],$m['target_enrollment_id'],
+                $price,$fee,$proof['destination_fee_line_id']??null);
+            self::assertPriorIssueConfirmation($db,$m['destination_invoice']);
+        }
     }
 
     private static function fiscalInvoiceLocked(PDO $db,string $id):array
@@ -1496,14 +1545,14 @@ final class TransitionalCourseChangeFiscalResolution
     }
 
     private static function assertReplacementLocked(PDO $db,array $p,array $m,array $partition,
-        int $originalPrice,mixed $paid,?array $unpaidScope):void
+        int $originalPrice,mixed $paid,?array $unpaidScope,?array $paidIdentity=null):void
     {
         $ids=[$m['source_invoice'],$m['destination_invoice'],$p['rectification_invoice_uuid']];
         sort($ids,SORT_STRING);$invoices=[];
         foreach ($ids as $id) $invoices[$id]=self::fiscalInvoiceLocked($db,$id);
         $source=$m['source_invoice'];$dest=$m['destination_invoice'];$rect=$p['rectification_invoice_uuid'];
         $relations=static fn(string $id):array=>self::rows($db,
-            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
+            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
         $corrected=static fn(string $id):array=>array_column(self::rows($db,
             'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$id]),
             'UUID_FACTURA_RECTIFICATIVA');
@@ -1518,8 +1567,12 @@ final class TransitionalCourseChangeFiscalResolution
         $classification=$audit($p['classification_event_uuid']);
         $documents=[$invoices[$source],$invoices[$rect],$invoices[$dest],$relations($source),$relations($dest),
             $corrected($source),$sources,$corrected($dest),$classification,$audit($p['rectification_audit_event_uuid']),$op,$allocations];
-        if ($unpaidScope===null) self::verifyReplacement($p,$m,$partition,$originalPrice,$paid,false,...$documents);
-        else {
+        if ($unpaidScope===null) {
+            self::check($paidIdentity!==null);
+            self::verifyReplacement($p,$m,$partition,$originalPrice,$paid,false,...$documents);
+            self::assertPaidFiscalIdentity($m,$p,$documents[0],$documents[1],$documents[2],$documents[3],$documents[4],
+                $paidIdentity[0],$paidIdentity[1]);
+        } else {
             self::verifyUnpaidReplacement($unpaidScope,$p,$m['target_enrollment_id'],...$documents);
             // No allocation on the old invoice or rectifier either, not even
             // an apparently offsetting receipt. A true zero is not a debit.

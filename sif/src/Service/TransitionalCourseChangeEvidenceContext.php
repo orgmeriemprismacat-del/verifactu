@@ -871,7 +871,7 @@ final class TransitionalCourseChangeEvidenceContext
                     } elseif ($scoped) {
                         TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,true);
                         $fiscal=TransitionalCourseChangeFiscalResolution::discoverPaidLocked($sif,$scope,$amounts,
-                            $destination,$groups,$fiscalWait);
+                            $destination,$target['idpag'],$groups,$fiscalWait);
                         if ($fiscal===null) {
                             $packet['status']='AWAITING_FISCAL_DOCUMENTS';
                             $packet['fiscal_document_wait']=$fiscalWait;

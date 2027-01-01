@@ -427,7 +427,10 @@ final class TransitionalEnrollmentFundTransferGuard
     {
         $m=$proposal['manifest'];$repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $fees=TransitionalCourseChangeFiscalResolution::feePlan($approval);
-        TransitionalCourseChangeFiscalResolution::assertFeePairLocked($db,$approval,$originalPrice);
+        // Re-read the complete paid fiscal evidence at the actual NEW debit,
+        // not only at preparation/signing. The replay path skips this gate.
+        TransitionalCourseChangeFiscalResolution::assertLocked($db,$approval,
+            ['invoice_destination_coverage'=>$coverage],$originalPrice);
         foreach (['source_invoice'=>'source_enrollment_id','destination_invoice'=>'target_enrollment_id'] as $field=>$id) {
             $q=$db->prepare('SELECT ESTAT_FACTURA,NUM_VISIBLE,DATA_EMISSIO,EMESA_ABANS_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE
                 FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
