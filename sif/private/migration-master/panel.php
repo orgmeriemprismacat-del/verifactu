@@ -192,7 +192,7 @@ final class MigrationMasterPanel
         $h=[self::class,'h'];
         $out='<div id="migration-master" style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
             .'<h2>Full mestre de migracions · '.$h(strtoupper($env)).'</h2>'
-            .'<p><b>Cap GO automàtic.</b> Els controls de lots de dalt segueixen sent els únics controls del motor. El full només observa estats locals i orienta el següent pas.</p>';
+            .'<p><b>Cap GO automàtic.</b> Els controls de lots de dalt segueixen sent els únics controls del motor de lots. La cua de processos coordina els propietaris independents.</p>';
         if ($current) {
             $st=self::lotState($current);
             $out.='<p><b>Run del panell:</b> '.$h($cfg['run']??'').' · '.$h($st['state']).' · '.$h($st['detail']).'</p>';
@@ -230,7 +230,7 @@ final class MigrationMasterPanel
                 $out.='Procediment: <a target="_blank" rel="noopener noreferrer" href="https://github.com/orgmeriemprismacat-del/verifactu/blob/main/'.$h($doc).'">'.$h(basename($doc)).'</a></p></details>';
             }
         }
-        return $out.'<p><small>Estats del mateix PAY i última observació disponible. Els altres entorns, informes absents, snapshots antics i autoritzacions s’han de contrastar. No executa crons, SQL o escriptures en obrir aquesta pantalla.</small></p></div>';
+        return $out.'<p><small>Estats del mateix PAY i última observació disponible. Els altres entorns, informes absents, snapshots antics i autoritzacions s’han de contrastar. Obrir aquesta pantalla no executa cap cron, SQL o escriptura de BD.</small></p></div>';
     }
     // Keep the existing form, section nodes, JS and CSRF unchanged.
     public static function insert(string $page,string $panel): string {
