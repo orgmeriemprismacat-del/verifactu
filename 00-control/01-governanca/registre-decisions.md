@@ -7230,3 +7230,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 · Composició exacta i recàlcul operatiu PACK
 
 **Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). Corrigeix lector de composició A: conjunt exactament inscrit vs catàleg complet o conjunt de checkout publicat, tarifes originals úniques, equivalència econòmica entre GESTIO/WEB, estats 0/1/M, C/X estrictament protegits, snapshots immutables i evidència econòmica directa. Revisa només l'exclusió indiscriminada de C/X de la ruta A; porta de set plans B intacta. PREVIEW nou, PREPARE segellat, zero READY bloqueja APPLY, mateix panell. Contractes PHP 8.3 WASM PASS; pendent PROD/MySQL. No modifica dades, flags, permisos ni plans originals. NO GO.
+
+### DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01 · Diagnòstic crons PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01.md). Rutes canòniques, heartbeat separat Redsys, portes SMTP explícites i supervisor amb diagnòstic sanititzat; cap canvi de flags, permisos, dades, idempotència, migració o AEAT. Verificació hosting i cobrament concret pendents.

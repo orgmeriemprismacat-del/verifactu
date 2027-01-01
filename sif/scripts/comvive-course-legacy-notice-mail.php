@@ -23,8 +23,10 @@ try {
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
     $env=$policy::environment($config);
-    if ($env==='production' ? !$policy::productionMailReady('LEGACY_COURSE') : getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')!=='1') {
-        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_SMTP_QA_DISABLED');
+    $blocker = $env === 'production' ? $policy::productionMailBlockReason('LEGACY_COURSE')
+        : (getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1' ? 'LEGACY_SMTP_QA_DISABLED' : null);
+    if ($blocker !== null) {
+        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA',$blocker);
         exit(0);
     }
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));

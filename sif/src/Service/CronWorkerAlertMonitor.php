@@ -32,6 +32,7 @@ final class CronWorkerAlertMonitor
         'factures-enviar-registres-aeat-lot20-last.json' => 'Factures AEAT lot 20',
         'factures-enviar-registres-aeat-last.json' => 'Factures AEAT individual',
         'factures-generar-pdf-last.json' => 'Generar PDF factures',
+        'pagaments-redsys-processar-cua-bootstrap-last.json' => 'Redsys inici cron',
         'pagaments-redsys-processar-cua-preflight-last.json' => 'Redsys preflight',
         'pagaments-redsys-processar-cua-run-last.json' => 'Redsys processar cua',
     ];
@@ -171,7 +172,8 @@ final class CronWorkerAlertMonitor
      * @return list<array{file:string,worker:string,code:string,status:string,detail:string,at:string}>
      */
     public static function scan(
-        string $logs, int $now, array $expected = [], int $stalledSeconds = 1200
+        string $logs, int $now, array $expected = [], int $stalledSeconds = 1200,
+        ?string $environment = null
     ): array {
         $found = [];
         foreach (self::REPORTS as $filename => $label) {
@@ -201,6 +203,13 @@ final class CronWorkerAlertMonitor
                         $failure = ['code' => 'INVALID_REPORT', 'status' => 'INVALID', 'detail' => ''];
                     }
                 } else {
+                    if (in_array($environment, ['preproduction','production'], true)
+                        && ($report['environment'] ?? null) === 'development'
+                        && in_array($filename, ['factures-manuals-preflight-last.json','factures-manuals-qa-pura-last.json'], true)
+                        && $limit === null) {
+                        // An old DEV QA journal copied to PROD is not a live failure.
+                        continue;
+                    }
                     if ($recent || ($report['status'] ?? null) === 'STARTED') {
                         $failure = self::classify($report, $now, $stalledSeconds);
                     }
@@ -232,7 +241,8 @@ final class CronWorkerAlertMonitor
      */
     public static function run(
         string $root, int $now, callable $send, array $expected = [],
-        int $cooldownSeconds = 21600, int $stalledSeconds = 1200
+        int $cooldownSeconds = 21600, int $stalledSeconds = 1200,
+        ?string $environment = null
     ): array {
         $base = realpath($root);
         if ($base === false || is_link($root) || !is_dir($base . '/private')
@@ -277,7 +287,7 @@ final class CronWorkerAlertMonitor
                 }
                 $state = $parsed['reports'];
             }
-            $events = self::scan($logs, $now, $expected, $stalledSeconds);
+            $events = self::scan($logs, $now, $expected, $stalledSeconds, $environment);
             $active = [];
             $toSend = [];
             foreach ($events as $event) {
@@ -298,6 +308,7 @@ final class CronWorkerAlertMonitor
             }
             $sent = 0;
             $deliveryStatus = 'NO_NEW_ALERTS';
+            $deliveryError = null;
             if ($toSend !== []) {
                 try {
                     $send($toSend);
@@ -306,21 +317,31 @@ final class CronWorkerAlertMonitor
                     foreach ($toSend as $event) {
                         $active[$event['file']]['last_sent'] = $now;
                     }
-                } catch (\Throwable) {
+                } catch (\Throwable $error) {
                     $deliveryStatus = 'SMTP_SEND_FAILED';
+                    $code = $error->getMessage();
+                    $deliveryError = in_array($code, [
+                        'WORKER_ALERT_SMTP_WEB_RUNTIME_MISMATCH','WORKER_ALERT_SMTP_WEB_READER_INVALID',
+                        'WORKER_ALERT_SMTP_PROFILE_NOT_FOUND','WORKER_ALERT_SMTP_MULTIPLE_ACTIVE_PROFILES',
+                        'WORKER_ALERT_SMTP_PROFILE_INVALID','WORKER_ALERT_SMTP_PROFILE_QUERY_FAILED',
+                        'WORKER_ALERT_SMTP_SOURCE_READ_FAILED','WORKER_ALERT_SMTP_TRANSPORT_SETUP_FAILED',
+                        'WORKER_ALERT_SMTP_DELIVERY_FAILED',
+                    ], true) ? $code : 'WORKER_ALERT_SMTP_DELIVERY_FAILED';
                 }
             }
             self::atomicJson($statePath, ['reports' => $active]);
             self::atomicJson($logs . '/cron-worker-alert-last.json', [
                 'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z', $now),
                 'status' => $deliveryStatus,
+                'environment' => $environment,
+                'error_code' => $deliveryError,
                 'detected' => count($events), 'new' => count($toSend), 'sent' => $sent,
                 'workers' => array_values(array_map(
                     static fn (array $event): string => substr($event['file'], 0, -10), $events
                 )),
             ]);
             return ['ok' => $deliveryStatus !== 'SMTP_SEND_FAILED',
-                'status' => $deliveryStatus, 'detected' => count($events),
+                'status' => $deliveryStatus, 'error_code' => $deliveryError, 'detected' => count($events),
                 'new' => count($toSend), 'sent' => $sent];
         } finally {
             flock($lock, LOCK_UN);

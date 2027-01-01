@@ -9,9 +9,9 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 }
 // Fail closed if deployed under an alias/symlink that would otherwise
 // fall back to the PACK/GRUP scope in the shared launcher.
-$entry = $_SERVER['SCRIPT_FILENAME'] ?? '';
-if (!is_string($entry) || $entry === '' || is_link($entry)
-    || is_link(__FILE__) || realpath($entry) !== __FILE__) {
+$root = dirname(__DIR__, 2);
+require_once $root . '/src/Service/CronLogFileNamer.php';
+if (is_link(__FILE__) || !\Prisma\Sif\Service\CronLogFileNamer::matchesAlias($root, 'correus-confirmacio-pagament-regal')) {
     fwrite(STDERR, "GIFT_CRON_ENTRYPOINT_INVALID\n");
     exit(1);
 }

@@ -65,13 +65,20 @@ final class TransitionalCronEnvironment
 
     public static function productionMailReady(string $scope, bool $send = true): bool
     {
+        return self::productionMailBlockReason($scope, $send) === null;
+    }
+
+    /** Explain exactly the existing PROD gate without widening its authorization. */
+    public static function productionMailBlockReason(string $scope, bool $send = true): ?string
+    {
         $prefix = self::MAIL_FLAGS[$scope] ?? null;
-        return $prefix !== null && getenv('SIF_ENV') === 'production'
-            && self::runtimeTransitional()
-            && getenv($prefix . '_PROD_ENABLED') === '1'
-            && getenv($prefix . '_PROD_LEGACY_DRAIN_CONFIRMED') === '1'
-            && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
-            && (!$send || getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
+        if ($prefix === null || getenv('SIF_ENV') !== 'production') return 'MAIL_PROD_ENVIRONMENT_MISMATCH';
+        if (!self::runtimeTransitional()) return 'MAIL_PROD_TRANSITIONAL_REQUIRED';
+        if (getenv($prefix . '_PROD_ENABLED') !== '1') return 'MAIL_PROD_SCOPE_DISABLED';
+        if (getenv($prefix . '_PROD_LEGACY_DRAIN_CONFIRMED') !== '1') return 'MAIL_PROD_LEGACY_DRAIN_REQUIRED';
+        if (getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') return 'MAIL_PROD_RECIPIENT_POLICY_DISABLED';
+        if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return 'MAIL_PROD_GLOBAL_SMTP_DISABLED';
+        return null;
     }
 
     /** Exact non-secret blocker for the manual cron; same gate as mailReady. */

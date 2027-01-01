@@ -55,7 +55,16 @@ try {
 
     // Resolve the original Secretaria profile only when there are failures to notify.
     $send = static function (array $events) use ($environment, $recipient, $config): void {
-        $smtp = \Prisma\Sif\Service\WorkerSmtpProfile::resolve($config, 'WORKER_ALERT');
+        try {
+            $smtp = \Prisma\Sif\Service\WorkerSmtpProfile::resolve($config, 'WORKER_ALERT');
+        } catch (\Throwable $error) {
+            $reason = $error->getMessage();
+            if (!in_array($reason, ['WEB_RUNTIME_MISMATCH','WEB_READER_INVALID','PROFILE_NOT_FOUND',
+                'MULTIPLE_ACTIVE_PROFILES','PROFILE_INVALID','PROFILE_QUERY_FAILED','SOURCE_READ_FAILED'], true)) {
+                $reason = 'SOURCE_READ_FAILED';
+            }
+            throw new \RuntimeException('WORKER_ALERT_SMTP_' . $reason);
+        }
         $smtp['env'] = $environment;
         // In DEV the destination is the explicitly configured private
         // operations mailbox; it is never taken from a job/customer payload.
@@ -92,7 +101,11 @@ try {
             . htmlspecialchars($plain, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</pre></body></html>';
 
-        $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
+        try {
+            $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
+        } catch (\Throwable) {
+            throw new \RuntimeException('WORKER_ALERT_SMTP_TRANSPORT_SETUP_FAILED');
+        }
         $transport->send([
             'to' => $recipient,
             'subject' => '[ALERTA WORKERS] ' . count($events) . ' incidencia(es) · '
@@ -107,7 +120,7 @@ try {
     };
 
     $result = \Prisma\Sif\Service\CronWorkerAlertMonitor::run(
-        $root, time(), $send, $expected, $cooldown, $stalled
+        $root, time(), $send, $expected, $cooldown, $stalled, $environment
     );
     echo json_encode($result, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
     exit($result['ok'] === true ? 0 : 1);

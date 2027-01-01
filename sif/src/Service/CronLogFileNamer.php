@@ -73,9 +73,20 @@ final class CronLogFileNamer
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $alias) !== 1) {
             return false;
         }
+        $root = realpath($root);
+        if ($root === false) return false;
         $entry = $_SERVER['SCRIPT_FILENAME'] ?? null;
-        if (!is_string($entry) || $entry === '') {
-            return false;
+        $active = [];
+        if (is_string($entry) && $entry !== '' && is_link($entry)) return false;
+        if (is_string($entry) && $entry !== '') {
+            $active[] = realpath($entry);
+        }
+        // Some PHP-file schedulers include the selected entrypoint from a
+        // launcher. Use only a live PHP call stack, never a request/env path.
+        // All actual cron entrypoints enforce CLI independently.
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+            $file = $frame['file'] ?? null;
+            if (is_string($file) && !is_link($file)) $active[] = realpath($file);
         }
         $candidates = [$root . '/scripts/cron/' . $alias . '.php'];
         foreach (self::FOLDERS as $folder => $aliases) {
@@ -83,17 +94,13 @@ final class CronLogFileNamer
                 $candidates[] = $root . '/scripts/cron/' . $folder . '/' . $alias . '.php';
             }
         }
-        $realEntrypoint = realpath($entry);
-        if ($realEntrypoint === false || is_link($entry)) {
-            return false;
-        }
         foreach ($candidates as $candidate) {
             if (!is_file($candidate) || is_link($candidate)) {
                 continue;
             }
             $realAlias = realpath($candidate);
             if ($realAlias !== false && $realAlias === $candidate
-                && $realAlias === $realEntrypoint) {
+                && in_array($realAlias, $active, true)) {
                 return true;
             }
         }
