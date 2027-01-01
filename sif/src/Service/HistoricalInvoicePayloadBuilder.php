@@ -8,6 +8,23 @@ final class HistoricalInvoicePayloadBuilder
 {
     public function build(array $input): array
     {
+        if (array_key_exists('legacy_alias', $input)) {
+            throw SifException::validation('Historical archive alias requires the private migration path');
+        }
+        return $this->buildInternal($input, false);
+    }
+
+    /** Private migration caller only; the regular historical API still rejects D. */
+    public function buildApprovedLegacyAlias(array $input): array
+    {
+        if (!HistoricalLegacyAliasPolicy::payloadMatches($input)) {
+            throw SifException::validation('Unapproved historical archive alias');
+        }
+        return $this->buildInternal($input, true);
+    }
+
+    private function buildInternal(array $input, bool $archiveAlias): array
+    {
         $numVisible = $this->requiredString($input, ['num_visible', 'num_factura'], 'historical invoice visible number');
         $this->assertMaxLength($numVisible, 30, 'historical invoice visible number');
         $parsed = $this->parseVisibleNumber($numVisible);
@@ -15,7 +32,7 @@ final class HistoricalInvoicePayloadBuilder
         $payload = $input;
         $payload['num_visible'] = $numVisible;
         $payload['series'] = strtoupper($this->optionalString($input, ['series', 'tipus_serie'], $parsed['series']));
-        $this->assertHistoricalSeries($payload['series']);
+        if (!$archiveAlias || $payload['series'] !== 'D') $this->assertHistoricalSeries($payload['series']);
         $year = $this->optional($input, ['year', 'any_fact']);
         $payload['year'] = $year === null
             ? $parsed['year']
@@ -34,7 +51,7 @@ final class HistoricalInvoicePayloadBuilder
         }
         $payload['type'] = strtoupper($explicitType ?? 'F1');
         $this->assertInvoiceType($payload['type']);
-        $this->assertSeriesTypeConsistency($payload['series'], $payload['type']);
+        if (!$archiveAlias || $payload['series'] !== 'D') $this->assertSeriesTypeConsistency($payload['series'], $payload['type']);
         $payload['idempotency_key'] = $this->idempotencyKey($input, $numVisible);
         $this->assertMaxLength($payload['idempotency_key'], 100, 'historical invoice idempotency key');
         $payload['source_channel'] = 'MIGRACIO';

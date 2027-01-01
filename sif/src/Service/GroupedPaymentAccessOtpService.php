@@ -8,7 +8,7 @@ use Prisma\Sif\Exception\SifException;
 
 /**
  * UC-1764. SIF-owned grouped PACK/GRUP email challenge, strictly separate from invoicing.
- * Feature-gated in development. Never trusts a browser-supplied recipient,
+ * Independent production admission for PACK and GRUP. Never trusts a browser-supplied recipient,
  * NIF, academic identity, amount or role. No OTP is persisted in plaintext.
  */
 final class GroupedPaymentAccessOtpService
@@ -31,6 +31,12 @@ final class GroupedPaymentAccessOtpService
         private PDO $legacy,
         private array $config
     ) {
+        if (getenv('SIF_ENV') === 'production') {
+            if (!self::productionEnabled() || ($config['env'] ?? 'production') !== 'production') {
+                throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+            }
+            self::assertProductionDatabases($sif, $legacy);
+        }
         if (getenv('SIF_ENV') === 'preproduction'
             && ($sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_pre'
                 || $legacy->query('SELECT DATABASE()')->fetchColumn() !== 'web_pre')) {
@@ -38,8 +44,47 @@ final class GroupedPaymentAccessOtpService
         }
     }
 
+    public static function assertProductionDatabases(PDO $sif, PDO $web): void
+    {
+        if (getenv('SIF_ENV') !== 'production' || $sif === $web
+            || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
+            throw new \RuntimeException('PAYMENT_ACCESS_PROD_CONNECTION_INVALID', 503);
+        }
+        TransitionalBusinessRuntime::assertDatabase($sif, 'sif');
+        TransitionalBusinessRuntime::assertDatabase($web, 'web');
+    }
+
+    public static function productionEnabled(): bool
+    {
+        if (getenv('SIF_ENV') !== 'production' || !TransitionalCronEnvironment::runtimeTransitional()) return false;
+        foreach (['SIF_PAYMENT_ACCESS_OTP_ENABLED', 'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED',
+                  'SIF_PAYMENT_LINK_REVOCATION_ENABLED', 'SIF_NOTIFICATION_ALLOW_PRODUCTION',
+                  'SIF_NOTIFICATION_SMTP_ENABLED'] as $name) {
+            if (getenv($name) !== '1') return false;
+        }
+        foreach (['SIF_PAYMENT_ACCESS_OTP_SECRET', 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET',
+                  'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'] as $name) {
+            $value = (string) getenv($name);
+            if (strlen(trim($value)) < 32 || strpbrk($value, '<>') !== false) return false;
+        }
+        return true;
+    }
+
+    public static function productionSource(string $source): bool
+    {
+        return self::productionEnabled() && match ($source) {
+            'PACK' => getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1',
+            'GRUP' => getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') === '1'
+                && getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') === '1',
+            default => false,
+        };
+    }
+
     public static function enabled(): bool
     {
+        if (getenv('SIF_ENV') === 'production') return self::productionSource('PACK') || self::productionSource('GRUP');
         return getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
             && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
@@ -60,11 +105,18 @@ final class GroupedPaymentAccessOtpService
     public static function claims(string $token): array
     {
         self::assertEnabled();
-        return GroupedPaymentAccessIdentity::claims($token);
+        $claims = GroupedPaymentAccessIdentity::claims($token);
+        if (getenv('SIF_ENV') === 'production' && !self::productionSource($claims['source'])) {
+            throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+        }
+        return $claims;
     }
 
     private function contact(array $claims): array
     {
+        if (getenv('SIF_ENV') === 'production' && !self::productionSource($claims['source'])) {
+            throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+        }
         return GroupedPaymentAccessIdentity::contact($this->sif, $this->legacy, $claims);
     }
 
@@ -124,13 +176,15 @@ final class GroupedPaymentAccessOtpService
         $this->sif->query('SELECT SMTP_DESTINATION_EMAIL, SCOPE_SHA256 FROM payment_access_challenge LIMIT 0');
         $this->diagnosticStage = 'SMTP_PROFILE';
         $environment = (string) getenv('SIF_ENV');
-        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment);
+        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve(
+            $this->legacy, $environment, groupedOtpProduction: self::productionEnabled()
+        );
         $smtp['env'] = $environment;
         $smtp['dev_test_recipient'] =
             strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
         $this->diagnosticStage = 'QA_RECIPIENT';
         $actualDestination = CoursePaymentLegacySmtpProfile::deliveryDestination(
-            $environment, $contact['email']
+            $environment, $contact['email'], groupedOtpProduction: self::productionEnabled()
         );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);

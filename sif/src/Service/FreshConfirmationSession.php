@@ -7,7 +7,7 @@ use PDO;
 use RuntimeException;
 
 /**
- * Optional DEV-only, receipt-bound, single-use WEB -> PAY grant.
+ * Optional, receipt-bound, single-use WEB -> PAY grant.
  * A bookmarked confirmation link does not create a grant; /pagament/ never
  * consumes this grant. Existing email-code authorization stays unchanged.
  */
@@ -20,17 +20,53 @@ final class FreshConfirmationSession
     // Temporary DEV GRUP testing window. Other sources retain 30 minutes.
     private const GROUP_SESSION_TTL = 7200;
 
-    public function __construct(private PDO $sif, private PDO $legacy) {}
+    public function __construct(private PDO $sif, private PDO $legacy)
+    {
+        if (getenv('SIF_ENV') === 'production') {
+            GroupedPaymentAccessOtpService::assertProductionDatabases($sif, $legacy);
+        }
+    }
+
+    public static function trustedPair(string $host, string $origin): bool
+    {
+        return match (getenv('SIF_ENV')) {
+            'development' => $host === 'pay-dev.prisma.cat' && $origin === 'https://web-dev.prisma.cat',
+            'production' => $host === 'pay.prisma.cat'
+                && in_array($origin, ['https://www.prisma.cat', 'https://prisma.cat'], true),
+            default => false,
+        };
+    }
+
+    private static function accepts(string $source): bool
+    {
+        if (!self::enabled()) return false;
+        if (getenv('SIF_ENV') !== 'production') return true;
+        $sources = array_map('trim', explode(',', (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES')));
+        if (!in_array($source, $sources, true)) return false;
+        return match ($source) {
+            'CURS' => PaymentAccessOtpService::courseProductionEnabled(),
+            'PACK', 'GRUP' => GroupedPaymentAccessOtpService::productionSource($source),
+            default => false,
+        };
+    }
 
     public static function enabled(): bool
     {
+        if (getenv('SIF_ENV') === 'production') {
+            $secret = (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET');
+            return getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1'
+                && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+                && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1'
+                && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0'
+                && strlen(trim($secret)) >= 32 && strpbrk($secret, '<>') === false;
+        }
         return getenv('SIF_ENV') === 'development'
             && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
     }
 
     public static function groupFreshEnabled(): bool
     {
-        return self::enabled() && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+        return self::accepts('GRUP') && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
             && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
             && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
     }
@@ -72,6 +108,7 @@ final class FreshConfirmationSession
         )) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
         }
+        if (!self::accepts($m[1])) throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
         foreach ([2,3,4] as $i) {
             if ((string)(int)$m[$i] !== $m[$i]) {
                 throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
@@ -86,7 +123,7 @@ final class FreshConfirmationSession
         }
         $payload = implode('.', ['fc1', $m[1], $m[2], $m[3], $m[4], $m[5], $m[6]]);
         $expected = rtrim(strtr(base64_encode(
-            hash_hmac('sha256', "PRISMA|FRESH_CONFIRMATION|".$payload, $key, true)
+            hash_hmac('sha256', (getenv('SIF_ENV') === 'production' ? 'PRISMA|FRESH_CONFIRMATION|production|' : 'PRISMA|FRESH_CONFIRMATION|').$payload, $key, true)
         ), '+/', '-_'), '=');
         if (!hash_equals($expected, $m[7])) {
             throw new RuntimeException('FRESH_CONFIRMATION_SIGNATURE_INVALID', 403);
@@ -211,7 +248,7 @@ final class FreshConfirmationSession
 
     private static function sessionTtl(string $source): int
     {
-        return $source === 'GRUP' ? self::GROUP_SESSION_TTL : self::SESSION_TTL;
+        return getenv('SIF_ENV') === 'development' && $source === 'GRUP' ? self::GROUP_SESSION_TTL : self::SESSION_TTL;
     }
 
     /** Only the actual confirmation reader may call this after decoding its receipt. */
@@ -225,7 +262,7 @@ final class FreshConfirmationSession
     public static function confirmationState(
         string $source, int $idpag, int $idInsc, string $receipt
     ): array {
-        if (!self::enabled()) return ['status' => 'disabled'];
+        if (!self::accepts($source)) return ['status' => 'disabled'];
         try {
             self::session();
             $state = $_SESSION[self::KEY] ?? null;
@@ -264,7 +301,7 @@ final class FreshConfirmationSession
     public function authorizeCheckout(string $token, string $proof, string $source): array
     {
         self::secret();
-        if (!in_array($source, ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'], true)) {
+        if (!self::accepts($source) || !in_array($source, ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
         }
         if (!preg_match('/^[a-f0-9]{64}$/D', $proof)) {

@@ -1,0 +1,22 @@
+# DEC-UC112-RECOVERY-PROD-2027-01-01-01 · Recuperació privada d'intents caducats a PROD transitori
+
+**Data i aprovació:** 01/01/2027, Meriem: «revisa perque no funciona a PROD i soluciona-ho. integra-ho amb el main, sense activar cap flag ni efectuar cap cobrament». Segueix DEC-PAY-PROD-TRANSITIONAL-PARITY-2027-01-01-01 i #3008. El checkout real va arribar a la confirmació fiscal però va retornar conflicte d'intent caducat; aquest símptoma no acredita absència de cobrament.
+
+## Regla
+- SUPERADA PARCIALMENT la limitació tècnica DEV de DEC-UC112-AUTOMATED-RECOVERY-2026-12-31-01: el cron privat existent admet `development/sif_dev` i `production/factures` (PROD exclusivament AEAT/QR pausats a runtime i configuració coincidents), no TEST/PRE. El preflight de descoberta és només lectura SQL; el manifest, cursor i objecte de prova queden vinculats a l'entorn i comerç autenticats. Cap manifest DEV es pot consumir a PROD. No es copia cap fitxer de prova ni cap clau DEV a PROD.
+- Els propietaris canònics CURS/USOC_ALUMNE, PACK/GRUP i REGAL mantenen locks, verificació de saldo/identitat, custòdia de cues i callbacks, revocacions i journaling. En PROD requereixen el fence transversal ja qualificat i el gate existent del seu origen, també en preview de retirada. El gate d'actor CLI és independent del panell; cap ACL, ruta pública ni flag nou. PREFLIGHT continua essent el mode per defecte. El mode APPLY existent no s'activa ni s'executa; només és candidat sota autorització posterior, prova autèntica, qualificació i controls originals.
+- DEC-UC112-RENEWAL-2026-10-16-01 continua intacta: tancament irrevocable, absència de cobrament i impossibilitat de cobrament posterior acreditats pel banc. No utilitzar temps, silenci, timeout, errors HTTP ni absència de files com a prova d'impagament. La via de denegació terminal signada preexistent no canvia. No generar nova comanda, cobrament o factura des del cron.
+- Alternativa descartada: substituir indiscriminadament el valor DEV, cancel·lar automàticament per temps o fabricar manifestos. El productor de consulta bancària autenticada continua pendent del contracte oficial del terminal; no s'ha implementat cap consulta bancària fictícia ni provisionat clau de productor.
+
+## Traçabilitat
+[Operativa i contracte UC112](../../documentacio/04-casos-us/UC-112/2026-12-31-automatitzacio-recuperacio-intents.md), issue #2995, PR d'aquest canvi. Sense impacte funcional INTRANET (cron PAY sense pantalles/ACL). Cap migració, flag, canvi fiscal, retirada real o cobrament.
+**IMPLEMENTAT candidat**, proves CLI PHP WASM locals: 114 comprovacions, 37 i 26 regressions de propietaris originals, amb PDO doble i fitxers sintètics. **No verificat/desplegat** FTP, MySQL, consulta bancària o recuperació real. No GO per renovar una ordre sense prova definitiva; no s'acredita resolució de l'ordre concreta.
+
+## Seguiment 01/01/2027 — Informe privat del cron
+
+**ACORDADA expressament per Meriem** («adapta'l» després d'identificar que el cron només escrivia a stdout): conservar l'informe de cada execució amb data/hora UTC i una còpia latest a `htdocs/private/logs/`, també davant d'errors capturables abans de la descoberta. La publicació és atòmica, fitxers 0600, directori nou 0700, sense enllaços simbòlics; no s'amplia l'accés ni s'escriuen identificadors, credencials o missatges d'excepció originals. Manté el contracte stdout/stderr i els codis de sortida originals si es desa correctament; si no es pot escriure, stderr RECOVERY_PRIVATE_REPORT_WRITE_FAILED i codi 1. No crea el directori d'evidència, no canvia el productor, mode, gates, cron programat ni propietaris. No s'incorporen dades de pagament ni cap regla fiscal. Alternativa descartada: dependre exclusivament de stdout de Comvive. [Operativa UC112](../../documentacio/04-casos-us/UC-112/2026-12-31-automatitzacio-recuperacio-intents.md#informe-privat-del-cron-01012027). 51 comprovacions offline (CLI PHP WASM i FS temporal, fixtures no DB) PASS; hosting/FTP i recuperació bancària real pendents.
+
+
+## Seguiment 01/01/2027 — Format literal del comerç
+
+**SUPERADA PER [DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01](DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01.md)** exclusivament la restricció de nou dígits del cron i manifest interns: 8 o 9 dígits ASCII literals, sense equivalències ni modificar credencials. Resta intacta la verificació de comerç original, HMAC, custòdia, gates, ordre i prova bancària definitiva. PREFLIGHT, sense flags ni cobrament.

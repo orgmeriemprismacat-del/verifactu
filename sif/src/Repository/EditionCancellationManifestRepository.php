@@ -6,6 +6,7 @@ namespace Prisma\Sif\Repository;
 use Closure;
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Service\ManualLinkedRuntime;
 
 /**
  * CUR010 root in the existing edition_lifecycle_event ledger.
@@ -33,15 +34,26 @@ final class EditionCancellationManifestRepository
      * root is a durable exclusion even when the cancellation process died. */
     public function assertIngressAvailable(PDO $db,string $edition,?Closure $delegatedLock=null):void
     {
-        if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
+        // withEditions already admits qualified production ingress. The
+        // read-only exclusion check must use the same physical ledger there;
+        // root allocation/acknowledgement/writes retain their DEV-only gates.
+        $environment=getenv('SIF_ENV');
+        $schema=match($environment) {
+            'development'=>'sif_dev',
+            'production'=>ManualLinkedRuntime::fenceEnabled()?ManualLinkedRuntime::schema('sif'):null,
+            default=>null,
+        };
+        if ($schema===null || $db->inTransaction()
             || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            || $db->query('SELECT DATABASE()')->fetchColumn()!==$schema)
             throw new \DomainException('CUR010 ingress authority unavailable');
         $q=$db->prepare('SELECT IS_USED_LOCK(?) = CONNECTION_ID()');
-        $q->execute([self::editionLock($edition)]);
+        if (!$q || !$q->execute([self::editionLock($edition)]))
+            throw new \DomainException('CUR010 ingress lock lookup unavailable');
         if ((string)$q->fetchColumn()!=='1' && ($delegatedLock===null || $delegatedLock()!==true)) throw new \DomainException('CUR010 ingress lock not owned');
         $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND PRODUCT_TYPE=? AND PRODUCT_EDITION=?');
-        $q->execute([self::ACTION,'CURS',$edition]);
+        if (!$q || !$q->execute([self::ACTION,'CURS',$edition]))
+            throw new \DomainException('CUR010 ingress ledger lookup unavailable');
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $root=self::decode($row);
             if ($root['manifest']['edition_id']!==$edition || $this->terminal($db,$root)===null)

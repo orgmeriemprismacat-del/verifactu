@@ -33,7 +33,7 @@ $courseIntentTimingMarks = [];
 $logSlowCourseIntent = static function (int $status) use (
     &$courseIntentTimingId, &$courseIntentTimingMarks, &$courseIntentPhase, $courseIntentStartedAt
 ): void {
-    // Only the authenticated DEV request ID and fixed phases/counters enter
+    // Only the authenticated request ID and fixed phases/counters enter
     // this log. No fiscal data, IDs of students, payload, SQL or secrets.
     if ($courseIntentTimingId === null) {
         return;
@@ -98,7 +98,7 @@ try {
         throw SifException::forbidden('PAYMENT_CHANNEL role is required');
     }
 
-    if (getenv('SIF_ENV') === 'development'
+    if (in_array(getenv('SIF_ENV'), ['development', 'production'], true)
         && is_string($actor['request_id'] ?? null)
         && preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $actor['request_id']) === 1) {
         $courseIntentTimingId = $actor['request_id'];
@@ -165,6 +165,8 @@ try {
         'requested_amount' => $payload['requested_amount'] ?? null,
         'terminal' => $payload['terminal'] ?? null,
         'billing_confirmation' => $payload['billing_confirmation'] ?? null,
+        // Server-owned: HMAC request ID was claimed; never read this marker from JSON.
+        'fresh_checkout' => true,
         'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
     ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800));
     $intent=\Prisma\Sif\Service\AcademicIdentityCheckoutFence::withPayProof(
@@ -174,6 +176,7 @@ try {
                 $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
             : $createIntent()
     );
+    \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($sifDb,$intent);
     $logSlowCourseIntent(200);
     JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
@@ -216,17 +219,16 @@ try {
                     . ' source_line=' . max(0, (int) $exception->getLine());
             }
         }
-        // For an unmapped business conflict, identify only the PHP call site.
-        // SifException::conflict() constructs the exception in its factory,
-        // so frame zero identifies the caller rather than the factory itself.
-        // Never serialize the trace or its arguments.
-        if ($status === 409 && $exception instanceof SifException && $reason === 'SIF_BUSINESS_REJECTION') {
+        // For unmapped business conflicts AND service unavailability, log
+        // only the PHP call site, never the trace or its arguments. The
+        // SifException factories report their own file instead of the caller.
+        if (($status === 409 || $status >= 500) && $exception instanceof SifException && $reason === 'SIF_BUSINESS_REJECTION') {
             $frame = $exception->getTrace()[0] ?? [];
             $originFile = $exception->getFile();
             $originLine = $exception->getLine();
             if (basename($originFile) === 'SifException.php'
                 && ($frame['class'] ?? null) === SifException::class
-                && ($frame['function'] ?? null) === 'conflict') {
+                && in_array($frame['function'] ?? null, ['conflict', 'unavailable'], true)) {
                 $originFile = (string) ($frame['file'] ?? $originFile);
                 $originLine = (int) ($frame['line'] ?? $originLine);
             }

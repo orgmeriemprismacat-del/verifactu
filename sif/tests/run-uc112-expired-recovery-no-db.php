@@ -23,6 +23,37 @@ function envelope(array $batch,string $key):string{$payload=json_encode($batch,J
 $read=static fn($digest)=>$digest===$hash?$hash:null;
 $auth=static fn($data)=>Proof::authenticate(envelope($data,$key),$key,$merchant,$read,$now);
 $proof=$auth($batch)[0];
+// Compatibility is literal, not a merchant alias or numeric coercion.
+$merchant8='12345678';$padded9='012345678';
+foreach([$merchant8,$padded9,$merchant] as $validMerchant){
+    ok(Proof::merchantCode($validMerchant),'valid merchant format');
+    foreach(['development','production'] as $env){
+        $b=$batch;$b['merchant_code']=$validMerchant;$b['environment']=$env;
+        ok(count(Proof::authenticate(envelope($b,$key),$key,$validMerchant,$read,$now,$env))===1,'exact merchant manifest '.$env);
+    }
+}
+foreach(['','1234567','1234567890','1234567a',' 12345678','12345678 ','12345678'."\n",12345678,null] as $invalidMerchant){
+    ok(!Proof::merchantCode($invalidMerchant),'invalid merchant format');
+    if(is_string($invalidMerchant))refused(fn()=>Proof::authenticate(envelope($batch,$key),$key,$invalidMerchant,$read,$now),'invalid configured merchant');
+}
+$b8=$batch;$b8['merchant_code']=$merchant8;
+refused(fn()=>Proof::authenticate(envelope($b8,$key),$key,$padded9,$read,$now),'eight digits cannot alias padded nine');
+$b9=$batch;$b9['merchant_code']=$padded9;
+refused(fn()=>Proof::authenticate(envelope($b9,$key),$key,$merchant8,$read,$now),'padded nine cannot alias eight');
+$b8numeric=$b8;$b8numeric['merchant_code']=12345678;
+refused(fn()=>Proof::authenticate(envelope($b8numeric,$key),$key,$merchant8,$read,$now),'numeric manifest cannot alias literal merchant');
+refused(fn()=>Proof::authenticate(envelope($b8,$key),str_repeat('a',64),$merchant8,$read,$now),'eight digits still require HMAC');
+$b8unpaid=$b8;$b8unpaid['orders'][0]['bank_non_payable']=false;
+refused(fn()=>Proof::authenticate(envelope($b8unpaid,$key),$key,$merchant8,$read,$now),'eight digits still require final closure');
+$b8duplicate=$b8;$b8duplicate['orders'][]=$row;
+refused(fn()=>Proof::authenticate(envelope($b8duplicate,$key),$key,$merchant8,$read,$now),'eight digits still reject duplicate evidence');
+$productionBatch=$batch;$productionBatch['environment']='production';
+$productionProof=Proof::authenticate(envelope($productionBatch,$key),$key,$merchant,$read,$now,'production')[0];
+$productionProof->assertEnvironment('production');ok(true,'scoped PROD proof');
+refused(fn()=>Proof::authenticate(envelope($batch,$key),$key,$merchant,$read,$now,'production'),'DEV proof cannot enter PROD');
+refused(fn()=>Proof::authenticate(envelope($productionBatch,$key),$key,$merchant,$read,$now,'preproduction'),'unsupported environment');
+refused(fn()=>$proof->assertEnvironment('production'),'DEV proof object cannot enter PROD owner');
+refused(fn()=>$productionProof->assertEnvironment('development'),'PROD proof object cannot enter DEV owner');
 $intent=['DS_ORDER'=>$row['ds_order'],'UUID_INTENT'=>$row['uuid_intent'],'SOURCE_TYPE'=>'CURS','STATUS'=>'PENDING','TERMINAL'=>'001','CURRENCY'=>'EUR','EXPECTED_AMOUNT'=>'10.00','EXPIRES_AT'=>gmdate('Y-m-d H:i:s',$now-1800)];
 $proof->assertMatches($intent,$now);ok(count($proof->canonical())===6,'canonical proof and exact intent');
 foreach(['CURS'=>VerifiedCourseIntentRetirementService::class,'USOC_ALUMNE'=>VerifiedCourseIntentRetirementService::class,
@@ -84,7 +115,52 @@ if(PHP_SAPI==='cli'){
     refused(fn()=>Policy::assertCli($db,Policy::actor(),true),'apply off');
     refused(fn()=>Policy::assertCli(new DiscoveryDb('factures'),Policy::actor(),false),'wrong schema');
     refused(fn()=>Policy::assertCli($db,'human-panel',false),'actor impersonation');
-    putenv('SIF_ENV=production');refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'production refused');putenv('SIF_ENV=development');
+    putenv('SIF_ENV=production');putenv('SIF_AEAT_ENABLED=1');putenv('SIF_FISCAL_QR_ENABLED=0');
+    refused(fn()=>Policy::assertCli(new DiscoveryDb('factures'),Policy::actor(),false),'non-transitional production refused');
+    putenv('SIF_AEAT_ENABLED=0');
+    $prodConfig=['env'=>'production','aeat'=>['send_enabled'=>false],'documents'=>['fiscal_qr_enabled'=>false]];
+    ok(Policy::assertConfig($prodConfig)==='production','transitional PROD config');
+    $badConfig=$prodConfig;$badConfig['aeat']['send_enabled']=true;
+    refused(fn()=>Policy::assertConfig($badConfig),'PROD fiscal config mismatch');
+    refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'PROD refuses DEV schema');
+    $prodDb=new DiscoveryDb('factures');
+    Policy::assertCli($prodDb,Policy::actor(),false);ok(true,'PROD preflight with pinned schema');
+    foreach([$merchant8,$padded9] as $compatibleMerchant){
+        $compatibleJob=new Job($prodDb,$compatibleMerchant,Policy::actor());
+        $compatibleReport=$compatibleJob->run(null,'',false);
+        ok($compatibleReport['status']==='WAITING_PRIVATE_INBOX'&&$compatibleReport['retired']===0,'PROD compatible merchant discovery only');
+    }
+    foreach(['1234567','1234567890','1234567a',' 12345678'] as $badMerchant){
+        refused(fn()=>new Job($prodDb,$badMerchant,Policy::actor()),'invalid merchant job');
+    }
+    $prodJob=new Job($prodDb,$merchant,Policy::actor());
+    $prodReport=$prodJob->run(null,'',false);
+    ok($prodReport['status']==='WAITING_PRIVATE_INBOX'&&$prodReport['retired']===0,'PROD discovery only');
+    refused(fn()=>Policy::assertCli($prodDb,Policy::actor(),true),'PROD apply off');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED=0');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED=0');
+    putenv('SIF_REDSYS_EXPIRED_RECOVERY_MODE=APPLY');
+    refused(fn()=>Policy::assertCli($prodDb,Policy::actor(),true),'PROD apply requires qualified fence');
+    refused(fn()=>Policy::assertProof($productionProof),'PROD source not qualified');
+    refused(fn()=>Policy::assertProof($proof),'PROD rejects DEV proof at owner');
+    // Isolated fixture only: verify already-qualified PROD is admitted without
+    // touching any actual runtime configuration, DB or bank.
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED=1');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED=1');
+    Policy::assertCli($prodDb,Policy::actor(),true);ok(true,'qualified PROD CLI apply admission (no execution)');
+    foreach(['SIF_PAYMENT_ACCESS_OTP_ENABLED','SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_PAYMENT_LINK_REVOCATION_ENABLED','SIF_NOTIFICATION_ALLOW_PRODUCTION','SIF_NOTIFICATION_SMTP_ENABLED','SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED','SIF_REDSYS_GROUP_CUTOVER_ENABLED','SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED'] as $name)putenv($name.'=1');
+    foreach(['SIF_PAYMENT_ACCESS_OTP_SECRET','SIF_UC015_PACK_CHECKOUT_HMAC_SECRET','SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'] as $name)putenv($name.'='.str_repeat('x',40));
+    foreach(['PACK','GRUP'] as $source){
+        $qualified=$productionBatch;$qualified['orders'][0]['source_type']=$source;
+        $candidate=Proof::authenticate(envelope($qualified,$key),$key,$merchant,$read,$now,'production')[0];
+        Policy::assertProof($candidate);ok(true,'qualified PROD '.$source.' proof');
+    }
+    putenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED=0');ok(!Policy::sourceEnabled('GRUP'),'GRUP legacy drain preserved');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED=0');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED=0');
+    putenv('SIF_REDSYS_EXPIRED_RECOVERY_MODE');putenv('SIF_ENV=preproduction');
+    refused(fn()=>Policy::assertCli(new DiscoveryDb('sif_pre'),Policy::actor(),false),'PRE remains excluded');
+    putenv('SIF_ENV=development');
     $job=new Job($db,$merchant,Policy::actor());$report=$job->run(null,'',false);ok($report['status']==='WAITING_PRIVATE_INBOX'&&$report['retired']===0&&$report['candidates']['CURS']===1,'missing inbox discovery no writes');
 }else{
     refused(fn()=>Policy::assertCli($db,Policy::actor(),false),'not CLI');
@@ -102,6 +178,35 @@ try{
         ok(is_file($dir.'/requests.json')&&$inbox->cursor($merchant)==='','private request');
         unlink($dir.'/verified-orders.json');$report=$job->run($inbox,$key,false);ok($report['status']==='WAITING_BANK_EVIDENCE'&&$report['retired']===0,'no proof no retirement');
         foreach($db->queries as $sql)ok(str_starts_with($sql,'SELECT'),'read only discovery SQL');
+        putenv('SIF_ENV=production');
+        refused(fn()=>$prodJob->run($inbox,$key,false),'PROD refuses DEV inbox object');
+        $prodInbox=Inbox::open($root,'production');
+        refused(fn()=>$prodInbox->cursor($merchant),'PROD refuses DEV request cursor');
+        unlink($dir.'/requests.json');
+        file_put_contents($dir.'/verified-orders.json',envelope($batch,$key));
+        refused(fn()=>$prodJob->run($prodInbox,$key,false),'PROD rejects signed DEV manifest');
+        file_put_contents($dir.'/verified-orders.json',envelope($productionBatch,$key));
+        $prodReport=$prodJob->run($prodInbox,$key,false);
+        ok($prodReport['proofs']===1&&$prodReport['skipped']===1&&$prodReport['retired']===0,'PROD valid proof but no matching order');
+        ok(json_decode(file_get_contents($dir.'/requests.json'),true)['environment']==='production','PROD request environment');
+        refused(fn()=>$inbox->cursor($merchant),'DEV refuses PROD request cursor');
+        foreach($prodDb->queries as $sql)ok(str_starts_with($sql,'SELECT'),'PROD read only discovery SQL');
+        // Full private PROD job, literal eight-digit scope, no matching intent.
+        unlink($dir.'/requests.json');
+        $prod8=$productionBatch;$prod8['merchant_code']=$merchant8;
+        file_put_contents($dir.'/verified-orders.json',envelope($prod8,$key));
+        $prod8Job=new Job($prodDb,$merchant8,Policy::actor());
+        $prod8Report=$prod8Job->run($prodInbox,$key,false);
+        ok($prod8Report['proofs']===1&&$prod8Report['skipped']===1&&$prod8Report['retired']===0,'PROD eight-digit proof no retirement');
+        ok(json_decode(file_get_contents($dir.'/requests.json'),true)['merchant_code']===$merchant8,'request preserves exact eight digits');
+        ok($prodInbox->cursor($merchant8)==='','exact eight-digit cursor');
+        refused(fn()=>$prodInbox->cursor($padded9),'padded merchant cursor refused');
+        refused(fn()=>$prodInbox->proofs($key,$padded9),'padded merchant manifest refused');
+        refused(fn()=>$prodInbox->publish('1234567',[],''),'invalid merchant publication refused');
+        refused(fn()=>$prodInbox->cursor('1234567'),'invalid cursor merchant refused');
+        refused(fn()=>$prodInbox->proofs($key,'1234567'),'invalid proof merchant refused');
+        foreach($prodDb->queries as $sql)ok(str_starts_with($sql,'SELECT'),'eight-digit PROD read only SQL');
+        putenv('SIF_ENV=development');
     }
 }finally{
     foreach(glob($root.'/private/redsys-expired-recovery/evidence/*')?:[] as $f)unlink($f);

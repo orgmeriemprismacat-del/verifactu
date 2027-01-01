@@ -2,6 +2,8 @@
 
 **ACORDADA (objectiu, 31/12/2026):** Meriem demana «acaba la implementació de l'automatització de recuperació dels intents caducats per CURS, PACK, GRUP, USOC i REGAL i integra-ho amb el main, sense activar cap flag ni efectuar cap pagament». Confirma que no disposa del manual/contracte de consulta del terminal. El disseny tècnic candidat permet la descoberta, custòdia, validació i execució automàtica amb una prova autèntica. La font bancària real i qualsevol autorització d'APPLY/desplegament romanen pendents.
 
+> **Seguiment 01/01/2027 — SUPERADA PARCIALMENT** la limitació tècnica exclusiva DEV per [DEC-UC112-RECOVERY-PROD-2027-01-01-01](DEC-UC112-RECOVERY-PROD-2027-01-01-01.md): la mateixa orquestració es prepara per a PROD transitori, amb manifest i esquema propis, sense configurar APPLY, sense obrir PRE ni eliminar cap verificació bancària. La font bancària real i l'autorització d'execució continuen pendents.
+
 ## Regla i fronteres
 
 Es conserva [DEC-UC112-RENEWAL-2026-10-16-01](DEC-UC112-RENEWAL-2026-10-16-01.md): ni la caducitat UTC, ni l'absència de callback, ni un KO de navegador, ni una consulta bancària buida demostren l'impagament definitiu. Proper intent només després de prova que l'ordre concreta és definitivament tancada, impagada i no cobrable. Conservar les fonts de custòdia, snapshots, saldo, factures i fraccions; cap `CHARGE`, factura, callback, moviment o nou `DS_ORDER` des del cron. El nou intent l'obre exclusivament el checkout habitual del producte, amb revalidació de condicions. Les denegacions signades continuen pel seu recorregut existent.
@@ -23,3 +25,6 @@ Alternatives descartades: allargar TTL, marcar `CANCELLED` per temps, crear evid
 - **VERIFICAT/DESPLEGAT:** no acreditat MySQL real, FTP, configuració/cron, banc, consulta real de comanda, concorrència amb callback, reentrada i nova ordre, ni PRE/PROD. Cap flag, factura, cobrament o retirada real. NO GO per renovar una ordre concreta sense prova final.
 
 Sense impacte funcional en l'inventari de la intranet de gestió: és un cron intern PAY, ni canvi de pantalla ni permís de gestió.
+
+
+**SUPERADA PARCIALMENT (01/01/2027, Meriem):** [DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01](DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md) substitueix, només per a nous checkouts DEV/PROD, l'exigència de prova bancària de tancament definitiu. SUPERSEDED és una substitució local, no prova d'impagament; els callbacks tardans/solapats van a revisió, no es consulta el banc ni s'activa cap flag. La retirada verificada administrativa roman diferenciada.

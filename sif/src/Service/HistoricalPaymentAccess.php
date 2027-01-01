@@ -42,6 +42,15 @@ final class HistoricalPaymentAccess
     public static function candidateEnabled(string $route, string $token): bool
     {
         if (getenv('SIF_ENV') === 'production') {
+            if ($route === 'pagaments') {
+                return GroupedPaymentAccessOtpService::enabled() && self::candidateShape($route, $token)
+                    && (self::nativeShape($route, $token)
+                        ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
+                        : getenv(self::FLAG) === '1');
+            }
+            if ($route === 'regal/pagament') {
+                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::legacyShape($token);
+            }
             return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
                 && (self::nativeShape($route, $token) || self::legacyShape($token));
         }
@@ -105,6 +114,11 @@ final class HistoricalPaymentAccess
     public static function assertCanonicalGates(string $source, bool $native = false): void
     {
         if (getenv('SIF_ENV') === 'production') {
+            if (in_array($source, ['PACK', 'GRUP'], true) && GroupedPaymentAccessOtpService::productionSource($source)
+                && ($native ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
+                            : getenv(self::FLAG) === '1')) return;
+            if ($source === 'REGAL' && !$native && PaymentAccessOtpService::giftEnabled()
+                && getenv(self::FLAG) === '1') return;
             if ($source !== 'CURS' || !PaymentAccessOtpService::courseProductionEnabled())
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
             return;

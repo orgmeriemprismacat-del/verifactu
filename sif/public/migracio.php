@@ -8,6 +8,30 @@ header('Referrer-Policy: same-origin');
 $nonce=bin2hex(random_bytes(16));
 header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'unsafe-inline'");
 define('PRISMA_BATCH_PRIVATE',true);
+// Optional master dashboard and private queue run only after existing access checks.
+// Do not deploy a new front controller while a lot is active: lotVersion pins it.
+function lotMasterPage(string $html,array $c,array $s=[],string $csrf='',bool $readonly=false):string{
+    $file=dirname(__DIR__).'/private/migration-master/panel.php';
+    if(!is_file($file))return $html;
+    try{
+        require_once $file;
+        $private=dirname(__DIR__).'/private';
+        $panel=MigrationMasterPanel::render($private,$c,$s);
+        if(is_file($private.'/migration-master/workflow.php')){
+            require_once $private.'/migration-master/workflow.php';
+            $panel.=MigrationMasterWorkflow::render($private,$c,$csrf,$readonly);
+        }
+        return MigrationMasterPanel::insert($html,$panel);
+    }catch(Throwable){return $html;}
+}
+// Hold the coordinator lock across each original action, including legacy cron.
+function lotMasterLegacy(array $c,callable $action):mixed{
+    $private=dirname(__DIR__).'/private';$file=$private.'/migration-master/workflow.php';
+    if(!is_file($file))return $action();
+    require_once $file;$lock=MigrationMasterWorkflow::lock($private);
+    try{lotAssert(!MigrationMasterWorkflow::blocked(MigrationMasterWorkflow::state($private)),'MASTER_ACTIVE');return $action();}
+    finally{fclose($lock);}
+}
 $root=dirname(__DIR__).'/private/migration/lots';
 $stage='BOOTSTRAP';
 try{
@@ -24,7 +48,13 @@ try{
     if(($c['form_readonly']??false)===true){
         $stage='DEV_FORM';
         require $root.'/form-readonly.php';
-        lotDevFormRoute($c);
+        if(($_SERVER['REQUEST_METHOD']??'')==='GET'){
+            ob_start();
+            try{lotDevFormRoute($c);$page=ob_get_clean();}
+            catch(Throwable $e){ob_end_clean();throw $e;}
+            // The diagnostic form's own session/origin check is the authority.
+            echo lotDevFormAuthorized($c,$_SERVER,$_SESSION??[],time())?lotMasterPage($page,$c,[],'',true):$page;
+        }else lotDevFormRoute($c);
         exit;
     }
     $cron=($_SERVER['PHP_AUTH_USER']??'')==='cron-migracio';
@@ -37,7 +67,7 @@ try{
     if($cron){
         $stage='CRON';
         lotAssert($method==='POST'&&!$_POST&&!isset($_SERVER['HTTP_ORIGIN'])&&!isset($_SERVER['HTTP_SEC_FETCH_SITE']),'CRON');
-        lotEngine($c);lotControl($c,'cron');echo 'OK';exit;
+        lotMasterLegacy($c,static function()use($c){lotEngine($c);lotControl($c,'cron');});echo 'OK';exit;
     }
     lotAssert($c['user']!=='cron-migracio'&&in_array($method,['GET','POST'],true),'METHOD');
     $stage='SESSION';
@@ -61,16 +91,24 @@ try{
         lotAssert(hash_equals($csrf,$token),'POST_TOKEN_MISMATCH');
         $stage='POST_ACTION';
         lotAssert(in_array($_POST['action']??'',[
-            'inventory','preview','sample','survey','arm','armCron','pause','next','recover'
+            'inventory','preview','sample','survey','arm','armCron','pause','next','recover',
+            'master_enqueue','master_pause','master_review'
         ],true),'POST_ACTION');
         lotAssert(session_write_close(),'SESSION_CLOSE');
         $stage='POST_ENGINE_LOAD';
         $actionStage='ENGINE_LOAD';
         try{
-            lotEngine($c);
-            $stage='POST_CONTROL';
-            $actionStage='CONTROL';
-            lotControl($c,$_POST['action'],$_POST['ticket']??'',$_POST['confirm']??'');
+            if(in_array($_POST['action'],['master_enqueue','master_pause','master_review'],true)){
+                $stage='POST_MASTER';$actionStage='MASTER';
+                $private=dirname(__DIR__).'/private';
+                lotAssert(is_file($private.'/migration-master/workflow.php'),'MASTER_NOT_INSTALLED');
+                require_once $private.'/migration-master/workflow.php';
+                MigrationMasterWorkflow::post($private,$c,$_POST);
+            }else{
+                lotMasterLegacy($c,static function()use($c){
+                    lotEngine($c);lotControl($c,$_POST['action'],$_POST['ticket']??'',$_POST['confirm']??'');
+                });
+            }
         }catch(Throwable $e){
             $stage='POST_ACTION_REPORT';
             $actionCode=function_exists('lotPanelActionFailureCode')?lotPanelActionFailureCode($e):
@@ -90,7 +128,10 @@ try{
     $stage='STATUS';
     $s=lotControl($c,'status');
     $stage='VIEW';
-    require $root.'/view.php';
+    ob_start();
+    try{require $root.'/view.php';$page=ob_get_clean();}
+    catch(Throwable $e){ob_end_clean();throw $e;}
+    echo lotMasterPage($page,$c,$s,$csrf);
 }catch(Throwable $e){
     $code=function_exists('lotPanelFailureCode')?lotPanelFailureCode($e):'BOOTSTRAP_FAILED';
     // Older bootstrap code has a smaller diagnostic allowlist. These are
@@ -108,6 +149,7 @@ try{
         .' location='.$location.':'.$e->getLine().' detail='.$reason);
     http_response_code(503);echo 'Accés o configuració no disponible.';
 }
+
 
 
 

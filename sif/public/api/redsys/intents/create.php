@@ -80,6 +80,13 @@ if ($rawBody === false) {
         throw SifException::validation('Invalid Redsys source type');
     }
     $sourceType = strtoupper(trim($sourceInput));
+    // Never trust a browser/body renewal marker. Only a signed PAY confirmation.
+    unset($payload['fresh_checkout']);
+    if ($sourceType === 'PACK' && in_array('PAYMENT_CHANNEL',$roles,true)
+        && \Prisma\Sif\Service\RedsysLocalCheckoutRetry::enabled()) {
+        $payload['fresh_checkout'] = true;
+        $payload['ds_order'] = (new \Prisma\Sif\Service\RedsysDsOrderGenerator())->generate();
+    }
     (new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType);
 
     // UC-015 / DEC-PAY-BILLING-CONFIRM: an authenticated internal caller
@@ -99,10 +106,11 @@ if ($rawBody === false) {
     $access = $payload['payment_access'] ?? null;
     unset($payload['payment_access']);
     $checkoutReader = null;
-    // Only the signed PAYMENT_CHANNEL PACK route needs this shared DEV
-    // reader; preservation of all other actor/source/host policies.
+    // Only the signed PAYMENT_CHANNEL PACK route uses this qualified
+    // reader; preserve all other actor/source/host policies.
     if ($sourceType === 'PACK' && in_array('PAYMENT_CHANNEL',$roles,true)
-        && getenv('SIF_ENV') === 'development'
+        && (getenv('SIF_ENV') === 'development'
+            || ConnectionFactory::productionPaymentReaderEnabled('PACK'))
         && getenv('PRISMA_UC130_ENABLED') !== '1'
         && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
         \Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
@@ -122,6 +130,9 @@ if ($rawBody === false) {
             : $service->create($db, $payload);
     }
 
+    if ($sourceType === 'PACK') {
+        \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($db,$intent);
+    }
     JsonResponse::send([
         'ok' => true,
         'intent' => $intent,

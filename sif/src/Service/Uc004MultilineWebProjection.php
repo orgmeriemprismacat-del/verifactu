@@ -218,6 +218,11 @@ final class Uc004MultilineWebProjection
             // A terminal, uniquely signed refusal is not an outstanding
             // authorization. Revalidate under FLOW at each read/checkout/
             // settlement; never skip an unresolved, expired or foreign intent.
+            if($currentOrder!==null&&($i['STATUS']??null)===RedsysLocalCheckoutRetry::STATE
+                &&$i['SOURCE_TYPE']==='USOC_ALUMNE'&&(int)$i['SOURCE_ID']===$id&&(int)$i['IDPAG']===$idpag
+                &&(RedsysLocalCheckoutRetry::snapshot($i)['payment']['uc004_student_collection']??null)==='V7'){
+                RedsysLocalCheckoutRetry::assertNoLocalReceipt($sif,$i);continue;
+            }
             if($ordinary&&Uc004OriginalCourseBankHistory::isProvenUnpaid($sif,$i,$id,$idpag))continue;
             throw SifException::conflict('UC004 existing original card authorization requires reconciliation');
         }

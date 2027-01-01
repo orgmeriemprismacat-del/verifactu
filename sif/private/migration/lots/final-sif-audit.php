@@ -4,12 +4,13 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/incremental-dev/panell/base.php';
 require_once __DIR__.'/document-plan.php';
 require_once dirname(__DIR__).'/produccio/jobs.php'; // pure manifest/payload validators only
+use Prisma\Sif\Service\HistoricalLegacyAliasPolicy as D17;
 
 final class FinalSifAudit
 {
     const FORMAT='PROD_SIF_FINAL_RECONCILIATION_V1';
-    const VERSION='20261231-01';
-    const PLAN_COUNT=6;
+    const VERSION='20270101-D17-02';
+    const PLAN_COUNT=7;
     const PAGE=250;
     const MAX_KEYS=200000;
     const KINDS=['INVOICE','BRIDGE','PENDING_ISSUE','PRICE','CHARGE','REFUND','TRANSFER','EXIT','CREDIT','CHANGE'];
@@ -40,12 +41,12 @@ final class FinalSifAudit
         if(!$json)return $bytes;
         $a=json_decode($bytes,true,128,JSON_THROW_ON_ERROR);self::check(is_array($a),'AUDIT_ARTIFACT_JSON');return $a;
     }
-    /** The currently agreed six-plan chain. A prefix is useful as an interim
+    /** The currently agreed seven-plan chain. A prefix is useful as an interim
      * observation, never a final reconciliation. No plan is edited here. */
     static function plans(string $dir,array $hashes,string $snapshot,string $server):array{
         self::check(array_is_list($hashes)&&count($hashes)>=1&&count($hashes)<=self::PLAN_COUNT
             &&count(array_unique($hashes))===count($hashes),'AUDIT_PLANS');
-        $out=[];$manifests=[];$previous=['supplement_of','supplement_previous','supplement_remainder','supplement_structured','supplement_historical'];
+        $out=[];$manifests=[];$previous=['supplement_of','supplement_previous','supplement_remainder','supplement_structured','supplement_historical','supplement_aliases_of'];
         foreach($hashes as $i=>$h){
             $p=self::artifact($dir,$h);MigrationDocumentPlan::validate($p,$snapshot,$server);
             self::check(($p['baseline']??null)===($i?$hashes[0]:null),'AUDIT_PLAN_BASELINE');
@@ -264,7 +265,7 @@ final class FinalSifAudit
                 }
                 try{
                     $payload=prodInvoice($src,$a,$members,isset($e['record_policy']));
-                    $ready=(new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder())->build($payload);
+                    $ready=prodHistoricalPayload($payload);
                     if(!self::headerMatches($f,$ready))self::finding($find,'PLAN_INVOICE_HEADER_CHANGED',$key);
                     if(!self::linesMatch($lines[$uuid]??[],$ready['lines']))self::finding($find,'PLAN_INVOICE_LINES_CHANGED',$key);
                     if(!self::relationsMatch($links[$uuid]??[],$ready['relations'],$lines[$uuid]??[]))self::finding($find,'PLAN_INVOICE_RELATIONS_CHANGED',$key);
@@ -407,15 +408,22 @@ final class FinalSifAudit
         $find=[];$counts=[];
         foreach($page as $r){
             $id=(int)$r['id'];$f=$cov[$id]??[];$p=$pending[$id]??[];
-            if(preg_match('/^[A-Z]$/D',(string)$r['tipus'])&&preg_match('/^[0-9]{4}$/D',(string)$r['any'])
+            $alias=count($f)===1&&self::goodCoverage($f,$id)?D17::metadata($r,$f[0]):null;
+            if($alias!==null){$counts['D17_APPROVED_ALIAS']=($counts['D17_APPROVED_ALIAS']??0)+1;
+                if(D17::sourceState($id,$r['num'])!=='RENAMED')self::finding($find,'D17_SOURCE_NOT_RENUMBERED',$id);
+                $events=self::read($sif,"SELECT UUID_FACTURA FROM operational_event WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? AND OPERATION_TYPE='HISTORICAL_ALIAS_IMPORT' AND REASON_CODE='APPROVED_LEGACY_ALIAS'",[$f[0]['UUID_FACTURA'],(string)$id]);
+                if(!$events)self::finding($find,'D17_ARCHIVE_AUDIT_EVIDENCE',$id);
+            }
+            elseif(D17::known($id)&&!D17::pending($id))self::finding($find,'D17_UNRESOLVED_OR_WRONG_ALIAS',$id);
+            if(($alias===null||D17::sourceState($id,$r['num'])==='ORIGINAL')&&preg_match('/^[A-Z]$/D',(string)$r['tipus'])&&preg_match('/^[0-9]{4}$/D',(string)$r['any'])
                 &&preg_match('/^[0-9]{1,10}$/D',(string)$r['ordre'])&&(int)$r['ordre']>0){
                 $k=$r['tipus'].':'.$r['any'];$s['legacy_max'][$k]=max($s['legacy_max'][$k]??0,(int)$r['ordre']);
-                if($r['num']!==$r['tipus'].$r['any'].'/'.(int)$r['ordre'])self::finding($find,'LEGACY_VISIBLE_NUMBER_REVIEW',$id);
-            }else self::finding($find,'LEGACY_NUMBER_COMPONENT_REVIEW',$id);
+                if($alias===null&&$r['num']!==$r['tipus'].$r['any'].'/'.(int)$r['ordre'])self::finding($find,'LEGACY_VISIBLE_NUMBER_REVIEW',$id);
+            }elseif($alias===null)self::finding($find,'LEGACY_NUMBER_COMPONENT_REVIEW',$id);
             if($f&&$p){self::finding($find,'SOURCE_BOTH_FISCAL_AND_PENDING',$id);$class='CONFLICT';}
             elseif($f){
                 $class='COVERED';
-                if(!self::goodCoverage($f,$id)||!self::fieldMatch($f[0],['NUM_VISIBLE'=>$r['num'],'TOTAL'=>$r['import'],'E_FACT'=>$r['E_FACT']],['TOTAL'])){
+                if(!self::goodCoverage($f,$id)||!self::fieldMatch($f[0],['NUM_VISIBLE'=>$alias['target_number']??$r['num'],'TOTAL'=>$r['import'],'E_FACT'=>$r['E_FACT']],['TOTAL'])){
                     self::finding($find,'SOURCE_COVERAGE_MISMATCH',$id);$class='CONFLICT';
                 }
                 if(!isset($s['documents']['INVOICE:'.$id]))self::finding($find,'SOURCE_COVERED_OUTSIDE_PLANS',$id);
@@ -443,7 +451,13 @@ final class FinalSifAudit
         $find=[];$counts=['rows'=>count($page),'historical'=>0,'native_or_review'=>0];
         foreach($page as $f){
             $id=(int)$f['ID'];$u=$f['UUID_FACTURA'];$key=$f['TIPUS_SERIE'].':'.$f['ANY_FACT'];
-            $s['sif_max'][$key]=max($s['sif_max'][$key]??0,(int)$f['NUM_SEQ']);
+            $claim=$claims[$u]??[];
+            $archive=($f['TIPUS_SERIE']==='D'&&count($claim)===1&&D17::target((int)$claim[0]['SOURCE_ID'],$f['NUM_VISIBLE'])
+                &&$claim[0]['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES'&&$claim[0]['IDEMPOTENCY_KEY']===$f['IDEMPOTENCY_KEY']
+                &&$f['IDEMPOTENCY_KEY']==='HISTORIC_WEB_FACTURES:'.$claim[0]['SOURCE_ID']&&$f['TIPUS_FACTURA']==='F1'
+                &&$f['ESTAT_FACTURA']==='HISTORICAL'&&$f['ESTAT_AEAT']==='NO_VERIFACTU'&&$f['SOURCE_CHANNEL']==='MIGRACIO');
+            if(!$archive)$s['sif_max'][$key]=max($s['sif_max'][$key]??0,(int)$f['NUM_SEQ']);
+            if($f['TIPUS_SERIE']==='D'&&!$archive)self::finding($find,'D17_UNKNOWN_ARCHIVE',$id);
             if(!preg_match('~^([A-Z])([0-9]{4})/([0-9]+)$~D',(string)$f['NUM_VISIBLE'],$m)||$m[1]!==$f['TIPUS_SERIE']||(int)$m[2]!==(int)$f['ANY_FACT']||(int)$m[3]!==(int)$f['NUM_SEQ']||(int)$f['NUM_SEQ']<=0)
                 self::finding($find,'SIF_VISIBLE_NUMBER_REVIEW',$id);
             $sum=self::lineSum($lines[$u]??[]);
@@ -483,17 +497,17 @@ final class FinalSifAudit
             $timestampCols[$d]=array_column(self::read($d,"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND DATA_TYPE='timestamp' ORDER BY COLUMN_NAME"),'COLUMN_NAME');
         }
         $epochs=array_values(array_intersect($timestampCols[$base],$timestampCols[$counter],$spec['cols']));
-        $cols='*';foreach($epochs as $i=>$c)$cols.=',UNIX_TIMESTAMP('.ident($c).') AS '.ident('__audit_epoch_'.$i);
+        $cols='*';foreach($epochs as $i=>$column)$cols.=',UNIX_TIMESTAMP('.ident($column).') AS '.ident('__audit_epoch_'.$i);
         $page=self::page($base,'inscripcions','ID',$s['cursor'],$cols);$ids=array_column($page,'ID');
         $other=self::groups(self::in($counter,'SELECT '.$cols.' FROM inscripcions WHERE ID IN',$ids,' ORDER BY ID'),'ID');
         $keys=[];foreach($page as $r)$keys[]=self::hash([(string)$r['ID']]);
         $claims=self::groups(self::in($web,"SELECT key_hash,row_hash,batch_hash FROM prisma_web_origin WHERE table_name='inscripcions' AND key_hash IN",$keys,' ORDER BY key_hash'),'key_hash');
         $find=[];$counts=['rows'=>count($page),'matched'=>0,'owner_seen'=>0];
         foreach($page as $r){
-            $id=(int)$r['ID'];$otherRows=$other[$id]??[];$key=self::hash([(string)$r['ID']]);$c=$claims[$key]??[];
+            $id=(int)$r['ID'];$otherRows=$other[$id]??[];$key=self::hash([(string)$r['ID']]);$ownerRows=$claims[$key]??[];
             if($reverse){
                 if(count($otherRows)!==1)self::finding($find,'WEB_EXTRA_ENROLLMENT',$id);
-                if(count($c)!==1)self::finding($find,'WEB_ENROLLMENT_NO_OWNER',$id);
+                if(count($ownerRows)!==1)self::finding($find,'WEB_ENROLLMENT_NO_OWNER',$id);
                 else $counts['owner_seen']++;
                 if($otherRows)$counts['matched']++;
             }else{
@@ -501,10 +515,10 @@ final class FinalSifAudit
                 $counts['matched']++;
                 $a=MigrationInitialSource::digest($r,$spec['cols']);$b=MigrationInitialSource::digest($otherRows[0],$spec['cols']);
                 if($a!==$b)self::finding($find,'WEB_ENROLLMENT_SOURCE_DIFFERENT',$id);
-                foreach($epochs as $i=>$c)if(!self::same($r['__audit_epoch_'.$i],$otherRows[0]['__audit_epoch_'.$i])){
+                foreach($epochs as $i=>$column)if(!self::same($r['__audit_epoch_'.$i],$otherRows[0]['__audit_epoch_'.$i])){
                     self::finding($find,'WEB_ENROLLMENT_TIMESTAMP_INSTANT_DIFFERENT',$id);break;
                 }
-                if(count($c)!==1||$c[0]['row_hash']!==$b||!MigrationInitialSource::hex($c[0]['batch_hash']))
+                if(count($ownerRows)!==1||$ownerRows[0]['row_hash']!==$b||!MigrationInitialSource::hex($ownerRows[0]['batch_hash']))
                     self::finding($find,'WEB_ENROLLMENT_OWNER_CHANGED',$id);
                 else $counts['owner_seen']++;
             }

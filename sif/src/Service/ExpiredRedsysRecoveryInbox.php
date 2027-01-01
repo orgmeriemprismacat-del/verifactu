@@ -7,10 +7,11 @@ namespace Prisma\Sif\Service;
  * producer may publish evidence. No request parameter, HTTP endpoint or URL. */
 final class ExpiredRedsysRecoveryInbox
 {
-    private function __construct(private readonly string $directory) {}
+    private function __construct(private readonly string $directory, private readonly string $environment) {}
 
-    public static function open(string $root): ?self
+    public static function open(string $root, string $environment = 'development'): ?self
     {
+        if (!in_array($environment, ['development','production'], true)) throw new \RuntimeException('RECOVERY_ENVIRONMENT_MISMATCH');
         $root = realpath($root);
         if ($root === false) throw new \RuntimeException('RECOVERY_ROOT_INVALID');
         $base = $root.'/private';
@@ -21,7 +22,12 @@ final class ExpiredRedsysRecoveryInbox
             || realpath($root.'/public')!==$root.'/public' || !is_dir($root.'/public')) {
             throw new \RuntimeException('RECOVERY_PRIVATE_DIRECTORY_INVALID');
         }
-        return new self($directory);
+        return new self($directory,$environment);
+    }
+
+    public function assertEnvironment(string $environment): void
+    {
+        if ($this->environment !== $environment) throw new \RuntimeException('RECOVERY_INBOX_ENVIRONMENT_MISMATCH');
     }
 
     private function read(string $path,int $limit): ?string
@@ -50,6 +56,7 @@ final class ExpiredRedsysRecoveryInbox
     /** Evidence must be present in immutable private custody and match the digest. */
     public function proofs(string $key,string $merchant): ?array
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $manifest=$this->read($this->directory.'/verified-orders.json',262144);
         if($manifest===null)return null;
         return ExpiredRedsysRecoveryProof::authenticate($manifest,$key,$merchant,function(string $digest):?string {
@@ -57,16 +64,17 @@ final class ExpiredRedsysRecoveryInbox
             if(!is_dir($directory)||is_link($directory)||realpath($directory)!==$directory)return null;
             $data=$this->read($directory.'/'.$digest.'.bin',2097152);
             return $data===null?null:hash('sha256',$data);
-        });
+        }, null, $this->environment);
     }
 
     /** Previous private request is merely a pagination cursor, never bank proof. */
     public function cursor(string $merchant): string
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $old=$this->read($this->directory.'/requests.json',262144);
         if($old===null)return '';
         $value=json_decode($old,true,16,JSON_THROW_ON_ERROR);
-        if(!is_array($value)||($value['version']??null)!==1||($value['environment']??null)!=='development'
+        if(!is_array($value)||($value['version']??null)!==1||($value['environment']??null)!==$this->environment
             ||($value['merchant_code']??null)!==$merchant)throw new \RuntimeException('RECOVERY_REQUEST_SCOPE_CHANGED');
         $cursor=$value['next_cursor']??null;
         if($cursor!==''&&!ExpiredRedsysRecoveryProof::order($cursor))throw new \RuntimeException('RECOVERY_REQUEST_CURSOR_INVALID');
@@ -76,9 +84,10 @@ final class ExpiredRedsysRecoveryInbox
     /** Atomic publication; no raw identifiers in stdout or server logs. */
     public function publish(string $merchant,array $rows,string $cursor):void
     {
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
         $path=$this->directory.'/requests.json';
         if(is_link($path)||(file_exists($path)&&(!is_file($path)||realpath($path)!==$path)))throw new \RuntimeException('RECOVERY_REQUEST_PATH_INVALID');
-        $body=json_encode(['version'=>1,'environment'=>'development','merchant_code'=>$merchant,
+        $body=json_encode(['version'=>1,'environment'=>$this->environment,'merchant_code'=>$merchant,
             'generated_at'=>gmdate('Y-m-d H:i:s'),'next_cursor'=>$cursor,'orders'=>$rows],JSON_THROW_ON_ERROR);
         $temp=@tempnam($this->directory,'request-');
         if($temp===false)throw new \RuntimeException('RECOVERY_REQUEST_TEMP_UNAVAILABLE');

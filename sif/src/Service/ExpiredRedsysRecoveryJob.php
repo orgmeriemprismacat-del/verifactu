@@ -27,7 +27,7 @@ final class ExpiredRedsysRecoveryJob
 
     public function __construct(private readonly \PDO $db,private readonly string $merchant,private readonly string $actor)
     {
-        if(!preg_match('/^[0-9]{9}$/D',$merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
     }
 
     public function counts():array
@@ -67,6 +67,7 @@ final class ExpiredRedsysRecoveryJob
     {
         ExpiredRedsysRecoveryPolicy::assertCli($this->db,$this->actor,$apply);
         if($inbox===null)return ['status'=>'WAITING_PRIVATE_INBOX','mode'=>$apply?'APPLY':'PREFLIGHT','candidates'=>$this->counts(),'retired'=>0];
+        $inbox->assertEnvironment(ExpiredRedsysRecoveryPolicy::environment());
         return $inbox->underLock(function()use($inbox,$key,$apply):array {
             $counts=$this->counts();
             // Publish the next request even if no proof has arrived yet.
@@ -81,6 +82,7 @@ final class ExpiredRedsysRecoveryJob
                     $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($this->db,$proof->dsOrder());
                     if(!$intent||($intent['STATUS']??null)!=='PENDING'){$report['skipped']++;continue;}
                     $proof->assertMatches($intent);
+                    ExpiredRedsysRecoveryPolicy::assertProof($proof);
                     $owner=ExpiredRedsysRecoveryPolicy::owner($proof->sourceType());
                     if($owner===SignedDeniedGiftIntentRetirement::class){
                         if(!SignedDeniedGiftIntentRetirement::enabled()){$report['gated']++;continue;}

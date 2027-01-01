@@ -18,8 +18,8 @@ function auditArtifact(string $dir,array|string $value):string{
     $bytes=is_array($value)?json_encode($value,JSON_THROW_ON_ERROR):$value;$h=hash('sha256',$bytes);file_put_contents($dir.'/'.$h,$bytes);chmod($dir.'/'.$h,0600);return $h;
 }
 try{
-    $keys=[];$fields=['supplement_of','supplement_previous','supplement_remainder','supplement_structured','supplement_historical'];
-    for($i=0;$i<6;$i++){
+    $keys=[];$fields=['supplement_of','supplement_previous','supplement_remainder','supplement_structured','supplement_historical','supplement_aliases_of'];
+    for($i=0;$i<7;$i++){
         $p=['format'=>MigrationDocumentPlan::FORMAT,'status'=>'COMPILED_REQUIRES_PROD_PREFLIGHT','go'=>'NO_GO','environment'=>'production',
             'source'=>'gestio','snapshot'=>$h,'source_server'=>$server,'dev_final_manifest'=>$h,'gestio_index'=>$h,'sif_dev_index'=>$h,
             'fingerprint_index'=>$h,'baseline'=>$i?$keys[0]:null,'manifests'=>[hash('sha256','fixture manifest '.$i)],'counts'=>[1,0,0,0,0,0]];
@@ -27,16 +27,16 @@ try{
         $keys[]=auditArtifact($dir,$p);
     }
     [$plans,$manifestList]=$A::plans($dir,$keys,$h,$server);
-    auditOk(count($plans)===6&&count($manifestList)===6,'six-plan chain');
+    auditOk(count($plans)===7&&count($manifestList)===7,'seven-plan chain');
     auditReject(fn()=>$A::plans($dir,[$keys[0],$keys[2]],$h,$server),'AUDIT_PLAN_CHAIN');
     auditReject(fn()=>$A::plans($dir,[$keys[0],$keys[0]],$h,$server),'AUDIT_PLANS');
     auditReject(fn()=>$A::artifact($dir,str_repeat('f',64)),'AUDIT_ARTIFACT_MISSING');
-    $bad=$A::artifact($dir,$keys[5]);$bad['manifests']=[$manifestList[0]['hash']];$b=auditArtifact($dir,$bad);
-    auditReject(fn()=>$A::plans($dir,[...array_slice($keys,0,5),$b],$h,$server),'AUDIT_MANIFEST_OVERLAP');
-    $state=['run'=>'fixture-audit-1','work'=>FinalSifAuditCron::fresh(2,6)];$state['first']=FinalSifAuditCron::summary($state['work']);
+    $bad=$A::artifact($dir,$keys[6]);$bad['manifests']=[$manifestList[0]['hash']];$b=auditArtifact($dir,$bad);
+    auditReject(fn()=>$A::plans($dir,[...array_slice($keys,0,6),$b],$h,$server),'AUDIT_MANIFEST_OVERLAP');
+    $state=['run'=>'fixture-audit-1','work'=>FinalSifAuditCron::fresh(2,7)];$state['first']=FinalSifAuditCron::summary($state['work']);
     $r=FinalSifAuditCron::report($state,$plans,'FINISHED');
     auditOk($r['assessment']==='RECONCILED_OBSERVATION'&&$r['go']==='NO_GO'&&!$r['apply_authorized'],'no operational authorization');
-    auditOk(FinalSifAuditCron::report($state,array_slice($plans,0,5),'FINISHED')['assessment']==='PARTIAL_PLAN_PREFIX','partial cannot finish final');
+    auditOk(FinalSifAuditCron::report($state,array_slice($plans,0,6),'FINISHED')['assessment']==='PARTIAL_PLAN_PREFIX','partial cannot finish final');
     $state['work']['chain']=$h;
     auditOk(FinalSifAuditCron::report($state,$plans,'FINISHED')['assessment']==='DRIFT_REVIEW','drift downgrades');
     $state['first']['chain']=$h;$state['work']['findings']=['SOURCE_REVIEW'=>1];
@@ -95,14 +95,50 @@ try{
             throw new RuntimeException('unexpected query '.$sql);
         });
         auditReject(fn()=>$A::read(new AuditPDO(fn()=>[],false),'SELECT 1'),'AUDIT_TRANSACTION');
-        $s=FinalSifAuditCron::fresh(1,6);$s['documents']['INVOICE:101']=true;
+        $s=FinalSifAuditCron::fresh(1,7);$s['documents']['INVOICE:101']=true;
         [$find,$counts,$digest,$end]=$A::sourcePage($gest,$sif,$s,false);
         auditOk($counts['COVERED']===1&&$counts['UNCOVERED_ISSUED_OR_UNKNOWN']===1&&$find[0]['ref']==='102'&&$end,'source-only original uncovered');
         $s['sif_max']['A:2024']=15;[$find,$rows,$chain,$digest]=$A::sequence($sif,$s,[2024,2025]);
         auditOk($find[0]['code']==='SEQUENCE_BELOW_KNOWN_MAX'&&$rows['A:2024']['source_max']===16&&$chain['records']===0,'sequence protects legacy maximum');
         $s['legacy_max']['A:2024']=15;
         [$find]=$A::sequence($sif,$s,[2024,2025]);auditOk(!$find,'empty chain permitted without head');
-        $p=FinalSifAuditCron::fresh(1,6);$p['documents']['INVOICE:101']=true;
+        // Regression: a common TIMESTAMP must not replace the array of
+        // origin claims. Compare local representation and physical epoch.
+        $webSpec=['cols'=>['ID','created_at','updated_at']];
+        $row=['ID'=>'701','created_at'=>'2024-01-01 10:00:00','updated_at'=>'2024-01-01 11:00:00',
+            '__audit_epoch_0'=>'1704103200','__audit_epoch_1'=>'1704106800'];
+        $owner=['key_hash'=>$A::hash(['701']),'row_hash'=>MigrationInitialSource::digest($row,$webSpec['cols']),'batch_hash'=>$h];
+        $cols=[['COLUMN_NAME'=>'created_at'],['COLUMN_NAME'=>'updated_at']];
+        $webFixture=function(array $rows,array $claims)use($cols):AuditPDO{
+            return new AuditPDO(function($sql,$args)use($rows,$claims,$cols){
+                if(str_contains($sql,'information_schema.COLUMNS'))return $cols;
+                if(str_contains($sql,'FROM prisma_web_origin'))return $claims;
+                if(str_contains($sql,'FROM `inscripcions`')||str_contains($sql,'FROM inscripcions WHERE ID IN')){
+                    if(!str_contains($sql,'UNIX_TIMESTAMP(`created_at`)')||!str_contains($sql,'UNIX_TIMESTAMP(`updated_at`)'))
+                        throw new RuntimeException('timestamp columns not selected');
+                    return $rows;
+                }
+                throw new RuntimeException('unexpected WEB query');
+            });
+        };
+        $g=$webFixture([$row],[]);$w=$webFixture([$row],[$owner]);
+        $p=FinalSifAuditCron::fresh(1,7);
+        [$found,$count,$digest,$end]=$A::webPage($g,$w,$webSpec,$p,false);
+        auditOk(!$found&&$count['rows']===1&&$count['matched']===1&&$count['owner_seen']===1&&$end&&$p['cursor']==='701','WEB matching timestamps and claim');
+        $p=FinalSifAuditCron::fresh(1,7);
+        [$found,$count]=$A::webPage($g,$w,$webSpec,$p,true);
+        auditOk(!$found&&$count['owner_seen']===1,'WEB reverse matching claim');
+        $shifted=array_replace($row,['__audit_epoch_1'=>'1704106801']);
+        $p=FinalSifAuditCron::fresh(1,7);
+        [$found,$count]=$A::webPage($g,$webFixture([$shifted],[$owner]),$webSpec,$p,false);
+        auditOk(array_column($found,'code')===['WEB_ENROLLMENT_TIMESTAMP_INSTANT_DIFFERENT']&&$count['owner_seen']===1,'epoch mismatch preserves claim');
+        $p=FinalSifAuditCron::fresh(1,7);
+        [$found,$count]=$A::webPage($g,$webFixture([$row],[]),$webSpec,$p,false);
+        auditOk(array_column($found,'code')===['WEB_ENROLLMENT_OWNER_CHANGED']&&$count['owner_seen']===0,'missing origin with common timestamps');
+        $p=FinalSifAuditCron::fresh(1,7);
+        [$found,$count]=$A::webPage($g,$webFixture([$row],[array_replace($owner,['row_hash'=>str_repeat('f',64)])]),$webSpec,$p,false);
+        auditOk(array_column($found,'code')===['WEB_ENROLLMENT_OWNER_CHANGED']&&$count['owner_seen']===0,'stale origin with common timestamps');
+        $p=FinalSifAuditCron::fresh(1,7);$p['documents']['INVOICE:101']=true;
         FinalSifAuditCron::record($p,'SOURCE',[['code'=>'SOURCE_UNCOVERED','ref'=>'101']],['rows'=>1],$h,$dir);
         auditOk($p['step']===1&&$p['findings']['SOURCE_UNCOVERED']===1&&is_file($dir.'/'.$p['details'][0]['file']),'private checkpoint evidence');
     }else throw new RuntimeException('PDO fixture unavailable');

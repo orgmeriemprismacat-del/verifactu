@@ -1,0 +1,304 @@
+<?php
+declare(strict_types=1);
+if (!defined('PRISMA_BATCH_PRIVATE')) exit(1);
+
+/** Single-slot scheduler, private filesystem only. No SQL, no configuration
+ * editing, no synthetic authorization. The owner performs every operation. */
+final class MigrationMasterWorkflow
+{
+    const ACTIVE=['QUEUED','RUNNING','UNCERTAIN'];
+    const MAX_JSON=33554432;
+    static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
+    static function tasks():array{return require __DIR__.'/tasks.php';}
+    static function runName(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
+    static function safe(string $private,string $rel):string{
+        self::need(realpath($private)===$private&&preg_match('~^[A-Za-z0-9_./-]+$~D',$rel)===1&&!str_contains($rel,'..')&&!str_starts_with($rel,'/'),'MASTER_PATH');
+        $p=$private.'/'.$rel;$cur=$private;
+        foreach(explode('/',$rel) as $piece){self::need($piece!==''&&$piece!=='.','MASTER_PATH');$cur.='/'.$piece;self::need(!is_link($cur),'MASTER_SYMLINK');}
+        return $p;
+    }
+    static function privateFile(string $p):bool{
+        return is_file($p)&&realpath($p)===$p&&!is_link($p)&&((fileperms($p)&0077)===0);
+    }
+    static function json(string $p):?array{
+        if(!file_exists($p)&&!is_link($p))return null;
+        self::need(self::privateFile($p)&&filesize($p)>0&&filesize($p)<=self::MAX_JSON,'MASTER_PRIVATE_FILE');
+        $b=file_get_contents($p);self::need(is_string($b),'MASTER_READ');
+        $r=json_decode($b,true,128,JSON_THROW_ON_ERROR);self::need(is_array($r),'MASTER_JSON');
+        return ['value'=>$r,'sha'=>hash('sha256',$b)];
+    }
+    static function dir(string $private,bool $create=false):string{
+        $p=self::safe($private,'migration-master-data');
+        if($create&&!is_dir($p)){umask(0077);self::need(@mkdir($p,0700)||is_dir($p),'MASTER_DIR');}
+        if(is_dir($p))self::need(realpath($p)===$p&&(fileperms($p)&0077)===0,'MASTER_DIR');
+        elseif(file_exists($p))self::need(false,'MASTER_DIR');
+        return $p;
+    }
+    static function lock(string $private){
+        $dir=self::dir($private,true);$p=self::safe($private,'migration-master-data/lock');
+        $f=@fopen($p,'x+');
+        if(is_resource($f)){self::need(chmod($p,0600),'MASTER_LOCK');clearstatcache(true,$p);}
+        else $f=@fopen($p,'c');
+        self::need(is_resource($f),'MASTER_LOCK');
+        if(!self::privateFile($p)||!flock($f,LOCK_EX|LOCK_NB)){fclose($f);throw new DomainException('MASTER_BUSY');}
+        return $f;
+    }
+    static function state(string $private):array{
+        self::dir($private);
+        $r=self::json(self::safe($private,'migration-master-data/state.json'));
+        $s=$r['value']??['format'=>'PRISMA_MIGRATION_MASTER_V2','rev'=>0,'job'=>null,'history'=>[]];
+        self::need(($s['format']??null)==='PRISMA_MIGRATION_MASTER_V2'&&is_int($s['rev']??null)&&is_array($s['history']??null)&&array_key_exists('job',$s),'MASTER_STATE');
+        $j=$s['job'];if($j!==null){
+            self::need(is_array($j)&&is_string($j['task']??null)&&self::runName($j['run']??null)
+                &&in_array($j['environment']??null,['production','development'],true)
+                &&is_string($j['key']??null)&&hash_equals(hash('sha256',$j['environment']."\0".$j['task']."\0".$j['run']),$j['key'])
+                &&in_array($j['status']??null,['QUEUED','RUNNING','UNCERTAIN','FINISHED','PAUSED','REVIEW'],true)
+                &&is_bool($j['write']??null)&&is_array($j['pins']??null)&&is_int($j['expires']??null)&&is_int($j['ticks']??null),'MASTER_STATE_JOB');
+        }
+        return $s;
+    }
+    static function save(string $private,array &$s):void{
+        $dir=self::dir($private,true);$p=self::safe($private,'migration-master-data/state.json');$s['rev']++;
+        $tmp=tempnam($dir,'master-');self::need(is_string($tmp),'MASTER_SAVE');
+        try{$b=json_encode($s,JSON_THROW_ON_ERROR);self::need(chmod($tmp,0600)&&file_put_contents($tmp,$b,LOCK_EX)===strlen($b)&&rename($tmp,$p),'MASTER_SAVE');}
+        finally{if(is_file($tmp))unlink($tmp);}
+    }
+    static function blocked(array $s):bool{return in_array($s['job']['status']??null,self::ACTIVE,true)||(($s['job']['status']??null)==='PAUSED'&&($s['job']['write']??false)===true&&($s['job']['ticks']??0)>0);}
+    static function descriptor(string $id,string $env,string $run):array{
+        $t=self::tasks()[$id]??null;
+        self::need(is_array($t)&&in_array($env,$t['env'],true)&&self::runName($run)&&($t['fixed']===null||$run===$t['fixed']),'MASTER_TASK');
+        return $t;
+    }
+    static function entryPath(string $private,array $t):string{
+        if(in_array($t['entry'],['@scripts/comvive-production-db-connections.php','@scripts/comvive-production-services-readiness.php'],true))
+            return self::safe(dirname($private),substr($t['entry'],1));
+        return self::safe($private,$t['entry']);
+    }
+    static function configPins(string $private,array $t):array{
+        $paths=array_unique(array_filter([$t['cfg'],...$t['extra'],'migration/lots/local.php','migration/produccio/config.php','migration/lots/analysis.local.php']));
+        $out=[];
+        foreach($paths as $rel){
+            $p=self::safe($private,$rel);
+            // Optional WEB recovery/backup files: absence is also pinned.
+            if(!file_exists($p)&&!is_link($p)){self::need($rel!==$t['cfg']&&$rel!=='migration/lots/local.php','MASTER_CONFIG_MISSING');$out[$rel]=null;continue;}
+            self::need(self::privateFile($p),'MASTER_CONFIG_PRIVATE');$out[$rel]=hash_file('sha256',$p);
+        }
+        $entry=self::entryPath($private,$t);self::need(is_file($entry)&&realpath($entry)===$entry,'MASTER_ENTRY_MISSING');
+        $out[$t['entry']]=hash_file('sha256',$entry);
+        foreach($out as $sha)self::need($sha===null||is_string($sha),'MASTER_HASH');
+        return $out;
+    }
+    static function report(string $private,array $t,string $run):?array{
+        $r=self::json(self::safe($private,str_replace('{run}',$run,$t['report'])));
+        if(str_starts_with($t['entry'],'@scripts/')){
+            // Both native probes write the same filename to private/logs or
+            // private as fallback. Prefer the actual most recent observation.
+            $paths=[$t['report'],basename($t['report'])];$newest=null;$time=-1;
+            foreach($paths as $rel){$p=self::safe($private,$rel);if(!file_exists($p))continue;
+                $candidate=self::json($p);$mtime=filemtime($p);
+                if($mtime!==false&&$mtime>$time){$newest=$candidate;$time=$mtime;}}
+            if($newest===null)return null;
+            $r=$newest;
+            if($t['entry']==='@scripts/comvive-production-services-readiness.php'){
+                $valid=($r['value']['environment_verified']??false)===true&&($r['value']['environment']['ini_environment']??null)==='production';
+            }else{
+                $valid=($r['value']['environment']??null)==='production'&&($r['value']['mode']??null)==='READ_ONLY';
+            }
+            $r['value']['environment']='production';
+            $r['value']['status']=$valid&&($r['value']['ok']??false)===true?'VERIFIED':'REVIEW_REQUIRED';
+            return $r;
+        }
+        if($r===null)return null;
+        $v=$r['value'];
+        $formats=['migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
+        if(isset($formats[$t['entry']]))self::need(($v['format']??null)===$formats[$t['entry']],'MASTER_REPORT_FORMAT');
+        if(isset($v['run'])&&$v['run']!==$run){
+            // A shared reader report can still belong to an older run.
+            self::need(!str_contains($t['report'],'{run}')&&self::runName($v['run']),'MASTER_REPORT_RUN');return null;
+        }
+        if($t['runField']&&!isset($v['run'])){
+            // Error reports may intentionally omit identity; do not adopt them.
+            self::need(($v['status']??null)==='ERROR','MASTER_REPORT_RUN');
+        }
+        if(isset($v['environment']))self::need(is_string($v['environment']),'MASTER_REPORT_ENV');
+        self::need(is_string($v['status']??null)&&preg_match('/^[A-Z0-9_]{2,80}$/D',$v['status'])===1,'MASTER_REPORT_STATUS');
+        return $r;
+    }
+    static function terminal(array $t,?array $report):bool{
+        if(!$report)return false;$v=$report['value'];$status=$v['status']??null;
+        // ECON shares a report across stages. A later stage must never trigger earlier writes.
+        if($t['mode']&&$t['mode'][0]==='operation'){
+            $order=['queue'=>0,'preview'=>1,'apply'=>2,'verify'=>3];$mode=$v['mode']??null;
+            $want=strtolower($t['mode'][1]);
+            if(isset($order[$mode])&&$order[$mode]>$order[$want])return true;
+            if($mode!==$want)return false;
+        }
+        if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online')&&($v['mode']??null)==='check')return $status==='ALREADY_FINISHED_NO_WRITES';
+        return in_array($status,$t['done'],true);
+    }
+    static function lotLock(string $private,array $c){
+        $dir=$c['state']??null;self::need(is_string($dir)&&str_starts_with($dir,$private.'/')&&realpath($dir)===$dir&&(fileperms($dir)&0077)===0,'MASTER_LOT_STATE');
+        $path=$dir.'/migration.lock';self::need(!is_link($path),'MASTER_LOT_LOCK');
+        umask(0077);$f=fopen($path,'c');self::need(is_resource($f),'MASTER_LOT_LOCK');
+        if(!flock($f,LOCK_EX|LOCK_NB)){fclose($f);throw new DomainException('MASTER_LOT_BUSY');}
+        return $f;
+    }
+    static function lotIdle(string $private,array $c):void{
+        // All persisted checkpoints, not just the selected run. Old paused
+        // incomplete runs may exist, but no auto/armed/busy write is allowed.
+        $dir=$c['state'];$n=0;
+        foreach(new DirectoryIterator($dir) as $ent){
+            if($ent->isDot()||!preg_match('/^[a-f0-9]{64}\.json$/D',$ent->getFilename()))continue;
+            self::need(++$n<=2000,'MASTER_LOT_SCAN_LIMIT');
+            $r=self::json($ent->getPathname());self::need($r!==null,'MASTER_LOT_STATE');$s=$r['value'];
+            self::need(($s['busy']??null)===false&&empty($s['auto'])&&(($s['phase']??null)==='finished'||empty($s['armed'])),'MASTER_LOT_ACTIVE');
+        }
+    }
+    static function stageGuard(string $private,array $t,string $run,?array $report):void{
+        if($t['mode']&&$t['mode'][0]==='operation'){
+            $mode=$t['mode'][1];$r=$report['value']??[];
+            if($mode==='APPLY')self::need(in_array($r['mode']??null,['preview','apply'],true)&&($r['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
+            if($mode==='VERIFY')self::need(in_array($r['mode']??null,['apply','verify'],true)&&($r['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
+        }
+        if($t['entry']==='pack-final-normalization/final-cron.php'){
+            $base='migration-data/pack-final-normalization/'.$run.'/';
+            $mode=$t['mode'][1];
+            if($mode==='PREPARE')self::need(!file_exists(self::safe($private,$base.'apply-report.json'))&&!file_exists(self::safe($private,$base.'reconciliation-report.json')),'MASTER_DOWNSTREAM_EXISTS');
+            if($mode==='APPLY')self::need(!file_exists(self::safe($private,$base.'reconciliation-report.json')),'MASTER_DOWNSTREAM_EXISTS');
+            if($mode==='APPLY')self::need((self::json(self::safe($private,$base.'prepare-report.json'))['value']['status']??null)==='SEALED','MASTER_PREPARE_REQUIRED');
+            if($mode==='RECONCILE')self::need((self::json(self::safe($private,$base.'apply-report.json'))['value']['status']??null)==='APPLY_COMPLETE_RECONCILE_REQUIRED','MASTER_APPLY_REQUIRED');
+        }
+    }
+    static function enqueue(string $private,array $c,array $post,array &$s,int $now):void{
+        $id=$post['task']??null;$run=$post['run']??null;$env=$c['environment']??null;
+        self::need(is_string($id)&&is_string($run)&&is_string($env),'MASTER_TASK');
+        $t=self::descriptor($id,$env,$run);
+        $held=$s['job']??null;
+        self::need(!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
+        $key=hash('sha256',$env."\0".$id."\0".$run);
+        $r=self::report($private,$t,$run);
+        if(isset($r['value']['environment']))self::need($r['value']['environment']===$env,'MASTER_REPORT_ENV');
+        $recheck=($id==='web-check'&&in_array($r['value']['status']??null,['BACKUP_REQUIRED','READY_NO_WRITES'],true))||(in_array($id,['schema-check','services-check'],true)&&$r!==null);
+        self::need($recheck||(!self::terminal($t,$r)&&($s['history'][$key]['status']??null)!=='FINISHED'),'MASTER_ALREADY_DONE');
+        self::stageGuard($private,$t,$run,$r);
+        $prior=$s['history'][$key]??null;
+        $resume=$prior!==null||(($r['value']['status']??null)==='ERROR')||(($r['value']['status']??null)==='IN_PROGRESS');
+        $word=$recheck?'RECOMPROVAR':($resume?'REPRENDRE':($t['write']?'APLICAR':'PREPARAR'));
+        self::need(($post['confirm']??null)===$word.' '.$id.' '.$run,'MASTER_CONFIRM');
+        if($t['write'])self::need(($post['ack']??null)==='1','MASTER_OWNER_APPROVAL');
+        self::need(count($s['history'])<512||isset($s['history'][$key]),'MASTER_HISTORY_LIMIT');
+        $s['job']=['key'=>$key,'task'=>$id,'run'=>$run,'environment'=>$env,'status'=>'QUEUED','write'=>$t['write'],
+            'pins'=>self::configPins($private,$t),'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
+        $s['history'][$key]=['status'=>'QUEUED','task'=>$id,'run'=>$run,'ticks'=>$s['job']['ticks']];self::save($private,$s);
+    }
+    static function finish(string $private,array &$s,string $status,?string $code=null):void{
+        $s['job']['status']=$status;$s['job']['code']=$code;
+        $k=$s['job']['key'];$s['history'][$k]=['status'=>$status,'task'=>$s['job']['task'],'run'=>$s['job']['run'],'ticks'=>$s['job']['ticks'],'owner_status'=>$s['job']['owner_status']??null];self::save($private,$s);
+    }
+    static function post(string $private,array $c,array $post):void{
+        $l=self::lock($private);try{
+            $s=self::state($private);self::need(is_string($post['revision']??null)&&(string)$s['rev']===$post['revision'],'MASTER_STALE');
+            if(($post['action']??null)==='master_enqueue'){
+                $ll=self::lotLock($private,$c);try{self::lotIdle($private,$c);self::enqueue($private,$c,$post,$s,time());}finally{fclose($ll);}
+            }elseif(($post['action']??null)==='master_pause'){
+                self::need(($s['job']['status']??null)==='QUEUED','MASTER_NOT_QUEUED');self::finish($private,$s,'PAUSED');
+            }elseif(($post['action']??null)==='master_review'){
+                // Never clear a crash merely because the operator clicks.
+                $j=$s['job'];self::need(in_array($j['status']??null,['RUNNING','UNCERTAIN'],true)&&($j['environment']??null)===$c['environment'],'MASTER_NOT_UNCERTAIN');
+                $t=self::descriptor($j['task'],$j['environment'],$j['run']);$r=self::report($private,$t,$j['run']);
+                self::need($r!==null&&($r['sha']??null)!==$j['report_sha']&&self::terminal($t,$r)
+                    &&(!isset($r['value']['environment'])||$r['value']['environment']===$j['environment']),'MASTER_OWNER_RECONCILIATION_REQUIRED');
+                $s['job']['owner_status']=$r['value']['status']??null;self::finish($private,$s,'FINISHED','OWNER_TERMINAL_REPORT');
+            }else self::need(false,'MASTER_ACTION');
+        }finally{fclose($l);}
+    }
+    static function validateOwner(string $private,array $t,string $run,string $env):void{
+        self::need(PHP_SAPI==='cli','MASTER_CLI_ONLY');
+        if($t['cfg']===null)return;
+        $p=self::safe($private,$t['cfg']);self::need(self::privateFile($p),'MASTER_CONFIG_PRIVATE');
+        if(!defined('PRISMA_MIGRATION_ANALYSIS'))define('PRISMA_MIGRATION_ANALYSIS',true);
+        $cfg=(static function(string $f){return require $f;})($p);self::need(is_array($cfg),'MASTER_CONFIG');
+        if($t['runKey']!==null)self::need(($cfg[$t['runKey']]??null)===$run,'MASTER_OWNER_RUN');
+        if(isset($cfg['environment']))self::need($cfg['environment']===$env,'MASTER_OWNER_ENV');
+        if($t['mode']!==null)self::need(($cfg[$t['mode'][0]]??null)===$t['mode'][1],'MASTER_OWNER_MODE');
+        if($t['entry']==='migration/lots/document-coordinate-cron.php'){
+            $delta=!empty($cfg['document_coordination_baseline']);
+            self::need($delta===str_contains($t['report'],'supplements'),'MASTER_COORDINATION_MODE');
+        }
+    }
+    /** One tick; production child has no command/args from HTTP. No forced kill
+     * during owner transactions. If worker dies RUNNING remains durable. */
+    static function tick(string $private,array $c,array &$s,callable $launch,int $now):void{
+        $j=$s['job']??null;if(!$j||$j['status']!=='QUEUED')return;
+        $t=self::descriptor($j['task'],$j['environment'],$j['run']);
+        self::need($j['environment']===$c['environment'],'MASTER_ENV');
+        if($j['expires']<=$now){self::finish($private,$s,'PAUSED','MASTER_EXPIRED');return;}
+        try{
+            self::need(self::configPins($private,$t)===$j['pins'],'MASTER_CONFIG_CHANGED');
+            $r=self::report($private,$t,$j['run']);
+            if(self::terminal($t,$r)&&!($j['recheck']??false)){$s['job']['owner_status']=$r['value']['status'];self::finish($private,$s,'FINISHED','OWNER_ALREADY_DONE');return;}
+            self::need(($r['sha']??null)===$j['report_sha'],'MASTER_OWNER_REPORT_CHANGED');
+            if(isset($r['value']['environment']))self::need($r['value']['environment']===$j['environment'],'MASTER_REPORT_ENV');
+            self::stageGuard($private,$t,$j['run'],$r);
+            self::validateOwner($private,$t,$j['run'],$j['environment']);
+        }catch(Throwable $e){self::finish($private,$s,'PAUSED',$e instanceof DomainException?$e->getMessage():'MASTER_PREFLIGHT');return;}
+        $s['job']['status']='RUNNING';$s['job']['ticks']++;self::save($private,$s);
+        try{
+            $code=$launch(self::entryPath($private,$t));
+            $after=self::report($private,$t,$j['run']);
+            self::need(($code===0||(str_starts_with($t['entry'],'@scripts/')&&$code===1))&&$after!==null&&$after['sha']!==$j['report_sha'],'MASTER_NO_NEW_RECEIPT');
+            if(isset($after['value']['environment']))self::need($after['value']['environment']===$j['environment'],'MASTER_REPORT_ENV');
+            // Matching result mode required; no stale check/preview used as apply completion.
+            if(!$t['write']&&$t['entry']==='migration/tools/web-prod-phase2-online-cron.php')self::need(($after['value']['mode']??null)==='check','MASTER_RESULT_MODE');
+            if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online'))self::need(($after['value']['mode']??null)==='apply'||($after['value']['status']??null)==='ALREADY_FINISHED_NO_WRITES','MASTER_RESULT_MODE');
+            if($t['mode']&&$t['mode'][0]==='operation')self::need(($after['value']['mode']??null)===strtolower($t['mode'][1]),'MASTER_RESULT_MODE');
+            $s['job']['owner_status']=$after['value']['status']??null;$s['job']['report_sha']=$after['sha'];
+            if(self::terminal($t,$after)){self::finish($private,$s,'FINISHED');return;}
+            if(in_array($after['value']['status']??null,['IN_PROGRESS','RUNNING','WAITING_ROW_LOCK','WAITING_MIGRATION_LOCK'],true)){
+                self::finish($private,$s,'QUEUED');return;
+            }
+            throw new DomainException('MASTER_OWNER_REVIEW');
+        }catch(Throwable){self::finish($private,$s,$j['write']?'UNCERTAIN':'REVIEW','MASTER_OWNER_REVIEW');}
+    }
+    static function launchAvailable():bool{
+        return PHP_SAPI==='cli'&&function_exists('proc_open')&&function_exists('proc_close')
+            &&is_string(PHP_BINARY)&&is_executable(PHP_BINARY);
+    }
+    static function launch(string $entry):int{
+        self::need(self::launchAvailable(),'MASTER_PROCESS_UNAVAILABLE');
+        $php=PHP_BINARY;
+        $p=proc_open([$php,$entry],[0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$pipes,dirname($entry),null,['bypass_shell'=>true]);
+        self::need(is_resource($p),'MASTER_PROCESS');return proc_close($p);
+    }
+    static function render(string $private,array $c,string $csrf,bool $readonly=false):string{
+        $h=static fn($x)=>htmlspecialchars((string)$x,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        try{$s=self::state($private);$j=$s['job'];$env=$c['environment']??'';}catch(Throwable){return '<p>Coordinador privat no disponible. No continuar fins revisar-lo.</p>';}
+        $o='<div style="background:#fff;margin:1rem 0;padding:1rem;border-radius:12px"><h2>Cua única de processos</h2>';
+        $o.='<p>Un propietari per torn. Els lots segueixen amb els seus controls originals. El cron mestre no inicia una fase nova automàticament.</p>';
+        if($j)$o.='<p><b>'.$h($j['task']).' · '.$h($j['run']).'</b> · '.$h($j['status']).' · '.$h($j['ticks']) .' ticks · propietari '.$h($j['owner_status']??'sense informe').' · '.$h($j['code']??'').'</p>';
+        else $o.='<p>Cap procés encarregat.</p>';
+        if($s['history']){
+            $o.='<details><summary>Històric privat de la cua (no és conciliació)</summary><ul>';
+            foreach(array_slice(array_reverse($s['history']),0,30) as $record)$o.='<li>'.$h($record['task']??'').' · '.$h($record['run']??'').' · '.$h($record['status']??'').'</li>';
+            $o.='</ul></details>';
+        }
+        $o.='<details><summary>Propietaris, configuracions i informes</summary><ul>';
+        foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true))$o.='<li><b>'.$h($id).'</b> · '.$h($t['label']).'<br>Config: <code>'.$h($t['cfg']??'cap').'</code><br>Informe: <code>'.$h($t['report']).'</code></li>';
+        $o.='</ul></details>';
+        if($readonly)return $o.'<p>Formulari DEV de lectura: no permet encarregar processos.</p></div>';
+        $hidden='<input type="hidden" name="token" value="'.$h($csrf).'"><input type="hidden" name="revision" value="'.$h($s['rev']).'">';
+        if(self::blocked($s)&&($j['status']??null)!=='PAUSED'){
+            $button=($j['status']==='QUEUED')?'master_pause':'master_review';
+            return $o.'<form method="post">'.$hidden.'<button name="action" value="'.$button.'">'.($button==='master_pause'?'Atura després del tick':'Contrasta el rebut terminal (no reexecuta)').'</button></form></div>';
+        }
+        $o.='<form method="post">'.$hidden.'<label>Procés <select name="task" required>';
+        foreach(self::tasks() as $id=>$t)if(in_array($env,$t['env'],true))$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
+        $o.='</select></label><p><label>Run exacte del propietari <input name="run" required maxlength="80"></label></p>'
+            .'<p>Confirmació: PREPARAR, APLICAR, REPRENDRE (o RECOMPROVAR només per renovar comprovacions de WEB/connexions/serveis), seguida de l’ID del procés i el run. Exemple: <code>PREPARAR audit prod-sif-audit-20270101-02</code>.</p>'
+            .'<p><input name="confirm" required maxlength="180" autocomplete="off"></p>'
+            .'<label><input type="checkbox" name="ack" value="1"> Només per a APPLY: he verificat còpia, autorització i configuració pròpia del propietari.</label>'
+            .'<p><button name="action" value="master_enqueue">Encarrega al cron mestre</button></p></form>'
+            .'<p><small>Atura els crons independents i no edites configuracions mentre hi ha cua. La cua no crea permits, no canvia local.php, no activa cap flag. Els reports i la cadena segellada són l’autoritat.</small></p></div>';
+        return $o;
+    }
+}

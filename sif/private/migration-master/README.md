@@ -1,0 +1,178 @@
+# Full mestre de migracions WEB / SIF
+
+Decisió: DEC-MIG-MASTER-PANEL-2027-01-01-01.
+
+El punt únic de seguiment és el mateix `migracio.php`. El controlador de lots,
+els manifests segellats, els checkpoints, els permits i els crons existents
+segueixen sent l'autoritat. La secció nova es mostra després dels controls
+existents. En GET només llegeix metadades privades; les accions explícites
+POST encarreguen els propietaris al cron CLI segons l'addenda de cua única.
+Cap estat visible és autorització de producció.
+
+## Dos itineraris, una sola cua d'operació
+
+**A. Operativa prioritària:** estructura i identitat d'entorns; dades mestres
+necessàries; matrícules/IDPAG i conciliació de les altes posteriors; fase 2 WEB;
+cobertura fiscal/econòmica dels fluxos vigents (factura existent, titularitat,
+fraccions, assignacions, intents i deutes); imports i packs actius; acceptació
+de WEB/PAY/SIF. No s'ha de reemetre factura ni repetir una migració passada.
+L'arxiu tancat sense dependències actives pot esperar; els casos amb
+dependències històriques no acreditades no es poden habilitar. Si la cobertura
+activa depèn dels set plans, s'han de completar i conciliar els plans necessaris;
+no es modifica ni es divideix un pla segellat per accelerar A.
+
+**B. Completesa i reconstrucció:** cens general; cadena documental 1→7;
+auditoria fiscal; cobraments històrics/assignacions amb prova d'origen; cua
+privada i propietaris econòmics; reconstrucció de projeccions WEB/SIF;
+custòdia de documents; normalització final PACK; conciliació global.
+Les projeccions no són originals ni substitueixen els registres del banc.
+credit_balance i els casos sense evidència no es presenten com a resolts.
+L'ordre PACK final i l'autorització fiscal/AEAT continuen sent els de les
+decisions específiques. B no és permís per deixar incompleta A.
+
+## Posada en servei segura del full
+
+* **No desplegar encara `public/migracio.php` si hi ha un run actiu o un
+  resultat incert.** El motor inclou aquest fitxer en el fingerprint VERSION.
+  Acabar i conciliar el run amb la versió exacta, aturar-ne el cron, confirmar
+  que no hi ha cap altre run pendent de recuperar i revocar el permís segons
+  el procediment existent abans de substituir l'entrada pública. No editar
+  el checkpoint ni el fingerprint. Un pla que no es pugui recuperar requereix
+  el procediment de recuperació VERSION, no aquest desplegament.
+* Per FTP, copiar `catalog.php` i `panel.php` a
+  `htdocs/private/migration-master/`. Després del punt anterior copiar
+  `sif/public/migracio.php` a `htdocs/public/migracio.php`. No substituir
+  local.php, manifests, vault, estats, motor ni secrets. Els fitxers nous són
+  fora del fingerprint del motor.
+* Accedir amb l'autenticació habitual. Es pot veure A i B sense cap
+  configuració addicional. Si el mòdul no està instal·lat, l'entrada pública
+  conserva la vista antiga.
+
+## Registre local opcional d'evidències
+
+Crear `private/migration-master/runs.local.json` a partir de
+`runs.local.example.json`, amb permisos 0600. No pujar-lo a GitHub.
+Registrar cadascun dels runs ja fets segons l'entorn i l'etapa exacta:
+`enrollment`, `plan1`…`plan7`. Cada valor és un objecte amb `run` (exacte)
+i `controller_plan` (SHA-256 complet del pla del controlador, **no** el hash
+del document_plan). Un mateix run no es pot assignar a dues etapes.
+No deduir correspondències pel nom ni per l'ordre temporal.
+Sense prova exacta es mostra PENDENT DE CONTRAST; no es torna a executar res.
+Els informes locals dels propietaris es llegeixen només si són privats,
+dins el directori permès i compatibles amb l'entorn. FINISHED d'un informe
+no acredita aplicació; LOTS FINALITZATS exigeix conciliació.
+
+Per proposar un nou pla documental, `next_documents` pot contenir
+`run` (nou, no reutilitzat) i `document_plan` (SHA del pla coordinat al
+vault existent). Quan el panell permet veure la proposta, copia només els
+camps mostrats dins del return de local.php, descartant qualsevol permit vell.
+És una proposta amb permís nul i inventari/previsualització del motor: no
+valida els manifests individualment ni aprova el nou run. No iniciar-lo si
+l'anterior no està conciliat, hi ha un altre run actiu o no hi ha aprovació.
+Es conserva l'ordre de manifests del pla segellat.
+
+Els propietaris especialitzats (WEB fase 2, cobraments, projeccions, PACK i
+auditories) tenen la seva ruta CLI/runbook dins cada fila. No es fusiona
+la seva execució amb el controlador de lots en aquesta fase: es preserven
+les validacions i autoritzacions de cadascun. Prioritzar un únic següent pas,
+llegir el seu informe i registrar-ne la conciliació abans de passar al següent.
+
+## Validació
+
+`php sif/private/migration-master/tests/contract.php`: fixtures privades
+temporals, sense MySQL, PHP-FPM, xarxa ni dades de producció. La prova verifica
+la separació A/B, coincidència exacta de run/pla, absència de GO implícit,
+aïllament d'entorns, privacitat i proposta sense permit. L'acceptació real
+del panell autenticat PAY queda pendent del desplegament segur.
+
+## Cua única d'operació (DEC-MIG-MASTER-WORKFLOW-2027-01-01-01)
+
+SUPERADA PARCIALMENT la limitació de l'anterior full només lector: ara el
+mateix panell autoritzat pot encarregar **un únic procés propietari**, i un
+únic cron privat el continua. No es substitueixen els motors, els manifests,
+els checkpoints, les connexions o les autoritzacions dels propietaris.
+Cap tasca s'encarrega pel simple desplegament o accés GET.
+
+### Instal·lació FTP i cron
+
+1. Confirmar que no hi ha cap lot actiu ni resultat incert a DEV/PROD.
+   Preservar les configuracions, manifests, evidències i state anteriors.
+   Aturar els crons independents que es coordinin (inclòs el cron antic
+   lots/cron.php). No aturar WEB/SIF ni editar flags de negoci.
+2. Des del mateix commit de main, a cada PAY aplicable, penjar
+   `sif/private/migration-master/{tasks.php,workflow.php,cron.php,panel.php,catalog.php}`
+   a `htdocs/private/migration-master/`. Si ja hi ha catalog.php idèntic
+   no cal substituir-lo. Després, quan no hi hagi cap run de lots actiu o
+   sense conciliar, penjar `sif/public/migracio.php` a `htdocs/public/`.
+   L'entrada pública continua dins de VERSION; no tocar cap checkpoint.
+3. Conservar runs.local.json (si existeix), els local.php dels propietaris,
+   i les credencials/vault. Pujar els executors natius i dependències només
+   si falten; consultar el seu runbook de la fila. No copiar configuració
+   d'un altre entorn. El nou coordinador guarda només cua i historial
+   agregat a `private/migration-master-data/` (0700, estat 0600).
+4. Programar **només** `htdocs/private/migration-master/cron.php` per PHP CLI
+   sense arguments, cada minut, un cron per entorn. Necessita PHP 8.2+
+   CLI amb proc_open/proc_close i PHP_BINARY executable; en hosting sense
+   aquests requisits no llançarà processos. No substitueix ni executa cap
+   procediment via HTTP. Si no hi ha cua, delega al controlador original
+   només amb les seves pròpies autoritzacions. El formulari DEV readonly
+   continua readonly; la cua requereix el panell de lots autenticat.
+5. Les files de la cua mostren l'ID del procés, el propietari de
+   configuració i l'informe. Seleccionar tasca i indicar el run exacte
+   del seu local.php. Quan el lector té diversos camps de run s'exigeix
+   l'explícit; no deduir-lo. Confirmar `PREPARAR <tasca> <run>`.
+   Per APPLY, `APLICAR <tasca> <run>` i acreditar explícitament còpia i
+   controls del propietari. La cua no crea permits o evidències ni canvia
+   modes; mantenir mode i autorització del runbook. Aquesta confirmació
+   és només l'encàrrec futur del procés, no un permís fiscal global.
+6. La previsualització, aplicació i conciliació de cada pla documental es
+   fan amb els botons de lots existents i el mateix cron mestre; el
+   canvi de pla segueix requerint un local.php basat en el pla coordinat
+   exacte i permit nul fins a la seva autorització. No reobrir cap run
+   finalitzat. El registre de runs completats identifica el controller_plan,
+   no el document_plan.
+7. Si la cua mostra IN_PROGRESS (propietari) / QUEUED (coordinador), el
+   cron continua amb el mateix run. FINISHED només significa que el
+   propietari ha retornat un resultat terminal; revisar l'assessment,
+   GO/NO_GO, holds i conciliació originals. No encadena fases.
+   PAUSED o REVIEW: revisar l'informe, els errors i la configuració, i
+   encarregar només el mateix run amb `REPRENDRE <tasca> <run>` si el
+   propietari admet la represa. No esborra estats; els encàrrecs caduquen
+   a les 12 h i mai renoven permisos automàticament. Les comprovacions
+   WEB/connexions/serveis poden tornar a observar amb RECOMPROVAR.
+   RUNNING residual o UNCERTAIN: no hi ha retry automàtic, ni un nou
+   procés ni lots. Cal conciliar el propietari; el botó de contrast
+   només allibera amb un rebut terminal nou i del run correcte. Per
+   escriptura parcial sense rebut terminal, seguir la verificació
+   canònica del propietari i no editar state.json de la cua.
+8. No editar cap PHP/configuració per FTP mentre hi hagi una tasca
+   encarregada. La cua fixa SHA dels fitxers d'entrada i configuracions
+   conegudes abans de llançar el propietari. Els propis motors revaliden
+   els seus manifests, permisos i dependències. El lock de la cua
+   serialitza sessions i crons coordinats, no pot aturar un cron
+   propietari llançat directament des de fora; cal desprogramar-lo.
+
+### Cobertura i límits
+
+Rutes concretes del catàleg: originals i evidència DEV, preparació WEB,
+comprovació i aplicació dels camps, lectors 1–7, compilació i coordinació,
+censos/compliment d'originals, economia QUEUE/PREVIEW/APPLY/VERIFY,
+normalització PACK DEV/PREVIEW/PREPARE/APPLY/RECONCILE, auditoria i
+connexions/serveis. Els processos QUEUE/PREVIEW no autoritzen APPLY.
+Les rutes econòmiques productives continuen exigint set plans i auditoria
+segellada i els propietaris natius. La via WEB simplificada continua
+requerint còpia restaurable real feta per l'operadora i no acredita la
+còpia des del cron. No hi ha cap porta per executar SQL arbitrari,
+rectificar numeració D17, crear consentiments o provar pagaments.
+
+Resten decisions i dades reals que no es poden inventar: proves de
+liquidació/assignació, propietaris natius de les projeccions no derivables,
+excepcions del cinquè/sisè i D17, imports divergents, catàlegs manuals,
+DDL aprovada, custòdia de PDFs i conciliació de tots els plans. Els
+estats de DEV no certifiquen PROD. La programació comuna no acredita
+que les proves, els manifests o tots els local.php siguin al hosting.
+
+Proves de contracte: `php sif/private/migration-master/tests/workflow-contract.php`.
+Fixtures, sense BD, xarxa o executors reals; la funció launch s'injecta
+amb un rebut de fixture. Cal verificar proc_open, autenticació i
+concurrència al hosting en mode de lectura abans de qualsevol APPLY.

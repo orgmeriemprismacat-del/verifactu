@@ -107,7 +107,7 @@ final class CoursePaymentCommercialStager
             throw SifException::conflict('Course commercial staging requires a transaction');
         }
 
-        if(in_array(getenv('SIF_ENV'),['development','dev'],true)){
+        if((in_array(getenv('SIF_ENV'),['development','dev'],true) || (getenv('SIF_ENV')==='production' && ManualLinkedRuntime::fenceEnabled()))){
             (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$inscriptionId);
             Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,$inscriptionId);
         }
@@ -365,7 +365,7 @@ final class CoursePaymentCommercialStager
         ) {
             throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
         }
-        if(in_array(getenv('SIF_ENV'),['development','dev'],true)){
+        if((in_array(getenv('SIF_ENV'),['development','dev'],true) || (getenv('SIF_ENV')==='production' && ManualLinkedRuntime::fenceEnabled()))){
             if(!preg_match('/^ID_INSC:([1-9][0-9]*)\|IDPAG:[1-9][0-9]*\|PAID_BEFORE:[0-9]+$/D',(string)$operation['SOURCE_ID'],$source))
                 throw SifException::conflict('CURS intent source invalid');
             Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$source[1]);

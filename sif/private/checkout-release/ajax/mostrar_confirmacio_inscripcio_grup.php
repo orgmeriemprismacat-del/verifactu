@@ -116,11 +116,13 @@ try {
                 \Prisma\Sif\Database\ConnectionFactory::make($config),
                 \Prisma\Sif\Database\ConnectionFactory::makePaymentAccessWebReader($config)
             );
-            $service->authorizeCheckout($checkoutToken, $freshProof, 'GRUP');
+            $verified = $service->authorizeCheckout($checkoutToken, $freshProof, 'GRUP');
             $stage = 'balance';
             if (RecipientScopedCheckout::enabled()) {
                 require_once PrismaWebLayout::path('inc/SifRecipientPaymentIntentClient.php');
-                $balance = (new SifRecipientPaymentIntentClient())->scope('GRUP', $groupId);
+                $balance = (new SifRecipientPaymentIntentClient())->scope(
+                    'GRUP', $groupId, $verified['grouped_payment_access']
+                );
                 $total = $balance['total_amount'];
                 $paid = $balance['paid_before'];
                 $pending = $balance['pending_before'];

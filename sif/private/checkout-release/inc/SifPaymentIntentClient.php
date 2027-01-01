@@ -16,7 +16,7 @@ final class SifPaymentIntentClient
     private array $roles;
     private int $timeout;
 
-    public function __construct(int $timeout = 10)
+    public function __construct(?int $timeout = null)
     {
         $this->url = trim((string) (getenv('SIF_REDSYS_INTENT_API_URL') ?: ''));
         $this->signedPath = trim((string) (
@@ -29,7 +29,10 @@ final class SifPaymentIntentClient
             static fn (string $role): string => strtoupper(trim($role)),
             explode(',', (string) (getenv('SIF_REDSYS_INTENT_ACTOR_ROLES') ?: ''))
         )));
-        $this->timeout = max(1, min(30, $timeout));
+        $canonicalProd = getenv('SIF_ENV') === 'production'
+            && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0'
+            && $this->url === 'https://pay.prisma.cat/api/redsys/intents/create.php';
+        $this->timeout = max(1, min(30, $timeout ?? ($canonicalProd ? 30 : 10)));
 
         if ($this->url === '' || $this->keyId === '' || $this->secret === ''
             || $this->actorId === '' || $this->roles === []

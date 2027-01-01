@@ -2135,3 +2135,26 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) .apartat .field-wrap > .prisma-personal-original {
     display:none!important;
 }
+
+/* With a short viewport the two sticky bars can cover the entire editor.
+   Keep the header and let the tabs and actions scroll with the fields. */
+@media (max-height:540px), (max-width:420px) and (max-height:680px) {
+    #prisma-modal-academic-enrollment .info-enrollment-tabs,
+    #prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) #prisma-personal-editor-actions {
+        position:static;
+    }
+}
+
+@media (max-width:480px) {
+    #prisma-modal-academic-enrollment .info-payment > .prisma-edit-payment,
+    #prisma-modal-academic-enrollment .info-payment > .v3-wallet {
+        grid-column:1/-1;
+        width:100%;
+        font-size:14px;
+        white-space:normal;
+    }
+    #prisma-modal-academic-enrollment .info-payment > .v3-wallet {
+        grid-row:3;
+        margin-block:6px!important;
+    }
+}

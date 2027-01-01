@@ -49,8 +49,44 @@ El report aportat per Meriem mostra FINISHED, 99/99 pàgines, 724 TRANSFER_LINK_
 
 ## Recuperació focalitzada d'originals (01/01/2027)
 
+**Instruccions de configuració v3/v4 obsoletes:** utilitzeu exclusivament la configuració aïllada v5 descrita al final d'aquest document.
+
 Les deu pàgines segellades del v2 i les consultes GESTIO/SIF DEV aportades acrediten que les deu originals són F1 HISTORICAL/NO_VERIFACTU/MIGRACIO, amb número i import coincidents. Parelles (rectificativa/original): 51664/51408, 52829/52669, 53145/52983, 53146/52993, 53239/52670, 55479/55099, 60999/59783, 62230/62067, 62632/62455, 64397/63610. 62067 té generada NULL; només registre històric, no emissió ni PDF.
 
 Nou run independent `sif-registres-20261231-01-rectificatives-originals-v3`. El cron nou revalida el manifest i pàgines/índexs v2 buits, els cinc manifests previs, el graf original actual, l'original F1 i el digest exacte que hi referencia la rectificativa. Només s'afegeix una parella quan tots dos documents són candidats canònics, excloent originals/ponts ja seleccionats. La F1 queda en fase 0, la rectificativa en fase 1 i els ponts en fase 2 del compilador/coordinador actual; la comprovació de l'original en PROD i la conciliació es mantenen. No s'inventen dades ni s'emet factura. Si algun original o rectificativa és incompatible, el report i les pàgines privades conserven el motiu; no es liberalitzen les comprovacions.
 
 FTP PAY-DEV: els tres PHP canònics han d'estar al dia (`lots/sif-dev-transfer.php`, `lots/document-plan.php`, `produccio/jobs.php`), comprovació de capacitat abans de llegir BD. Pujar `lots/sif-dev-residual-rectifications-cron.php` i el nou `lots/sif-dev-residual-originals-transfer-cron.php`. Aturar els dos lectors anteriors. Conservar `sif_historical_links_run = sif-registres-20261231-01-vincles-v2`; posar `sif_residual_rectifications_run = sif-registres-20261231-01-rectificatives-originals-v3`. Executar només el nou cron, sense arguments, fins FINISHED. Informe: `/private/migration-data/sif-dev-residual-originals-transfer/report.json`. Si hi ha candidats, després canviar `sif_transfer_run` al nou run i compilar/coordinador actual amb baseline cinquè buit quan correspongui. No modificar cap manifest v1/v2 ni desplegar aquests lectors a PROD. Parse PHP 8.3 WASM, 11 contractes (inclosa verificació dels deu page JSON aportats i empremtes) PASS; hosting/MySQL pendents. NO GO.
+
+### Col·lisió del nom v3 · 01/01/2027 (històric, no executar)
+
+El report aportat del lector recovery es va aturar amb SUPPLEMENT_RESUME perquè v3 ja contenia un estat segellat de 10 revisions prior-only (manifest fd62b9a15f8413e28b77e2902b233115ace91cdeb6479ac438c9a2a6945c8b56). No esborrem ni modifiquem v3. Aturar **els dos** crons residuals abans de desplegar l'actualitzat `sif-dev-residual-rectifications-cron.php`. Configurar `sif_residual_rectifications_run = sif-registres-20261231-01-rectificatives-originals-v4`, mantenir vincles-v2, i executar només `sif-dev-residual-originals-transfer-cron.php`. Els noms rectificatives-originals-v3...v99 queden reservats a l'entrada recovery; el lector antic falla abans d'obrir el run. Un binding ja existent diferent retorna RECOVERY_RUN_ALREADY_BOUND sense tocar res. PHP WASM parse i 18 contractes locals PASS. Cap canvi de plans o motor PROD ni flags.
+
+
+### Configuració aïllada v5 · 01/01/2027 (instruccions vigents)
+
+El report de les 05:47 UTC del v4 és `SIF_DEV_RESIDUAL_RECTIFICATIONS_V1`, amb 10 PARENT_NOT_IN_FIVE_PLANS i zero escriptures. El lector ordinari va ocupar v4; conservar v3/v4 segellats. Els fitxers desplegats poden diferir d'empremta per CRLF; comparar contingut i capacitats, no només mida.
+
+Aturar ambdós crons residuals, sobreescriure a PAY-DEV `lots/sif-dev-residual-rectifications-cron.php` i comprovar que contingui `sif_residual_originals_run`; mantenir el wrapper `lots/sif-dev-residual-originals-transfer-cron.php` actual. Al fitxer privat `lots/analysis.local.php`:
+
+```php
+'sif_historical_links_run' => 'sif-registres-20261231-01-vincles-v2',
+'sif_residual_rectifications_run' => 'sif-registres-20261231-01-rectificatives-v2',
+'sif_residual_originals_run' => 'sif-registres-20261231-01-rectificatives-originals-v5',
+```
+
+No canviar `sif_transfer_run` encara. Executar exclusivament `sif-dev-residual-originals-transfer-cron.php` sense arguments fins FINISHED. L'informe correcte és `/private/migration-data/sif-dev-residual-originals-transfer/report.json`, format `SIF_DEV_RESIDUAL_ORIGINAL_RECOVERY_V1`. No és el report de `sif-dev-residual-rectifications` ni el seu fifth-reader-preflight. El recuperador exigeix la seva pròpia clau; mai no hereta l'ordinària. Un lector ordinari anterior no pot obtenir el v5 de la configuració anterior.
+
+Abans de coordinar, actualitzar també `lots/document-coordinate-cron.php`, que reconeix les dues claus. Només seleccionar v5 a `sif_transfer_run` després de validar els candidats. PHP 8.3 WASM: parse dels dos lectors i coordinador; 24 comprovacions de contracte (incloses les pàgines segellades i l'aïllament de configuració) PASS. Sense MySQL ni hosting. Cap escriptura de BD, modificació de plans previs, canvi al motor PROD o flag. NO GO fins validar la sortida real.
+
+
+### Cinquè pla definitiu no buit · font del sisè lector (01/01/2027)
+
+[DEC-MIG-SIF-RECTIFICATIVES-SOURCE-2027-01-01-01](../../../../00-control/01-governanca/registre-decisions.md). Quan el cinquè lector incorpora PENDING_ISSUE, el seu nou manifest no és compatible amb la prova prior-only segellada v2. Conservar v2/v3/v4 i tots els plans previs. Amb el cinquè run definitiu (p. ex. `sif-registres-20261231-01-vincles-v3`) FINISHED, executar un **nou** prior-only: `sif_residual_rectifications_run = sif-registres-20261231-01-rectificatives-prior-v3`, cron `sif-dev-residual-rectifications-cron.php`; aturar-lo en FINISHED. Només si acredita les deu revisions PARENT_NOT_IN_FIVE_PLANS i zero candidats, configurar:
+
+```php
+'sif_residual_rectifications_run' => 'sif-registres-20261231-01-rectificatives-prior-v3',
+'sif_residual_originals_run' => 'sif-registres-20261231-01-rectificatives-originals-v6',
+'sif_residual_recovery_source_run' => 'sif-registres-20261231-01-rectificatives-prior-v3',
+```
+
+Executar només `sif-dev-residual-originals-transfer-cron.php`. Amb #3134 la clau del recovery és independent: no posar mai el run originals a `sif_residual_rectifications_run`. El valor opcional és un run prior-only de la mateixa família; per defecte es conserva -rectificatives-v2. No es permet ruta, el run actual, un recovery o un dels cinc runs previs. Es mantenen exactes el manifest, els cinc SHA/noms, el baseline, els deu parells, pàgines, índexs buits i el nou binding. Si hi ha candidats al prior-only o altres motius, aturar i revisar; no forçar recovery. Compilar/coordinador només amb el cinquè SHA coordinat no buit. No recompilar ni alterar els plans anteriors. No s'autoritza cap execució PROD.

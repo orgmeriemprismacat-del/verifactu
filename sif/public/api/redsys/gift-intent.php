@@ -32,7 +32,6 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -66,6 +65,11 @@ try {
         || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
         throw SifException::conflict('Gift SIF cutover and legacy drain must be confirmed');
     }
+    // Authenticated and source-qualified only; preserve legacy routing outside
+    // the already admitted production REGAL circuit.
+    $legacyDb = ConnectionFactory::productionPaymentReaderEnabled('REGAL')
+        ? ConnectionFactory::makePayCheckoutWebReader($config, $actor, 'REGAL', 'intent')
+        : ConnectionFactory::makeLegacy($config);
     $service = new RedsysGiftPaymentIntentService(
         new LegacyGiftSnapshotRepository(),
         new RedsysPaymentIntentService(
@@ -75,21 +79,22 @@ try {
         new RedsysDsOrderGenerator()
     );
 
-    JsonResponse::send([
-        'ok' => true,
-        'intent' => $service->create($sifDb, $legacyDb, [
+    $intent = $service->create($sifDb, $legacyDb, [
             'gift_id' => $payload['gift_id'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'charge_amount' => $payload['charge_amount'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'],
+            // Server-owned: HMAC request ID was claimed; never read this marker from JSON.
+            'fresh_checkout' => true,
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ], [
             // Only server-authenticated context, never a browser-provided evidence field.
             'actor' => $actor,
             'path' => (string) ($internalApi['redsys_gift_intent_signed_path'] ?? '/api/redsys/gift-intent.php'),
             'raw_body' => $rawBody,
-        ]),
-    ]);
+        ]);
+    \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($sifDb,$intent);
+    JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
