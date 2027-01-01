@@ -7010,3 +7010,8 @@ Acord exprés de Meriem: començar per inscripcions GESTIO → WEB PROD (lot de 
 ### 01/01/2027 · DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01
 
 **Preparació autoritzada de les deu rectificatives:** [originals F1 acreditades i recuperació focalitzada](DEC-MIG-SIF-RECTIFICATIVES-ORIGINALS-2027-01-01-01.md). Consultes GESTIO i SIF DEV i deu pàgines v2 coincidents; recuperar exclusivament parelles canòniques en run independent, F1 fase 0 i rectificativa fase 1. No emetre, no inferir dades, generada NULL preservat com a registre històric. Plans previs intactes; 11 contractes PHP WASM locals PASS, hosting pendent. NO GO.
+
+
+### 01/01/2027 · DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01 · Addenda V2
+
+Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH amb 85 lots i 1.430 unitats sense escriptura incerta identifica dates recents de fitxers compartits. [Contracte V2 i evidència](DEC-MIG-PROD-VERSION-RECOVERY-2027-01-01-01.md). SUPERADA PARCIALMENT la limitació V1 de només lectors independents per a transicions endavant de bytes exactes #3072/#3076/#3077/#3081/#3082/6f0da79 i bulk WEB #3086, amb reconstrucció exacta de l'empremta anterior i comprovació de tots els manifests segellats, absència de les branques canviades i igualtat dels grups originals. Cap canvi del migrador, configuració, flags, BD ni cursor; bloqueig si la prova no és completa, còpia i nova previsualització/autorització si RECOVERED. PHP WASM V1 + V2 amb 1.470 entrades fixture, segell alterat i política activa rebutjats, PASS; hosting i conciliació reals pendents.
