@@ -114,7 +114,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_kind','cancellation_context','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -4252,6 +4252,7 @@
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: [], focusTerms:!!focusTerms};
         section.find('.info-edit-failure').remove();
+        if (scope !== 'general') section.closest('.modal-body').children('.info-operation-receipt.alert-success').remove();
         if (scope === 'enrollment') {
             context.infoTab = section.attr('data-info-tab');
             if (context.infoTab !== '1' && context.infoTab !== '2') {
@@ -4557,11 +4558,11 @@
         }
         function showReceipt(body) {
             if (!receipt) return;
-            $('<p role="status" class="alert"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
+            $('<p role="status" class="alert info-operation-receipt"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
                 .text(receipt.text).prependTo(body);
         }
         function showReadFailure(message) {
-            $body.text(message);
+            $body.empty().append($('<p class="alert alert-danger" role="alert"></p>').text(message));
             $body.append($('<button type="button" class="btn btn-outline-primary mt-3"></button>')
                 .text('Torna-ho a provar').on('click',function(){
                     if(academicDetailActive && version===academicDetailVersion && navigation===navigationVersion && currentDni===dni)
@@ -4770,8 +4771,19 @@
                     });
                     $body.find('#prisma-academic-course').append($change);
                 }
+                if (!canEdit) $body.find('[data-resume-baixa]').remove();
                 if (!kindOnly && !cancellationOnly && canEdit) {
-                    $body.find('[data-resume-baixa]').one('click',function () {
+                    // A blocked attempt must not consume the recovery action. A
+                    // successful navigation replaces this fragment immediately.
+                    $body.find('[data-resume-baixa]').on('click',function () {
+                        if (!current() || !canEdit || payerWithdrawalActive($body) ||
+                            $body.find('.payer-v2,.v3-money').length) return;
+                        if (personalEditor) {
+                            personalStatus(personalEditor.saveNeedsReview ||
+                                'Desa o cancel·la l’edició abans de recuperar la baixa.', true);
+                            return;
+                        }
+                        if (mutationBusy()) return;
                         openAcademicDetail(id,false,undefined,undefined,true);
                     });
                 }
