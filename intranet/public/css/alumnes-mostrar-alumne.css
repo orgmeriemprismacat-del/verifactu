@@ -2144,3 +2144,17 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-e
         position:static;
     }
 }
+
+@media (max-width:480px) {
+    #prisma-modal-academic-enrollment .info-payment > .prisma-edit-payment,
+    #prisma-modal-academic-enrollment .info-payment > .v3-wallet {
+        grid-column:1/-1;
+        width:100%;
+        font-size:14px;
+        white-space:normal;
+    }
+    #prisma-modal-academic-enrollment .info-payment > .v3-wallet {
+        grid-row:3;
+        margin-block:6px!important;
+    }
+}

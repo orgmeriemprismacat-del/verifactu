@@ -106,7 +106,7 @@ test('four information tabs keep the selected panel and the direct reminder resp
         await page.addScriptTag({path:process.env.PRISMA_JQUERY});
         await page.addScriptTag({path:asset('js/consulta-pagament-v3.js')});
         // Exercise the real tab and reminder functions in isolation from remote readers.
-        await page.addScriptTag({content:js.slice(js.indexOf('function infoOutlineIcon('),js.indexOf('function decorateStudent('))+
+        await page.addScriptTag({content:js.slice(js.indexOf('function payerWithdrawalActive('),js.indexOf('function moneyView('))+js.slice(js.indexOf('function infoOutlineIcon('),js.indexOf('function decorateStudent('))+
             js.slice(js.indexOf('function enrollmentStateLabel('),js.indexOf('function startReminder('))});
         await page.evaluate(()=>{
             const noop=()=>{};
@@ -123,6 +123,7 @@ test('four information tabs keep the selected panel and the direct reminder resp
                     <span id="prisma-payment-field-a_pagar">0,00</span><span id="prisma-payment-field-pagament">0</span>
                     <span id="prisma-payment-field-fraccionat">Sí</span><button class="prisma-edit-payment"></button></section>`);
             academicTabs($('.modal-body'));
+            $('.info-payment').prepend('<button class="btn btn-outline-success v3-wallet">Gestió de diners</button>');
         });
         const tabs=page.locator('.info-enrollment-tabs button');
         assert.deepEqual(await tabs.allTextContents(),['Curs','Dades personals','Inscripció','Pagament']);
@@ -133,6 +134,11 @@ test('four information tabs keep the selected panel and the direct reminder resp
                 assert.deepEqual(await page.locator('.info-course:visible,.v12-field-group:visible,.info-payment:visible')
                     .evaluateAll((els,s)=>els.map(el=>el.matches(s)),selector),[true]);
                 assert.equal(await page.locator('.info-enrollment-tabs [aria-pressed=true]').evaluate(el=>getComputedStyle(el).color),'rgb(72, 106, 169)');
+                if(selector==='.info-payment' && width<=390){
+                    const edit=await page.locator('.prisma-edit-payment').boundingBox();
+                    const wallet=await page.locator('.v3-wallet').boundingBox();
+                    assert.ok(edit.y+edit.height<=wallet.y && edit.width===wallet.width);
+                }
                 await page.keyboard.press('ArrowRight');
             }
         }
@@ -231,5 +237,70 @@ test('short modal permits scrolling to fields and actions, PAY timeout retains o
         assert.deepEqual(calls.map(c=>c.action),['terms_preview','terms_preview','terms_confirm','terms_confirm']);
         assert.equal(JSON.parse(calls[2].data).ticket,'original.key');
         assert.deepEqual(calls[3],calls[2]);
+    } finally {await browser.close();}
+});
+
+test('payer responses stay scoped to the current enrollment, order and payment visit', {
+    skip: !process.env.PRISMA_CHROMIUM || !process.env.PRISMA_JQUERY
+},async()=>{
+    const {chromium}=require('playwright');
+    const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,args:['--no-sandbox']});
+    try {
+        const page=await browser.newPage();
+        await page.setContent(`<div class="modal-content"><h2 id="prisma-academic-title">Consulta informació</h2>
+            <div class="modal-body"><section class="info-payment" id="prisma-academic-payment">
+            <p id="prisma-payment-field-idpag">123</p><div class="payer-v2-summary"></div>
+            <button class="payer-v2-open">Gestionar pagador</button></section></div></div>`);
+        await page.addScriptTag({path:process.env.PRISMA_JQUERY});
+        await page.addScriptTag({path:asset('js/gestio-pagador-v2.js')});
+        const functions=(a,b)=>js.slice(js.indexOf('function '+a+'('),js.indexOf('function '+b+'('));
+        await page.addScriptTag({content:functions('mountPayer','syncEnrollmentMutationActions')+
+            functions('payerWithdrawalActive','moneyView')});
+        const states=await page.evaluate(()=>{
+            const data={ok:true,course:'Curs',payer:'Centre de prova',email:'test@example.org',
+                version:'a'.repeat(64),paid:1000,pending:500,price:1500,enrollment_id:17,idpag:123,
+                debt_status:'UNASSIGNED',withdrawal_available:true,link_available:true};
+            const body=$('.modal-body'), payment=$('.info-payment'),open=$('.payer-v2-open');
+            const pending=[], log=[], reloads=[];
+            Object.assign(window,{academicDetailActive:true,academicDetailVersion:1,academicEnrollmentId:'17',
+                currentDni:'TEST',canEdit:true,personalEditor:null,mutationBusy:()=>false,
+                openAcademicDetail:(...args)=>reloads.push(args),
+                payerRequest(request,id,student){
+                    const d=$.Deferred();
+                    log.push([request.op,id,student]);pending.push(d);return d.promise();
+                }});
+            mountPayer(body,payment);
+            const rendered=()=>$('.payer-v2-summary').text().includes(data.payer);
+            pending.shift().resolve({...data,enrollment_id:18});
+            const wrongEnrollment=rendered();
+            open.trigger('click');
+            pending.shift().resolve({...data,idpag:124});
+            const wrongOrder=rendered();
+            $('.payer-v2-summary button').trigger('click');
+            open.trigger('click');
+            payment.trigger('info:leave-payment').addClass('v3-off').removeClass('v3-off');
+            pending.shift().resolve(data);
+            const staleEditor=body.children('.payer-v2').length;
+            const validSummary=rendered();
+            $('.payer-v2-link button').first().trigger('click');
+            payment.trigger('info:leave-payment');
+            pending.shift().resolve({ok:true,idpag:123,version:data.version,
+                url:'https://pay-dev.prisma.cat/pagament/#cp2.123.'+'a'.repeat(64)});
+            const staleLink=$('.payer-v2-link a').length;
+            const box=$('.payer-v2-withdrawal');
+            box.children('button').first().trigger('click');
+            box.find('textarea').val('Revisió');
+            box.find('button').filter((_,b)=>b.textContent==='Revisar retirada').trigger('click');
+            const locked=payerWithdrawalActive(payment);
+            pending.shift().reject({status:503});
+            const released=!payerWithdrawalActive(payment)&&!box.find('.info-withdrawal-notice').length;
+            open.trigger('click');
+            pending.shift().resolve(data);
+            return {wrongEnrollment,wrongOrder,staleEditor,validSummary,staleLink,locked,released,
+                currentEditor:body.children('.payer-v2').length,log,reloads};
+        });
+        assert.deepEqual(states,{wrongEnrollment:false,wrongOrder:false,staleEditor:0,validSummary:true,
+            staleLink:0,locked:true,released:true,currentEditor:1,reloads:[['17',false,'payment']],
+            log:['open','open','open','link','withdraw_preview','open'].map(op=>[op,'17','TEST'])});
     } finally {await browser.close();}
 });

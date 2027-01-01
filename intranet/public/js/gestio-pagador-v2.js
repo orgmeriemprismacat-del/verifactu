@@ -236,6 +236,12 @@
             return fiscal;
         }
         let context, loading = false, withdrawalBusy=()=>false;
+        // A later return to Pagament is a new visit even for the same matrícula.
+        let visit=0;
+        payment.on('info:leave-payment',()=>{
+            visit++;
+            summary.find('.payer-v2-link > .mt-2').empty();
+        });
         function invitation(data) {
             if (data.link_available !== true) return;
             const box=$('<div class="payer-v2-link my-2" role="group" aria-label="Enllaç PAY"></div>');
@@ -246,7 +252,8 @@
                 busy=true;
                 lookup.prop('disabled',true);
                 result.text('Comprovant l’enllaç…');
-                const current=()=>live() && context===data && box[0].isConnected && api.canOpen();
+                const requestedVisit=visit;
+                const current=()=>requestedVisit===visit && live() && context===data && box[0].isConnected && api.canOpen();
                 const failed=()=>{
                     if (current()) result.text('No s’ha pogut acreditar l’enllaç vigent. Revisa el pagador o torna-ho a provar.');
                 };
@@ -279,7 +286,11 @@
             // even though the withdrawal is displayed inside Pagament, not
             // the full payer editor. The sentinel is never a visible panel.
             const guard=$('<span class="d-none" aria-hidden="true"></span>').appendTo(box);
-            const {locked,sync:syncGuard,permits}=withdrawalGuard(guard,()=>({busy,ticket,uncertain}),()=>api.canOpen());
+            const {locked,sync:updateGuard,permits}=withdrawalGuard(guard,()=>({busy,ticket,uncertain}),()=>api.canOpen());
+            function syncGuard(){
+                updateGuard();
+                if (!locked()) box.find('.info-withdrawal-notice').remove();
+            }
             // The host's canOpen() intentionally rejects .payer-v2. An
             // existing withdrawal owns this guard and must be able to recover.
             const current=()=>live() && context===data && box[0].isConnected && permits();
@@ -344,6 +355,7 @@
         function load(show) {
             if (loading) return;
             loading = true;
+            const requestedVisit=visit;
             context = null;
             withdrawalBusy=()=>false;
             summary.text('Consultant el pagador…');
@@ -354,6 +366,13 @@
             api.post({op:'open'}).done(data => {
                 if (!live()) return;
                 if (!validContext(data)) return unavailable();
+                if (api.matchesPayment && !api.matchesPayment(data)) {
+                    summary.text('La matrícula o l’ordre de pagament no coincideix amb la consulta actual. ');
+                    if (api.reloadPayment) summary.append(button('Actualitza la matrícula',()=>{
+                        if (live() && api.canOpen()) api.reloadPayment();
+                    }));
+                    return;
+                }
                 context = data;
                 summary.empty();
                 const payerLine=$('<div class="row g-2 mb-2 payer-v2-identity"></div>').appendTo(summary);
@@ -419,7 +438,7 @@
                 fiscalCard(fiscalDetails,data);
                 invitation(data);
                 withdrawalBusy=withdrawal(data)||(()=>false);
-                if (show && api.canOpen() && data.pending>0) editor();
+                if (show && requestedVisit===visit && api.canOpen() && data.pending>0) editor();
                 else if (show && data.pending===0) summary.append($('<span class="d-block"></span>').text('Sense import pendent. Historial disponible; només es pot retirar l’accés OTP.'));
             }).fail(unavailable)
               .always(() => { loading=false; if (live()) open.prop('disabled',false); });

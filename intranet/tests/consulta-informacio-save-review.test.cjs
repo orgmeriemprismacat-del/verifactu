@@ -94,6 +94,9 @@ test('administrative, identity and PAY requests have bounded waits',()=>{
         }
     }
     assert.equal(write('payer_v2',{scope:'enrollment'}).timeout,0);
+    for(const op of ['open','preview','link','withdraw_preview','entity_detail','search','fiscal_page'])
+        assert.equal(write('payer_v2',{op}).timeout,25000);
+    assert.equal(write('payer_v2',{op:'confirm',ticket:'original'}).timeout,45000);
 });
 test('unverified modal results guard navigation, tab switching, dismissal and the money workspace',()=>{
     const f=fixture('payment');f.save();f.reject({status:503});

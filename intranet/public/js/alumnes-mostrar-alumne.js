@@ -133,7 +133,8 @@
             dataType: 'json',
             // A personal editor save must not hold the navigation indefinitely. A timeout
             // is an uncertain write, never an invitation to send it again.
-            timeout: action === 'terms_preview' ? 25000 : (action === 'terms_confirm' ||
+            timeout: action === 'payer_v2' && data && data.op ? (data.op === 'confirm' ? 45000 : 25000) :
+                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' ||
                 (['personal_save','identity_save','identity_projection_save'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) ? 45000 : 0),
             data: JSON.stringify(data)
         });
@@ -3243,6 +3244,15 @@
 
     // One Bootstrap shell, two views. Independent scoped SIF/FAC044 readers
     // remain usable even when the WEB payment projection is unavailable.
+    function payerWithdrawalActive(payment) {
+        var guard = payment.find('.payer-v2-withdrawal .payer-v2');
+        if (!guard.length) return false;
+        var box = guard.closest('.payer-v2-withdrawal');
+        var message = box.find('.info-withdrawal-notice');
+        if (!message.length) message = $('<p class="info-withdrawal-notice small text-danger" role="alert" tabindex="-1"></p>').prependTo(box);
+        message.text('Acaba la revisió de la retirada de l’accés OTP abans de continuar.').trigger('focus');
+        return true;
+    }
     function moneyView(body, nav, payment, direct) {
         var paymentAvailable = payment.find('#prisma-payment-field-pagament').length === 1;
         var id = academicEnrollmentId;
@@ -3254,11 +3264,13 @@
         if (summaryAnchor.length) refundPanel.insertAfter(summaryAnchor); else refundPanel.appendTo(payment);
         renderRefunds();
         opener.on('click', function () {
+            if (payerWithdrawalActive(payment)) return;
             var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && !personalEditor.saveNeedsReview && personalContextCurrent(personalEditor);
             if (mutationBusy() || (personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
                 personalStatus(personalEditor && personalEditor.saveNeedsReview ? personalEditor.saveNeedsReview : 'Desa o cancel·la l’edició abans de continuar.', true);
                 return;
             }
+            payment.trigger('info:leave-payment');
             var top = body.scrollTop();
             var focus = payment.find(':focus').first();
             var view = $('<section class="v3-money"></section>');
@@ -3486,7 +3498,7 @@
     function decorateInfoContext(course, enrollment, payment) {
         var title = course.children('.titol-apartat').first().text().trim();
         var name = [enrollment.find('#prisma-academic-field-nom').text().trim(),
-            enrollment.find('#prisma-academic-field-cognoms').text().trim()].filter(Boolean).join(' ');
+            enrollment.find('#prisma-academic-field-cognoms').text().trim()].filter(function (value) { return value && value !== '—'; }).join(' ');
         var code = course.find('#prisma-academic-field-codi_curs').text().trim();
         var rawState = enrollment.find('#prisma-academic-field-inscrit').text().trim();
         var state = enrollmentStateLabel(rawState);
@@ -3638,6 +3650,10 @@
                 personalStatus(personalEditor && personalEditor.saveNeedsReview ? personalEditor.saveNeedsReview : 'Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
+            if (index !== 3 && enrollment.attr('data-info-tab') === '3') {
+                if (payerWithdrawalActive(payment)) return;
+                payment.trigger('info:leave-payment');
+            }
             if (enrollment.attr('data-info-tab') !== String(index)) {
                 enrollment.add(payment).children('.info-edit-failure').remove();
             }
@@ -3728,9 +3744,15 @@
             payment.addClass('v3-payer-mounted');
             var enrollmentId=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
             window.PrismaPayerV2.mount($,body,payment,{
+                reloadPayment:function () { openAcademicDetail(enrollmentId,false,'payment'); },
+                matchesPayment:function (data) {
+                    var order=payment.find('[id="prisma-payment-field-idpag"]');
+                    return order.length===1 && String(data.enrollment_id)===String(enrollmentId) &&
+                        String(data.idpag)===order.text().trim();
+                },
                 current:function () { return academicDetailActive && version===academicDetailVersion &&
                     academicEnrollmentId===enrollmentId && student===currentDni && canEdit; },
-                canOpen:function () { return !personalEditor && !mutationBusy() && !body.find('.payer-v2,.v3-money').length; },
+                canOpen:function () { return !payment.hasClass('v3-off') && !personalEditor && !mutationBusy() && !body.find('.payer-v2,.v3-money').length; },
                 post:function (data) { return payerRequest(data,enrollmentId,student); },
                 refresh:function (queued, review) {
                     refreshOnClose = true;
@@ -4212,6 +4234,7 @@
     }
     function startPersonalEdit(scope, focusTerms) {
         if (mutationBusy()) return;
+        if (scope === 'payment' && payerWithdrawalActive(academicModal().find('#prisma-academic-payment'))) return;
         if (scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
             notice('Acaba l’observació general abans de modificar la fitxa.', true);
             return;
@@ -4631,6 +4654,7 @@
                         $('<button type="button" class="btn btn-outline-primary mt-2"></button>').text(label)
                             .on('click', function () {
                                 if (!current() || !region[0].isConnected || mutationBusy()) return;
+                                if (payerWithdrawalActive($body)) return;
                                 if (personalEditor) {
                                     personalStatus('Desa o cancel·la l’edició abans de tornar a carregar la matrícula.', true);
                                     return;
