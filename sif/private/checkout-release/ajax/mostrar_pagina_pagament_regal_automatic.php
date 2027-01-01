@@ -66,7 +66,10 @@ try {
     $connexio->closeStmt();
 
     $pagamentRegal = new PagamentRegal((int) $idRegal);
-    echo $pagamentRegal->mostrar();
+    $mostrar = $pagamentRegal->mostrar();
+    require_once PrismaWebLayout::path('inc/PayReturnNavigation.php');
+    PayReturnNavigation::capture('gift',(int)$idRegal,$encr);
+    echo $mostrar;
 } catch (Throwable $e) {
     error_log('UC-017 gift payment link rejected: ' . get_class($e));
     echo missatgeError('1801');

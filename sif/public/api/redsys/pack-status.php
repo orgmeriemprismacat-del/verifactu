@@ -79,9 +79,9 @@ try {
     );
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status(
+        'payment' => \Prisma\Sif\Service\RedsysReturnOutcome::decorate($db, $service->status(
             $db, $payload['ds_order'], $payload['idpag'], $payload['uuid_intent']
-        ),
+        )),
     ]);
 } catch (\Throwable $error) {
     // Even unauthenticated callers can reach configuration/DB bootstrap.

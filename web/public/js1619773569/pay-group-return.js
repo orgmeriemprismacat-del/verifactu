@@ -12,16 +12,18 @@
 
     var note = root.document.createElement('p');
     note.hidden = true;
+    note.className='prisma-course-return-document-note';
     panel.appendChild(note);
     var retry = root.document.createElement('button');
     retry.type = 'button';
+    retry.className='prisma-course-return-retry';
     retry.textContent = 'Torna a consultar l’estat';
     retry.hidden = true;
     panel.appendChild(retry);
 
     var states = {
-        PENDING: ['Pagament pendent de confirmació', 'El SIF encara no ha confirmat aquest rebut. No tornis a pagar.'],
-        PROCESSING: ['Pagament en processament', 'La notificació i les assignacions del rebut encara s’estan comprovant.'],
+        PENDING: ['Estem confirmant el teu pagament', 'Estem comprovant que el pagament s’hagi registrat correctament. No tornis a pagar.'],
+        PROCESSING: ['Estem confirmant el teu pagament', 'Estem comprovant que el pagament s’hagi registrat correctament. No tornis a pagar.'],
         CONFIRMED: ['El pagament s’ha registrat correctament', 'Hem rebut correctament el teu pagament.'],
         REJECTED: ['Intent de pagament rebutjat', 'El rebut no consta com a confirmat. Contacta amb secretaria abans d’iniciar un altre intent.'],
         REVIEW: ['Cobrament del grup en revisió', 'Cal comprovar aquest rebut amb secretaria. No iniciïs un segon cobrament.'],
@@ -36,8 +38,8 @@
         note.textContent = '';
         title.textContent = 'Estat del rebut de grup no disponible';
         message.textContent = expired
-            ? 'La referència o sessió és invàlida o ha caducat. Contacta amb secretaria; no repeteixis el pagament.'
-            : 'No hem pogut recuperar el resultat. Pots reconsultar l’estat sense repetir el cobrament.';
+            ? 'La referència o sessió és invàlida o ha caducat. Escriu a suport.informatic@prisma.cat; no repeteixis el pagament.'
+            : 'No hem pogut recuperar el resultat. Pots reconsultar l’estat sense repetir el cobrament. Si el problema persisteix, escriu a suport.informatic@prisma.cat.';
         retry.hidden = expired;
     }
 
@@ -45,6 +47,7 @@
         if (active || stopped) return;
         var generation = ++serial, controller = new root.AbortController();
         active = controller; attempts++; retry.disabled = true; retry.hidden = true;
+        if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(panel);
         var deadline = root.setTimeout(function () { controller.abort(); }, 10000);
         try {
             var response = await root.fetch(endpoint, {
@@ -66,6 +69,7 @@
                 unavailable(false);
                 return;
             }
+            if(panel.setAttribute)panel.setAttribute('data-state',payment.status);
             title.textContent = states[payment.status][0];
             message.textContent = states[payment.status][1];
             var confirmed = payment.status === 'CONFIRMED';
@@ -80,6 +84,7 @@
             } else if (payment.status === 'REVIEW') {
                 retry.hidden = false; // Manual re-read after reconciliation; no charge.
             }
+            if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.apply(panel,payment);
         } catch (_) {
             if (generation === serial && !stopped) unavailable(false);
         } finally {
@@ -95,6 +100,7 @@
     });
     root.addEventListener('pagehide', function () {
         stopped = true; ++serial;
+        if(root.PrismaPayReturnUI)root.PrismaPayReturnUI.reset(panel);
         if (timeout !== null) root.clearTimeout(timeout);
         timeout = null;
         if (active) active.abort();

@@ -99,7 +99,8 @@ final class PayGroupStatusClient
             throw new RuntimeException('GROUP_STATUS_RESPONSE_INVALID', 502);
         }
 
-        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED'];
+        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED']
+            + (in_array($payment['return_state']??null,['BANK_CANCELLED','DENIED_VERIFIED','SUPERSEDED','EXPIRED_LOCAL','PENDING_LOCAL'],true) ? ['return_state'=>$payment['return_state']] : []);
     }
 
     private static function send(string $url, string $body, array $headers): array

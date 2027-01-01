@@ -90,7 +90,8 @@ final class PayPackStatusClient
             throw new RuntimeException('PACK_STATUS_RESPONSE_CONTRADICTORY', 502);
         }
         // Don't disclose DS_ORDER, UUID_PAYMENT, fiscal identities or PII to HTML/JS.
-        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED'];
+        return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED']
+            + (in_array($payment['return_state']??null,['BANK_CANCELLED','DENIED_VERIFIED','SUPERSEDED','EXPIRED_LOCAL','PENDING_LOCAL'],true) ? ['return_state'=>$payment['return_state']] : []);
     }
 
     private static function send(string $url, string $body, array $headers): array

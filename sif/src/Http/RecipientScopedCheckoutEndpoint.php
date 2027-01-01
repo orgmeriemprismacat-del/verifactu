@@ -67,7 +67,7 @@ final class RecipientScopedCheckoutEndpoint
             if ($action === 'status') {
                 $result = (new SharedRecipientPaymentStatusService())->status($db,
                     $payload['ds_order'], $payload['idpag'], $payload['uuid_intent'], $payload['source_type']);
-                JsonResponse::send(['ok' => true, 'payment' => $result]);
+                JsonResponse::send(['ok' => true, 'payment' => \Prisma\Sif\Service\RedsysReturnOutcome::decorate($db,$result)]);
                 return;
             }
             // New scopes/intents require the channel opt-in. Status and settlement

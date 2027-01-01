@@ -36,6 +36,9 @@ try {
     $payment = (new PayPackStatusClient())->read(
         $identity['ds_order'], $identity['idpag'], $identity['uuid_intent']
     );
+    require_once PrismaWebLayout::path('inc/PayReturnNavigation.php');
+    $continuation = PayReturnNavigation::link('pack',(int)$identity['idpag'],(string)($_GET['view']??''));
+    if($continuation!==null)$payment['return_url']=$continuation;
     echo json_encode(['ok' => true, 'payment' => $payment], JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code = in_array($error->getCode(), [403, 410], true) ? $error->getCode() : 503;

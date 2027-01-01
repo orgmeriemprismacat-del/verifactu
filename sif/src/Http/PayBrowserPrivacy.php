@@ -90,6 +90,9 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
+        // The continuation endpoint validates its own exact same-origin kind/view pair.
+        // Do not let the generic response sanitizer erase its opaque selector.
+        if (($route['file'] ?? null) === 'respostaRetornPagament.php') return false;
         // UC-088 keeps one non-authorizing opaque selector. Provider fields
         // are discarded before rendering; only the PAY session can resolve it.
         if (($route['file'] ?? null) === 'respostaPagamentReceptor.php'
