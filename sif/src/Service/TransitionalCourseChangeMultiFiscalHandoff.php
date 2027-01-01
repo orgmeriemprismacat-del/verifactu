@@ -106,7 +106,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
 
     /** Durable facts are re-derived under invoice row locks, not accepted from
      * an HTTP request or a stale fiscal preview. */
-    public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
+    public static function facts(PDO $db,array $d,int $origin,int $target,int $price,bool $historical=false):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'&&self::isMulti($d)
             &&$origin>0&&$target>0&&$origin!==$target&&array_sum($d['replacements'])===$price);
@@ -115,6 +115,12 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         $ids=array_merge($ids,array_keys($d['replacements']));sort($ids,SORT_STRING);
         $docs=[];
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
+        $rectifiedReplacements=[];
+        if($historical) foreach($d['replacements'] as $invoice=>$_){
+            if($docs[$invoice]['ESTAT_FACTURA']!=='RECTIFIED')continue;
+            $docs[$invoice]=TransitionalCourseChangeFiscalHandoff::historicalReplacement($db,$docs[$invoice]);
+            $rectifiedReplacements[$invoice]=true;
+        }
         self::assertSourceSet($db,$origin,array_keys($d['corrections']));
         self::assertSourceSet($db,$target,array_keys($d['replacements']));
         $reserve=$d['reserve_by_lot']??[];
@@ -175,7 +181,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         }
         foreach($d['replacements'] as $n=>$cents){
             TransitionalCourseChangeFiscalHandoff::source($db,$n,$target);
-            self::assertTerminalDocument($db,$n);
+            if(!isset($rectifiedReplacements[$n])) self::assertTerminalDocument($db,$n);
             self::need(DecimalAmount::cents($docs[$n]['TOTAL'])===$cents);
         }
         $facts=$d+['audits'=>$audits,'documents_sha256'=>TransitionalCourseChangeEventBinding::digest([$docs,$links])];
@@ -328,12 +334,13 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     public static function assertPair(array $facts,string $o,string $n):void
     {self::need(in_array($n,$facts['pairs'][$o]??[],true));}
 
-    public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price):void
+    public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price,bool $historical=false):void
     {
         self::need(self::installed($db));
+        if($historical) TransitionalCourseChangeFiscalHandoff::assertHistoricalEventLocked($db,$event,$origin,$target,$sealed);
         $d=array_intersect_key($sealed,array_flip(['schema','corrections','replacements','pairs','reserve_by_lot','unfunded_originals','fee_scope']));
         $sha=TransitionalCourseChangeEventBinding::digest($sealed);
-        self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price))===$sha);
+        self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price,$historical))===$sha);
         $a=self::anchor($sealed);
         TransitionalCourseChangeFiscalHandoff::verifyAnchor($db,$event,$a);
         $expected=array_map(static fn(array $entry):array=>['DOCUMENT_ROLE'=>$entry[0],'UUID_FACTURA'=>$entry[1],'EVIDENCE_SHA256'=>$sha],self::claims($sealed));

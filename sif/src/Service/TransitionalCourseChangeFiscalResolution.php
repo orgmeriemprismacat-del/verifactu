@@ -765,6 +765,36 @@ final class TransitionalCourseChangeFiscalResolution
         $proof=self::discoverRectificationLocked($db,$source);
         if ($proof===null) return ['original_invoice'=>$source,'billing_nif'=>$nif,
             'rectification_ready'=>false,'rectification'=>null];
+        self::assertRectificationProofLocked($db,$source,$amount,$proof);
+        $rect=$proof['rectification_invoice_uuid'];
+        if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+            WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
+        return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
+    }
+
+    /** Reuse the same actual UC074/UC005 evidence for an independently
+     * rectified predecessor. No command, new proof or monetary capability.
+     * An already committed full difference must have its exact relation,
+     * audit, operational ACK and original immutable fiscal fingerprint. */
+    public static function historicalCorrectionLocked(PDO $db,string $source):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $row=self::fiscalInvoiceLocked($db,$source);
+        self::exactInvoice($row,$source,['RECTIFIED']);
+        $proof=self::discoverRectificationLocked($db,$source);
+        self::check($proof!==null&&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO
+            FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source])
+            ===[['UUID_FACTURA_RECTIFICATIVA'=>$proof['rectification_invoice_uuid'],'MODE_RECTIFICACIO'=>'DIFERENCIES']]);
+        $rect=self::fiscalInvoiceLocked($db,$proof['rectification_invoice_uuid']);
+        self::check((int)$rect['ISSUE_ORDER']>(int)$row['ISSUE_ORDER']);
+        self::assertRectificationProofLocked($db,$source,self::cents($row['TOTAL']),$proof);
+        return $proof;
+    }
+
+    private static function assertRectificationProofLocked(PDO $db,string $source,int $amount,array $proof):void
+    {
         $rect=$proof['rectification_invoice_uuid'];
         $audit=static fn(string $id):array=>self::one($db,
             'SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_TYPE,RESOURCE_ID,SOURCE_ENVIRONMENT,REASON_CODE,CORRELATION_ID,CHANGESET_JSON
@@ -781,9 +811,6 @@ final class TransitionalCourseChangeFiscalResolution
         $fingerprint=self::json($classification['CHANGESET_JSON'])['source_fingerprint'];
         self::check($invoice!==null&&$record!==null&&hash_equals($fingerprint,
             (new FiscalCorrectionSourceFingerprint())->calculate($invoice,$record)));
-        if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
-            WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
-        return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
     }
 
     /** Partition actual eligible receipt lots by CURRENT fiscal scope.

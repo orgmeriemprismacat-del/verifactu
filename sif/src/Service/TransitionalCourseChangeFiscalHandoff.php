@@ -57,6 +57,36 @@ final class TransitionalCourseChangeFiscalHandoff
         return $r+['snapshot_hash'=>$f['record']['hash']];
     }
 
+    /** Reconstitute only the ISSUED status used in an already committed
+     * predecessor seal. The current document is still RECTIFIED: PAY and
+     * all NEW writers continue to use document()/facts() without this mode.
+     * No status, amount, line, recipient or hash is written to the DB. */
+    public static function historicalReplacement(PDO $db,array $document):array
+    {
+        $invoice=$document['UUID_FACTURA']??null;
+        self::need(CourseReceiptOwnershipJournal::uuid($invoice));
+        self::need(($document['ESTAT_FACTURA']??null)==='RECTIFIED'&&($document['TIPUS_FACTURA']??null)==='F1');
+        $proof=TransitionalCourseChangeFiscalResolution::historicalCorrectionLocked($db,$invoice);
+        $rect=self::document($db,$proof['rectification_invoice_uuid']);
+        return self::sealedReplacementDocument($document,$rect);
+    }
+
+    /** Pure representation of the prior state after real correction evidence
+     * has been verified. This is only used to compare a stored digest. */
+    public static function sealedReplacementDocument(array $document,array $rect):array
+    {
+        self::need(CourseReceiptOwnershipJournal::uuid($document['UUID_FACTURA']??null)
+            &&CourseReceiptOwnershipJournal::uuid($rect['UUID_FACTURA']??null)
+            &&$document['UUID_FACTURA']!==$rect['UUID_FACTURA']
+            &&CourseReceiptOwnershipJournal::sha($document['snapshot_hash']??null)
+            &&CourseReceiptOwnershipJournal::sha($rect['snapshot_hash']??null));
+        self::assertFullCorrection($document,$rect);
+        // Keep every original field (including ALTA snapshot hash) for
+        // exact comparison with the independently sealed predecessor.
+        $document['ESTAT_FACTURA']='ISSUED';
+        return $document;
+    }
+
     public static function source(PDO $db,string $invoice,int $id):void
     {
         $r=RefundRegistrationSql::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels
@@ -139,12 +169,14 @@ final class TransitionalCourseChangeFiscalHandoff
             &&$inverse===[['UUID_FACTURA_RECTIFICADA'=>$original]]);
     }
 
-    public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
+    public static function facts(PDO $db,array $d,int $origin,int $target,int $price,bool $historical=false):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
-        if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))return TransitionalCourseChangeMultiFiscalHandoff::facts($db,$d,$origin,$target,$price);
+        if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))return TransitionalCourseChangeMultiFiscalHandoff::facts($db,$d,$origin,$target,$price,$historical);
         $o=$d['original_invoice_uuid'];$r=$d['rectification_invoice_uuid'];$n=$d['replacement_invoice_uuid'];$c=$d['classification_event_uuid'];
         $original=self::document($db,$o);$rect=self::document($db,$r);$replacement=self::document($db,$n);
+        $replacementRectified=$historical&&$replacement['ESTAT_FACTURA']==='RECTIFIED';
+        if($replacementRectified) $replacement=self::historicalReplacement($db,$replacement);
         self::assertFullDifference($original,$rect,$replacement,$price);
         self::source($db,$o,$origin);self::source($db,$n,$target);
         $link=self::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
@@ -152,8 +184,12 @@ final class TransitionalCourseChangeFiscalHandoff
         $inverse=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
             WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE',[$r]);
         self::assertSingleDifferenceRelation($link,$inverse,$o,$r);
+        // The old rectifier must never itself be superseded. Only the exact
+        // fully corrected *replacement* may be read as historical.
         self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
-            WHERE UUID_FACTURA_RECTIFICADA IN (?,?) LIMIT 1 FOR UPDATE',[$r,$n])===[]);
+            WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$r])===[]);
+        if(!$replacementRectified) self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA
+            FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$n])===[]);
         $audit= self::rectificationAudit($db,$o,$r,$c);
         return $audit+['original_invoice_uuid'=>$o,
             'rectification_invoice_uuid'=>$r,'replacement_invoice_uuid'=>$n,'fiscal_action'=>'RECTIFY_AND_REISSUE',
@@ -206,15 +242,39 @@ final class TransitionalCourseChangeFiscalHandoff
              $facts['original_invoice_uuid'],$facts['rectification_invoice_uuid'],$facts['replacement_invoice_uuid'],'VERIFIED']);
     }
 
-    public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price):void
+    public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price,bool $historical=false):void
     {
+        if($historical) self::assertHistoricalEventLocked($db,$event,$origin,$target,$sealed);
         if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($sealed)){
-            TransitionalCourseChangeMultiFiscalHandoff::verify($db,$event,$sealed,$origin,$target,$price);return;
+            TransitionalCourseChangeMultiFiscalHandoff::verify($db,$event,$sealed,$origin,$target,$price,$historical);return;
         }
         $d=array_intersect_key($sealed,array_flip(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid']));
-        self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price))
+        self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price,$historical))
             ===TransitionalCourseChangeEventBinding::digest($sealed));
         self::verifyAnchor($db,$event,$sealed);
+    }
+
+    /** Historical verification is limited to the exact COMPLETED UC071
+     * event, not an incomplete event or a caller-provided invoice alone. */
+    public static function assertHistoricalEventLocked(PDO $db,string $event,int $origin,int $target,array $sealed):void
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'&&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $row=self::one($db,'SELECT STATUS,ACADEMIC_COMPLETED_AT,ECONOMIC_ACTION,FISCAL_ACTION,SOURCE_ENROLLMENT_ID,TARGET_ENROLLMENT_ID,DECISION_JSON
+            FROM course_change_event WHERE UUID_EVENT=? FOR UPDATE',[$event]);
+        self::assertHistoricalEvent($row,$origin,$target,$sealed);
+    }
+
+    public static function assertHistoricalEvent(array $row,int $origin,int $target,array $sealed):void
+    {
+        $decision=json_decode((string)($row['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        self::need(($row['STATUS']??null)==='COMPLETED'&&!empty($row['ACADEMIC_COMPLETED_AT'])
+            &&($row['ECONOMIC_ACTION']??null)==='TRANSITIONAL_FUNDS'
+            &&($row['FISCAL_ACTION']??null)==='RECTIFY_AND_REISSUE'
+            &&(int)($row['SOURCE_ENROLLMENT_ID']??0)===$origin&&(int)($row['TARGET_ENROLLMENT_ID']??0)===$target
+            &&$origin>0&&$target>0&&$origin!==$target&&($decision['mode']??null)==='TRANSITIONAL_2007'
+            &&($decision['invoice_scope']??null)==='UC071_EXISTING_INVOICE_SCOPE_V1'
+            &&is_array($decision['fiscal_documents']??null)
+            &&TransitionalCourseChangeEventBinding::digest($decision['fiscal_documents'])===TransitionalCourseChangeEventBinding::digest($sealed));
     }
 
     public static function verifyAnchor(PDO $db,string $event,array $sealed):void

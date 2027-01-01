@@ -136,13 +136,19 @@ final class TransitionalCourseChangeScopedTransfer
      * to a new debit; the course event binds the original approval digest. */
     public static function children(PDO $db,string $operation,array $moves):?array
     {
-        return self::verifiedBatch($db,$operation,$moves)['children']??null;
+        // Historical projection evidence is not a new collection admission.
+        return self::readBatch($db,$operation,$moves,true)['children']??null;
     }
 
     /** The same immutable group seals used by the projection owner. Expose
      * the original manifest as well as the exact children for PAY's read-only
      * fiscal attribution; never rebuild it from current balances. */
     public static function verifiedBatch(PDO $db,string $operation,array $moves):?array
+    {
+        return self::readBatch($db,$operation,$moves,false);
+    }
+
+    private static function readBatch(PDO $db,string $operation,array $moves,bool $historical):?array
     {
         $rows=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=?
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[self::RESOURCE,$operation]);
@@ -179,7 +185,8 @@ final class TransitionalCourseChangeScopedTransfer
                     &&$m['destination_invoice']===$decision['fiscal_documents']['replacement_invoice_uuid']);
             }
             TransitionalCourseChangeFiscalHandoff::verify($db,$course['UUID_EVENT'],$decision['fiscal_documents'],
-                $payload['id_insc_origin'],$payload['id_insc_destination'],$decision['fiscal_target_cents']);
+                $payload['id_insc_origin'],$payload['id_insc_destination'],$decision['fiscal_target_cents'],
+                $historical&&($course['STATUS']??null)==='COMPLETED');
         }
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $guard=new TransitionalEnrollmentFundTransferGuard(new EnrollmentFundTransferService(new TransactionRunner($db),$repo,new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
