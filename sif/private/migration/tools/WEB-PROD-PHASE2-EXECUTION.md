@@ -71,3 +71,38 @@ Resultat:
 Envia aquest informe privat. Separa els candidats amb divergència dels casos
 ja exclosos, els hashes de propietat i les columnes originals divergents, sense
 exportar valors personals. NO_GO: no reclassifica candidats ni autoritza DML.
+
+## Represa amb quarantena exacta
+
+Diagnòstic real `last-page-diagnostic.json` SHA-256
+`f544376280161639d08c984482b83da3fd51a0ee2c9b7fd457aaf8219659801f`.
+El lot original de 486 files és íntegre a GESTIO; 325 candidates coincideixen,
+159 ja exclosos coincideixen, 2 candidates han divergit a WEB PROD (ID 125548:
+IDPAG i antibug; ID 125549: INSC CURS i antibug). El claim original de totes
+dues continua acreditat. No revertir els seus canvis ni alterar el claim.
+Només aquestes dues queden en quarantena; 118.135 candidates elegibles
+en lloc de 118.137. Les 849 excepcions inicials i les projeccions segueixen fora.
+
+1. Deixar aturat l'executor WEB original. Pujar únicament
+   `tools/web-prod-phase2-recovery-cron.php` a PAY PROD. No substituir ni
+   modificar l'executor original, la configuració, el pla, l'estat o el
+   diagnòstic. El motor SIF continua independent.
+2. Executar el fitxer nou una vegada, CLI sense arguments. La configuració
+   existent ha de continuar amb mode preview. Per defecte el motor nou és
+   només de lectura; no cal cap configuració nova. Reutilitza el prefix
+   de 237 lots verificats i revalida el darrer lot amb les dues exclusions
+   explícites. Si apareix una divergència en un altre candidat, bloqueja.
+3. Resultat:
+   `htdocs/private/migration-data/web-prod-phase2/web-prod-phase2-20270101-01/execution/recovery/report.json`
+   i `preview.json`. Enviar tots dos quan FINISHED. És un rebut nou, no
+   una escriptura ni una autorització. No s'ha de canviar el mode a apply.
+
+El futur apply de la recuperació és un cursor independent des de 0, amb
+revalidació de les 238 pàgines, el mateix lock WEB de producció, transaccions
+i readback complet. El prefix només acredita l'observació, no aplicació.
+Es prohibeix qualsevol UPDATE sobre els dos IDs en quarantena, fins i tot si
+els valors coincideixen després. La resta de discrepàncies no s'ometen.
+Requereix un nou fitxer privat de mode, permís traçable amb l'empremta del
+rebut, scope de recuperació, tall de writers, SIF quiescent i comprovació
+del rebut de còpia. Cap permís creat. Proves de contracte local; MySQL i
+l'aplicació real pendents.
