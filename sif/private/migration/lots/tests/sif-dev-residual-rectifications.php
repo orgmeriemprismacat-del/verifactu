@@ -70,4 +70,30 @@ $x=$R::pair($target,[$p],[$entry(51664,'INVOICE',$b,['type'=>'R1','rectifies'=>[
 residualOk(count($x)===1&&$x[0]['status']==='RESIDUAL_PARENT_NOT_ACCREDITED','parent digest drift cannot be bypassed');
 $x=$R::pair($target,[$entry(51408,'INVOICE',$a,['type'=>'R1','rectifies'=>[]])],[$r],[]);
 residualOk($x[0]['status']==='RECOVERY_PARENT_NOT_F1','only ordinary F1 can be added in same plan');
+
+// Source selection is an explicit run identifier, never a shortcut around
+// the sealed source proof or its exact five-run chain.
+$old='sif-synthetic-original-run';
+$priorRuns=[$old,$old.'-relacions-v1',$old.'-resta-v1',$old.'-estructurats-v1',$old.'-vincles-v3'];
+$recoveryRun=$old.'-rectificatives-originals-v6';
+$sourceRun=$old.'-rectificatives-prior-v3';
+residualOk($R::sourceRun(null,$old,$priorRuns,$recoveryRun)===$old.'-rectificatives-v2','legacy source preserved');
+residualOk($R::sourceRun($sourceRun,$old,$priorRuns,$recoveryRun)===$sourceRun,'explicit new prior-only source');
+foreach(['../escape',$old.'-rectificatives-..',$recoveryRun,$old.'-rectificatives-originals-v4',$priorRuns[4],$old.'-other','',15,[]] as $invalid)
+    residualReject(fn()=>$R::sourceRun($invalid,$old,$priorRuns,$recoveryRun),'RECOVERY_SOURCE_RUN');
+residualReject(fn()=>$R::sourceRun($sourceRun,$old,[...$priorRuns,$sourceRun],$recoveryRun),'RECOVERY_SOURCE_RUN');
+$refs=['supplement_historical'=>$a,'supplement_historical_run'=>$priorRuns[4]];
+$m=['format'=>SifDevTransfer::FORMAT,'run'=>$sourceRun,'source_server'=>'synthetic',
+    'record_policy'=>MigrationDocumentPlan::RECORD_POLICY,'approved'=>false,'residual_original_plan'=>$b,
+    'counts'=>['factura'=>['RESIDUAL_PARENT_NOT_ACCREDITED'=>10,'CANDIDATE_REVIEW'=>0],'parent_reasons'=>['PARENT_NOT_IN_FIVE_PLANS'=>10]],
+    'pages'=>array_fill(0,10,[])]+$refs;
+$seal=fn($v)=>$v+['manifest'=>SifDevTransfer::hash($v)];
+$sealed=$seal($m);
+residualOk($R::proveSource($sealed,$sourceRun,$refs,'synthetic',$b)===$sealed['manifest'],'new five-run source proven');
+residualReject(fn()=>$R::proveSource($sealed,$sourceRun,array_replace($refs,['supplement_historical_run'=>$old.'-vincles-v2']),'synthetic',$b),'RECOVERY_SOURCE_CHAIN');
+residualReject(fn()=>$R::proveSource($sealed,$sourceRun,array_replace($refs,['supplement_historical'=>$c]),'synthetic',$b),'RECOVERY_SOURCE_CHAIN');
+residualReject(fn()=>$R::proveSource($sealed,$old.'-rectificatives-v2',$refs,'synthetic',$b),'RECOVERY_SOURCE_MANIFEST');
+$withCandidates=$m;$withCandidates['counts']['factura']['CANDIDATE_REVIEW']=1;
+residualReject(fn()=>$R::proveSource($seal($withCandidates),$sourceRun,$refs,'synthetic',$b),'RECOVERY_SOURCE_MANIFEST');
+
 echo "SIF_DEV_RESIDUAL_RECTIFICATIONS {$n} checks PASS\n";
