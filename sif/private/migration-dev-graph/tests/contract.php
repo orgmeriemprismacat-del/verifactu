@@ -1,5 +1,11 @@
 <?php
 declare(strict_types=1);
+define('PRISMA_MIGRATION_ANALYSIS',true);
+require_once dirname(__DIR__,2).'/migration/lots/analysis-core.php';
+require_once dirname(__DIR__,2).'/migration/lots/initial-source.php';
+require_once dirname(__DIR__,2).'/migration-coverage/audit-support.php';
+require_once dirname(__DIR__,2).'/migration-economic-final/batch.php';
+require_once dirname(__DIR__,2).'/migration-economic-final/private-files.php';
 require_once dirname(__DIR__).'/graph.php';
 require_once dirname(__DIR__).'/target.php';
 require_once dirname(__DIR__,2).'/migration-coverage/coverage.php';
@@ -48,17 +54,28 @@ class GraphFixtureStatement extends PDOStatement{
     private array $out=[];
     public function __construct(private string $sql,private array $rows){}
     public function execute(?array $params=null):bool{
-        if(!preg_match('/SELECT \* FROM `([^`]+)` WHERE (.+) LIMIT (\d+)$/D',$this->sql,$m))throw new RuntimeException('unexpected fixture query');
-        preg_match_all('/`([^`]+)` <=> \?/',$m[2],$cols);
-        $this->out=array_slice(array_values(array_filter($this->rows[$m[1]]??[],static function($r)use($cols,$params){
-            foreach($cols[1] as $i=>$c)if(($r[$c]??null)!==$params[$i])return false;return true;
-        })),0,(int)$m[3]);return true;
+        $this->out=[];$offset=0;
+        foreach(explode(' UNION ALL ',$this->sql) as $part){
+            $tag=null;
+            if(preg_match('/^\(SELECT (\d+) AS __prisma_graph_probe, t\.\* FROM `([^`]+)` t WHERE (.+) LIMIT (\d+)\)$/D',$part,$m)){
+                $tag=$m[1];$table=$m[2];$where=$m[3];$limit=(int)$m[4];
+            }elseif(preg_match('/^SELECT \* FROM `([^`]+)` WHERE (.+) LIMIT (\d+)$/D',$part,$m)){
+                $table=$m[1];$where=$m[2];$limit=(int)$m[3];
+            }else throw new RuntimeException('unexpected fixture query: '.$part);
+            preg_match_all('/`([^`]+)` <=> \?/',$where,$cols);
+            $args=array_slice($params,$offset,count($cols[1]));$offset+=count($cols[1]);
+            $rows=array_slice(array_values(array_filter($this->rows[$table]??[],static function($r)use($cols,$args){
+                foreach($cols[1] as $i=>$c)if(($r[$c]??null)!==$args[$i])return false;return true;
+            })),0,$limit);
+            foreach($rows as $r)$this->out[]=$tag===null?$r:['__prisma_graph_probe'=>$tag]+$r;
+        }return true;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->out;}
 }
 class GraphFixturePDO extends PDO{
+    public int $calls=0;
     public function __construct(private array $rows){}
-    public function prepare(string $query,array $options=[]):PDOStatement|false{return new GraphFixtureStatement($query,$this->rows);}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{$this->calls++;return new GraphFixtureStatement($query,$this->rows);}
 }
 $fixture=[
  'payment_transaction'=>[['UUID_PAYMENT'=>'P1','DS_ORDER'=>'000123'],['UUID_PAYMENT'=>'P2','DS_ORDER'=>'123']],
@@ -120,7 +137,8 @@ class GraphRouteStatement extends PDOStatement{
         if(!str_contains($this->sql,' FROM '.$table.' '))throw new RuntimeException('wrong schema route');
         if($this->role==='history'){$this->out=[['id'=>'42','num'=>'F42','import'=>'100.00','E_FACT'=>'F','data'=>'2020-01-01','factura_relacionada'=>'51','num_comanda'=>'','data_pagament'=>null]];return true;}
         $row=['ID'=>(string)($params[0]??'51'),'IDPAG'=>'7','FACTURA_RELACIONADA'=>'51','DATA_INSC'=>'2020-01-01'];
-        $this->out=[str_starts_with($this->sql,'SELECT IDPAG FROM')?['IDPAG'=>'7']:(str_starts_with($this->sql,'SELECT ID FROM')?['ID'=>'51']:$row)];return true;
+        $this->out=[str_starts_with($this->sql,'SELECT IDPAG FROM')?['IDPAG'=>'7']:(str_starts_with($this->sql,'SELECT ID FROM')?['ID'=>'51']:$row)];
+        if(str_contains($this->sql,' ID IN ('))$this->out=array_map(static fn($v)=>array_replace($row,['ID'=>(string)$v]),$params);return true;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->out;}
 }
@@ -160,4 +178,66 @@ define('PRISMA_BATCH_PRIVATE',true);$tasks=require dirname(__DIR__,2).'/migratio
 foreach(['export','preview','apply','verify'] as $m)gassert($tasks['dev-graph-'.$m]['write']===($m==='apply'));
 gassert($tasks['dev-graph-export']['env']===['development']&&$tasks['dev-graph-apply']['env']===['production']);
 gassert(!in_array('factura',array_diff(DevHistoricalGraph::TABLES,DevHistoricalGraph::DOC),true));
+// Two distinct requests are one SQL round trip; exact NULL and composite
+// predicates are handled by the database, not string equality in PHP.
+$reads=new DevHistoricalGraphReads($fd);$before=$fd->calls;
+$q1=['table'=>'payment_allocation','key'=>['UUID_PAYMENT'=>'P1'],'limit'=>DevHistoricalGraph::LIMIT+1];
+$q2=['table'=>'payment_allocation','key'=>['UUID_PAYMENT'=>'P2'],'limit'=>DevHistoricalGraph::LIMIT+1];
+$reads->prefetch([$q1,$q2]);gassert(count($reads->get($q1))===2&&count($reads->get($q2))===1&&$fd->calls===$before+1);
+[$sql,$params]=DevHistoricalGraphReads::sql([['table'=>'payment_allocation','key'=>['ID'=>'1','UUID_PAYMENT'=>null],'limit'=>3],['table'=>'payment_allocation','key'=>['ID'=>'2','UUID_PAYMENT'=>'P1'],'limit'=>3]]);
+gassert(substr_count($sql,'LIMIT 3')===2&&str_contains($sql,'<=> ?')&&$params===['1',null,'2','P1']);
+$many=[];for($i=0;$i<80;$i++)$many[]=['ID'=>(string)$i,'UUID_PAYMENT'=>'P1'];$large=new GraphFixturePDO(['payment_allocation'=>$many]);
+$reads=new DevHistoricalGraphReads($large);$reads->prefetch([$q1,$q2]);
+gassert(count($reads->get($q1))===80&&$reads->get($q2)===[]&&$large->calls===2);
+$unique=['table'=>'payment_allocation','key'=>['UUID_PAYMENT'=>'P1'],'limit'=>3];
+$reads->prefetch([$unique,['table'=>'payment_allocation','key'=>['UUID_PAYMENT'=>'P2'],'limit'=>3]]);
+greject(fn()=>$reads->get($unique));
+// A grouped INSERT is allowed only with a known identity; no guessed AUTO
+// values. Fake PDO records the generated statement, never touches MySQL.
+class GraphInsertStatement extends PDOStatement{
+    private int $n=0;
+    function __construct(private string $sql,private int $columns){}
+    function execute(?array $params=null):bool{$this->n=intdiv(count($params),$this->columns);return true;}
+    function rowCount():int{return $this->n;}
+}
+class GraphInsertPDO extends PDO{
+    public array $queries=[];private int $next=100;
+    function __construct(){}
+    function inTransaction():bool{return true;}
+    function prepare(string $query,array $options=[]):PDOStatement|false{
+        $this->queries[]=$query;preg_match('/\(([^)]+)\) VALUES/',$query,$m);return new GraphInsertStatement($query,count(explode(',',$m[1])));
+    }
+    function lastInsertId(?string $name=null):string|false{return (string)++$this->next;}
+}
+$writer=new GraphInsertPDO();
+$batch=DevHistoricalGraph::insertMany($writer,'operation_line_invoice_link',['a'=>['UUID_LINE'=>'1','UUID_FACTURA'=>'F1'],'b'=>['UUID_LINE'=>'2','UUID_FACTURA'=>'F2']],['keys'=>['PRIMARY'=>['UUID_LINE']]]);
+gassert(count($writer->queries)===1&&str_contains($writer->queries[0],'VALUES (?,?),(?,?)')&&array_keys($batch)===['a','b']);
+$writer=new GraphInsertPDO();$batch=DevHistoricalGraph::insertMany($writer,'payment_allocation',['a'=>['ID'=>'11','UUID_PAYMENT'=>'P1'],'b'=>['ID'=>'12','UUID_PAYMENT'=>'P2']],['auto'=>'ID','keys'=>['PRIMARY'=>['ID']]]);
+gassert(count($writer->queries)===2&&$batch['a']['ID']==='101'&&$batch['b']['ID']==='102');
+greject(fn()=>DevHistoricalGraph::insertMany($writer,'factura',['a'=>['UUID_FACTURA'=>'F']],[]));
+// Transport hash, exact membership and paged PREVIEW proof.
+$dir=sys_get_temp_dir().'/graph-transport-'.bin2hex(random_bytes(6));mkdir($dir,0700);umask(0077);
+try{
+    $components=[];for($i=0;$i<130;$i++){
+        $v=['format'=>DevHistoricalGraph::FORMAT,'root'=>'ROOT'.$i,'hold'=>'TEST'];
+        $h=EconomicFinalFiles::save($dir,$v);$components[]=['sha'=>$h,'hold'=>'TEST','priority'=>false];
+    }
+    $pack=['components'=>$components,'pack_cursor'=>0];
+    DevHistoricalGraphTransport::pack($dir,$pack,INF);
+    gassert($pack['pack_cursor']===130&&$pack['bundle_count']===2&&$pack['components'][0]['bundle']!==$pack['components'][129]['bundle']);
+    $reader=new DevHistoricalGraphTransport($dir,['transport'=>DevHistoricalGraphTransport::FORMAT,'components'=>$pack['components']]);
+    // Import works without individual source files.
+    foreach($components as $item)unlink($dir.'/'.$item['sha']);
+    gassert($reader->component($pack['components'][0])['root']==='ROOT0'&&$reader->component($pack['components'][129])['root']==='ROOT129');
+    $bad=$pack['components'][0];$bad['bundle']=$pack['components'][129]['bundle'];greject(fn()=>$reader->component($bad));
+    $s=['ready'=>[]];foreach($components as $i=>$item)$s['ready'][$item['sha']]=['body'=>'B'.$i];
+    DevHistoricalGraphReady::flush($dir,$s);gassert($s['ready_count']===130&&count($s['ready_pages'])===2&&$s['ready']===[]);
+    $idx=new DevHistoricalGraphReady($dir,$s);gassert($idx->count()===130&&$idx->get($components[129]['sha'])['body']==='B129');
+    $bad=$s;$bad['ready_pages'][0]['components'][]=$components[129]['sha'];greject(fn()=>new DevHistoricalGraphReady($dir,$bad));
+    $h=$pack['components'][0]['bundle'];file_put_contents($dir.'/'.$h.'.gz','corrupt');
+    $reader=new DevHistoricalGraphTransport($dir,['transport'=>DevHistoricalGraphTransport::FORMAT,'components'=>$pack['components']]);
+    greject(fn()=>$reader->component($pack['components'][0]));
+}finally{foreach(scandir($dir) as $f)if($f!=='.'&&$f!=='..')unlink($dir.'/'.$f);rmdir($dir);}
+$previous=DevHistoricalGraph::hash([$pins,$counts,$schema,DevHistoricalGraphExport::ROUTED_CODE,$cfg]);
+gassert(DevHistoricalGraphExport::checkpoint(DevHistoricalGraphExport::initial($previous,$cfg['run'],$counts),$pins,$counts,$schema,$newCode,$cfg)['processed']===0);
 echo "DEV graph contract: $n assertions PASS";

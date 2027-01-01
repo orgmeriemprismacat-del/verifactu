@@ -200,6 +200,7 @@ final class MigrationMasterPanel
         if(str_starts_with($id,'dev-graph-')){
             if(($r['flags_changed']??null)!==0)return null;
             $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
+            if($id==='dev-graph-export'&&isset($r['bundle_count']))$detail.=' · Paquets gzip: '.(int)$r['bundle_count'].' · Components directes: '.(int)($r['direct_components']??0).' · Cerques agrupades: '.(int)($r['batched_lookups']??0);
             foreach(['manifest_sha256','report_sha256','residual_exclusion_sha256'] as $field)if($status==='FINISHED'&&self::digest($r[$field]??null))$detail.=' · '.$field.': '.$r[$field];
         }
         if ($id==='economic-dev-export') {
@@ -448,6 +449,14 @@ final class MigrationMasterPanel
             ||($r['run']??null)!==$run||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return '';
         $h=[self::class,'h'];$out='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>Lots econòmics preparats</b></summary>';
         if(in_array($r['legacy_scope']??null,['DEV','RESIDUAL'],true))$out.='<p>Font: '.$h($r['legacy_scope']).' · omesos (fora d’abast o ja presents): '.$h((int)($r['skipped']??0)).' · cap confirmació bancària.</p>';
+        if(($r['legacy_scope']??null)==='RESIDUAL'){
+            $out.='<p>Originals llegits: '.$h((int)($r['legacy_scanned']??0)).' · coberts/retinguts DEV: '.$h((int)($r['dev_excluded']??0)).' · fora del tall: '.$h((int)($r['outside_cutoff']??0)).' · proves derivades revisades: '.$h((int)($r['derived_reviewed_inputs']??0)).'. No acredita conciliació completa.</p>';
+            foreach(['sealed_roles','sealed_kinds'] as $field){
+                $summary=[];
+                foreach((array)($r[$field]??[]) as $kind=>$n)if(is_string($kind)&&preg_match('/^[A-Z_]{2,40}$/D',$kind)&&is_int($n)&&$n>=0)$summary[]=$h($kind).': '.$h($n);
+                if($summary)$out.='<p>'.implode(' · ',$summary).'</p>';
+            }
+        }
         $counts=$r['priority_requests']??[];
         if(is_array($counts)&&count($counts)===3&&count(array_filter($counts,fn($v)=>is_int($v)&&$v>=0))===3)
             $out.='<p>Peticions de prova: '.$h($counts[0]).' prioritàries amb pendent observat · '.$h($counts[1]).' actives · '.$h($counts[2]).' resta. No acrediten un cobrament.</p>';

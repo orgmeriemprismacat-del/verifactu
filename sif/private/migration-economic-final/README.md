@@ -2,6 +2,13 @@
 
 [DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01.md). **Preparació en main, NO GO operatiu.** No es canvien INITIAL_DOCUMENTS, els set plans, el migrador existent, els flags, GESTIO, les dades ni l'esquema. No s'engega cap aplicació. El cron nou és autònom.
 
+## Preparació residual paginada després del traspàs DEV
+El mestre reutilitza economic-prepare i els lots PREVIEW/APPLY/VERIFY actuals. Configurar un **nou run** al prepare.local.php, conservant queue_run i queue_report_sha256 del cens existent verificat; afegir legacy_scope=RESIDUAL i dev_export_sha256 amb el SHA residual_exclusion_sha256 del VERIFY de grafs complet. No executar un cron autònom simultàniament amb el mestre.
+
+La preparació comprova informe immutable VERIFY, run, manifest i recompte; exclou tots els originals ocupats a DEV inclosos els retinguts, els orfes amb pertinença a GESTIO o WEB i les operacions natives des del 30/10/2026. Recorre GESTIO per pàgines de 250 (fins a 2.500 per tick dins pressupost), prepara només candidats sota evidència canònica i segella els lots en ticks separats amb deduplicació global. Una discrepància de cens bloqueja la preparació. No modifica la BD.
+
+Opcionalment, evidence_index_sha256 pot vincular proves originals revisades dels propietaris PRICE, CHANGE, BEFORE_PAYMENT, FUND_PARTITION, OPERATION_LINK i TEMPORAL_RESTORE. No admet un CHARGE/REFUND inferit ni un export bancari en aquesta ruta: continua la ruta de proves monetàries existent fora de RESIDUAL. Els casos sense prova, dependències documentals o propietaris acreditats queden HOLD. Scope_complete=false i NO_GO no permeten inferir que WEB/SIF complet estigui conciliat. Executar els lots segellats només sota els controls i autoritzacions existents, i després els crons de normalització PACK i auditoria final del mestre.
+
 ## Fase actual: QUEUE, només fitxers, DEV i PROD
 
 Prerequisit: cron existent `private/migration-economics/cron.php` finalitzat (`report.json.status=FINISHED`). Deixa el cens com està i atura aquell cron. Crear via FTP `htdocs/private/migration-economic-final/` (0700), i pujar:

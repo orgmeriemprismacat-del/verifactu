@@ -31,17 +31,16 @@ try{
     EconomicFinalFiles::dir($vault);
     $export=null;$scope=$cfg['legacy_scope']??null;
     if($scope!==null){
-        EconomicFinalPreparation::need(in_array($scope,['DEV','RESIDUAL'],true)&&MigrationEconomic::hex($cfg['dev_export_sha256']??null)&&$cfg['evidence_index_sha256']==='','LEGACY_PREPARE_CONFIG');
+        EconomicFinalPreparation::need($scope==='RESIDUAL'&&MigrationEconomic::hex($cfg['dev_export_sha256']??null),'LEGACY_PREPARE_CONFIG');
         $export=EconomicFinalFiles::json($vault.'/'.$cfg['dev_export_sha256'],67108864,$cfg['dev_export_sha256']);
         EconomicFinalPreparation::need(($export['format']??null)===EconomicLegacySource::FORMAT&&($export['environment']??null)==='development'
             &&($export['stable_two_passes']??null)===true&&($export['database_writes']??null)===0&&($export['apply_authorized']??null)===false
             &&is_array($export['graphs']??null)&&is_array($export['orphan_idpags']??null),'LEGACY_EXPORT_BINDING');
-        EconomicFinalPreparation::need($scope==='RESIDUAL'&&MigrationLiveAnalysis::validRun($export['graph_verify_run']??null)&&MigrationEconomic::hex($export['graph_verified_manifest']??null),'DEV_GRAPH_VERIFY_REQUIRED');
-        $verified=EconomicFinalFiles::json($private.'/migration-dev-graph-data/'.$export['graph_verify_run'].'/verify-report.json',67108864);
-        EconomicFinalPreparation::need(($verified['format']??null)==='PRISMA_DEV_HISTORICAL_GRAPH_V1'&&$verified['environment']==='production'&&$verified['status']==='FINISHED'&&$verified['manifest_sha256']===$export['graph_verified_manifest']&&$verified['residual_exclusion_sha256']===$cfg['dev_export_sha256'],'DEV_GRAPH_VERIFY_REQUIRED');
+        EconomicFinalPreparation::verifiedExclusion($private,$export,$cfg['dev_export_sha256']);
 
     }else EconomicFinalPreparation::need(!isset($cfg['dev_export_sha256']),'LEGACY_PREPARE_CONFIG');
     $items=EconomicFinalPreparation::intake($vault,$cfg['evidence_index_sha256']);
+    if($scope==='RESIDUAL')$items=EconomicFinalPreparation::residualInputs($vault,$items);
     // Reuse a previous verified reviewed corpus without rerunning that census.
     // The local config must still bind the exact run and review list; the
     // individual approved originals are hash checked again before copying.
@@ -100,13 +99,13 @@ try{
         'rows'=>[],'map'=>[],'holds'=>[],'request_pages'=>[],'request_counts'=>[0,0,0],'batches'=>[],'pins'=>null,'finished'=>false];
     EconomicFinalPreparation::need(($state['binding']??null)===$binding,'PREPARE_RESUME_NEW_RUN');
     $report=static function(array $s,string $status,?string $code=null)use($cfg,$queue,$items,$planHashes,$descriptors,$scope):array{
-        $phase=$s['phase'];$n=match($phase){'LEGACY'=>$s['scanned'],'PROOFS'=>$s['index'],'MANIFESTS'=>$s['manifest'],default=>$s['page']};
-        $total=match($phase){'LEGACY'=>$queue['counts']['source_rows'],'PROOFS'=>count($items),'MANIFESTS'=>count($descriptors),default=>count($queue['review_pages'])};
+        $phase=$s['phase'];$n=match($phase){'LEGACY'=>$s['scanned'],'PROOFS'=>$s['index'],'MANIFESTS'=>$s['manifest'],'SEAL'=>$s['seal']['cursor'],default=>$s['page']};
+        $total=match($phase){'LEGACY'=>$queue['counts']['source_rows'],'PROOFS'=>count($items),'MANIFESTS'=>count($descriptors),'SEAL'=>count($s['seal']['rows']),default=>count($queue['review_pages'])};
         $ready=array_sum(array_column($s['batches'],'proofs'));
         return ['format'=>EconomicFinalPreparation::FORMAT,'environment'=>'production','run'=>$cfg['run'],'queue_run'=>$cfg['queue_run'],
-            'status'=>$status,'legacy_scope'=>$scope,'skipped'=>$s['skipped']??0,'code'=>$code,'phase'=>$phase,'processed'=>$n,'total'=>$total,
+            'status'=>$status,'legacy_scope'=>$scope,'skipped'=>$s['skipped']??0,'dev_excluded'=>$s['dev_excluded']??0,'outside_cutoff'=>$s['outside_cutoff']??0,'legacy_scanned'=>$s['scanned']??0,'derived_reviewed_inputs'=>$scope==='RESIDUAL'?count($items):0,'scope_complete'=>false,'code'=>$code,'phase'=>$phase,'processed'=>$n,'total'=>$total,
             'source_rows'=>$queue['counts']['source_rows'],'evidence_items'=>$scope!==null?($s['scanned']??0):count($items),'sealed_plans'=>count($planHashes),
-            'sealed_batches'=>count($s['batches']),'sealed_proofs'=>$ready,'hold_counts'=>array_count_values(array_column($s['holds'],'code')),
+            'sealed_batches'=>count($s['batches']),'sealed_proofs'=>$ready,'sealed_roles'=>array_count_values(array_column($s['batches'],'role')),'sealed_kinds'=>array_count_values(array_column($s['batches'],'kind')),'hold_counts'=>array_count_values(array_column($s['holds'],'code')),
             'priority_requests'=>$s['request_counts'],'request_pages'=>$s['request_pages'],
             'batches_index'=>$s['batches_index']??null,'next_batches'=>array_slice($s['batches'],0,20),
             'go'=>'NO_GO','apply_authorized'=>false,'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')];
@@ -121,22 +120,34 @@ try{
                 EconomicFinalPreparation::need(count($planHashes)>0,'PRIORITY_SEAL_DOCUMENT_CHAIN');
                 $prior=EconomicFinalExecutor::prior($pay,$engine,['format'=>EconomicFinalBatch::OPERATIONAL_FORMAT,'prior_plans'=>$planHashes,'document_manifests'=>[]]);
                 $steps=0;$upper=MigrationEconomic::id($census['source_max_id']);$orphans=array_fill_keys($export['orphan_idpags'],true);
-                while($steps++<100&&microtime(true)-$start<$cfg['budget_seconds']){
-                    $src=MigrationEconomic::read($logical['GESTIO'],'SELECT * FROM factures WHERE id>? AND id<=? ORDER BY id LIMIT 1',[$state['cursor'],$upper]);
-                    if(!$src){$state['phase']='MANIFESTS';break;}
-                    $src=$src[0];$id=MigrationEconomic::dbId($src['id']);$state['cursor']=$id;$state['scanned']++;
-                    $graph=$export['graphs'][$id]??null;
-                    if(($scope==='DEV')!==($graph!==null)){$state['skipped']++;continue;}
-                    try{
-                        if(isset($graph['hold']))throw new DomainException($graph['hold']);
-                        if($scope==='RESIDUAL'){
-                            $members=MigrationEconomic::read($logical['GESTIO'],'SELECT DISTINCT IDPAG FROM inscripcions WHERE FACTURA_RELACIONADA=?',[$src['factura_relacionada']]);
-                            foreach($members as $m)EconomicFinalPreparation::need(!isset($orphans[(int)$m['IDPAG']]),'DEV_UNALLOCATED_FAMILY');
+                // The old engine read one original per query and capped each
+                // tick at 100 even for excluded rows. Keyset pages retain the
+                // same upper bound; commit only actually examined cursors.
+                $page=[];$blocked=[];
+                while($steps<2500&&microtime(true)-$start<$cfg['budget_seconds']){
+                    if(!$page){
+                        $page=MigrationEconomic::read($logical['GESTIO'],'SELECT * FROM factures WHERE id>? AND id<=? ORDER BY id LIMIT 250',[$state['cursor'],$upper]);
+                        if(!$page){
+                            EconomicFinalPreparation::need($state['scanned']===$queue['counts']['source_rows'],'RESIDUAL_SOURCE_COUNT_CHANGED');
+                            $state['phase']=$items?'PROOFS':'MANIFESTS';break;
                         }
-                        $h=EconomicLegacySource::candidate($logical,$vault,$src,$graph);
+                        $families=[];foreach($page as $r){
+                            if(!isset($export['graphs'][(int)$r['id']])&&!empty($r['factura_relacionada']))$families[]=(int)$r['factura_relacionada'];
+                        }
+                        $blocked=EconomicFinalPreparation::residualOrphans($logical,array_values(array_unique($families)),$orphans);
+                    }
+                    $src=array_shift($page);$id=MigrationEconomic::dbId($src['id']);
+                    $state['cursor']=$id;$state['scanned']++;$steps++;
+                    try{
+                        $class=EconomicFinalPreparation::residualClass($src,$export['graphs']);
+                        if($class!=='CANDIDATE'){
+                            $state['skipped']++;$k=$class==='DEV_EXCLUDED'?'dev_excluded':'outside_cutoff';$state[$k]=($state[$k]??0)+1;continue;
+                        }
+                        EconomicFinalPreparation::need(!isset($blocked[(int)$src['factura_relacionada']]),'DEV_UNALLOCATED_FAMILY');
+                        $h=EconomicLegacySource::candidate($logical,$vault,$src,null);
                         if($h===null){$state['skipped']++;continue;}
                         $state['rows'][]=EconomicFinalPreparation::candidate($logical,$spec,$vault,['proof'=>$h],$prior,count($planHashes),$upper);
-                    }catch(DomainException|PDOException|TypeError|JsonException|\Prisma\Sif\Exception\SifException $e){
+                    }catch(DomainException|TypeError|JsonException|\Prisma\Sif\Exception\SifException $e){
                         $state['holds'][]=['input'=>['invoice'=>$id],'code'=>EconomicFinalPreparation::code($e)];
                     }
                 }
@@ -150,6 +161,7 @@ try{
                         EconomicFinalPreparation::need(count($planHashes)>0,'PRIORITY_SEAL_DOCUMENT_CHAIN');
                         $state['rows'][]=EconomicFinalPreparation::candidate($logical,$spec,$vault,$item,$prior,count($planHashes),MigrationEconomic::id($census['source_max_id']));
                     }catch(DomainException|PDOException|TypeError|JsonException|\Prisma\Sif\Exception\SifException $e){
+                        if($scope==='RESIDUAL'&&$e instanceof PDOException)throw $e;
                         $state['holds'][]=['input'=>$item,'code'=>EconomicFinalPreparation::code($e)];
                     }
                 }
@@ -192,11 +204,16 @@ try{
                 }
             }
             if($state['manifest']===count($descriptors)){
-                // Already existing proof hash repeated in two reviewed inputs
-                // is one item; distinct proofs of the same identity conflict.
+                // Global deduplication and ordering before any batch can be
+                // published. The resumable SEAL phase keeps identical
+                // boundaries regardless of cron tick length.
                 $rows=array_column($state['rows'],null,'proof');
-                [$state['batches'],$holds]=EconomicFinalPreparation::seal(array_values($rows),$state['map'],$planHashes,$engine['snapshot'],fn($batch)=>EconomicFinalFiles::save($vault,$batch));
-                array_push($state['holds'],...$holds);
+                $state['seal']=EconomicFinalPreparation::sealStart(array_values($rows));
+                unset($state['rows']);$state['phase']='SEAL';
+            }
+        }elseif($state['phase']==='SEAL'){
+            EconomicFinalPreparation::sealStep($state['seal'],$state['map'],$planHashes,$engine['snapshot'],fn($batch)=>EconomicFinalFiles::save($vault,$batch),$state['batches'],$state['holds'],1000,$start+$cfg['budget_seconds']);
+            if($state['seal']['finished']){
                 $state['batches_index']=EconomicFinalFiles::save($root,['format'=>'PRISMA_ECONOMIC_SEALED_BATCH_INDEX_V1',
                     'run'=>$cfg['run'],'environment'=>'production','batches'=>$state['batches'],'apply_authorized'=>false]);
                 $state['finished']=true;

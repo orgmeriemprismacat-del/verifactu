@@ -11,6 +11,7 @@ try{
     $source=$private.'/migration-dev-graph-import/'.$cfg['export_run'];EconomicFinalFiles::dir($source);
     $manifest=EconomicFinalFiles::json($source.'/'.$cfg['manifest_sha256'],67108864,$cfg['manifest_sha256']);
     DevHistoricalGraph::need(($manifest['format']??null)===DevHistoricalGraph::FORMAT&&$manifest['environment']==='development'&&$manifest['run']===$cfg['export_run']&&$manifest['cutoff']===DevHistoricalGraph::CUT&&$manifest['stable_two_passes']===true&&$manifest['database_writes']===0&&$manifest['flags_changed']===0,'GRAPH_MANIFEST');
+    $transport=new DevHistoricalGraphTransport($source,$manifest);
     require_once $pay.'/config/load-runtime-secrets.php';
     require_once $old.'/produccio/engine.php';
     MigrationLiveAnalysis::sourceConfigPrivate($old.'/produccio/config.php');$c=require $old.'/produccio/config.php';
@@ -20,13 +21,14 @@ try{
     $db=prodConnections($c);foreach($db as $d)$d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
     $schema=DevHistoricalGraph::schema($db['factures'],false);
     $triggerTables=array_column(DevHistoricalGraph::read($db['factures'],'SELECT EVENT_OBJECT_TABLE FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()'),'EVENT_OBJECT_TABLE');$binding=DevHistoricalGraph::hash([$cfg['run'],$cfg['manifest_sha256'],$c['pins'],$c['snapshot'],$c['release'],$schema,devGraphCode()]);
-    $prior=null;$eligible=$manifest['components'];$backup=null;
+    $prior=null;$readyIndex=null;$eligible=$manifest['components'];$backup=null;
     if($mode!=='PREVIEW'){
         DevHistoricalGraph::need(MigrationEconomic::hex($cfg['preview_sha256']??null),'GRAPH_PREVIEW_REQUIRED');
         $prior=EconomicFinalFiles::json($root.'/'.$cfg['preview_sha256'],67108864,$cfg['preview_sha256']);
         DevHistoricalGraph::need($prior['format']===DevHistoricalGraph::FORMAT&&$prior['status']==='FINISHED'&&$prior['mode']==='PREVIEW'&&$prior['binding']===$binding&&$prior['run']===$cfg['run'],'GRAPH_PREVIEW_BINDING');
-        $eligible=array_values(array_filter($eligible,static fn($r)=>isset($prior['ready'][$r['sha']])));
-        DevHistoricalGraph::need(count($eligible)===count($prior['ready']),'GRAPH_READY_INDEX');
+        $readyIndex=new DevHistoricalGraphReady($root,$prior);
+        $eligible=array_values(array_filter($eligible,static fn($r)=>$readyIndex->has($r['sha'])));
+        DevHistoricalGraph::need(count($eligible)===$readyIndex->count(),'GRAPH_READY_INDEX');
         if($mode==='APPLY'){
             DevHistoricalGraph::need(MigrationEconomic::hex($c['backup']??null)&&MigrationEconomic::hex($cfg['permit_sha256']??null),'GRAPH_BACKUP_PERMIT_REQUIRED');
             $backup=EconomicFinalFiles::json($vault.'/'.$c['backup'],16777216,$c['backup']);prodFreeze($backup,$c);
@@ -44,7 +46,7 @@ try{
     $start=microtime(true);$target=$db['factures'];
     while($s['cursor']<count($eligible)&&microtime(true)-$start<$cfg['budget_seconds']){
         $item=$eligible[$s['cursor']];$h=$item['sha'];DevHistoricalGraph::need(MigrationEconomic::hex($h),'GRAPH_COMPONENT_SHA');
-        $art=EconomicFinalFiles::json($source.'/'.$h,67108864,$h);
+        $art=$transport->component($item);
         DevHistoricalGraph::need($art['format']===DevHistoricalGraph::FORMAT,'GRAPH_COMPONENT_FORMAT');
         if($item['hold']!==null){$s['holds'][$h]=$item['hold'];$s['cursor']++;continue;}
         $g=$art['graph'];
@@ -61,7 +63,7 @@ try{
                 $s['ready'][$h]=['body'=>$body,'plan'=>$plan,'inserts'=>$n,'non_shared_plan'=>DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p)),'non_shared_inserts'=>DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p)),'shared_actions'=>DevHistoricalGraphTarget::sharedActions($p)];
                 if(!$n)$s['covered']++;
             }else{
-                $expected=$prior['ready'][$h];DevHistoricalGraph::need($expected['body']===$body,'GRAPH_PREVIEW_CHANGED');
+                $expected=$readyIndex->get($h);DevHistoricalGraph::need($expected['body']===$body,'GRAPH_PREVIEW_CHANGED');
                 if($mode==='APPLY'&&$n>0){
                     $same=$expected['plan']===$plan&&$expected['inserts']===$n;
                     $sharedAlready=isset($expected['non_shared_plan'],$expected['non_shared_inserts'],$expected['shared_actions'])&&DevHistoricalGraphTarget::sharedTransition($expected['shared_actions'],$p)&&$expected['non_shared_plan']===DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p))&&$expected['non_shared_inserts']===DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p))&&$n<=$expected['inserts'];
@@ -79,18 +81,26 @@ try{
             // VERIFY disagreement is never silently skipped or re-authorized.
             if($mode!=='PREVIEW')throw $e;$s['holds'][$h]=devGraphError($e);
         }finally{foreach($db as $d)if($d->inTransaction())$d->rollBack();}
-        $s['cursor']++;MigrationLiveAnalysis::atomic($state,$s);
+        $s['cursor']++;
+        // A read-only preview/verify can safely replay an unfinished tick;
+        // retain the per-commit checkpoint on APPLY.
+        if($mode==='APPLY'||$s['cursor']%DevHistoricalGraphReady::PAGE===0){
+            if($mode==='PREVIEW')DevHistoricalGraphReady::flush($root,$s);
+            MigrationLiveAnalysis::atomic($state,$s);
+        }
     }
+    if($mode==='PREVIEW')DevHistoricalGraphReady::flush($root,$s);
+    MigrationLiveAnalysis::atomic($state,$s);
     $finished=$s['cursor']===count($eligible);
     $residual=null;
     if($mode==='VERIFY'&&$finished&&!$manifest['unresolved_scope']&&$s['verified']===count($eligible)){
         // V1-compatible exclusion ONLY: no graph here is a reconstruction
         // recipe. All occupied/held source originals are excluded.
         $graphs=[];foreach($manifest['occupied'] as $id=>$v)$graphs[$id]=['hold'=>'DEV_GRAPH_OCCUPIED'];
-        $residual=EconomicFinalFiles::save($vault,['format'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','environment'=>'development','run'=>$manifest['run'],'stable_two_passes'=>true,'graphs'=>$graphs,'orphan_idpags'=>$manifest['orphan_idpags'],'graph_verified_manifest'=>$cfg['manifest_sha256'],'graph_verify_run'=>$cfg['run'],'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false]);
+        $residual=EconomicFinalFiles::save($vault,['format'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','environment'=>'development','run'=>$manifest['run'],'stable_two_passes'=>true,'graphs'=>$graphs,'orphan_idpags'=>$manifest['orphan_idpags'],'graph_verified_manifest'=>$cfg['manifest_sha256'],'graph_verify_run'=>$cfg['run'],'cutoff'=>$manifest['cutoff'],'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false]);
     }
     $r=['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','run'=>$cfg['run'],'mode'=>$mode,'status'=>$finished?'FINISHED':'IN_PROGRESS','phase'=>$mode,'binding'=>$binding,'manifest_sha256'=>$cfg['manifest_sha256'],'preview_sha256'=>$cfg['preview_sha256']??null,
-        'processed'=>$s['cursor'],'total'=>count($eligible),'ready_count'=>count($s['ready']),'ready'=>$s['ready'],'hold_counts'=>array_count_values($s['holds']),'holds'=>$s['holds'],'inserted_this_run'=>$s['inserted'],'covered'=>$s['covered'],'verified'=>$s['verified'],'residual_exclusion_sha256'=>$residual,'source_components'=>count($manifest['components']),'excluded_components'=>count($manifest['components'])-count($eligible),'flags_changed'=>0,'updated_utc'=>gmdate('c')];
+        'processed'=>$s['cursor'],'total'=>count($eligible),'ready_count'=>$mode==='PREVIEW'?($s['ready_count']??0):$readyIndex->count(),'ready_pages'=>$mode==='PREVIEW'?($s['ready_pages']??[]):[],'hold_counts'=>array_count_values($s['holds']),'holds'=>$s['holds'],'inserted_this_run'=>$s['inserted'],'covered'=>$s['covered'],'verified'=>$s['verified'],'residual_exclusion_sha256'=>$residual,'source_components'=>count($manifest['components']),'excluded_components'=>count($manifest['components'])-count($eligible),'flags_changed'=>0,'updated_utc'=>gmdate('c')];
     $sha=EconomicFinalFiles::save($root,$r);MigrationLiveAnalysis::atomic($root.'/'.$report,$r+['report_sha256'=>$sha]);exit(0);
 }catch(Throwable $e){$code=function_exists('devGraphError')?devGraphError($e):'GRAPH_BOOT';if($root&&$lock&&isset($report))try{MigrationLiveAnalysis::atomic($root.'/'.$report,['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','run'=>$cfg['run'],'mode'=>$cfg['mode'],'status'=>'ERROR','code'=>$code,'flags_changed'=>0]);}catch(Throwable){}fwrite(STDERR,$code.PHP_EOL);exit(1);
 }finally{foreach($db as $d)if($d->inTransaction())$d->rollback();if(is_resource($lock))fclose($lock);}
