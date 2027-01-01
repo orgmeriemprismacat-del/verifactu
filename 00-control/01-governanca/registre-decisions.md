@@ -7221,3 +7221,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 **ACORDADA quant a presentació/contrast per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cens A: recomptes per motiu solapables, files sense IDPAG separades, 24 motius del propietari, prioritat suggerida, ruta de resolució, consulta per IDPAG i blocs acotats de famílies compromeses del mateix run. Cap marcat artificial de resolució, no POST, no SQL ni escriure dades/estats/flags; A/B i portes d'APPLY intactes. Excepció FTP de dos fitxers de presentació fora dels fingerprints; mateix cron, mateix run. 35 proves incidències, 44 panell i regressions PHP WASM/Chromium PASS; informe parcial real contrastat localment, no publicat. Pendent hosting. NO GO.
 
 **Correcció d'integració (01/01/2027):** la consulta GET de filtres aprovada queda admesa al formulari PROD sense obrir POST amb query. Únic runtime `form-operator.php` fora de pins; 175 auth, 35 incidències i regressions PASS. Pendent FTP, mateix run, NO GO. Vegeu addenda de la decisió.
+
+
+### DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01 · Preparació automàtica de lots econòmics
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Cua existent, originals revisats per hash, prioritat WEB/SIF actives 0/1/M i saldo observat, lots segellats per propietari, sense repetir cens ni plans, sense escriptura de BD, flags o permisos. Sense originals genera peticions de prova, mai CHARGE/REFUND inferits. 23 proves de contracte i regressions PHP WASM PASS; sense MySQL/hosting. PENDENT VALIDACIÓ FISCAL · NO GO.

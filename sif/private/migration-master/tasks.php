@@ -45,6 +45,8 @@ $add('coordinate-first','Segellar el primer pla documental DEV',$d,$lots.'docume
 $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-coordinate-cron.php',$analysis,'sif_transfer_run',$data.'document-coordination/supplements/{run}/status.json',null,null,['FINISHED'],false,[],false);
 $add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)',$p,'migration-custody-preview/cron.php','migration-custody-preview/custody.local.php','run','migration-custody-preview-data/{run}/report.json');
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
+$add('economic-prepare','Reconstrucció econòmica A · preparar lots des de proves originals',$p,'migration-economic-final/prepare-cron.php',
+    'migration-economic-final/prepare.local.php','run','migration-economic-prepare-data/{run}/report.json',null,null,['FINISHED','REVIEW_REQUIRED'],false);
 foreach(['QUEUE','PREVIEW','APPLY','VERIFY'] as $mode){
     $add('economic-'.strtolower($mode),'Reconstrucció econòmica A/B · '.$mode,$mode==='QUEUE'?$both:$p,'migration-economic-final/cron.php',
         'migration-economic-final/economic-final.local.php','run','migration-economic-final-data/{run}/report.json',null,
@@ -59,4 +61,5 @@ foreach(['PREPARE'=>['prepare-report.json',['SEALED']],'APPLY'=>['apply-report.j
 }
 $add('priority-check','CONTRAST · famílies operatives (lectura; després dels lots)',$p,'migration-priority/cron.php','migration-priority/priority.local.php','run','migration-priority-data/{run}/report.json',null,null,['FINISHED'],false,[]);
 return $t;
+
 
