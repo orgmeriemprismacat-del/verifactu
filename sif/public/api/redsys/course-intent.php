@@ -174,6 +174,7 @@ try {
                 $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
             : $createIntent()
     );
+    \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($sifDb,$intent);
     $logSlowCourseIntent(200);
     JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {

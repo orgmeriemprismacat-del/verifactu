@@ -166,10 +166,18 @@ final class RedsysGiftPaymentIntentService
                     );
                 }
 
+                $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'REGAL',$giftId,null,(string)$staged['uuid_operation']);
+                $localCardProof=null;
+                foreach($replaced as $old){
+                    if(($staged['uuid_intent']??null)===$old['UUID_INTENT'])$staged['uuid_intent']=null;
+                    if(($input['ds_order']??null)===$old['DS_ORDER'])unset($input['ds_order']);
+                    $oldSnapshot=RedsysLocalCheckoutRetry::snapshot($old);
+                    if(isset($oldSnapshot['web_gift_card']))$localCardProof=$oldSnapshot['web_gift_card'];
+                }
                 $pending = $this->intentRepository->findUnnotifiedBySource(
                     $sifDb,
                     'REGAL',
-                    (string) $giftId
+                    (string) $giftId, false, null, false, true
                 );
                 if (count($pending) > 1) {
                     throw SifException::conflict(
@@ -183,7 +191,7 @@ final class RedsysGiftPaymentIntentService
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 $retirementCheckoutEvidence = null;
-                $retiredCardProof = null;
+                $retiredCardProof = $localCardProof;
                 if ($cutover) {
                     $linked = $staged['uuid_intent'];
                     if ($pending === [] && $linked !== null) {
@@ -218,7 +226,7 @@ final class RedsysGiftPaymentIntentService
                         $staged['uuid_intent'] = null;
                     }
                     $retirement->assertPrior($sifDb,$giftId,$staged['uuid_operation'],
-                        $pending !== [] ? $staged['uuid_intent'] : null);
+                        $pending !== [] ? $staged['uuid_intent'] : null, true);
                 }
                 if ($pending !== []) {
                     $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
@@ -276,13 +284,13 @@ final class RedsysGiftPaymentIntentService
 
                     $existingExpiry = trim((string) ($pending[0]['EXPIRES_AT'] ?? ''));
                     if ($existingExpiry !== '') {
-                        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
+                        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry,new \DateTimeZone('UTC'));
                         if (!$expiry instanceof \DateTimeImmutable) {
                             throw SifException::conflict(
                                 'Pending gift payment intent has an invalid expiry and requires reconciliation'
                             );
                         }
-                        $now = new \DateTimeImmutable('now');
+                        $now = new \DateTimeImmutable('now',new \DateTimeZone('UTC'));
                         if ($expiry <= $now) {
                             throw SifException::conflict(
                                 'Pending gift payment intent expired and requires reconciliation before a new charge'
@@ -409,11 +417,11 @@ final class RedsysGiftPaymentIntentService
             throw SifException::validation('Invalid Redsys gift intent TTL configuration');
         }
 
-        $now = new \DateTimeImmutable('now');
+        $now = new \DateTimeImmutable('now',new \DateTimeZone('UTC'));
         $latest = $now->modify('+' . $ttl . ' seconds');
         $raw = trim((string) $requested);
         if ($raw !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw,new \DateTimeZone('UTC'));
             if (!$expiry instanceof \DateTimeImmutable || $expiry <= $now || $expiry > $latest) {
                 throw SifException::validation(
                     'Invalid or unbounded Redsys gift intent expiry'

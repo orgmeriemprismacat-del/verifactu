@@ -47,7 +47,13 @@ $members=[1=>row(1,'67.50'),2=>row(2,'52.50')];
 ok(PackFinalPlan::propose($members,[1=>9000,2=>7000],12000,[],[])['status']==='ALREADY_NORMALIZED','idempotent no-change');
 $members=[1=>row(1,'90.00','95.00'),2=>row(2,'30.00','0.00')];
 rejected(fn()=>PackFinalPlan::propose($members,[1=>9000,2=>7000],12000,[],[]),'EXCESS_ATTRIBUTION_REVIEW');
-$report=['format'=>'PROD_SIF_FINAL_RECONCILIATION_V1','status'=>'FINISHED','plan_chain_complete'=>true,'stable_two_passes'=>true,'expected_plans'=>6,'plans'=>array_fill(0,6,[]),'assessment'=>'REVIEW_REQUIRED','go'=>'NO_GO','apply_authorized'=>false,'database_writes'=>0];
-PackFinalPlan::audit($report);ok(true,'stable full report');
-$report['plan_chain_complete']=false;rejected(fn()=>PackFinalPlan::audit($report),'FINAL_AUDIT_NOT_STABLE_COMPLETE');
+$report=['format'=>'PROD_SIF_FINAL_RECONCILIATION_V1','status'=>'FINISHED','plan_chain_complete'=>true,'stable_two_passes'=>true,'expected_plans'=>7,
+ 'plans'=>array_map(static fn($n)=>['hash'=>hash('sha256',(string)$n)],range(1,7)),'assessment'=>'REVIEW_REQUIRED','go'=>'NO_GO','apply_authorized'=>false,'database_writes'=>0];
+PackFinalPlan::audit($report,7);ok(true,'stable seven-plan report');
+$short=$report;$short['expected_plans']=6;array_pop($short['plans']);rejected(fn()=>PackFinalPlan::audit($short,7),'FINAL_AUDIT_NOT_STABLE_COMPLETE');
+$bad=$report;$bad['plans'][6]=$bad['plans'][5];rejected(fn()=>PackFinalPlan::audit($bad,7),'FINAL_AUDIT_NOT_STABLE_COMPLETE');
+$bad=$report;$bad['plans'][6]=['hash'=>'wrong'];rejected(fn()=>PackFinalPlan::audit($bad,7),'FINAL_AUDIT_NOT_STABLE_COMPLETE');
+$report['plan_chain_complete']=false;rejected(fn()=>PackFinalPlan::audit($report,7),'FINAL_AUDIT_NOT_STABLE_COMPLETE');
+$members=[1=>row(1,'90.00','0.00','0','PACK|10 PACK_TOTAL|90 PACK_TOTAL|80'),2=>row(2,'30.00')];
+rejected(fn()=>PackFinalPlan::propose($members,[1=>9000,2=>7000],12000,[],[]),'AMBIGUOUS_CHECKOUT_SNAPSHOT');
 echo "PASS $n assertions\n";

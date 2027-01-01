@@ -102,6 +102,7 @@ try {
             'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ]));
+    \Prisma\Sif\Service\RedsysDeferredLaunchEgress::assertLegacyResponse($sifDb,$intent);
     JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     $status = $exception instanceof SifException ? $exception->getCode() : 500;

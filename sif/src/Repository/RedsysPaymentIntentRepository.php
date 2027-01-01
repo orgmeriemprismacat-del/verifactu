@@ -40,28 +40,29 @@ final class RedsysPaymentIntentRepository
         string $sourceId,
         bool $excludeVerifiedRetired = false,
         ?int $idpag = null,
-        bool $forUpdate = false
+        bool $forUpdate = false, bool $checkout = false
     ): array {
-        return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, $excludeVerifiedRetired, $forUpdate);
+        return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, $excludeVerifiedRetired, $forUpdate, $checkout);
     }
 
     /** Shared recovery must inspect all receipt states for this IDPAG. */
     public function findUnnotifiedByIdpag(
         \PDO $db, string $sourceType, int $idpag,
-        bool $excludeVerifiedRetired = false, bool $forUpdate = false
+        bool $excludeVerifiedRetired = false, bool $forUpdate = false, bool $checkout = false
     ): array {
         if ($idpag <= 0) throw new \InvalidArgumentException('Positive shared IDPAG required');
-        return $this->findUnnotified($db, $sourceType, null, $idpag, $excludeVerifiedRetired, $forUpdate);
+        return $this->findUnnotified($db, $sourceType, null, $idpag, $excludeVerifiedRetired, $forUpdate, $checkout);
     }
 
     private function findUnnotified(
         \PDO $db, string $sourceType, ?string $sourceId, ?int $idpag,
-        bool $excludeVerifiedRetired, bool $forUpdate
+        bool $excludeVerifiedRetired, bool $forUpdate, bool $checkout
     ): array {
         $where = 'i.SOURCE_TYPE = ?';
         $params = [$sourceType];
         if ($sourceId !== null) { $where .= ' AND i.SOURCE_ID = ?'; $params[] = $sourceId; }
         if ($idpag !== null) { $where .= ' AND i.IDPAG = ?'; $params[] = $idpag; }
+        if ($checkout) $where .= " AND i.STATUS <> 'SUPERSEDED'";
         $retired = $excludeVerifiedRetired ? " AND NOT EXISTS (
             SELECT 1 FROM redsys_verified_intent_retirement r
             WHERE r.UUID_INTENT = i.UUID_INTENT
@@ -89,7 +90,7 @@ final class RedsysPaymentIntentRepository
             // Never swallow a connection, permission or unrelated SQL failure.
             if ($excludeVerifiedRetired && (string) ($error->errorInfo[0] ?? '') === '42S02'
                 && (int) ($error->errorInfo[1] ?? 0) === 1146) {
-                return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, false, $forUpdate);
+                return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, false, $forUpdate, $checkout);
             }
             throw SifException::unavailable('Redsys pending intent lookup unavailable');
         }
@@ -156,7 +157,7 @@ final class RedsysPaymentIntentRepository
     public function markReviewByDsOrder(\PDO $db, string $dsOrder): void
     {
         $stmt = $this->required(
-            $db, "UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ?", [$dsOrder]
+            $db, "UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ? AND STATUS <> 'SUPERSEDED'", [$dsOrder]
         );
         try {
             $affected = $stmt->rowCount();

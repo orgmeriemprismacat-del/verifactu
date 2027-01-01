@@ -9,7 +9,7 @@ use Prisma\Sif\Service\HistoricalLegacyAliasPolicy as D17;
 final class FinalSifAudit
 {
     const FORMAT='PROD_SIF_FINAL_RECONCILIATION_V1';
-    const VERSION='20270101-D17-01';
+    const VERSION='20270101-D17-02';
     const PLAN_COUNT=7;
     const PAGE=250;
     const MAX_KEYS=200000;
@@ -497,17 +497,17 @@ final class FinalSifAudit
             $timestampCols[$d]=array_column(self::read($d,"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND DATA_TYPE='timestamp' ORDER BY COLUMN_NAME"),'COLUMN_NAME');
         }
         $epochs=array_values(array_intersect($timestampCols[$base],$timestampCols[$counter],$spec['cols']));
-        $cols='*';foreach($epochs as $i=>$c)$cols.=',UNIX_TIMESTAMP('.ident($c).') AS '.ident('__audit_epoch_'.$i);
+        $cols='*';foreach($epochs as $i=>$column)$cols.=',UNIX_TIMESTAMP('.ident($column).') AS '.ident('__audit_epoch_'.$i);
         $page=self::page($base,'inscripcions','ID',$s['cursor'],$cols);$ids=array_column($page,'ID');
         $other=self::groups(self::in($counter,'SELECT '.$cols.' FROM inscripcions WHERE ID IN',$ids,' ORDER BY ID'),'ID');
         $keys=[];foreach($page as $r)$keys[]=self::hash([(string)$r['ID']]);
         $claims=self::groups(self::in($web,"SELECT key_hash,row_hash,batch_hash FROM prisma_web_origin WHERE table_name='inscripcions' AND key_hash IN",$keys,' ORDER BY key_hash'),'key_hash');
         $find=[];$counts=['rows'=>count($page),'matched'=>0,'owner_seen'=>0];
         foreach($page as $r){
-            $id=(int)$r['ID'];$otherRows=$other[$id]??[];$key=self::hash([(string)$r['ID']]);$c=$claims[$key]??[];
+            $id=(int)$r['ID'];$otherRows=$other[$id]??[];$key=self::hash([(string)$r['ID']]);$ownerRows=$claims[$key]??[];
             if($reverse){
                 if(count($otherRows)!==1)self::finding($find,'WEB_EXTRA_ENROLLMENT',$id);
-                if(count($c)!==1)self::finding($find,'WEB_ENROLLMENT_NO_OWNER',$id);
+                if(count($ownerRows)!==1)self::finding($find,'WEB_ENROLLMENT_NO_OWNER',$id);
                 else $counts['owner_seen']++;
                 if($otherRows)$counts['matched']++;
             }else{
@@ -515,10 +515,10 @@ final class FinalSifAudit
                 $counts['matched']++;
                 $a=MigrationInitialSource::digest($r,$spec['cols']);$b=MigrationInitialSource::digest($otherRows[0],$spec['cols']);
                 if($a!==$b)self::finding($find,'WEB_ENROLLMENT_SOURCE_DIFFERENT',$id);
-                foreach($epochs as $i=>$c)if(!self::same($r['__audit_epoch_'.$i],$otherRows[0]['__audit_epoch_'.$i])){
+                foreach($epochs as $i=>$column)if(!self::same($r['__audit_epoch_'.$i],$otherRows[0]['__audit_epoch_'.$i])){
                     self::finding($find,'WEB_ENROLLMENT_TIMESTAMP_INSTANT_DIFFERENT',$id);break;
                 }
-                if(count($c)!==1||$c[0]['row_hash']!==$b||!MigrationInitialSource::hex($c[0]['batch_hash']))
+                if(count($ownerRows)!==1||$ownerRows[0]['row_hash']!==$b||!MigrationInitialSource::hex($ownerRows[0]['batch_hash']))
                     self::finding($find,'WEB_ENROLLMENT_OWNER_CHANGED',$id);
                 else $counts['owner_seen']++;
             }

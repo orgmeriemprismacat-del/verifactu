@@ -25,9 +25,9 @@ final class SharedRecipientScopeRepository
 {
     private const UUID = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D';
 
-    public function lockScope(PDO $db, string $uuidOperation, int $idpag, ?string $ignoreDsOrder = null): array
+    public function lockScope(PDO $db, string $uuidOperation, int $idpag, ?string $ignoreDsOrder = null,bool $retryPreview=false): array
     {
-        return $this->readLockedScope($db,$uuidOperation,$idpag,$ignoreDsOrder,null);
+        return $this->readLockedScope($db,$uuidOperation,$idpag,$ignoreDsOrder,null,$retryPreview);
     }
 
     /**
@@ -59,7 +59,7 @@ final class SharedRecipientScopeRepository
             throw SifException::conflict('Scoped PACK retirement no longer matches frozen allocation and balance');
     }
 
-    private function readLockedScope(PDO $db,string $uuidOperation,int $idpag,?string $ignoreDsOrder,?array $retiringIntent):array
+    private function readLockedScope(PDO $db,string $uuidOperation,int $idpag,?string $ignoreDsOrder,?array $retiringIntent,bool $retryPreview=false):array
     {
         if (!$db->inTransaction() || preg_match(self::UUID, $uuidOperation) !== 1 || $idpag < 1
             || ($ignoreDsOrder !== null && preg_match('/^[A-Za-z0-9]{4,40}$/D', $ignoreDsOrder) !== 1)) {
@@ -494,7 +494,7 @@ final class SharedRecipientScopeRepository
             if(($fund['MOVEMENT_TYPE']??null)==='COMPENSATION_ALLOCATION'&&isset($verifiedCompensations[$fund['UUID_PAYMENT']??'']))continue;
             if (($fund['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION' || !isset($paymentMap[$fund['UUID_PAYMENT'] ?? ''])) throw SifException::conflict('Recipient operation contains an orphan or adjusted fund movement');
         }
-        $this->assertBankFamily($db,$uuidOperation,$idpag,$source,$paymentMap,$ignoreDsOrder,$retiringIntent);
+        $this->assertBankFamily($db,$uuidOperation,$idpag,$source,$paymentMap,$ignoreDsOrder,$retiringIntent,$retryPreview);
         $invoiceCoverage = []; $paidTotal = 0;
         foreach ($invoiceMap as $uuid => $entry) {
             $paid = $paidByInvoice[$uuid] ?? 0;
@@ -575,7 +575,7 @@ final class SharedRecipientScopeRepository
         return $selected;
     }
 
-    private function assertBankFamily(PDO $db,string $uuidOperation,int $idpag,string $source,array $payments,?string $ignoreOrder,?array $retiringIntent=null): void
+    private function assertBankFamily(PDO $db,string $uuidOperation,int $idpag,string $source,array $payments,?string $ignoreOrder,?array $retiringIntent=null,bool $retryPreview=false): void
     {
         $intents=$this->all($db,'SELECT * FROM redsys_payment_intent WHERE IDPAG=? ORDER BY DS_ORDER FOR UPDATE',[$idpag]);
         $notifications=$this->all($db,'SELECT * FROM redsys_notifications WHERE IDPAG=? ORDER BY DS_ORDER FOR UPDATE',[$idpag]);
@@ -632,6 +632,12 @@ final class SharedRecipientScopeRepository
             // never recycle its DS_ORDER or its idempotency key.
             if($this->isFinalScopedDecline($db,$uuidOperation,$intent,$notification,$queue,$idpag,$source)) {
                 unset($byNotification[$order],$byQueue[$order]);continue;
+            }
+            if($retryPreview&&\Prisma\Sif\Service\RedsysLocalCheckoutRetry::enabled()&&$notification===null&&$queue===null&&\Prisma\Sif\Service\RedsysLocalCheckoutRetry::expired($intent)){
+                \Prisma\Sif\Service\RedsysLocalCheckoutRetry::assertNoLocalReceipt($db,$intent);continue;
+            }
+            if($queue===null&&($intent['STATUS']??null)===\Prisma\Sif\Service\RedsysLocalCheckoutRetry::STATE){
+                \Prisma\Sif\Service\RedsysLocalCheckoutRetry::assertNoLocalReceipt($db,$intent);unset($byNotification[$order]);continue;
             }
             if(($intent['STATUS']??null)==='CANCELLED' && $notification===null && $queue===null){
                 $retired=$this->all($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);

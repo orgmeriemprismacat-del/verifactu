@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli')exit(1);
+define('PRISMA_MIGRATION_ANALYSIS',true);
+define('PRISMA_BATCH_PRIVATE',true);
+$private=dirname(__DIR__,2);
+require_once $private.'/migration/lots/analysis-core.php';
+require_once $private.'/migration/lots/initial-source.php';
+require_once $private.'/migration-coverage/audit-support.php';
+require_once $private.'/migration-coverage/coverage.php';
+require_once dirname(__DIR__).'/economic.php';
+require_once dirname(__DIR__).'/projection.php';
+require_once dirname(__DIR__).'/runtime.php';
+$n=0;
+function ok(bool $v,string $why):void{global $n;if(!$v)throw new RuntimeException($why);$n++;}
+function reject(callable $fn,string $code):void{try{$fn();}catch(DomainException $e){ok($e->getMessage()===$code,$code);return;}throw new RuntimeException('Expected '.$code);}
+$h=str_repeat('a',64);$b=str_repeat('b',64);$uuid='10000000-0000-4000-8000-000000000001';$root='10000000-0000-4000-8000-000000000002';
+$proof=['format'=>MigrationEconomic::PROOF_FORMAT,'reviewed'=>true,'reviewer'=>'test only','reviewed_at'=>'2027-01-01 01:00:00','original_artifact'=>$b,'artifact_kind'=>'REDSYS_SETTLEMENT',
+    'decision'=>['kind'=>'CHARGE','method'=>'REDSYS','ref'=>'000012345678','date'=>'2025-01-01 10:00:00','idpag'=>11,'amount'=>'60.00','parts'=>[['invoice'=>1,'line'=>1,'student'=>3,'amount'=>'60.00']]]];
+$a=MigrationEconomic::receipt($proof,$h);
+ok($a['settled']&&$a['approved']&&$a['proof']===$h,'canonical charge shape');
+ok(MigrationEconomic::ref('REDSYS','000012345678')===MigrationEconomic::ref('REDSYS','12345678'),'padded receipt duplicate');
+ok(MigrationEconomic::money(-501)==='-5.01','integer decimal');
+reject(fn()=>MigrationEconomic::cents('0.009'),'ECON_MONEY');
+reject(fn()=>MigrationEconomic::receipt(array_replace($proof,['artifact_kind'=>'INVOICE']),$h),'ECON_RECEIPT_EVIDENCE');
+reject(fn()=>MigrationEconomic::receipt(array_replace_recursive($proof,['decision'=>['amount'=>'61.00']]),$h),'ECON_PART_SUM');
+reject(fn()=>MigrationEconomic::receipt(array_replace_recursive($proof,['decision'=>['idpag'=>19680]]),$h),'ECON_SPECIALIST');
+reject(fn()=>MigrationEconomic::receipt(array_replace_recursive($proof,['decision'=>['kind'=>'CREDIT']]),$h),'ECON_KIND_DEFERRED');
+ok(MigrationEconomic::sourceHints(['data_pagament'=>'2025-01-01 10:00:00','num_comanda'=>'123','forma_pagament'=>'TPV'],true,[])==='REDSYS_SETTLEMENT_EVIDENCE_REQUIRED','hint not proof');
+ok(MigrationEconomic::sourceHints([],true,[[]])==='EXISTING_ALLOCATION_REVIEW','existing allocation');
+$docs=[1=>['claim_exact'=>true,'family'=>8,'series'=>'A','recipient'=>'synthetic','total'=>10000,'digest'=>$b]];
+$members=[3=>['web_exact'=>true,'idpag'=>11,'family'=>8,'digest'=>$h,'net'=>6000,'discount_type'=>11,'usoc_model'=>null]];
+$lines=[1=>[1=>['id'=>9,'source_id'=>1,'total'=>10000]]];$relations=[1=>[3=>['line_id'=>9]]];
+$e=MigrationEconomic::confirmReceipt($a,$docs,$members,$lines,$relations,[]);
+ok($e['kind']==='EVENT'&&$e['member_digests'][3]===$h&&$e['invoice_digests'][1]===$b,'owner digests');
+reject(fn()=>MigrationEconomic::confirmReceipt($a,$docs,$members,$lines,$relations,['invoice'=>[1=>5000]]),'ECON_INVOICE_CAP');
+reject(fn()=>MigrationEconomic::confirmReceipt($a,$docs,$members,$lines,[1=>[3=>['line_id'=>10]]],[]),'ECON_LINE_RELATION');
+$multi=$lines;$multi[1][2]=['id'=>10,'source_id'=>1,'total'=>1000];
+reject(fn()=>MigrationEconomic::confirmReceipt($a,$docs,$members,$multi,[1=>[3=>['line_id'=>null]]],[]),'ECON_LINE_RELATION');
+$seen=[];$taken=[];MigrationEconomic::reserve($e,$seen,$taken);
+ok($taken['line'][1][1]===6000&&$taken['invoice'][1]===6000,'cumulative cap');
+$dupe=$e;$dupe['decision']['proof']=$b;$dupe['decision']['ref']='12345678';
+reject(fn()=>MigrationEconomic::reserve($dupe,$seen,$taken),'ECON_RECEIPT_REUSED');
+$refund=$proof;$refund['artifact_kind']='BANK_SETTLEMENT';$refund['decision']=['kind'=>'REFUND','method'=>'TRANSFERENCIA','ref'=>'refund1','date'=>'2025-02-01 10:00:00','idpag'=>11,'amount'=>'30.00',
+    'parts'=>[['invoice'=>2,'line'=>1,'student'=>3,'amount'=>'30.00']],'origin'=>3,'original'=>1,'rectifier'=>2,'beneficiary'=>'synthetic','funds'=>[$root=>3000]];
+$r=MigrationEconomic::receipt($refund,$b);
+$docs[2]=['claim_exact'=>true,'family'=>8,'series'=>'R','recipient'=>'synthetic','total'=>-3000,'digest'=>$b,'rectifies'=>1];$lines[2]=[1=>['id'=>10,'source_id'=>2,'total'=>-3000]];$relations[2]=[3=>['line_id'=>10]];
+$funds=[$root=>['safe'=>true,'member'=>3,'available'=>3000]];
+ok(MigrationEconomic::confirmReceipt($r,$docs,$members,$lines,$relations,[],$funds)['decision']['kind']==='REFUND','refund verified root');
+reject(fn()=>MigrationEconomic::confirmReceipt($r,$docs,$members,$lines,$relations,['fund'=>[$root=>1]],$funds),'ECON_FUND_AVAILABLE');
+$price=$proof;$price['artifact_kind']='COMMERCIAL_ORIGINAL_TERMS';$price['decision']=['kind'=>'PRICE','type'=>'CURS','idpag'=>11,'total'=>'60.00','members'=>[['student'=>3,'base'=>'100.00','discount'=>'40.00','promotion'=>1,'code'=>'TEST','kind'=>'UNIQUE','mode'=>'AMOUNT']]];
+$pr=MigrationEconomic::pricing($price,$h);ok(MigrationEconomic::confirmPrice($pr,$members)['kind']==='PRICE','commercial snapshot');
+$bad=$members;$bad[3]['net']=6100;reject(fn()=>MigrationEconomic::confirmPrice($pr,$bad),'ECON_PRICE_NET_SOURCE');
+ok(count(MigrationEconomicProjection::WEB)===11&&count(MigrationEconomicProjection::SIF)===22,'33 reconstruction targets');
+ok(MigrationEconomicProjection::SIF['historical_compensation_fiscal_binding'][0]==='CREDIT_DEFERRED','credit deferred');
+$if=['AUDIT_SOURCE_ID'=>1,'UUID_FACTURA'=>$uuid,'CLAIM_UUID'=>$uuid,'CLAIM_KEY'=>'HISTORIC_WEB_FACTURES:1','IDEMPOTENCY_KEY'=>'HISTORIC_WEB_FACTURES:1','ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO','TIPUS_SERIE'=>'A','EMESA_ABANS_COBRAMENT'=>1];
+$ir=[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>3,'RELATION_TYPE'=>'ORIGIN']];
+$im=[['ID'=>3,'web_exact'=>true]];
+ok(MigrationEconomicProjection::before($if,$ir,[],$im)['status']==='BEFORE_OWNER_CANDIDATE','exact before candidate');
+ok(MigrationEconomicProjection::before($if,$ir,[],[...$im,['ID'=>4,'web_exact'=>true]])['status']==='BEFORE_RELATION_REVIEW','partial family rejected');
+ok(MigrationEconomicProjection::before($if,$ir,[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>3,'UUID_FACTURA'=>$uuid,'IDEMPOTENCY_KEY'=>'wrong']],$im)['status']==='BEFORE_CLAIM_CONFLICT','wrong claim');
+$if['EMESA_ABANS_COBRAMENT']=0;ok(MigrationEconomicProjection::before($if,$ir,[],$im)['status']==='NOT_BEFORE_PAYMENT','no inference from date');
+echo "ECON_CONTRACT_OK $n\n";

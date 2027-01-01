@@ -25,3 +25,6 @@ Alternatives descartades: allargar TTL, marcar `CANCELLED` per temps, crear evid
 - **VERIFICAT/DESPLEGAT:** no acreditat MySQL real, FTP, configuració/cron, banc, consulta real de comanda, concorrència amb callback, reentrada i nova ordre, ni PRE/PROD. Cap flag, factura, cobrament o retirada real. NO GO per renovar una ordre concreta sense prova final.
 
 Sense impacte funcional en l'inventari de la intranet de gestió: és un cron intern PAY, ni canvi de pantalla ni permís de gestió.
+
+
+**SUPERADA PARCIALMENT (01/01/2027, Meriem):** [DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01](DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md) substitueix, només per a nous checkouts DEV/PROD, l'exigència de prova bancària de tancament definitiu. SUPERSEDED és una substitució local, no prova d'impagament; els callbacks tardans/solapats van a revisió, no es consulta el banc ni s'activa cap flag. La retirada verificada administrativa roman diferenciada.

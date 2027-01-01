@@ -6,7 +6,7 @@ require_once dirname(__DIR__).'/checkout-release/inc/PackEnrollmentMoneyAllocato
 final class PackFinalPlan
 {
     const FORMAT = 'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1';
-    const VERSION = '20270101-01';
+    const VERSION = '20270101-DEV-QA-02';
     const PAGE = 12;
     const MAX_MEMBERS = 200;
 
@@ -106,7 +106,16 @@ final class PackFinalPlan
             self::check(($r['FRACCIONAT']??null)==='0' || ($r['FRACCIONAT']??null)===null,'FRACTION_EXCEPTION_REVIEW');
             $old[$id]=[$price,$paid,$fee];$feeTotal+=$fee;$oldPrice+=$price;$oldPaid+=$paid;
             if ($paid>$price) $overages[$id]=$paid-$price;
-            if (self::snapshot($r)) $hasSnapshot=true;
+            if (self::snapshot($r)) {
+                $hasSnapshot=true;$fields=[];
+                foreach(preg_split('/\s+/',trim((string)$r['OBSERVACIONS']))?:[] as $token){
+                    $parts=explode('|',$token,2);
+                    if(count($parts)!==2)continue;
+                    $key=strtoupper($parts[0]);
+                    if(!in_array($key,['PACK','PACK_ORDINAL','PACK_BASE','PACK_DISCOUNT','PACK_DISCOUNT_PCT','PACK_TOTAL','RID','RH1'],true))continue;
+                    self::check(!isset($fields[$key]),'AMBIGUOUS_CHECKOUT_SNAPSHOT');$fields[$key]=true;
+                }
+            }
             if (($r['FACTURA_RELACIONADA']??null)!==null && !in_array($r['FACTURA_RELACIONADA'],['','0'],true)) $fiscal=true;
             if (($r['DATA_PAG']??null)!==null || ($r['FORMA_PAGAMENT_PRESENT']??'0')!=='0') $fiscal=true;
         }
@@ -139,10 +148,14 @@ final class PackFinalPlan
             'apply_authorized'=>false];
     }
 
-    static function audit(array $r): void {
+    static function audit(array $r,int $expectedPlans): void {
+        $plans=$r['plans']??null;
+        $hashes=is_array($plans)?array_column($plans,'hash'):[];
         self::check(($r['format']??null)==='PROD_SIF_FINAL_RECONCILIATION_V1'&&($r['status']??null)==='FINISHED'
             &&($r['plan_chain_complete']??null)===true&&($r['stable_two_passes']??null)===true
-            &&($r['expected_plans']??null)===6&&is_array($r['plans']??null)&&count($r['plans'])===6
+            &&$expectedPlans>0&&($r['expected_plans']??null)===$expectedPlans&&is_array($plans)&&array_is_list($plans)&&count($plans)===$expectedPlans
+            &&count($hashes)===$expectedPlans&&count(array_unique($hashes))===$expectedPlans
+            &&!array_filter($hashes,static fn($h)=>!is_string($h)||preg_match('/^[a-f0-9]{64}$/D',$h)!==1)
             &&in_array($r['assessment']??null,['RECONCILED_OBSERVATION','REVIEW_REQUIRED'],true)
             &&($r['go']??null)==='NO_GO'&&($r['apply_authorized']??null)===false
             &&($r['database_writes']??null)===0,'FINAL_AUDIT_NOT_STABLE_COMPLETE');

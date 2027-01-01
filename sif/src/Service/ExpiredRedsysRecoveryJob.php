@@ -27,7 +27,7 @@ final class ExpiredRedsysRecoveryJob
 
     public function __construct(private readonly \PDO $db,private readonly string $merchant,private readonly string $actor)
     {
-        if(!preg_match('/^[0-9]{9}$/D',$merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
+        if(!ExpiredRedsysRecoveryProof::merchantCode($merchant))throw new \RuntimeException('RECOVERY_MERCHANT_UNAVAILABLE');
     }
 
     public function counts():array

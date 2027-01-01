@@ -235,6 +235,8 @@ final class RedsysGroupPaymentIntentService
             (new GroupSchoolPayerTakeoverGuard())
                 ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
 
+            $replaced=RedsysLocalCheckoutRetry::scope($sifDb,'GRUP',$idpag,null,$uuidOperation);
+            foreach($replaced as $old)if(($operation['UUID_INTENT']??null)===$old['UUID_INTENT'])$operation['UUID_INTENT']=null;
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(
@@ -359,7 +361,7 @@ final class RedsysGroupPaymentIntentService
                 throw SifException::conflict('Earlier group Redsys callback must settle before another receipt');
             }
             $unnotified = $this->intentRecords->findUnnotifiedByIdpag(
-                $sifDb, 'GRUP', $idpag, true, true
+                $sifDb, 'GRUP', $idpag, true, true, true
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
@@ -438,9 +440,7 @@ final class RedsysGroupPaymentIntentService
                 'terminal' => $terminal,
                 'snapshot' => $snapshot,
                 'created_by' => $createdBy,
-                'expires_at' => isset($input['expires_at'])
-                    ? trim((string) $input['expires_at'])
-                    : null,
+                'expires_at' => RedsysLocalCheckoutRetry::deadline($input['expires_at']??null),
             ]);
 
             if ($linkedIntent === '') {

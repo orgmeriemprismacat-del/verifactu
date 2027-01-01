@@ -197,10 +197,10 @@ final class RedsysPaymentIntentService
         $sourceId = (string) $inscriptionId;
         $outstanding = array_merge(
             $this->intents->findUnnotifiedBySource(
-                $db, 'CURS', $sourceId, true, null, true
+                $db, 'CURS', $sourceId, true, null, true, true
             ),
             $this->intents->findUnnotifiedBySource(
-                $db, 'USOC_ALUMNE', $sourceId, true, null, true
+                $db, 'USOC_ALUMNE', $sourceId, true, null, true, true
             )
         );
         if (count($outstanding) > 1) {
@@ -566,10 +566,10 @@ final class RedsysPaymentIntentService
                         $previous=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByIdempotencyKey($db,'UC019A|USOC_STUDENT_INSTALLMENT|'.ManualUsocStudentInstallment::fractionSource((int)$sourceId,$idpag,$before,$attempt-1),true);
                         if(!$previous||$previous['STATUS']!=='READY_FOR_PAYMENT'||$previous['UUID_INTENT']!==null||$previous['UUID_FACTURA']!==null||$previous['UUID_PAYMENT']!==null)
                             throw SifException::conflict('Previous student interval must have verified retirement');
-                        $this->assertVerifiedIndividualRetirementStillUnpaid($db,$previous,$idpag,(int)$sourceId,'USOC_ALUMNE');
+                        $this->assertIndividualCheckoutRenewal($db,$previous,$idpag,(int)$sourceId,'USOC_ALUMNE');
                     }
                     if($op['STATUS']==='READY_FOR_PAYMENT')
-                        $this->assertVerifiedIndividualRetirementStillUnpaid($db,$op,$idpag,(int)$sourceId,'USOC_ALUMNE');
+                        $this->assertIndividualCheckoutRenewal($db,$op,$idpag,(int)$sourceId,'USOC_ALUMNE');
                 }elseif(ManualUsocStudentInstallment::familyExists($db,(int)$sourceId,$idpag)){
                     throw SifException::conflict('USOC student installment owner already established');
                 }
@@ -699,6 +699,20 @@ final class RedsysPaymentIntentService
     }
 
     /** No callback, money, claim or queue may exist for an offered order. */
+    /** Local checkout retry checks existing SIF custody only. Not bank closure. */
+    public function assertLocalRetryEvidenceEmpty(\PDO $db,array $saved,bool $lock=true):void
+    {
+        $this->assertNoBankEvidenceForReuse($db,$saved,$lock);
+    }
+
+    /** Checkout-only replacement authority. Existing administrative proof APIs remain unchanged. */
+    public function assertIndividualCheckoutRenewal(\PDO $db,array $operation,int $idpag,int $id,string $type,bool $lock=true):void
+    {
+        $this->assertRetiredEnrollmentOrdersStillUnpaid($db,$idpag,$id);
+        if(RedsysLocalCheckoutRetry::operationHistory($db,(string)$operation['UUID_OPERATION'],$type,$id,$idpag,$lock)!==[])return;
+        $this->assertVerifiedIndividualRetirementStillUnpaid($db,$operation,$idpag,$id,$type,$lock);
+    }
+
     private function assertNoBankEvidenceForReuse(\PDO $db, array $saved, bool $lock = true): void
     {
         $order = $saved['DS_ORDER'] ?? null;

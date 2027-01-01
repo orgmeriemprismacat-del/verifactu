@@ -152,9 +152,16 @@ final class RedsysCoursePaymentIntentService
                 );
             }
             $unnotified = array_merge(
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true, null, false, true),
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true, null, false, true)
             );
+            // The locked create transaction supersedes expired attempts. This
+            // preflight only filters candidates; it never mutates bank state.
+            if(RedsysLocalCheckoutRetry::enabled()){
+                $expired = array_filter($unnotified, [RedsysLocalCheckoutRetry::class, 'expired']);
+                foreach($expired as $old)if(($input['ds_order']??null)===$old['DS_ORDER'])unset($input['ds_order']);
+                $unnotified = array_values(array_filter($unnotified, static fn(array $i):bool=>!RedsysLocalCheckoutRetry::expired($i)));
+            }
             if (count($unnotified) > 1) {
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
             }
@@ -476,6 +483,8 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents, $idpag);
+            $superseded=RedsysLocalCheckoutRetry::scope($sifDb,'CURS',(int)$inscription['ID'],$idpag);
+            foreach($superseded as $old)if($requestedDsOrder===$old['DS_ORDER'])$requestedDsOrder='';
             // A newly staged payment event may differ from the operation
             // previously retired for this enrollment. Recheck ALL retired
             // bank orders before a fresh CURS checkout, not only this event.
@@ -1090,6 +1099,8 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('UC004 USOC card quota requires exact independent outstanding balance');
                 Uc004MultilineUsocQuota::assertCardBinding($sifDb,$account,$id,$snapshot);
                 Uc004MultilineMemberAccount::assertMember($sifDb,$account,$id,$idpag,$studentCents,$paidCents);
+                $replaced=RedsysLocalCheckoutRetry::supersedeDirectStudent($sifDb,$id,$idpag);
+                foreach($replaced as $old)if($dsOrder===$old['DS_ORDER'])$dsOrder=$this->orders->generate();
                 Uc004MultilineWebProjection::assertCurrentStudent($sifDb,$legacyDb,$account,$id,$idpag,$paidCents,$dsOrder,$snapshot);
                 $this->assertRetiredEnrollmentOrdersStillUnpaid($sifDb,$idpag,$id);
                 $existing=$this->intentRecords->findByDsOrder($sifDb,$dsOrder,true);
@@ -1104,6 +1115,8 @@ final class RedsysCoursePaymentIntentService
                     'billing'=>$snapshot['confirmed_billing'],'currency'=>'EUR','terminal'=>$terminal];
             }
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            $superseded=RedsysLocalCheckoutRetry::scope($sifDb,'USOC_ALUMNE',(int)$inscription['ID'],$idpag);
+            foreach($superseded as $old)if($dsOrder===$old['DS_ORDER'])$dsOrder=$this->orders->generate();
             // The same enrollment may have prior CURS or USOC_ALUMNE orders.
             // Any late signed receipt on a bank-verified retirement blocks
             // this USOC checkout, even with a newly staged commercial UUID.
@@ -1348,7 +1361,7 @@ final class RedsysCoursePaymentIntentService
         int $inscriptionId,
         string $sourceType
     ): void {
-        $this->intents->assertVerifiedIndividualRetirementStillUnpaid(
+        $this->intents->assertIndividualCheckoutRenewal(
             $db, $operation, $idpag, $inscriptionId, $sourceType
         );
     }

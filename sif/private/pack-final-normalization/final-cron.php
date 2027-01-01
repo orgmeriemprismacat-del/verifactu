@@ -31,7 +31,7 @@ try{
     $report=$privateRead($preview.'/report.json',$c['preview_report_sha256']);
     PackFinalPlan::check($report['run']===$c['preview_run']&&MigrationLiveAnalysis::validRun($report['audit_run']??null)&&MigrationInitialSource::hex($report['audit_report_sha256']??null),'PREVIEW_RUN');
     $ar=$privateRead($pay.'/private/migration-data/final-sif-audit/'.$report['audit_run'].'/report.json',$report['audit_report_sha256']);
-    PackFinalPlan::audit($ar);
+    PackFinalPlan::audit($ar,FinalSifAudit::PLAN_COUNT);
     PackFinalPlan::check(($ar['run']??null)===$report['audit_run'],'AUDIT_RUN');
     PackFinalPlan::check(!is_link($base.'/lock'),'LOCK_PATH');$lock=fopen($base.'/lock','c');PackFinalPlan::check(is_resource($lock)&&flock($lock,LOCK_EX|LOCK_NB),'PACK_FINAL_BUSY');
     $rows=PackFinalExecutor::previewRows($preview,$report);
@@ -72,6 +72,7 @@ try{
     $sha=$c['execution_plan_sha256'];$plan=$privateRead($planFile,$sha);
     PackFinalPlan::check($plan['format']===PackFinalExecutor::FORMAT&&$plan['binding']===$binding&&$plan['preview_sha256']===$c['preview_report_sha256']
         &&count($plan['cases'])===count($rows),'EXECUTION_PLAN_BINDING_CHANGED');
+    PackFinalExecutor::assertCensus($db,$rows,$plan['no_idpag']);
     $ready=array_values(array_filter($plan['cases'],static fn($r)=>$r['status']==='READY'));
     $review=array_values(array_filter($plan['cases'],static fn($r)=>!in_array($r['status'],['READY','PRESERVE_HISTORY','EXCLUDED_DUPLICATES'],true)));
     if($mode==='APPLY'){

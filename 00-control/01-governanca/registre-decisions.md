@@ -7069,3 +7069,42 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## 2027-01-01 · DEC-MIG-D17-2027-01-01-01 — Àlies històrics duplicats
 
 **ACORDADA la programació i integració a main per Meriem.** [Decisió](DEC-MIG-D17-2027-01-01-01.md) · [runbook](../../sif/private/migration/lots/D17-COMPLEMENT.md). 17 casos privats (16 candidats a arxiu D i un pendent d'emissió preservat); catàleg d'empremtes exactes, cron lector independent, setè pla disjunt, SQL privat previsualitzable i conciliació de set plans. 291 comprovacions PHP WASM de política amb fixture privat i dades sintètiques; MySQL/FTP i compilació real pendents. NO GO: cap dada, flag, pla anterior o configuració de PROD modificats. Sense impacte WEB/INTRANET.
+
+
+## 2027-01-01 · DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01 — Compatibilitat literal FUC 8/9 al cron privat
+
+**ACORDADA expressament per Meriem:** el banc li va facilitar el codi de vuit dígits utilitzat històricament; adaptar el cron a 8/9 dígits, sense modificar credencials, activar flags ni cobrar. [Decisió](DEC-UC112-RECOVERY-MERCHANT-FORMAT-2027-01-01-01.md). SUPERADA només validació de longitud exacta 9 d'UC112; identitat literal estricta (cap padding/coerció), entorn, HMAC, proves de tancament definitiu, custòdia i propietaris amb gates/locks intactes. 183 + 37 + 26 + 51 proves offline PASS; hosting/FTP/banc/retirada reals pendents. Cap flag, cobrament, factura ni canvi de BD.
+
+
+### 01/01/2027 · DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01 — Perímetre complementari i saldos diferits
+
+**ACORDADA la preparació per Meriem:** [decisió i límits](DEC-MIG-COMPLEMENT-WEB-SIF-2027-01-01-01.md). Promocions/codis_errors_web/tramitsDep importació manual; provincies/keywords excloses; REGAL només necessitat acreditada (criteri concret pendent); credit_balance diferit, no backfill ni esborrat. Deu taules amb SELECTs privats de PK absents, divergències i extres en revisió; lector independent de claims WEB/inscripcions, diagnòstic de rellotge i residuals fiscals, no executor ni classificació definitiva dels set plans. [Runbook](../../sif/private/migration-complement/README.md) i [roadmap](../../sif/private/migration-complement/ROADMAP.md). 27 contractes PHP WASM i lint, prova estàtica PASS; MySQL/hosting i verificació fiscal pendents. Cap canvi del migrador, dades, flags, DDL, secrets, plans o codi de runtime. NO GO d'aplicació.
+
+
+## 2027-01-01 · DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01 — Recuperació sense bloqueig indefinit
+
+**ACORDADA (objectiu) per Meriem:** completar recuperació automàtica de cinc circuits sense flags ni cobrament. [Decisió i límits](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md). Protocol de no-exposició de dues fases PENDENT; mai inferir prova de no-exposició d'absència de registre històric, timeout o caducitat. Productor bancari segueix pendent del contracte; no tocar regles UC112/owners. Implementat només SQL de contrast exacte de custòdia i owner, 61 fixtures SQLite PASS; MySQL/ordre real no resolta, cap mutació, cobrament o activació.
+
+
+**01/01/2027 · Seguiment DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01:** Meriem reitera completar la recuperació dels cinc circuits sense flags ni cobrar. [Nucli de custòdia](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md#seguiment-01012027--nucli-de-custòdia-de-lliurament) implementat candidat, INSERT nou i capacitat opaca, estats monotònics i transaccions/locks, marca local separada del banc, DDL no aplicat. 115 proves PHP WASM offline PASS. Pendent integració indivisible emissors/replays/owners/callback i font bancària per exposats/històrics. Cap desplegament, dada real, flag o cobrament; no retirada de l'ordre PROD.
+
+
+**01/01/2027 · Seguiment DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01:** [integració parcial](DEC-UC112-RECOVERY-NONEXPOSURE-2027-01-01-01.md): barrera de sortida dels cinc orígens i productor privat de sobre HMAC via adaptador bancari de confiança, 63 + 42 comprovacions PHP WASM i sintaxi PASS. Sense adaptador real ni renovació local connectada; pendent protocol complet, MySQL i consulta bancària autenticada. Ordre real no retirada; cap flag, DDL, cobrament o mutació de PROD.
+
+
+## 2027-01-01 · DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01 — Migració econòmica i reconstrucció
+
+**ACORDADA quant a preparació, per Meriem:** [decisió i límits](DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01.md); [runbook](../../sif/private/migration-economics/README.md). Cens per lots i conciliació de rebuts/assignacions/roots, no inferir cobraments de factures ni usar liquidacions de tutors. Candidats CHARGE/REFUND/PRICE amb originals revisats, grafs/claims, imports exactes, deduplicació i set plans/auditoria abans de considerar noves decisions a PROD. Cobertura prèvia i partició fiscal única via propietaris, matriu 11 WEB + 22 SIF, resta en revisió amb originals. credit_balance diferit. 26 contractes PHP WASM, lint i contracte estàtic PASS. MySQL/hosting, fiscalitat i executors/especialistes restants pendents; no es declara migració completa. Cap canvi del motor existent, plans, flags, dades ni desplegament. NO GO.
+
+
+## 2027-01-01 · DEC-MIG-PACK-FINAL-QA-2027-01-01-01 — Validació PACK DEV no destructiva
+
+**ACORDADA per Meriem:** [decisió i límits](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md). Ajust als set plans fiscals, cens segellat, verificació estricta de procedència i moviments, dependències PAY i cron privat DEV de lectura. 10.000 propietats, 125 proves PHP WASM i sintaxi PASS. Pendent execució real del cron DEV i report; la conciliació es projecta en memòria i no aplica ni certifica una escriptura real. Cap canvi del migrador actual, dades, DDL, flag o cobrament. NO GO productiu.
+
+
+## 2027-01-01 · DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 — Reintent local sense consulta bancària
+
+**ACORDADA expressament per Meriem:** [decisió transversal](DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01.md). SUPERADA PARCIALMENT la necessitat de consulta bancària/prova definitiva per preparar un nou checkout CURS/PACK/GRUP/USOC/REGAL DEV/PROD. SUPERSEDED preserva l'intent, allibera l'owner local sota transacció, no acredita impagament ni altera saldo. Cinc custòdies locals, replay idempotent, incidència HIGH de possible doble cobrament per autoritzacions solapades, sense assignació automàtica del segon resultat. 99 comprovacions PHP WASM amb PDO doble, lint PASS. MySQL/HTTP/concurrència/hosting pendents; cap flag, DDL, cobrament o consulta bancària. No s'ha retirat l'ordre real.
+
+
+**01/01/2027 · Seguiment DEC-MIG-PACK-FINAL-QA-2027-01-01-01:** [informe DEV_ONLY i correcció](DEC-MIG-PACK-FINAL-QA-2027-01-01-01.md#seguiment-01012027--informe-dev-dev_only). Diagnòstic separat del propietari de migració, exclusiu a les tres DSN DEV, read-only i veta AEAT PROD/perfils escriptors; QR/AEAT de proves no bloquegen la lectura ni es modifiquen. 23 contractes nous; regressió 10.148 PASS. Cal tornar a executar al hosting. Cap canvi del migrador, dades, flags, secrets o cobrament.
