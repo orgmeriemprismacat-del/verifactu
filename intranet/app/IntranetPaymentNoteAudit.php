@@ -39,6 +39,7 @@ final class IntranetPaymentNoteAudit
     public static function save(string $actor,int $id,string $dni,array $changes): void
     {
         self::assertConfigured();
+        if (!IntranetStudentAdminEnvironment::enabled('payment')) throw new RuntimeException('Auditoria no disponible',503);
         if (trim($actor)==='') throw new RuntimeException('Auditoria no disponible',503);
         ksort($changes);
         $plan=IntranetStudentPersonalEditor::plan('payment',$id,$dni,$changes);

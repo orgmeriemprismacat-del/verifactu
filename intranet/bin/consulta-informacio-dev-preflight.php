@@ -4,19 +4,8 @@ declare(strict_types=1);
 if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require_once __DIR__.'/../app/IntranetRuntimeEnvironment.php';
 IntranetRuntimeEnvironment::load();
-// Promotion diagnostics must never execute a DEV writer probe against PRE/PROD.
-if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
-    try {
-        require_once __DIR__.'/../app/IntranetIdentityEnvironment.php';
-        IntranetIdentityEnvironment::assertPrepared();
-        echo "IDENTITY_SETTINGS VERIFIED\n";
-    } catch (Throwable) {
-        echo "IDENTITY_SETTINGS NOT_VERIFIED\n";
-    }
-    echo "CONSULTA_INFO NO_GO SESSION_AND_ROUTE_DEV_ONLY JOURNAL_AND_WRITER_DEV_ONLY\n";
-    exit(2);
-}
-if (getenv('SIF_ENV')!=='development') {fwrite(STDERR,"DEV only\n");exit(2);}
+$promotion=in_array(getenv('SIF_ENV'),['preproduction','production'],true);
+if (!$promotion && getenv('SIF_ENV')!=='development') {echo "DEV/PRE/PROD only\n";exit(2);}
 require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
@@ -46,6 +35,115 @@ function consultaInfoProbe(string $name,callable $test): void
             echo "EDITOR_INTRA_AUDIT_CONFIG OLD_JOURNAL_DEPLOYMENT (update IntranetStudentAuditJournal.php)\n";
         }
     }
+}
+// PRE/PROD: diagnostic only. The existing prepared identity pin is mandatory.
+// Administrative readiness is checked only behind its explicit stage gate.
+// The public route and PAY access remain DEV-only.
+if ($promotion) {
+    require_once __DIR__.'/../app/IntranetIdentityEnvironment.php';
+    $identityReady=false;
+    consultaInfoProbe('IDENTITY_SETTINGS',static function()use(&$identityReady):string {
+        IntranetIdentityEnvironment::assertPrepared();
+        $identityReady=true;
+        return 'VERIFIED';
+    });
+    if ($identityReady) {
+        consultaInfoProbe('PREPARED_WEB_READ_SCHEMA',static function():void {
+            $settings=IntranetIdentityEnvironment::configuration('SIF_LEGACY_DB');
+            $db=new ConnexioWeb();
+            try {
+                $db->connectarBD();
+                IntranetMysqliConnection::requireReadOnly($db->connexio,$settings['database']);
+                // Prepare SELECT only; no student result or synthetic write.
+                foreach ([
+                    IntranetConsultaInformacioFields::enrollmentSql([]),
+                    IntranetStudentPersonalEditor::snapshotSql('general'),
+                    IntranetStudentPersonalEditor::snapshotSql('enrollment'),
+                    IntranetStudentPersonalEditor::snapshotSql('payment'),
+                    IntranetEnrollmentPaymentReader::SQL,
+                    IntranetLegacyEnrollmentInvoices::groupSql(),
+                ] as $sql) $db->prepareIndependent($sql)->close();
+                // Optional postal fields may be absent until the migration is
+                // applied by the operator. Report separately, never migrate.
+                consultaInfoProbe('PREPARED_POSTAL_SCHEMA',static function()use($db):void {
+                    IntranetConsultaInformacioPostalPolicy::assertSchema($db->connexio,'inscripcions');
+                });
+            } finally {$db->desconectarBD();}
+        });
+        consultaInfoProbe('PREPARED_INTRA_AUDIT_READ_SCHEMA',static function():void {
+            require_once __DIR__.'/../app/ConnexioIntranet.php';
+            $settings=IntranetIdentityEnvironment::configuration('SIF_LEGACY_INTRANET_DB');
+            $db=new ConnexioIntranet();
+            try {
+                $db->connectarBD();
+                IntranetMysqliConnection::requireReadOnly($db->connexio,$settings['database']);
+                $r=$db->connexio->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");
+                try {if (!$r || $r->num_rows!==1 || $r->fetch_row()!==['InnoDB']) throw new RuntimeException('journal schema');}
+                finally {if ($r) $r->free();}
+                $db->prepareIndependent('SELECT audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome,created_at,finished_at FROM intra_student_edit_audit LIMIT 0')->close();
+            } finally {$db->desconectarBD();}
+        });
+        // The authorized single-account exception must agree with the
+        // pinned WEB target. Do not invoke the generic connector or try another account.
+        consultaInfoProbe('PREPARED_WEB_CANDIDATE_CONFIG',static function():void {
+            IntranetStudentAdminEnvironment::assertLegacyAgreement(
+                IntranetIdentityEnvironment::configuration('SIF_LEGACY_DB'),'getenv');
+        });
+    } else echo "PREPARED_READ_SCHEMA NOT_CHECKED_IDENTITY_GATE\n";
+    consultaInfoProbe('PREPARED_TRANSITIONAL_FLAGS',static function():void {
+        $suffix=getenv('SIF_ENV')==='production'?'PROD':'PRE';
+        if (getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')!=='1'
+            || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')!=='1'
+            || getenv('SIF_AEAT_ENABLED')!=='0' || getenv('SIF_FISCAL_QR_ENABLED')!=='0')
+            throw new RuntimeException('transitional profile');
+    });
+    consultaInfoProbe('PREPARED_EDITOR_AUDIT_REQUIREMENTS',static function():void {
+        if (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
+            || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) throw new RuntimeException('audit');
+    });
+    consultaInfoProbe('PREPARED_PAYMENT_AUDIT_REQUIREMENTS',static function():void {
+        require_once __DIR__.'/../app/IntranetPaymentNoteAudit.php';
+        IntranetPaymentNoteAudit::assertConfigured();
+    });
+    if ($identityReady && IntranetStudentAdminEnvironment::promotionEnabled()) {
+        consultaInfoProbe('PREPARED_INTRA_AUDIT_WRITER_SCHEMA',static function():void {
+            // open() prepares the real journal INSERT/UPDATE, but writes nothing.
+            $journal=IntranetStudentAuditJournal::open();
+            $journal->desconectarBD();
+        });
+        foreach (['general','enrollment','payment'] as $scope) {
+            consultaInfoProbe('PREPARED_'.strtoupper($scope).'_WRITER_SCHEMA',static function()use($scope):void {
+                $db=new ConnexioWeb();
+                try {
+                    $db->connectarBD();
+                    IntranetMysqliConnection::requireReadOnly($db->connexio,IntranetStudentAdminEnvironment::webSchema());
+                    $notes=$mail=$postal=false;
+                    if ($scope==='enrollment') {
+                        $result=$db->connexio->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+                            AND TABLE_NAME='inscripcions' AND COLUMN_NAME IN ('OBSERVACIONS_HUMANES','correu_curs_superat')");
+                        if (!$result) throw new RuntimeException('schema');
+                        try {$present=[];while($row=$result->fetch_row()) $present[]=$row[0];} finally {$result->free();}
+                        $notes=in_array('OBSERVACIONS_HUMANES',$present,true);
+                        $mail=in_array('correu_curs_superat',$present,true);
+                        $postal=true;
+                        try {IntranetConsultaInformacioPostalPolicy::assertSchema($db->connexio,'inscripcions');}
+                        catch(RuntimeException $e){if($e->getMessage()!=='ADDRESS_SCHEMA_MIGRATION_REQUIRED') throw $e;$postal=false;}
+                    }
+                    $fields=[];
+                    foreach(IntranetStudentAdminWebWriter::columns($scope) as $key=>$column) {
+                        if (($key==='observacions_humanes'&&!$notes)||($key==='obs_cert'&&!$mail)||($key==='pais_domicili'&&!$postal)) continue;
+                        $fields[]=['key'=>$key,'value'=>match($key){
+                            'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES','data_reclamacio'=>'2000-01-01 00:00:00',default=>'Preflight',
+                        },'editable'=>true];
+                    }
+                    IntranetStudentAdminWebWriter::probe($scope,1,'PREFLIGHT',$fields,$db->connexio,true);
+                } finally {$db->desconectarBD();}
+            });
+        }
+    } else echo "PREPARED_ADMIN_WRITER_GATE OFF_OR_NOT_QUALIFIED (unchanged)\n";
+    echo "CONSULTA_INFO NO_GO SESSION_AND_ROUTE_DEV_ONLY PAY_STUDENT_READ_DEV_ONLY ADMIN_WRITE_PERSISTENCE_NOT_VERIFIED\n";
+    echo "HTTP, ACL, actual rows, write persistence and PAY responses: NV\n";
+    exit(2);
 }
 // Prepare exact production queries; do not execute anything that reads a student.
 $web=null;
@@ -137,6 +235,12 @@ if ($personalAudit || $paymentAudit) {
     });
 }
 if ($personalAudit) {
+    consultaInfoProbe('GENERAL_WEB_SCHEMA',static function():void {
+        $fields=[];
+        foreach(IntranetStudentAdminWebWriter::columns('general') as $key=>$column)
+            $fields[]=['key'=>$key,'value'=>match($key){'telefon'=>'1','cp'=>'08001',default=>'Preflight'},'editable'=>true];
+        IntranetStudentAdminWebWriter::probe('general',1,'PREFLIGHT',$fields,null,true);
+    });
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $db=new ConnexioWeb();
@@ -165,7 +269,7 @@ if ($personalAudit) {
                 $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'Preflight'};
                 $fields[]=['key'=>$key,'value'=>$value,'editable'=>true];
             }
-            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio);
+            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio,true);
         } finally {$db->desconectarBD();}
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('enrollment')) {
@@ -178,7 +282,7 @@ if ($paymentAudit) {
         $fields=[];
         foreach(IntranetStudentAdminWebWriter::columns('payment') as $key=>$column)
             $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
-        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields);
+        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields,null,true);
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('payment')) {
     ++$failures;
