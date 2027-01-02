@@ -273,21 +273,25 @@ final class TransitionalCourseChangeCollectionEvidence
             [$invoice,'$.fiscal_documents.replacements."'.$invoice.'"']);
         $manual=$rows===[];
         if($manual) {
-            // Older manual decisions store the rectification references, not
-            // the replacement UUID. Locate ONLY the candidate event using
-            // its actual fiscal relation/line or original physical transfer.
-            // Neither relation nor movement alone grants collection.
-            $rows=self::rows($db,"SELECT e.TARGET_ENROLLMENT_ID,e.STATUS FROM course_change_event e
-                WHERE e.ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND e.FISCAL_ACTION='NONE'
-                  AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'
-                  AND JSON_CONTAINS_PATH(e.DECISION_JSON,'one','$.manual_fiscal_resolution')
+            // Older manual decisions store rectification references, not
+            // the replacement UUID. Unpaid fiscal decisions store their exact
+            // replacement UUID even though they have no physical transfer.
+            // A candidate relation, line or movement never grants collection.
+            $rows=self::rows($db,"SELECT e.TARGET_ENROLLMENT_ID,e.STATUS,e.ECONOMIC_ACTION FROM course_change_event e
+                WHERE e.FISCAL_ACTION='NONE' AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'
+                  AND ((e.ECONOMIC_ACTION='TRANSITIONAL_FUNDS'
+                        AND JSON_CONTAINS_PATH(e.DECISION_JSON,'one','$.manual_fiscal_resolution'))
+                    OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.subtype'))='UNPAID_FISCAL_V1'))
                   AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE='INSCRIPCIO'
                         AND r.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR) AND r.RELATION_TYPE='ORIGIN')
                     OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO'
                         AND l.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR))
                     OR EXISTS(SELECT 1 FROM enrollment_fund_movement m WHERE m.DESTINATION_UUID_FACTURA=?
-                        AND m.ID_INSC_DESTI=e.TARGET_ENROLLMENT_ID AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'))
-                LIMIT 2",[$invoice,$invoice,$invoice]);
+                        AND m.ID_INSC_DESTI=e.TARGET_ENROLLMENT_ID AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER')
+                    OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.commercial.fiscal.invoice_uuid'))=?))
+                LIMIT 2",[$invoice,$invoice,$invoice,$invoice]);
         }
         if ($rows===[]) return $direct;
         $destination=(int)$rows[0]['TARGET_ENROLLMENT_ID'];$idpag=(int)($payload['idpag']??0);
@@ -301,7 +305,14 @@ final class TransitionalCourseChangeCollectionEvidence
             self::assertAtomicInstallments($payload);
             return self::invoicePaid($proof,$invoice,$direct,$coverage);
         }
-        if ($proof===null||isset($proof['native_invoice_coverage'])||($proof['destination']??null)!==$destination
+        if (($rows[0]['ECONOMIC_ACTION']??null)==='COLLECT_DIFFERENCE'){
+            // No transfer exists here. Still require the real zero fiscal
+            // obligation and terminal ACK before any positive allocation.
+            if ($proof===null) throw new \DomainException('REVIEW: zero-paid replacement unavailable');
+            if(isset($proof['fee_collection']))self::assertFeeExistingReceipts($db,$proof);
+            return self::zeroAtomicPaidFromProof($proof,$invoice,$payload,$direct,$coverage);
+        }
+        if (($rows[0]['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||$proof===null||isset($proof['native_invoice_coverage'])||($proof['destination']??null)!==$destination
             ||($proof['idpag']??null)!==$idpag||!self::uuid($proof['invoice_uuid']??null))
             throw new \DomainException('REVIEW: manual replacement scope unavailable');
         if (isset($proof['fee_collection']))
@@ -343,6 +354,23 @@ final class TransitionalCourseChangeCollectionEvidence
         if (!is_array($items)||$items===[]) throw new \DomainException('REVIEW: missing existing invoice allocation');
         foreach($items as $a) if (($a['allocation_type']??null)!=='INSTALLMENT_PAYMENT')
             throw new \DomainException('REVIEW: replacement requires an existing invoice collection');
+    }
+
+    /** The zero-money change already has an entire prior-issued F1.
+     * Its first collection uses that same obligation; cannot allocate
+     * against a second F1 or a synthetic transfer. */
+    public static function zeroAtomicPaidFromProof(array $proof,string $invoice,array $payload,int $direct,int $coverage):int
+    {
+        self::assertAtomicOwner($payload,$proof['destination']??0);
+        self::assertAtomicInstallments($payload);
+        if (($proof['zero_fiscal']??null)!==true||($proof['already_paid_cents']??null)!==0
+            ||!self::uuid($invoice)||($proof['invoice_uuid']??null)!==$invoice
+            ||(int)($payload['idpag']??0)!==($proof['idpag']??null)
+            ||isset($proof['fee_collection'])===isset($proof['course_only_collection'])
+            ||count($payload['allocations'])!==1||($payload['allocations'][0]['uuid_factura']??null)!==$invoice
+            ||$direct<0||$coverage<=0||$direct>$coverage)
+            throw new \DomainException('REVIEW: zero-paid replacement payment identity differs');
+        return self::invoicePaid($proof,$invoice,$direct,$coverage);
     }
 
     /** Pure counterpart for the previously validated manual scope.

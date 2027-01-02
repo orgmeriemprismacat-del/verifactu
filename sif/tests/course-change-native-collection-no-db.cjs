@@ -48,3 +48,7 @@ assert.match(evidence,/if\(self::hasManualEvent\(\$db,\$destination\)\)\s*throw 
 assert.match(evidence,/\[\$proof,\$rows,\$status\]=self::readProvenanceLocked\(/);
 assert.match(evidence,/if \(\$status!=='COMPLETED'\) throw new \\DomainException/);
 console.log('PASS manual UC071 atomic allocation, same proof under mutex, no precompletion receipt, receipt-only continuation (static)');
+assert.match(atomic,/JSON_UNQUOTE\(JSON_EXTRACT\(e\.DECISION_JSON,'\$\.subtype'\)\)='UNPAID_FISCAL_V1'/);
+assert.match(atomic,/JSON_UNQUOTE\(JSON_EXTRACT\(e\.DECISION_JSON,'\$\.commercial\.fiscal\.invoice_uuid'\)\)=\?/);
+assert.match(atomic,/self::zeroAtomicPaidFromProof\(\$proof,\$invoice,\$payload,\$direct,\$coverage\)/);
+console.log('PASS zero-paid prior F1 before final receipt, atomic one invoice and terminal event (static)');
