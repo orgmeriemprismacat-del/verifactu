@@ -235,7 +235,7 @@ final class MigrationMasterPanel
             if(($r['flags_changed']??null)!==0)return null;
             $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
             if($id==='dev-graph-preview'&&isset($r['schema_counts'])){
-                $detail.=' · esquema: '.(int)($r['schema_counts']['EQUIVALENT']??0).' equivalents, '.(int)($r['schema_counts']['INCOMPATIBLE']??0).' incompatibles, '.(int)($r['schema_counts']['MISSING_TARGET']??0).' absents. Informe privat schema-report.json.';
+                $detail.=' · esquema: '.(int)($r['schema_counts']['EQUIVALENT']??0).' equivalents, '.(int)($r['schema_counts']['LOGICAL_FK_REQUIRED']??0).' amb relacions lògiques verificables, '.(int)($r['schema_counts']['INCOMPATIBLE']??0).' incompatibles, '.(int)($r['schema_counts']['MISSING_TARGET']??0).' absents. Informe privat schema-report.json.';
             }
             if($id==='dev-graph-preview'&&($r['status']??null)==='FINISHED'&&empty($r['ready_count']))$detail.=' · BLOQUEJAT: cap graf READY, no APPLY.';
             if($id==='dev-graph-export'&&isset($r['bundle_count']))$detail.=' · Paquets gzip: '.(int)$r['bundle_count'].' · Components directes: '.(int)($r['direct_components']??0).' · Cerques agrupades: '.(int)($r['batched_lookups']??0);
