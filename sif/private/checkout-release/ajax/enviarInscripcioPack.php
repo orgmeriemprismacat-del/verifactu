@@ -750,7 +750,11 @@ try {
 			$packDb->free();
 			$packLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('PACK',(string)$packSchema[0],(string)$keyEncr);
 			$packPayBase = PrismaPayUrls::url('/pagaments/#');
-		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()
+            || (getenv('SIF_ENV') === 'production' && strlen((string)$keyEncr) >= 32 && trim((string)$keyEncr) !== '')) {
+            // Prefer the authenticated legacy locator (gl1) in PROD without
+            // changing gates. Do not extend the short-key REGAL exception to
+            // PACK/GRUP or break the existing CBC fallback with cutover OFF.
 			GroupedPaymentAccessToken::issuePermanentLegacy(1,'PACK',(string)$keyEncr);
 			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'PACK',(string)$keyEncr);
 			$packPayBase = PrismaPayUrls::url('/pagaments/#');
