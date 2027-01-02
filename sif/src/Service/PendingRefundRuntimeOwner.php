@@ -199,7 +199,7 @@ final class PendingRefundRuntimeOwner
         return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null,$selection];
     }
 
-    private static function withdrawalOwnerConfiguration(bool $walletRead=false,bool $entityOnly=false):array
+    private static function withdrawalOwnerConfiguration(bool $walletRead=false):array
     {
         $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
         $path=$dir.'/fac044-withdrawal-transfer-owner.php';
@@ -212,14 +212,6 @@ final class PendingRefundRuntimeOwner
         if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
             throw new \LogicException('FAC044 withdrawal owner not provisioned');
         $config=(static fn(string $file)=>require $file)($path);
-        // The entity's consent is the detached signature. No student
-        // destination-consent or receipt provider participates in this flow.
-        if($entityOnly){
-            if($walletRead||!is_array($config)||!is_string($config['approval_directory']??null)
-                ||!is_string($config['approval_public_key']??null)||trim($config['approval_public_key'])==='')
-                throw new \LogicException('FAC044 entity custody unavailable');
-            return array_intersect_key($config,['approval_directory'=>true,'approval_public_key'=>true]);
-        }
         if (!is_array($config)||!is_array($config['providers']??null)
             || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
             || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
@@ -423,6 +415,14 @@ final class PendingRefundRuntimeOwner
                     $due=StudentEnrollmentBalanceRead::fromWallet($id,$member,$snapshot,$availability);
                     if ($due!==null) $result['payment_balance']=$due;
                 } catch (\DomainException $error) { /* commercial proof not available */ }
+                if(($discovered['members'][$id]['usoc_model']??null)==='ENTITY_FINANCING'&&UsocEntityRefundOwner::selected()){
+                    try{
+                        $result['usoc_paid']=Fac044UsocEntityTransfer::enrollmentPaid($sif,$web,$id,$baseline[$id],$snapshot);
+                    }catch(\DomainException $error){
+                        // No combined total until the second invoice can be reconciled.
+                        $result['usoc_paid']=null;
+                    }
+                }
                 if (!$this->fence->held($sif,$web,$baseline))
                     throw new \DomainException('FAC044 read fence changed');
             }
@@ -711,8 +711,7 @@ final class PendingRefundRuntimeOwner
                 $families=StudentWalletFamilyEvidence::transferFamilies($scopes);
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families,true);
                 if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('USOC fence unavailable');
-                $result=Fac044UsocEntityTransfer::run($sif,$web,$owner,$cmd,$baseline,$identity['actor_id'],$audit,
-                    static fn()=>self::withdrawalOwnerConfiguration(false,true));
+                $result=Fac044UsocEntityTransfer::run($sif,$web,$owner,$cmd,$baseline,$identity['actor_id'],$audit);
                 StudentWalletDirectTransfer::assertRequest($sif,$lease);
                 if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('USOC fence changed');
                 if($cmd['action']==='confirm_usoc_entity_transfer'&&(!$sif->commit()||$sif->inTransaction()))

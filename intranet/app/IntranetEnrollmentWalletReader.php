@@ -375,9 +375,12 @@ final class IntranetEnrollmentWalletReader
                 return $out;
             }
             if($preview){
-                if(!in_array($r['approval_status']??null,['VERIFIED','PENDING','NOT_YET_VALID','EXPIRED','INVALID','UNAVAILABLE'],true))
-                    throw new RuntimeException('Estat de la signatura desconegut.',409);
-                $out['approval_status']=$r['approval_status'];
+                if(($r['policy']??null)!=='FAC044_USOC_STUDENT_FUNDS_V1')
+                    throw new RuntimeException('Torna a revisar el traspàs USOC.',409);
+                $out['policy']=$r['policy'];
+                $out['target_paid']=self::usocPaid($r['target_paid']??null);
+                if($out['target_paid']['entity_cents']<$r['amount_cents'])
+                    throw new RuntimeException('Import USOC inconsistent.',409);
                 $out['funding']=$checkFunding($r['funding']??null);
                 if(array_sum($out['funding'])!==$r['amount_cents']||($cmd['funding']??$out['funding'])!==$out['funding'])
                     throw new RuntimeException('El repartiment ha canviat.',409);
@@ -820,6 +823,9 @@ final class IntranetEnrollmentWalletReader
                 $out['restriction_reasons']=$reasons;
             }
         }
+        if ($response['status']==='CALCULATED'&&array_key_exists('usoc_paid',$response)) {
+            $out['usoc_paid']=$response['usoc_paid']===null?null:self::usocPaid($response['usoc_paid']);
+        }
         if ($response['status']==='CALCULATED'&&isset($response['payment_balance'])) {
             require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
             if (!is_array($response['payment_balance'])) throw new UnexpectedValueException('Invalid wallet balance');
@@ -847,5 +853,16 @@ final class IntranetEnrollmentWalletReader
             throw new RuntimeException('Import USOC no acreditat.',409);
         return ['student_cents'=>$quota['student_cents'],'entity_cents'=>$quota['entity_cents'],
             'before_cents'=>$before,'requires_native_fiscal_issue'=>true];
+    }
+
+    private static function usocPaid(mixed $v):array
+    {
+        foreach(['student_cents','entity_cents','total_cents'] as $key){
+            if(!is_int($v[$key]??null)||$v[$key]<0)throw new RuntimeException('Import USOC invàlid.',409);
+            $result[$key]=$v[$key];
+        }
+        if($result['student_cents']+$result['entity_cents']!==$result['total_cents'])
+            throw new RuntimeException('Total USOC inconsistent.',409);
+        return $result;
     }
 }

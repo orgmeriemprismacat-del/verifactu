@@ -31,7 +31,7 @@ try{
         const layout=$('<div class="v12-wallet-layout"></div>').appendTo(detail);
         const choices=$('<section class="v12-money-choices"><h3>Què vols fer?</h3></section>').appendTo(layout);
         const grid=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
-        const action=$('<button class="btn btn-outline-primary">Reassigna la quota de l’entitat USOC</button>').appendTo(grid);
+        const action=$('<button class="btn btn-outline-primary">Traspassa la part pagada per USOC</button>').appendTo(grid);
         const panel=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
         const free=mountFreeWalletTransfer(detail,panel,'OUT');
         if(free.find('input[required][maxlength="130"]').length!==1||!free.text().includes('Cancel·la'))throw Error('Missing ordinary controls');

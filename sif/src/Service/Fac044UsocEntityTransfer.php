@@ -274,6 +274,15 @@ final class Fac044UsocEntityTransfer
      * new WEB balance or requiring a still-live signature to read a receipt. */
     public static function originalToken(array $body):string
     {
+        if(array_key_exists('policy',$body)){
+            self::need($body['policy']===self::POLICY&&CourseReceiptOwnershipJournal::actor($body['actor']??null)
+                &&CourseReceiptOwnershipJournal::uuid($body['payment']??null)
+                &&CourseReceiptOwnershipJournal::uuid($body['case_id']??null)
+                &&!array_key_exists('approval_ref',$body)&&!array_key_exists('approval_sha256',$body));
+            unset($body['payment']);
+            return self::hash($body);
+        }
+        // Keep pre-policy receipts readable with their original review digest.
         self::need(CourseReceiptOwnershipJournal::uuid($body['payment']??null)
             &&CourseReceiptOwnershipJournal::sha($body['approval_sha256']??null)
             &&is_string($body['approval_ref']??null)&&trim($body['approval_ref'])!=='');
@@ -336,52 +345,29 @@ final class Fac044UsocEntityTransfer
             'payment'=>$event['payment'],'amount_cents'=>$event['cents']];
     }
 
-    /** Read custody afresh on preview, before assignment and before commit.
-     * Only the state is public. A preview is never a payment capability. */
-    public static function approvalStatus(PDO $db,callable $config,string $request,string $digest):string
+    public const POLICY='FAC044_USOC_STUDENT_FUNDS_V1';
+
+    public static function paid(int $student,int $entity,int $limit):array
     {
-        try{
-            return self::inspectApproval($db,$config(),$request,$digest)['status'];
-        }catch(\JsonException|\DomainException){
-            return 'INVALID';
-        }catch(\Throwable){
-            return 'UNAVAILABLE';
-        }
+        self::need($student>=0&&$entity>=0&&$entity<=$limit&&$student<=PHP_INT_MAX-$entity);
+        return ['student_cents'=>$student,'entity_cents'=>$entity,'total_cents'=>$student+$entity];
     }
 
-    private static function approval(PDO $db,array $config,string $request,string $digest):array
+    public static function enrollmentPaid(PDO $db,PDO $web,int $id,array $baseline,array $snapshot):array
     {
-        $result=self::inspectApproval($db,$config,$request,$digest);
-        self::need($result['status']==='VERIFIED');
-        return $result['evidence'];
-    }
-
-    private static function inspectApproval(PDO $db,array $config,string $request,string $digest):array
-    {
-        CourseReceiptOwnershipJournal::transaction($db);
-        self::need(CourseReceiptOwnershipJournal::uuid($request)&&CourseReceiptOwnershipJournal::sha($digest));
-        clearstatcache(true);
-        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory($config['approval_directory']);
-        $path=$dir.'/usoc-entity-transfer-'.$request.'.json';
-        if(is_writable($dir)||!is_readable($dir)||is_writable($path))return ['status'=>'UNAVAILABLE'];
-        $key=openssl_pkey_get_public($config['approval_public_key']);
-        if($key===false)return ['status'=>'UNAVAILABLE'];
-        if(!is_file($path)&&!is_link($path)&&!file_exists($path))return ['status'=>'PENDING'];
-        $env=json_decode(RefundRegistrationEvidenceSource::readPrivateFile($path,65536),true,8,JSON_THROW_ON_ERROR);
-        self::need(is_array($env)&&is_string($env['payload']??null)&&is_string($env['signature']??null));
-        $payload=base64_decode($env['payload'],true);$signature=base64_decode($env['signature'],true);
-        self::need(is_string($payload)&&is_string($signature)&&openssl_verify($payload,$signature,$key,OPENSSL_ALGO_SHA256)===1);
-        $a=json_decode($payload,true,8,JSON_THROW_ON_ERROR);
-        self::need(is_array($a)&&($a['schema']??null)==='FAC044_USOC_ENTITY_APPROVAL_V1'
-            &&($a['scope_sha256']??null)===$digest&&($a['request_id']??null)===$request
-            &&($a['entity_consent']??null)===true&&is_string($a['approval_ref']??null)
-            &&trim($a['approval_ref'])!==''&&strlen($a['approval_ref'])<=160
-            &&CourseReceiptOwnershipJournal::date($a['valid_from']??null)
-            &&CourseReceiptOwnershipJournal::date($a['valid_until']??null)&&$a['valid_from']<$a['valid_until']);
-        $now=CourseReceiptOwnershipJournal::clock($db);
-        if($now<$a['valid_from'])return ['status'=>'NOT_YET_VALID'];
-        if($now>=$a['valid_until'])return ['status'=>'EXPIRED'];
-        return ['status'=>'VERIFIED','evidence'=>['approval_ref'=>$a['approval_ref'],'approval_sha256'=>hash('sha256',$payload)]];
+        $student=$baseline['before_cents'];
+        self::need($db->inTransaction()&&$web->inTransaction()&&($snapshot['owner_verified']??false)===true
+            &&($snapshot['ledger_cents']??null)===$student&&($snapshot['web_cents']??null)===$student);
+        $repo=new UsocFinancingCaseRepository(new UuidGenerator());
+        $case=$repo->findByInscriptionAndIdpag($db,$id,$baseline['idpag'],true);
+        $invoice=$case['UUID_ENTITY_INVOICE']??null;
+        self::need(CourseReceiptOwnershipJournal::uuid($invoice)&&$invoice!==$case['UUID_STUDENT_INVOICE']);
+        $quote=(new LegacyUsocSnapshotRepository())->loadApprovedStudent($web,(int)$case['IDPAG'],$id);
+        self::need($quote['usoc']['entity_amount']===$case['ENTITY_AMOUNT']
+            &&$quote['usoc']['student_amount']===$case['STUDENT_AMOUNT']&&$student<=DecimalAmount::cents($case['STUDENT_AMOUNT']));
+        $entity=UsocEntityRefundOwner::lockedAccount($db,$id,$invoice);
+        self::need($entity['financing_case']===$case['UUID_CASE']&&$entity['total_cents']===DecimalAmount::cents($case['ENTITY_AMOUNT']));
+        return self::paid($student,$entity['paid_cents'],$entity['total_cents']);
     }
 
     private static function pair(PDO $db,array $scopes,string $request,int $from,int $to,string $actor):array
@@ -423,10 +409,11 @@ final class Fac044UsocEntityTransfer
         return $reply+['status'=>'APPLIED','amount_cents'=>$done['cents'],'payment'=>$done['payment'],'scope_sha256'=>self::originalToken($done)];
     }
 
-    public static function run(PDO $db,PDO $web,UsocEntityPendingRefund $owner,array $cmd,array $baseline,string $actor,array $audit,callable $config):array
+    public static function run(PDO $db,PDO $web,UsocEntityPendingRefund $owner,array $cmd,array $baseline,string $actor,array $audit):array
     {
         [$request,$from,$to]=self::parse($cmd);
-        self::need($db->inTransaction()&&$web->inTransaction()&&UsocEntityRefundOwner::selected());
+        self::need($db->inTransaction()&&$web->inTransaction()&&UsocEntityRefundOwner::selected()
+            &&CourseReceiptOwnershipJournal::actor($actor)&&($audit['actor_id']??null)===$actor);
         [$repo,$b,$source,$target,$scope,$reply]=self::pair($db,$baseline,$request,$from,$to,$actor);
         $prior=self::posted($db,$source);
         self::need(!isset($prior['events'][$request])&&$cmd['action']!=='recover_usoc_entity_transfer');
@@ -465,7 +452,7 @@ final class Fac044UsocEntityTransfer
             &&count($available)>1&&$cents<array_sum($available)){
             return $reply+['status'=>'SELECT_FUNDING','amount_cents'=>$cents,'available'=>$available];
         }
-        $scope+=['cents'=>$cents,'source_before_cents'=>$src['available_cents'],'target_before_cents'=>$dst['paid_cents'],
+        $scope+=['policy'=>self::POLICY,'cents'=>$cents,'source_before_cents'=>$src['available_cents'],'target_before_cents'=>$dst['paid_cents'],
             'funding'=>self::slices($funding,$cents,$cmd['funding']??null),
             'source_funding_sha256'=>self::hash($funding),'target_funding_sha256'=>self::hash($targetHistory['funding']??[]),
             'rectification'=>$r,'holder_sha256'=>hash('sha256',$nif($src)),
@@ -473,13 +460,14 @@ final class Fac044UsocEntityTransfer
             'baseline_sha256'=>self::hash($baseline),'contract_sha256'=>self::hash($quote['usoc'])];
         $remaining=$src['available_cents']-$cents;
         $pending=$dst['total_cents']-$dst['paid_cents']-$cents;
+        self::need(self::canReadReceipt($db,$scope,$actor));
         $token=self::hash($scope);
         if($cmd['action']==='preview_usoc_entity_transfer')return $reply+['status'=>'REVIEW','amount_cents'=>$cents,'review_token'=>$token,
-            'approval_status'=>self::approvalStatus($db,$config,$request,$token),
+            'policy'=>self::POLICY,
+            'target_paid'=>self::paid($baseline[$to]['before_cents'],$dst['paid_cents']+$cents,$dst['total_cents']),
             'funding'=>$scope['funding'],'remaining_cents'=>$remaining,'pending_cents'=>$pending,
             'source_number'=>$src['document']['invoice']['num_visible'],'target_number'=>$dst['document']['invoice']['num_visible']];
         self::need(hash_equals($token,$cmd['review_token']));
-        $approval=self::approval($db,$config(),$request,$token);
         $amount=DecimalAmount::format($cents);$key=self::key($request);
         $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
         self::need(self::$active===null);self::$active=[$db,$key,$target,$amount];
@@ -489,7 +477,7 @@ final class Fac044UsocEntityTransfer
                 'allocations'=>[['uuid_factura'=>$target,'amount'=>$amount,'allocation_type'=>self::TYPE]]]);
         }finally{self::$active=null;}
         self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
-        $body=$scope+$approval+['payment'=>$result['uuid_payment']];
+        $body=$scope+['payment'=>$result['uuid_payment']];
         foreach([$source,$target] as $invoice)(new SifAuditEventRepository())->append($db,[
             'resource_type'=>self::RESOURCE,'resource_id'=>$invoice,'action'=>'ENTITY_REALLOCATED','result'=>'SUCCEEDED',
             'correlation_id'=>$key,'after_hash'=>self::hash($body),'changeset'=>$body]+$audit);
@@ -501,7 +489,7 @@ final class Fac044UsocEntityTransfer
             &&self::hash($afterTarget['entity_transfer']['events'][$request])===self::hash($body));
         $updated=(new UsocCaseReconciler($repo))->reconcile($db,$to,(int)$b['IDPAG']);
         self::need($updated['STATUS']===($pending?'ENTITY_PARTIAL':'FINANCING_RECONCILED')&&$updated['ENTITY_PAYMENT_STATUS']===($pending?'PARTIAL':'PAID')
-            &&self::approval($db,$config(),$request,$token)===$approval);
+            &&self::canReadReceipt($db,$body,$actor));
         return $reply+['status'=>'APPLIED','amount_cents'=>$cents,'payment'=>$body['payment'],'scope_sha256'=>$token];
     }
 }

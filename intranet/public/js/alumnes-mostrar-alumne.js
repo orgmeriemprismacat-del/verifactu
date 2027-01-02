@@ -2054,7 +2054,7 @@
     }
     function mountWalletSummary(view) {
         var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
-        var status=view.find('.v12-wallet-source');
+        var status=view.find('.v12-wallet-source'), usocPaid=null;
         var metrics=view.find('[data-wallet-metric]');
         var button=$('<button type="button" class="btn btn-outline-primary btn-sm v12-wallet-refresh">Actualitza la disponibilitat</button>').insertAfter(status);
         function current() {
@@ -2063,6 +2063,7 @@
         }
         function load() {
             if (!current() || walletRequest) return;
+            if(usocPaid){usocPaid.remove();usocPaid=null;}
             metrics.text('—');
             view.find('.v12-transfer-amount').text('—');
             view.find('.v12-reservation-note,.v12-wallet-remainder').text('');
@@ -2109,6 +2110,14 @@
                 }
                 var transferAvailable=amount;
                 if (typeof transferAvailable!=='number') { unavailable(); return; }
+                if(Object.prototype.hasOwnProperty.call(result,'usoc_paid')){
+                    var paid=result.usoc_paid;
+                    usocPaid=$('<p class="v12-usoc-paid small mb-2" role="status"></p>').text(paid?
+                        'Total pagat per l’alumne · '+balanceCurrency(paid.total_cents)+' (pagament directe '+
+                        balanceCurrency(paid.student_cents)+' + USOC '+balanceCurrency(paid.entity_cents)+
+                        '). Per traspassar les dues parts, aplica primer el pagament directe i després la part d’USOC al mateix destí.':
+                        'Total amb USOC pendent de verificar. Els imports del resum corresponen al pagament directe.').insertBefore(status);
+                }
                 var historicalRestriction=result.transfer_restriction==='HISTORICAL_PROVENANCE_ONLY';
                 var proof=result.payment_balance&&rowPaymentBalance(result.payment_balance,id,true);
                 if (proof) updatePaymentSummary(body,proof,generation);
@@ -2664,8 +2673,8 @@
     function mountEntityReassignment(view,detail){
         var id=String(academicEnrollmentId),dni=currentDni,version=academicDetailVersion;
         var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
-        box.append($('<h3 class="v12-money-heading">Reassigna la quota de l’entitat USOC</h3>'),
-            $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura amb import pendent. El pagament de l’alumne no canvia.'));
+        box.append($('<h3 class="v12-money-heading">Traspassa la part pagada per USOC</h3>'),
+            $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura amb import pendent. L’aportació d’USOC compta com a pagament de l’alumne.'));
         var historyButton=$('<button type="button" class="btn btn-outline-primary w-100 mb-2" aria-expanded="false">Consulta les meves reassignacions USOC</button>').appendTo(box);
         var historyPanel=$('<section class="text-break small mb-3" aria-live="polite" hidden></section>').appendTo(box);
         var historyVersion=0;
@@ -2711,14 +2720,13 @@
         var confirmButton=$('<button type="button" class="btn btn-primary" hidden>Confirma la reassignació</button>').appendTo(actions);
         var another=$('<button type="button" class="btn btn-outline-primary" hidden>Nova reassignació</button>').appendTo(actions);
         var status=$('<p role="status" class="small mt-2"></p>');
-        var approval=$('<textarea class="form-control form-control-sm" aria-label="Sol·licitud de signatura" rows="5" readonly hidden></textarea>');
         box.append($('<label class="d-block small mb-2">Matrícula d’origen</label>').append(origin),
             $('<label class="d-block small mb-2">Import a reassignar en € (opcional)</label>').append(amount),
-            $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),split,actions,status,approval);
+            $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),split,actions,status);
         var reviewed=null,submitted=null,busy=false,locked=false,done=false;
         function reset(){
             preview.text('Revisa la reassignació');
-            reviewed=null;approval.val('').prop('hidden',true);confirmButton.prop('hidden',true);status.empty();
+            reviewed=null;confirmButton.prop('hidden',true);status.empty();
         }
         function clearSplit(){
             selection=null;split.empty().prop('hidden',true);reset();
@@ -2757,7 +2765,7 @@
                 data.amount_cents=selection.amount_cents;
             }
             if(kind==='confirm'){
-                if(!reviewed||reviewed.approval_status!=='VERIFIED'||reviewed.origin!==Number(from)||reviewed.request_id!==request||
+                if(!reviewed||reviewed.policy!=='FAC044_USOC_STUDENT_FUNDS_V1'||reviewed.origin!==Number(from)||reviewed.request_id!==request||
                     !window.confirm('Reassignar '+balanceCurrency(reviewed.amount_cents)+' de la matrícula '+from+' a la '+id+' per a la mateixa entitat USOC?'))return;
                 data.review_token=reviewed.review_token;submitted=reviewed;locked=true;
             }
@@ -2779,7 +2787,7 @@
                     return;
                 }
                 if(r.status==='SELECT_FUNDING'&&kind==='preview'&&!submitted&&!selection){
-                    chooseFunding(r);status.text('Revisa el repartiment abans de demanar la signatura.');return;
+                    chooseFunding(r);status.text('Revisa el repartiment abans de confirmar.');return;
                 }
                 if(!matchesEntityReview(r,submitted))return failure();
                 var label=balanceCurrency(r.amount_cents)+' · '+from+' → '+id;
@@ -2800,22 +2808,13 @@
                 label+='. Cobraments · '+Object.entries(r.funding).map(function(pair){
                     return pair[0]+' ('+balanceCurrency(pair[1])+')';
                 }).join(', ');
-                var approved=r.approval_status==='VERIFIED';
-                var message={
-                    VERIFIED:'Autorització signada i vigent. Ja pots confirmar la reassignació.',
-                    PENDING:'Falta l’autorització signada de l’entitat. Envia la sol·licitud a la custòdia i comprova la signatura amb aquesta mateixa referència.',
-                    NOT_YET_VALID:'La signatura encara no és vigent. Torna-la a comprovar quan comenci el període autoritzat.',
-                    EXPIRED:'L’autorització ha caducat. Cal renovar-la abans de confirmar.',
-                    INVALID:'La signatura no és vàlida per a aquesta proposta. Revisa els imports i demana una nova autorització.',
-                    UNAVAILABLE:'No s’ha pogut consultar la custòdia de signatures. Revisa la configuració abans de continuar.'
-                }[r.approval_status];
-                if(!message)return failure();
-                status.addClass('text-break').text(label+'. Encara no s’ha mogut cap import. '+message);
-                preview.text(approved?'Torna a revisar la proposta':'Comprova la signatura');
-                approval.val(JSON.stringify({request_id:request,origin:r.origin,destination:r.destination,amount_cents:r.amount_cents,
-                    source_number:r.source_number,target_number:r.target_number,
-                    funding:r.funding,scope_sha256:r.review_token},null,2)).prop('hidden',approved);
-                confirmButton.prop('hidden',!approved);
+                if(r.policy!=='FAC044_USOC_STUDENT_FUNDS_V1'||!r.target_paid)return failure();
+                var paid=r.target_paid;
+                status.addClass('text-break').text(label+'. Total pagat al destí si confirmes el traspàs · '+
+                    balanceCurrency(paid.total_cents)+' (alumne '+balanceCurrency(paid.student_cents)+
+                    ' + USOC '+balanceCurrency(paid.entity_cents)+'). Encara no s’ha mogut cap import.');
+                preview.text('Torna a revisar la proposta');
+                confirmButton.prop('hidden',false);
             }).fail(failure).always(function(){
                 busy=false;if(!current())return;
                 box.find('button').prop('disabled',done);historyButton.prop('disabled',false);
@@ -3596,7 +3595,7 @@
                         showWalletForm(usocInvoice);
                     });
                 var entityTransfer=null;
-                $('<button type="button" class="btn btn-outline-primary">Reassigna la quota de l’entitat USOC</button>')
+                $('<button type="button" class="btn btn-outline-primary">Traspassa la part pagada per USOC</button>')
                     .prop('hidden',!usocCandidate).attr('data-wallet-action','USOC_TRANSFER').appendTo(linksToPanels).on('click',function(){
                         if(mutationBusy()||!view[0].isConnected||view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT')return;
                         if(!entityTransfer||!entityTransfer[0].isConnected)entityTransfer=mountEntityReassignment(view,detail);

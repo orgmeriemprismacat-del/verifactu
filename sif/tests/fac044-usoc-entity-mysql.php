@@ -55,50 +55,10 @@ try{
     $check(!Transfer::hasEvents($observer,$source)&&!Transfer::hasEvents($observer,$target));
 }finally{$observer->rollBack();}
 echo "USOC MySQL journal isolation, locking, duplicate detection and rollback PASS\n";
-
-// Exercise the native custody reader with a disposable CI-only signing key.
-// No runtime keys, production paths or external authorization are used.
-$key=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
-$public=openssl_pkey_get_details($key)['key'];
-$directory=sys_get_temp_dir().'/fac044-'.bin2hex(random_bytes(16));
-$check(mkdir($directory,0700));
-$path=$directory.'/usoc-entity-transfer-'.$request.'.json';
-$config=static fn()=>['approval_directory'=>$directory,'approval_public_key'=>$public];
-$digest=Binding::digest($body);
-$status=static fn()=>Transfer::approvalStatus($db,$config,$request,$digest);
-$publish=static function(array $changes=[],bool $alter=false)use($directory,$path,$key,$request,$digest,$check):void{
-    $payload=json_encode($changes+['schema'=>'FAC044_USOC_ENTITY_APPROVAL_V1','scope_sha256'=>$digest,
-        'request_id'=>$request,'entity_consent'=>true,'approval_ref'=>'CI-only',
-        'valid_from'=>'2000-01-01 00:00:00.000000','valid_until'=>'2099-01-01 00:00:00.000000'],JSON_THROW_ON_ERROR);
-    $check(openssl_sign($payload,$signature,$key,OPENSSL_ALGO_SHA256));
-    $check(chmod($directory,0700));
-    if(is_file($path))$check(unlink($path));
-    $envelope=json_encode(['payload'=>base64_encode($payload.($alter?' ':'')),
-        'signature'=>base64_encode($signature)],JSON_THROW_ON_ERROR);
-    $check(file_put_contents($path,$envelope)===strlen($envelope));
-    $check(chmod($path,0400)&&chmod($directory,0500));
-};
-$db->beginTransaction();
-try{
-    $check($status()==='UNAVAILABLE');
-    $check(chmod($directory,0500));
-    $check($status()==='PENDING');
-    $publish();$check($status()==='VERIFIED');
-    $publish(['scope_sha256'=>str_repeat('b',64)]);$check($status()==='INVALID');
-    $publish(['request_id'=>$source]);$check($status()==='INVALID');
-    $publish(['entity_consent'=>false]);$check($status()==='INVALID');
-    $publish(['valid_from'=>'2098-01-01 00:00:00.000000']);$check($status()==='NOT_YET_VALID');
-    $publish(['valid_until'=>'2001-01-01 00:00:00.000000']);$check($status()==='EXPIRED');
-    $publish([],true);$check($status()==='INVALID');
-    $publish();$check($status()==='VERIFIED');
-    $check(chmod($path,0600));$check($status()==='UNAVAILABLE');
-}finally{
-    $db->rollBack();
-    chmod($directory,0700);
-    if(is_file($path))unlink($path);
-    rmdir($directory);
-}
-echo "USOC detached approval, scope, UTC validity and custody permissions PASS\n";
+$check(Transfer::paid(3000,7000,7000)===['student_cents'=>3000,'entity_cents'=>7000,'total_cents'=>10000]);
+$check(Transfer::paid(3000,2000,7000)['total_cents']===5000);
+$check(Transfer::paid(3000,0,7000)['total_cents']===3000);
+echo "USOC student total with actual entity payments PASS\n";
 
 // Use the repository's own tables and frozen-document reader. No connection
 // to WEB, DEV or an external provider is opened by this isolated CI test.
@@ -122,6 +82,7 @@ $refused=static function(callable $fn):void{
     try{$fn();}catch(DomainException){return;}
     throw new RuntimeException('Unexpected acceptance of a conflicting request');
 };
+$refused(fn()=>Transfer::paid(3000,7001,7000));
 $lease=Lease::acquireRequest($db,$request);
 $db->beginTransaction();
 try{
@@ -160,6 +121,8 @@ try{
     $insert('INSERT INTO pending_refund_access (case_id,actor_id,can_manage) VALUES (?,?,1)',[$caseId,$body['actor']]);
     $binding=$body+['case_id'=>$caseId,'from'=>41,'to'=>42,'funding'=>[$charge=>500],'origin_case'=>$case1,'target_case'=>$case2,
         'source_hash'=>$hashes[$source],'target_hash'=>$hashes[$target],'rectification'=>$rect,'holder_sha256'=>hash('sha256','CI-ENTITY')];
+    unset($binding['approval_ref'],$binding['approval_sha256']);
+    $binding['policy']=Transfer::POLICY;
     foreach([$source,$target] as $invoice)$repo->append($db,['resource_id'=>$invoice,'after_hash'=>Binding::digest($binding),'changeset'=>$binding]+$event);
     $check(Transfer::posted($db,$source)['remaining']===700);
     $check(Transfer::posted($db,$target)['funding']===[$charge=>500]);

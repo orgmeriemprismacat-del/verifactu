@@ -23,7 +23,7 @@ for(const k of ['acquireRequest','lockHistory','capturePreEffectBaseline','->acq
     assert.ok(circuit.includes(k),k);
 }
 assert.ok(circuit.indexOf('->held(')<circuit.indexOf('->commit('));
-for(const k of ['openssl_verify','entity_consent','approval_sha256','source_hash','target_hash',
+for(const k of ['approval_sha256','source_hash','target_hash',
     'UUID_FACTURA_ORIGEN','transferSource(','transferTarget(','$cents<=$maximum',
     '$nif($src)===$nif($dst)',"['TOTAL'])===-$src['total_cents']","'ENTITY_PARTIAL':'FINANCING_RECONCILED'",
     "['available_cents']===$remaining","['paid_cents']===$dst['paid_cents']+$cents"])assert.ok(transfer.includes(k),k);
@@ -71,26 +71,26 @@ for(const invalid of [{a:'2,01'}, {a:'1,99'}, {a:'-1',b:'3'}, {c:'2'}, {a:'1.999
     assert.equal(choose(sources,invalid,200),null);
 }
 assert.equal(choose(sources,{b:'2.51'},251),null);
-assert.ok(form.includes('funding:r.funding')&&form.includes("on('input',clearSplit)"));
+assert.ok(form.includes('data.funding=entityFundingSelection')&&form.includes("on('input',clearSplit)"));
 console.log('USOC manual source allocation PASS');
 
 assert.ok(svc('IndependentInvoiceCompensationOwner').includes('UsocEntityRefundOwner::assertRoute($db,$payload,reassignedOnly:true)'));
 assert.ok(svc('UsocEntityRefundOwner').includes("&&$part['amount']===$payload['amount']"));
 for(const code of [http,bridge,form])assert.ok(code.includes('usoc_entity_transfer_history'));
 assert.ok(js.slice(js.indexOf('function read('),js.indexOf('function write(')).includes('usoc_entity_transfer_history'));
-const history=transfer.slice(transfer.indexOf('public static function history('),transfer.indexOf('private static function approval('));
+const history=transfer.slice(transfer.indexOf('public static function history('),transfer.indexOf('private static function pair('));
 for(const marker of ['pending_refund_access',"$event['actor']!==$actor",'self::posted','StudentWalletFamilyEvidence::discover','findByInscriptionAndIdpag'])
     assert.ok(history.includes(marker),marker);
 assert.doesNotMatch(history,/INSERT INTO|UPDATE [a-z_]+ SET|registerPayment|->commit\(/i);
 assert.ok(form.includes('sequence!==historyVersion')&&form.includes('refreshWalletAfterEffect(view)'));
 console.log('USOC authorized receipt history and refresh PASS');
-for(const state of ['VERIFIED','PENDING','INVALID','UNAVAILABLE','EXPIRED','NOT_YET_VALID']){
-    for(const code of [form,bridge,transfer])assert.ok(code.includes(state),state);
+for(const code of [form,bridge,transfer]){
+    assert.ok(code.includes('FAC044_USOC_STUDENT_FUNDS_V1'));
+    assert.ok(!code.includes('approval_status'));
 }
-assert.ok(form.includes("reviewed.approval_status!=='VERIFIED'")&&form.includes("confirmButton.prop('hidden',!approved)"));
-assert.equal((transfer.match(/self::approval\(\$db,\$config\(\),\$request,\$token\)/g)||[]).length,2);
-console.log('USOC confirmation gated on verified custody PASS');
-
+assert.ok(!transfer.includes('approvalStatus(')&&!transfer.includes('entity_consent'));
+assert.ok(transfer.includes('self::canReadReceipt($db,$scope,$actor)')&&transfer.includes('self::canReadReceipt($db,$body,$actor)'));
+assert.ok(form.includes('paid.total_cents'));
 assert.ok(circuit.indexOf('lockHistory')<circuit.indexOf('::replay('));
 assert.ok(circuit.indexOf('::replay(')<circuit.indexOf('capturePreEffectBaseline'));
 assert.ok(bridge.includes("$action==='usoc_entity_transfer_recover'&&($r['status']??null)==='NOT_FOUND'"));
