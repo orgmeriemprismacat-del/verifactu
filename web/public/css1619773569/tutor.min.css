@@ -1,0 +1,30 @@
+.single-tutor {
+   max-width: 815px;
+}
+
+.single-tutor img {
+   max-width: 255px;
+}
+
+.single-tutor h1 {
+   font-family: "Times New Roman", Times, serif;
+   font-size: 2rem;
+}
+
+.single-tutor h1:before {
+   border-bottom: none
+}
+
+.single-tutor h2.prisma-titulacio {
+   color: var(--text-light-gray);
+   font-size: 1.13rem;
+}
+
+.single-tutor p {
+   text-align: justify;
+}
+
+.single-tutor.separacio-peu {
+   padding-bottom: 50px;
+}
+

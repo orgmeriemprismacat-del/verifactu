@@ -627,7 +627,7 @@ class RegalCurs{
          FILTER_VALIDATE_BOOLEAN
       );
       $displayGiftCode = $giftPreviewCutoverEnabled
-         ? 'CODI DISPONIBLE DESPRÉS DEL PAGAMENT'
+         ? '••••••••'
          : (string) $codiRegal;
       $safeCodiRegal = htmlspecialchars($displayGiftCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $safeNomCurs = GiftCardPdfGenerator::previewText($layout['course']);
@@ -655,6 +655,9 @@ class RegalCurs{
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      if ($giftPreviewCutoverEnabled) {
+         $mostrar .= "<p class='text-center my-2'>El codi regal estarà disponible després del pagament.</p>";
+      }
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center ";
       $mostrar.="justify-content-center w-100 botons'>";
          $mostrar.="<button id='enrerePrev' class='boto-disable position-relative ";

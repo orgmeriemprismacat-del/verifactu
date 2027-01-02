@@ -92,8 +92,7 @@ class Slider {
    * @throws Si el curs no té un titol, envia l'excepció «No existeix el nom del slider»
    */
    private function __obtenirTitol() {
-      if ($this->titol==null)
-         throw new Exception('',1201);
+      // Image-only campaigns deliberately have no heading.
       return $this->titol;
    }
 
@@ -170,7 +169,10 @@ class Slider {
       $classe = $this->__obtenirClass();
 
       $linkImg = (PrismaPayUrls::webBase()).$imatge->obtenirLink();
-      $dscImg = $imatge->obtenirAlt();
+      try { $dscImg = $imatge->obtenirAlt(); } catch (Exception $e) {
+         if ($e->getCode() !== 1018) throw $e;
+         $dscImg = '';
+      }
 
       $linkImgOrig = substr($linkImg, 0, -4);
       $linkImgWeb = $linkImgOrig.".webp";
@@ -182,7 +184,7 @@ class Slider {
       $linkImg800Webp=$linkImgOrig."-800.webp";
       $linkImg1200Webp=$linkImgOrig."-1200.webp";
 
-      $mostrar = "<div class='carousel-item item-".$numElement." ".$classe->obtenirText();
+      $mostrar = "<div class='carousel-item item-".$numElement." ".($classe === null ? '' : $classe->obtenirText());
       if ($numElement==0) $mostrar .= " active";
       $mostrar.= "' role='option' aria-label=\"Slider amb informació d'interès\">";
 
@@ -191,8 +193,8 @@ class Slider {
          <source media='(max-width: 576px)' type='image/jpeg' data-srcset='".$linkImg400JPG."' srcset='".$linkImg400JPG."'>
          <source media='(max-width: 990px)' type='image/webp' data-srcset='".$linkImg800Webp."' srcset='".$linkImg800Webp."'>
          <source media='(max-width: 990px)' type='image/jpeg' data-srcset='".$linkImg800JPG."' srcset='".$linkImg800JPG."'>
-         <source media='(max-width: 1400px)' type='image/webp' data-srcset='".$linkImg1200Webp."' srcset='".$linkImg1040Webp."'>
-         <source media='(max-width: 1400px)' type='image/jpeg' data-srcset='".$linkImg1200JPG."' srcset='".$linkImg1040JPG."'>
+         <source media='(max-width: 1400px)' type='image/webp' data-srcset='".$linkImg1200Webp."' srcset='".$linkImg1200Webp."'>
+         <source media='(max-width: 1400px)' type='image/jpeg' data-srcset='".$linkImg1200JPG."' srcset='".$linkImg1200JPG."'>
          <source media='(min-width: 1401px)' type='image/webp' data-srcset='".$linkImgWeb."' srcset='".$linkImgWeb."'>
          <source media='(min-width: 1401px)' type='image/jpeg' data-srcset='".$linkImg."' srcset='".$linkImg."'>
          <source type='image/webp' data-srcset='".$linkImgWeb."' alt=\"".$dscImg."\">
@@ -201,7 +203,9 @@ class Slider {
       </picture>";
 
       $mostrar.= "<div class='carousel-caption d-flex flex-column justify-content-center align-items-center h-100 w-100'>";
-      $mostrar.= "<p class='titol font-weight-bold'>".$this->__obtenirTitol()->obtenirText()."</h3>";
+      $titol = $this->__obtenirTitol();
+      if ($titol !== null)
+         $mostrar.= "<p class='titol font-weight-bold'>".$titol->obtenirText()."</p>";
       if ( $destacat!=null )
          $mostrar.= "<div class='destacat d-flex flex-row flex-wrap justify-content-center align-items-center'>".$destacat->obtenirText()."</div>";
       if ($desc!=null)

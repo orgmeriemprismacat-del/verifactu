@@ -88,6 +88,10 @@ checkContact(str_contains($attentionHtml, 'class="col-12 horari-atencio text-cen
 checkContact(!str_contains($attentionHtml, '<script>alert(1)</script>'),
     'service attention escapes executable markup');
 
+$season = PublicContactPage::renderContent(array_replace($row, ['ATENCIO' => "<p>Vacances <span class='font-weight-bold'>Nadal</span></p><p><strong>Horari</strong><br>Especial</p><img src=x onerror=alert(1)>"]));
+checkContact(str_contains($season, '<p>Vacances <span class="font-weight-bold">Nadal</span></p><p><strong>Horari</strong><br>Especial</p>'), 'original festive notice formatting');
+checkContact(!str_contains($season, '<img src=x onerror'), 'notice cannot add active markup');
+
 $token = str_repeat('a', 64);
 $active = PublicContactPage::renderContent($row, true, $token, 'Prova correcta');
 checkContact(str_contains($active, 'name="csrf_token" value="' . $token . '"'), 'CSRF input');
