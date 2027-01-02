@@ -22,7 +22,8 @@ try{
     $schema=DevHistoricalGraph::schema($db['factures'],false);
     $comparison=DevHistoricalGraphSchemaCompatibility::compare($manifest['schema'],$schema);
     $schemaCounts=array_count_values(array_column($comparison,'status'));
-    $schemaReport=['format'=>'PRISMA_GRAPH_SCHEMA_COMPATIBILITY_V1','run'=>$cfg['run'],'environment'=>'production','manifest_sha256'=>$cfg['manifest_sha256'],'source_schema_sha256'=>DevHistoricalGraph::hash($manifest['schema']),'target_schema_sha256'=>DevHistoricalGraph::hash($schema),'counts'=>$schemaCounts,'tables'=>$comparison,'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false];
+    $logicalCount=0;foreach($comparison as $entry)$logicalCount+=count($entry['logical_foreign_keys']??[]);
+    $schemaReport=['format'=>'PRISMA_GRAPH_SCHEMA_COMPATIBILITY_V1','run'=>$cfg['run'],'environment'=>'production','manifest_sha256'=>$cfg['manifest_sha256'],'source_schema_sha256'=>DevHistoricalGraph::hash($manifest['schema']),'target_schema_sha256'=>DevHistoricalGraph::hash($schema),'counts'=>$schemaCounts,'logical_foreign_keys'=>$logicalCount,'tables'=>$comparison,'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false];
     if($mode==='PREVIEW')MigrationLiveAnalysis::atomic($root.'/schema-report.json',$schemaReport);
     $triggerTables=array_column(DevHistoricalGraph::read($db['factures'],'SELECT EVENT_OBJECT_TABLE FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()'),'EVENT_OBJECT_TABLE');$binding=DevHistoricalGraph::hash([$cfg['run'],$cfg['manifest_sha256'],$c['pins'],$c['snapshot'],$c['release'],$schema,devGraphCode(),hash_file('sha256',__DIR__.'/schema-compat.php')]);
     $prior=null;$readyIndex=null;$eligible=$manifest['components'];$backup=null;
@@ -60,14 +61,16 @@ try{
             foreach($g['rows'] as $node)if(!DevHistoricalGraphSchemaCompatibility::compatible($comparison,$node['table']))$incompatible[$node['table']]=true;
             if($incompatible&&$mode==='PREVIEW')foreach(array_keys($incompatible) as $t)$s['schema_holds'][$t]=($s['schema_holds'][$t]??0)+1;
             DevHistoricalGraph::need(!$incompatible,'GRAPH_SCHEMA_DRIFT');
+            $logicalChecks=DevHistoricalGraphSchemaCompatibility::logicalEdges($comparison,$schema,$g);
             foreach($g['rows'] as $node){
                 DevHistoricalGraph::need(in_array($node['table'],DevHistoricalGraph::DOC,true)||!in_array($node['table'],$triggerTables,true),'GRAPH_TARGET_TRIGGER');
             }
             foreach($db as $role=>$d){if($role==='factures'&&$mode==='APPLY')$d->beginTransaction();else $d->exec('START TRANSACTION READ ONLY');}
             if($mode==='APPLY')prodFreeze($backup,$c);
-            $p=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,$mode==='APPLY');
+            $p=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,$mode==='APPLY',false,$logicalChecks);
             $n=DevHistoricalGraphTarget::inserts($p);$body=DevHistoricalGraph::hash(DevHistoricalGraphTarget::bodies($p));$plan=DevHistoricalGraph::hash($p);
             if($mode==='PREVIEW'){
+                $s['logical_checked_components']=($s['logical_checked_components']??0)+(int)($logicalChecks!==[]);$s['logical_checked_edges']=($s['logical_checked_edges']??0)+count($logicalChecks);
                 $s['ready'][$h]=['body'=>$body,'plan'=>$plan,'inserts'=>$n,'non_shared_plan'=>DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p)),'non_shared_inserts'=>DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p)),'shared_actions'=>DevHistoricalGraphTarget::sharedActions($p)];
                 if(!$n)$s['covered']++;
             }else{
@@ -77,8 +80,8 @@ try{
                     $sharedAlready=isset($expected['non_shared_plan'],$expected['non_shared_inserts'],$expected['shared_actions'])&&DevHistoricalGraphTarget::sharedTransition($expected['shared_actions'],$p)&&$expected['non_shared_plan']===DevHistoricalGraph::hash(DevHistoricalGraphTarget::nonSharedPlan($p))&&$expected['non_shared_inserts']===DevHistoricalGraphTarget::inserts(DevHistoricalGraphTarget::nonSharedPlan($p))&&$n<=$expected['inserts'];
                     DevHistoricalGraph::need($same||$sharedAlready,'GRAPH_PREVIEW_CHANGED');
                     $fiscalBefore=safety($target);
-                    DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true,true);
-                    $after=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true);
+                    DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true,true,$logicalChecks);
+                    $after=DevHistoricalGraphTarget::plan($target,$db['gestio'],$db['web'],$schema,$g,true,false,$logicalChecks);
                     DevHistoricalGraph::need(DevHistoricalGraphTarget::inserts($after)===0&&DevHistoricalGraph::hash(DevHistoricalGraphTarget::bodies($after))===$body,'GRAPH_POSTCONDITION');
                     DevHistoricalGraph::need(safety($target)===$fiscalBefore,'GRAPH_FISCAL_SIDE_EFFECT');
                     prodFreeze($backup,$c);DevHistoricalGraph::need($permit['expires']>time(),'GRAPH_PERMIT_EXPIRED');$target->commit();$s['inserted']+=$n;
@@ -108,7 +111,7 @@ try{
         $residual=EconomicFinalFiles::save($vault,['format'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','environment'=>'development','run'=>$manifest['run'],'stable_two_passes'=>true,'graphs'=>$graphs,'orphan_idpags'=>$manifest['orphan_idpags'],'graph_verified_manifest'=>$cfg['manifest_sha256'],'graph_verify_run'=>$cfg['run'],'cutoff'=>$manifest['cutoff'],'database_writes'=>0,'flags_changed'=>0,'apply_authorized'=>false]);
     }
     $r=['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','run'=>$cfg['run'],'mode'=>$mode,'status'=>$finished?($mode==='PREVIEW'&&($s['ready_count']??0)===0?'REVIEW_REQUIRED':'FINISHED'):'IN_PROGRESS','phase'=>$mode,'binding'=>$binding,'manifest_sha256'=>$cfg['manifest_sha256'],'preview_sha256'=>$cfg['preview_sha256']??null,
-        'processed'=>$s['cursor'],'total'=>count($eligible),'ready_count'=>$mode==='PREVIEW'?($s['ready_count']??0):$readyIndex->count(),'ready_pages'=>$mode==='PREVIEW'?($s['ready_pages']??[]):[],'hold_counts'=>array_count_values($s['holds']),'holds'=>$s['holds'],'schema_counts'=>$schemaCounts,'schema_holds_by_table'=>$s['schema_holds']??[],'schema_report'=>'schema-report.json','apply_ready'=>$mode==='PREVIEW'&&$finished&&($s['ready_count']??0)>0,'inserted_this_run'=>$s['inserted'],'covered'=>$s['covered'],'verified'=>$s['verified'],'residual_exclusion_sha256'=>$residual,'source_components'=>count($manifest['components']),'excluded_components'=>count($manifest['components'])-count($eligible),'flags_changed'=>0,'updated_utc'=>gmdate('c')];
+        'processed'=>$s['cursor'],'total'=>count($eligible),'ready_count'=>$mode==='PREVIEW'?($s['ready_count']??0):$readyIndex->count(),'ready_pages'=>$mode==='PREVIEW'?($s['ready_pages']??[]):[],'hold_counts'=>array_count_values($s['holds']),'holds'=>$s['holds'],'schema_counts'=>$schemaCounts,'logical_foreign_keys'=>$logicalCount,'logical_checked_components'=>$s['logical_checked_components']??0,'logical_checked_edges'=>$s['logical_checked_edges']??0,'schema_holds_by_table'=>$s['schema_holds']??[],'schema_report'=>'schema-report.json','apply_ready'=>$mode==='PREVIEW'&&$finished&&($s['ready_count']??0)>0,'inserted_this_run'=>$s['inserted'],'covered'=>$s['covered'],'verified'=>$s['verified'],'residual_exclusion_sha256'=>$residual,'source_components'=>count($manifest['components']),'excluded_components'=>count($manifest['components'])-count($eligible),'flags_changed'=>0,'updated_utc'=>gmdate('c')];
     $sha=EconomicFinalFiles::save($root,$r);MigrationLiveAnalysis::atomic($root.'/'.$report,$r+['report_sha256'=>$sha]);exit(0);
 }catch(Throwable $e){$code=function_exists('devGraphError')?devGraphError($e):'GRAPH_BOOT';if($root&&$lock&&isset($report))try{MigrationLiveAnalysis::atomic($root.'/'.$report,['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','run'=>$cfg['run'],'mode'=>$cfg['mode'],'status'=>'ERROR','code'=>$code,'flags_changed'=>0]);}catch(Throwable){}fwrite(STDERR,$code.PHP_EOL);exit(1);
 }finally{foreach($db as $d)if($d->inTransaction())$d->rollback();if(is_resource($lock))fclose($lock);}

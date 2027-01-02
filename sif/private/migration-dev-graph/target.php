@@ -103,7 +103,7 @@ final class DevHistoricalGraphTarget
             };$walk(json_decode($v,true,128,JSON_THROW_ON_ERROR));
         }
     }
-    static function plan(PDO $d,PDO $gestio,PDO $web,array $schema,array $g,bool $lock,bool $write=false):array{
+    static function plan(PDO $d,PDO $gestio,PDO $web,array $schema,array $g,bool $lock,bool $write=false,array $logicalChecks=[]):array{
         DevHistoricalGraph::need($d->inTransaction()&&(!$write||$lock),'GRAPH_TRANSACTION');
         foreach($g['evidence']['originals'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::original($gestio,(string)$id)===$row,'GRAPH_ORIGINAL_CHANGED');
         foreach($g['evidence']['members'] as $id=>$row)DevHistoricalGraph::need(DevHistoricalGraph::enrollment($gestio,(string)$id)===$row&&DevHistoricalGraph::enrollment($web,(string)$id)===$row,'GRAPH_MEMBER_CHANGED');
@@ -188,6 +188,7 @@ final class DevHistoricalGraphTarget
             }
         }
         foreach($byTable as $table=>$rows)if(!in_array($table,DevHistoricalGraph::DOC,true))foreach($rows as [$want])self::jsonReferences($want,$remaps,$table);
+        if($logicalChecks)DevHistoricalGraphSchemaCompatibility::verifyMapped($logicalChecks,$mapped);
         ksort($out);return $out;
     }
     static function nonSharedPlan(array $p):array{return array_filter($p,static fn($r)=>!in_array($r['table'],DevHistoricalGraph::SHARED_PARENT,true));}

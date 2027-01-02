@@ -174,7 +174,8 @@ final class MigrationSupplement
         // owner's date validation: this lane never contains documents or money
         // nodes; only the preserved historical snapshot can be inserted.
         $g['evidence']=['originals'=>[],'members'=>[]];
-        return DevHistoricalGraphTarget::plan($db['factures'],$db['gestio'],$db['web'],$schema,$g,$lock,$write);
+        $logicalChecks=DevHistoricalGraphSchemaCompatibility::logicalEdges($comparison,$schema,$g);
+        return DevHistoricalGraphTarget::plan($db['factures'],$db['gestio'],$db['web'],$schema,$g,$lock,$write,$logicalChecks);
     }
     static function targetPair(array $a,array $db,string $root):array{
         $x=$a['entry'];$p=$a['pair'];$orig=$x['legacy_original_id'];$rect=$x['legacy_rectifier_id'];$out=['original'=>$orig,'rectifier'=>$rect,
