@@ -181,6 +181,18 @@ final class IntranetEnrollmentWalletReader
         return $receipt;
     }
 
+    private static function usocReceipts(mixed $parts):array
+    {
+        if(!is_array($parts)||!$parts||count($parts)>100)throw new RuntimeException('Falten cobraments USOC.',409);
+        foreach($parts as $uuid=>$value){
+            if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)
+                ||!is_int($value)||$value<=0||$value>999999999999)
+                throw new RuntimeException('Cobrament USOC invàlid.',409);
+        }
+        ksort($parts,SORT_STRING);
+        return $parts;
+    }
+
     /** Free transfer uses a selected signed request, not a case or typed
      * amount. The SIF owner revalidates both enrollments and their payer. */
     public static function transfer(Usuari $user,int $id,string $dni,int $counterpart,string $action,array $input):array
@@ -206,6 +218,12 @@ final class IntranetEnrollmentWalletReader
             'wallet_transfer_confirm'=>'confirm_wallet_transfer','wallet_transfer_recover'=>'recover_wallet_transfer','wallet_transfer_draft'=>'draft_wallet_transfer',
             default=>throw new RuntimeException('Traspàs invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
+        if(array_key_exists('usoc_funding',$input)){
+            if(!in_array($action,['wallet_transfer_preview','wallet_transfer_confirm'],true)
+                ||$input['direction']!=='IN'||array_key_exists('amount_cents',$input))
+                throw new RuntimeException('Repartiment USOC no aplicable.',422);
+            $cmd['usoc_funding']=self::usocReceipts($input['usoc_funding']);
+        }
         if ($action==='wallet_transfer_confirm') {
             if(!is_string($input['reason']??null)||!preg_match('/^[^\x00-\x1f\x7f]{1,130}$/uD',trim($input['reason'])))
                 throw new RuntimeException('Motiu o acord invàlid.',422);
@@ -225,6 +243,14 @@ final class IntranetEnrollmentWalletReader
             foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         }
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
+        if(isset($result['usoc_choices'])&&$result['status']==='READY_FOR_REVIEW'&&$input['direction']==='IN'){
+            $choices=$result['usoc_choices'];
+            $available=self::usocReceipts($choices['available']??null);
+            $limit=$choices['limit']??null;
+            if(!is_int($limit)||$limit<=0||$limit>array_sum($available)||$limit>999999999999)
+                throw new RuntimeException('Límit USOC invàlid.',409);
+            $out['usoc_choices']=compact('available','limit');
+        }
         if(isset($result['combined_usoc'])&&$input['direction']==='IN'&&in_array($result['status'],['READY_FOR_REVIEW','ACKNOWLEDGED'],true)){
             $plan=$result['combined_usoc'];
             $preview=$result['status']==='READY_FOR_REVIEW';
@@ -239,8 +265,16 @@ final class IntranetEnrollmentWalletReader
                     throw new RuntimeException('Import conjunt invàlid.',409);
             if($plan['entity_cents']>$plan['invoice_cents']||($preview&&$plan['student_cents']!==($result['preview']['cents']??null)))
                 throw new RuntimeException('Imports de la proposta incoherents.',409);
+            if(isset($plan['funding'])){
+                $plan['funding']=self::usocReceipts($plan['funding']);
+                if(array_sum($plan['funding'])!==$plan['entity_cents']||($preview&&$plan['funding']!==($cmd['usoc_funding']??null)))
+                    throw new RuntimeException('El repartiment USOC ha canviat.',409);
+                $keys[]='funding';
+            }
             $out['combined_usoc']=array_intersect_key($plan,array_flip($keys));
         }
+        if(isset($cmd['usoc_funding'])&&$result['status']==='READY_FOR_REVIEW'&&!isset($out['combined_usoc']['funding']))
+            throw new RuntimeException('Repartiment USOC no acreditat.',409);
         if ($result['status']==='UNSIGNED_REQUEST') {
             $draft=$result['draft']??null;
             if ($action!=='wallet_transfer_draft'||!is_array($draft)||!in_array($draft['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)

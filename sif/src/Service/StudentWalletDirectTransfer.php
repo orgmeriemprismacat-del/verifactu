@@ -25,6 +25,14 @@ final class StudentWalletDirectTransfer
         $action=$cmd['action']??null;$confirm=$action==='confirm_wallet_transfer';$draft=$action==='draft_wallet_transfer';
         $selected=PendingRefundRuntimeOwner::directSelection($cmd['selected']??null);
         $other=$cmd['counterpart']??null;
+        if(array_key_exists('usoc_funding',$cmd)){
+            $parts=$cmd['usoc_funding'];
+            self::need(($confirm||$action==='preview_wallet_transfer')&&($cmd['direction']??null)==='IN'
+                &&!array_key_exists('amount_cents',$cmd)&&is_array($parts)&&$parts!==[]&&count($parts)<=100);
+            foreach($parts as $uuid=>$cents)
+                self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&is_int($cents)&&$cents>0&&$cents<=999999999999);
+            unset($cmd['usoc_funding']);
+        }
         // Older signed clients may omit the note. New intranet confirmations require it.
         if(array_key_exists('reason',$cmd)){
             self::need($confirm&&is_string($cmd['reason'])&&trim($cmd['reason'])===$cmd['reason']

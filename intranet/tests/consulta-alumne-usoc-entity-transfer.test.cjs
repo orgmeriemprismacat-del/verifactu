@@ -118,3 +118,17 @@ for(const [field,value] of Object.entries({status:'APPLIED',origin:45,destinatio
 assert.equal(combinedMatches(combinedPlan,{...entityBill,total:'69.99'},combinedReview),false);
 assert.ok(transfer.includes("direct['status']==='ACKNOWLEDGED'")&&transfer.includes("hash_equals($plan['key'],$joint)"));
 console.log('USOC 30 + 70 combined review and stale invoice checks PASS');
+
+const splitSelection=require('node:vm').runInNewContext(js.slice(js.indexOf('function entityTransferCents('),
+    js.indexOf('function entityFundingSelection('))+js.slice(js.indexOf('function combinedFundingSelection('),
+    js.indexOf('function combinedFundingForm('))+'\ncombinedFundingSelection');
+const choices={available:{a:5000,b:4000},limit:7000};
+assert.equal(splitSelection(choices,{a:'40',b:'30,00'}).total,7000);
+assert.equal(splitSelection(choices,{a:'',b:'0,01'}).total,1);
+for(const values of [{a:'50,01'},{b:'41'},{a:'40,01',b:'30'},{c:'2'},{a:'-1'},{a:'1.234'},{}])
+    assert.equal(splitSelection(choices,values),null);
+const withParts={...combinedPlan,funding:{a:4000,b:3000}};
+assert.equal(combinedMatches(withParts,entityBill,{...combinedReview,funding:{b:3000,a:4000}}),true);
+assert.equal(combinedMatches(withParts,entityBill,{...combinedReview,funding:{a:3000,b:4000}}),false);
+assert.equal(combinedMatches(withParts,entityBill,combinedReview),false);
+console.log('USOC split limits and unchanged confirmation PASS');

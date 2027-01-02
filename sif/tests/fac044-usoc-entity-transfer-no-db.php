@@ -104,3 +104,25 @@ foreach([6000,7001] as $n){
     throw new RuntimeException('Ambiguous or oversized USOC tranche');
 }
 echo "USOC combined source, actor, lots, amount, version and destination PASS\n";
+
+$available=['first'=>5000,'second'=>4000];
+$manual=['first'=>4000,'second'=>3000];
+if(Transfer::combinedParts($available,7000,null)!==null
+    ||Transfer::combinedParts($available,9000,null)!==$available
+    ||Transfer::combinedParts($available,7000,array_reverse($manual,true))!==$manual
+    ||Transfer::combinedParts($available,7000,['second'=>1])!==['second'=>1])
+    throw new RuntimeException('Unexpected combined funding selection');
+foreach([[],['first'=>5001],['first'=>4001,'second'=>3000],['unknown'=>15],['first'=>0],['second'=>-1],['first'=>'1']] as $invalid)
+    $reject(fn()=>Transfer::combinedParts($available,7000,$invalid));
+$combinedCtx['account']['available_cents']=9000;
+$bind=static fn(array $parts)=>Transfer::combinedKey($request,'operator',43,42,99,str_repeat('a',64),$combinedCtx,$available,7000,$parts);
+if($bind($manual)===$bind(['first'=>3000,'second'=>4000])||$bind($manual)!==$bind(array_reverse($manual,true)))
+    throw new RuntimeException('Changed split accepted for same total');
+$wire=['action'=>'preview_wallet_transfer','direction'=>'IN','request_id'=>$request,'selected'=>['id'=>42,'dni'=>'TEST'],
+    'counterpart'=>43,'usoc_funding'=>[$request=>4000,$body['payment']=>3000]];
+$parseSplit=static fn(array $cmd)=>\Prisma\Sif\Service\StudentWalletDirectTransfer::command($cmd);
+$parseSplit($wire);
+$parseSplit(['action'=>'confirm_wallet_transfer','review_token'=>str_repeat('a',64)]+$wire);
+foreach([['direction'=>'OUT'],['action'=>'recover_wallet_transfer'],['usoc_funding'=>[]],['usoc_funding'=>['foreign'=>1]],
+    ['usoc_funding'=>[$request=>-1]],['usoc_funding'=>[$request=>'1']]] as $bad)$reject(fn()=>$parseSplit($bad+$wire));
+echo "USOC combined manual funding and command restrictions PASS\n";

@@ -6985,6 +6985,8 @@ PR #3075 · 2027-01-02 · Per als traspassos del mateix alumne, els diners cobra
 
 PR #3075 · Traspàs conjunt opcional des del destí quan el tram directe completa la quota de l’alumne i la procedència USOC és inequívoca. Una confirmació dels imports i revisió fiscal independent. El segon tram requereix ACK WEB del primer, mateixa referència, operador, expedient, contracte i cobraments. Les dues operacions es registren per separat i la recuperació no reenvia el moviment.
 
+PR #3075 · S’amplia el traspàs conjunt als repartiments manuals. Gestió pot escollir imports per cobrament per sota del màxim. El SIF torna a verificar cada import i en conserva la distribució amb la referència original. Si hi ha diverses combinacions possibles, cal revisar explícitament el repartiment abans d’incloure USOC. Recuperar un justificant no envia ni el motiu ni les instruccions de pagament.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.

@@ -12,7 +12,12 @@ const part=ui.slice(ui.indexOf('function mountFreeWalletTransfer'),ui.indexOf('/
 assert(part.includes("status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.')"));
 assert(part.includes("d.executable!==false"));
 assert(part.includes("call('wallet_transfer_confirm'") && part.includes('window.confirm(') && part.includes('review_token:r.review_token'));
-assert(part.includes("call('wallet_transfer_recover'") && part.includes('delete cmd.review_token;delete cmd.amount_cents;'));
+assert(part.includes("call('wallet_transfer_recover'") && part.includes('var cmd=recoveryIdentity(data);'));
+const recoveryIdentity=require('node:vm').runInNewContext(part.slice(part.indexOf('function recoveryIdentity('),
+    part.indexOf('function call(action,data,done,mutate)'))+'\nrecoveryIdentity');
+const recoveryFields={id:'42',dni:'TEST',direction:'IN',counterpart:'43',request_id:'request'};
+assert.deepEqual({...recoveryIdentity({...recoveryFields,reason:'note',amount_cents:3000,review_token:'token',
+    usoc_funding:{one:2500,two:4500}})},recoveryFields);
 assert(part.includes('trackModalMutation(write(action,data))')&&part.includes('academicDetailVersion')&&part.includes('box[0].isConnected'));
 assert(ui.includes('freeTransfer=mountFreeWalletTransfer(view,detail,spec[1])'));
 assert(reader.includes('IntranetStudentConsultationAccess::requireEditPermission($user)')&&reader.includes('PendingRefundInbox::writable($actor,$roles)'));

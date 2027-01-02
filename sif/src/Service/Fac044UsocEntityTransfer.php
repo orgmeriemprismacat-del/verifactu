@@ -373,11 +373,11 @@ final class Fac044UsocEntityTransfer
     /** Same source, contract and exact lots before and after the student ACK.
      * The destination F1 does not exist until the student instalment is posted. */
     public static function combinedKey(string $request,string $actor,int $from,int $to,int $idpag,
-        string $contract,array $ctx,array $funding,int $cents):string
+        string $contract,array $ctx,array $funding,int $cents,?array $selected=null):string
     {
         $src=$ctx['account'];
         self::need($src['enrollment_id']===$from&&$from!==$to&&$cents>0&&$src['available_cents']>=$cents);
-        $parts=self::slices($funding,$cents);
+        $parts=self::slices($funding,$cents,$selected);
         ksort($parts,SORT_STRING);
         return self::hash(['policy'=>self::POLICY,'request'=>$request,'actor'=>$actor,'origin'=>$from,'target'=>$to,
             'target_idpag'=>$idpag,'contract'=>$contract,'invoice'=>$src['invoice_uuid'],'hash'=>$src['invoice_hash'],
@@ -396,8 +396,21 @@ final class Fac044UsocEntityTransfer
         return $funding;
     }
 
+    /** Never choose among multiple receipts for a partial transfer. */
+    public static function combinedParts(array $funding,int $limit,?array $selected):?array
+    {
+        $available=array_filter($funding);
+        self::need($limit>0&&$limit<=array_sum($available));
+        if($selected===null&&count($available)>1&&$limit<array_sum($available))return null;
+        $amount=$selected===null?$limit:array_sum($selected);
+        self::need(is_int($amount)&&$amount>0&&$amount<=$limit);
+        $parts=self::slices($funding,$amount,$selected);
+        ksort($parts,SORT_STRING);
+        return $parts;
+    }
+
     public static function combinedOffer(PDO $db,UsocEntityPendingRefund $owner,string $request,string $actor,
-        int $from,int $to,array $baseline,array $fresh,string $review):array
+        int $from,int $to,array $baseline,array $fresh,string $review,?array $selected=null):array
     {
         $q=$fresh['scope']['terms']['first_usoc_student'];
         self::need($db->inTransaction()&&$fresh['preview']['target_after_cents']===$q['student_cents']
@@ -414,11 +427,18 @@ final class Fac044UsocEntityTransfer
                 $prior['received']===$src['total_cents']&&!$prior['refunded']));
         $nif=strtoupper(trim((string)($src['document']['payload']['billing']['nif']??'')));
         self::need($nif!==''&&strlen($nif)<=32);
-        $cents=min($q['entity_cents'],$src['available_cents']);
-        $key=self::combinedKey($request,$actor,$from,$to,$q['idpag'],$q['quote_sha256'],$ctx,$funding,$cents);
+        $limit=min($q['entity_cents'],$src['available_cents']);
+        $available=array_filter($funding);
+        ksort($available,SORT_STRING);
+        $parts=self::combinedParts($funding,$limit,$selected);
+        $choices=count($available)<=100?['available'=>$available,'limit'=>$limit]:[];
+        if($parts===null)return [$choices,null];
+        $cents=array_sum($parts);
+        $key=self::combinedKey($request,$actor,$from,$to,$q['idpag'],$q['quote_sha256'],$ctx,$funding,$cents,$parts);
         $offer=['key'=>$key,'student_cents'=>$fresh['preview']['cents'],'entity_cents'=>$cents,
             'invoice_cents'=>$q['entity_cents'],'remaining_cents'=>$src['available_cents']-$cents,'nif'=>$nif];
-        return $offer+['token'=>self::hash(['direct'=>$review,'combined'=>$offer])];
+        if($selected!==null)$offer['funding']=$parts;
+        return [$choices,$offer+['token'=>self::hash(['direct'=>$review,'combined'=>$offer])]];
     }
 
     private static function pair(PDO $db,array $scopes,string $request,int $from,int $to,string $actor):array
@@ -475,7 +495,17 @@ final class Fac044UsocEntityTransfer
         $funding=self::funding($src,$prior);
         $targetHistory=$dst['entity_transfer']??null;
         $maximum=min($src['available_cents'],$dst['total_cents']-$dst['paid_cents']);
-        $cents=$cmd['amount_cents']??$maximum;
+        // Recovery can supply just the reference. Only the recorded split
+        // is admissible, even if a different split now fits the same total.
+        $direct=StudentWalletDirectTransfer::status($db,$request,$actor,$from,$to);
+        $plan=$direct['combined_usoc']??null;
+        $selected=$cmd['funding']??null;
+        if($direct!==null){
+            self::need($direct['status']==='ACKNOWLEDGED'&&$dst['paid_cents']===0&&is_array($plan)
+                &&$dst['total_cents']===$plan['invoice_cents']&&$selected===null);
+            $selected=$plan['funding']??null;
+        }
+        $cents=$cmd['amount_cents']??$plan['entity_cents']??$maximum;
         self::need($cents>0&&$cents<=$maximum&&($prior!==null
             ?$prior['received']===$src['total_cents']&&!$prior['refunded']
             :$src['available_cents']===$src['total_cents']&&array_sum($funding)===$src['total_cents'])
@@ -493,12 +523,12 @@ final class Fac044UsocEntityTransfer
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$r])
             &&!RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA IN (?,?) FOR UPDATE',[$r,$target]));
         $available=array_filter($funding);
-        if($cmd['action']==='preview_usoc_entity_transfer'&&!isset($cmd['funding'])
+        if($cmd['action']==='preview_usoc_entity_transfer'&&$direct===null&&$selected===null
             &&count($available)>1&&$cents<array_sum($available)){
             return $reply+['status'=>'SELECT_FUNDING','amount_cents'=>$cents,'available'=>$available];
         }
         $scope+=['policy'=>self::POLICY,'cents'=>$cents,'source_before_cents'=>$src['available_cents'],'target_before_cents'=>$dst['paid_cents'],
-            'funding'=>self::slices($funding,$cents,$cmd['funding']??null),
+            'funding'=>self::slices($funding,$cents,$selected),
             'source_funding_sha256'=>self::hash($funding),'target_funding_sha256'=>self::hash($targetHistory['funding']??[]),
             'rectification'=>$r,'holder_sha256'=>hash('sha256',$nif($src)),
             'case_id'=>$ctx['case']['case_id'],'version'=>(int)$ctx['case']['version'],'source_hash'=>$src['invoice_hash'],'target_hash'=>$dst['invoice_hash'],
@@ -506,12 +536,9 @@ final class Fac044UsocEntityTransfer
         $linked=[];
         // A shared reference may only complete the exact student transfer
         // recorded by this operator, after WEB acknowledged its projection.
-        $direct=StudentWalletDirectTransfer::status($db,$request,$actor,$from,$to);
         if($direct!==null){
-            $plan=$direct['combined_usoc']??null;
-            self::need($direct['status']==='ACKNOWLEDGED'&&$dst['paid_cents']===0&&is_array($plan)
-                &&!isset($cmd['funding'])&&$cents===$plan['entity_cents']&&$dst['total_cents']===$plan['invoice_cents']);
-            $joint=self::combinedKey($request,$actor,$from,$to,(int)$b['IDPAG'],$scope['contract_sha256'],$ctx,$funding,$cents);
+            self::need($cents===$plan['entity_cents']);
+            $joint=self::combinedKey($request,$actor,$from,$to,(int)$b['IDPAG'],$scope['contract_sha256'],$ctx,$funding,$cents,$selected);
             self::need(hash_equals($plan['key'],$joint));
             $scope['combined_key']=$joint;
             $linked=['combined_key'=>$joint,'target_invoice'=>$target];

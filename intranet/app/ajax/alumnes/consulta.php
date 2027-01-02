@@ -286,8 +286,10 @@ try {
         return;
     }
     if (in_array($action,['wallet_transfer_preview','wallet_transfer_confirm','wallet_transfer_recover','wallet_transfer_draft'],true)) {
-        $input=$body(1200);
+        $input=$body(9000);
         $fields=['id','dni','counterpart','direction','request_id'];
+        if(in_array($action,['wallet_transfer_preview','wallet_transfer_confirm'],true)&&array_key_exists('usoc_funding',$input))
+            $fields[]='usoc_funding';
         if ($action==='wallet_transfer_confirm') {
             $fields[]='review_token';$fields[]='reason';
             if(array_key_exists('amount_cents',$input))$fields[]='amount_cents';

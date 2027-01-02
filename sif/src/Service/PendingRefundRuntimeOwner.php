@@ -901,6 +901,10 @@ final class PendingRefundRuntimeOwner
             if ($status===null) {
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                $split=$cmd['usoc_funding']??null;
+                if($split!==null&&(($discovered[$origin]['members'][$origin]['usoc_model']??null)!=='ENTITY_FINANCING'
+                    ||($discovered[$target]['members'][$target]['usoc_model']??null)!=='ENTITY_FINANCING'))
+                    throw new \DomainException('FAC044 invalid USOC pair');
                 $native=$families===[]?Fac044NativeDisposition::freeBalance($sif,$web,$origin,$dni,$actor):null;
                 if($native!==null){
                     if(!in_array($action,['draft_wallet_transfer','confirm_wallet_transfer'],true)||!is_int($amount)||$amount<=0)
@@ -944,6 +948,8 @@ final class PendingRefundRuntimeOwner
                 if (!in_array($approval['schema'],[StudentWalletFiscalHandoff::APPROVAL,StudentWalletFiscalProducer::APPROVAL],true))
                     $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
                 if ($approval['schema']!==StudentWalletFiscalProducer::APPROVAL) StudentWalletFiscalProducer::assertNoPreparation($sif,$request);
+                if($split!==null&&$approval['schema']!==StudentWalletFiscalProducer::APPROVAL)
+                    throw new \DomainException('FAC044 missing USOC fiscal preparation');
                 if ($approval['schema']===StudentWalletFiscalProducer::APPROVAL) {
                     $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$approval,$baseline,$evidence);
                     $fiscalIdentity=self::economicIdentity($identity);
@@ -955,6 +961,7 @@ final class PendingRefundRuntimeOwner
                         $approval=StudentWalletFiscalProducer::resolved($approval,$scope,$journal['FAC044_FISCAL_READY']['body']);
                         $nativeFirstReady=isset($scope['terms']['first_usoc_student']);
                     } else {
+                        if($split!==null)throw new \DomainException('FAC044 USOC split requires fiscal readiness');
                         if ($action==='recover_wallet_transfer') {
                             if (!isset($journal['FAC044_FISCAL_PREPARED'])) throw new \DomainException('Original fiscal preparation required');
                             return ['ok'=>true,'status'=>'FISCAL_PENDING','request_id'=>$request];
@@ -1010,9 +1017,11 @@ final class PendingRefundRuntimeOwner
                     $owner=new UsocEntityPendingRefund($sif,$this->base);
                     if($owner->canOperate(self::economicIdentity($identity),true)){
                         try{
-                            $offer=Fac044UsocEntityTransfer::combinedOffer($sif,$owner,$request,$actor,$origin,$target,$baseline,$fresh,$review);
-                            if($action==='preview_wallet_transfer')$extra['combined_usoc']=$offer;
-                            elseif(hash_equals($offer['token'],$token)){
+                            [$choices,$offer]=Fac044UsocEntityTransfer::combinedOffer($sif,$owner,$request,$actor,$origin,$target,$baseline,$fresh,$review,$split);
+                            if($action==='preview_wallet_transfer'){
+                                if($choices)$extra['usoc_choices']=$choices;
+                                if($offer!==null)$extra['combined_usoc']=$offer;
+                            }elseif($offer!==null&&hash_equals($offer['token'],$token)){
                                 $review=$offer['token'];
                                 unset($offer['token']);
                                 $audit['combined_usoc']=$offer;
@@ -1024,6 +1033,8 @@ final class PendingRefundRuntimeOwner
                         }
                     }
                 }
+                if($split!==null&&!isset($extra['combined_usoc'])&&!isset($audit['combined_usoc']))
+                    throw new \DomainException('FAC044 USOC split changed');
                 if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
                 if ($action==='preview_wallet_transfer')
                     return $extra+['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];

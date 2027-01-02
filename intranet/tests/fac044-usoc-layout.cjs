@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'../public');
 const script=fs.readFileSync(path.join(root,'js/alumnes-mostrar-alumne.js'),'utf8');
 const ordinary=script.slice(script.indexOf('function currentRowWalletSnapshot('),script.indexOf('function snapshotOtherWalletAmount('))+
     script.slice(script.indexOf('function walletTransferLimit('),script.indexOf('function matchesEntityReview('));
-const form=script.slice(script.indexOf('function mountEntityReassignment('),script.indexOf('function mountUsocEntityInvoice('));
+const form=script.match(/function balanceCurrency[^\n]+/)[0]+'\n'+script.slice(script.indexOf('function matchesEntityReview('),script.indexOf('function mountUsocEntityInvoice('));
 const page=fs.readFileSync(path.resolve(root,'../app/pages/alumnes-mostrar-alumne.php'),'utf8');
 const start=page.indexOf('<div class="modal modal-info" id="prisma-modal-academic-enrollment"');
 const shell=page.slice(start,page.indexOf('<link',start));
@@ -36,6 +36,18 @@ try{
         const free=mountFreeWalletTransfer(detail,panel,'OUT');
         if(free.find('input[required][maxlength="130"]').length!==1||!free.text().includes('Cancel·la'))throw Error('Missing ordinary controls');
         const box=mountEntityReassignment(detail,panel);
+        const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
+        let chosen=null;
+        const split=combinedFundingForm(free,{available:{[a]:5000,[b]:4000},limit:7000},null,
+            ()=>{chosen=null;},parts=>{chosen=parts;});
+        const fieldsSplit=split.find('input');
+        fieldsSplit.eq(0).val('40,00').trigger('input');
+        fieldsSplit.eq(1).val('30').trigger('input');
+        split.find('button').trigger('click');
+        if(!chosen||chosen[a]!==4000||chosen[b]!==3000)throw Error('Missing USOC split');
+        fieldsSplit.eq(0).val('40,01').trigger('input');
+        split.find('button').trigger('click');
+        if(chosen||fieldsSplit.length!==2||!fieldsSplit.toArray().every(el=>el.labels.length===1))throw Error('Invalid USOC split');
         if(getComputedStyle(header).backgroundColor!=='rgb(72, 106, 169)')throw Error('Incorrect header color');
         const secondary=box.find('.btn-outline-primary').first()[0],primary=box.find('.btn-primary')[0];
         const colors=[secondary,primary].map(el=>getComputedStyle(el).backgroundColor);
@@ -47,7 +59,7 @@ try{
             const close=modal.find('.btn-close')[0].getBoundingClientRect();
             const fields=box.find('input:visible');
             const oneColumn=width>480||panel.offset().top>=choices.offset().top+choices.outerHeight()-1;
-            const valid=free[0].scrollWidth<=free[0].clientWidth+1&&oneColumn&&fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
+            const valid=split[0].scrollWidth<=split[0].clientWidth+1&&free[0].scrollWidth<=free[0].clientWidth+1&&oneColumn&&fields.length===3&&fields.toArray().every(el=>el.labels.length===1)
                 &&centered&&close.left>=label.right-2&&secondary.offsetWidth>0
                 &&detail[0].scrollWidth<=detail[0].clientWidth+1&&modal[0].scrollWidth<=width+1
                 &&box[0].scrollWidth<=box[0].clientWidth+1;
@@ -59,5 +71,5 @@ try{
     const html=execFileSync(process.env.CHROME_BIN||'google-chrome',['--headless','--disable-gpu',
         '--user-data-dir='+path.join(tmp,'profile'),'--dump-dom','file://'+file],{encoding:'utf8',timeout:30000});
     if(!html.includes('<title>PASS</title>'))throw Error('USOC layout '+html.match(/<title>.*?<\/title>/)?.[0]);
-    console.log('USOC form widths 320, 480, 900 and corporate colors PASS');
+    console.log('USOC form widths 320, 480, 900, manual split and corporate colors PASS');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

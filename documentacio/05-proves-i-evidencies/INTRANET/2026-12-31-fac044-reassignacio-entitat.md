@@ -19,10 +19,10 @@ La part cobrada d’USOC compta com a pagament de l’alumne. No cal una signatu
 ### Traspàs conjunt des de la matrícula de destí
 
 1. Obriu «Utilitza diners d’una altra inscripció». Seleccioneu l’origen i introduïu el tram directe, per exemple 30 €. Completeu la preparació fiscal habitual.
-2. Quan el tram directe cobreixi la quota de l’alumne i hi hagi un import USOC retingut i acreditat, la revisió ofereix «Inclou 70 € d’USOC» si aquest és l’import aplicable. La casella és opcional. Reviseu el total i els romanents i confirmeu els dos trams junts. Quan falti acreditar un cobrament o calgui triar manualment el repartiment, es manté el circuit per separat.
+2. Quan el tram directe completi la quota de l’alumne i hi hagi diners USOC acreditats, podeu afegir la part USOC. Si hi ha més d’un cobrament i només se’n necessita una part, indiqueu quant voleu utilitzar de cadascun. Per exemple, si hi ha 50 € i 40 € cobrats i el màxim és de 70 €, podeu aplicar 40 € i 30 €. També es pot aplicar menys del màxim. Deixeu en blanc els cobraments que no utilitzeu. Premeu «Revisa el repartiment USOC», comproveu els imports i els romanents i confirmeu els dos trams junts. Una modificació exigeix tornar a revisar la proposta.
 3. Espereu la confirmació de WEB. Si es perd la resposta, recupereu la referència original. El primer tram ja confirmat es conserva encara que el segon quedi pendent.
 4. Premeu «Continua amb la factura i el traspàs USOC». Reviseu les dades fiscals, l’import i el destinatari. L’emissió fiscal té una confirmació pròpia. Després de l’emissió es torna a verificar la proposta contra el justificant del tram directe, els cobraments, la factura i l’expedient abans d’aplicar USOC.
-5. Si es talla la comunicació, recupereu la factura i consulteu el justificant amb la mateixa referència. La recuperació no torna a moure diners. Si el SIF acredita que no s’ha registrat la segona part, reviseu-la explícitament. Davant una discrepància, comproveu l’expedient abans de fer cap altre moviment.
+5. Si es talla la comunicació, recupereu la factura i consulteu el justificant amb la mateixa referència. La recuperació no torna a moure diners. Si el SIF acredita que no s’ha registrat la segona part, reviseu-la explícitament. Davant una discrepància, comproveu l’expedient abans de fer cap altre moviment. La referència recupera el repartiment desat. No es pot substituir per un altre del mateix total.
 
 ## Validació pendent
 
