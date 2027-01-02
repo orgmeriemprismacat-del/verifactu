@@ -46,6 +46,17 @@ final class EnrollmentFamilyHistoryEvidenceReader
         return (int)$raw;
     }
 
+    /** Keep the same token boundary as INTRA's protected note editor and
+     * family validator: punctuation does not erase a conflicting marker. */
+    public static function assertPackMarkers(array $members,int $pack): void
+    {
+        foreach ($members as $member) {
+            preg_match_all('/(?<![A-Z0-9_])PACK\|([0-9]+)(?![A-Z0-9_])/i',(string)($member['MARKERS']??''),$matches);
+            foreach ($matches[1] as $marker) if (self::id($marker)!==$pack)
+                throw new \DomainException('Conflicting pack marker');
+        }
+    }
+
     /** Same ordered, byte-exact scope encoding as the INTRA reader. */
     public static function fingerprint(array $rows): string
     {
@@ -375,11 +386,7 @@ final class EnrollmentFamilyHistoryEvidenceReader
         } else {
             // A conflicting PACK marker must not be overridden by a matching
             // IDPAG or a valid change event.
-            foreach ($members as $member) {
-                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/',(string)$member['MARKERS'],$matches);
-                foreach ($matches[1] as $marker) if (self::id($marker)!==$pack)
-                    throw new \DomainException('Conflicting pack marker');
-            }
+            self::assertPackMarkers($members,$pack);
         }
 
         $keys=array_keys($members); $marks=implode(',',array_fill(0,count($keys),'?'));
