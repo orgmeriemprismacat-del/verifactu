@@ -59,8 +59,9 @@ try {
     }
 
     $native = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
+    $productionPermanent = GroupedPaymentAccessToken::productionPermanentAvailable('GRUP');
     $keyEncr = null;
-    if (!$native) {
+    if (!$native && !$productionPermanent) {
         $stmt = $connection->prepare(
             'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
              AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
@@ -92,9 +93,11 @@ try {
             \Prisma\Sif\Database\ConnectionFactory::make($config),
             \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
             ['source'=>'GRUP','idpag'=>$idPag,'version'=>0]);
-        $paymentToken = GroupedPaymentAccessToken::encodeNative(
-            (int) $idPag, 'GRUP', GroupedPaymentTokenPolicy::expiryFromEnvironment()
-        );
+        $paymentToken = GroupedPaymentAccessToken::issuePermanent((int)$idPag,'GRUP');
+    } elseif ($productionPermanent) {
+        $paymentToken = GroupedPaymentAccessToken::issueProductionPermanent((int)$idPag,'GRUP');
+    } elseif (getenv('SIF_ENV')==='production' && strlen((string)$keyEncr)>=32) {
+        $paymentToken = GroupedPaymentAccessToken::issuePermanentLegacy((int)$idPag,'GRUP',(string)$keyEncr);
     } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
         $paymentToken = GroupedPaymentAccessToken::encode(
             $idPag, $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
