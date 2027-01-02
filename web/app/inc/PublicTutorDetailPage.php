@@ -6,6 +6,7 @@ require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 require_once PrismaWebLayout::path('inc/PublicPeoplePresentation.php');
 require_once PrismaWebLayout::path('inc/PublicGenericContentPage.php');
+require_once PrismaWebLayout::path('inc/PublicTutorCourses.php');
 
 /** Original shared public teacher/author curriculum. No private identity fields. */
 final class PublicTutorDetailPage
@@ -35,7 +36,14 @@ final class PublicTutorDetailPage
             self::fail(503, 'WEB_TUTOR_DETAIL_NOT_READY');
         }
         try {
-            $html = self::renderContent(self::fetchReadOnly(rtrim($uri, '/')));
+            $person = self::fetchReadOnly(rtrim($uri, '/'));
+            try {
+                $courses = PublicTutorCourses::fetchReadOnly(rtrim($uri, '/'));
+            } catch (Throwable $error) {
+                error_log('WEB_TUTOR_COURSES_READ_FAILED: ' . get_class($error));
+                $courses = null;
+            }
+            $html = self::renderContent($person, $courses);
         } catch (Throwable $error) {
             error_log('WEB_TUTOR_DETAIL_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_TUTOR_DETAIL_UNAVAILABLE');
@@ -82,7 +90,7 @@ final class PublicTutorDetailPage
         }
     }
 
-    public static function renderContent(array $person): string
+    public static function renderContent(array $person, ?array $courses = []): string
     {
         if (!in_array(count($person), [2, 6], true) || !is_string($person[0]) || !is_string($person[1])
             || trim($person[0]) === '' || trim($person[1]) === ''
@@ -107,6 +115,7 @@ final class PublicTutorDetailPage
             '<main class="container single-tutor separacio-peu"><div class="d-flex flex-column align-items-center">' . $portrait .
             '<h1 class="negreta500 mb-0 mt-1 text-center">' . $name . '</h1>' . $degreeHtml . '</div>' . $cvHtml .
             '<p><a class="mostrar-tots" href="/docents"><i class="fas fa-long-arrow-alt-left" aria-hidden="true"></i> Mostra l’equip docent</a></p></main>' .
+            PublicTutorCourses::render($courses) .
             '<footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
     }
 
