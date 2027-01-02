@@ -1,5 +1,7 @@
 # DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Recuperació original de perfils professionals
 
+> **02/01/2027 — SUPERADA PARCIALMENT PER [DEC-WEB-PUBLIC-PROD-2027-01-02-01](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md)** la limitació anterior a DEV/PRE, només en el perímetre WEB públic exprés de la nova decisió. Conservar les validacions de negoci/dades, els límits PAY/SIF i els estats de desplegament independents.
+
 **Data:** 02/11/2026
 **Estat:** ACORDADA expressament per la responsable («integra'l amb el main»), després de demanar recuperar el disseny original.
 **Àmbit:** WEB pública `/perfils-professionals`, només DEV a la porta actual. No altera WEB PRE/PROD, PAY, SIF, Redsys o AEAT.

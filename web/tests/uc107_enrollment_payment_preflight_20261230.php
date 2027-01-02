@@ -30,8 +30,8 @@ foreach(['PACK','GRUP'] as $source) {
     refusedNew(fn()=>GroupedPaymentAccessToken::decodeTransitional($token,'web_pre',$key));
     refusedNew(fn()=>GroupedPaymentAccessToken::decodeTransitional($token,'web_dev',str_repeat('z',40)));
     refusedNew(fn()=>GroupedPaymentAccessToken::decodeTransitional(
-        str_replace('gt1.'.$source.'.','gt1.'.($source==='PACK'?'GRUP':'PACK').'.',$token),'web_dev',$key));
-    refusedNew(fn()=>GroupedPaymentAccessToken::decodeTransitional($token,'web_dev',$key,new DateTimeImmutable('+301 seconds')));
+        str_replace('gt2.'.$source.'.','gt2.'.($source==='PACK'?'GRUP':'PACK').'.',$token),'web_dev',$key));
+    checkNew(GroupedPaymentAccessToken::decodeTransitional($token,'web_dev',$key,new DateTimeImmutable('+100 years'))===$claims);
     foreach(array_slice($flags,0,8) as $flag){
         putenv($flag.'=1');
         refusedNew(fn()=>GroupedPaymentAccessToken::enrollmentSigner($source,'web_dev',$key));
@@ -71,7 +71,7 @@ class LinkWeb extends PDO {
 }
 $service=new CoursePaymentContinuationLink();
 $url=$service->bookmarkableInvitationUrl(new LinkWeb('web_dev',[['VALOR'=>$key]]),125,'development');
-checkNew(str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#ct1.'));
+checkNew(str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#ct2.'));
 checkNew(CourseCheckoutToken::verifyTransitional(explode('#',$url)[1],'web_dev',$key)===125);
 checkNew($service->bookmarkableInvitationUrl(new LinkWeb('web_dev',[]),125,'development')===null);
 checkNew($service->bookmarkableInvitationUrl(new LinkWeb('web_dev',[['VALOR'=>$key],['VALOR'=>$key]]),125,'development')===null);

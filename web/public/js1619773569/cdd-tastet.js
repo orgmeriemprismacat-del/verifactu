@@ -4,7 +4,7 @@
  */
 (function () {
     'use strict';
-    if (window.location.hostname !== 'web-dev.prisma.cat') return;
+    if (!['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat', 'prisma.cat'].includes(window.location.hostname)) return;
     if (!document.querySelector('link[href*="/prisma-resum.css"]')) {
         var css = document.createElement('link');
         css.rel = 'stylesheet';
@@ -13,7 +13,7 @@
     }
     if (!document.querySelector('script[src*="/prisma-resum.js"]')) {
         var js = document.createElement('script');
-        js.src = '/js1619773569/prisma-resum.js?ver=6';
+        js.src = '/js1619773569/prisma-resum.js?ver=7-prod-20270102';
         document.head.appendChild(js);
     }
 }());

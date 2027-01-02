@@ -61,7 +61,7 @@ function prodEvent(array $a):void {
     if($k==='CHANGE')return;
     $n=cents($a['amount']);guard($n>0,'AMOUNT');
     if(in_array($k,['CHARGE','REFUND'],true)){
-        guard($a['settled']===true&&in_array($a['method'],['TRANSFERENCIA','REDSYS'],true)
+        guard($a['settled']===true&&(in_array($a['method'],['TRANSFERENCIA','REDSYS'],true)||($a['method']==='MANUAL'&&($a['legacy_policy']??null)==='DEV_FIRST_INVOICE_SIGN_V1'&&$a['ref']==='LEGACY-INVOICE-'.($a['legacy_invoice']??0)))
             &&(int)$a['idpag']>0&&!in_array((int)$a['idpag'],[19680,23968,101224,183833],true)
             &&DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$a['date'])?->format('Y-m-d H:i:s')===$a['date'],'SETTLEMENT');
         $sum=0;
@@ -229,6 +229,9 @@ function prodJob(array $db,array $entry,?array $cache=null,bool $initial=false):
             foreach(['target','origin'] as $k)if(isset($a[$k]))$ids[]=$a[$k];
             foreach(['original','rectifier'] as $k)if(isset($a[$k]))$docs[]=$a[$k];
             $j['sources']=array_map($src,array_values(array_unique($docs)));
+            if(($a['legacy_policy']??null)==='DEV_FIRST_INVOICE_SIGN_V1'){
+                $source=$src($a['legacy_invoice']);guard(MigrationInitialSource::invoice($source)===$a['legacy_source_digest'],'LEGACY_SOURCE_DRIFT');
+            }
             if($devTransfer)prodDevTransferDocuments($entry,$j['sources']);break;
         case 'INVOICE':
             $j['source']=$src($entry['invoice']);$ids=$a['students'];
@@ -350,3 +353,4 @@ function prodCoordinatedDocumentPlan(array $c,string $hash):array{
     MigrationDocumentPlan::validate($p,$c['snapshot'],$c['pins']['gestio']['server']);
     return $p;
 }
+

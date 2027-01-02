@@ -37,7 +37,7 @@ final class EconomicFinalOwners
     static function prepare(array $db,array $spec,array $p,string $h,array $s):array{
         $a=$p['decision'];$kind=$a['kind'];self::type($p);
         if($kind==='MATCH_REDSYS'){$p=self::matchRedsys($db,$p);$kind='CHARGE';}
-        if(in_array($kind,['CHARGE','REFUND'],true))return EconomicFinalSettlement::settlement($db,$spec,MigrationEconomic::receipt($p,$h),$s);
+        if(in_array($kind,['CHARGE','REFUND'],true))return EconomicFinalSettlement::settlement($db,$spec,(EconomicLegacySource::isProof($p)?EconomicLegacySource::receipt($p,$h):MigrationEconomic::receipt($p,$h)),$s);
         if($kind==='PRICE')return MigrationEconomicRuntime::price($db,$spec,MigrationEconomic::pricing($p,$h),$s);
         if($kind==='CHANGE'){
             MigrationEconomic::keys($a,['kind','ref','origin','target'],['fee_hint']);
@@ -103,7 +103,7 @@ final class EconomicFinalOwners
         $a=$p['decision'];$kind=$a['kind'];
         if($kind==='MATCH_REDSYS'){$p=self::matchRedsys($db,$p);$kind='CHARGE';}
         if(in_array($kind,['CHARGE','REFUND'],true)){
-            $a=MigrationEconomic::receipt($p,$h);
+            $a=(EconomicLegacySource::isProof($p)?EconomicLegacySource::receipt($p,$h):MigrationEconomic::receipt($p,$h));
             $ids=array_values(array_unique(array_column($a['parts'],'student')));
             $m=MigrationEconomicRuntime::members($db,$spec,$ids,'production');
             $dig=array_map(fn($v)=>$v['digest'],$m);ksort($dig,SORT_NUMERIC);
@@ -135,7 +135,7 @@ final class EconomicFinalOwners
         $p=single($d,'SELECT * FROM payment_transaction WHERE IDEMPOTENCY_KEY=?',[$key]);
         self::need($p['ESTAT']==='CONFIRMED'&&$p['TIPUS_MOVIMENT']===$a['kind']&&$p['SOURCE_CHANNEL']==='MIGRATION'&&$p['METODE']===$a['method']
             &&(int)$p['IDPAG']===$a['idpag']&&in_array($p['DATA_MOVIMENT'],[$a['date'],$a['date'].'.000000'],true)&&cents($p['IMPORT'])===cents($a['amount'])
-            &&($a['method']==='REDSYS'?$p['DS_ORDER']===$a['ref']:$p['REFERENCIA_BANCARIA']===$a['ref']),'FINAL_PAYMENT_POST');
+            &&($a['method']==='MANUAL'?($p['DS_ORDER']===null&&$p['REFERENCIA_BANCARIA']===null&&$p['PROVIDER_REF']===null):($a['method']==='REDSYS'?$p['DS_ORDER']===$a['ref']:$p['REFERENCIA_BANCARIA']===$a['ref'])),'FINAL_PAYMENT_POST');
         $uuid=$p['UUID_PAYMENT'];$expected=[];$expectedRoots=[];
         foreach($a['parts'] as $idx=>$part){
             $f=doc($d,$part['invoice']);$u=$f['UUID_FACTURA'];

@@ -83,7 +83,7 @@ final class SignedDeniedCourseIntentProof
             || !is_string($hash)
             || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
             || (string) ($n['CURRENCY_CODE'] ?? '') !== '978'
-            || (string) ($n['TERMINAL'] ?? '') !== (string) ($intent['TERMINAL'] ?? '')
+            || !RedsysTerminalIdentity::matches($n['TERMINAL'] ?? null, $intent['TERMINAL'] ?? null)
             || CourseLegacyNoticePolicy::cents($n['IMPORT'] ?? null) <= 0
             || CourseLegacyNoticePolicy::cents($n['IMPORT'] ?? null)
                 !== CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null)) {

@@ -1126,9 +1126,10 @@ function renderUc004Preview(response) {
     var lines = response.lines || [];
 
     const original=Array.isArray(context.group_original_pricing)?context.group_original_pricing:null;
+    const originalCourse=Array.isArray(context.original_course_pricing)?context.original_course_pricing:null;
     const isGroup=original!==null||uc004SelectedRows().every(row=>row.kind==='GRUP');
     const commercialDiscount=original?uc004MoneyString(original.reduce((sum,row)=>sum+uc004MoneyCents(row.discount),0)):null;
-    uc004GroupPricingCache=original?{key:uc004GroupSelectionKey(uc004SelectedRows()),gross:lines[0].unit_price,discount:commercialDiscount,displayLine:response.display_lines?.[0]}:null;
+    uc004GroupPricingCache=(original||originalCourse)?{key:uc004GroupSelectionKey(uc004SelectedRows()),gross:lines[0].unit_price,discount:commercialDiscount,displayLine:response.display_lines?.[0]}:null;
     renderUc004Line(lines[0] || {}, context.participant_detail, totals.total, isGroup, commercialDiscount,totals,response.display_lines?.[0]);
     uc004LineState(isGroup&&!original?'No s’ha pogut acreditar el preu original del grup.':'Imports confirmats pel SIF.',isGroup&&!original?'error':'debug');
     if (uc004Step!==4) return;
@@ -1943,7 +1944,7 @@ function uc004MultilinePreviewMatches(response, declared) {
         || ctx.multiline_ownership.entity_lines.length!==declared.free_lines.length
          ) return false;
     try {
-        const original=ctx.group_original_pricing;
+        const original=ctx.original_course_pricing??ctx.group_original_pricing;
         const extra=uc004MoneyCents(declared.course_discount);
         let commercial=0;
         if(original!==undefined){
@@ -2014,9 +2015,9 @@ function uc004PreviewMismatch(response, expected) {
         (!recipient.multiline&&lines.length!==1)) return 'LINES';
     if (recipient.multiline&&!uc004MultilinePreviewMatches(response,recipient.multiline)) return 'MULTILINE';
     if (typeof ctx.course_title!=='string'||typeof ctx.participant_detail!=='string'||
-        lines[0].concept!==(recipient.multiline?.course_text?.concept??ctx.course_title)||
+        lines[0].concept!==(recipient.multiline?.course_text?.concept??ctx.course_concept??ctx.course_title)||
         lines[0].detail!==(recipient.multiline?.course_text?.detail??(ctx.participant_detail+(additionalDetail?'\n'+additionalDetail:'')))) return 'CONCEPT';
-    if(recipient.multiline?.course_text && !uc004PresentationMatches(response,recipient.multiline,rows))return 'MULTILINE';
+    if((recipient.multiline?.course_text||Array.isArray(ctx.original_course_pricing)) && !uc004PresentationMatches(response,recipient.multiline||{course_discount:'0.00',free_lines:[]},rows))return 'MULTILINE';
     if (recipient.billing_id_type!==undefined&&billing.id_type!==recipient.billing_id_type) return 'DOCUMENT_TYPE';
     if (recipient.billing_id_country!==undefined&&billing.id_country!==recipient.billing_id_country) return 'DOCUMENT_COUNTRY';
     if (recipient.billing_document!==undefined&&
@@ -2028,7 +2029,8 @@ function uc004PreviewMismatch(response, expected) {
         const draft=uc004BuildDraftLine(rows);
         const cents=uc004MoneyCents;
         // The wire check uses the verified signed commercial gross, not the editor cache.
-        const original=Array.isArray(ctx.group_original_pricing)?ctx.group_original_pricing.reduce((sum,row)=>sum+cents(row.base),0):cents(draft.unit_price);
+        const originalRows=ctx.original_course_pricing??ctx.group_original_pricing;
+        const original=Array.isArray(originalRows)?originalRows.reduce((sum,row)=>sum+cents(row.base),0):cents(draft.unit_price);
         const estimate=uc004DraftTotals(draft,recipient.multiline||null,original);
         // A_PAGAR already contains the commercial tariff. Validate it once,
         // never infer a tariff from an arbitrary difference.
@@ -2046,7 +2048,7 @@ function uc004PreviewMismatch(response, expected) {
             }
             if (gross!==cents(draft.unit_price)||discount!==cents(recipient.multiline.course_discount)||
                 net!==cents(lines[0].total)) return 'AMOUNTS';
-        } else if (cents(lines[0].unit_price)!==cents(draft.unit_price)||cents(lines[0].discount_amount)!==0) return 'AMOUNTS';
+        } else if (cents(lines[0].unit_price)!==original||cents(lines[0].discount_amount)!==original-cents(draft.unit_price)) return 'AMOUNTS';
     } catch (_) { return 'AMOUNTS'; }
     return null;
 }
@@ -2057,8 +2059,44 @@ function uc004PresentationMatches(response,declared,rows){
         const ctx=response.context, line=response.lines[0], display=response.display_lines;
         if(!Array.isArray(display)||!display.length)return false;
         const names=[...rows].sort((a,b)=>a.id-b.id).map(r=>[r.nom,r.cognoms].filter(Boolean).join(' '));
-        if(JSON.stringify(ctx.participant_names)!==JSON.stringify(names))return false;
+        if((declared.course_text||ctx.participant_names!==undefined)&&JSON.stringify(ctx.participant_names)!==JSON.stringify(names))return false;
         const cents=uc004MoneyCents,gross=cents(line.import_base),discount=cents(line.discount_amount);
+        if(Array.isArray(ctx.original_course_pricing)){
+            const prices=ctx.original_course_pricing, selected=new Map(rows.map(r=>[r.id,cents(r.apagar)]));
+            let originalGross=0, commercialDiscount=0;
+            const parts=new Map(), labels={PROMOCIO_TEMPORAL:'Descompte promocional temporal',CODI_PROMO:'Descompte promocional',
+                TROBADES:'Descompte trobades',AFILIACIO_USOC:'Descompte afiliació USOC',ALUMNE_PRISMA:'Descompte Alumne PrisMa',
+                DESCOMPTE:'Descompte aplicat',HISTORICAL:'Descompte',PACK:'Descompte del pack',GRUP:'Descompte del grup'};
+            for(const p of prices){
+                const b=cents(p.base),d=cents(p.discount),n=cents(p.net);
+                if(selected.get(p.id_insc)!==n||b-d!==n||!Array.isArray(p.components))return false;
+                selected.delete(p.id_insc);originalGross+=b;commercialDiscount+=d;
+                let sum=0;
+                for(const c of p.components){
+                    const key=p.source==='CURS_HISTORICAL_TARIFF'&&c.origin==='DESCOMPTE'?'HISTORICAL':c.origin;
+                    if(!Object.hasOwn(labels,key))return false;
+                    const amount=cents(c.amount);if(!amount)return false;
+                    sum+=amount;parts.set(key,(parts.get(key)||0)+amount);
+                }
+                if(sum!==d)return false;
+            }
+            if(selected.size||gross!==originalGross||discount!==commercialDiscount+cents(declared.course_discount))return false;
+            let q=1,u=gross;
+            if(prices.every(p=>p.base===prices[0].base)&&cents(prices[0].base)*prices.length===gross){q=prices.length;u=cents(prices[0].base);}
+            if(declared.course_units){q=declared.course_units.quantity;u=cents(declared.course_units.unit_price);}
+            const first=display[0];
+            if(first.concept!==line.concept||first.detail!==line.detail||Number(first.quantity)!==q||
+                cents(first.unit_price)!==u||cents(first.total)!==gross||cents(first.discount_amount)!==0)return false;
+            const expected=[...parts.keys()].sort().map(k=>[labels[k],parts.get(k)]);
+            if(discount>commercialDiscount)expected.push(['Descompte addicional',discount-commercialDiscount]);
+            let i=1;
+            for(const [label,amount] of expected){
+                const r=display[i++];if(!r||r.concept!==label||r.total!=='-'+uc004MoneyString(amount)||r.unit_price!==r.total||Number(r.quantity)!==1)return false;
+            }
+            return display.length===i+declared.free_lines.length&&response.lines.slice(1).every((r,j)=>
+                ['concept','detail','quantity','unit_price','total','discount_amount'].every(k=>r[k]===display[i+j][k]));
+        }
+
         let commercial=0;
         for(const row of ctx.group_original_pricing||[])commercial+=cents(row.discount);
         const amounts=ctx.group_original_pricing?ctx.group_original_pricing.map(r=>r.base):ctx.multiline_ownership.members.map(r=>r.gross);
@@ -2219,7 +2257,7 @@ function clearUc004PreviewFields() {
         const calculated=uc004DraftTotals(draft,multiline);
         const rows=uc004SelectedRows();
         const isGroup=rows.length>0&&rows.every(r=>r.kind==='GRUP');
-        const cached=isGroup&&uc004GroupPricingCache?.key===uc004GroupSelectionKey(rows)?uc004GroupPricingCache:null;
+        const cached=uc004GroupPricingCache?.key===uc004GroupSelectionKey(rows)?uc004GroupPricingCache:null;
         renderUc004Line(cached?{...calculated.line,unit_price:cached.gross}:calculated.line, draft.participantDetail, calculated.total, isGroup,cached?.discount??null,calculated,cached?.displayLine??null);
         uc004LineState('Import de les inscripcions seleccionades · Pendent de validació fiscal','pending');
     } catch (error) {

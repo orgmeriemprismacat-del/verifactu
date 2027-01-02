@@ -11,7 +11,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
-<script src="/js1619773569/fresh-paid-access-code.js?ver=20261123"></script>
+<script src="/js1619773569/fresh-paid-access-code.js?ver=20270102-otp-mask"></script>
 
 
    <meta charset="utf-8">

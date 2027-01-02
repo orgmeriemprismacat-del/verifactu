@@ -116,7 +116,7 @@ final class CoursePayerInvitation
         $row=self::readEligible($db,$web,$job,$profile,true);
         if ($row===null) return null;
         $url=self::proveAndResolve($db,$web,$row,$job,$profile,$providers);
-        if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$~D',$url)
+        if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}|(?:ci3|cp3)[.][A-Za-z0-9_-]{39,380})$~D',$url)
             || ($rotated!==null&&!hash_equals($rotated,$url))) return null;
         return $url;
     }

@@ -1402,7 +1402,7 @@ class SifInternalApiClient
         $url=$reply['url']??null;
         if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true||($reply['otp_required']??null)!==true
             ||($reply['id_insc']??null)!==$anchor||($reply['idpag']??null)!==$idpag
-            ||!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#ci2[.]'.$idpag.'[.][a-f0-9]{64}$~D',$url))
+            ||!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2[.]'.$idpag.'[.][a-f0-9]{64}|ci3[.][A-Za-z0-9_-]{39,252})$~D',$url))
             throw new RuntimeException('No es pot obtenir l’enllaç amb verificació del correu.',503);
         return ['url'=>$url,'otp_required'=>true];
     }

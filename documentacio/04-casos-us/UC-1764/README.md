@@ -1,5 +1,7 @@
 # UC-1764 · Cas d'ús transversal: accés al pagament mitjançant codi temporal
 
+> **02/01/2027 · PROD transitori:** les invitacions ct3 i gt3 són permanents i autenticades amb secrets de producte existents, sense activar cutover/OTP; PAY conserva OTP on el gate ja ho exigeix, valida producte i estat abans del codi i manté CBC. [Decisió i límits](../../../00-control/01-governanca/DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01.md).
+
 > **ACTUALITZACIÓ D'ESTAT · 16/11/2026:** la implementació del codi temporal **ja està fusionada a `main`** (#1768) juntament amb #1777 (Redsys), #1781 (JS) i #1782 (diagnòstic 503). Les expressions «en branca/no fusionada» del tall inicial de 14/11 són **històriques i superades pel que fa a la integració**, però no equivalen a desplegament ni a E2E. [Revalidació 16/11, esquema i auditoria](03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). Una proposta posterior amplia l'auditoria d'errors, encara sense prova MySQL/SMTP real.
 
 
@@ -65,3 +67,9 @@ Aquesta fitxa és el punt d'entrada canònic del nou **control d'accés a la com
 | Decisió aprovada i límits | [DEC-PAY-ACCESS-OTP-2026-11-14-01](../../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) |
 
 **Separació d'estats:** DOCUMENTAT ara; IMPLEMENTAT només en branca candidata; PROVAT únicament si existeix evidència del test específic; DDL físic declarat creat per la responsable però no verificat aquí; DESPLEGAT/ACTIVAT no acreditat. No fer passar un diagrama PlantUML per prova HTTP ni un `CREATE TABLE IF NOT EXISTS` per una migració aplicada correctament.
+
+**Complement 02/01/2027:** [DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01](../../../00-control/01-governanca/DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md). Sota el camp OTP, després d'acceptació SMTP, mostrar només la màscara del destinatari efectiu; es manté la resposta neutra per al pont CBC amb IV no autenticat, errors i enviaments no confirmats. No canvien els passos de pagament, els grants ni els gates.
+
+**Complement 02/01/2027:** [DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01](../../../00-control/01-governanca/DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01.md) recupera la màscara també per a l'enllaç CBC original acreditat amb índex privat de només lectura; font exclusivament destinatari OTP vigent. Els CBC no acreditats i errors conserven resposta neutra. L'índex no habilita un grant ni modifica dades de matrícula.
+
+**Seguiment 02/01/2027:** [Preflight abans de l'OTP i paritat de pàgines agrupades](../../../00-control/01-governanca/DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md). L'abast vigent determina disponibilitat, mai l'any. CBC no acreditat queda neutre; enllaços autenticats/CBС originals acreditats no mostren OTP si la matrícula no és admissible. Sense dades ni flags.

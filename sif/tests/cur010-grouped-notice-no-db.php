@@ -61,7 +61,7 @@ namespace {
     };
     foreach (['PACK','GRUP'] as $source) {
         $url=Policy::noticeInvitation($sif,$web,$source,12,$hash);
-        $check(str_starts_with($url,'https://pay-dev.prisma.cat/pagaments/#gp3.'.$source.'.'));
+        $check(str_starts_with($url,'https://pay-dev.prisma.cat/pagaments/#gp5.'.$source.'.'));
         $decoded=GroupedPaymentAccessToken::decodeNative(parse_url($url,PHP_URL_FRAGMENT));
         $check($decoded['idpag']===12 && $decoded['source']===$source && ($decoded['version']??0)===0);
     }

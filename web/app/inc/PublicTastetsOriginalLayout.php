@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class PublicTastetsOriginalLayout
 {
-    public static function listing(array $rows, ?array $banner = null): string
+    public static function listing(array $rows, ?array $banner = null, bool $production = false): string
     {
         $cards = '';
         foreach ($rows as $row) {
@@ -24,10 +24,10 @@ final class PublicTastetsOriginalLayout
             'Ofereixen de forma completament <strong>gratuïta</strong>, <strong>asíncrona</strong> i <strong>autònoma</strong> ' .
             'una part dels continguts dels cursos per convidar-vos a obrir les portes a nous coneixements.</p>' .
             '<div class="cnt-tastets">' . $cards . '</div>';
-        return self::page('Tastets', $body, false);
+        return self::page('Tastets', $body, false, '', $production ? '/tastets' : null);
     }
 
-    public static function detail(array $row): string
+    public static function detail(array $row, bool $production = false): string
     {
         $title = self::esc($row['title']);
         $course = self::courseLink($row);
@@ -72,7 +72,8 @@ final class PublicTastetsOriginalLayout
         $inlineSummary = self::inlineRelatedCourseSummary($row);
         return self::page($row['title'], $heading . $banner .
             '<div id="cntPage" class="border border-radius-2 bg-white px-4 py-2">' .
-            $intro . $enrol . '</div>' . $related, true, $inlineSummary);
+            $intro . $enrol . '</div>' . $related, true, $inlineSummary,
+            $production ? (string) $row['url'] : null);
     }
 
     private static function card(array $row): string
@@ -344,7 +345,7 @@ final class PublicTastetsOriginalLayout
     }
 
     private static function page(
-        string $title, string $content, bool $detail, string $inlineSummary = ''
+        string $title, string $content, bool $detail, string $inlineSummary = '', ?string $canonicalPath = null
     ): string
     {
         $styles = '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
@@ -365,7 +366,9 @@ final class PublicTastetsOriginalLayout
             '</style>';
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width,initial-scale=1">' .
-            '<meta name="robots" content="noindex,nofollow,noarchive">' .
+            ($canonicalPath === null
+                ? '<meta name="robots" content="noindex,nofollow,noarchive">'
+                : '<link rel="canonical" href="https://www.prisma.cat' . self::esc($canonicalPath) . '">') .
             '<title>' . self::esc($title) . ' · PrisMa</title>' . $styles .
             '</head><body class="index"><header></header>' .
             '<main id="contingut" class="prisma-container tastets-page" role="main">' .
@@ -373,7 +376,7 @@ final class PublicTastetsOriginalLayout
             '</div></div></div></main>' . $inlineSummary .
             '<footer class="prisma-footer"></footer>' .
             '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
-            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=6"></script>' : '') .
+            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=7-prod-20270102"></script>' : '') .
             '</body></html>';
     }
 

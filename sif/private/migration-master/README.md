@@ -199,3 +199,109 @@ de custòdia manté la negativa a executar en PROD; no es concedeix permís.
 [DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01.md). El formulari HTML substitueix el repte Basic de l'operadora de PROD, conservant l'usuari i el hash existents i el mateix URL. No es canvien els controls de la cua o dels lots ni el cron Basic independent. DEV continua només diagnòstic en el seu mode de formulari.
 
 FTP de **només aquests dos fitxers** per al canvi d'accés: `sif/private/migration-master/form-operator.php` → `htdocs/private/migration-master/form-operator.php`, i, després de la comprovació de seguretat de més amunt, `sif/public/migracio.php` → `htdocs/public/migracio.php`. En el cas d'un run anterior no finalitzat/conciliat o un encàrrec de la cua pendent, preservar la versió anterior exacta. Si l'operadora no té accés al panell antic, consultar per FTP en lectura `private/migration-data/state/` (tots els runs: phase, auto, armed, busy) i `private/migration-master-data/state.json` si existeix (job.status, write, ticks); verificar conciliació i absència de crons actius. No eliminar ni editar estats. No canviar local.php, permisos de migració, flag, .htaccess o crons. El mòdul crea exclusivament estat privat de seguretat d'autenticació, separat dels checkpoints. Pendent de comprovar sessions PHP-FPM i permisos del directori privat en hosting. Login no executa ni prepara cap tasca.
+
+
+## Actualització automàtica de la visualització (01/01/2027)
+
+[DEC-MIG-MASTER-REFRESH-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-REFRESH-2027-01-01-01.md). En QUEUED/RUNNING, GET de l'estat a la mateixa URL cada 10 segons (una sola petició simultània); actualitza la regió mestre i els controls de la cua, preserva desplegables i posició, no reenvia formularis ni toca el control dels lots. En pestanya oculta o mentre s'interactua amb formularis s'ajorna; en terminal, pausa/revisió/resultat incert o sessió no disponible s'atura. Un bloqueig HTTP temporal es torna a consultar, no s'encarrega una altra tasca. Caducitat de l'operadora intacta; no hi ha càlcul de totals o ETA nou.
+
+FTP de **només** `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php` i actualitzar una vegada. És presentació fora de lotVersion, configPins i binding de priority-check; excepcionalment es pot substituir aquest fitxer complet amb el cens ja en curs, sense aturar ni reencarregar el cron. No estendre aquesta excepció a public/migracio.php, workflow.php, cron, executors, secrets o estat. Cap canvi de permisos/flags/dades. Pendent acceptació del hosting.
+
+## Progrés dels propietaris (01/01/2027)
+
+[DEC-MIG-MASTER-PROGRESS-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-PROGRESS-2027-01-01-01.md).
+La capçalera del mestre i cada fila mostren percentatge, pendents i temps
+restant; «Progrés per procés independent» separa els propietaris i els modes
+CHECK/APPLY/VERIFY. La mètrica correspon al run/observació indicats i, quan
+escau, a una fase concreta. No és un percentatge de preparació fiscal.
+Els informes sense comptador denominador no inventen totals. Els propietaris
+finalitzats acrediten la fi de la seva execució, no la conciliació global.
+L'ETA usa ritme real entre ticks i s'atura si no hi ha avanç; no confondre
+unitats pendents amb casos que requereixen revisió. El motor de lots conserva
+la seva estimació original a la part superior.
+
+El mateix cron mestre, després del tick natiu, pot iniciar un únic auxiliar
+de progrés amb pressupost de 5 s (best effort). Aquest llegeix el rebut exacte
+i pins i desa només metadades a `private/migration-master-progress-data/`
+(0700/0600, JSON atòmic). Per priority-check PROD en curs, fa una pàgina
+acotada de claus IDPAG distinctes de cada una de les quatre fonts amb les
+mateixes condicions que el lector; talla per la menor frontera saturada i
+deduplica. Usa connexions pinades de lectura i límit de sessió SQL de 500 ms
+per consulta. No llegeix expedients ni el banc, no aplica res i no altera
+el checkpoint, propietari ni cua. Si no arriba a mesurar el volum, si el
+lector l'avança o si l'estimació és antiga, mostra desconegut fins tenir una
+nova observació. El volum de PROD viu només és orientatiu. Un timeout de
+l'auxiliar no canvia el resultat del procés.
+
+FTP, només (en aquest ordre, fitxer complet i rename atòmic entre ticks):
+1. `sif/private/migration-master/progress.php` → `htdocs/private/migration-master/progress.php`.
+2. `sif/private/migration-master/progress-cron.php` → `htdocs/private/migration-master/progress-cron.php`.
+3. `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php`.
+4. `sif/private/migration-master/cron.php` → `htdocs/private/migration-master/cron.php` (darrer).
+
+Excepció explícita a la regla general de no editar PHP durant un encàrrec:
+només aquests quatre, fora dels fingerprints del lector de prioritat, en
+run QUEUED entre ticks. No pujar `public/migracio.php`, el lector, workflow,
+tasks, configuracions o estat. No aturar, reobrir ni reencarregar el cens i
+no programar un cron nou. No activar cap flag. Si no és possible el rename
+atòmic del cron mestre, esperar el final natural del tick/cens. A hosting,
+comprovar que el mateix run segueix amb ticks i famílies creixents; pot
+trigar diversos ticks a mesurar el volum auxiliar. Proves de contracte
+`tests/progress-contract.php`: no BD ni executors reals. Validació del
+pressupost, permisos i estimació real a hosting pendent.
+
+
+## WEB fase 2 — diagnòstic CHECK amb prova històrica (01/01/2027)
+
+`web-check` ara usa `migration/tools/web-prod-phase2-online-check-cron.php`, exclusivament lectura, amb els dos motors existents en mode llibreria fixada. En l'informe i full mestre mostra etapa/codi i estat de cada prova, sense dades personals. Si `DIRECT_ONLY`, l'antic APPLY byte-exacte està bloquejat; cap activació ni autorització automàtica. Els propietaris d'APPLY i les configuracions no canvien. Conservar l'ERROR previ i el mateix run; REPRENDRE només després de finalitzar el cens prioritari i comprovar cua inactiva. FTP i controls exactes al [runbook WEB](../migration/tools/WEB-PROD-PHASE2-EXECUTION.md).
+
+## Gestió i resolució d'incidències del cens A (01/01/2027)
+
+[DEC-MIG-MASTER-INCIDENTS-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md).
+Nova secció al mateix panell, just sota el procés encarregat. Resum de
+`priority-check` PROD del run exacte de la cua; si no hi ha encàrrec A,
+darrera observació amb el run explícit. Motiu, nombre de famílies,
+prioritat suggerida, proposta i propietari; una família pot aparèixer en
+múltiples motius. Les files sense IDPAG se separen per font. Altres
+bloquejos de propietari no se sumen a les famílies. L'informe parcial
+no acredita cobertura de cobraments ni GO. L'absència d'evidència no
+acredita un zero ni autoritza DML, DDL, banc o recreació de registres.
+
+La consulta exacta per IDPAG i el llistat per blocs de 100 usen exclusivament
+`migration-priority-data/<run>/families/<IDPAG>.json` privat, amb
+`state.json` validat i només fitxers fins al cursor compromès. Identitats
+tècniques i recomptes, mai contingut cru, dades personals o imports.
+Els motius es filtren dins del bloc; navegar blocs per repassar el cens
+complet. La cerca exacta evita enumerar directoris grans. El resum no
+obre el directori de famílies, la consulta explícita té límits cooperatius
+de volum/temps; si falla, índex no verificat i no resultat fictici.
+Si el checkpoint és més nou que el resum, mostrar ambdós volums.
+Les mateixes proteccions de permís, entorn i autenticació s'apliquen.
+GET cada 10 s conserva motiu/bloc/IDPAG i els desplegables; no envia POST.
+La cerca GET usa només l'IDPAG tècnic al mateix endpoint autenticat.
+
+No hi ha botó d'APPLY, marcat de resolució artificial, cua nova ni escriptura
+de fitxers d'incidències. La resolució real segueix el propietari de cada
+motiu i les portes canòniques, amb prova i verificació individual posterior.
+Aquesta pantalla no pot acreditar un ORIGIN, CHARGE o repartiment ni donar
+una família per resolta només perquè ha finalitzat un altre cron.
+
+FTP durant el cens ja en curs (excepció només de presentació):
+1. `sif/private/migration-master/incidents.php` → `htdocs/private/migration-master/incidents.php`.
+2. `sif/private/migration-master/panel.php` → `htdocs/private/migration-master/panel.php`.
+Pujar primer el fitxer nou, substituir complet el panell per rename atòmic
+i actualitzar una vegada el navegador; requereix `progress.php` de la PR
+de progrés anterior. No reiniciar ni reencarregar el cens, no tocar el cron,
+el lector, cap local.php, public/migracio.php, tasks, workflow, catalog o
+estat. La correcció WEB CHECK de la PR anterior conserva l'ordre de
+desplegament després del cens (el panell més nou ja inclou la presentació).
+Proves locals PHP 8.3 WASM i Chromium; hosting real pendent.
+
+### Correcció dels enllaços d'incidències PROD (01/01/2027)
+
+El formulari d'operadora accepta ara els tres filtres de GET de consulta i el literal `utm_source=chatgpt.com`; manté POST sense query i la sessió original. Si l'enllaç extern obliga a autenticar de nou, obrir-lo des de dins del panell. Els motius es filtren per blocs (navegar Bloc següent); tornar al resum sense query abans de les accions POST. Per corregir el bloqueig del formulari en el run de prioritat actiu, **només** substituir atòmicament `sif/private/migration-master/form-operator.php` a `htdocs/private/migration-master/form-operator.php`, fora dels pins comprovats. No penjar el controlador públic ni fitxers de cua/propietari ni canviar dades, configuració, cron o flags. Vegeu [addenda de la decisió](../../../00-control/01-governanca/DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md#correcció-dintegració-del-get-autenticat-01012027). 175 contractes auth i 35 incidències PASS, hosting pendent.
+
+
+### Preparador econòmic PROD (A)
+
+`economic-prepare` reutilitza el QUEUE existent (`migration-economic-final/prepare.local.php`); una tasca per torn. Original revisat per hash i dependències segellades; sense originals genera peticions de prova, no decisions executables. El panell mostra els lots preparats, prioritat, hash i run de PREVIEW. Ni autoinicia PREVIEW/APPLY ni modifica configuracions. Mantenir el cron mestre únic i les portes existents. Vegeu [runbook](../migration-economic-final/README.md).

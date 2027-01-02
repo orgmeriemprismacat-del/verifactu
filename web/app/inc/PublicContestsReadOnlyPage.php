@@ -32,9 +32,8 @@ final class PublicContestsReadOnlyPage
         if ($uri !== '/sortejos' && $uri !== '/sortejos/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_CONTESTS_READ_ONLY_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_CONTESTS_READ_ONLY_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_CONTESTS_NOT_READY');
         }
 
@@ -45,13 +44,11 @@ final class PublicContestsReadOnlyPage
             error_log('WEB_CONTESTS_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CONTESTS_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        try {
+            PublicPrismaShell::send($html, $audience, $uri, $method);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
     }
 

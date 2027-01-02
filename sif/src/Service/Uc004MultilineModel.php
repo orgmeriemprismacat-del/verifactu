@@ -177,7 +177,7 @@ final class Uc004MultilineModel
         unset($relation);
         $courseGross=array_sum($gross);
         $course=$base['lines'][0];
-        $original = self::originalGroupDiscount($ctx, $gross);
+        $original = isset($ctx['original_course_pricing'])?Uc004OriginalPricing::summary($ctx['original_course_pricing'],$gross)['discount']:self::originalGroupDiscount($ctx, $gross);
         if(($draft['presentation_version']??null)===2 && self::cents($draft['course_discount'])>0 && !isset($ctx['group_original_pricing']))
             throw SifException::validation('UC004 edited group discount requires accepted original group pricing');
         if(isset($draft['course_units'])){
@@ -186,7 +186,7 @@ final class Uc004MultilineModel
                 throw SifException::validation('UC004 course units must reconcile to original commercial amount');
         }
         $line=self::lineAmounts($course,$courseGross+$original,self::cents($draft['course_discount'])+$original,0,
-            $original>0 && self::cents($draft['course_discount'])>0 ? 'Descompte grup i addicional' : 'Descompte grup');
+            isset($ctx['original_course_pricing'])?'Descompte':($original>0 && self::cents($draft['course_discount'])>0 ? 'Descompte grup i addicional' : 'Descompte grup'));
         if(isset($draft['course_text'])){
             $names=$ctx['participant_names']??null;
             if(!is_array($names)||!array_is_list($names)||count($names)!==count($gross))
@@ -303,7 +303,7 @@ final class Uc004MultilineModel
             // Recreate the original source line before applying the signed
             // edited wording. Economic ownership and immutable source IDs
             // remain exactly the same.
-            $course['concept']=$ctx['course_title'];
+            $course['concept']=$ctx['course_concept']??$ctx['course_title'];
             $course['detail']=$ctx['participant_detail'].(($ctx['additional_detail']??'')===''?'':"\n".$ctx['additional_detail']);
         }
         unset($course['discount_origin'],$course['discount_mode'],$course['discount_text']);
@@ -311,6 +311,12 @@ final class Uc004MultilineModel
         $legacy['lines']=[$course];
         $legacy['totals']=['import_base'=>self::money($sum),'discount'=>'0.00','taxable_base'=>self::money($sum),
             'iva_regim'=>'EXEMPT','iva_pct'=>'0.00','iva_import'=>'0.00','exemption_reason'=>'E1','total'=>self::money($sum)];
+        if(isset($ctx['original_course_pricing'])){
+            $original=Uc004OriginalPricing::summary($ctx['original_course_pricing'],$gross);
+            $legacy['lines'][0]=Uc004OriginalPricing::line($legacy['lines'][0],$original);
+            $legacy['totals']['import_base']=self::money($original['gross']);
+            $legacy['totals']['discount']=self::money($original['discount']);
+        }
         GroupedUc004Coverage::validate($legacy);
         $expected=self::apply($legacy,$draft);
         $hashes=new PayloadIdempotencyValidator();

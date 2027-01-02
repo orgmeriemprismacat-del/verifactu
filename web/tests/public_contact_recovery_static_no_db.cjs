@@ -59,8 +59,9 @@ assert.match(source, /header\('Referrer-Policy: same-origin'\)/,
     'native POST must retain a non-null same-origin Origin header');
 assert.doesNotMatch(source, /header\('Referrer-Policy: no-referrer'\)/,
     'do not reintroduce Origin:null on HTML form POST');
-assert.match(source, /\$_SERVER\['HTTP_ORIGIN'\]\s*!==\s*'https:\/\/web-dev\.prisma\.cat'/,
-    'retain exact WEB-DEV same-origin validation');
+assert.match(source, /\$_SERVER\['HTTP_ORIGIN'\]\s*!==\s*\$expectedOrigin/,
+    'retain exact verified WEB host same-origin validation');
+assert.match(source, /PublicReadOnlyRouteUri::configuredAudience\('WEB_CONTACT_READ_ONLY_ENABLED'\)/);
 assert.match(source, /\$_SERVER\['HTTP_SEC_FETCH_SITE'\]/,
     'retain browser fetch metadata validation');
 

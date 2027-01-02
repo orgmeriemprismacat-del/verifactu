@@ -1,0 +1,46 @@
+.single-tutor {
+   max-width: 815px;
+}
+
+.single-tutor img {
+   max-width: 255px;
+}
+
+.single-tutor h1 {
+   font-family: "Times New Roman", Times, serif;
+   font-size: 2rem;
+}
+
+.single-tutor h1:before {
+   border-bottom: none
+}
+
+.single-tutor h2.prisma-titulacio {
+   color: var(--text-light-gray);
+   font-size: 1.13rem;
+}
+
+.single-tutor p {
+   text-align: justify;
+}
+
+.single-tutor.separacio-peu {
+   padding-bottom: 50px;
+}
+
+
+/* Original responsive tutor course cards, scoped to this page. */
+.cursos-tutoritzats { background-color: var(--bg-body-destacat-color); }
+.cursos-tutoritzats h2.h1 { padding-top: 2rem; }
+.curs-tutoritat-tutor-container { background-color: var(--borders-hover); border: 1px solid var(--borders); }
+.curs-tutoritat-tutor-container:hover { border-color: var(--borders-hover); box-shadow: var(--box-shadow-curs) 0 0 10px; }
+.curs-tutoritat-tutor { background: var(--bg-white); padding: 15px 20px 10px; }
+.curs-tutoritat-tutor .media-heading { font-size: 1.30rem; margin: 0 0 5px; line-height: 1.4; }
+.curs-tutoritat-tutor .event-schedule { flex-flow: wrap; }
+.curs-tutoritat-tutor .event-schedule span { margin-right: 8px; }
+.curs-tutoritat-tutor .event-schedule i { margin-right: 5px; }
+.curs-tutoritat-tutor .descripcio-curta { overflow-wrap: anywhere; }
+.cursos-tutoritzats .prisma-tutor-overlay img { display: block; height: 100%; object-fit: cover; }
+.cursos-tutoritzats .separacio-peu { padding-bottom: 50px; }
+@media screen and (min-width:992px) { .curs-tutoritat-tutor { padding: 10px 15px 5px; } }
+@media screen and (min-width:1200px) { .cursos-tutoritzats .prisma-tutor-overlay img { min-height: 245px; } }

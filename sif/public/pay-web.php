@@ -591,6 +591,19 @@ try {
         }
         unset($token,$scope);
     }
+    // cp3 only unwraps in this private request. The original cp2 journal
+    // admission, actor, OTP and revocation checks remain authoritative.
+    if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php' && getenv('SIF_ENV')==='development') {
+        $view=$_GET['view']??null;
+        if (is_string($view)&&preg_match('/^[a-f0-9]{16}$/D',$view)) {
+            $cookie=\Prisma\Sif\Http\PayBrowserPrivacy::cookieName('mostrar_pagina_pagament_automatic.php',$view);
+            $candidate=$_COOKIE[$cookie]??null;
+            if (is_string($candidate)&&str_starts_with($candidate,'cp3.')) {
+                try { $_COOKIE[$cookie]=\Prisma\Sif\Service\CoursePayerEvents::unwrapInvitation($candidate); }
+                catch (Throwable $e) { http_response_code(403); exit('Aquest enllaç de pagament no està disponible.'); }
+            }
+        }
+    }
     // PROD CURS already runs in this PAY/SIF process. Its legacy preflight
     // must use the authoritative local guard, not a loopback request to the
     // deliberately DEV/TEST-only status API. Bind only the actual private
@@ -611,7 +624,8 @@ try {
     }
     if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php'
         && (in_array(getenv('SIF_ENV'), ['development', 'test'], true)
-            || \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled())) {
+            || \Prisma\Sif\Service\PaymentAccessOtpService::courseProductionEnabled()
+            || (getenv('SIF_ENV')==='production' && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1'))) {
         $GLOBALS['prisma_payment_revocation_notice']=static function(int $id,int $idpag):?string {
             $config=require dirname(__DIR__).'/config/sif.php';
             $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
@@ -633,7 +647,9 @@ try {
         };
     }
     // DEV locator admission for grouped enrollments, before disclosing the receipt.
-if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php' && getenv('SIF_ENV')==='development') {
+if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php'
+    && (getenv('SIF_ENV')==='development'
+        || (getenv('SIF_ENV')==='production' && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1'))) {
     $GLOBALS['prisma_grouped_transitional_admit']=static function(string $source,int $order):void {
         $config=require dirname(__DIR__).'/config/sif.php';
         $db=\Prisma\Sif\Database\ConnectionFactory::make($config);

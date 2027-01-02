@@ -21,6 +21,7 @@ require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/../app/IntranetEnrollmentPaymentReader.php';
+require_once __DIR__.'/../app/IntranetEnrollmentKindReader.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
 require_once __DIR__.'/../app/IntranetLegacyEnrollmentInvoices.php';
 $failures=0;
@@ -58,6 +59,10 @@ if ($web!==null && $web->connexio instanceof mysqli) {
             'WEB_FIELDS'=>IntranetConsultaInformacioFields::enrollmentSql([]),
             'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
             'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
+            'WEB_ENROLLMENT_KIND'=>IntranetEnrollmentKindReader::ROOT_SQL,
+            'WEB_PACK_GROUP_MEMBERS'=>IntranetEnrollmentKindReader::MEMBERS_SQL,
+            'WEB_GROUP_RESPONSIBLE'=>IntranetEnrollmentKindReader::RESPONSIBLE_SQL,
+            'WEB_GIFT_REDEMPTION'=>IntranetEnrollmentKindReader::GIFT_SQL,
             'WEB_IDENTITY_CONFLICT'=>IntranetConsultaInformacioFields::CAMPUS_IDENTITY_CONFLICT_SQL,
             'WEB_LEGACY_INVOICE_GROUP'=>IntranetLegacyEnrollmentInvoices::groupSql(),
         ] as $name=>$sql) {
@@ -137,6 +142,12 @@ if ($personalAudit || $paymentAudit) {
     });
 }
 if ($personalAudit) {
+    consultaInfoProbe('GENERAL_WEB_SCHEMA',static function():void {
+        $fields=[];
+        foreach(IntranetStudentAdminWebWriter::columns('general') as $key=>$column)
+            $fields[]=['key'=>$key,'value'=>match($key){'telefon'=>'1','cp'=>'08001',default=>'A'},'editable'=>true];
+        IntranetStudentAdminWebWriter::probe('general',1,'PREFLIGHT',$fields,null,true);
+    });
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $db=new ConnexioWeb();
@@ -162,10 +173,10 @@ if ($personalAudit) {
             $fields=[];
             foreach(IntranetStudentAdminWebWriter::columns('enrollment') as $key=>$column) {
                 if (($key==='observacions_humanes'&&!$notes)||($key==='obs_cert'&&!$mail)||($key==='pais_domicili'&&!$postal)) continue;
-                $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'Preflight'};
+                $value=match($key){'telefon'=>'1','cp'=>'08001','pais_domicili'=>'ES',default=>'A'};
                 $fields[]=['key'=>$key,'value'=>$value,'editable'=>true];
             }
-            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio);
+            IntranetStudentAdminWebWriter::probe('enrollment',1,'PREFLIGHT',$fields,$db->connexio,true);
         } finally {$db->desconectarBD();}
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('enrollment')) {
@@ -177,13 +188,30 @@ if ($paymentAudit) {
         require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
         $fields=[];
         foreach(IntranetStudentAdminWebWriter::columns('payment') as $key=>$column)
-            $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'Preflight','editable'=>true];
-        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields);
+            $fields[]=['key'=>$key,'value'=>$key==='data_reclamacio'?'2000-01-01 00:00:00':'A','editable'=>true];
+        IntranetStudentAdminWebWriter::probe('payment',1,'PREFLIGHT',$fields,null,true);
     });
 } elseif (!IntranetStudentConsultationAccess::editorAvailable('payment')) {
     ++$failures;
     echo "PAYMENT_READ_ONLY projection fence requires INTRA_PAYMENT_AUDIT_DEV or INTRA_COURSE_TERMS_DEV\n";
 } else echo "PAYMENT_AUDITED_GATE OFF\n";
+
+// Identity correction has its own existing guarded append-only journal.
+// The general administrative writer probe does not qualify this owner.
+require_once __DIR__.'/../app/IntranetAcademicIdentityProjection.php';
+if (IntranetAcademicIdentityProjection::readable()) {
+    consultaInfoProbe('ACADEMIC_IDENTITY_READER',static function():void {
+        IntranetAcademicIdentityProjection::preflightRead();
+    });
+} else echo "ACADEMIC_IDENTITY_READER OFF (projection not verified)\n";
+if (IntranetAcademicIdentityProjection::writable()) {
+    consultaInfoProbe('ACADEMIC_IDENTITY_WRITER',static function():string {
+        return 'PREPARED source_engine='.IntranetAcademicIdentityProjection::preflightWrite().' (native preparation only; locks and persistence NV)';
+    });
+} else {
+    echo "ACADEMIC_IDENTITY_WRITER OFF (projection not verified)\n";
+    if (getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED')==='1') ++$failures;
+}
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
     require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);

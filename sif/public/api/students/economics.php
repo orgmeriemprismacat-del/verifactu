@@ -278,6 +278,7 @@ try {
             throw SifException::validation('Invalid payment method search page');
         }
         $panelStage = 'PAYMENT_METHOD_WEB_CONNECTION';
+        $paymentReadStage = null;
         try {
             $paymentMethodWeb = $consultationPaymentMethod
                 ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
@@ -306,15 +307,26 @@ try {
             $page ??= (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
                 $sifDb,$paymentMethodWeb,$payload['method'],
                 $payload['after'],$payload['enrollment_ids'],
-                static fn() => ConnectionFactory::makeLegacyHistory($config));
+                static fn() => ConnectionFactory::makeLegacyHistory($config),$paymentReadStage);
         } catch (\InvalidArgumentException $error) {
             throw SifException::validation('Invalid payment method search page');
         } catch (\DomainException $error) {
-            error_log('SIF_PAYMENT_METHOD_SEARCH_RECONCILIATION_REQUIRED');
+            $reconciliationRef='';
+            if ($consultationPaymentMethod && !$withdrawal) {
+                $requestId=$_SERVER['HTTP_X_SIF_REQUEST_ID']??'';
+                if (is_string($requestId) && preg_match('/^[a-f0-9-]{36}$/Di',$requestId)===1)
+                    $reconciliationRef=' ref='.substr(hash('sha256',$requestId),0,16);
+            }
+            error_log('SIF_PAYMENT_METHOD_SEARCH_RECONCILIATION_REQUIRED stage='.($paymentReadStage??$panelStage).$reconciliationRef);
             JsonResponse::send(['ok'=>false,'error'=>'Payment method provenance requires reconciliation'],409);
             return;
         } catch (\Throwable $error) {
-            if ($consultationPaymentMethod) throw $error;
+            if ($consultationPaymentMethod) {
+                // Preserve the established withdrawal diagnostics. For the
+                // modal, pinpoint the failing source in the private PAY log.
+                if (!$withdrawal && $paymentReadStage!==null) $panelStage=$paymentReadStage;
+                throw $error;
+            }
             error_log('SIF_PAYMENT_METHOD_SEARCH_FAIL class=' . get_class($error));
             JsonResponse::send(['ok'=>false,'error'=>'Payment method evidence unavailable'],503);
             return;
@@ -662,7 +674,8 @@ try {
         $code = $exception->getCode();
         $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
         // A database/service error after the FULL ACL is not a permission denial.
-        if ($status===500 && $panelStage==='PAYMENT_METHOD_READ') $status=503;
+        if ($status===500 && ($panelStage==='PAYMENT_METHOD_READ'
+            || str_starts_with($panelStage,'PAYMENT_METHOD_READ_'))) $status=503;
         $roleDenied = $status === 403 && in_array($exception->getMessage(),
             ['Student economic read role is not authorized','Full student economic read scope required','Student consultation read permission denied'],true);
         // Fixed diagnostic vocabulary only: never print SQL, names, credentials
@@ -672,6 +685,8 @@ try {
             'STUDENT_READ_SIF_SCHEMA','STUDENT_READ_CONTEXT',
             'STUDENT_READ_INTRA_CONFIG','STUDENT_READ_INTRA_CONNECTION','STUDENT_READ_INTRA_SCHEMA','STUDENT_READ_INTRA_READ_ONLY','STUDENT_READ_INTRA_ACL_QUERY',
             'STUDENT_READ_WEB_CONFIG','STUDENT_READ_WEB_CONNECTION','STUDENT_READ_WEB_SCHEMA','STUDENT_READ_WEB_READ_ONLY',
+            'HISTORICAL_GESTIO_DEV_ONLY','HISTORICAL_GESTIO_CONNECTION_NOT_CONFIGURED',
+            'HISTORICAL_GESTIO_INVALID_DSN','HISTORICAL_GESTIO_WRONG_DATABASE','HISTORICAL_GESTIO_READER_UNAVAILABLE',
             'Student consultation ACL lookup failed','Student consultation read permission denied',
             'Cross-channel fence not qualified; retry original operation','Transitional database privilege boundary not verified',
         ],true) ? str_replace(' ','_',$exception->getMessage()) : 'UNCLASSIFIED';

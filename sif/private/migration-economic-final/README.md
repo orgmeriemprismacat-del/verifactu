@@ -2,6 +2,13 @@
 
 [DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01](../../../00-control/01-governanca/DEC-MIG-ECONOMIC-EXECUTION-2027-01-01-01.md). **Preparació en main, NO GO operatiu.** No es canvien INITIAL_DOCUMENTS, els set plans, el migrador existent, els flags, GESTIO, les dades ni l'esquema. No s'engega cap aplicació. El cron nou és autònom.
 
+## Preparació residual paginada després del traspàs DEV
+El mestre reutilitza economic-prepare i els lots PREVIEW/APPLY/VERIFY actuals. Configurar un **nou run** al prepare.local.php, conservant queue_run i queue_report_sha256 del cens existent verificat; afegir legacy_scope=RESIDUAL i dev_export_sha256 amb el SHA residual_exclusion_sha256 del VERIFY de grafs complet. No executar un cron autònom simultàniament amb el mestre.
+
+La preparació comprova informe immutable VERIFY, run, manifest i recompte; exclou tots els originals ocupats a DEV inclosos els retinguts, els orfes amb pertinença a GESTIO o WEB i les operacions natives des del 30/10/2026. Recorre GESTIO per pàgines de 250 (fins a 2.500 per tick dins pressupost), prepara només candidats sota evidència canònica i segella els lots en ticks separats amb deduplicació global. Una discrepància de cens bloqueja la preparació. No modifica la BD.
+
+Opcionalment, evidence_index_sha256 pot vincular proves originals revisades dels propietaris PRICE, CHANGE, BEFORE_PAYMENT, FUND_PARTITION, OPERATION_LINK i TEMPORAL_RESTORE. No admet un CHARGE/REFUND inferit ni un export bancari en aquesta ruta: continua la ruta de proves monetàries existent fora de RESIDUAL. Els casos sense prova, dependències documentals o propietaris acreditats queden HOLD. Scope_complete=false i NO_GO no permeten inferir que WEB/SIF complet estigui conciliat. Executar els lots segellats només sota els controls i autoritzacions existents, i després els crons de normalització PACK i auditoria final del mestre.
+
 ## Fase actual: QUEUE, només fitxers, DEV i PROD
 
 Prerequisit: cron existent `private/migration-economics/cron.php` finalitzat (`report.json.status=FINISHED`). Deixa el cens com està i atura aquell cron. Crear via FTP `htdocs/private/migration-economic-final/` (0700), i pujar:
@@ -144,3 +151,120 @@ replays parcials i hashes, contracte preexistent i regressió del panell.
 PHP 8.3 WASM, adaptació de PHP_SAPI exclusivament a memòria del test;
 no MySQL, cap execució d'escriptor real ni deploy. PENDENT VALIDACIÓ
 FISCAL per a l'aplicació, i verificació funcional a hosting/DEV/PROD.
+
+## Preparar els lots des de QUEUE (PROD, prioritat A)
+
+Nou propietari de només lectura `prepare-cron.php`; no cal tornar a executar
+`economics` o `economic-queue`. Només crea fitxers privats segellats, sense
+escritures a BD, canvi de flags ni permís d'aplicació. No és una auditoria
+global ni una autorització de tall. La prioritat és el saldo observat
+d'inscripcions actives (`0`, `1`, `M`) a GESTIO/WEB; això no prova cap rebut.
+
+1. Pujar `prepare-cron.php` i `prepare.php`; copiar la plantilla
+   `prepare.local.example.php` a `prepare.local.php` privat (0600).
+   Indicar run nou, `queue_run` existent i SHA256 dels **bytes** del seu
+   `migration-economic-final-data/{queue_run}/report.json`. El fitxer i
+   l'artefacte segellat i cens original s'han de conservar.
+2. Deixar `evidence_index_sha256=''` si no hi ha cap comprovant real revisat.
+   El procés prepara pàgines de peticions de prova amb prioritats, no
+   les aprova ni inventa rebuts. Un cens anterior amb corpus revisat i
+   configuració exacta utilitzable es reutilitza sense executar el cens.
+   Si hi ha originals revisats, escriure un índex privat amb format:
+   ```json
+   {
+     "format": "PRISMA_ECONOMIC_PREPARE_INPUT_V1",
+     "environment": "production",
+     "reviewed_proofs": [],
+     "redsys_exports": []
+   }
+   ```
+   Les llistes contenen hashes SHA-256 de fitxers privats del vault del
+   motor; cada prova individual segueix el contracte de propietari de dalt.
+   Per importar conjuntament una exportació Redsys, conservar els bytes
+   originals sota el seu SHA i, només després de revisió humana, generar
+   un JSON amb format `PRISMA_REVIEWED_REDSYS_EXPORT_V1`, environment
+   production, reviewed=true, reviewer real, reviewed_at en format
+   YYYY-MM-DD HH:MM:SS, original_artifact = SHA original i receipts amb
+   ref numèrica, date (mateix format), amount decimal exacte i idpag
+   opcional. **No** és una consulta automàtica al banc; el responsable
+   acredita que el fitxer original correspon als rebuts confirmats.
+   No construir aquest JSON des de PAGAMENT o factures. Màxim 5.000
+   rebuts per exportació revisada i 20.000 entrades d'intake per run.
+3. Encarregar al panell `economic-prepare`, confirmació
+   `PREPARAR economic-prepare <run>`. Un sol cron mestre; no executar
+   simultàniament un propietari independent. El run reprendrà els seus
+   fitxers privats; una configuració o prova nova exigeix un run nou.
+4. Si hi ha lots segellables, el panell mostra hash, run determinista i
+   prioritat. Configurar el propietari existent per `economic-preview`
+   (`operation=PREVIEW`, aquest run, `review_batch_sha256` exacte,
+   `preview_sha256=''`, `census_run` existent). Mantenir les còpies,
+   permisos i dependències de la ruta canònica. Els lots es componen de
+   màxim 50 proves, sense combinar destins/tipus ni conflictes d'identitat.
+   Els especialistes són un sol cas al lot i el PREVIEW verifica la
+   cobertura material i els bloquejos. No repetir cap APPLY ni convertir
+   un PREVIEW en una autorització. APPLY i VERIFY són processos separats.
+5. Resultat `REVIEW_REQUIRED` sense lots: no hi ha prova executable
+   acreditada. Consultar fitxers privats del run en
+   `migration-economic-prepare-data/{run}/` (no publicar rebuts/IDPAGs).
+   Els set manifests han d'estar segellats abans del lot de receipts,
+   PRICE, CHANGE o BRIDGE. Les altres vies conserven les seves portes.
+   Amb el cens PROD aportat (64.674 originals, zero proves revisades)
+   no es pot prometre cap CHARGE/REFUND sense font autèntica. La preparació
+   no fa aparèixer les proves ni substitueix DDL o propietaris natius
+   pendents. No es creen dades a partir de l'absència d'una taula.
+
+El nou compilador i el panell no canvien el codi del propietari PACK ni
+el fingerprint de l'executor econòmic preexistent. Proves de contracte
+PHP WASM i regressions, no MySQL PROD/DEV ni desplegament. NO GO.
+
+### Traspàs incremental DEV → PROD i reconstrucció residual (01/01/2027)
+
+Criteri explícit `DEV_FIRST_INVOICE_SIGN_V1`: no és verificació bancària.
+No s'importa una BD DEV, ni els seus UUID, secrets, proves QA o registres fiscals.
+Primer aprofitar els grafs històrics DEV; només després, els originals residuals
+amb signe positiu (CHARGE) o negatiu (REFUND). Factura prèvia sense pagament
+acreditat a DEV, duplicat/ordre compartida, part no atribuïble, saldo/credit,
+documents no migrats i titularitat ambigua queden retinguts. No dividir plans.
+La data del moviment DEV es conserva; en residual la data de pagament original,
+o la data de factura si manca (marcada en l'artefacte). En residual s'usa MANUAL amb clau interna `LEGACY-INVOICE-ID`, mai un
+DS_ORDER o referència bancària inventats. En DEV es conserva la referència
+REDSYS/TRANSFERENCIA existent quan és inequívoca i verificable; altrament
+MANUAL amb la forma i referència original en la prova privada.
+El writer canònic crea pagament, assignació i fons, sense emissió, numeració,
+bank call, QR, PDF, correu ni AEAT. No crea ORIGIN sintètic.
+Es transfereix el subconjunt DEV de grafs de pagament complet atribuïble a un
+original històric, amb arrels directes exactes o membre únic. Els grafs
+compartits/parcials, natius/QA, transferències, crèdits i repartiments antics
+continuen amb els propietaris especialistes. Els 33 objectius no equivalen a
+33 files migrades. No es declara completitud global.
+
+**DEV**: copiar `dev-export.local.example.php` a `dev-export.local.php`,
+permisos 0600. En PAY DEV executar només el cron CLI
+`private/migration-economic-final/dev-export-cron.php` cada minut fins
+`FINISHED` (també és propietari fix del catàleg mestre; no habilitar el
+formulari DEV de lectura). El report és
+`private/migration-economic-dev-export-data/{run}/report.json`. Dues passades
+estables, 0 escriptures. Copiar per FTP **només** el fitxer que es diu el SHA
+del camp `artifact` al vault privat PROD indicat per
+`private/migration/produccio/config.php['private']`, permisos 0600.
+No copiar state ni directori DEV complet.
+
+**PROD**: conservar el run/cens QUEUE finalitzat i el seu SHA real de
+`report.json`. Crear un nou run a `prepare.local.php`, afegir
+`'legacy_scope'=>'DEV'` i `'dev_export_sha256'=>'SHA_ARTIFACT_DEV'`, mantenir
+`evidence_index_sha256` buit i la configuració/CA real. Des del mateix panell,
+`PREPARAR economic-prepare RUN`. El cron mestre fa ticks de lectura i
+segella lots amb prioritat actives amb pendent, actives, resta. Cada lot
+disposa del hash i run en «Lots econòmics preparats». Aplicar només després
+de PREVIEW, còpia real i permís existent, després VERIFY, tal com indica el
+procediment anterior. No iniciar un segon propietari simultani.
+
+Quan els lots DEV aplicables estiguin verificats, nou run de preparació amb
+`legacy_scope=RESIDUAL` i el mateix SHA exportat. Les factures amb graf DEV
+(incloses les retingudes) mai entren a RESIDUAL. Les assignacions PROD completes
+s'ometen; les parcials/conflictives queden explicitades. Les devolucions sense
+arrel prèvia es reprenen amb **un nou run de preparació** després de les
+càrregues de CHARGE. No reusar run ni esborrar journal. Cal tornar a preparar
+si s'aplica un pla documental addicional. El SHA dels manifests necessaris
+i els propietaris d'origen són obligatoris. El criteri de signe és una
+reconstrucció comptable històrica, pendent de validació fiscal; no autoritza GO.

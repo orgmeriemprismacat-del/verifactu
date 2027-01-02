@@ -21,8 +21,9 @@ try {
     $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
     $env=$policy::environment($config);
     if ($env==='production') {
-        if (!$policy::productionMailReady('LEGACY_COURSE', false)) {
-            $recorder::blocked($root,'COURSE_LEGACY_PLAN','LEGACY_NOTICE_PLAN_PROD_DISABLED'); exit(0);
+        $blocker = $policy::productionMailBlockReason('LEGACY_COURSE', false);
+        if ($blocker !== null) {
+            $recorder::blocked($root,'COURSE_LEGACY_PLAN',$blocker); exit(0);
         }
         $policy::assertTransitional($config); $policy::assertDatabases($config);
     }

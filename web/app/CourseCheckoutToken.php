@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . "/inc/PermanentPaymentInvitation.php";
+
 /**
  * UC-014: short-lived, integrity-protected handoff from course checkout to the payment page.
  * Not an authorization to charge: the receiving endpoint MUST reread the enrollment and balance.
@@ -22,6 +24,14 @@ final class CourseCheckoutToken
      */
     public static function enrollmentSigner(string $database, string $master): Closure
     {
+        if (getenv('SIF_ENV') === 'production'
+            && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') !== '1') {
+            if (!in_array(getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED'),[false,'','0'],true)
+                || !in_array($database,['gestio','web'],true))
+                throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',503);
+            self::issueProductionPermanent(1);
+            return static fn(int $id): string => self::issueProductionPermanent($id);
+        }
         if (trim($master) === '' || strlen($master) > 4096) {
             throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
         }
@@ -35,23 +45,59 @@ final class CourseCheckoutToken
             // Distinguish invalid private signing configuration from policy denial.
             // Never fall back to ct1 when native OTP is required.
             try {
-                self::invitationMac('preflight');
+                self::issueInvitation(1);
             } catch (RuntimeException $error) {
                 throw new RuntimeException('COURSE_INVITATION_SIGNING_SECRET_INVALID', 503, $error);
             }
             return static fn(int $id): string => self::issueInvitation($id);
         }
         $key = self::transitionalKey($database, $master);
+        PermanentPaymentInvitation::seal('1',$key,'CURS_TRANSITIONAL');
         return static function (int $id) use ($key): string {
             if ($id < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
-            $payload = 'ct1.' . $id;
-            return $payload . '.' . hash_hmac('sha256', $payload, $key);
+            return 'ct2.' . PermanentPaymentInvitation::seal((string)$id,$key,'CURS_TRANSITIONAL');
         };
+    }
+
+    /** PROD public locator, distinct from ci3 (which always requires native OTP).
+     * No cutover/TTL/legacy CBC key is needed to authenticate its identity.
+     * The receiving route, not this codec, chooses the existing access policy. */
+    public static function productionPermanentAvailable(): bool
+    {
+        $secret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
+        return getenv('SIF_ENV') === 'production' && strlen($secret) >= 32
+            && trim($secret) !== '' && strpbrk($secret, '<>') === false;
+    }
+
+    public static function productionDirectAllowed(): bool
+    {
+        return getenv('SIF_ENV') === 'production'
+            && in_array(getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED'), [false,'','0'], true)
+            && in_array(getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED'), [false,'','0'], true);
+    }
+
+    public static function issueProductionPermanent(int $idpag): string
+    {
+        if ($idpag < 1 || !self::productionPermanentAvailable())
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',503);
+        return 'ct3.' . PermanentPaymentInvitation::seal((string)$idpag,
+            (string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_PROD_TRANSITIONAL');
+    }
+
+    public static function verifyProductionPermanent(string $token): int
+    {
+        if (!self::productionPermanentAvailable() || !str_starts_with($token,'ct3.'))
+            throw new RuntimeException('COURSE_INVITATION_INVALID',403);
+        return PermanentPaymentInvitation::positiveInt(PermanentPaymentInvitation::open(substr($token,4),
+            (string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_PROD_TRANSITIONAL'));
     }
 
     /** DEV locator only. PAY still checks the current payer, source and balance. */
     public static function verifyTransitional(string $token, string $database, string $master): int
     {
+        if (str_starts_with($token,'ct2.')) {
+            return PermanentPaymentInvitation::positiveInt(PermanentPaymentInvitation::open(substr($token,4),self::transitionalKey($database,$master),'CURS_TRANSITIONAL'));
+        }
         if (!preg_match('/^ct1[.]([1-9][0-9]{0,18})[.]([a-f0-9]{64})$/D', $token, $m)
             || (string)(int)$m[1] !== $m[1]) {
             throw new RuntimeException('COURSE_INVITATION_INVALID', 403);
@@ -116,18 +162,24 @@ final class CourseCheckoutToken
         if ($idpag < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
         $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID') };
         if (!self::invitationEnabled($source)) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
-        $payload = $prefix . '.' . $idpag;
-        return $payload . '.' . self::invitationMac($payload);
+        self::invitationMac('preflight');
+        return 'ci3.' . PermanentPaymentInvitation::seal((string)$idpag,(string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_NATIVE');
     }
 
     public static function verifyInvitation(string $token, string $source = 'CURS'): int
     {
         $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_INVALID') };
-        if (!self::invitationEnabled($source) || strlen($token) > 256 || !preg_match('/^' . $prefix . '[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/D', $token, $m)
-            || ($id = self::positiveCanonicalInt($m[1])) === null
-            || !hash_equals(self::invitationMac($prefix . '.' . $m[1]), $m[2])) {
-            throw new RuntimeException('COURSE_INVITATION_INVALID');
+        if (!self::invitationEnabled($source)) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',503);
+        if (str_starts_with($token,'ci3.')) {
+            self::invitationMac('preflight');
+            return PermanentPaymentInvitation::positiveInt(PermanentPaymentInvitation::open(substr($token,4),(string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_NATIVE'));
         }
+        if (strlen($token) > 256 || !preg_match('/^' . $prefix . '[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/D', $token, $m)
+            || ($id = self::positiveCanonicalInt($m[1])) === null) {
+            throw new RuntimeException('COURSE_INVITATION_INVALID',403);
+        }
+        if (!hash_equals(self::invitationMac($prefix . '.' . $m[1]), $m[2]))
+            throw new RuntimeException('COURSE_INVITATION_SIGNATURE_INVALID',403);
         return $id;
     }
 

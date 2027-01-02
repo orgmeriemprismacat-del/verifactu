@@ -47,7 +47,11 @@ final class RedsysDeniedPaymentRetryLink
         if ($type === 'CURS') {
             if (CoursePayerEvents::latest($sif, (int) $idpag, 'LINK') !== null)
                 throw SifException::conflict('Original payer invitation superseded');
-            if (getenv('SIF_ENV') !== 'development') {
+            if (getenv('SIF_ENV')==='production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED')!=='1') {
+                CoursePaymentContinuationLink::loadPrivateCodec('CourseCheckoutToken.php');
+                if (!\CourseCheckoutToken::productionPermanentAvailable() || !\CourseCheckoutToken::productionDirectAllowed())
+                    throw SifException::unavailable('Course retry invitation unavailable');
+            } elseif (getenv('SIF_ENV') !== 'development') {
                 return CoursePaymentContinuationLink::nativeUrl((int)$idpag,(string)getenv('SIF_ENV'));
             }
             $url = (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl(
@@ -73,7 +77,7 @@ final class RedsysDeniedPaymentRetryLink
                 throw SifException::unavailable('Grouped retry unavailable');
             }
             $sign=\GroupedPaymentAccessToken::enrollmentSigner($type,'web_dev',$rows[0]);
-            $key='gt1|'.$type.'|'.$idpag.'|'.$notificationUuid.'|'.hash('sha256',$rows[0]);
+            $key='gt2|'.$type.'|'.$idpag.'|'.$notificationUuid.'|'.hash('sha256',$rows[0]);
             if (isset(self::$withinWorker[$key])) {
                 $cached=self::$withinWorker[$key];
                 try {
@@ -84,20 +88,28 @@ final class RedsysDeniedPaymentRetryLink
             }
             return self::$withinWorker[$key]='https://pay-dev.prisma.cat/pagaments/#'.$sign((int)$idpag);
         }
+        if (getenv('SIF_ENV')==='production'
+            && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED')!=='1') {
+            if (!\GroupedPaymentAccessToken::productionPermanentAvailable($type)
+                || (!\GroupedPaymentAccessToken::productionDirectAllowed()
+                    && !(GroupedPaymentAccessOtpService::productionSource($type)
+                        && getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED')==='1')))
+                throw SifException::unavailable('Grouped retry unavailable');
+            return 'https://pay.prisma.cat/pagaments/#'
+                . \GroupedPaymentAccessToken::issueProductionPermanent((int)$idpag,$type);
+        }
         $secret = (string) getenv($type === 'PACK'
             ? 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET' : 'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
         // Keep the worker-local mail identical while its current key and
         // eligibility remain valid. No plaintext token is stored in the DB.
         $cacheKey = $type . '|' . $idpag . '|' . getenv('SIF_ENV')
             . '|' . (string) ($bank['DS_ORDER'] ?? '') . '|' . hash('sha256', $secret);
-        if (!\GroupedPaymentAccessToken::nativeEnabled($type)) throw SifException::unavailable('Grouped retry unavailable');
+        if (!\GroupedPaymentAccessToken::nativeEnabled($type)
+            && !(getenv('SIF_ENV')==='production' && GroupedPaymentAccessOtpService::productionSource($type)
+                && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED')==='1')) throw SifException::unavailable('Grouped retry unavailable');
         if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
-        $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
-        $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
-            ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
-            : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
-        $token = \GroupedPaymentAccessToken::encodeNative((int) $idpag, $type, $expires);
-        $url = (match(getenv('SIF_ENV')) {'development'=>'https://pay-dev.prisma.cat/pagaments/','preproduction'=>'https://pay-pre.prisma.cat/pagaments/','production'=>'https://pay.prisma.cat/pagaments/',default=>throw SifException::forbidden('PAY environment invalid')}) . $token;
+        $token = \GroupedPaymentAccessToken::issuePermanent((int)$idpag,$type);
+        $url = (match(getenv('SIF_ENV')) {'development'=>'https://pay-dev.prisma.cat/pagaments/','preproduction'=>'https://pay-pre.prisma.cat/pagaments/','production'=>'https://pay.prisma.cat/pagaments/',default=>throw SifException::forbidden('PAY environment invalid')}) . '#' . $token;
         self::$withinWorker[$cacheKey] = $url;
         return $url;
     }
@@ -201,7 +213,9 @@ final class RedsysDeniedPaymentRetryLink
         if (!is_array($rows) || count($rows) !== 1
             || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
             || !is_string($rows[0]['VALOR'] ?? null)
-            || strlen($rows[0]['VALOR']) < 6 || strlen($rows[0]['VALOR']) > 512) {
+            || trim($rows[0]['VALOR']) === ''
+            || (getenv('SIF_ENV') !== 'production' && strlen($rows[0]['VALOR']) < 6)
+            || strlen($rows[0]['VALOR']) > 512) {
             throw SifException::conflict('WEB payment key missing or ambiguous');
         }
         return $rows[0]['VALOR'];

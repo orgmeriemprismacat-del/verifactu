@@ -35,6 +35,7 @@ final class JasomNovicePaymentGate
                AND NOT EXISTS (
                    SELECT 1 FROM inscripcions other
                    WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
+                      AND other.`INSC CURS` IN ('0', '1', 'M')
                )
              LIMIT 2"
         );

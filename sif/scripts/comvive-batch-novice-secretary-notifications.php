@@ -15,7 +15,7 @@ try {
     if ($env==='production' && !$policy::productionMailReady('NOVICE')) {
         $recorder::blocked($root,$role,'NOVICE_PROD_DISABLED'); exit(0);
     }
-    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
     if ($env!=='production') foreach (['SIF_NOVICE_SECRETARY_DECISION_ENABLED','SIF_UC111_SECRETARY_SMTP_ENABLED'] as $flag) {
         if (getenv($flag)!=='1') {$recorder::blocked($root,$role,'DISCOUNT_NOTICE_SMTP_DISABLED');exit(0);}
     }

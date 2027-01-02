@@ -8,7 +8,7 @@ require_once __DIR__ . '/PrismaWebLayout.php';
 class Slideshow {
 
    private $nElements; /**< Int El numero d'elements del llistat de sliders */
-   private $llista; /**< Text El llistat de sliders del slideshow */
+   private $llista = []; /**< Text El llistat de sliders del slideshow */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
    /**
@@ -24,50 +24,40 @@ class Slideshow {
       $stmt=$connexio->prepare($cns);
       $stmt->execute();
       $stmt->bind_result($id_slider, $ordre);
-      $this->nElements=0;
-      require_once PrismaWebLayout::path('Slider.php');
-      $ordreAnt = -1;
-      $llistaSlidersAmbIgualOrdre = [];
-      while ( $stmt->fetch() ) {
-      	if ($orderAnt != -1 && $ordreAnt!=$ordre) {
-      		//ordena aleatoriament llistaSlidersAmbIgualOrdre
-      		/* Creo una llista a partir de la llista actual */
-            for ( $i = 0; $i < count($llistaSlidersAmbIgualOrdre); $i++ ) {
-               $copiaLlista[$i] = $llistaSlidersAmbIgualOrdre[$i];
-            }
-            $llistaSlidersAmbIgualOrdre = [];
-            /* Mentre existeixin elements a la llista copiada, generem un numero aletori $rand
-            entre 0 i el numero d'elements que conté $copiaLlista, seleccionem l'element $rand
-            de la llista  $copiaLlista i l'afegim al final de la nostra llista*/
-            while ( count($copiaLlista) > 0 ) {
-               /* Genero un numero aletori $rand entre 0 i el numero d'elements que conté $copiaLlista */
-               $rand = rand( 0, (count($copiaLlista)-1) );
-               /* Afegim l'element $rand de $copiaLlista al final de la nostra llista */
-               $llistaSlidersAmbIgualOrdre[] = $copiaLlista[$rand];
-               /* Destruim l'element de l'array */
-               unset( $copiaLlista[$rand] );
-               /* Actualitzem les claus de l'array */
-               $copiaLlista = array_values( $copiaLlista );
-            }
-
-      		//afegeix els elements de la llistaSlidersAmbIgualOrdre a la llista de l'objecte actual
-      		for ($i = 0; $i<count($llistaSlidersAmbIgualOrdre); $i++) {
-      			$this->llista[$this->nElements]= new Slider($llistaSlidersAmbIgualOrdre[$i]);
-      			$this->nElements++;
-      		}
-      		$llistaSlidersAmbIgualOrdre = [];
-      	}
-
-         $llistaSlidersAmbIgualOrdre[] = $id_slider;
-      	$ordreAnt = $ordre;
-      }
-
-      for ($i = 0; $i<count($llistaSlidersAmbIgualOrdre); $i++) {
-      	$this->llista[$this->nElements]= new Slider($llistaSlidersAmbIgualOrdre[$i]);
-      	$this->nElements++;
+      // Copy the ordered IDs before creating Slider objects (independent DB reads).
+      $rows = [];
+      while ($stmt->fetch()) {
+         $rows[] = [$id_slider, $ordre];
       }
       $connexio->closeStmt();
       $connexio->desconectarBD();
+
+      require_once PrismaWebLayout::path('Slider.php');
+      foreach (self::orderIds($rows) as $id) {
+         $this->llista[] = new Slider($id);
+      }
+      $this->nElements = count($this->llista);
+   }
+
+   /** Preserve database order between groups; shuffle only equal ORDRE values. */
+   private static function orderIds(array $rows): array {
+      $ids = [];
+      $group = [];
+      $previous = null;
+      foreach ($rows as [$id, $order]) {
+         if ($group !== [] && $order !== $previous) {
+            shuffle($group);
+            array_push($ids, ...$group);
+            $group = [];
+         }
+         $group[] = $id;
+         $previous = $order;
+      }
+      if ($group !== []) {
+         shuffle($group);
+         array_push($ids, ...$group);
+      }
+      return $ids;
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -76,22 +66,32 @@ class Slideshow {
    * @brief Mostres el slideshow
    */
    public function mostrarSlideShow() {
+      if ($this->nElements === 0) return '';
+      // A broken image record must not suppress all valid campaigns. Render first
+      // so active slide and indicators correspond exactly to the visible slides.
+      $slides = [];
+      foreach ($this->llista as $slider) {
+         try { $slides[] = $slider->obtenirSlider(count($slides)); }
+         catch (Exception $e) {
+            if (!in_array($e->getCode(), [1202, 1019], true)) throw $e;
+            error_log('WEB_SLIDER_IMAGE_UNAVAILABLE code=' . $e->getCode());
+         }
+      }
+      $visible = count($slides);
+      if ($visible === 0) return '';
       // $mostrar ="<div id='carouselHome' class='carousel slide'  data-interval='false'>";
       $mostrar ="<div id='carouselHome' class='carousel slide' data-ride='carousel'>";
       /*$mostrar .= "<div class='band20years type2 position-absolute'>
          <span>20 ANYS!</span>
       </div>";*/
       $mostrar.="<ol class='carousel-indicators'>";
-      for ($i=0; $i<$this->nElements; $i++) {
-         $mostrar .= "<li data-target='#carouselHome' data-slide-to='".$i."' class='ml-1 mr-1'";
+      for ($i=0; $i<$visible; $i++) {
+         $mostrar .= "<li data-target='#carouselHome' data-slide-to='".$i."' class='ml-1 mr-1";
          if ($i==0) $mostrar.= " active";
          $mostrar.="'></li>";
       }
       $mostrar.="</ol><div class='carousel-inner' role='listbox' aria-label=\"Informació d'interès\">";
-      for ($i=0; $i<$this->nElements; $i++) {
-         $slider = $this->llista[$i];
-         $mostrar .= $slider->obtenirSlider($i);
-      }
+      $mostrar .= implode('', $slides);
       $mostrar.="</div>";
       $mostrar.="<a class='carousel-control-prev' href='#carouselHome' role='button' data-slide='prev'>";
       $mostrar.="<i class='carousel-control-prev-icon fa fa-angle-left' aria-hidden='true'></i>";

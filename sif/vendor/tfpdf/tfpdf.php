@@ -482,22 +482,23 @@ function AddFont($family, $style='', $file='', $uni=false)
 	if ($uni) {
 		if (defined("_SYSTEM_TTFONTS") && file_exists(_SYSTEM_TTFONTS.$file )) { $ttffilename = _SYSTEM_TTFONTS.$file ; }
 		else { $ttffilename = $this->fontpath.'unifont/'.$file ; }
-		$unifilename = $this->fontpath.'unifont/'.strtolower(substr($file ,0,(strpos($file ,'.'))));
-		$name = '';
-		$originalsize = 0;
-		$ttfstat = stat($ttffilename);
-		if (file_exists($unifilename.'.mtx.php')) {
-			include($unifilename.'.mtx.php');
-		}
-		if (!isset($type) ||  !isset($name) || $originalsize != $ttfstat['size']) {
-			$ttffile = $ttffilename;
-//			require_once($this->fontpath.'unifont/ttfonts.php');
+		// Metrics are local to the current process and the actual font bytes.
+		// Old on-disk PHP caches can contain absolute paths from another host.
+		$ttffile = realpath($ttffilename);
+		if ($ttffile === false || !is_file($ttffile) || !is_readable($ttffile))
+			throw new RuntimeException('TFPDF_FONT_UNAVAILABLE');
+		$originalsize = @filesize($ttffile);
+		$digest = @hash_file('sha256', $ttffile);
+		if ($originalsize === false || $digest === false)
+			throw new RuntimeException('TFPDF_FONT_UNREADABLE');
+		static $metrics = array();
+		$cachekey = $ttffile . ':' . $digest;
+		if (!isset($metrics[$cachekey])) {
 			$ttf = new TTFontFile();
 			$ttf->getMetrics($ttffile);
 			$cw = $ttf->charWidths;
 			$name = preg_replace('/[ ()]/','',$ttf->fullName);
-
-			$desc= array('Ascent'=>round($ttf->ascent),
+			$desc = array('Ascent'=>round($ttf->ascent),
 			'Descent'=>round($ttf->descent),
 			'CapHeight'=>round($ttf->capHeight),
 			'Flags'=>$ttf->flags,
@@ -507,39 +508,18 @@ function AddFont($family, $style='', $file='', $uni=false)
 			'MissingWidth'=>round($ttf->defaultWidth));
 			$up = round($ttf->underlinePosition);
 			$ut = round($ttf->underlineThickness);
-			$originalsize = $ttfstat['size']+0;
-			$type = 'TTF';
-			// Generate metrics .php file
-			$s='<?php'."\n";
-			$s.='$name=\''.$name."';\n";
-			$s.='$type=\''.$type."';\n";
-			$s.='$desc='.var_export($desc,true).";\n";
-			$s.='$up='.$up.";\n";
-			$s.='$ut='.$ut.";\n";
-			$s.='$ttffile=\''.$ttffile."';\n";
-			$s.='$originalsize='.$originalsize.";\n";
-			$s.='$fontkey=\''.$fontkey."';\n";
-			$s.="?>";
-			if (is_writable(dirname($this->fontpath.'unifont/'.'x'))) {
-				$fh = fopen($unifilename.'.mtx.php',"w");
-				fwrite($fh,$s,strlen($s));
-				fclose($fh);
-				$fh = fopen($unifilename.'.cw.dat',"wb");
-				fwrite($fh,$cw,strlen($cw));
-				fclose($fh);
-				@unlink($unifilename.'.cw127.php');
-			}
-			unset($ttf);
+			if (count($metrics) >= 16)
+				array_shift($metrics);
+			$metrics[$cachekey] = array($cw, $name, $desc, $up, $ut);
 		}
-		else {
-			$cw = @file_get_contents($unifilename.'.cw.dat'); 
-		}
+		list($cw, $name, $desc, $up, $ut) = $metrics[$cachekey];
+		$type = 'TTF';
 		$i = count($this->fonts)+1;
 		if(!empty($this->AliasNbPages))
 			$sbarr = range(0,57);
 		else
 			$sbarr = range(0,32);
-		$this->fonts[$fontkey] = array('i'=>$i, 'type'=>$type, 'name'=>$name, 'desc'=>$desc, 'up'=>$up, 'ut'=>$ut, 'cw'=>$cw, 'ttffile'=>$ttffile, 'fontkey'=>$fontkey, 'subset'=>$sbarr, 'unifilename'=>$unifilename);
+		$this->fonts[$fontkey] = array('i'=>$i, 'type'=>$type, 'name'=>$name, 'desc'=>$desc, 'up'=>$up, 'ut'=>$ut, 'cw'=>$cw, 'ttffile'=>$ttffile, 'fontkey'=>$fontkey, 'subset'=>$sbarr);
 
 		$this->FontFiles[$fontkey]=array('length1'=>$originalsize, 'type'=>"TTF", 'ttffile'=>$ttffile);
 		$this->FontFiles[$file]=array('type'=>"TTF");
@@ -2015,37 +1995,17 @@ protected function _putfonts()
 }
 
 protected function _putTTfontwidths($font, $maxUni) {
-	if (file_exists($font['unifilename'].'.cw127.php')) {
-		include($font['unifilename'].'.cw127.php') ;
-		$startcid = 128;
-	}
-	else {
-		$rangeid = 0;
-		$range = array();
-		$prevcid = -2;
-		$prevwidth = -1;
-		$interval = false;
-		$startcid = 1;
-	}
+	// Rebuild the widths from the current font; never include host-specific PHP caches.
+	$rangeid = 0;
+	$range = array();
+	$prevcid = -2;
+	$prevwidth = -1;
+	$interval = false;
+	$startcid = 1;
 	$cwlen = $maxUni + 1; 
 
 	// for each character
 	for ($cid=$startcid; $cid<$cwlen; $cid++) {
-		if ($cid==128 && (!file_exists($font['unifilename'].'.cw127.php'))) {
-			if (is_writable(dirname($this->fontpath.'unifont/x'))) {
-				$fh = fopen($font['unifilename'].'.cw127.php',"wb");
-				$cw127='<?php'."\n";
-				$cw127.='$rangeid='.$rangeid.";\n";
-				$cw127.='$prevcid='.$prevcid.";\n";
-				$cw127.='$prevwidth='.$prevwidth.";\n";
-				if ($interval) { $cw127.='$interval=true'.";\n"; }
-				else { $cw127.='$interval=false'.";\n"; }
-				$cw127.='$range='.var_export($range,true).";\n";
-				$cw127.="?>";
-				fwrite($fh,$cw127,strlen($cw127));
-				fclose($fh);
-			}
-		}
 		if ((!isset($font['cw'][$cid*2]) || !isset($font['cw'][$cid*2+1])) || 
                     ($font['cw'][$cid*2] == "\00" && $font['cw'][$cid*2+1] == "\00")) { continue; }
 

@@ -223,7 +223,7 @@ class InscripcioTastet {
       <div class='' id='comHasConegut_altres'></div>
       <div class='' id='txtHint_mailing'><p class='mb-3'>
 
-      En el moment en què es confirmi la inscripció, automàticament et donarem d'alta en el nostre butlletí electrònic. Si no vols seguir rebent els nostres missatges, te'n podràs donar de baixa en qualsevol moment.
+      Si encara no estàs subscrit al nostre butlletí electrònic, podràs confirmar la subscripció des del correu de confirmació. Si no vols seguir rebent els nostres missatges, te'n podràs donar de baixa en qualsevol moment.
       </p>
       </div>
 

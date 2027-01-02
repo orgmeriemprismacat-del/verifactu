@@ -1,17 +1,27 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/legacy-source.php';
 /** Private sealed batches. No SQL or generic INSERT descriptions accepted. */
 final class EconomicFinalBatch
 {
     const FORMAT='PRISMA_HISTORICAL_ECONOMIC_BATCH_V1';
+    const OPERATIONAL_FORMAT='PRISMA_OPERATIONAL_ECONOMIC_BATCH_V1';
     const MAX=100;
+    static function operational(array $b):bool{return ($b['format']??null)===self::OPERATIONAL_FORMAT;}
     static function need(bool $ok,string $why):void{MigrationEconomic::check($ok,$why);}
     static function digest(mixed $v):string{return MigrationEconomic::hash($v);}
     static function layout(array $b):array{
-        MigrationEconomic::keys($b,['format','environment','snapshot','prior_plans','audit_report','reviewed_proofs']);
-        self::need($b['format']===self::FORMAT&&$b['environment']==='production'&&MigrationEconomic::hex($b['snapshot'])
-            &&MigrationEconomic::hex($b['audit_report'])&&is_array($b['prior_plans'])&&array_is_list($b['prior_plans'])
-            &&count($b['prior_plans'])===7&&count(array_unique($b['prior_plans']))===7,'FINAL_BATCH_CHAIN');
+        $op=self::operational($b);
+        MigrationEconomic::keys($b,['format','environment','snapshot','prior_plans',$op?'document_manifests':'audit_report','reviewed_proofs']);
+        self::need(($op||$b['format']===self::FORMAT)&&$b['environment']==='production'&&MigrationEconomic::hex($b['snapshot'])
+            &&($op||MigrationEconomic::hex($b['audit_report']))&&is_array($b['prior_plans'])&&array_is_list($b['prior_plans'])
+            &&count($b['prior_plans'])>=($op?1:7)&&count($b['prior_plans'])<=7&&count(array_unique($b['prior_plans']))===count($b['prior_plans']),'FINAL_BATCH_CHAIN');
+        if($op){
+            $m=$b['document_manifests'];
+            self::need(is_array($m)&&array_is_list($m)&&count($m)<=self::MAX,'PRIORITY_MANIFESTS');
+            foreach($m as $h)self::need(MigrationEconomic::hex($h),'PRIORITY_MANIFESTS');
+            self::need(count($m)===count(array_unique($m)),'PRIORITY_MANIFESTS');
+        }
         foreach($b['prior_plans'] as $h)self::need(MigrationEconomic::hex($h),'FINAL_BATCH_CHAIN');
         $proofs=$b['reviewed_proofs'];
         self::need(is_array($proofs)&&array_is_list($proofs)&&count($proofs)>0&&count($proofs)<=self::MAX,'FINAL_BATCH_SIZE');
@@ -20,6 +30,7 @@ final class EconomicFinalBatch
         return $b;
     }
     static function proof(array $p,string $h):array{
+        if(EconomicLegacySource::isProof($p))return EconomicLegacySource::proof($p,$h);
         MigrationEconomic::keys($p,['format','reviewed','reviewer','reviewed_at','original_artifact','artifact_kind','decision']);
         self::need(MigrationEconomic::hex($h)&&$p['format']===MigrationEconomic::PROOF_FORMAT&&$p['reviewed']===true
             &&is_string($p['reviewer'])&&trim($p['reviewer'])!==''&&strlen($p['reviewer'])<=120&&MigrationEconomic::timestamp($p['reviewed_at'])
@@ -124,4 +135,5 @@ final class EconomicFinalBatch
         return ['summary'=>$summary,'groups'=>$finished];
     }
 }
+
 

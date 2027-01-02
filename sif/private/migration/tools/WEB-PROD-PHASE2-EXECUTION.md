@@ -261,3 +261,48 @@ ja correctes com PRESENT sense UPDATE. Les dues exclusions continuen
 immutables. Validat amb el diagnòstic real regenerat i casos parcials;
 rebutjats canvis d'identitat, recomptes o outcomes aliens. Pujar únicament
 el cron d'entrada actualitzat i continuar la mateixa execució.
+
+### Correcció del CHECK del panell mestre · 01/01/2027
+
+L'informe PROD `report(20270101-162225).json` conté `ERROR`,
+`mode=check`, `stage=PROOF`, `code=PREPARATION_HASH`, `state=null`,
+amb data 14:29:01 UTC. El CHECK antic encara feia una comparació física
+estricta dels quatre documents; la via simplificada ja contenia el lector
+de proves ampliat aprovat. L'informe genèric no identifica encara quin
+dels quatre fitxers difereix: no inferir que el diagnòstic sigui l'única
+causa. No acredita cap DML d'aquesta invocació ni l'estat d'aplicacions
+anteriors.
+
+Nou propietari de només lectura `web-prod-phase2-online-check-cron.php`.
+Carrega els dos executors originals exclusivament en mode llibreria i amb
+SHA exactes; reutilitza la classe de validació de proves. No modifica
+els binaris originals, el binding, els estats, la quarantena, els rebuts,
+els plans, les configuracions o les dades; no és una entrada APPLY.
+Verifica les quatre evidències amb les mateixes excepcions estrictes
+ja aprovades per a la via simplificada, identitats, connexions només
+lectura, esquema, binding i els 238 lots segellats. Compara novament
+les empremtes observades de les proves abans d'emetre el report. Només
+escriu `execution/online/report.json`; cap permís automàtic. Per a una
+prova normalitzada reporta `proof_compatibility=DIRECT_ONLY` i omet
+`permit_template`: l'antic APPLY requereix bytes exactes i la cua l'atura
+davant aquesta evidència. La via simplificada continua protegida,
+amb còpia real i autorització separades. En mode check una divergència
+real retorna `WEB2O_PROOF_<EVIDENCIA>_HASH`; conservar els fitxers originals.
+
+**Desplegament pel mateix panell, quan hagi acabat el cens priority-check
+i no hi hagi cap altre encàrrec actiu:** pujar `sif/private/migration/tools/web-prod-phase2-online-check-cron.php`
+a `htdocs/private/migration/tools/`; pujar `tasks.php`, `workflow.php`,
+`catalog.php` i `panel.php` de `sif/private/migration-master/` a
+`htdocs/private/migration-master/`. Verificar les versions originals
+`web-prod-phase2-online-cron.php` i `web-prod-phase2-online-apply-cron.php`
+amb els SHA del CHECK nou (només promocionar la versió exacta si manca o
+és antiga, amb els propietaris aturats). No tocar el cron mestre,
+`local.php` vigent en mode check, `public/migracio.php` ni cap altre estat.
+No programar cron separat ni repetir els lots anteriors.
+Al panell, procés `web-check`, run `web-prod-phase2-20270101-01`,
+confirmació `REPRENDRE web-check web-prod-phase2-20270101-01` per al report
+ERROR existent. Revisar nou informe amb stage/code i les proves; no
+encarregar APPLY automàtic. Si està complet, no reexecutar. El panell
+mostra els estats de prova i el codi sense exposar expedients privats.
+Proves locals PHP 8.3 WASM, contractes d'entrada, proves, cua i panell;
+validació MySQL/hosting pendent. NO_GO.

@@ -276,7 +276,7 @@ final class Uc023ManualCommercialSnapshotProducer
         // Independent, exact ordinary scope + technical/legacy references.
         $members=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`ANY`,MES,CURS,TIPUS_DESC,VALID_DESC,
             CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA,
-            FRACCIONAT,`INSC CURS` AS ESTAT FROM inscripcions WHERE IDPAG=? LIMIT 2',[$idpag]);
+            FRACCIONAT,`INSC CURS` AS ESTAT FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2',[$idpag]);
         $r=$members[0]??[];
         if(count($members)!==1||(string)($r['ID']??'')!==(string)$id||($r['TIPUS_INSC']??null)!=='I'
             ||!in_array((string)($r['ESTAT']??''),['0','1','M'],true)
@@ -321,10 +321,14 @@ final class Uc023ManualCommercialSnapshotProducer
         } elseif((string)($i['TIPUS_DESC']??'')==='1'&&$resolveAp){
             if($promo!==[]||isset($context['discount'])||(string)($i['VALID_DESC']??'')!=='1')
                 throw SifException::conflict('UC023 special discount requires its own commercial owner');
-            $context['verified_ap_price']=(new LegacyPrismaStudentPriceSnapshotResolver())->resolve($web,$context);
+            $context['verified_ap_price']=(new LegacyPrismaStudentPriceSnapshotResolver())->resolve($web,$context,true);
         }
         if((string)($i['TIPUS_DESC']??'')==='4'){
             $context['discount']=(new UsocCheckoutModelPolicy())->affiliateDiscount($context);
+        }
+        if($context['qualification']==='NOT_DOCUMENTARY'&&$promo===[]&&!isset($context['discount'])){
+            $historical=HistoricalCourseDiscountResolver::read($web,$context);
+            if($historical!==null)$context['historical_price']=$historical;
         }
         if($promo!==[]&&!isset($context['discount']))
             throw SifException::conflict('UC023 frozen promotion was not recovered');
@@ -464,6 +468,7 @@ final class Uc023ManualCommercialSnapshotProducer
             $context['promotion_snapshot_present'],$context['qualification']];
         if(isset($context['verified_documentary_price']))$priceEvidence[]=$context['verified_documentary_price'];
         if(isset($context['verified_ap_price']))$priceEvidence[]=$context['verified_ap_price'];
+        if(isset($context['historical_price']))$priceEvidence[]=$context['historical_price'];
         $priceSnapshot=['schema'=>self::SCHEMA,'source'=>'legacy_pending_balance',
             'contract_total'=>$net,'paid_before'=>'0.00','requested_amount'=>$amount,'fractional'=>$fraction==='1',
             'contract_gross'=>$price['gross'],'contract_discount'=>$price['discount'],'discount_components'=>$price['components'],
@@ -504,19 +509,29 @@ final class Uc023ManualCommercialSnapshotProducer
             $p=$context['verified_ap_price'];
             $gross=self::amount($p['gross_amount']??null);$discount=self::amount($p['discount_amount']??null);
             if((string)($i['VALID_DESC']??'')!=='1'||($context['promotion_snapshot_present']??null)!==false||$d!==null
-                ||($p['price_rule_version']??null)!=='LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'||$discount==='0.00'
+                ||!in_array($p['price_rule_version']??null,['LEGACY_AP_TARIFF_AT_ENROLLMENT_V1','LEGACY_AP_APPROVED_NET_V1'],true)||$discount==='0.00'
                 ||self::amount($p['net_amount']??null)!==$net
                 ||ManualLinkedSettlementPolicy::cents($gross)-ManualLinkedSettlementPolicy::cents($discount)!==ManualLinkedSettlementPolicy::cents($net))
                 throw SifException::conflict('UC023 verified AP amount drift');
             return ['gross'=>$gross,'discount'=>$discount,
                 'components'=>[['origin'=>'ALUMNE_PRISMA','amount'=>$discount,'text'=>'Descompte Alumne PrisMa']],
-                'source'=>'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'];
+                'source'=>$p['price_rule_version']];
         }
         if(($context['qualification']??null)!=='NOT_DOCUMENTARY'||!is_bool($context['promotion_snapshot_present']??null))
             throw SifException::conflict('UC023 original price qualification missing');
         $valid=(string)($i['VALID_DESC']??'');
         if(!in_array($valid,['0','1'],true)||(($d===null||$type==='4')&&$valid!=='1'))
             throw SifException::conflict('UC023 discount decision not verified');
+        if($d===null&&isset($context['historical_price'])){
+            $p=$context['historical_price'];
+            if($context['promotion_snapshot_present']!==false||$valid!=='1'||!in_array($type,['0','2','3'],true)
+                ||($p['source']??null)!==HistoricalCourseDiscountResolver::SOURCE
+                ||ManualLinkedSettlementPolicy::cents($p['gross']??null)-ManualLinkedSettlementPolicy::cents($p['discount']??null)!==ManualLinkedSettlementPolicy::cents($net)
+                ||($p['source_snapshot']['net']??null)!==$net
+                ||($p['components']??null)!==[['origin'=>'DESCOMPTE','amount'=>$p['discount'],'text'=>'Descompte']])
+                throw SifException::conflict('UC023 historical tariff proof differs from contract');
+            return $p;
+        }
         if($d===null){
             // Explicit standard tariff (not a missing flag, denied or unknown
             // reduced tariff) and successful negative promotion proof.

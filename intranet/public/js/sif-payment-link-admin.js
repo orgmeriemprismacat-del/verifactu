@@ -460,8 +460,11 @@
     if (result.url) {
       link.value=result.url;
       linkArea.hidden=false;
-      const expiry=new Date(result.expires_at);
-      text += ' Caduca el ' + expiry.toLocaleString('ca-ES', {timeZone:'Europe/Madrid'}) + '.';
+      if (result.expires_at===null) text += ' Sense caducitat temporal; subjecte a revocació i saldo vigent.';
+      else {
+        const expiry=new Date(result.expires_at);
+        text += ' Caduca el ' + expiry.toLocaleString('ca-ES', {timeZone:'Europe/Madrid'}) + '.';
+      }
     }
     message(text,result.status==='ROTATED'||result.status==='REVOKED'?'success':'info');
     controls();
@@ -476,10 +479,11 @@
     if (command==='REVOKE' && (result.status!=='REVOKED'||BigInt(result.version)<BigInt(expected)))
       throw new Error('El SIF no ha confirmat la revocació.');
     if (result.status==='ROTATED') {
-      const prefix='https://pay-dev.prisma.cat/pagaments/gp4.'+identity.source+'.'+result.version+'.';
+      const permanent=typeof result.url==='string' && result.url.startsWith('https://pay-dev.prisma.cat/pagaments/gp5.');
+      const prefix='https://pay-dev.prisma.cat/pagaments/'+(permanent?'gp5.':'gp4.')+identity.source+'.'+result.version+'.';
       if (typeof result.url!=='string'||!result.url.startsWith(prefix)
           || !/^[A-Za-z0-9_-]+$/.test(result.url.slice(prefix.length))
-          || typeof result.expires_at!=='string'||!(Date.parse(result.expires_at)>Date.now()))
+          || (permanent?result.expires_at!==null:(typeof result.expires_at!=='string'||!(Date.parse(result.expires_at)>Date.now()))))
         throw new Error('L’enllaç o la seva caducitat no són vàlids.');
     } else if (result.url!==null||result.expires_at!==null) {
       throw new Error('El SIF ha retornat una invitació inconsistent.');
@@ -536,7 +540,7 @@
   idpag.addEventListener('input',reset);
   confirm.addEventListener('change',controls);
   copy.addEventListener('click',async () => {
-    if (!snapshot||!link.value||!(Date.parse(snapshot.expires_at)>Date.now())) {
+    if (!snapshot||!link.value||(snapshot.expires_at!==null && !(Date.parse(snapshot.expires_at)>Date.now()))) {
       reset(); message('La invitació ha caducat o ha canviat. Consulta l’estat.','error'); return;
     }
     try { await navigator.clipboard.writeText(link.value); message('Enllaç copiat.','success'); }

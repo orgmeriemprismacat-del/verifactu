@@ -1,5 +1,39 @@
 # Crons de Comvive amb noms clars
 
+## Estructura canònica de Comvive (2027-01-01)
+
+Totes les rutes següents són relatives a `htdocs/scripts/cron/`. Els àlies plans anteriors es mantenen com a compatibilitat (no programar ambdós); els motors originals, flags, locks i cues segueixen intactes. Les rutes planes citades als apartats històrics continuen sent vàlides, però les noves tasques han d'emprar aquestes subcarpetes. No tocar els processos privats de migració en curs.
+
+| Ruta | Ritme proposat / límit |
+| --- | --- |
+| `pagaments/pagaments-redsys-processar-cua.php` | 1 min, només amb autorització |
+| `factures/factures-generar-pdf.php` | 1 min, només amb autorització |
+| `factures/correus-factures-manuals.php` | 1 min, només amb autorització |
+| `correus/correus-confirmacio-pagament-curs.php` | 1 min, només amb autorització |
+| `correus/correus-confirmacio-pagament-regal.php` | 1 min, només amb autorització |
+| `correus/correus-resguards-pack-grup.php` | 1 min, només amb autorització |
+| `correus/correus-pagaments-denegats.php` | 5 min, només amb autorització |
+| `correus/avisos-interns-curs-preparar-cua.php` | 1 min, només amb autorització |
+| `correus/correus-avisos-interns-curs.php` | 1 min, només amb autorització |
+| `correus/correus-descomptes-documentals.php` | 1 min, només amb autorització |
+| `correus/correus-validacions-usoc.php` | 1 min, només amb autorització |
+| `correus/correus-docent-novell.php` | 1 min, només amb autorització |
+| `devolucions/devolucions-conciliar-cobraments.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-conciliar-principal-regal.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-acreditar-titularitat.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-preparar-titularitat.php` | Candidat; mantenir pausat |
+| `devolucions/devolucions-publicar-peticions.php` | Candidat; mantenir pausat |
+| `supervisio/alertes-errors-workers.php` | 5 min, només amb autorització |
+| `aeat/factures-enviar-registres-aeat.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `aeat/factures-enviar-registres-aeat-lot20.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `aeat/correus-incidencies-aeat.php` | Pausat en transitori; LOT20 exclusiu DEV |
+| `proves/factures-manuals-preflight.php` | Puntual DEV |
+| `proves/factures-manuals-qa-pura.php` | Puntual DEV |
+
+**Ordre FTP:** primer `src/Service/CronLogFileNamer.php` i `scripts/comvive-postpayment-receipt-mail.php`, després les noves subcarpetes; canvi de ruta de la mateixa tasca només després de comprovar els fitxers complets. REGAL continua limitat al seu àlies exacte, pla o dins `correus/`. No activar flags ni crons, no esborrar els plans antics.
+
+**Informes:** les rutes noves i planes compatibles comparteixen el mateix nom base a `private/logs/`, inclosos els variants Redsys `-preflight-last.json` i `-run-last.json`. El supervisor manté `cron-worker-alert-last.json`. FAC044 conserva els seus informes privats de titularitat/publicació, conciliació i cursors amb els noms i custòdia del motor original, sense crear informes nous ni moure els històrics. No modificar els monitors, el cutoff o els flags per fer el canvi de ruta. Els crons FAC044 continuen pendents de validació i autorització; les tasques AEAT i els diagnòstics continuen pausats.
+
 Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Vuit àlies invoquen el llançador antic sense canvis. Quatre àlies (descomptes, USOC, docent novell i PDF) invoquen un **nou llançador `comvive-batch-*.php`**, que executa un **nou motor `*-batch.php`** sense tocar l'antic. Els flags, controls de CLI, idempotència i **format dels informes JSON** es mantenen; quan s'executa el nom llegible, el fitxer JSON també té aquest nom, sense sobreescriure el log antic.
 
 ## Catàleg de treballs
@@ -184,3 +218,36 @@ pendents elegibles, gates, espera PDF/conciliació/preparació, fallades i
 enviaments acceptats. No és prova de recepció a la bústia. Consultar
 [runbook](../../../documentacio/07-operacio-i-desplegaments/FAC036-CRON-CORREU-DEV-2026-12-28.md).
 No programar, canviar flags o reactivar avisos per aquesta revisió.
+
+## Diagnòstic PAY PROD transitori (2027-01-01)
+
+- Una sola tasca `scripts/cron/pagaments/pagaments-redsys-processar-cua.php`: el report
+  `private/logs/pagaments-redsys-processar-cua-bootstrap-last.json` distingeix l'arrencada
+  de la preflight i del RUN, sense secrets. El llançador antic conserva
+  `redsys-bootstrap-last.json`. Els reports RUN/PREFLIGHT es mantenen separats.
+- Si no hi ha factura ni cobrament local, comprovar primer la notificació signada,
+  l'intent i la cua; PDF i correus són posteriors. No repetir el pagament ni
+  reconstruir cobraments a partir del retorn del navegador.
+- El supervisor usa el perfil original `WEB.params/autentificacioSecretaria` via
+  `WorkerSmtpProfile` i `MailConfig`, no un compte global SMTP. El seu JSON indica
+  si falla la lectura del perfil, la construcció del transport o el lliurament.
+  Els informes QA de DEV copiats a PROD no generen alertes si no estan a EXPECTED.
+- Els bloquejos de correu intern CURS indiquen ara la porta de PROD exacta;
+  els permisos, cutoff, drain, AEAT/QR i idempotència es mantenen. No copiar
+  ni activar cap flag. Els fitxers QA són puntuals de DEV, no tasques de PROD.
+
+### Continuació: compte WEB compartit + fence qualificat
+
+Els crons Redsys i de correu revisats obren una sessió WEB separada i verificada
+com a només lectura quan el compte compartit de PROD està autoritzat i el mode
+transitori és coherent. El worker Redsys conserva les dues sessions de projecció
+amb SQL restringit i admet el fence qualificat simultàniament. La combinació amb
+credencials d'escriptors dedicats, mitja qualificació, UC047 OFF o mode fiscal actiu
+continua bloquejada. No canviar els flags actuals per aquest canvi.
+Els gates SMTP globals i per circuit, els drains, els cutoffs i els ACK es mantenen;
+un informe IDLE o BLOCKED no acredita el lliurament ni la creació de factura.
+
+
+### PAY PROD transitori: UC047 opcional (01/01/2027)
+
+Després de desplegar la via expressament aprovada, l'operadora pot posar només `SIF_UC047_WEB_WRITE_ENABLED="0"` mentre conserva els flags `SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED="1"`, `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PROD_ENABLED="1"` i `SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PROD_ENABLED="1"`. No tocar la resta del runtime. El RUN/PREFLIGHT no prepara SQL de les sis taules de journal UC047 quan OFF; el resum legacy té sessió separada i validació. ON conserva les precomprovacions d'esquema. No cal DDL per a la via OFF, no repetir el cobrament ni la migració. El cron existent reclama la notificació validada segons els seus gates. Verificar registres reals, PDF i correus separadament.

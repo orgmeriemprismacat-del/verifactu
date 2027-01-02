@@ -164,6 +164,14 @@ foreach (['I','R'] as $type) {
     $check(!str_contains(Kind::render($root,[],[],$gift,'UNAVAILABLE'),'SenderTest'),'unverified gift privacy');
     $verified=Kind::render($root,[],[],$gift,'CONSUMED_VERIFIED');
     $check(str_contains($verified,'••••1234') && !str_contains($verified,'NotForDisplay'),'masked gift');
+    $historical=Kind::render($root,[],[],$gift,'HISTORICAL_WEB_ONLY');
+    $check(str_contains($historical,'possible històric') && str_contains($historical,'••••1234')
+        && !str_contains($historical,'dret consumit al SIF'),'legacy gift is not confirmed SIF entitlement');
+    $moved=Kind::render($root,[],[],$gift,'RIGHT_TRANSFERRED');
+    $check(str_contains($moved,'No és un nou bescanvi ni un saldo') && !str_contains($moved,'NotForDisplay'),'transferred gift is not a new gift or balance');
+    foreach (['REVIEW','SIF_WITHOUT_WEB','RIGHT_MOVED','CHANGE_REVIEW','CHANGE_UNVERIFIED'] as $uncertain)
+        $check(!str_contains(Kind::render($root,[],[],$gift,$uncertain),'SenderTest')
+            && !str_contains(Kind::render($root,[],[],$gift,$uncertain),'1234'),'uncertain gift data remains private');
 }
 foreach (['P','G'] as $type) {
     $root=['TIPUS_INSC'=>$type,'ID'=>11,'IDPAG'=>123,'DNI'=>'TEST-X','ANY'=>2026,'MES'=>'12','CURS'=>'TEST'];
@@ -177,3 +185,67 @@ foreach (['P','G'] as $type) {
     }
 }
 echo "CONSULTA_INFORMACIO_GIFT_PACK_GROUP PASS (no DB)\n";
+
+// #2031: a contradiction cannot disappear through punctuation or casing.
+$packRoot=['TIPUS_INSC'=>'P','ID'=>11,'IDPAG'=>123,'DNI'=>'TEST-X','ANY'=>2026,'MES'=>'12',
+    'CURS'=>'TEST','Grup'=>'B','ESTAT'=>'1','MARKERS'=>'PACK|10'];
+$packMember=array_replace($packRoot,['ID'=>12,'MARKERS'=>'Notes;pack|10, PACK_ORDINAL|2']);
+foreach (['Notes;PACK|99,','(pack|99)','PACK|10;PACK|99','PACK|2147483648','PACK|0'] as $markers) {
+    $members=[$packRoot,array_replace($packMember,['MARKERS'=>$markers])];
+    $evidence=['state'=>'VERIFIED','fingerprint'=>Kind::familyFingerprint($members),
+        'origins'=>[['id'=>11,'origin'=>11],['id'=>12,'origin'=>12]]];
+    foreach ([fn()=>Kind::validateMembers($packRoot,$members),fn()=>Kind::verifiedOrigins($packRoot,$members,$evidence)] as $validate) {
+        try { $validate();$check(false,'contradictory PACK marker accepted'); }
+        catch(RuntimeException $error) { $check($error->getCode()===409,'contradictory PACK marker blocked'); }
+    }
+}
+foreach ([$packMember,array_replace($packMember,['MARKERS'=>'BACKPACK|99 PACK_ORDINAL|99;PACK|10.'])] as $valid) {
+    $members=[$packRoot,$valid];
+    Kind::validateMembers($packRoot,$members);
+    $check(Kind::verifiedOrigins($packRoot,$members,['state'=>'VERIFIED','fingerprint'=>Kind::familyFingerprint($members),
+        'origins'=>[['id'=>11,'origin'=>11],['id'=>12,'origin'=>12]]])===[11=>11,12=>12],'consistent PACK markers');
+}
+echo "CONSULTA_INFORMACIO_PACK_MARKERS PASS (no DB)\n";
+
+// #2023: the modal's correction planner must preserve the historic scope.
+require_once dirname(__DIR__).'/app/IntranetAcademicIdentityProjection.php';
+$current=['dni'=>'TEST-A','correu'=>'old@example.invalid','document_type'=>null,'issuer_country'=>null];
+$proposed=array_replace($current,['dni'=>' test-b ','correu'=>'New@example.invalid','document_type'=>'doc_id_estranger','issuer_country'=>'fr']);
+$corrected=IntranetAcademicIdentityProjection::validate($current,$current,$proposed);
+$check($corrected===['dni'=>'TEST-B','correu'=>'New@example.invalid','document_type'=>'DOC_ID_ESTRANGER','issuer_country'=>'FR'],'identity normalization');
+$emailOnly=IntranetAcademicIdentityProjection::validate($current,$current,array_replace($current,['correu'=>'New@example.invalid']));
+$check($emailOnly['dni']===$current['dni'] && $emailOnly['document_type']===null,'email-only does not invent document classification');
+foreach ([[array_replace($current,['dni'=>'TEST-STALE']),$proposed,409],
+          [$current,array_replace($proposed,['correu'=>'bad@']),422],
+          [$current,array_replace($current,['dni'=>'TEST-B']),422],
+          [$current,$current,422]] as [$expected,$candidate,$status]) {
+    try { IntranetAcademicIdentityProjection::validate($current,$expected,$candidate);$check(false,'invalid identity accepted'); }
+    catch(RuntimeException $error) { $check($error->getCode()===$status,'identity validation status'); }
+}
+$command=['enrollment',11,'TEST-A','test-anchor',0,'test-actor',$current,$corrected,'QA fixture'];
+$ticket=IntranetAcademicIdentityProjection::ticket($command,1700000300,'test-key');
+$check(IntranetAcademicIdentityProjection::matches($ticket,$command,1700000000,'test-key'),'exact reviewed identity');
+$check(!IntranetAcademicIdentityProjection::matches($ticket,array_replace($command,[1=>12]),1700000000,'test-key'),'cannot replay another enrollment');
+$check(!IntranetAcademicIdentityProjection::matches($ticket,$command,1700000301,'test-key'),'expired identity review');
+echo "CONSULTA_INFORMACIO_IDENTITY_PLAN PASS (no DB)\n";
+
+// The private preparation probes must never bypass the existing gates.
+$savedEnv=[];
+foreach (['SIF_ENV','INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED','INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED'] as $setting)
+    $savedEnv[$setting]=getenv($setting);
+try {
+    putenv('SIF_ENV=production');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=1');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED=1');
+    foreach ([fn()=>IntranetAcademicIdentityProjection::preflightRead(),fn()=>IntranetAcademicIdentityProjection::preflightWrite()] as $probe) {
+        try { $probe();$check(false,'non-DEV projection preflight accepted'); }
+        catch(RuntimeException $error) { $check($error->getCode()===503,'projection preflight is DEV only'); }
+    }
+    putenv('SIF_ENV=development');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=0');
+    try { IntranetAcademicIdentityProjection::preflightWrite();$check(false,'writer probe bypassed read gate'); }
+    catch(RuntimeException $error) { $check($error->getCode()===503,'writer probe respects read gate'); }
+} finally {
+    foreach ($savedEnv as $key=>$value) putenv($value===false?$key:$key.'='.$value);
+}
+echo "CONSULTA_INFORMACIO_IDENTITY_PREFLIGHT_GATES PASS (no DB)\n";

@@ -264,3 +264,7 @@ Només després d'avaluar la inspecció i autoritzar una **inserció postcommit 
 `inspect-notification-outbox.php` és un CLI **privat de només lectura** (fila de cua i fins a cinc intents, sense revelar el missatge ni destinatari). Les dues rutes d'inspector ja estan declarades exactament una vegada a `sif/config/pay-domain-deployment.json` de main. La presència al manifest no acredita desplegament o permisos de hosting. El rebut manual UC-002/023 usa una via separada en HOLD; `SAVE_SEND` de notes/acord no és notificació UC-058.
 
 **Decisions de lot i replay:** `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02`, registrades a la candidata #1221; la descripció històrica dels primers desplegaments està **SUPERADA PER** aquesta revalidació. Validacions PHP/Node, MySQL8, SMTP i E2E **NO EXECUTADES** per ajornament #1239. Sense activar flags, SMTP, cron, FTP ni canviar 503/410.
+
+
+### Subcarpetes dels àlies Comvive (2027-01-01)
+Les rutes canòniques estan agrupades en `pagaments/`, `factures/`, `correus/`, `devolucions/`, `aeat/`, `supervisio/` i `proves/` a `scripts/cron/`. Vegeu [inventari i ordre FTP](cron/README.md). Els àlies plans continuen compatibles amb els mateixos informes, sense duplicar tasques ni activar cap flag. Els propietaris de migració privats no canvien.

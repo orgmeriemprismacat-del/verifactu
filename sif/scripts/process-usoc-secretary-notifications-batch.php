@@ -52,7 +52,7 @@ try {
         if (getenv('SIF_UC019_PAYMENT_HANDOFF_PROD_ENABLED') !== '1') throw SifException::unavailable('USOC production handoff disabled');
     }
     $sif = ConnectionFactory::make($cfg);
-    $web = ConnectionFactory::makeLegacy($cfg);
+    $web = ConnectionFactory::makeCronWebReader($cfg);
     if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== $policy::expectedSchema('sif')
         || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== $policy::expectedSchema('web')) {
         throw SifException::unavailable('USOC delivery database boundary does not match DEV');

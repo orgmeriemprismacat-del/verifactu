@@ -2054,18 +2054,21 @@ class DescompteGrup {
 		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
 		$groupLinkSigner = null;
 		try {
-			if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+			if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+                || GroupedPaymentAccessToken::productionPermanentAvailable('GRUP')) {
 				$groupDb = $connexio->connexio->query('SELECT DATABASE()');
 				if (!$groupDb || !($groupSchema=$groupDb->fetch_row())) throw new RuntimeException('GROUPED_LINK_DATABASE_UNAVAILABLE');
 				$groupDb->free();
 				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
 				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
-			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-				$groupNow = new DateTimeImmutable('now');
-				$groupExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($groupNow);
-				GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$groupExpiry,$groupNow);
-				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$groupExpiry,$groupNow);
-				$groupPayBase = PrismaPayUrls::url('/pagaments/');
+			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()
+            || (getenv('SIF_ENV') === 'production' && strlen((string)$keyEncr) >= 32 && trim((string)$keyEncr) !== '')) {
+            // Prefer the authenticated legacy locator (gl1) in PROD without
+            // changing gates. Do not extend the short-key REGAL exception to
+            // PACK/GRUP or break the existing CBC fallback with cutover OFF.
+				GroupedPaymentAccessToken::issuePermanentLegacy(1,'GRUP',(string)$keyEncr);
+				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'GRUP',(string)$keyEncr);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
 			}
 		} catch (Throwable $linkFailure) {
 			$linkReason = method_exists(GroupedPaymentAccessToken::class, 'preflightFailureReason')
@@ -2073,6 +2076,8 @@ class DescompteGrup {
 			error_log('UC118_GROUP_PAYMENT_LINK_PREFLIGHT reason=' . $linkReason . ' build=GROUPED-LINK-20261230-03');
 			throw new RuntimeException('UC118_GROUP_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 		}
+		if (getenv('SIF_ENV')==='production' && $groupLinkSigner===null)
+			error_log('GROUP_PAYMENT_PERMANENT_SECRET_UNAVAILABLE legacy_fallback=1');
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);

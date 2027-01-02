@@ -25,11 +25,10 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 $root = dirname(__DIR__);
 // The only additional scope is selected by the exact private cron alias,
 // not an argument, environment-controlled filename, or HTTP parameter.
-$giftAlias = $root . '/scripts/cron/correus-confirmacio-pagament-regal.php';
-$entry = $_SERVER['SCRIPT_FILENAME'] ?? '';
-$isGift = is_file($giftAlias) && !is_link($giftAlias)
-    && is_string($entry) && $entry !== ''
-    && realpath($entry) === realpath($giftAlias);
+require_once $root . '/src/Service/CronLogFileNamer.php';
+$isGift = \Prisma\Sif\Service\CronLogFileNamer::matchesAlias(
+    $root, 'correus-confirmacio-pagament-regal'
+);
 $role = $isGift ? 'GIFT_SMTP_QA' : 'RECEIPT_SMTP_QA';
 $recorder = null;
 $armed = false;
@@ -68,8 +67,8 @@ try {
         exit(1);
     }
 
-    if ($productionReceipt) { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
-    $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+    if ($productionReceipt) { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
+    $web = \Prisma\Sif\Database\ConnectionFactory::makeCronWebReader($config);
     // DB name, date range and uniqueness of original WEB params are verified
     // inside this server-owned resolver. Only the exact REGAL alias may opt into PROD.
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())

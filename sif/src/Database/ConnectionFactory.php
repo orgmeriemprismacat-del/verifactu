@@ -58,6 +58,80 @@ final class ConnectionFactory
         return $db;
     }
 
+    /**
+     * The shared PROD WEB account is used only through an independent,
+     * verified read-only session by the listed private CLI workers. The
+     * general WEB reader and all other writers retain their grant fences.
+     */
+    public static function cronWebReaderContext(): bool
+    {
+        if (PHP_SAPI !== 'cli') return false;
+        $root = dirname(__DIR__,2).'/scripts/';
+        $allowed = [
+            'comvive-redsys-queue-cron.php',
+            'process-redsys-callback-queue.php',
+            'preflight-redsys-callback-queue.php',
+            'comvive-postpayment-course-mail.php',
+            'process-course-notification-outbox.php',
+            'comvive-postpayment-receipt-mail.php',
+            'comvive-postpayment-denied-mail.php',
+            'comvive-course-legacy-notice-mail.php',
+            'comvive-manual-invoice-mail.php',
+            'comvive-batch-discount-evidence-notices.php',
+            'comvive-batch-usoc-secretary-notifications.php',
+            'comvive-batch-novice-secretary-notifications.php',
+            'process-discount-evidence-notices-batch.php',
+            'process-usoc-secretary-notifications-batch.php',
+            'process-uc111-secretary-outbox-batch.php',
+            'comvive-aeat-incident-mail.php',
+            'cron/alertes-errors-workers.php',
+            'cron/supervisio/alertes-errors-workers.php',
+        ];
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+            $file = $frame['file'] ?? null;
+            if (!is_string($file) || is_link($file)) continue;
+            $actual = realpath($file);
+            foreach ($allowed as $name) {
+                $expected = $root.$name;
+                if ($actual === $expected && realpath($expected) === $expected) return true;
+            }
+        }
+        return false;
+    }
+
+    /** No new flag; only the already authorized shared-account configuration. */
+    public static function makeCronWebReader(array $config): \PDO
+    {
+        if (($config['env'] ?? null) !== 'production'
+            || getenv('SIF_REDSYS_SHARED_WEB_ACCOUNT_PROD_ENABLED') !== '1') {
+            return self::makeLegacy($config);
+        }
+        if (!self::cronWebReaderContext() || getenv('SIF_ENV') !== 'production'
+            || isset($config['shared_dev_owner']) || ($config['legacy_db_profile'] ?? 'reader') !== 'reader')
+            throw new \RuntimeException('CRON_WEB_READER_CONTEXT');
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertTransitional($config);
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+        try {
+            $bundle = self::productionCourseReaderSettings($config);
+            // Do not substitute configured credentials, even when the schema matches.
+            foreach (['dsn'=>'DSN','user'=>'USER','password'=>'PASSWORD'] as $key=>$suffix) {
+                if (($config['legacy_db'][$key] ?? null) !== getenv('SIF_LEGACY_DB_'.$suffix))
+                    throw new \RuntimeException('CRON_WEB_READER_CONFIG');
+            }
+        } catch (\Throwable) { throw new \RuntimeException('CRON_WEB_READER_CONFIG'); }
+        try {
+            $db = self::makeFromConfig($bundle, 'Private cron WEB reader', [
+                \PDO::ATTR_PERSISTENT=>false, \PDO::ATTR_EMULATE_PREPARES=>false,
+                \PDO::MYSQL_ATTR_MULTI_STATEMENTS=>false,
+            ]);
+        } catch (\Throwable) { throw new \RuntimeException('CRON_WEB_READER_CONNECTION'); }
+        try {
+            \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'web');
+            self::requireStudentReadOnlySession($db);
+        } catch (\Throwable) { throw new \RuntimeException('CRON_WEB_READER_READ_ONLY'); }
+        return $db;
+    }
+
     /** PAY authorization/receipt readers only. Existing WEB DEV credentials,
      * no grant escalation or writer profile. Scope is limited to the exact
      * HTTPS PAY DEV service and verified fresh/OTP code paths. Other

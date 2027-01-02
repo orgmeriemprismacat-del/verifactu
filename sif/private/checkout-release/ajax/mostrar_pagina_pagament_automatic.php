@@ -41,6 +41,8 @@ try {
 			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
 			AND `INSC CURS` IN ('0', '1', 'M')
 			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
+            AND NOT EXISTS (SELECT 1 FROM inscripcions other WHERE other.IDPAG = inscripcions.IDPAG
+                AND other.ID <> inscripcions.ID AND other.`INSC CURS` IN ('0', '1', 'M'))
 			LIMIT 2");
 		$stmt->bind_param('s', $idpagClaim);
 		$stmt->execute();
@@ -59,7 +61,7 @@ try {
 		$claims = UsocPaymentHandoffToken::verify($accessToken);
 		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, A_PAGAR, '
 			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
-			. 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
+			. 'FROM inscripcions WHERE IDPAG = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
 		$idpagClaim = (string) $claims['idpag'];
 		$stmt->bind_param('s', $idpagClaim);
 		$stmt->execute();
@@ -86,8 +88,15 @@ try {
 			);
 		}
 		$originalIdPag = $claims['idpag'];
-	} else {
-		$uc107Link = str_starts_with($accessToken, 'ct1.');
+	} elseif (str_starts_with($accessToken,'ct3.')) {
+        require_once PrismaWebLayout::path('CourseCheckoutToken.php');
+        if (!CourseCheckoutToken::productionDirectAllowed()
+            || (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1' && !isset($GLOBALS['prisma_payment_revocation_notice'])))
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',403);
+        $productionPermanentLink = true;
+        $originalIdPag = CourseCheckoutToken::verifyProductionPermanent($accessToken);
+    } else {
+		$uc107Link = str_starts_with($accessToken, 'ct1.') || str_starts_with($accessToken, 'ct2.');
 		$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 		$stmt=$connexio->prepare($cnsParam);
@@ -123,7 +132,7 @@ try {
     if (!UsocPaymentHandoffToken::matches($accessToken)) {
 		$denied = $connexio->prepare(
 			'SELECT ID,TIPUS_DESC,A_PAGAR FROM inscripcions WHERE IDPAG = ? '
-			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
+			. 'AND `INSC CURS` IN (\'0\', \'1\', \'M\') AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
 		);
 		$denyIdpag = (string) $originalIdPag;
 		$denied->bind_param('s', $denyIdpag);
@@ -143,13 +152,14 @@ try {
 	$mostrar = '';
 
 	// Select the payment product only when the durable IDPAG has one
-	// academic source across all states. PACK/GRUP use different routes.
+	// active academic source only; historical rows are retained. PACK/GRUP use different routes.
 	// Never select an arbitrary eligible sibling or cast IDPAG to double.
 	$cnsInsc = "SELECT ID,TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
 			OR (`INSC CURS`='M' AND (TIPUS_INSC <> 'T' OR TIPUS_INSC IS NULL)))
 		AND NOT EXISTS (SELECT 1 FROM inscripcions other
 						WHERE other.IDPAG = inscripcions.IDPAG
-						  AND other.ID <> inscripcions.ID)
+						  AND other.ID <> inscripcions.ID
+                          AND other.`INSC CURS` IN ('0', '1', 'M'))
 		LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
 	$stmt->bind_param("s", $originalIdPag);
@@ -185,6 +195,12 @@ try {
     }
 
 	$stage = 'PAYMENT_RENDER';
+	if (!empty($productionPermanentLink) && !in_array($tipusInsc,[null,'','I','R'],true))
+        throw new RuntimeException('COURSE_INVITATION_SCOPE_INVALID',403);
+    if (!empty($productionPermanentLink) && isset($GLOBALS['prisma_payment_revocation_notice'])) {
+        $notice = ($GLOBALS['prisma_payment_revocation_notice'])((int)$scopeEnrollmentId,(int)$originalIdPag);
+        if ($notice !== null) { $connexio->desconectarBD(); echo $notice; return; }
+    }
 	if (!empty($uc107Link)) {
 		if (!in_array($tipusInsc, [null, '', 'I', 'R'], true)) {
 			throw new RuntimeException('COURSE_INVITATION_SCOPE_INVALID', 403);
@@ -201,7 +217,7 @@ try {
 		$mostrar = $pagamentInscripcio->mostrar();
 	}
 	else {
-		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag, !empty($uc107Link) ? (int)$scopeEnrollmentId : null);
+		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag, (!empty($uc107Link) || !empty($productionPermanentLink)) ? (int)$scopeEnrollmentId : null);
 		$mostrar = $pagamentInscripcio->mostrar();
 		// Public, non-personal release marker to distinguish stale PHP/Template.php
 		// from stale CSS/JS without exposing private paths or the payment token.

@@ -1,0 +1,5 @@
+# Operational evidence: never commit fingerprints of real payment links.
+*
+!.gitignore
+!.htaccess
+!README.md

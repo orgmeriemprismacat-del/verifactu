@@ -1,3 +1,35 @@
+## 2027-01-02 · DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01 — Enllaços permanents en el transitori PROD
+
+**ACORDADA expressament per Meriem:** CURS, PACK i GRUP emeten localitzadors permanents autenticats ct3/gt3 amb secret fort existent, independentment del cutover; OTP, revocació i regles directes ja admeses es preserven. CBC antic compatible; fallback de continuïtat si falta clau apta, amb diagnòstic privat, sense debilitar clau/activar flags. Supera parcialment l'emissió anterior, no els gates. [Decisió i evidència](DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01.md). PHP WASM 335 assertions i 23 fitxers PASS; hosting/MySQL/SMTP/Redsys NV, cap dada/flag ni desplegament.
+
+## 2027-01-02 · DEC-UC108-ALTA-ORIGINAL-2027-01-02-01 — Backend acadèmic del tastet
+
+**ACORDADA expressament per Meriem:** recuperació del POST original, comprovació de duplicats i token v2, sense SIF, dades ni flags. Supersedeix parcialment el hard-503 de la decisió de lectura anterior. Mailing=1 mantingut, confirmació vigent per adreces no actives com a criteri tècnic conservador pendent de política de baixes. [Decisió i límits](DEC-UC108-ALTA-ORIGINAL-2027-01-02-01.md). Prova PHP 8.2 WASM sense BD i sintaxi JS PASS; HTTP/MySQL/SMTP/Moodle NV, no desplegat.
+
+## 2027-01-02 · DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01 — Visualització pública i compatibilitat mailing tastets
+
+**ACORDADA expressament per Meriem:** restaura llistat/fitxa originals en WEB PROD amb lectura només i domini coincident; canonical PROD, noindex previews/errors; payload JS literal `mailing: 1`, no autoritza consentiment ni altes reals. DEV/PRE gates i hard-503 de l'escriptor UC-108 intactes. [Decisió i límits](DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01.md). Codi candidat; cap dada, flag o desplegament.
+
+## 2027-01-02 · DEC-UC058-CURS-ESTATS-CX-2027-01-02-01 — Continuació CURS amb germans C/X
+
+**ACORDADA expressament per Meriem:** ignorar únicament altres inscripcions C/X del mateix IDPAG al recordatori, mantenint bloqueig amb altres estats inclòs NULL i exigint la matrícula del rebut elegible. Alineació imprescindible del mateix correu amb ct2/ci3 de la decisió de tokens opacs ja aprovada; AES/ct1/ci2 preservats. [Decisió](DEC-UC058-CURS-ESTATS-CX-2027-01-02-01.md). SQL SQLite 11 PASS, PHP WASM 86 + 15 + 28 PASS; MySQL/SMTP/hosting NV, cap dada ni flags.
+
+## 2027-01-02 · DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01 — Correu original de pagament fraccionat CURS en mode transitori
+
+**ACORDADA expressament per Meriem:** restaurar el recordatori i l'enllaç de continuació en matrícules noves i històriques; excepció 0/0 a l'exigència d'assignacions `enrollment_fund_movement` quan WEB acredita fraccionament i l'IDPAG únic té cobrament confirmat i saldo coherent. No relaxar revocació/OTP, no inventar imports ni reobrir un deute complet; suport AES/ci2/ct1. [Decisió](DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01.md). PHP WASM 64 + 15 + 28 PASS; MySQL/SMTP/hosting NV; cap dada ni flags.
+
+## 2027-01-02 · DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01 — Preu original i descompte en facturació
+
+**ACORDADA expressament per Meriem:** compartir preu/descompte verificats entre UC004, UC023 i UC014, conservar fonts PACK/GRUP, tarifa històrica única acreditada amb net aprovat i «Descompte» neutral, concepte «Curs + nom»; capacitat neta immutable i presentació desglossada. NET_ONLY/revisió si no hi ha prova; sense modificar factures emeses, dades ni flags. [Decisió](DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01.md). Sis suites PHP sense BD i una Node PASS; MySQL/HTTP/PDF físics NV.
+
+## 2027-01-02 · DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01 — Retirada de la proposta de sincronització transitòria #3177
+
+**ACORDADA expressament per Meriem:** retirar íntegrament el codi, migració additiva, flags proposats i documentació operativa específica de [#3177](https://github.com/orgmeriemprismacat-del/verifactu/pull/3177), sense substituir-los per una altra implementació ni alterar el flux anterior de cobrament. **SUPERADA** la proposta DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01 (traça a #3177); no s'esborra l'històric Git. [Decisió](DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01.md). Cap dada, flag, cron o desplegament modificat.
+
+## 2027-01-01 · DEC-MIG-PRIORITY-REBUILD-2027-01-01-01 — Migrar i reconstruir abans de l'auditoria global
+
+**ACORDADA expressament per Meriem:** mateixa cua, migració i reconstrucció operativa abans del contrast global; els plans existents no es repeteixen. Nova ruta econòmica amb comprovació per document i reserva dels segells; PACK actiu no cobrat pot usar PREVIEW/PREPARE/APPLY/RECONCILE sense auditoria global. La ruta històrica, còpia, congelació, permisos, manifests, idempotència i evidència real es conserven. [Decisió](DEC-MIG-PRIORITY-REBUILD-2027-01-01-01.md). Cap BD, flag o run modificat; verificació de hosting pendent.
+
 ## 2026-12-31 · DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 — Preparació CURS PROD i compatibilitat legacy
 
 **ACORDADA expressament per Meriem**: adaptar signatura, emissió, recuperació i OTP CURS a PROD mantenint enllaços antics, main, sense activar cap flag. Gate separat absent/0, altres productes i administració intactes, HMAC per entorn, TALLER antic preservat. [Decisió](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md). PHP WASM 47 + 137 PASS; Node PASS. PROD físic NO-GO pendent de qualificació; cap secret, SMTP, intent o cobrament.
@@ -7186,3 +7218,144 @@ Continuació urgent de la recuperació aprovada: l'informe V1 real NO_SAFE_MATCH
 ## DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01 — Formulari HTML d'accés a PAY PROD
 
 **ACORDADA quant a programació i integració per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PROD-OPERATOR-FORM-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Substitueix el repte Basic de l'operadora de PROD, mateix URL, usuari i hash, no el Basic independent del cron ni el formulari diagnòstic DEV de #2929. Sessió de 15 min i CSRF separat, limitador privat, sense secrets a URL ni bypass. Es mantenen gates i cues originals. 138 + 29 + 56 + 20 + 41 comprovacions i regressió HTTP amb bootstrap actual/anterior PASS PHP 8.3 WASM. Pendent acceptació hosting; no desplegament, migració, MySQL, dades, flags, crons ni permisos. No substituir el controlador fixat a VERSION fins a conciliar runs previs i verificar absència de tasques pendents.
+
+### 2027-01-01 · Correcció tècnica DEC-UC112-LOCAL-CHECKOUT-RETRY-2027-01-01-01 / DEC-UC112-FRESH-CHECKOUT-2027-01-01-01 — Identitat de terminal Redsys
+
+El callback signat pot expressar el mateix terminal com `1` o `001`; comparar identitat numèrica de terminals positius d'1–3 dígits sense tocar el DS_ORDER, el comerç, el MAC o les dades arxivades. La recuperació local autoritzada anteriorment admet únicament la negativa final signada arxivada amb causa exacta `SIGNED_INTENT_MISMATCH` si revalida el MAC amb la clau i comerç vigents, el mateix ordre/import/divisa, la diferència exclusivament de padding, incident/hash exactes i absència de notificacions, altres evidències, cobrament, claim, cua i vincle fiscal. No es modifica el diari ni l'incident, no s'insereix una notificació retrospectiva ni s'envia correu. Es conserva la política de revisió per a qualsevol altre cas i la detecció de duplicats. [Nota tècnica i desplegament](../../documentacio/07-operacio-i-desplegaments/PAY-REDSYS-TERMINAL-PADDING-2027-01-01.md). Proves PHP WASM: 57 + 196 comprovacions sintètiques sense MySQL, SMTP ni banc. Validació HTTP/FTP/BD real pendent. Cap nova decisió fiscal ni activació de flags.
+
+
+### Addenda tècnica DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01 — PDO_1146 en observació A
+
+Correcció d'implementació del contracte A, no nou criteri fiscal. Report PROD `priority-prod-20270101-01`, ERROR, zero famílies/escriptures; cobertura PROD anterior acredita `historical_pending_issue` no present. Reutilitza el contrast opcional de cobertura, null i revisió quan no és observable, preserva original claims i error SQL efectiu. Report amb diagnòstic d'etapa fixa. No crear taules ni iniciar B. Conservar run anterior i fer nou cens de lectura amb fingerprint corregit. [Addenda i proves](DEC-MIG-OPERATIONAL-PRIORITY-2027-01-01-01.md) · [runbook](../../sif/private/migration-priority/README.md). 44 proves prioritats + 138 auth + 56 reconstrucció + 20 panell + 41 cua PASS PHP 8.3 WASM. Pendent hosting. NO GO.
+
+
+## DEC-MIG-MASTER-REFRESH-2027-01-01-01 — Seguiment automàtic cada 10 segons
+
+**ACORDADA quant a presentació per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-REFRESH-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cua activa del mateix entorn: GET autenticat cada 10 s; refresc regió mestre amb nonce existent, desplegables/posició intactes, sense POST, aturada terminal o sessió no disponible. Únic fitxer runtime panel.php, fora dels fingerprints; no tocar public, cron, configuracions o estat. 38 proves panell (18 noves), 138 auth, 44 prioritat, 56 reconstrucció i 41 cua PASS PHP 8.3 WASM; fixture Chromium GET/503/terminal PASS. Cap execució real ni dades/flags canviats; pendent hosting. Es manté NO GO.
+
+
+## DEC-MIG-MASTER-PROGRESS-2027-01-01-01 — Progrés de tots els propietaris sense reiniciar el cens
+
+**ACORDADA quant a presentació i telemetria de lectura per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-PROGRESS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Comptadors natius per run/fase, percentatge, pendents i ETA de mostres reals; volum auxiliar rolling de prioritat per unió de claus distinctes, transaccions de lectura, pressupost acotat després del tick. No reinici, no repetir, no DML/DDL ni flags. Excepció FTP de quatre fitxers no pinats, preservant propietaris, cua, checkpoints i autoritzacions. Proves de contracte PHP WASM i parser PASS; hosting i volum real pendents. NO GO.
+
+
+### Addenda tècnica DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01 — CHECK del panell i PREPARATION_HASH
+
+Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari nou de només lectura per a `web-check`, biblioteques exactes, mateixa normalització de proves ja aprovada per a l'entrada simplificada, no saltar divergències reals. L'antic APPLY es manté byte-exacte; si el resultat és DIRECT_ONLY no admet permís ni encàrrec d'aquella via. Report i panell amb etapa/codi/prova fixa, no escriptures ni reproducció de lots. [Addenda i procediment](DEC-MIG-WEB-PROD-PHASE2-2027-01-01-01.md) · [runbook](../../sif/private/migration/tools/WEB-PROD-PHASE2-EXECUTION.md). FTP només un cop finalitzat el cens prioritari i cua inactiva. Tests PHP 8.3 WASM, 29 CHECK, direct, 48 cua, 41 panell i altres regressions PASS. Pendent hosting. NO GO.
+
+
+## DEC-MIG-MASTER-INCIDENTS-2027-01-01-01 — Gestió d'incidències del cens prioritari
+
+**ACORDADA quant a presentació/contrast per Meriem, 01/01/2027.** [Decisió](DEC-MIG-MASTER-INCIDENTS-2027-01-01-01.md) · [runbook](../../sif/private/migration-master/README.md). Cens A: recomptes per motiu solapables, files sense IDPAG separades, 24 motius del propietari, prioritat suggerida, ruta de resolució, consulta per IDPAG i blocs acotats de famílies compromeses del mateix run. Cap marcat artificial de resolució, no POST, no SQL ni escriure dades/estats/flags; A/B i portes d'APPLY intactes. Excepció FTP de dos fitxers de presentació fora dels fingerprints; mateix cron, mateix run. 35 proves incidències, 44 panell i regressions PHP WASM/Chromium PASS; informe parcial real contrastat localment, no publicat. Pendent hosting. NO GO.
+
+**Correcció d'integració (01/01/2027):** la consulta GET de filtres aprovada queda admesa al formulari PROD sense obrir POST amb query. Únic runtime `form-operator.php` fora de pins; 175 auth, 35 incidències i regressions PASS. Pendent FTP, mateix run, NO GO. Vegeu addenda de la decisió.
+
+
+### DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01 · Preparació automàtica de lots econòmics
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). Cua existent, originals revisats per hash, prioritat WEB/SIF actives 0/1/M i saldo observat, lots segellats per propietari, sense repetir cens ni plans, sense escriptura de BD, flags o permisos. Sense originals genera peticions de prova, mai CHARGE/REFUND inferits. 23 proves de contracte i regressions PHP WASM PASS; sense MySQL/hosting. PENDENT VALIDACIÓ FISCAL · NO GO.
+
+### DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 · Composició exacta i recàlcul operatiu PACK
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). Corrigeix lector de composició A: conjunt exactament inscrit vs catàleg complet o conjunt de checkout publicat, tarifes originals úniques, equivalència econòmica entre GESTIO/WEB, estats 0/1/M, C/X estrictament protegits, snapshots immutables i evidència econòmica directa. Revisa només l'exclusió indiscriminada de C/X de la ruta A; porta de set plans B intacta. PREVIEW nou, PREPARE segellat, zero READY bloqueja APPLY, mateix panell. Contractes PHP 8.3 WASM PASS; pendent PROD/MySQL. No modifica dades, flags, permisos ni plans originals. NO GO.
+
+### DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01 · Diagnòstic crons PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-CRON-PROD-DIAGNOSTIC-2027-01-01-01.md). Rutes canòniques, heartbeat separat Redsys, portes SMTP explícites i supervisor amb diagnòstic sanititzat; cap canvi de flags, permisos, dades, idempotència, migració o AEAT. Verificació hosting i cobrament concret pendents.
+
+
+### DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01 · Repartiment únicament de PACK íntegrament actius
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md). **SUPERADA PARCIALMENT** l'excepció C/X de DEC-MIG-PACK-ACTIVE-COMPOSITION-2027-01-01-01 i el repartiment històric massiu de DEC-MIG-PACK-FINAL-2027-01-01-01/02: diferir tota família mixta i pack sense prova de conjunt actual publicat; canvi de curs futur, no implementat aquí. A només OPERATIONAL_UNPAID amb membres 0/1/M íntegrament actius, prova original exacta i portes existents. Bloqueig de noves tasques B, PREVIEW nou, sense alterar runs anteriors, conciliacions, migracions, dades ni flags. Contractes PHP 8.3 WASM PASS; pendent PROD. NO GO.
+
+### DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01 · Connexió segura compartida per crons PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-CRON-SHARED-FENCE-2027-01-01-01.md). Compatibilitat de fence coherent i compte compartit només a Redsys CLI; sessions WEB de lectura verificades pels crons revisats, escriptors específics i gates intactes. Sense efectes reals, flags, dades ni migracions. Validació hosting pendent.
+
+### DEC-MIG-DEV-FIRST-2027-01-01-01 · DEV primer i signe residual
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-DEV-FIRST-2027-01-01-01.md) · [runbook](../../sif/private/migration-economic-final/README.md). DEC-MIG-ECONOMIC-PREPARE-2027-01-01-01 i DEC-MIG-ECONOMIC-RECONSTRUCTION-2027-01-01-01 **SUPERADES PARCIALMENT PER DEC-MIG-DEV-FIRST-2027-01-01-01**, només criteri de font de la reconstrucció comptable disjunta. DEV històric primer, residual per signe, no banc verificat, propietaris i portes canòniques intactes. PENDENT VALIDACIÓ FISCAL i MySQL real; cap dades, flags, plans anteriors ni GO.
+
+
+### DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01 · Dependències d'esquema UC047
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-UC047-SCHEMA-2027-01-01.md). Inventari WEB PROD sense les dues taules operatives; reutilització dels SQL canònics, detecció anticipada de taules/columnes inclosa SUPERSEDED_BY, diagnòstic segur. No DDL automàtica, no dades, flags, recobrament ni plans de migració modificats. Pendent desplegament i verificació MySQL/hosting.
+
+
+### DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01 · UC047 opcional al cron transitori
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-UC047-OPTIONAL-2027-01-01-01.md). **SUPERADA PARCIALMENT** DEC-PAY-PROD-UC047-SCHEMA-2027-01-01-01 només per la via OFF explícita: no exigir les sis taules UC047. Compte compartit CLI, fence qualificat ON, escriptor monetari intacte i resum no versionat verificat en sessió SQL limitada. ON conserva schema, revisions i journal. Operadora ha de posar UC047=0 després de desplegar; no s'han canviat flags, dades ni migracions. Proves de contracte PASS, hosting pendent.
+
+### DEC-MIG-DEV-GRAPH-2027-01-01-01 · Traspàs incremental dels grafs històrics DEV → PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-DEV-GRAPH-2027-01-01-01.md) · [runbook](../../sif/private/migration-dev-graph/README.md). DEC-MIG-DEV-FIRST-2027-01-01-01 **SUPERADA PARCIALMENT PER DEC-MIG-DEV-GRAPH-2027-01-01-01**: el graf complet substitueix el filtre V1 d'un rebut/una assignació; originals acreditats i relacions mapejades, PREVIEW/APPLY/VERIFY separats, residual només després de l'exclusió verificada. Plans documentals i PACK intactes; PENDENT VALIDACIÓ FISCAL del signe residual i MySQL real; cap dades, flags ni GO.
+
+
+### DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01 · Recuperació de vistes fiscals PAY PROD
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-HISTORICAL-VIEWS-2027-01-01.md). Reparació explícita de vistes de famílies ja instal·lades, preservant compensacions i consums, sense repetir migracions; auditoria de dependències i bloqueig de claim si l'esquema històric parcial no és llegible. Absència completa DEV admesa; idempotència, gates i registres intactes. 24 comprovacions PHP WASM i lint PASS; MySQL/hosting, rebut real i correus pendents. Cap dada, flag, pla o cobrament modificat.
+
+
+**Seguiment 01/01/2027 · DEC-PAY-PROD-HISTORICAL-VIEWS-2027-01-01-01:** confirmades quatre col·lisions BASE TABLE a factures i BD_ACTUAL=information_schema en la consulta inicial. Reparació SQL explícita només de ranures buides amb forma exacta i sense índexs/FK/triggers, còpies reservades amb un RENAME atòmic, revalidació del buit; la resta conserva la guarda. No DROP/DML ni flags; cap canvi de PHP runtime. La consulta buida DEV no acredita absència: contrast físic amb filtre sif_dev pendent. 30 proves PHP WASM i lint PASS, MySQL/hosting NV.
+
+
+### DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01 · Recuperació PDF postpagament sense caches de DEV
+
+**Acordada per encàrrec tècnic de Meriem, 01/01/2027.** [Decisió](DEC-PAY-PROD-PDF-FONT-CACHE-2027-01-01-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-PROD-PDF-FONT-CACHE-2027-01-01.md). tFPDF ignora caches PHP/binàries de fonts d'altres entorns, mètriques per font actual en memòria, errors del parser capturables i report PDF amb estats i comptadors de cua. Custòdia, idempotència, portes SMTP, cobrament, factura, flags i migracions intactes. Reproducció antiga i regressió PHP 8.3 WASM PASS; causa concreta, hosting i lliurament SMTP pendents.
+
+
+### DEC-MIG-BULK-RESIDUAL-2027-01-01-01 · Traspàs optimitzat i preparació residual WEB/SIF
+
+**Acordada per Meriem, 01/01/2027.** [Decisió](DEC-MIG-BULK-RESIDUAL-2027-01-01-01.md). Consultes i INSERT compatibles per lots dins de cada graf, transport gzip verificat, PREVIEW paginat i preparació residual per pàgines amb proves revisades dels propietaris. Mestre, crons, transaccions, gates, plans i originals fiscals preservats. NO GO operatiu: MySQL/hosting, volum i conciliació final pendents; cap dada ni flag modificat.
+
+
+### DEC-MIG-DEV-BULK-2027-01-02-01 · Compatibilitat DEV real i traspàs incremental
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-DEV-BULK-2027-01-02-01.md). Complementa el motor massiu ja integrat (#3174), no el duplica: clau històrica DEV acreditada, imports tancats SNAPSHOT_COMPLETED, perfils i contexts de relació tipats, punter fiscal exacte i preservació dels snapshots històrics. Exclou auditoria nativa DEV. 83 comprovacions de contracte PHP WASM i lint PASS; verificació MySQL/hosting, desplegament i aplicació pendents. No es modifica cap BD ni flag ni es repeteix cap pla.
+
+### DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01 · Enllaços opacs reutilitzables
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01.md). SUPERADES PARCIALMENT DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 només format i caducitat de noves invitacions. Còdec opac permanent, lectors previs i OTP/revocació vigents; errors privats classificats. Cap dada, flag, secret ni desplegament modificat; verificació hosting pendent.
+
+
+### DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01 · Preparació residual anticipada i revisió dels retinguts
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01.md) · [runbook](../../sif/private/migration-residual-stage/README.md). Revisió de holds a partir de snapshot privat del checkpoint, arrels i dependències exactes, candidat suplementari segregat; preparació provisional d'originals i prioritat WEB/SIF PROD amb el cens existent. Mateix panell, sense alterar el hash ni el checkpoint DEV i sense proves aplicables abans de VERIFY. Proves de contracte locals PHP WASM i regressions PASS; MySQL/hosting, resolució individual, desplegament i exclusió final pendents. Cap dada, flag, permís ni pla anterior modificat. NO GO.
+
+### DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01 · Destinatari sota el codi
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md). Recuperar la màscara SMTP sota el codi en totes les pantalles OTP; pont històric només si el localitzador està íntegrament autenticat, mantenir CBC i errors neutres. Sense dades, flags, pagaments ni desplegament.
+
+### DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01 · Fracció prèvia liquidada no és intent pendent de retirar
+
+**Acordada per Meriem, 02/01/2027.** [Decisió i evidència](DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01.md). CURS/AP, USOC/directe, PACK i GRUP: prova positiva de les cinc custòdies i assignacions completes abans d'ometre la retirada del PENDING ja liquidat. Nou checkout sota els guards de saldo, no mutació de cobrament/owner, replays i SUPERSEDED/REVIEW no relaxats. 413 comprovacions UC112 i regressions específiques PASS; fallades prèvies de suites antigues contrastades a la base. MySQL/HTTP/FTP pendents; cap modificació de dades ni flag.
+
+### DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01 · Màscara del destinatari per a CBC original acreditat
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01.md). Mateixa màscara sota el codi; llegeix evidència privada del token original complet, entorn, ruta, font i IDPAG, només després d'abast i SMTP acceptat. Contacte OTP vigent, CBC no acreditats neutres. Cap DML, flag o desplegament; originals reals pendents d'acreditar.
+
+### DEC-WEB-PUBLIC-PROD-2027-01-02-01 · Pàgines públiques WEB PROD i slider
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-PUBLIC-PAGES-2027-01-02.md). Lectures WWW amb production sense flags de preview, DEV/PRE intactes; resum AJAX scoped compartit, contacte POST amb flag independent, slider PHP 8.2 amb grups i cas buit, layout public/app/vendor/private i retirada prudent de còpies antigues. SUPERADES PARCIALMENT restriccions PROD de perfils/resum/contacte i ampliació topologia WEB DEV; no relaxar escriptors, PAY, SIF, dades o flags. Proves PHP 8.2 WASM i Node PASS, MySQL/HTTP/FTP/SMTP i dependència app reglets pendents. Cap desplegament.
+
+### DEC-WEB-PROD-INCIDENCIES-2027-01-02-02 · Incidències de posada en servei WEB
+
+[Correcció i límits](DEC-WEB-PROD-INCIDENCIES-2027-01-02-02.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-INCIDENCIES-2027-01-02.md). Dins recuperació original aprovada DEC-WEB-PUBLIC-PROD-2027-01-02-01: 1201 títol slider opcional, targetes docents/autors i destí públic compartit amb noindex, avís festius HTML limitat, etiqueta regal sense filtrar codi. Diagnòstic reproduït allowlist DEV stale (configuració manual PROD), clau params curta incompatible amb PROD; política criptogràfica nova pendent de decisió. Proves locals PASS; BD/HTTP/FTP/SMTP/TPV i desplegament no acreditats. No dades ni flags.
+
+### DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01 · Compatibilitat clau curta REGAL PROD
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/UC017-PROD-CLAU-LEGACY-2027-01-02.md). SUPERADA PARCIALMENT la limitació a DEV de DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04 i el NO-GO per longitud de DEC-WEB-PROD-INCIDENCIES-2027-01-02-02. Acceptar clau vigent no buida (sense mínim) només per v2 PROD, BD gestio/web, HKDF de domini estable; clau llarga i DEV anteriors compatibles, no s'amplia CBC curt ni PRE/TEST. Lector KO, còpia PAY i manifest alineats. HKDF no augmenta entropia. Slider sense títol confirmat. Proves PHP sense BD PASS; cap dada, flag o desplegament.
+
+
+### DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03 · Cursos del docent i reserva REGAL PROD
+
+[Correcció i evidència](DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03.md). Dins l'abast de recuperació original acordat: relació activa de tutories i targetes públiques, eliminar el fetch posterior a INSERT regal (2014 HY000) sense relaxar replays/locks, mirall PAY i hash alineats. PACK v2 format coherent; pendent diagnòstic de PAY PROD. Proves locals PASS; BD/HTTP/FTP i recuperació del regal possiblement inserit pendents. No dades, flags ni desplegament.
+
+
+### DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01 · Render OTP agrupat PROD
+
+[Correcció i evidència](DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01.md). Dins paritat transitòria aprovada: substituir guard DEV/PRE obsolet en render PACK/GRUP per la mateixa política SIF de font PROD qualificada, sense relaxar OTP/token/checkout o gates. Diagnòstic de la referència afbda29e971e6901 a VIEW_RENDER; miralls/hashes alineats. 80 comprovacions PHP offline PASS; BD/SMTP/HTTP/FTP pendents, no dades, flags, pagament ni desplegament.
+
+### DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01 · Validació abans d'OTP i pàgines PACK/GRUP PROD
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md). Preflight de localitzador autenticat/CBC acreditat; no OTP per D/C/X sense abast actiu; CBC no acreditat neutre, original agrupat i generació de checkout preservats; nous gl1 PACK/GRUP si clau apta, CBC compatible amb cutover OFF, CURS ci3 pel gate existent. Proves locals PHP 166+33+84, 16 sintaxis i Node PASS. Hosting i desplegament pendents; cap dada ni flag.

@@ -28,7 +28,7 @@ try {
     }
     if (getenv('SIF_ENV')==='production' && $policy::productionCommercialReady()) {
         \Prisma\Sif\Service\TransitionalCronEnvironment::assertTransitional($config);
-        \Prisma\Sif\Service\TransitionalCronEnvironment::assertDatabases($config,true);
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertCronDatabases($config,true);
     }
     $cutoff = trim((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''));
     if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
@@ -70,7 +70,7 @@ try {
     }
     // Credentials are read from the existing, one-row active original WEB
     // payment profile. Never log or duplicate credentials in SIF settings.
-    $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+    $web = \Prisma\Sif\Database\ConnectionFactory::makeCronWebReader($config);
     $commercialProduction = getenv('SIF_ENV') === 'production' && $policy::productionCommercialReady(true)
         && in_array('CURS',$policy::types(false,true),true);
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())

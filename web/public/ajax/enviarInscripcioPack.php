@@ -753,7 +753,8 @@ try {
 	$packLinkSigner = null;
 	$uc107PackStage = 'PAYMENT_LINK_PREFLIGHT';
 	try {
-		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+                || GroupedPaymentAccessToken::productionPermanentAvailable('PACK')) {
 			if (!is_callable([GroupedPaymentAccessToken::class, 'enrollmentSigner'])
 				|| !is_callable([GroupedPaymentAccessToken::class, 'preflightFailureReason'])) {
 				throw new RuntimeException('GROUPED_LINK_RELEASE_OUTDATED');
@@ -763,16 +764,20 @@ try {
 			$packDb->free();
 			$packLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('PACK',(string)$packSchema[0],(string)$keyEncr);
 			$packPayBase = PrismaPayUrls::url('/pagaments/#');
-		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-			$packNow = new DateTimeImmutable('now');
-			$packExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($packNow);
-			GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$packExpiry,$packNow);
-			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$packExpiry,$packNow);
-			$packPayBase = PrismaPayUrls::url('/pagaments/');
+		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()
+            || (getenv('SIF_ENV') === 'production' && strlen((string)$keyEncr) >= 32 && trim((string)$keyEncr) !== '')) {
+            // Prefer the authenticated legacy locator (gl1) in PROD without
+            // changing gates. Do not extend the short-key REGAL exception to
+            // PACK/GRUP or break the existing CBC fallback with cutover OFF.
+			GroupedPaymentAccessToken::issuePermanentLegacy(1,'PACK',(string)$keyEncr);
+			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'PACK',(string)$keyEncr);
+			$packPayBase = PrismaPayUrls::url('/pagaments/#');
 		}
 	} catch (Throwable $linkFailure) {
 		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 	}
+	if (getenv('SIF_ENV')==='production' && $packLinkSigner===null)
+		error_log('PACK_PAYMENT_PERMANENT_SECRET_UNAVAILABLE legacy_fallback=1');
 	$uc107PackStage = 'ACADEMIC_LOCKS';
 	$uc107Attempted = true;
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(

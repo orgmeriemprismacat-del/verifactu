@@ -102,7 +102,7 @@ final class CurrentCoursePayerInvitationReader
             // profile.rotate=true ensures its legacy branch is never eligible.
             $url=CoursePayerInvitation::consult($db,$web,$job,$profile,$providers);
             if (!$web->inTransaction()||$db->inTransaction()||!is_string($url)
-                ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#cp2[.]'.$order.'[.][a-f0-9]{64}$~D',$url)) {
+                ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:cp2[.]'.$order.'[.][a-f0-9]{64}|cp3[.][A-Za-z0-9_-]{39,380})$~D',$url)) {
                 throw SifException::conflict('Versioned invitation not available');
             }
             return ['id_insc'=>$id,'idpag'=>$order,'url'=>$url];

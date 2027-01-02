@@ -118,8 +118,15 @@ try {
 
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    // Do not consume a signed receipt's retry budget while optional fiscal
+    // projection metadata is only partially installed. No repair or claim here.
+    $stage = 'WORKER_SETUP_HISTORICAL_SCHEMA';
+    $historicalChecks = \Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::inspect($db);
+    if (in_array(false, $historicalChecks, true)) {
+        throw new \RuntimeException('HISTORICAL_FISCAL_SCHEMA_NOT_READY');
+    }
     $stage = 'WEB_DATABASE';
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = ConnectionFactory::makeCronWebReader($config);
     $productionWriters = \Prisma\Sif\Database\RedsysProductionWriters::requested($config);
     if ($productionWriters) {
         $stage = 'WORKER_SETUP_UC047_WRITER';
@@ -334,6 +341,18 @@ try {
         'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
         'stage' => $stage,
     ];
+    if ($stage === 'WORKER_SETUP_UC047_WRITER' && isset($writerChecks)) {
+        $failure['setup_writer_failed_checks'] = array_values(array_intersect(
+            \Prisma\Sif\Database\RedsysProductionWriters::diagnosticKeys(),
+            array_keys(array_filter($writerChecks, static fn ($value) => $value === false))
+        ));
+    }
+    if ($stage === 'WORKER_SETUP_HISTORICAL_SCHEMA' && isset($historicalChecks)) {
+        $failure['setup_historical_failed_checks'] = array_values(array_intersect(
+            \Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::diagnosticKeys(),
+            array_keys(array_filter($historicalChecks, static fn ($value) => $value === false))
+        ));
+    }
     if (str_starts_with($stage, 'WORKER_SETUP')) {
         $failure['setup_error_kind'] = match (true) {
             $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',

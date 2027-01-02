@@ -1,0 +1,14 @@
+# Evidència privada d'enllaços CBC originals (només màscara OTP)
+
+Decisió: [DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01](../../../00-control/01-governanca/DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01.md).
+
+PAY només consulta aquest directori després de resoldre el localitzador i de l'acceptació SMTP del codi. Ni una matrícula, ni un token CBC que es desxifra correctament, ni una URL que aporta un visitant demostren l'emissió exacta: el MAC històric no cobreix l'IV. L'índex, provisionat per Secretaria/IT des d'evidències originals independents, permet mostrar la màscara sense canviar la URL de l'alumne. No concedeix accés a facturació ni altera OTP/revocació/imports.
+
+- PAY PROD: `htdocs/private/historical-payment-link-evidence/production/<prefix>.tsv`. El mateix directori privat per DEV/PRE amb nom d'entorn correcte; mai a `public/` ni a `checkout-release/`. Protegir-lo de lectura HTTP i d'escriptura per peticions; només operador de desplegament i lector PHP.
+- Generar **fora de PAY**, amb Python 3, des d'un CSV privat revisat amb columnes `source,idpag,url` i URLs exactes que consten en correus originals, no d'URLs aportades pels visitants ni deduïdes a partir de l'IDPAG. Per REGAL, idpag és `regal.ID`, no un IDPAG acadèmic. Únicament URL CBC original, no ci2/ci3/gp2/gp3/gp4/gp5.
+- Executar `python sif/scripts/build-historical-payment-link-evidence.py --environment production --input originals-auditats.csv --output evidencia-otp`. El directori de sortida no pot existir; el generador valida totes les files abans de crear-lo. Només s'hi escriuen empremtes, font i IDPAG, no els tokens ni els correus.
+- Amb FTP, pujar els fitxers `evidencia-otp/production/*.tsv` al directori privat d'entorn. Copiar cada fitxer complet amb nom temporal i després renom atòmic; generar el conjunt complet de fonts auditades, no sobreescriure un shard preexistent amb un lot parcial. No activar res ni editar runtime-secrets.ini.
+- Reintentar l'OTP amb la URL original exacta: la màscara apareix sota el codi després de l'acceptació SMTP, a partir del destinatari vigent de la inscripció o del pagador autoritzat (QA en DEV). Sense evidència, amb empremta modificada, abast diferent o error, conservar la resposta neutra. L'enllaç sense evidència continua funcionant segons les portes i OTP vigents.
+- No enviar el CSV original, links ni les empremtes al repositori, a logs, a públic o a tercers. No preomplir l'índex amb dades no acreditades. No es necessita cap flag, cap DML ni cap cron. El directori buit és innocu.
+
+**Actualització 02/01/2027:** [DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01](../../../00-control/01-governanca/DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md) també usa la mateixa evidència exacta abans de l'OTP de CURS/PACK/GRUP per comprovar disponibilitat sense revelar matrícula, estat concret o dades. Sense evidència es conserva el circuit neutre. No actualitzar l'índex des de la web ni amb URLs no revisades.

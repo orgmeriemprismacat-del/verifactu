@@ -627,7 +627,7 @@ class RegalCurs{
          FILTER_VALIDATE_BOOLEAN
       );
       $displayGiftCode = $giftPreviewCutoverEnabled
-         ? 'CODI DISPONIBLE DESPRÉS DEL PAGAMENT'
+         ? '••••••••'
          : (string) $codiRegal;
       $safeCodiRegal = htmlspecialchars($displayGiftCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $safeNomCurs = GiftCardPdfGenerator::previewText($layout['course']);
@@ -655,6 +655,9 @@ class RegalCurs{
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      if ($giftPreviewCutoverEnabled) {
+         $mostrar .= "<p class='text-center my-2'>El codi regal estarà disponible després del pagament.</p>";
+      }
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center ";
       $mostrar.="justify-content-center w-100 botons'>";
          $mostrar.="<button id='enrerePrev' class='boto-disable position-relative ";
@@ -1135,31 +1138,39 @@ class RegalCurs{
                          ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI, PROVINCIAC)
                          VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
-            $stmtIns->bind_param(
-               "ssssdssssssdssssdsss",
-               $nomCognoms,
-               $dniBD,
-               $buyerType,
-               $buyerIssuer,
-               $telfBD,
-               $emailBD,
-               $cpBD,
-               $adrecaBD,
-               $pobleBD,
-               $codiCursH,
-               $insertNomCursBD,
-               $preuRealBD,
-               $destiBD,
-               $dedicatoriaBD,
-               $origenBD,
-               $codiRegalBD,
-               $estilBD,
-               $observacionsBD, $countryBD, $buyerProvince
-            );
-            $stmtIns->execute();
-            $idInserit = $connexio->lastInsertId();
-            $stmtIns->fetch();
-            $connexio->closeStmt();
+            if (!$stmtIns) {
+               throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
+            }
+            try {
+               if (!$stmtIns->bind_param(
+                  "ssssdssssssdssssdsss",
+                  $nomCognoms,
+                  $dniBD,
+                  $buyerType,
+                  $buyerIssuer,
+                  $telfBD,
+                  $emailBD,
+                  $cpBD,
+                  $adrecaBD,
+                  $pobleBD,
+                  $codiCursH,
+                  $insertNomCursBD,
+                  $preuRealBD,
+                  $destiBD,
+                  $dedicatoriaBD,
+                  $origenBD,
+                  $codiRegalBD,
+                  $estilBD,
+                  $observacionsBD, $countryBD, $buyerProvince
+               )) { throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED'); }
+               // INSERT does not return a result set; fetching here fails after the row is saved.
+               if (!$stmtIns->execute() || (int) $stmtIns->affected_rows !== 1) {
+                  throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
+               }
+               $idInserit = $connexio->lastInsertId();
+            } finally {
+               $connexio->closeStmt();
+            }
 
             if ((int) $idInserit <= 0) {
                throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');

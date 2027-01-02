@@ -460,7 +460,7 @@ final class IntranetPayerV2
             $result=$res['result'];
             $url=$result['url']??null;
             if (($result['id_insc']??null)!==$id || ($result['idpag']??null)!==$order || !is_string($url)
-                || !preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#cp2[.]'.$order.'[.][a-f0-9]{64}$~D',$url)) {
+                || !preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:cp2[.]'.$order.'[.][a-f0-9]{64}|cp3[.][A-Za-z0-9_-]{39,380})$~D',$url)) {
                 throw new RuntimeException('No s’ha pogut acreditar l’enllaç PAY.',503);
             }
             return ['url'=>$url,'version'=>$previewVersion,'idpag'=>$order];

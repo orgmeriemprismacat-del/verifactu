@@ -8,7 +8,7 @@ require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 /**
  * Defensive read-only candidate for /perfils-professionals.
  * Deliberately omits legacy AJAX, tracking, registration and payment.
- * Never enabled outside the exact WEB-DEV hostname and environment.
+ * Production public read; gated DEV/PRE previews.
  */
 final class PublicProfilesReadOnlyPage
 {
@@ -33,9 +33,8 @@ final class PublicProfilesReadOnlyPage
         if ($uri !== '/perfils-professionals' && $uri !== '/perfils-professionals/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_PROFILES_READ_ONLY_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_PROFILES_READ_ONLY_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_PROFILES_NOT_READY');
         }
 
@@ -58,14 +57,13 @@ final class PublicProfilesReadOnlyPage
             error_log('WEB_PROFILES_READ_FAILED stage=' . $stage .
                 ' class=' . get_class($error) . ' code=' .
                 (int) $error->getCode() . ' reason=' . $reason);
-            // This page is DEV-only. A fixed phase code is safe to surface
+            // A fixed phase code is safe to surface
             // and avoids endless generic-503 troubleshooting without server logs.
             $phase = ['profiles' => 'PROFILES', 'cms' => 'CMS', 'html' => 'HTML'];
             self::fail(503, 'WEB_PROFILES_UNAVAILABLE_' . ($phase[$stage] ?? 'UNKNOWN'));
         }
-        if ($method === 'HEAD') return;
         try {
-            echo PublicPrismaShell::decorate($html);
+            PublicPrismaShell::send($html, $audience, $uri, $method);
         } catch (Throwable $error) {
             error_log('WEB_PROFILES_SHELL_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_PROFILES_SHELL_UNAVAILABLE');

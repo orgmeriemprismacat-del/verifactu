@@ -46,7 +46,7 @@ try {
         || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa))) {
         throw SifException::unavailable('UC111 secretary DEV QA policy unavailable.');
     }
-    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
     $db=ConnectionFactory::make($config);
     // Explicit single-UUID requests remain single; the no-argument cron drains
     // multiple committed, due notices with independent idempotent claims.
@@ -65,7 +65,7 @@ try {
         $batchStatus=(string)$row['STATUS'];
         break;
     }
-    $legacy=ConnectionFactory::makeLegacy($config);
+    $legacy=ConnectionFactory::makeCronWebReader($config);
     $profile=(new DiscountSecretaryLegacySmtpProfile())->resolve($legacy,(string)$config['env'],'NOVICE');
     $secretary=NoviceSecretaryNotificationRecipient::fromConfig($config);
     $message=NoviceSecretaryNotificationMessage::compose($db,$legacy,$row,$secretary,$profile);

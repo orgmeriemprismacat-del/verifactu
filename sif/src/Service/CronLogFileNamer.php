@@ -22,26 +22,77 @@ final class CronLogFileNamer
             || ($variant !== '' && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $variant) !== 1)) {
             return $legacyName;
         }
-        $entry = $_SERVER['SCRIPT_FILENAME'] ?? null;
-        if (!is_string($entry) || $entry === '') {
-            return $legacyName;
-        }
-        $candidates = [$root . '/scripts/cron/' . $alias . '.php'];
-        // Only the relocated AEAT jobs and manual QA jobs may use their fixed folders.
-        // Old flat deployments retain the same name until FTP is reconciled.
-        if (in_array($alias, ['factures-manuals-preflight', 'factures-manuals-qa-pura'], true)) {
-            $candidates[] = $root . '/scripts/cron/proves/' . $alias . '.php';
-        }
-        if (in_array($alias, [
+        return self::matchesAlias($root, $alias)
+            ? $alias . ($variant !== '' ? '-' . $variant : '') . '-last.json'
+            : $legacyName;
+    }
+
+    private const FOLDERS = [
+        'pagaments' => [
+            'pagaments-redsys-processar-cua',
+        ],
+        'factures' => [
+            'factures-generar-pdf',
+            'correus-factures-manuals',
+        ],
+        'correus' => [
+            'correus-confirmacio-pagament-curs',
+            'correus-confirmacio-pagament-regal',
+            'correus-resguards-pack-grup',
+            'correus-pagaments-denegats',
+            'avisos-interns-curs-preparar-cua',
+            'correus-avisos-interns-curs',
+            'correus-descomptes-documentals',
+            'correus-validacions-usoc',
+            'correus-docent-novell',
+        ],
+        'devolucions' => [
+            'devolucions-conciliar-cobraments',
+            'devolucions-conciliar-principal-regal',
+            'devolucions-acreditar-titularitat',
+            'devolucions-preparar-titularitat',
+            'devolucions-publicar-peticions',
+        ],
+        'supervisio' => [
+            'alertes-errors-workers',
+        ],
+        'aeat' => [
             'factures-enviar-registres-aeat',
             'factures-enviar-registres-aeat-lot20',
             'correus-incidencies-aeat',
-        ], true)) {
-            $candidates[] = $root . '/scripts/cron/aeat/' . $alias . '.php';
+        ],
+        'proves' => [
+            'factures-manuals-preflight',
+            'factures-manuals-qa-pura',
+        ],
+    ];
+
+    /** Exact, private, non-symlinked alias; old flat entrypoints remain valid. */
+    public static function matchesAlias(string $root, string $alias): bool
+    {
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $alias) !== 1) {
+            return false;
         }
-        $realEntrypoint = realpath($entry);
-        if ($realEntrypoint === false || is_link($entry)) {
-            return $legacyName;
+        $root = realpath($root);
+        if ($root === false) return false;
+        $entry = $_SERVER['SCRIPT_FILENAME'] ?? null;
+        $active = [];
+        if (is_string($entry) && $entry !== '' && is_link($entry)) return false;
+        if (is_string($entry) && $entry !== '') {
+            $active[] = realpath($entry);
+        }
+        // Some PHP-file schedulers include the selected entrypoint from a
+        // launcher. Use only a live PHP call stack, never a request/env path.
+        // All actual cron entrypoints enforce CLI independently.
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+            $file = $frame['file'] ?? null;
+            if (is_string($file) && !is_link($file)) $active[] = realpath($file);
+        }
+        $candidates = [$root . '/scripts/cron/' . $alias . '.php'];
+        foreach (self::FOLDERS as $folder => $aliases) {
+            if (in_array($alias, $aliases, true)) {
+                $candidates[] = $root . '/scripts/cron/' . $folder . '/' . $alias . '.php';
+            }
         }
         foreach ($candidates as $candidate) {
             if (!is_file($candidate) || is_link($candidate)) {
@@ -49,10 +100,10 @@ final class CronLogFileNamer
             }
             $realAlias = realpath($candidate);
             if ($realAlias !== false && $realAlias === $candidate
-                && $realAlias === $realEntrypoint) {
-                return $alias . ($variant !== '' ? '-' . $variant : '') . '-last.json';
+                && in_array($realAlias, $active, true)) {
+                return true;
             }
         }
-        return $legacyName;
+        return false;
     }
 }

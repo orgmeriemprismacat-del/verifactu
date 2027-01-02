@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class TransitionalDedicatedWebWriter
 {
-    private const PROFILES = ['LEGACY_SHARED'=>['inscripcions'=>['UPDATE'=>['nom','cognoms','correu','dni','telefon','adreca','codi_postal','poblacio','perfil','titulacio','certificat','generat','obs cert','comentaris','observacions','insc_mailing','correu_pendent_inici','correu_pendent_inici_gen','correu_info_certificat','enviat_correu_confirmacio','correu_curs_superat','grup','reclamat','data_reclamacio']]],'ENROLLMENT'=>['inscripcions'=>['INSERT'=>['a_pagar','adreca','any','codi_postal','cognoms','comentaris','conegut','correu','curs','data_insc','dni','entitat','fraccionat','idpag','insc_mailing','mes','nom','observacions','pag_observacions','pais_domicili','pais_emissor_document','perenne','perfil','poblacio','reclamat','telefon','tipus_desc','tipus_document','tipus_insc','titulacio','usoc_payment_model','usuari','valid_desc']],
+    private const PROFILES = ['LEGACY_SHARED'=>['inscripcions'=>['UPDATE'=>['nom','cognoms','correu','dni','telefon','adreca','codi_postal','poblacio','perfil','titulacio','certificat','generat','obs cert','comentaris','observacions','insc_mailing','correu_pendent_inici','correu_pendent_inici_gen','correu_info_certificat','enviat_correu_confirmacio','correu_curs_superat','grup','reclamat','data_reclamacio']]],'TASTET_ENROLLMENT'=>['inscripcions_reptes'=>['INSERT'=>['curs','data_insc','nom','cognoms','correu','dni','poblacio','comentaris','usuari_mdl','conegut']],'subscriptors'=>['INSERT'=>['correu','data']]],'ENROLLMENT'=>['inscripcions'=>['INSERT'=>['a_pagar','adreca','any','codi_postal','cognoms','comentaris','conegut','correu','curs','data_insc','dni','entitat','fraccionat','idpag','insc_mailing','mes','nom','observacions','pag_observacions','pais_domicili','pais_emissor_document','perenne','perfil','poblacio','reclamat','telefon','tipus_desc','tipus_document','tipus_insc','titulacio','usoc_payment_model','usuari','valid_desc']],
 'mailing'=>['INSERT'=>['mail','nom','usuari']],
 'poblacions_validar'=>['INSERT'=>['cp','poble']],
 'group_enrollment_attempts'=>['INSERT'=>['idpag','payload_sha256','request_key','return_token'],
@@ -62,7 +62,9 @@ final class TransitionalDedicatedWebWriter
     }
     public static function profiles(?string $environment=null): array
     {
-        $profiles=array_keys(self::PROFILES);
+        // UC-108 is a non-fiscal, opt-in credential scope; the historical fiscal
+        // fence readiness/provisioning matrix must not require this account.
+        $profiles=array_values(array_diff(array_keys(self::PROFILES),['TASTET_ENROLLMENT']));
         return in_array($environment,['PRE','PROD'],true)
             ?array_values(array_filter($profiles,static fn(string $p):bool=>!self::courseChange($p)&&$p!=='COURSE_TERMS')):$profiles;
     }

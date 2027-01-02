@@ -31,7 +31,7 @@ final class DiscountValidationPaymentAccess
             ||!in_array((string)($row['INSC CURS']??''),['0','1','M'],true)
             ||!in_array($row['TIPUS_INSC']??null,[null,'','I','R'],true))
             throw SifException::conflict('Discount payment enrollment is not active.');
-        $siblings=self::rows($web,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2',[$payer]);
+        $siblings=self::rows($web,'SELECT ID FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2',[$payer]);
         if(count($siblings)!==1||(int)$siblings[0]['ID']!==$id)throw SifException::conflict('Discount payment payer is shared or changed.');
         $type=(string)($row['TIPUS_DESC']??'');$state=(string)($row['VALID_DESC']??'');
         $novice=self::rows($web,'SELECT ID,ID_INSC,VALIDAT FROM recent_titulat WHERE ID_INSC=? LIMIT 2',[$id]);

@@ -9,7 +9,7 @@ require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
  * Read-only staged versions of historical CDD and subvencionats catalogs.
  * No legacy AJAX, GTM or payment writes. CDD's optional newsletter request
  * uses the separately reviewed POST endpoint only after a user's explicit click.
- * Disabled for all hosts except gated WEB-DEV.
+ * Production public reads; preview reads require their individual flag.
  */
 final class PublicCatalogReadOnlyPage
 {
@@ -47,9 +47,8 @@ final class PublicCatalogReadOnlyPage
         if ($uri !== $path && $uri !== $path . '/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_CATALOG_READ_ONLY_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_CATALOG_NOT_READY');
         }
         try {
@@ -59,13 +58,11 @@ final class PublicCatalogReadOnlyPage
             error_log('WEB_CATALOG_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CATALOG_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        try {
+            PublicPrismaShell::send($html, $audience, $uri, $method);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
     }
 
@@ -471,7 +468,7 @@ final class PublicCatalogReadOnlyPage
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
             '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-9">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=7">' .
-            '<script defer src="/js1619773569/prisma-resum.js?ver=6"></script>' .
+            '<script defer src="/js1619773569/prisma-resum.js?ver=7-prod-20270102"></script>' .
             '</head><body class="index">' .
             '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .

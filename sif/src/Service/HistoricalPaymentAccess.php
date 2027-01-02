@@ -28,15 +28,22 @@ final class HistoricalPaymentAccess
     public static function nativeShape(string $route, string $token): bool
     {
         if ($route === 'pagaments') return strlen($token)<=2048
-            && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*)[.][A-Za-z0-9_-]+$/D',$token)===1;
+            && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*|gp5[.](?:PACK|GRUP)[.](?:0|[1-9][0-9]*))[.][A-Za-z0-9_-]+$/D',$token)===1;
         return $route === 'pagament' && strlen($token) <= 256
-            && preg_match('/^ci2[.][1-9][0-9]*[.][a-f0-9]{64}$/D', $token) === 1;
+            && preg_match('/^(?:ci2[.][1-9][0-9]*[.][a-f0-9]{64}|ci3[.][A-Za-z0-9_-]{39,252})$/D', $token) === 1;
+    }
+
+    public static function productionPermanentShape(string $route,string $token): bool
+    {
+        return ($route==='pagament' && preg_match('/^ct3[.][A-Za-z0-9_-]{39,252}$/D',$token)===1)
+            || ($route==='pagaments' && preg_match('/^gt3[.](PACK|GRUP)[.][A-Za-z0-9_-]{39,380}$/D',$token)===1);
     }
 
     public static function candidateShape(string $route, string $token): bool
     {
-        return self::nativeShape($route, $token) || self::legacyShape($token)
-            || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^gp2[.][A-Za-z0-9_-]+$/D',$token)===1);
+        return self::nativeShape($route, $token) || self::productionPermanentShape($route,$token) || self::legacyShape($token)
+            || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^(?:gp2[.]|gl1[.](?:PACK|GRUP)[.])[A-Za-z0-9_-]+$/D',$token)===1)
+            || ($route==='regal/pagament' && strlen($token)<=2048 && preg_match('/^v2[.][A-Za-z0-9_-]+$/D',$token)===1);
     }
 
     public static function candidateEnabled(string $route, string $token): bool
@@ -46,14 +53,15 @@ final class HistoricalPaymentAccess
                 return GroupedPaymentAccessOtpService::enabled() && self::candidateShape($route, $token)
                     && (self::nativeShape($route, $token)
                         ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
-                        : getenv(self::FLAG) === '1');
+                        : (getenv(self::FLAG) === '1' || ((str_starts_with($token,'gl1.') || self::productionPermanentShape($route,$token)) && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1')));
             }
             if ($route === 'regal/pagament') {
-                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::legacyShape($token);
+                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::candidateShape($route,$token);
             }
             return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
-                && (self::nativeShape($route, $token) || self::legacyShape($token));
+                && (self::nativeShape($route, $token) || self::productionPermanentShape($route,$token) || self::legacyShape($token));
         }
+        if (self::productionPermanentShape($route,$token)) return false;
         return self::nativeShape($route, $token)
             ? in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             : self::enabled();
@@ -81,32 +89,33 @@ final class HistoricalPaymentAccess
         return $id;
     }
 
-    /** All IDPAG members, not just active ones, must have an unambiguous product. */
+    /** Only active IDPAG members can own a new payment; historical rows remain untouched. */
     public static function scope(array $rows, string $route): array
     {
         if ($rows === [] || count($rows) > 2000) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $types = [];
         $seen = [];
-        $active = 0;
+        $active = [];
         foreach ($rows as $row) {
             $id = self::positiveInt($row['ID'] ?? '');
             if (isset($seen[$id])) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
             $seen[$id] = true;
+            if (!in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)) continue;
+            $active[] = $id;
             $type = match ((string) ($row['TIPUS_INSC'] ?? '')) {
                 '', 'I', 'R' => 'CURS', 'P' => 'PACK', 'G' => 'GRUP',
                 default => throw new RuntimeException('HISTORICAL_SCOPE_INVALID'),
             };
             $types[$type] = true;
-            if (in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)) ++$active;
         }
         if (count($types) !== 1) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $source = array_key_first($types);
         if ($source === 'CURS') {
-            if ($route !== 'pagament' || count($rows) !== 1 || $active !== 1)
+            if ($route !== 'pagament' || count($active) !== 1)
                 throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
-            return ['source' => $source, 'id_insc' => self::positiveInt($rows[0]['ID'])];
+            return ['source' => $source, 'id_insc' => $active[0]];
         }
-        if ($route !== 'pagaments' || $active < ($source === 'PACK' ? 2 : 1))
+        if ($route !== 'pagaments' || count($active) < ($source === 'PACK' ? 2 : 1))
             throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         return ['source' => $source];
     }
@@ -157,13 +166,13 @@ final class HistoricalPaymentAccess
     {
         if (!self::candidateShape($route, $token)) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         if ($route === 'pagament') {
-            return self::nativeShape($route, $token) ? ['CourseCheckoutToken.php']
+            return (self::nativeShape($route, $token) || self::productionPermanentShape($route,$token)) ? ['CourseCheckoutToken.php']
                 : ['inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php'];
         }
         if ($route === 'pagaments') {
             $paths = ['inc/GroupedPaymentAccessToken.php', 'GroupCheckoutToken.php', 'PackCheckoutToken.php'];
             // Native and gp2 do not use the legacy CBC codec.
-            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.'))
+            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.') && !str_starts_with($token,'gl1.') && !self::productionPermanentShape($route,$token))
                 array_unshift($paths, 'inc/LegacyPaymentToken.php');
             return $paths;
         }
@@ -175,11 +184,12 @@ final class HistoricalPaymentAccess
     public static function loadPrivateCheckout(string $publicRoot, bool $nativeCourse = false,
         ?string $route = null, ?string $token = null): void
     {
-        $configured = (string) getenv('SIF_PAY_WEB_ROOT');
+        $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
         $root = $configured === '' ? false : realpath($configured);
         $public = realpath($publicRoot);
         if ($root === false || $public === false || $root === $public
-            || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR))
+            || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR)
+            || str_starts_with($public . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR))
             throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
         // Signed CURS invitations use only the course codec. An unrelated
         // PACK/GRUP/REGAL deployment must not prevent this OTP exchange.
@@ -268,7 +278,7 @@ final class HistoricalPaymentAccess
         $q->closeCursor();
         if (count($keys) !== 1 || !is_string($keys[0]) || $keys[0] === '') return false;
         $idpag = \LegacyPaymentToken::decode($token, $keys[0]);
-        $q = $this->web->prepare('SELECT TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? LIMIT 2');
+        $q = $this->web->prepare('SELECT TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         $q->closeCursor();
@@ -285,11 +295,22 @@ final class HistoricalPaymentAccess
         if ($native) {
             if ($route === 'pagaments') {
                 $group = \GroupedPaymentAccessToken::decodeNative($legacyToken);
-                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0);
+                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0)
+                    + ['authenticated_locator' => true];
             }
             $source = 'CURS';
             self::assertCanonicalGates($source, true);
-            return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source);
+            return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source)
+                + ['authenticated_locator' => true];
+        }
+        if (self::productionPermanentShape($route,$legacyToken)) {
+            if ($route === 'pagaments') {
+                $group = \GroupedPaymentAccessToken::decodeProductionPermanent($legacyToken);
+                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],0,true)
+                    + ['authenticated_locator'=>true];
+            }
+            return $this->resolveEnrollment($route,\CourseCheckoutToken::verifyProductionPermanent($legacyToken),'','CURS')
+                + ['authenticated_locator'=>true];
         }
         $q = $this->web->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
             AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
@@ -311,23 +332,38 @@ final class HistoricalPaymentAccess
             // idpag is the existing gift OTP service's internal scope convention;
             // it is the regal.ID, never an academic IDPAG.
             return ['source' => 'REGAL', 'idpag' => $giftId, 'gift_code' => $code,
-                'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId)];
+                'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId),
+                // Only v2 authenticates the IV together with the ciphertext.
+                'authenticated_locator' => str_starts_with($legacyToken, 'v2.')];
         }
+        if ($route==='pagaments' && str_starts_with($legacyToken,'gl1.')) {
+            $group=self::recoverLocator($recoveryKeys,static fn($candidate)=>\GroupedPaymentAccessToken::decodePermanentLegacy($legacyToken,$candidate));
+            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source'],0,true)
+                + ['authenticated_locator' => true];
+        }
+        // gp2 authenticates IV + ciphertext; bare CBC authenticates only
+        // ciphertext. Never turn a recovered CBC IDPAG into disclosure authority.
+        $authenticated = $route === 'pagaments' && str_starts_with($legacyToken, 'gp2.');
         $idpag = self::recoverLocator($recoveryKeys,static fn($candidate) =>
-            $route==='pagaments' && str_starts_with($legacyToken,'gp2.')
-            ? \GroupedPaymentAccessToken::decode($legacyToken,$candidate)
+            $authenticated ? \GroupedPaymentAccessToken::decode($legacyToken,$candidate)
             : \LegacyPaymentToken::decode($legacyToken,$candidate));
-        return $this->resolveEnrollment($route,$idpag,$key,null);
+        return $this->resolveEnrollment($route,$idpag,$key,null)
+            + ['authenticated_locator' => $authenticated];
     }
 
-    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0): array
+    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0,
+        bool $authenticatedLegacy = false): array
     {
         $q = $this->web->prepare('SELECT ID,TIPUS_INSC, `INSC CURS`, A_PAGAR, PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         $scope = self::scope($rows, $route);
         if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
-        self::assertCanonicalGates($scope['source'], $nativeSource !== null);
+        // gl1 authenticates the exact legacy locator but does not enable native
+        // cutover: if production legacy recovery is already admitted use that gate.
+        $legacyRecovery = $authenticatedLegacy && getenv('SIF_ENV') === 'production'
+            && getenv(self::FLAG) === '1';
+        self::assertCanonicalGates($scope['source'], $nativeSource !== null && !$legacyRecovery);
         if ($nativeSource === 'CURS') {
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);
         }

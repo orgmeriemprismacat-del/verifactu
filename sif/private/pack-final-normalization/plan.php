@@ -6,9 +6,32 @@ require_once dirname(__DIR__).'/checkout-release/inc/PackEnrollmentMoneyAllocato
 final class PackFinalPlan
 {
     const FORMAT = 'PROD_PACK_FINAL_NORMALIZATION_PREVIEW_V1';
-    const VERSION = '20270101-DEV-QA-02';
+    const VERSION = '20270101-PACK-ACTIVE-ONLY-04';
     const PAGE = 12;
     const MAX_MEMBERS = 200;
+    const OPERATIONAL='OPERATIONAL_UNPAID';
+    const HISTORICAL='HISTORICAL';
+    static function scopeMode(array $c):string {
+        $scope=$c['scope']??self::HISTORICAL;
+        self::check(in_array($scope,[self::OPERATIONAL,self::HISTORICAL],true),'PACK_SCOPE');
+        return $scope;
+    }
+    /** The historical bulk operation is deferred. Recovery of an already
+     * applied, exact sealed run is observational and is not a new repartition. */
+    static function productionScope(string $scope,string $phase):void{
+        self::check($scope===self::OPERATIONAL||($scope===self::HISTORICAL&&$phase==='RECONCILE'),'PACK_HISTORICAL_DEFERRED');
+    }
+    static function activeOnly(array $p):bool{
+        return ($p['operational']??null)===true&&($p['history_ids']??null)===[]
+            &&is_int($p['active_members']??null)&&$p['active_members']>=2
+            &&($p['composition_evidence']['gestio']??null)==='EXACT_PUBLISHED_CHECKOUT'
+            &&($p['composition_evidence']['web']??null)==='EXACT_PUBLISHED_CHECKOUT';
+    }
+    static function operationalCandidate(array $p):bool {
+        return ($p['status']??null)==='CANDIDATE_COMMERCIAL_ONLY'&&self::activeOnly($p)
+            &&($p['totals']['before_pagament_cents']??null)===0
+            &&($p['totals']['proposed_pagament_cents']??null)===0&&($p['totals']['fees_cents']??null)===0;
+    }
 
     static function check(bool $ok, string $code): void {
         if (!$ok) throw new DomainException($code);
@@ -47,6 +70,39 @@ final class PackFinalPlan
             || preg_match('/(?:^|\s)PACK\|[1-9][0-9]*(?:\s|$)/i', (string)$r['OBSERVACIONS']) === 1;
     }
     static function state(array $r): string {return strtoupper((string)$r['STATE']);}
+    static function active(string $state):bool {return in_array(strtoupper($state),['0','1','M'],true);}
+    static function noLegacyPayment(array $r):bool {
+        return self::cents($r['PAGAMENT'])===0&&in_array($r['FACTURA_RELACIONADA']??null,[null,'','0'],true)
+            &&($r['DATA_PAG']??null)===null&&($r['FORMA_PAGAMENT_PRESENT']??'0')==='0';
+    }
+    /** Complete native snapshot is evidence of the original price, not
+     * permission to rewrite an immutable snapshot. PACK_TOTAL is per line. */
+    static function snapshotStatus(array $rows):?array {
+        if(!array_filter($rows,fn($r)=>self::snapshot($r)))return null;
+        $snap=[];$pack=null;$request=null;$fingerprint=null;$total=0;
+        foreach($rows as $id=>$row){
+            $fields=[];self::check(!self::feeMarker($row),'FEE_EVIDENCE_REQUIRED');
+            foreach(preg_split('/\s+/',trim((string)$row['OBSERVACIONS']))?:[] as $token){
+                $a=explode('|',$token,2);if(count($a)!==2)continue;
+                $key=strtoupper($a[0]);if(!in_array($key,['PACK','PACK_ORDINAL','PACK_BASE','PACK_DISCOUNT','PACK_DISCOUNT_PCT','PACK_TOTAL','RID','RH1'],true))continue;
+                self::check(!isset($fields[$key]),'AMBIGUOUS_CHECKOUT_SNAPSHOT');$fields[$key]=$a[1];
+            }
+            foreach(['PACK','PACK_ORDINAL','PACK_BASE','PACK_DISCOUNT','PACK_DISCOUNT_PCT','PACK_TOTAL','RID','RH1'] as $k)
+                self::check(isset($fields[$k]),'INCOMPLETE_CHECKOUT_SNAPSHOT');
+            $p=self::id($fields['PACK']);$o=self::id($fields['PACK_ORDINAL']);$base=self::cents($fields['PACK_BASE']);
+            $discount=self::cents($fields['PACK_DISCOUNT']);$net=self::cents($fields['PACK_TOTAL']);$pct=self::cents($fields['PACK_DISCOUNT_PCT']);
+            self::check($base>0&&$base===$net+$discount&&$pct===intdiv($discount*10000+intdiv($base,2),$base)
+                &&!isset($snap[$o])&&$fields['RID']!==''&&preg_match('/^[a-f0-9]{64}$/D',$fields['RH1'])===1,'INVALID_CHECKOUT_SNAPSHOT');
+            $pack??=$p;$request??=$fields['RID'];$fingerprint??=$fields['RH1'];
+            self::check($pack===$p&&$request===$fields['RID']&&$fingerprint===$fields['RH1'],'MIXED_CHECKOUT_SNAPSHOT');
+            $snap[$o]=['id'=>$id,'base'=>$base,'net'=>$net,'actual'=>self::cents($row['A_PAGAR'])];$total+=$net;
+        }
+        ksort($snap,SORT_NUMERIC);self::check(array_keys($snap)===range(1,count($rows))&&$total>0&&$total<=999999999999,'INCOMPLETE_CHECKOUT_SNAPSHOT');
+        $proposed=PackEnrollmentMoneyAllocator::splitCents($total,array_column($snap,'base'));
+        $actual=array_column($snap,'actual');$net=array_column($snap,'net');
+        return ['status'=>$proposed===$net&&$net===$actual?'ALREADY_NORMALIZED':'REVIEW_CHECKOUT_SNAPSHOT',
+            'pack_id'=>$pack,'composition_evidence'=>'ORIGINAL_CHECKOUT_SNAPSHOT','contract_total_cents'=>$total,'apply_authorized'=>false];
+    }
     static function feeMarker(array $r): bool {
         return preg_match('/DESPESES\s+(?:DE\s+)?GESTI(?:Ó|O)/iu', (string)$r['OBSERVACIONS']) === 1;
     }
@@ -60,7 +116,7 @@ final class PackFinalPlan
     }
 
     /** Input is exact observed cohort, including excluded rows. D is never economic evidence. */
-    static function scope(array $source, array $target): array {
+    static function scope(array $source, array $target,bool $operational=false): array {
         self::check(count($source) <= self::MAX_MEMBERS && count($target) <= self::MAX_MEMBERS, 'COHORT_TOO_LARGE');
         $keep = static fn(array $rows): array => array_values(array_filter($rows, static fn(array $r): bool => self::state($r) !== 'D'));
         $s=$keep($source); $t=$keep($target);
@@ -68,14 +124,17 @@ final class PackFinalPlan
         if (!$s && !$t) return ['status'=>'EXCLUDED_DUPLICATES','rows'=>[]]+$d;
         self::check($s === $t, 'SOURCE_TARGET_DRIFT');
         // Invariant: all rows of an IDPAG must agree; never partially reprice a mixed cohort.
-        $eligible=[]; $historic=0; $seen=[]; $student=null;
+        $eligible=[]; $historic=[]; $seen=[]; $student=null;
         foreach ($s as $r) {
             $id=self::id($r['ID']);
-            self::check(!isset($seen[$id]) && self::isPack($r), 'MIXED_OR_DUPLICATED_COHORT');
+            self::check(!isset($seen[$id]), 'MIXED_OR_DUPLICATED_COHORT');
             $seen[$id]=true;
             $st=self::state($r);
-            self::check(in_array($st,['0','1','C','X'],true), 'UNKNOWN_MEMBER_STATE');
-            if ($st==='C'||$st==='X') {++$historic;continue;}
+            self::check(self::active($st)||in_array($st,['C','X'],true), 'UNKNOWN_MEMBER_STATE');
+            if ($st==='C'||$st==='X') {
+                self::check($operational||self::isPack($r),'MIXED_OR_DUPLICATED_COHORT');$historic[$id]=$r;continue;
+            }
+            self::check(strtoupper((string)$r['TIPUS_INSC'])==='P','MIXED_OR_DUPLICATED_COHORT');
             $student ??= (string)$r['DNI'];
             self::check($student!=='' && $student===(string)$r['DNI'], 'MULTI_STUDENT_OR_UNKNOWN');
             $eligible[$id]=$r;
@@ -83,10 +142,11 @@ final class PackFinalPlan
         if (!$eligible) return ['status'=>'PRESERVE_HISTORY','rows'=>[]]+$d;
         // A change/exit can alter the contracted composition/fee; retain it and
         // request case-specific reconciliation rather than pretending it is a new pack.
-        if ($historic) return ['status'=>'REVIEW_HISTORICAL_MEMBERS','rows'=>[]]+$d;
+        if ($historic) return ['status'=>$operational?'DEFERRED_HISTORICAL_MEMBERS':'REVIEW_HISTORICAL_MEMBERS','rows'=>[]]+$d;
         self::check(count($eligible)>=2,'INCOMPLETE_PACK');
         ksort($eligible,SORT_NUMERIC);
-        return ['status'=>'ACTIVE','rows'=>$eligible]+$d;
+        ksort($historic,SORT_NUMERIC);
+        return ['status'=>'ACTIVE','rows'=>$eligible,'history_ids'=>array_keys($historic)]+$d;
     }
 
     /**
@@ -161,3 +221,4 @@ final class PackFinalPlan
             &&($r['database_writes']??null)===0,'FINAL_AUDIT_NOT_STABLE_COMPLETE');
     }
 }
+

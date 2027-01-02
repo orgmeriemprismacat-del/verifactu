@@ -363,7 +363,7 @@ final class RedsysDeniedPaymentNoticePolicy
             || (string) ($row['BANK_AMOUNT'] ?? '') !== (string) ($row['EVIDENCE_AMOUNT'] ?? '')
             || ($row['INTENT_CURRENCY'] ?? null) !== 'EUR'
             || (string) ($row['CURRENCY_CODE'] ?? '') !== '978'
-            || (string) ($row['TERMINAL'] ?? '') !== (string) ($row['INTENT_TERMINAL'] ?? '')
+            || !RedsysTerminalIdentity::matches($row['TERMINAL'] ?? null, $row['INTENT_TERMINAL'] ?? null)
             || (int) ($row['BANK_ID'] ?? 0) < 1
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null) <= 0
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null)

@@ -57,10 +57,13 @@ $checks = [
     'redsys_callback_queue_fk_intent' => false,
 ];
 $errors = [];
+foreach (\Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::diagnosticKeys() as $key) $checks[$key] = false;
+foreach (\Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::CORE as $name) $checks['core_'.$name] = false;
 
 try {
     $db = ConnectionFactory::make($config);
     $checks['database_connectivity'] = true;
+    $checks = array_replace($checks, \Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::inspect($db, true));
     // SHOW TABLES LIKE is not an exact identity check: each underscore in
     // our table names is a LIKE wildcard. A similarly named table could make
     // this operational preflight falsely report a missing SIF table as ready.
@@ -215,7 +218,7 @@ try {
 }
 
 try {
-    $reader = ConnectionFactory::makeLegacy($config);
+    $reader = ConnectionFactory::makeCronWebReader($config);
     $checks['legacy_database_connectivity'] = true;
 } catch (Throwable $exception) {
     $errors['legacy_database'] = 'LEGACY_DATABASE_CONNECTIVITY_FAILED';

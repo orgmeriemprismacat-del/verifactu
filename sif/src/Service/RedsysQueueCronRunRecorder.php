@@ -21,7 +21,7 @@ final class RedsysQueueCronRunRecorder
     private const STAGES = [
         'BOOTSTRAP', 'SIF_CONFIGURATION', 'SIF_DATABASE', 'WEB_DATABASE',
         'WORKER_SETUP', 'WORKER_SETUP_INVOICE', 'WORKER_SETUP_HANDLERS',
-        'WORKER_SETUP_UC047_WRITER', 'WORKER_SETUP_PROCESSOR',
+        'WORKER_SETUP_UC047_WRITER', 'WORKER_SETUP_HISTORICAL_SCHEMA', 'WORKER_SETUP_PROCESSOR',
         'WORKER_SETUP_RUNNER', 'CLAIM_OR_PROCESS',
     ];
     private const SETUP_ERRORS = [
@@ -47,6 +47,34 @@ final class RedsysQueueCronRunRecorder
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /** Exclusive bootstrap heartbeat: does not replace a completed RUN or PREFLIGHT. */
+    public static function bootstrap(string $root, string $environment, string $mode, string $code): bool
+    {
+        $allowed = [
+            'REDSYS_CRON_CONFIG_UNAVAILABLE', 'CRON_ENVIRONMENT_MISMATCH',
+            'CRON_TRANSITIONAL_FLAGS_REQUIRED', 'REDSYS_CRON_DATABASE_MISMATCH',
+            'CRON_WEB_READER_CONTEXT','CRON_WEB_READER_CONFIG','CRON_WEB_READER_CONNECTION','CRON_WEB_READER_READ_ONLY',
+            'REDSYS_CRON_DISABLED', 'REDSYS_CRON_MODE_INVALID',
+            'REDSYS_CRON_ENABLE_FLAG_DISABLED', 'REDSYS_CRON_PRODUCTION_WORKER_DISABLED',
+            'REDSYS_CRON_WORKER_UNAVAILABLE', 'REDSYS_CRON_WORKER_ID_UNAVAILABLE',
+            'REDSYS_CRON_RUN_RECORDER_UNAVAILABLE', 'REDSYS_CRON_RUN_RECORD_UNAVAILABLE',
+            'REDSYS_CRON_PREFLIGHT_UNAVAILABLE', 'REDSYS_CRON_BOOTSTRAP_READY',
+        ];
+        if (!in_array($code, $allowed, true)) return false;
+        $at = gmdate('Y-m-d\TH:i:s\Z');
+        $ready = $code === 'REDSYS_CRON_BOOTSTRAP_READY';
+        try {
+            return self::write($root, [
+                'started_at_utc' => $at, 'finished_at_utc' => $at,
+                'environment' => in_array($environment, ['development','preproduction','production'], true)
+                    ? $environment : 'unknown',
+                'mode' => in_array($mode, ['RUN','PREFLIGHT'], true) ? $mode : 'UNKNOWN',
+                'status' => $ready ? 'SUCCEEDED' : 'BLOCKED',
+                'ok' => $ready, 'error_code' => $code,
+            ], 'bootstrap');
+        } catch (\Throwable) { return false; }
     }
 
     public static function start(string $root, string $environment = 'development'): bool
@@ -115,6 +143,22 @@ final class RedsysQueueCronRunRecorder
                 // Whitelist only diagnostic metadata from a known setup stage.
                 // Never store arbitrary exception messages or full paths.
                 if (str_starts_with($stage, 'WORKER_SETUP')) {
+                    if ($stage === 'WORKER_SETUP_UC047_WRITER'
+                        && is_array($parsed['setup_writer_failed_checks'] ?? null)) {
+                        $safe = [];
+                        foreach (\Prisma\Sif\Database\RedsysProductionWriters::diagnosticKeys() as $key) {
+                            if (in_array($key, $parsed['setup_writer_failed_checks'], true)) $safe[] = $key;
+                        }
+                        $report['setup_writer_failed_checks'] = $safe;
+                    }
+                    if ($stage === 'WORKER_SETUP_HISTORICAL_SCHEMA'
+                        && is_array($parsed['setup_historical_failed_checks'] ?? null)) {
+                        $safe = [];
+                        foreach (\Prisma\Sif\Database\HistoricalFiscalSchemaPreflight::diagnosticKeys() as $key) {
+                            if (in_array($key, $parsed['setup_historical_failed_checks'], true)) $safe[] = $key;
+                        }
+                        $report['setup_historical_failed_checks'] = $safe;
+                    }
                     $kind = $parsed['setup_error_kind'] ?? null;
                     if (is_string($kind) && in_array($kind, self::SETUP_ERRORS, true)) {
                         $report['setup_error_kind'] = $kind;
@@ -161,7 +205,7 @@ final class RedsysQueueCronRunRecorder
     }
 
     /** @param array<string, mixed> $report */
-    private static function write(string $root, array $report): bool
+    private static function write(string $root, array $report, string $variant = 'run'): bool
     {
         $realRoot = realpath($root);
         if (!is_string($realRoot) || $realRoot === '') {
@@ -179,7 +223,8 @@ final class RedsysQueueCronRunRecorder
             return false;
         }
         $name = CronLogFileNamer::forAlias(
-            $realRoot, 'pagaments-redsys-processar-cua', self::FILE, 'run'
+            $realRoot, 'pagaments-redsys-processar-cua',
+            $variant === 'bootstrap' ? 'redsys-bootstrap-last.json' : self::FILE, $variant
         );
         $path = $directory . '/' . $name;
         if (is_link($path)) {

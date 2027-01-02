@@ -27,8 +27,17 @@ $legacy=rawurldecode(explode('#',Links::url(123,$key,'production'))[1]);
 checkP(LegacyPaymentToken::decode($legacy,$key)===123);
 checkP(!Otp::courseEnabled() && !CourseCheckoutToken::invitationEnabled() && !History::candidateEnabled('pagament',$legacy));
 deniedP(fn()=>CourseCheckoutToken::issueInvitation(123));
+$ct3=CourseCheckoutToken::enrollmentSigner('gestio',$key)(123);
+checkP(str_starts_with($ct3,'ct3.') && CourseCheckoutToken::verifyProductionPermanent($ct3)===123);
+checkP(CourseCheckoutToken::productionDirectAllowed() && !History::candidateEnabled('pagament',$ct3));
+checkP(!History::nativeShape('pagament',$ct3) && History::candidateShape('pagament',$ct3));
+deniedP(fn()=>CourseCheckoutToken::verifyInvitation($ct3));
+deniedP(fn()=>CourseCheckoutToken::verifyProductionPermanent(substr($ct3,0,8).($ct3[8]==='a'?'b':'a').substr($ct3,9)));
+deniedP(fn()=>CourseCheckoutToken::enrollmentSigner('web_dev',$key));
 foreach($flags as $flag)putenv($flag.'=1');
 checkP(Otp::courseEnabled() && CourseCheckoutToken::invitationEnabled());
+checkP(!CourseCheckoutToken::productionDirectAllowed() && History::candidateEnabled('pagament',$ct3));
+checkP(CourseCheckoutToken::verifyProductionPermanent($ct3)===123);
 $prod=CourseCheckoutToken::issueInvitation(123);
 checkP(CourseCheckoutToken::verifyInvitation($prod)===123);
 checkP(CourseCheckoutToken::enrollmentSigner('gestio',$key)(123)===$prod);
@@ -80,6 +89,7 @@ foreach($flags as $flag){
 }
 putenv('SIF_ENV=development');
 $dev=CourseCheckoutToken::issueInvitation(123);
+deniedP(fn()=>CourseCheckoutToken::verifyProductionPermanent($ct3));
 checkP($dev!==$prod);
 deniedP(fn()=>CourseCheckoutToken::verifyInvitation($prod));
 putenv('SIF_ENV=production');

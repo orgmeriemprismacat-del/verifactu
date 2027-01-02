@@ -7,7 +7,7 @@ require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
 /**
  * Safe, read-only DEV candidate for historical pagina.php / pagina_nofollow.php.
- * Disabled unless explicitly enabled in WEB-DEV. No external scripts or fiscal writes.
+ * Production public reads; gated previews. No external scripts or fiscal writes.
  */
 final class PublicGenericContentPage
 {
@@ -52,10 +52,9 @@ final class PublicGenericContentPage
             self::fail(404, 'PAGE_NOT_FOUND');
         }
 
-        // Never enable these unfinished pages on WWW/PRE/PROD even if a flag is mis-set.
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_GENERIC_PAGES_ENABLED') !== '1') {
+        // Public production reads are independent of preview flags.
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_GENERIC_PAGES_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_GENERIC_PAGE_NOT_READY');
         }
 
@@ -95,7 +94,7 @@ final class PublicGenericContentPage
             self::fail(503, 'WEB_GENERIC_PAGE_UNAVAILABLE');
         }
         header('Content-Type: text/html; charset=UTF-8');
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') return;
+        $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         $extraCss = $noFollow ? '/css1619773569/paginaNoFollow.min.css'
             : '/css1619773569/perfil.min.css';
         $html = '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
@@ -116,7 +115,7 @@ final class PublicGenericContentPage
             '<a href="/politica-privacitat">Privacitat</a> · ' .
             '<a href="/cookies">Cookies</a></p></footer></body></html>';
         try {
-            echo PublicPrismaShell::decorate($html);
+            PublicPrismaShell::send($html, $audience, $path, $method, !$noFollow);
         } catch (Throwable $error) {
             error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
@@ -502,7 +501,7 @@ final class PublicGenericContentPage
             '</div></div></div></div></div>';
     }
 
-    /** Temporary noindex metadata fallback; production SEO uses head/meta. */
+    /** Use the validated CMS title; the shared shell handles canonical/indexing. */
     private static function documentTitle(?string $linkTitle, ?string $linkName): string
     {
         $title = trim((string) $linkTitle);

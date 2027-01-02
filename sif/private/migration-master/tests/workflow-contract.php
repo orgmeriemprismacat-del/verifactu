@@ -68,8 +68,42 @@ try{
     ck(!W::terminal($wa,['value'=>['status'=>'READY_NO_WRITES','mode'=>'check']]),'check never means applied');
     writeFile($wc,"<?php return ['mode'=>'check'];");
     throws(fn()=>W::validateOwner($base,$wa,$checkRun,'production'),'MASTER_OWNER_MODE');
+    ck($webCheck['entry']==='migration/tools/web-prod-phase2-online-check-cron.php'&&!$webCheck['write'],'dedicated read-only check entry');
+    $wd=W::descriptor('web-apply-direct','production',$checkRun);
+    ck($wd['entry']==='migration/tools/web-prod-phase2-online-apply-cron.php'&&$wd['write'],'direct writer unchanged');
+    throws(fn()=>W::stageGuard($base,$wa,$checkRun,['value'=>['proof_compatibility'=>'DIRECT_ONLY']]),'MASTER_WEB_PROOF_DIRECT_ONLY');
+    W::stageGuard($base,$wd,$checkRun,['value'=>['proof_compatibility'=>'DIRECT_ONLY']]);ck(true,'normalized proof only explicit direct writer');
+    writeFile($base.'/migration/tools/web-prod-phase2-online-check-cron.php','<?php exit(1);');
+    // Simulate the exact observed ERROR and a subsequent explicit read-only check.
+    writeJson($webReport,['status'=>'ERROR','mode'=>'check','stage'=>'PROOF','code'=>'PREPARATION_HASH','state'=>null]);
+    $wcPost=['task'=>'web-check','run'=>$checkRun,'confirm'=>'REPRENDRE web-check '.$checkRun];
+    W::enqueue($base,$c,$wcPost,$s,126);
+    W::tick($base,$c,$s,function($entry)use($webReport,$checkRun){
+        ck(str_ends_with($entry,'/web-prod-phase2-online-check-cron.php'),'queued check never invokes writer');
+        writeJson($webReport,['run'=>$checkRun,'environment'=>'production','status'=>'BACKUP_REQUIRED','mode'=>'check','proof_compatibility'=>'DIRECT_ONLY','database_writes'=>0]);return 0;
+    },127);
+    ck($s['job']['status']==='FINISHED'&&$s['job']['write']===false,'read-only check result complete');
+    W::enqueue($base,$c,array_replace($wcPost,['confirm'=>'RECOMPROVAR web-check '.$checkRun]),$s,128);
+    W::tick($base,$c,$s,function()use($webReport,$checkRun){writeJson($webReport,['run'=>$checkRun,'status'=>'FINISHED','mode'=>'apply','tick'=>2]);return 0;},129);
+    ck($s['job']['status']==='REVIEW','check rejects an apply receipt');
     $held=$s;$held['job']['status']='PAUSED';$held['job']['write']=true;$held['job']['ticks']=2;
     ck(W::blocked($held),'partially applied paused writer blocks unrelated tasks');
+    $packRun='pack-prod-exec-00001';$pa=W::descriptor('pack-apply','production',$packRun);
+    $prep=$base.'/migration-data/pack-final-normalization/'.$packRun.'/prepare-report.json';
+    writeJson($prep,['status'=>'SEALED','counts'=>['REVIEW'=>3]]);
+    throws(fn()=>W::stageGuard($base,$pa,$packRun,null),'MASTER_PACK_NO_READY');
+    writeJson($prep,['status'=>'SEALED','counts'=>['READY'=>2]]);
+    W::stageGuard($base,$pa,$packRun,null);ck(true,'PACK ready gate only, separate owner permit remains');
+    $pp=W::descriptor('pack-preview','production',$packRun);
+    $pc=$base.'/pack-final-normalization/preview.local.php';
+    writeFile($pc,"<?php return ['run'=>'$packRun','scope'=>'HISTORICAL'];");
+    throws(fn()=>W::validateOwner($base,$pp,$packRun,'production'),'MASTER_PACK_HISTORICAL_DEFERRED');
+    writeFile($pc,"<?php return ['run'=>'$packRun','scope'=>'OPERATIONAL_UNPAID'];");
+    W::validateOwner($base,$pp,$packRun,'production');ck(true,'only active PACK preview accepted');
+    $fc=$base.'/pack-final-normalization/final.local.php';
+    writeFile($fc,"<?php return ['run'=>'$packRun','scope'=>'HISTORICAL','mode'=>'APPLY'];");
+    throws(fn()=>W::validateOwner($base,$pa,$packRun,'production'),'MASTER_PACK_HISTORICAL_DEFERRED');
+
     $t= W::descriptor('read-5','development','valid-run-1234');
     ck(str_contains($t['report'],'sif-dev-historical-links-transfer'),'fifth report owner exact');
     $e=W::descriptor('economic-apply','production','economic-prod-test-001');
@@ -103,3 +137,4 @@ try{
     symlink($report,$base.'/alias.json');throws(fn()=>W::safe($base,'alias.json'),'MASTER_SYMLINK');
     echo "$n workflow checks PASS\n";
 }finally{rm($base);}
+

@@ -115,6 +115,7 @@ final class LegacyUsocSnapshotRepository
                    SELECT 1 FROM inscripcions AS other
                    WHERE other.IDPAG = inscripcions.IDPAG
                      AND other.ID <> inscripcions.ID
+                      AND other.`INSC CURS` IN (\'0\', \'1\', \'M\')
                )'
         );
         $stmt->execute([$idpag, $inscriptionId]);

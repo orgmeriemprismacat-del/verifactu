@@ -61,10 +61,11 @@ final class GroupedPaymentInvitationAdmin
             throw new RuntimeException('Identitat de la invitació no confirmada',503);
         $url=$r['url']??null; $expires=$r['expires_at']??null;
         if ($status==='ROTATED') {
-            $prefix='https://pay-dev.prisma.cat/pagaments/gp4.'.$request['source'].'.'.$r['version'].'.';
+            $permanent=is_string($url)&&str_starts_with($url,'https://pay-dev.prisma.cat/pagaments/gp5.');
+            $prefix='https://pay-dev.prisma.cat/pagaments/'.($permanent?'gp5.':'gp4.').$request['source'].'.'.$r['version'].'.';
             if (!is_string($url)||strlen($url)>2048||!str_starts_with($url,$prefix)
                 || !preg_match('/^[A-Za-z0-9_-]+$/D',substr($url,strlen($prefix)))
-                || !is_string($expires)||($time=strtotime($expires))===false||$time<=time())
+                || ($permanent ? $expires!==null : (!is_string($expires)||($time=strtotime($expires))===false||$time<=time())))
                 throw new RuntimeException('Enllaç o caducitat no confirmats',503);
         } elseif ($url!==null||$expires!==null) {
             throw new RuntimeException('Resposta d’enllaç inconsistent',503);

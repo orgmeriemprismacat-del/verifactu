@@ -33,7 +33,9 @@ $_COOKIE['pay_access_'.substr(hash('sha256',$endpoint),0,16).'_'.$_GET['view']]=
 checkLink(CourseCheckoutToken::verifyTransitional(PayBrowserAccess::token($endpoint),'web_dev',$key)===125);
 mustRefuse(fn()=>CourseCheckoutToken::verifyTransitional($token,'web_pre',$key));
 mustRefuse(fn()=>CourseCheckoutToken::verifyTransitional($token,'web_dev',random_bytes(32)));
-mustRefuse(fn()=>CourseCheckoutToken::verifyTransitional(str_replace('ct1.125.', 'ct1.126.', $token),'web_dev',$key));
+checkLink(str_starts_with($token,'ct2.'));
+$changed=substr($token,0,8).($token[8]==='a'?'b':'a').substr($token,9);
+mustRefuse(fn()=>CourseCheckoutToken::verifyTransitional($changed,'web_dev',$key));
 mustRefuse(fn()=>CourseCheckoutToken::enrollmentSigner('web_dev',''));
 foreach ($flags as $name) {
     putenv($name.'=1');

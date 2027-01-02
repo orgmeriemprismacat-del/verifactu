@@ -235,7 +235,7 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
         }
         // IDPAG may not ambiguously identify two CURS/PACK/GRUP enrollments.
-        $uniqueness = $this->legacy->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG = ?');
+        $uniqueness = $this->legacy->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG = ? AND `INSC CURS` IN (\'0\', \'1\', \'M\')');
         $uniqueness->execute([$claims['idpag']]);
         if ((int) $uniqueness->fetchColumn() !== 1) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS', 409);

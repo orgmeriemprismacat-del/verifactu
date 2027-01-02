@@ -99,7 +99,8 @@ final class ManualInvoiceOriginalPricingReader
             'WEB_FROZEN_USOC_AFFILIATE'=>'CURS_FROZEN_AFFILIATE',
             'WEB_EXPLICIT_ORDINARY_NO_DISCOUNT'=>'CURS_VERIFIED_ORDINARY',
             'WEB_VERIFIED_DOCUMENTARY'=>'CURS_VERIFIED_DOCUMENTARY',
-            'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'=>'CURS_VERIFIED_AP',
+            'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1','LEGACY_AP_APPROVED_NET_V1'=>'CURS_VERIFIED_AP',
+            'WEB_HISTORICAL_TARIFF_NET'=>'CURS_HISTORICAL_TARIFF',
             default=>throw new DomainException('Unknown course original price source')
         };
         return [['id'=>$id,'base'=>$p['gross'],'discount'=>$p['discount'],'net'=>$i['A_PAGAR'],
@@ -213,7 +214,7 @@ final class ManualInvoiceOriginalPricingReader
      * internal discount codes, raw snapshots or invoice/receipt commands. */
     public static function project(string $kind,int $idpag,array $map,array $rows):array
     {
-        $sources=['I'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE','CURS_VERIFIED_ORDINARY','CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],'P'=>['PACK_FROZEN_MARKERS'],'G'=>['GRUP_ACCEPTED_QUOTE']];
+        $sources=['I'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE','CURS_VERIFIED_ORDINARY','CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP','CURS_HISTORICAL_TARIFF'],'P'=>['PACK_FROZEN_MARKERS'],'G'=>['GRUP_ACCEPTED_QUOTE']];
         $origins=['I'=>['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES','AFILIACIO_USOC','DESCOMPTE','ALUMNE_PRISMA'],'P'=>['PACK'],'G'=>['GRUP']];
         if(!isset($sources[$kind])||count($rows)!==count($map)||!$rows)
             throw new DomainException('Incomplete original price lines');
@@ -234,13 +235,13 @@ final class ManualInvoiceOriginalPricingReader
                 if(!in_array($origin,$origins[$kind],true)||isset($seenOrigins[$origin])||$amount===0
                     ||($source==='CURS_FROZEN_AFFILIATE'&&$origin!=='AFILIACIO_USOC')
                     ||($source==='CURS_FROZEN_PROMOTION'&&!in_array($origin,['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES'],true))
-                    ||($source==='CURS_VERIFIED_DOCUMENTARY'&&$origin!=='DESCOMPTE')
+                    ||(in_array($source,['CURS_VERIFIED_DOCUMENTARY','CURS_HISTORICAL_TARIFF'],true)&&$origin!=='DESCOMPTE')
                     ||($source==='CURS_VERIFIED_AP'&&$origin!=='ALUMNE_PRISMA')
                     ||$source==='CURS_VERIFIED_ORDINARY')
                     throw new DomainException('Invalid original discount provenance');
                 $seenOrigins[$origin]=true;$sum+=$amount;$parts[]=['origin'=>$origin,'amount'=>self::money($amount)];
             }
-            if($sum!==$discount||(in_array($source,['CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],true)&&$discount===0))
+            if($sum!==$discount||(in_array($source,['CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP','CURS_HISTORICAL_TARIFF'],true)&&$discount===0))
                 throw new DomainException('Discount components differ from total');
             $seen[$id]=true;
             $result[]=['enrollment_id'=>$id,'original_price'=>self::money($gross),'discount'=>self::money($discount),

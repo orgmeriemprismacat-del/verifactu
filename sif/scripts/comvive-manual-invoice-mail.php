@@ -78,7 +78,7 @@ try {
         // are verified. No shared-owner override on the ordinary mail reader.
         $directUc004Collection=static fn():array=>$factory::makeUc004MailCollectionSessions($config);
     }else{
-        $web=$factory::makeLegacy($config);
+        $web=$factory::makeCronWebReader($config);
     }
     $stage='MANUAL_SMTP_DATABASE_MISMATCH';
     $policy::assertConnectedDatabases($sif,$web);

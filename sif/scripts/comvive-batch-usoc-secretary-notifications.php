@@ -28,7 +28,7 @@ try {
     if ($env==='production' && !$policy::productionMailReady('USOC')) {
         $recorder::blocked($root,$role,'USOC_PROD_DISABLED'); exit(0);
     }
-    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertCronDatabases($config,true); }
     if ($env!=='production') foreach (['SIF_UC019_SECRETARIA_DEV_ENABLED','SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED'] as $flag) {
         if (getenv($flag) !== '1') {
             $recorder::blocked($root, $role, 'DISCOUNT_NOTICE_SMTP_DISABLED');

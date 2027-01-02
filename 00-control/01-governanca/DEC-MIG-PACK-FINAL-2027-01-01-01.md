@@ -23,3 +23,5 @@
 - [Runbook del pas final](../../documentacio/07-operacio-i-desplegaments/PROD-PACK-FINAL-NORMALIZATION-2027-01-01.md).
 - Codi nou a `sif/private/pack-final-normalization/`, fora del migrador actiu. No s'edita cap path de `sif/private/migration/`.
 - DOCUMENTAT i IMPLEMENTAT: lector/planificador de previsualització (no executor d'aplicació). PROVAT: contractes purs PHP 8.3 WASM, parseig local; no és prova MySQL/FTP. VERIFICAT/ DESPLEGAT: NO. No canvi d'ACL, flags ni dades, cap efecte funcional de runtime d'INTRANET; l'inventari funcional no canvia. Pendent paritat nova WEB i validació amb report real.
+
+> **SUPERADA PARCIALMENT PER [DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01](DEC-MIG-PACK-ACTIVE-ONLY-2027-01-01-01.md)** quant al moment i perímetre d'execució del repartiment històric en bloc: diferit al canvi de curs. No es cancel·len originals, reconstrucció econòmica ni conciliacions ja executades. Es conserva la decisió tècnica anterior com a traçabilitat.

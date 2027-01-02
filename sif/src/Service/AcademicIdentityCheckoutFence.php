@@ -105,7 +105,7 @@ final class AcademicIdentityCheckoutFence
         $id=$proof['enrollment_id'];
         return self::withLocks($sif,[self::admission(),'prisma:payment-otp:'.$id],static function() use ($sif,$web,$id,$idpag,$proof,$operation) {
             $rows=self::query($web,'SELECT ID,IDPAG,TIPUS_INSC,ACADEMIC_IDENTITY_REVISION
-                FROM inscripcions WHERE IDPAG=? LIMIT 2',[$idpag])->fetchAll(\PDO::FETCH_ASSOC);
+                FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN (\'0\', \'1\', \'M\') LIMIT 2',[$idpag])->fetchAll(\PDO::FETCH_ASSOC);
             if (count($rows)!==1 || (int)$rows[0]['ID']!==$id
                 || in_array($rows[0]['TIPUS_INSC']??null,['P','G','T'],true)
                 || !self::matches($proof,$id,$idpag,LinkedAcademicIdentity::resolve($sif,$web,$id,$idpag,(string)($rows[0]['ACADEMIC_IDENTITY_REVISION']??''))['revision'])) {

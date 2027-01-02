@@ -8,7 +8,7 @@ require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 /**
  * Conservative staged candidate for /competencia-digital/:slug and
  * /perfils-professionals/:slug. Legacy maps both to /cursos/:slug.
- * Strictly WEB-DEV, read-only, without checkout, AJAX, cookies or tracking.
+ * Public read-only content, without checkout, cookies or tracking.
  */
 final class PublicAccreditationDetailPage
 {
@@ -39,9 +39,8 @@ final class PublicAccreditationDetailPage
         if (!preg_match('~^' . preg_quote($base, '~') . '([a-z0-9][a-z0-9-]{1,99})/?$~D', $uri, $parts)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_ACCREDITATION_DETAIL_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_ACCREDITATION_DETAIL_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_ACCREDITATION_DETAIL_NOT_READY');
         }
         try {
@@ -58,13 +57,11 @@ final class PublicAccreditationDetailPage
             error_log('WEB_ACCREDITATION_DETAIL_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_ACCREDITATION_DETAIL_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        try {
+            PublicPrismaShell::send($html, $audience, $uri, $method);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
     }
 
