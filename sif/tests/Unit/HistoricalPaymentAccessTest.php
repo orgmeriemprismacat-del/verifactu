@@ -31,6 +31,21 @@ check(!Access::legacyShape('gp2.example'));
 check(!Access::legacyShape(base64_encode(str_repeat('a', 65))));
 check(!Access::legacyShape($token . ' '));
 check(Access::scope([row(10, 'I')], 'pagament') === ['source' => 'CURS', 'id_insc' => 10]);
+foreach (['D','C','X'] as $inactive) {
+    denied(fn() => Access::scope([row(1, 'I', $inactive)], 'pagament'));
+    denied(fn() => Access::scope([row(1, 'P', $inactive),row(2, 'P', $inactive)], 'pagaments'));
+    denied(fn() => Access::scope([row(1, 'G', $inactive)], 'pagaments'));
+}
+$preflight = new ReflectionMethod(Controller::class, 'canPreflight');
+check(!$preflight->invoke(null, ['prefix'=>'pagaments','token'=>$token], null));
+check($preflight->invoke(null, ['prefix'=>'pagaments','token'=>$token], ['source'=>'PACK','idpag'=>1]));
+check($preflight->invoke(null, ['prefix'=>'pagaments','token'=>'gl1.PACK.synthetic'], null));
+$unavailable = (new ReflectionMethod(Controller::class,'unavailableHtml'))->invoke(null);
+check(str_contains($unavailable,'Pagament no disponible'));
+foreach (['prisma-pay-request-code','checkout_token','<form','h1.'] as $without) check(!str_contains($unavailable,$without));
+$panel = new ReflectionMethod(Controller::class,'neutralAccessHtml');
+check(str_contains($panel->invoke(null,'pagaments',str_repeat('a',16),'PACK'),'Pagament del pack'));
+check(str_contains($panel->invoke(null,'pagaments',str_repeat('a',16),'GRUP'),'Pagament de grup'));
 check(Access::scope([row(11, 'P'), row(12, 'P')], 'pagaments') === ['source' => 'PACK']);
 check(Access::scope([row(13, 'G')], 'pagaments') === ['source' => 'GRUP']);
 // A course change keeps the old economic record but never creates a second payable owner.
@@ -128,11 +143,13 @@ foreach ($views as $prefix => [$endpoint]) {
     ob_start();
     check(Controller::renderIfHistorical(['file' => 'ajax/' . $endpoint], 'GET'));
     $html = ob_get_clean();
-    // CURS uses the existing checkout layout wrapper; other products keep the neutral shell.
+    // All three neutral OTP fragments reuse the corresponding canonical CSS.
     $course = $prefix === 'pagament';
-    check(str_contains($html, ($course ? '<h1>Pagament d’inscripció</h1><div class="form-dades prisma-course-installment-checkout">' : '<h1>Pagament</h1>')
+    $heading = $prefix === 'regal/pagament' ? 'Pagament d’un regal' : 'Pagament d’inscripció';
+    check(str_contains($html, '<h1 class="mb-4">' . $heading . '</h1><div class="form-dades'
+        . ($course ? ' prisma-course-installment-checkout' : '') . '">'
         . '<section class="prisma-pay-otp" data-prisma-historical-access="1"'));
-    check(str_ends_with($html, $course ? '</section></div>' : '</section>'));
+    check(str_ends_with($html, '</section></div>'));
     check(!str_contains($html, 'prisma-pay-use-code'));
     check(str_contains($html, 'h1.' . $view));
     foreach (['prisma-pay-request-code', 'prisma-pay-verify-code', 'prisma-pay-code', 'prisma-pay-code-step', 'prisma-pay-code-status', 'prisma-pay-otp-verified'] as $id) {

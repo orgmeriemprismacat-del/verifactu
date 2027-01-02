@@ -28,15 +28,27 @@ final class HistoricalPaymentLinkEvidence
             (string) getenv('SIF_ENV'), $route, $token, $scope);
     }
 
+    /** Independent exact-link evidence may be consulted before reading a matrícula.
+     * Never treat an incoming CBC locator as authenticated merely by decrypting it. */
+    public static function originalScope(string $route, string $token): ?array
+    {
+        return self::lookup(dirname(__DIR__, 2) . '/private/historical-payment-link-evidence',
+            (string) getenv('SIF_ENV'), $route, $token);
+    }
+
     private static function matches(string $root, string $environment, string $route, string $token, array $scope): bool
     {
-        $source = $scope['source'] ?? null;
-        $idpag = $scope['idpag'] ?? null;
-        if (!is_string($source) || (self::ROUTES[$source] ?? null) !== $route
-            || !is_int($idpag) || $idpag < 1
+        $original = self::lookup($root, $environment, $route, $token);
+        return $original !== null && $original['source'] === ($scope['source'] ?? null)
+            && $original['idpag'] === ($scope['idpag'] ?? null);
+    }
+
+    private static function lookup(string $root, string $environment, string $route, string $token): ?array
+    {
+        if (!in_array($route, self::ROUTES, true)
             || !in_array($environment, ['development','preproduction','production'], true)
             || !HistoricalPaymentAccess::legacyShape($token)) {
-            return false;
+            return null;
         }
 
         $digest = hash('sha256', self::CONTEXT . $environment . '|' . $route . '|' . $token);
@@ -46,23 +58,23 @@ final class HistoricalPaymentLinkEvidence
         // is supplied by the browser. Reject redirected/symlinked evidence.
         if (realpath($root) !== $root || realpath($directory) !== $directory
             || realpath($expected) !== $expected || !is_file($expected)) {
-            return false;
+            return null;
         }
 
         $file = @fopen($expected, 'rb');
-        if ($file === false) return false;
+        if ($file === false) return null;
         try {
             $stat = fstat($file);
             if (!is_array($stat) || ($stat['mode'] & 0170000) !== 0100000
                 || $stat['size'] < 1 || $stat['size'] > self::MAX_SHARD_BYTES) {
-                return false;
+                return null;
             }
             $data = stream_get_contents($file, self::MAX_SHARD_BYTES + 1);
             if (!is_string($data) || strlen($data) !== $stat['size']
                 || strlen($data) > self::MAX_SHARD_BYTES || !str_ends_with($data, "\n")) {
-                return false;
+                return null;
             }
-            $matched = false;
+            $matched = null;
             $prior = '';
             foreach (explode("\n", substr($data, 0, -1)) as $line) {
                 // A sealed shard is strictly sorted and unique. Reject
@@ -70,11 +82,12 @@ final class HistoricalPaymentLinkEvidence
                 if (preg_match('/^([a-f0-9]{64})\t(CURS|PACK|GRUP|REGAL)\t([1-9][0-9]{0,18})$/D', $line, $m) !== 1
                     || !str_starts_with($m[1], substr($digest, 0, 2))
                     || strcmp($prior, $m[1]) >= 0) {
-                    return false;
+                    return null;
                 }
                 $prior = $m[1];
                 if (hash_equals($digest, $m[1])) {
-                    $matched = $source === $m[2] && (string) $idpag === $m[3];
+                    if ((self::ROUTES[$m[2]] ?? null) !== $route || (string)(int)$m[3] !== $m[3]) return null;
+                    $matched = ['source' => $m[2], 'idpag' => (int)$m[3]];
                 }
             }
             return $matched;

@@ -943,6 +943,16 @@ class PagamentGrupAutomatic {
       if ($otpEnabled) {
          self::assertGroupedOtpRenderAvailable($this->tipusInsc);
       }
+      // Preserve the invitation generation verified by the PAY gateway when
+      // issuing the short checkout token. Fresh sessions retain generation 0.
+      $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
+      $proof = is_array($verified) ? ($verified['grouped_payment_access'] ?? null) : null;
+      $product = $this->tipusInsc === 'P' ? 'PACK' : 'GRUP';
+      $version = is_array($proof) && ($verified['source'] ?? null) === 'PAY_ACCESS_EMAIL_VERIFIED'
+          && ($proof['source'] ?? null) === $product && ($proof['idpag'] ?? null) === (int)$this->obtenirIdPag()
+          && is_int($proof['version'] ?? null) && $proof['version'] >= 0
+          && is_int($proof['verified_until'] ?? null) && $proof['verified_until'] > time()
+          ? $proof['version'] : 0;
       if ($otpEnabled && $this->tipusInsc === 'G'
          && !filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
          && !RecipientScopedCheckout::enabled()) {
@@ -963,7 +973,7 @@ class PagamentGrupAutomatic {
           && (filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
               || RecipientScopedCheckout::enabled())) {
          require_once PrismaWebLayout::path('GroupCheckoutToken.php');
-         $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag());
+         $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag(), $version);
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
       }
 
@@ -975,7 +985,7 @@ class PagamentGrupAutomatic {
             return '<p role="status">El pagament del pack no està disponible temporalment. Contacta amb secretaria.</p>';
          }
          require_once PrismaWebLayout::path('PackCheckoutToken.php');
-         $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
+         $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag(), $version);
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');
       }
 

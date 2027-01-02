@@ -5,6 +5,7 @@ namespace Prisma\Sif\Http;
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\HistoricalPaymentAccess;
+use Prisma\Sif\Service\HistoricalPaymentLinkEvidence;
 use Prisma\Sif\Service\PaymentLinkRevocationNotice;
 use PDO;
 use RuntimeException;
@@ -102,7 +103,7 @@ final class HistoricalPaymentAccessController
                 http_response_code(403); return true;
             }
             $view = bin2hex(random_bytes(8));
-            // No business read or mail on GET. Keep a direct invitation's URL
+            // No business read or mail on this initial shell GET. Keep a direct invitation's URL
             // and pass the opaque selector to the existing shell server-side.
             if (!setcookie(self::cookieName($view), self::seal($view, $candidate, time()), self::cookieOptions())) {
                 throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
@@ -152,28 +153,48 @@ final class HistoricalPaymentAccessController
                     }
                 } catch (Throwable) { /* Generic OTP response for unresolved locators. */ }
             }
-            // A valid signed CURS invitation is already an authenticated locator.
-            // Restore the existing course/amount form (not fiscal data or a grant).
-            // CBC and other historical candidates still get the neutral OTP screen.
-            if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])) {
+            // The token format, never the enrollment date, selects this bridge.
+            // Check eligibility before displaying OTP for authenticated locators
+            // and independently attested exact CBC originals. Unattested CBC
+            // cannot safely expose even a payable/not-payable oracle.
+            $original = HistoricalPaymentLinkEvidence::originalScope($old['prefix'], $old['token']);
+            if (self::canPreflight($old, $original)) {
                 try {
-                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', true);
+                    $nativeCourse = $old['prefix'] === 'pagament'
+                        && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token']);
+                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public',
+                        $nativeCourse, $old['prefix'], $old['token']);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
                     $service = new HistoricalPaymentAccess(
-                        ConnectionFactory::makePaymentAccessWebReader($config, 'CURS'), ConnectionFactory::make($config), $config
+                        ConnectionFactory::makePaymentAccessWebReader($config, match ($old['prefix']) {
+                            'pagament' => 'CURS', 'pagaments' => 'GROUPED', 'regal/pagament' => 'REGAL',
+                        }), ConnectionFactory::make($config), $config
                     );
                     $scope = $service->resolve($old['prefix'], $old['token']);
-                    // No OTP grant is created here. The canonical renderer and
-                    // ordinary OTP endpoints enforce the current enrollment and payer.
-                    self::stageNativeCourseView($view, $scope);
-                    return false; // Continue the existing gateway/private CURS renderer.
+                    if ($original !== null && ($original['source'] !== $scope['source']
+                        || $original['idpag'] !== $scope['idpag'])) {
+                        throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
+                    }
+                    if ($nativeCourse) {
+                        // CURS already has an authenticated locator and a locked
+                        // canonical pre-OTP renderer. Do not issue an OTP grant.
+                        self::stageNativeCourseView($view, $scope);
+                        return false;
+                    }
+                    echo self::neutralAccessHtml($old['prefix'], $view, $scope['source']);
+                    return true;
                 } catch (Throwable $error) {
-                    $reference = PaymentLinkRevocationNotice::reference($error);
+                    // Same non-disclosing notice for a D/C/X, absent, invalid,
+                    // paid, revoked, ambiguous or temporarily unreadable scope.
+                    // Do not show the OTP or any financial/personal detail.
+                    $reference = $nativeCourse ? PaymentLinkRevocationNotice::reference($error) : null;
                     if ($reference !== null) {
                         echo PaymentLinkRevocationNotice::html($reference);
-                        return true;
+                    } else {
+                        error_log('PAY_OTP_VIEW_UNAVAILABLE reason=' . self::historicalFailureReason($error));
+                        echo self::unavailableHtml();
                     }
-                    // Ordinary errors are still handled by the existing OTP action.
+                    return true;
                 }
             }
             echo self::neutralAccessHtml($old['prefix'], $view);
@@ -184,14 +205,35 @@ final class HistoricalPaymentAccessController
         return true;
     }
 
-    /** Same CURS UI styling, but no enrollment or balance disclosure before OTP. */
-    private static function neutralAccessHtml(string $prefix, string $view): string
+    private static function canPreflight(array $candidate, ?array $original): bool
+    {
+        // Only a shape with full-token authentication can safely yield different
+        // responses after verification; unknown/malformed CBC retains neutrality.
+        return $candidate['prefix'] !== 'regal/pagament'
+            && (!HistoricalPaymentAccess::legacyShape($candidate['token']) || $original !== null);
+    }
+
+    private static function unavailableHtml(): string
+    {
+        return '<h1 class="mb-4">Pagament no disponible</h1>'
+            . '<div class="form-dades" data-prisma-pay-unavailable="1" role="status">'
+            . '<p>Aquest enllaç de pagament no està disponible. Si tens algun dubte, posa’t en contacte amb la Secretaria de PrisMa.</p></div>';
+    }
+
+    /** Reuse the canonical CSS/container; no enrollment or balance disclosure before OTP. */
+    private static function neutralAccessHtml(string $prefix, string $view, ?string $source = null): string
     {
         $course = $prefix === 'pagament';
-        $heading = $course ? '<h1>Pagament d’inscripció</h1>' : '<h1>Pagament</h1>';
-        // Match the existing UC014 stylesheet's scoped OTP rules; no form
-        // or payment button is emitted and the existing OTP JS IDs stay intact.
-        $wrapper = $course ? '<div class="form-dades prisma-course-installment-checkout">' : '';
+        $title = match ($source) {
+            'PACK' => 'Pagament del pack',
+            'GRUP' => 'Pagament de grup',
+            'REGAL' => 'Pagament d’un regal',
+            default => 'Pagament d’inscripció',
+        };
+        if ($prefix === 'regal/pagament') $title = 'Pagament d’un regal';
+        $heading = '<h1 class="mb-4">' . $title . '</h1>';
+        // The grouped stylesheet also scopes the OTP selectors to .form-dades.
+        $wrapper = '<div class="form-dades' . ($course ? ' prisma-course-installment-checkout' : '') . '">';
         $description = $course
             ? 'Per consultar la informació del pagament i continuar, sol·licita un codi temporal al correu autoritzat.'
             : 'Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.';
@@ -204,7 +246,7 @@ final class HistoricalPaymentAccessController
             . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
             . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
             . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
-            . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>' . ($course ? '</div>' : '');
+            . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>' . '</div>';
     }
 
     /**

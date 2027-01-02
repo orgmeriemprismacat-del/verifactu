@@ -98,7 +98,7 @@ class PayFixtureStatement extends PDOStatement {
         if(str_contains($this->sql,'FROM group_enrollment_attempts'))return [42];
         if(str_contains($this->sql,'FROM respGrups'))return [['NOM'=>'Group','COGNOMS'=>'Fixture','CORREU'=>'group@example.invalid','DNI'=>'TEST']];
         if(!str_contains($this->sql,'FROM inscripcions'))throw new LogicException('Unexpected query');
-        $row=['ID'=>7,'IDPAG'=>42,'TIPUS_INSC'=>($this->db->group?'G':'P'),'INSC CURS'=>'1','A_PAGAR'=>'40.00','PAGAMENT'=>'0.00',
+        $row=['ID'=>7,'IDPAG'=>42,'TIPUS_INSC'=>($this->db->group?'G':'P'),'INSC CURS'=>$this->db->status,'A_PAGAR'=>'40.00','PAGAMENT'=>'0.00',
               'NOM'=>'Example','COGNOMS'=>'Fixture','CORREU'=>'payer@example.invalid','DNI'=>'TEST'];
         return str_contains($this->sql,'WHERE ID=?')?[$row]:[$row,['ID'=>8]+$row];
     }
@@ -108,6 +108,7 @@ class PayFixtureDb extends PDO {
     public array $used=[];
     public bool $changed=false;
     public bool $group=false;
+    public string $status='1';
     public function __construct(public string $schema){}
     public function inTransaction():bool{return false;}
     public function getAttribute(int $attribute):mixed{return PDO::ERRMODE_EXCEPTION;}
@@ -123,6 +124,23 @@ $gp2=GroupedPaymentAccessToken::encode(42,str_repeat('fixture-',5),$now->modify(
 $resolved=$history->resolve('pagaments',$gp2);
 expectProd($resolved['source']==='PACK' && $resolved['idpag']===42);
 denyProd(fn()=>$history->canonical($resolved));
+// gl1 is authenticated with the old WEB key but uses the already-enabled
+// recovery circuit even when the native grouped cutover is OFF.
+foreach (['PACK','GRUP'] as $source) {
+    $web->group = $source === 'GRUP';
+    $gl1 = GroupedPaymentAccessToken::issuePermanentLegacy(42,$source,str_repeat('fixture-',5));
+    expectProd(History::candidateEnabled('pagaments',$gl1));
+    $scope = $history->resolve('pagaments',$gl1);
+    expectProd($scope['source']===$source && $scope['idpag']===42 && $scope['authenticated_locator']===true);
+    $web->status='D';
+    denyProd(fn()=>$history->resolve('pagaments',$gl1));
+    $web->status='1';
+    putenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED=0');
+    expectProd(!History::candidateEnabled('pagaments',$gl1));
+    denyProd(fn()=>$history->resolve('pagaments',$gl1));
+    putenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED=1');
+}
+$web->group=false;
 $service=new Fresh($sif,$web);
 $receipt='v2.'.str_repeat('b',64);
 $ticket=FreshConfirmationTicket::issue('PACK',42,7,$receipt);

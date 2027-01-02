@@ -167,7 +167,7 @@ for (const [script, route, endpoint] of [
     const file = fs.readFileSync(path.join(mirror, 'js1619773569', script), 'utf8');
     const functionSource = file.slice(file.indexOf('function mostrarPaginaPagament('), file.indexOf('\nmostrarPaginaPagament();'));
     const requests = [], callbacks = [];
-    const historicalRoot = {querySelector: () => ({}), querySelectorAll: () => []};
+    const historicalRoot = {querySelector: selector => selector === '[data-prisma-historical-access="1"]' ? ({}) : null, querySelectorAll: () => []};
     const $ = () => ({html() {}, removeClass() { return this; }});
     $.ajax = options => requests.push(options);
     const window = {prismaPayBrowserView:'0123456789abcdef', location:{origin:'https://pay-dev.prisma.cat', search:''},
@@ -190,7 +190,9 @@ console.log('PASS actual three loader callbacks, direct-GET route and private gu
 // A signed-native course recovers the normal summary before OTP; the CBC
 // recovery branch does not get the same access. No alternative fiscal grant.
 const historicalRender = controller.slice(controller.indexOf('public static function renderIfHistorical('), controller.indexOf('private static function requestBounded('));
-assert.ok(historicalRender.includes("if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape("));
+assert.ok(historicalRender.includes("if (self::canPreflight($old, $original))"));
+assert.ok(historicalRender.includes("echo self::unavailableHtml();"));
+assert.ok(historicalRender.includes("HistoricalPaymentLinkEvidence::originalScope("));
 assert.ok(historicalRender.indexOf('$scope = $service->resolve(') < historicalRender.indexOf('self::stageNativeCourseView('));
 assert.match(historicalRender, /self\.stageNativeCourseView|self::stageNativeCourseView\(\$view, \$scope\);\s*return false;/);
 assert.ok(historicalRender.includes("ConnectionFactory::makePaymentAccessWebReader($config,"));

@@ -7,6 +7,7 @@ use Prisma\Sif\Service\HistoricalPaymentLinkEvidence as Evidence;
 use Prisma\Sif\Http\HistoricalPaymentAccessController as Controller;
 
 $matches = new ReflectionMethod(Evidence::class, 'matches');
+$lookup = new ReflectionMethod(Evidence::class, 'lookup');
 $response = new ReflectionMethod(Controller::class, 'requestResponse');
 $count = 0;
 function checkLegacy(bool $ok): void {
@@ -30,8 +31,11 @@ try {
     $check = static fn($t=null, $s=null, $env='production', $route='pagament') =>
         $matches->invoke(null,$root,$env,$route,$t??$token,$s??$scope);
     checkLegacy(!$check()); // no evidence
+    checkLegacy($lookup->invoke(null,$root,'production','pagament',$token) === null);
     file_put_contents($file,$line);
     checkLegacy($check());
+    checkLegacy($lookup->invoke(null,$root,'production','pagament',$token) === ['source'=>'CURS','idpag'=>12345]);
+    checkLegacy($lookup->invoke(null,$root,'production','pagament',base64_encode('B'.substr($raw,1))) === null);
     checkLegacy($check($token, array_replace($scope,['id_insc'=>778]))); // same receipt, current active enrollment
     checkLegacy(!$check($token, array_replace($scope,['idpag'=>12346])));
     checkLegacy(!$check($token, array_replace($scope,['source'=>'PACK'])));
@@ -76,6 +80,7 @@ try {
         $path=$root.'/production/'.substr($hash,0,2).'.tsv';
         file_put_contents($path,$hash."\t".$source."\t987\n");
         checkLegacy($matches->invoke(null,$root,'production',$route,$tok,['source'=>$source,'idpag'=>987]));
+        checkLegacy($lookup->invoke(null,$root,'production',$route,$tok) === ['source'=>$source,'idpag'=>987]);
         unlink($path);
     }
 } finally {
