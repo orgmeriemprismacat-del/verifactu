@@ -123,6 +123,37 @@ final class MigrationMasterPanel
         if (!$r || (isset($r['run']) && $r['run']!==$files[0][1])) return null;
         return [$r,$files[0][1],$files[0][0]];
     }
+    /** Filesystem-only observation. Never starts an APPLY or changes pins. */
+    private static function uncertainGraph(string $private,string $env,?array $job):string{
+        if($env!=='production'||($job['task']??null)!=='dev-graph-apply-panel'||($job['status']??null)!=='UNCERTAIN'||!self::name($job['run']??null))return '';
+        $base='migration-dev-graph-data/'.$job['run'].'/';$h=[self::class,'h'];
+        $out='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><h3>APPLY incert · contrast dels fitxers</h3><ul>';
+        $expected=['cron.php'=>'32244248cbb0e3bbbb878dc2e82def358da772fee9a15abf5db259880dbd345f','panel-apply-cron.php'=>'8fc827fe84b56967edd91e877182dde8e88c44dd26d5e864f1126c69b8cd1424','panel-authorization.php'=>'d64e663cc84cc0264cbaf3753fa467c05e5e42c097190f3b22c9685b47bee6e4'];
+        foreach($expected as $name=>$sha){$path=$private.'/migration-dev-graph/'.$name;$good=realpath($path)===$path&&!is_link($path)&&is_file($path)&&filesize($path)<1048576&&hash_file('sha256',$path)===$sha;$out.='<li>'.$h($name).' · '.($good?'VERSIÓ EXACTA':'ABSENT O VERSIÓ DIFERENT').'</li>';}
+        $dir=$private.'/'.rtrim($base,'/');$good=realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0&&is_writable($dir);$out.='<li>Directori del run · '.($good?'PRIVAT I ESCRIVIBLE DES DEL PANELL':'REVISAR DIRECTORI/PERMISOS').'</li>';
+        foreach(['panel-apply-authorization.json','apply-state.json','apply-report.json'] as $name){$path=$private.'/'.$base.$name;$present=is_file($path);$good=$present&&realpath($path)===$path&&!is_link($path)&&(fileperms($path)&0077)===0&&is_readable($path);$out.='<li>'.$h($name).' · '.($good?'PRESENT':($present?'REVISAR PERMISOS':'ABSENT')).'</li>';}
+        $r=self::json($private,$base.'apply-report.json');$code=$r['code']??null;if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code))$out.='<li>Codi del propietari · '.$h($code).'</li>';
+        $s=self::json($private,$base.'apply-state.json');if(is_int($s['cursor']??null)&&$s['cursor']>=0)$out.='<li>Checkpoint privat · '.$h($s['cursor']).' components (no conciliació)</li>';
+        return $out.'</ul><p>Observació del sistema de fitxers, no prova d’absència de commits ni diagnòstic del PHP CLI. No esborrar ni substituir els fitxers segellats. Conservar el mateix run.</p></div>';
+    }
+    /** Parallel, read-only GESTIO sidecar, outside the single writer queue. */
+    private static function originalReview(string $private,string $env):?array{
+        if($env!=='production')return null;
+        $r=self::json($private,'migration-original-review-data/prod-historical-bulk-20270102-03/report.json');
+        if(!$r||($r['format']??null)!=='PRISMA_GRAPH_ORIGINAL_REVIEW_V1'||($r['environment']??null)!=='production'||($r['run']??null)!=='prod-historical-bulk-20270102-03'||($r['preview_sha256']??null)!=='2dfa7bc79bd14aafdcc3d805f473c3c0dbc508f06fcc63799eeba6aa8b42806a'||($r['total']??null)!==56422||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false||!is_int($r['processed']??null)||$r['processed']<0||$r['processed']>56422||!in_array($r['status']??null,['IN_PROGRESS','FINISHED','ERROR'],true))return null;
+        if($r['status']!=='ERROR'&&(!is_array($r['route_counts']??null)||array_sum($r['route_counts'])!==$r['processed']||($r['status']==='FINISHED'&&$r['processed']!==$r['total'])))return null;
+        return $r;
+    }
+    private static function originalReviewHtml(?array $r):string{
+        $h=[self::class,'h'];$o='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><h3>Contrast paral·lel · originals retinguts</h3>';
+        if(!$r)return $o.'<p>56.422 components GRAPH_ORIGINAL_CHANGED del PREVIEW principal. Diagnòstic de lectura GESTIO, independent de l’APPLY. Pendent d’informe.</p><p>Cron privat: <code>htdocs/private/migration-dev-graph/original-review-cron.php</code></p></div>';
+        $pct=number_format(100*$r['processed']/$r['total'],1,',','.');$o.='<p><b>'.$h($r['status']).'</b> · '.$h($pct).'% · '.$h(number_format($r['processed'],0,',','.')).' / 56.422 components · '.$h(number_format($r['total']-$r['processed'],0,',','.')).' pendents.</p><progress value="'.$h($r['processed']).'" max="56422" style="width:100%"></progress>';
+        if($r['status']==='ERROR')return $o.'<p>Bloqueig: '.$h($r['code']??'ERROR').'. Conserva el checkpoint; cap escriptura de BD.</p></div>';
+        $labels=['ORIGINAL_EXACT_NOW'=>'Original exacte ara (candidat a nou PREVIEW)','AMOUNT_REPRESENTATION_ONLY'=>'Mateixos cèntims; format diferent','PAYMENT_METADATA_ONLY'=>'Només metadades de cobrament (prova pendent)','FISCAL_OR_IDENTITY_DIFFERENCE'=>'Diferència fiscal/identitat (revisió)','ORIGINAL_INVALID_OR_MISSING'=>'Original invàlid o absent'];
+        $o.='<ul>';foreach($labels as $key=>$label){$n=$r['route_counts'][$key]??0;if(is_int($n)&&$n>=0)$o.='<li>'.$h($label).' · '.$h(number_format($n,0,',','.')).'</li>';}$o.='</ul>';
+        if(is_array($r['field_signatures']??null)){$o.='<p><b>Patrons principals de camps divergents</b></p><ul>';foreach(array_slice($r['field_signatures'],0,8,true) as $k=>$v)if(is_int($v)&&$v>=0)$o.='<li>'.$h($k).' · '.$h(number_format($v,0,',','.')).' components</li>';$o.='</ul>';}
+        return $o.'<p>Resultat parcial/rolling. No és READY ni autoritza correccions. Detalls i mostres només al report privat <code>migration-original-review-data/prod-historical-bulk-20270102-03/report.json</code>. No agafa els locks de WEB/SIF.</p></div>';
+    }
     public static function report(string $private,string $env,string $id): ?array {
         $paths=[
             'custody-preview'=>['migration-custody-preview-data','report.json'],
@@ -564,7 +595,8 @@ final class MigrationMasterPanel
         $catalog=require __DIR__.'/catalog.php';
         $registry=self::json($private,'migration-master/runs.local.json');
         $h=[self::class,'h'];
-        $refresh=self::refreshActive($private,$cfg,$current);
+        $originalReview=self::originalReview($private,$env);
+        $refresh=self::refreshActive($private,$cfg,$current)||($originalReview['status']??null)==='IN_PROGRESS';
         [$job,$owners]=self::allOwners($private,$env);
         $out='<div id="migration-master"'.($refresh?' data-master-refresh="10"':'').' style="padding:1.2rem;background:white;border-radius:12px;margin:1rem 0">'
             .'<h2>Full mestre de migracions · '.$h(strtoupper($env)).'</h2>'
@@ -574,6 +606,8 @@ final class MigrationMasterPanel
             $out.='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><b>Procés encarregat · '.$h($job['task']).'</b> · '.$h($job['run']).' · '.$h($job['status'])
                 .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
         }
+        $out.=self::uncertainGraph($private,$env,$job);
+        if($env==='production')$out.=self::originalReviewHtml($originalReview);
         $out.=self::incidents($private,$env,$job,$owners);
         $out.=self::holdExceptions($private,$env);
         $out.=self::packSummary($private,$env);
