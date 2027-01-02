@@ -7309,3 +7309,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01 · Destinatari sota el codi
 
 **ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md). Recuperar la màscara SMTP sota el codi en totes les pantalles OTP; pont històric només si el localitzador està íntegrament autenticat, mantenir CBC i errors neutres. Sense dades, flags, pagaments ni desplegament.
+
+### DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01 · Fracció prèvia liquidada no és intent pendent de retirar
+
+**Acordada per Meriem, 02/01/2027.** [Decisió i evidència](DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01.md). CURS/AP, USOC/directe, PACK i GRUP: prova positiva de les cinc custòdies i assignacions completes abans d'ometre la retirada del PENDING ja liquidat. Nou checkout sota els guards de saldo, no mutació de cobrament/owner, replays i SUPERSEDED/REVIEW no relaxats. 413 comprovacions UC112 i regressions específiques PASS; fallades prèvies de suites antigues contrastades a la base. MySQL/HTTP/FTP pendents; cap modificació de dades ni flag.

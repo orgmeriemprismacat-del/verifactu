@@ -369,23 +369,9 @@ final class RedsysCoursePaymentStatusService
         return ($notification['STATUS'] ?? null) !== ((int) $response <= 99 ? 'VALIDATED' : 'ERROR');
     }
 
-    /** InvoiceService returns its fiscal/document projection under status.
-     * It describes asynchronous downstream work, separately from the settled
-     * receipt already bound above to a successful queue job and both UUIDs.
-     */
     private function completedWorkerStatus(mixed $status): bool
     {
-        if ($status===null || $status==='' || $status==='PROCESSED') return true;
-        if (!is_array($status) || array_is_list($status)) return false;
-        $keys=array_keys($status);sort($keys,SORT_STRING);
-        if ($keys!==['aeat','document','document_type','fiscal_queue','invoice','payment','pdf']
-            || $status['invoice']!=='ISSUED'
-            || !in_array($status['payment'],['PAID','PARTIALLY_PAID'],true)
-            || !is_string($status['aeat']) || !is_string($status['pdf'])) return false;
-        foreach ($status as $value) {
-            if ($value!==null && (!is_string($value) || !preg_match('/^[A-Z][A-Z0-9_]{0,39}$/D',$value))) return false;
-        }
-        return true;
+        return RedsysWorkerResultClassifier::isCompletedStoredStatus($status);
     }
 
     private function result(
