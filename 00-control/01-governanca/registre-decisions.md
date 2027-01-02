@@ -7317,3 +7317,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01 · Fracció prèvia liquidada no és intent pendent de retirar
 
 **Acordada per Meriem, 02/01/2027.** [Decisió i evidència](DEC-UC112-CONSOLIDATED-RECEIPT-2027-01-02-01.md). CURS/AP, USOC/directe, PACK i GRUP: prova positiva de les cinc custòdies i assignacions completes abans d'ometre la retirada del PENDING ja liquidat. Nou checkout sota els guards de saldo, no mutació de cobrament/owner, replays i SUPERSEDED/REVIEW no relaxats. 413 comprovacions UC112 i regressions específiques PASS; fallades prèvies de suites antigues contrastades a la base. MySQL/HTTP/FTP pendents; cap modificació de dades ni flag.
+
+### DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01 · Màscara del destinatari per a CBC original acreditat
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01.md). Mateixa màscara sota el codi; llegeix evidència privada del token original complet, entorn, ruta, font i IDPAG, només després d'abast i SMTP acceptat. Contacte OTP vigent, CBC no acreditats neutres. Cap DML, flag o desplegament; originals reals pendents d'acreditar.
