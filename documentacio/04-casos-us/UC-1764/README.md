@@ -1,5 +1,7 @@
 # UC-1764 · Cas d'ús transversal: accés al pagament mitjançant codi temporal
 
+> **02/01/2027 · PROD transitori:** les invitacions ct3 i gt3 són permanents i autenticades amb secrets de producte existents, sense activar cutover/OTP; PAY conserva OTP on el gate ja ho exigeix, valida producte i estat abans del codi i manté CBC. [Decisió i límits](../../../00-control/01-governanca/DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01.md).
+
 > **ACTUALITZACIÓ D'ESTAT · 16/11/2026:** la implementació del codi temporal **ja està fusionada a `main`** (#1768) juntament amb #1777 (Redsys), #1781 (JS) i #1782 (diagnòstic 503). Les expressions «en branca/no fusionada» del tall inicial de 14/11 són **històriques i superades pel que fa a la integració**, però no equivalen a desplegament ni a E2E. [Revalidació 16/11, esquema i auditoria](03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). Una proposta posterior amplia l'auditoria d'errors, encara sense prova MySQL/SMTP real.
 
 
