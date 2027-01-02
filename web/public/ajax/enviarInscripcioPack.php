@@ -753,7 +753,8 @@ try {
 	$packLinkSigner = null;
 	$uc107PackStage = 'PAYMENT_LINK_PREFLIGHT';
 	try {
-		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)) {
+		if (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+                || GroupedPaymentAccessToken::productionPermanentAvailable('PACK')) {
 			if (!is_callable([GroupedPaymentAccessToken::class, 'enrollmentSigner'])
 				|| !is_callable([GroupedPaymentAccessToken::class, 'preflightFailureReason'])) {
 				throw new RuntimeException('GROUPED_LINK_RELEASE_OUTDATED');
@@ -775,6 +776,8 @@ try {
 	} catch (Throwable $linkFailure) {
 		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);
 	}
+	if (getenv('SIF_ENV')==='production' && $packLinkSigner===null)
+		error_log('PACK_PAYMENT_PERMANENT_SECRET_UNAVAILABLE legacy_fallback=1');
 	$uc107PackStage = 'ACADEMIC_LOCKS';
 	$uc107Attempted = true;
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
