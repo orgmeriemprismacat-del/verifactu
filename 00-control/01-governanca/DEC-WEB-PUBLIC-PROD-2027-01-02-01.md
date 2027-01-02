@@ -1,0 +1,24 @@
+# DEC-WEB-PUBLIC-PROD-2027-01-02-01 — Pàgines públiques PROD i layout WEB canònic
+
+**Data:** 02/01/2027. **Estat:** ACORDADA expressament per Meriem.
+**Font:** «activa totes les pagines per prod també i també diga'm si necessiten algun flag en especific. soluciona el rror del slider» i «volia eliminar aquestes carpetes de l'arrel i deixar nomes app/ o public/ajax. a web dev no teniem res de ajax a l'arrel».
+
+## Decisió i límits
+
+1. Mateixa elegibilitat GET/HEAD pública que DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01: només `SIF_ENV=production` i host exacte WWW/prisma.cat, sense flags de preview. DEV/PRE conserven host i flag particulars; TEST i combinacions incorrectes denegades. No es canvien filtres, consultes, identificació ni autoritat de lectura, transaccions, ACL o escriptors. No es modifica el runtime real.
+2. S'eliminen només les barreres d'entorn del contingut públic: perfils (llistat/fitxes), CDD (llistat/fitxes), subvencionats, estiu, tallers (llistat), CMS/FAQ/legals, contacte, docents/autors (llistats i fitxes de nom públic), sorteigs, jornades, trobades i informació de descomptes. Els tastets ja tenen política PROD; es comparteix la funció. Les URLs desconegudes i els mètodes no admesos continuen denegats. `/app/reglets-cuisenaire` no és una pàgina recuperada: es manté el bloqueig específic perquè la font dinàmica/sandbox no està revisada.
+3. En PROD, només una pàgina d'informació que ha passat lectura i decoració de shell obté canonical WWW i elimina el noindex provisional. Les rutes legals nofollow i les fitxes individuals de persones conserven noindex; les últimes tenen paritat i consentiment editorial/SEO no acreditats. Les respostes d'error, previews i fragments AJAX mantenen noindex. No es promet paritat SEO de totes les metadades originals.
+4. Els modals amb scope explícit (fins i tot no vàlid) passen pel lector compartit i les seves validacions; no cauen a una classe legacy. Els consumidors antics WEB PRE/PROD sense scope conserven el fallback existent. El JS del resum admet els quatre hosts WEB, mai PAY. No s'activen descomptes ni escriptors ni s'afegeixen accions de pagament.
+5. Contacte GET/HEAD no exigeix flag PROD; el **POST** manté `WEB_CONTACT_FORM_ENABLED=1` com a autorització separada a tots els entorns. PROD i PRE transport original `Mail.php`, dos destinataris lògics originals i ticket diferenciat; DEV només mock/redirect. Host verificat, Origin exacte, Fetch Metadata, CSRF, honeypot, sessió i throttling intactes. No s'envia cap correu durant aquesta feina.
+6. Slider: inicialització de llista, eliminació de la variable errònia `$orderAnt` i array no inicialitzat; es preserva l'ordre entre grups (SQL ORDRE) i es barreja només dins de cada ordre, inclòs l'últim. Zero sliders és HTML buit vàlid; errors Throwable de l'AJAX no exposen stack trace. No es modifica cap fila.
+7. WEB PROD adopta la disposició física existent DEV: DocumentRoot `htdocs/public`, AJAX únicament `htdocs/public/ajax`, classes `htdocs/app`, llibreries `htdocs/vendor`, secrets/config privada `htdocs/private`. Només `web/public/.htaccess` és el fitxer de rutes de la release WEB. L'arxiu `web/.htaccess` continua al repositori com a referència, no és un altre DocumentRoot. La projecció privada plana PAY i el seu manifest segellat no es regeneren en aquesta incidència WEB; no s'han afegit rutes públiques PAY. Cal contrastar/arxivar carpetes antigues del hosting abans de retirar-les, especialment evidències i cron/recursos; no eliminar dades.
+
+**SUPERADA PARCIALMENT PER aquesta decisió** l'exclusió PROD de DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01, DEC-WEB-RESUM-COMPARTIT-2026-11-02-01 i DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 / DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 en l'abast exacte anterior (no els controls operatius). DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 s'amplia a la mateixa topologia PROD, sense canviar PAY. DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01 i DEC-WEB-LECTURES-PUBLIQUES-2026-12-29-01 preservades.
+
+Alternatives descartades: copiar tota WEB original, crear un segon AJAX a l'arrel, simular DEV a PROD, activar tots els flags o obrir POST genèricament. Cap impacte funcional INTRANET o fiscal.
+
+## Proves i estats
+
+- DOCUMENTAT i IMPLEMENTAT: aquesta candidata i els fitxers del [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-PUBLIC-PAGES-2027-01-02.md).
+- PROVAT localment amb PHP 8.2 WASM, 43 fitxers PHP parsejats; `web/tests/public_production_pages_no_db.php` 230 PASS; tastets, composició Mail amb stub, Contacte renderer i resum PHP PASS. Contracte Node de resum PASS i sintaxi JS. Sense DB ni xarxa, no suite integral del repositori.
+- VERIFICAT / DESPLEGAT: pendent HTTP/MySQL/FTP PROD, SMTP real, CSS/JS/navegador i depurar fitxers físics antics. Cap canvi de dades, secrets, flags o configuració de vhost efectiu per aquesta PR.

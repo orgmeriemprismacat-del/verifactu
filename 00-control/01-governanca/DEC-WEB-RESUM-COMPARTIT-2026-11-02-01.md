@@ -1,5 +1,7 @@
 # DEC-WEB-RESUM-COMPARTIT-2026-11-02-01
 
+> **02/01/2027 — SUPERADA PARCIALMENT PER [DEC-WEB-PUBLIC-PROD-2027-01-02-01](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md)** la limitació anterior a DEV/PRE, només en el perímetre WEB públic exprés de la nova decisió. Conservar les validacions de negoci/dades, els límits PAY/SIF i els estats de desplegament independents.
+
 **Data:** 02/11/2026  
 **Precisió posterior (17/11/2026):** la restricció a preus orientatius i enllaços de navegació WEB queda **SUPERADA PARCIALMENT** per la confirmació expressa [DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md). El checkout, promocions personals i PAY/SIF continuen fora del resum.  
 **Estat:** ACORDADA en el principi de reutilització.  

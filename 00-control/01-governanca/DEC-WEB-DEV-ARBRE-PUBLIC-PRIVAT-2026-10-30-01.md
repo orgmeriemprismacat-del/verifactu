@@ -1,5 +1,7 @@
 # DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+> **02/01/2027 — SUPERADA PARCIALMENT PER [DEC-WEB-PUBLIC-PROD-2027-01-02-01](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md)** la limitació anterior a DEV/PRE, només en el perímetre WEB públic exprés de la nova decisió. Conservar les validacions de negoci/dades, els límits PAY/SIF i els estats de desplegament independents.
+
 **Autorització posterior de fusió:** «llavors fusiona amb el main», registrada
 a [EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01](EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md).
 **SUPERADA només la restricció de merge a main** de les fotografies anteriors;

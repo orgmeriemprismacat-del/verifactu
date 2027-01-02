@@ -376,7 +376,7 @@ final class PublicTastetsOriginalLayout
             '</div></div></div></main>' . $inlineSummary .
             '<footer class="prisma-footer"></footer>' .
             '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
-            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=6"></script>' : '') .
+            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=7-prod-20270102"></script>' : '') .
             '</body></html>';
     }
 

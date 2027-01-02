@@ -18,17 +18,7 @@ final class PublicTastetsReadOnlyPage
     /** DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01: no signup or write authorization. */
     public static function audience(string $environment, string $host, string $previewFlag): ?string
     {
-        $host = strtolower($host);
-        if ($environment === 'production' && in_array($host, ['www.prisma.cat', 'prisma.cat'], true)) {
-            return 'production';
-        }
-        if ($previewFlag === '1' && (
-            ($environment === 'development' && $host === 'web-dev.prisma.cat')
-            || ($environment === 'preproduction' && $host === 'web-pre.prisma.cat')
-        )) {
-            return 'preview';
-        }
-        return null;
+        return PublicReadOnlyRouteUri::audience($environment, $host, $previewFlag);
     }
 
     public static function render(bool $detail): void

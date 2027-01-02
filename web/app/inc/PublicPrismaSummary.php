@@ -2,10 +2,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
 /**
- * Single, read-only summary model + renderer for WEB-DEV courses, CDD and packs.
- * Legacy production remains on Curs::crearTastet / Pack::crearTastet.
+ * Single, read-only summary model + renderer for public WEB courses, CDD and packs.
+ * Scoped public reads use this model on all WEB hosts; unscoped legacy callers are separate.
  * No price/discount/registration assertions without the transactional authority.
  */
 final class PublicPrismaSummary
@@ -21,9 +22,7 @@ final class PublicPrismaSummary
             ? 'WEB_PROFILES_READ_ONLY_ENABLED'
             : ($scope === 'tastet' ? 'WEB_TASTETS_READ_ONLY_ENABLED'
                 : 'WEB_CATALOG_READ_ONLY_ENABLED');
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv($flag) !== '1') {
+        if (PublicReadOnlyRouteUri::configuredAudience($flag) === null) {
             throw new RuntimeException('WEB_SUMMARY_NOT_READY', 503);
         }
     }

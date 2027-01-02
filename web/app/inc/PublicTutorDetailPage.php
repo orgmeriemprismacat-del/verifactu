@@ -32,9 +32,8 @@ final class PublicTutorDetailPage
         if (!preg_match('~^/docents/[a-z0-9][a-z0-9-]{1,99}/?$~D', $uri)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_TUTOR_DETAIL_READ_ONLY_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_TUTOR_DETAIL_READ_ONLY_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_TUTOR_DETAIL_NOT_READY');
         }
         try {
@@ -43,13 +42,11 @@ final class PublicTutorDetailPage
             error_log('WEB_TUTOR_DETAIL_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_TUTOR_DETAIL_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        try {
+            PublicPrismaShell::send($html, $audience, $uri, $method, false);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
     }
 

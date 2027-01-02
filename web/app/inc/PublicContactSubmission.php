@@ -2,9 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
 /**
- * Contact form for WEB-DEV. The historical GET email endpoint is deliberately
+ * Contact form for WEB, with separate delivery authorization. The historical GET email endpoint is deliberately
  * NOT reused: personal data must be posted, CSRF-checked and server-validated.
  * Real recipients are never contacted from development.
  */
@@ -12,6 +13,11 @@ final class PublicContactSubmission
 {
     public static function available(): bool
     {
+        // Contact form remains independently opt-in on every environment.
+        if (getenv('WEB_CONTACT_FORM_ENABLED') !== '1') return false;
+        if (PublicReadOnlyRouteUri::configuredAudience('WEB_CONTACT_FORM_ENABLED') === 'production') {
+            return true;
+        }
         if (getenv('SIF_ENV') === 'preproduction') {
             return strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-pre.prisma.cat'
                 && getenv('WEB_CONTACT_FORM_ENABLED') === '1';
@@ -89,7 +95,7 @@ final class PublicContactSubmission
         }
 
         require_once PrismaWebLayout::path('Mail.php');
-        $ticket = ($development ? 'DEV-' : 'PRE-') . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
+        $ticket = ($development ? 'DEV-' : (getenv('SIF_ENV') === 'production' ? 'PROD-' : 'PRE-')) . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
         $messages = self::mailMessages($data, $ticket);
 
         foreach ($messages as $kind => $message) {
@@ -134,7 +140,7 @@ final class PublicContactSubmission
             || preg_match('/\A.{1,120}\z/us', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/u', $name) !== 0
             || !self::safeEmail($data['email'])
-            || !preg_match('/^(?:DEV|PRE)-[0-9]{14}-[a-f0-9]{8}$/D', $ticket)) {
+            || !preg_match('/^(?:DEV|PRE|PROD)-[0-9]{14}-[a-f0-9]{8}$/D', $ticket)) {
             throw new InvalidArgumentException('WEB_CONTACT_INVALID_MAIL_DATA');
         }
 

@@ -26,10 +26,8 @@ assert(legacyEndpoint.includes('PublicPrismaSummary::respondHtml()'),
     'DEV existing generic endpoint uses shared provider');
 assert(legacyEndpoint.includes("X-Prisma-Summary-Dispatch: shared"),
     'shared endpoint exposes a stable dispatcher marker');
-assert(legacyEndpoint.includes("getenv('SIF_ENV') === 'development'") &&
-    legacyEndpoint.includes("['catalog', 'cdd', 'profile', 'tastet']") &&
-    legacyEndpoint.includes("$webDevHost || $devScopedRequest"),
-    'scoped development requests never fall back silently to legacy Curs');
+assert(legacyEndpoint.includes("$webDevHost || array_key_exists('scope', $_GET)"),
+    'all scoped requests use the validated reader; never silently fall back to legacy Curs');
 assert(legacyEndpoint.includes("PublicPrismaSummary::respondHtml()"),
     'same master handles catalog and professional-profile summary');
 
@@ -38,7 +36,7 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=6'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.js?ver=7-prod-20270102'), 'CDD loads common JS');
 assert(cddPage.includes('prisma-resum.css?ver=7'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
 assert(oldCddScript.includes('prisma-resum.css?ver=7'),
@@ -65,10 +63,10 @@ assert(provider.includes('SELECT CODI FROM videos'),
 assert(provider.includes("videoId"), 'video data normalized');
 assert(!provider.includes('INSERT INTO') && !provider.includes('UPDATE ')
        && !provider.includes('DELETE FROM'), 'summary is read-only');
-assert(provider.includes("getenv('SIF_ENV') !== 'development'"),
-       'DEV gate retained');
+assert(provider.includes("PublicReadOnlyRouteUri::configuredAudience($flag) === null"),
+       'same strict policy for production and preview hosts');
 assert(provider.includes("'WEB_CATALOG_READ_ONLY_ENABLED'") &&
-       provider.includes("getenv($flag) !== '1'"),
+       provider.includes("PublicReadOnlyRouteUri::configuredAudience($flag)"),
        'existing catalog gate remains enforced by scope');
 assert(sharedJS.includes('youtube-nocookie.com/embed/'), 'one controlled video');
 assert(sharedJS.includes("media.querySelectorAll('iframe')"), 'video stopped on modal close');
@@ -141,7 +139,7 @@ assert(provider.includes("is_file(PrismaWebLayout::path(ltrim($image, '/')))"),
        'missing video cover falls back to the course image');
 const profilePage=read('app/inc/PublicProfilesOriginalLayout.php');
 assert(profilePage.includes('prisma-resum.css?ver=7') &&
-       profilePage.includes('prisma-resum.js?ver=6'),
+       profilePage.includes('prisma-resum.js?ver=7-prod-20270102'),
        'profiles do not keep outdated summary CSS/JS cached');
 assert(read('public/js1619773569/cdd-tastet.js').includes('prisma-resum.css?ver=7'),
        'CDD legacy fallback uses current summary stylesheet');
@@ -213,9 +211,9 @@ const scripts = [
 ];
 for(const file of entrypoints) {
  const page=read(file);
- assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
+ assert(page.includes("['development', 'preproduction']"), file+' preview-only asset gate');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
- assert(page.includes('prisma-resum.js?ver=6'), file+' shared script');
+ assert(page.includes('prisma-resum.js?ver=7-prod-20270102'), file+' shared script');
  assert(page.includes('prisma-resum.css?ver=7'), file+' shared style');
 }
 const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
@@ -239,9 +237,11 @@ for(const file of scripts) {
  assert.equal(await mockWindow.PrismaSummary.open('../not-safe','0','cdd'),false,
      'reject traversal before requesting');
  mockWindow.location.hostname='www.prisma.cat';
- assert.equal(mockWindow.PrismaSummary.enabled(),false,'production host disabled');
- assert.equal(await mockWindow.PrismaSummary.open('ABC','0','catalog'),false,
-     'do not take over legacy prod script');
+ assert.equal(mockWindow.PrismaSummary.enabled(),true,'production shared controller enabled');
+ assert.equal(await mockWindow.PrismaSummary.open('../not-safe','0','cdd'),false,
+     'production still rejects traversal');
+ mockWindow.location.hostname='pay.prisma.cat';
+ assert.equal(mockWindow.PrismaSummary.enabled(),false,'PAY host disabled');
  assert(registered.click && registered.keydown, 'one delegated set of modal controls');
  console.log('WEB shared summary source, scripts, guards PASS (no DB / E2E)');
 })().catch(error=>{console.error(error);process.exit(1);});
