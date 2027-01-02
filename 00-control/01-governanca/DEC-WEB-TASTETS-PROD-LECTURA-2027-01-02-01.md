@@ -1,5 +1,7 @@
 # DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01 — Visualització pública i payload d'inscripció del tastet
 
+**SUPERADA PARCIALMENT:** la restricció hard-503 de l'alta i comprovació es reemplaça per [DEC-UC108-ALTA-ORIGINAL-2027-01-02-01](DEC-UC108-ALTA-ORIGINAL-2027-01-02-01.md). Es conserva la política de lectura i els límits d'aquesta decisió.
+
 **Data:** 02/01/2027 · **Estat:** ACORDADA per Meriem, que demana «vull que es mostri com els tastets d'ara en mode production» i indica que el payload mailing ha de ser 1.
 
 **Abast:** WEB, UC-108. Supera la restricció del renderitzador de llistat/fitxa a DEV/PRE només per a GET/HEAD en `production` amb `www.prisma.cat` o `prisma.cat`. Es conserva el renderitzador original, el lector SELECT-only, la BD d'entorn validada per WebDatabaseConfig i els gates DEV/PRE. No s'activen flags. Els documents PROD correctament renderitzats disposen de canonical WWW; errors i previews mantenen noindex. No es canvien rutes PAY, dades, preus ni SIF (DEC-108-06).
