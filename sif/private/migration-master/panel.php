@@ -138,9 +138,23 @@ final class MigrationMasterPanel
             }$out.='<li>'.$h($name).' · '.$h($observed).'</li>';
         }
         $dir=$private.'/'.rtrim($base,'/');$good=realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0&&is_writable($dir);$out.='<li>Directori del run · '.($good?'PRIVAT I ESCRIVIBLE DES DEL PANELL':'REVISAR DIRECTORI/PERMISOS').'</li>';
-        foreach(['panel-apply-authorization.json','apply-state.json','apply-report.json'] as $name){$path=$private.'/'.$base.$name;$present=is_file($path);$good=$present&&realpath($path)===$path&&!is_link($path)&&(fileperms($path)&0077)===0&&is_readable($path);$out.='<li>'.$h($name).' · '.($good?'PRESENT':($present?'REVISAR PERMISOS':'ABSENT')).'</li>';}
+        foreach(['panel-apply-authorization.json','apply-state.json','apply-report.json','verify-state.json','verify-report.json'] as $name){$path=$private.'/'.$base.$name;$present=is_file($path);$good=$present&&realpath($path)===$path&&!is_link($path)&&(fileperms($path)&0077)===0&&is_readable($path);$out.='<li>'.$h($name).' · '.($good?'PRESENT':($present?'REVISAR PERMISOS':'ABSENT')).'</li>';}
         $r=self::json($private,$base.'apply-report.json');$code=$r['code']??null;if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code))$out.='<li>Codi del propietari · '.$h($code).'</li>';
         $s=self::json($private,$base.'apply-state.json');if(is_int($s['cursor']??null)&&$s['cursor']>=0)$out.='<li>Checkpoint privat · '.$h($s['cursor']).' components (no conciliació)</li>';
+        $out.='<li>Coordinador carregat · '.(method_exists('MigrationMasterWorkflow','graphCrlfBootRepair')?'PEDAÇ CRLF DISPONIBLE':'PEDAÇ CRLF NO CARREGAT').'</li>';
+        // Never render configuration contents or their digests. Compare only
+        // the allowlisted paths of the actual descriptor and the existing job.
+        try{
+            $t=MigrationMasterWorkflow::descriptor('dev-graph-apply-panel',$env,$job['run']);
+            $actual=MigrationMasterWorkflow::configPins($private,$t);$prior=$job['pins']??[];$different=[];
+            foreach($actual as $rel=>$digest)if(!array_key_exists($rel,$prior)||$prior[$rel]!==$digest)$different[]=$rel;
+            $extra=count(array_diff_key($prior,$actual));
+            $out.='<li>Pins diferents · '.count($different).($extra?' · '.$extra.' pins antics addicionals':'').'</li>';
+            foreach($different as $rel)$out.='<li>Pin diferent · <code>'.$h($rel).'</code></li>';
+            if($actual===$prior)$out.='<li>Pins originals · EXACTES</li>';
+            elseif(!$different&&!$extra)$out.='<li>Pins originals · MATEIX MAPA, ORDRE DIFERENT</li>';
+            elseif(method_exists('MigrationMasterWorkflow','graphCrlfBootRepair'))$out.='<li>Represa CRLF · '.(MigrationMasterWorkflow::graphCrlfBootRepair($private,$job,$actual)?'CANVI AUTORITZABLE AMB LA CONFIRMACIÓ ORIGINAL':'CONFLICTE · no reprenguis').'</li>';
+        }catch(Throwable $e){$code=$e instanceof DomainException&&preg_match('/^MASTER_[A-Z0-9_]{2,100}$/D',$e->getMessage())?$e->getMessage():'MASTER_PIN_DIAGNOSTIC';$out.='<li>Contrast de pins · '.$h($code).'</li>';}
         return $out.'</ul><p>Observació del sistema de fitxers, no prova d’absència de commits ni diagnòstic del PHP CLI. No esborrar ni substituir els fitxers segellats. Conservar el mateix run.</p></div>';
     }
     /** Parallel, read-only GESTIO sidecar, outside the single writer queue. */

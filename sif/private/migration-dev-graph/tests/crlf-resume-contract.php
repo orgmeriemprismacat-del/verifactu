@@ -28,6 +28,10 @@ try{
  $resume=['task'=>'dev-graph-apply-panel','run'=>$run,'ack'=>'1','confirm'=>'REPRENDRE dev-graph-apply-panel '.$run];
  put($owner.'/panel-apply-cron.php',crlf($entry));$t=W::descriptor($resume['task'],'production',$run);$current=W::configPins($dir,$t);
  ok(W::graphCrlfBootRepair($dir,$held,$current),'exact one-time replacement accepted');
+ require_once dirname(__DIR__,2).'/migration-master/panel.php';
+ $diagnostic=new ReflectionMethod(MigrationMasterPanel::class,'uncertainGraph');
+ $html=$diagnostic->invoke(null,$dir,'production',$held);
+ ok(str_contains($html,'PEDAÇ CRLF DISPONIBLE')&&str_contains($html,'Pins diferents · 1')&&str_contains($html,'Pin diferent · <code>migration-dev-graph/panel-apply-cron.php</code>')&&str_contains($html,'CANVI AUTORITZABLE')&&!str_contains($html,$current['migration-dev-graph/graph.local.php']),'panel diagnoses exact differing pin without config hashes');
  put($owner.'/panel-apply-cron.php',$entry);ok(W::graphCrlfBootRepair($dir,$held,W::configPins($dir,$t)),'LF replacement also accepted');
  put($owner.'/panel-apply-cron.php',crlf($entry)."// unexpected\n");reject(fn()=>W::enqueue($dir,$c,$resume,$s,$now+2),'MASTER_GRAPH_ORIGINAL_PIN');
  put($owner.'/panel-apply-cron.php',crlf($entry));
