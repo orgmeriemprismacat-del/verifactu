@@ -32,4 +32,7 @@ check(!str_contains($tutor,'<script') && !str_contains($tutor,'mailto:'), 'no tu
 rejected(static fn()=>PublicTutorDetailPage::renderContent(['','Gómez']));
 rejected(static fn()=>PublicTutorDetailPage::renderContent(['Name','']));
 rejected(static fn()=>PublicTutorDetailPage::renderContent(['Name','Surname','extra']));
+$full = PublicTutorDetailPage::renderContent(['Laia', 'Gómez', 'Mestra & autora', '<p>Currículum <strong>públic</strong></p><script>window.bad=1</script>', '/img/docents/laia-large.webp', '2']);
+check(str_contains($full, 'Mestra &amp; autora') && str_contains($full, '/img/docents/laia-large.webp?ver=2') && str_contains($full, '<strong>públic</strong>'), 'original public curriculum');
+check(!str_contains($full, '<script>'), 'curriculum sanitized');
 echo "Accreditation/tutor pure HTML PASS (no DB/network)\n";

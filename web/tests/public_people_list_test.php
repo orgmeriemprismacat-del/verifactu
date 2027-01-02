@@ -11,7 +11,7 @@ function pReject(callable $fn): void {
         'typed invalid-list rejection'
     ); }
 }
-$people = [['Laia <X>', 'Gómez & Roca'], ['Marta', 'Pons']];
+$people = [['Laia <X>', 'Gómez & Roca', '/docents/laia-test', '/img/docents/laia-small.webp', '2'], ['Marta', 'Pons', 'https://evil.example', 'https://evil.example/portrait.webp', '1']];
 foreach (['docents','autors'] as $kind) {
     $html = PublicPeopleListPage::renderList($kind, $people);
     pAssert(str_contains($html, 'Laia &lt;X&gt; Gómez &amp; Roca'), 'escaped names');
@@ -19,6 +19,8 @@ foreach (['docents','autors'] as $kind) {
     pAssert(!str_contains($html, 'https://') && !str_contains($html, 'mailto:'), 'no third-party/PII links');
     pAssert(!str_contains($html, 'DNI') && !str_contains($html, 'IBAN'), 'no identifiers');
     pAssert(str_contains($html, '<h1>'), 'accessible heading');
+    pAssert(str_contains($html, 'prisma-single-docent') && str_contains($html, '/img/docents/laia-small.webp?ver=2') && str_contains($html, '/docents/laia-test'), 'legacy cards and original safe paths');
+    pAssert(!str_contains($html, 'evil.example'), 'unsafe profile and image removed');
 }
 pReject(static fn() => PublicPeopleListPage::renderList('docents', []));
 pReject(static fn() => PublicPeopleListPage::renderList('autors', [['', 'Pons']]));

@@ -67,22 +67,31 @@ class Slideshow {
    */
    public function mostrarSlideShow() {
       if ($this->nElements === 0) return '';
+      // A broken image record must not suppress all valid campaigns. Render first
+      // so active slide and indicators correspond exactly to the visible slides.
+      $slides = [];
+      foreach ($this->llista as $slider) {
+         try { $slides[] = $slider->obtenirSlider(count($slides)); }
+         catch (Exception $e) {
+            if (!in_array($e->getCode(), [1202, 1019], true)) throw $e;
+            error_log('WEB_SLIDER_IMAGE_UNAVAILABLE code=' . $e->getCode());
+         }
+      }
+      $visible = count($slides);
+      if ($visible === 0) return '';
       // $mostrar ="<div id='carouselHome' class='carousel slide'  data-interval='false'>";
       $mostrar ="<div id='carouselHome' class='carousel slide' data-ride='carousel'>";
       /*$mostrar .= "<div class='band20years type2 position-absolute'>
          <span>20 ANYS!</span>
       </div>";*/
       $mostrar.="<ol class='carousel-indicators'>";
-      for ($i=0; $i<$this->nElements; $i++) {
-         $mostrar .= "<li data-target='#carouselHome' data-slide-to='".$i."' class='ml-1 mr-1'";
+      for ($i=0; $i<$visible; $i++) {
+         $mostrar .= "<li data-target='#carouselHome' data-slide-to='".$i."' class='ml-1 mr-1";
          if ($i==0) $mostrar.= " active";
          $mostrar.="'></li>";
       }
       $mostrar.="</ol><div class='carousel-inner' role='listbox' aria-label=\"Informació d'interès\">";
-      for ($i=0; $i<$this->nElements; $i++) {
-         $slider = $this->llista[$i];
-         $mostrar .= $slider->obtenirSlider($i);
-      }
+      $mostrar .= implode('', $slides);
       $mostrar.="</div>";
       $mostrar.="<a class='carousel-control-prev' href='#carouselHome' role='button' data-slide='prev'>";
       $mostrar.="<i class='carousel-control-prev-icon fa fa-angle-left' aria-hidden='true'></i>";

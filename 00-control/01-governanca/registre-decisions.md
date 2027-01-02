@@ -7333,3 +7333,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-WEB-PUBLIC-PROD-2027-01-02-01 · Pàgines públiques WEB PROD i slider
 
 **ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-PUBLIC-PAGES-2027-01-02.md). Lectures WWW amb production sense flags de preview, DEV/PRE intactes; resum AJAX scoped compartit, contacte POST amb flag independent, slider PHP 8.2 amb grups i cas buit, layout public/app/vendor/private i retirada prudent de còpies antigues. SUPERADES PARCIALMENT restriccions PROD de perfils/resum/contacte i ampliació topologia WEB DEV; no relaxar escriptors, PAY, SIF, dades o flags. Proves PHP 8.2 WASM i Node PASS, MySQL/HTTP/FTP/SMTP i dependència app reglets pendents. Cap desplegament.
+
+### DEC-WEB-PROD-INCIDENCIES-2027-01-02-02 · Incidències de posada en servei WEB
+
+[Correcció i límits](DEC-WEB-PROD-INCIDENCIES-2027-01-02-02.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-INCIDENCIES-2027-01-02.md). Dins recuperació original aprovada DEC-WEB-PUBLIC-PROD-2027-01-02-01: 1201 títol slider opcional, targetes docents/autors i destí públic compartit amb noindex, avís festius HTML limitat, etiqueta regal sense filtrar codi. Diagnòstic reproduït allowlist DEV stale (configuració manual PROD), clau params curta incompatible amb PROD; política criptogràfica nova pendent de decisió. Proves locals PASS; BD/HTTP/FTP/SMTP/TPV i desplegament no acreditats. No dades ni flags.

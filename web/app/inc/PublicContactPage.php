@@ -388,7 +388,7 @@ HTML;
         $attention = trim((string) ($row['ATENCIO'] ?? ''));
         if ($attention !== '' && strlen($attention) <= 4000) {
             $content .= '<div class="col-12 horari-atencio text-center">' .
-                self::safeText($attention) . '</div>';
+                self::renderAttention($attention) . '</div>';
         }
 
         $content .= '<form id="contacte-form" class="prisma-contact border-radius-2 p-4 mt-4" '
@@ -474,6 +474,42 @@ HTML;
             . '" name="' . $id . '" maxlength="' . $max
             . '" aria-required="true" required>'
             . '<span id="' . $errorId . '"></span></div>';
+    }
+
+    /** Preserve editorial formatting, never attributes, active markup or URLs. */
+    private static function renderAttention(string $value): string
+    {
+        $parts = preg_split('~(<\/?(?:p|strong|b|em|i|span)\s*>|<br\s*/?>|<span\s+class\s*=\s*(?:"font-weight-bold"|\x27font-weight-bold\x27)\s*>)~i',
+            $value, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) return self::safeText($value);
+        $html = '';
+        $stack = [];
+        foreach ($parts as $index => $part) {
+            if ($index % 2 === 0) {
+                $html .= nl2br(self::esc($part), false);
+                continue;
+            }
+            if (preg_match('~^<br\s*/?>$~iD', $part)) {
+                $html .= '<br>';
+                continue;
+            }
+            if (preg_match('~^</([a-z]+)\s*>$~iD', $part, $match)) {
+                $tag = strtolower($match[1]);
+                if (end($stack) === $tag) {
+                    array_pop($stack);
+                    $html .= '</' . $tag . '>';
+                }
+                continue;
+            }
+            if (preg_match('~^<([a-z]+)~i', $part, $match)) {
+                $tag = strtolower($match[1]);
+                $stack[] = $tag;
+                $html .= $tag === 'span' && stripos($part, 'class') !== false
+                    ? '<span class="font-weight-bold">' : '<' . $tag . '>';
+            }
+        }
+        while ($stack !== []) $html .= '</' . array_pop($stack) . '>';
+        return $html;
     }
 
     /** Database text is escaped, preserving only harmless line break tags. */

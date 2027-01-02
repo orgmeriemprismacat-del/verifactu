@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const src = fs.readFileSync(path.join(__dirname, '../app/RegalCurs.php'), 'utf8');
+assert.match(src, /\$displayGiftCode = \$giftPreviewCutoverEnabled\s+\? '••••••••'\s+: \(string\) \$codiRegal;/);
+assert.match(src, /\$safeCodiRegal = htmlspecialchars\(\$displayGiftCode,/);
+assert.match(src, /if \(\$giftPreviewCutoverEnabled\) \{\s+\$mostrar \.= "<p class='text-center my-2'>El codi regal estarà disponible després del pagament\./);
+assert.doesNotMatch(src, /CODI DISPONIBLE DESPRÉS DEL PAGAMENT/);
+console.log('Gift preview label outside card, prepayment code still hidden in cutover PASS');
