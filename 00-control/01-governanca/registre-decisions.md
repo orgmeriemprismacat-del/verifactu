@@ -7346,3 +7346,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03 · Cursos del docent i reserva REGAL PROD
 
 [Correcció i evidència](DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03.md). Dins l'abast de recuperació original acordat: relació activa de tutories i targetes públiques, eliminar el fetch posterior a INSERT regal (2014 HY000) sense relaxar replays/locks, mirall PAY i hash alineats. PACK v2 format coherent; pendent diagnòstic de PAY PROD. Proves locals PASS; BD/HTTP/FTP i recuperació del regal possiblement inserit pendents. No dades, flags ni desplegament.
+
+
+### DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01 · Render OTP agrupat PROD
+
+[Correcció i evidència](DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01.md). Dins paritat transitòria aprovada: substituir guard DEV/PRE obsolet en render PACK/GRUP per la mateixa política SIF de font PROD qualificada, sense relaxar OTP/token/checkout o gates. Diagnòstic de la referència afbda29e971e6901 a VIEW_RENDER; miralls/hashes alineats. 80 comprovacions PHP offline PASS; BD/SMTP/HTTP/FTP pendents, no dades, flags, pagament ni desplegament.
