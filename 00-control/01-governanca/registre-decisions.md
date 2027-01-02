@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01 — Enllaços permanents en el transitori PROD
+
+**ACORDADA expressament per Meriem:** CURS, PACK i GRUP emeten localitzadors permanents autenticats ct3/gt3 amb secret fort existent, independentment del cutover; OTP, revocació i regles directes ja admeses es preserven. CBC antic compatible; fallback de continuïtat si falta clau apta, amb diagnòstic privat, sense debilitar clau/activar flags. Supera parcialment l'emissió anterior, no els gates. [Decisió i evidència](DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01.md). PHP WASM 335 assertions i 23 fitxers PASS; hosting/MySQL/SMTP/Redsys NV, cap dada/flag ni desplegament.
+
 ## 2027-01-02 · DEC-UC108-ALTA-ORIGINAL-2027-01-02-01 — Backend acadèmic del tastet
 
 **ACORDADA expressament per Meriem:** recuperació del POST original, comprovació de duplicats i token v2, sense SIF, dades ni flags. Supersedeix parcialment el hard-503 de la decisió de lectura anterior. Mailing=1 mantingut, confirmació vigent per adreces no actives com a criteri tècnic conservador pendent de política de baixes. [Decisió i límits](DEC-UC108-ALTA-ORIGINAL-2027-01-02-01.md). Prova PHP 8.2 WASM sense BD i sintaxi JS PASS; HTTP/MySQL/SMTP/Moodle NV, no desplegat.

@@ -24,6 +24,14 @@ final class CourseCheckoutToken
      */
     public static function enrollmentSigner(string $database, string $master): Closure
     {
+        if (getenv('SIF_ENV') === 'production'
+            && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') !== '1') {
+            if (!in_array(getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED'),[false,'','0'],true)
+                || !in_array($database,['gestio','web'],true))
+                throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',503);
+            self::issueProductionPermanent(1);
+            return static fn(int $id): string => self::issueProductionPermanent($id);
+        }
         if (trim($master) === '' || strlen($master) > 4096) {
             throw new RuntimeException('COURSE_INVITATION_KEY_INVALID');
         }
@@ -49,6 +57,39 @@ final class CourseCheckoutToken
             if ($id < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
             return 'ct2.' . PermanentPaymentInvitation::seal((string)$id,$key,'CURS_TRANSITIONAL');
         };
+    }
+
+    /** PROD public locator, distinct from ci3 (which always requires native OTP).
+     * No cutover/TTL/legacy CBC key is needed to authenticate its identity.
+     * The receiving route, not this codec, chooses the existing access policy. */
+    public static function productionPermanentAvailable(): bool
+    {
+        $secret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
+        return getenv('SIF_ENV') === 'production' && strlen($secret) >= 32
+            && trim($secret) !== '' && strpbrk($secret, '<>') === false;
+    }
+
+    public static function productionDirectAllowed(): bool
+    {
+        return getenv('SIF_ENV') === 'production'
+            && in_array(getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED'), [false,'','0'], true)
+            && in_array(getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED'), [false,'','0'], true);
+    }
+
+    public static function issueProductionPermanent(int $idpag): string
+    {
+        if ($idpag < 1 || !self::productionPermanentAvailable())
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',503);
+        return 'ct3.' . PermanentPaymentInvitation::seal((string)$idpag,
+            (string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_PROD_TRANSITIONAL');
+    }
+
+    public static function verifyProductionPermanent(string $token): int
+    {
+        if (!self::productionPermanentAvailable() || !str_starts_with($token,'ct3.'))
+            throw new RuntimeException('COURSE_INVITATION_INVALID',403);
+        return PermanentPaymentInvitation::positiveInt(PermanentPaymentInvitation::open(substr($token,4),
+            (string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'),'CURS_PROD_TRANSITIONAL'));
     }
 
     /** DEV locator only. PAY still checks the current payer, source and balance. */

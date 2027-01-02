@@ -47,7 +47,11 @@ final class RedsysDeniedPaymentRetryLink
         if ($type === 'CURS') {
             if (CoursePayerEvents::latest($sif, (int) $idpag, 'LINK') !== null)
                 throw SifException::conflict('Original payer invitation superseded');
-            if (getenv('SIF_ENV') !== 'development') {
+            if (getenv('SIF_ENV')==='production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED')!=='1') {
+                CoursePaymentContinuationLink::loadPrivateCodec('CourseCheckoutToken.php');
+                if (!\CourseCheckoutToken::productionPermanentAvailable() || !\CourseCheckoutToken::productionDirectAllowed())
+                    throw SifException::unavailable('Course retry invitation unavailable');
+            } elseif (getenv('SIF_ENV') !== 'development') {
                 return CoursePaymentContinuationLink::nativeUrl((int)$idpag,(string)getenv('SIF_ENV'));
             }
             $url = (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl(
@@ -83,6 +87,16 @@ final class RedsysDeniedPaymentRetryLink
                 } catch (\RuntimeException) {}
             }
             return self::$withinWorker[$key]='https://pay-dev.prisma.cat/pagaments/#'.$sign((int)$idpag);
+        }
+        if (getenv('SIF_ENV')==='production'
+            && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED')!=='1') {
+            if (!\GroupedPaymentAccessToken::productionPermanentAvailable($type)
+                || (!\GroupedPaymentAccessToken::productionDirectAllowed()
+                    && !(GroupedPaymentAccessOtpService::productionSource($type)
+                        && getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED')==='1')))
+                throw SifException::unavailable('Grouped retry unavailable');
+            return 'https://pay.prisma.cat/pagaments/#'
+                . \GroupedPaymentAccessToken::issueProductionPermanent((int)$idpag,$type);
         }
         $secret = (string) getenv($type === 'PACK'
             ? 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET' : 'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');

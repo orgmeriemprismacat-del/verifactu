@@ -46,7 +46,11 @@ try {
         }
     }
     $native = str_starts_with($encr, GroupedPaymentAccessToken::NATIVE_PREFIX);
-    if (!$native && $fac028===null) {
+    $productionPermanent = str_starts_with($encr,'gt3.');
+    if ($productionPermanent && (!GroupedPaymentAccessToken::productionDirectAllowed()
+        || (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1' && !isset($GLOBALS['prisma_grouped_transitional_admit']))))
+        throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',403);
+    if (!$native && !$productionPermanent && $fac028===null) {
     	$groupPaymentStage = 'ENCRYPTION_KEY_READ';
     
     	// Two simultaneous active key rows are a server-side ambiguity, not a
@@ -84,11 +88,11 @@ try {
 		// gp2 covers IV, ciphertext and expiry before decrypting. The
 		// historical V1 link stays readable while the opt-in cutover is OFF.
 		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
-		if ($native || $fac028!==null || GroupedPaymentAccessToken::isTransitional($encr) || str_starts_with($encr,'gl1.')) {
+		if ($native || $productionPermanent || $fac028!==null || GroupedPaymentAccessToken::isTransitional($encr) || str_starts_with($encr,'gl1.')) {
             $transitional = GroupedPaymentAccessToken::isTransitional($encr);
-            $claims = $fac028 ?? ($transitional
+            $claims = $fac028 ?? ($productionPermanent ? GroupedPaymentAccessToken::decodeProductionPermanent($encr) : ($transitional
                 ? GroupedPaymentAccessToken::decodeTransitional($encr,(string)$groupPaymentSchema,(string)$keyEncr)
-                : (str_starts_with($encr,'gl1.') ? GroupedPaymentAccessToken::decodePermanentLegacy($encr,(string)$keyEncr) : GroupedPaymentAccessToken::decodeNative($encr)));
+                : (str_starts_with($encr,'gl1.') ? GroupedPaymentAccessToken::decodePermanentLegacy($encr,(string)$keyEncr) : GroupedPaymentAccessToken::decodeNative($encr))));
             $original_idInsc = $claims['idpag'];
             $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
             // All IDPAG members must have the authenticated product type.
@@ -100,6 +104,9 @@ try {
                 throw new RuntimeException('GROUPED_NATIVE_INVITATION_SCOPE_CHANGED', 403);
             }
             $scope->close();
+            if ($productionPermanent && isset($GLOBALS['prisma_grouped_transitional_admit'])) {
+                ($GLOBALS['prisma_grouped_transitional_admit'])($claims['source'],$original_idInsc);
+            }
             if ($transitional) {
                 if (!isset($GLOBALS['prisma_grouped_transitional_admit'])) {
                     throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',403);

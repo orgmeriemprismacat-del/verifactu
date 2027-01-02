@@ -1,5 +1,7 @@
 # DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01
 
+> **SUPERADA PARCIALMENT (02/01/2027):** l'emissió transitària PROD passa a ct3/gt3 amb secret de producte apte, sense gates nous. Es conserven els gates, OTP, compatibilitat legacy i les altres garanties. [DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01](DEC-PAY-INVITACIONS-PERMANENTS-TRANSITORI-PROD-2027-01-02-01.md).
+
 **ACORDADA per Meriem, 02/01/2027**, petició expressa: recuperar l'emissió de tokens opacs permanents en tots els circuits de pagament, compatibilitat legacy i ci2, corregir diagnòstic OTP, integrar a main, sense modificar dades ni activar flags.
 
 ## Contracte

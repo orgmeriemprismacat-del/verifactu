@@ -221,6 +221,16 @@ final class CoursePaymentContinuationLink
                 throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
             return self::nativeUrl($idpag, $environment);
         }
+        if ($environment === 'production' && $environment === getenv('SIF_ENV')) {
+            self::loadPrivateCodec('CourseCheckoutToken.php');
+            if (\CourseCheckoutToken::productionPermanentAvailable()) {
+                if (!\CourseCheckoutToken::productionDirectAllowed()
+                    || $web->query('SELECT DATABASE()')->fetchColumn() !== TransitionalBusinessRuntime::schema('web'))
+                    throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+                return 'https://' . self::HOSTS[$environment] . '/pagament/#'
+                    . \CourseCheckoutToken::issueProductionPermanent($idpag);
+            }
+        }
         if (in_array($environment, ['development', 'preproduction'], true)) {
             self::loadPrivateCodec('CourseCheckoutToken.php');
             if ($environment !== getenv('SIF_ENV')) {

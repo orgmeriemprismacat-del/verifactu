@@ -161,7 +161,8 @@ final class HistoricalPaymentAccessController
             if (self::canPreflight($old, $original)) {
                 try {
                     $nativeCourse = $old['prefix'] === 'pagament'
-                        && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token']);
+                        && (HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])
+                            || HistoricalPaymentAccess::productionPermanentShape($old['prefix'],$old['token']));
                     HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public',
                         $nativeCourse, $old['prefix'], $old['token']);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
@@ -428,13 +429,16 @@ final class HistoricalPaymentAccessController
         try {
             $old = self::read($view);
             $nativeCourse = $old['prefix'] === 'pagament'
-                && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token']);
+                && (HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])
+                            || HistoricalPaymentAccess::productionPermanentShape($old['prefix'],$old['token']));
             $stage = 'PRIVATE_CODEC';
             HistoricalPaymentAccess::loadPrivateCheckout($publicRoot, $nativeCourse, $old['prefix'], $old['token']);
             if ($nativeCourse) {
                 // Only authenticated native invitations may get honest OTP
                 // service errors. Legacy or invalid locators remain constant.
-                \CourseCheckoutToken::verifyInvitation($old['token']);
+                if (HistoricalPaymentAccess::productionPermanentShape($old['prefix'],$old['token']))
+                    \CourseCheckoutToken::verifyProductionPermanent($old['token']);
+                else \CourseCheckoutToken::verifyInvitation($old['token']);
                 $nativeAuthenticated = true;
             }
             $stage = 'CONFIG';

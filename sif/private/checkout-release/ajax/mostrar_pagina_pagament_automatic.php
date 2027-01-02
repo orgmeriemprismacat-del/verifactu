@@ -88,7 +88,14 @@ try {
 			);
 		}
 		$originalIdPag = $claims['idpag'];
-	} else {
+	} elseif (str_starts_with($accessToken,'ct3.')) {
+        require_once PrismaWebLayout::path('CourseCheckoutToken.php');
+        if (!CourseCheckoutToken::productionDirectAllowed()
+            || (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1' && !isset($GLOBALS['prisma_payment_revocation_notice'])))
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE',403);
+        $productionPermanentLink = true;
+        $originalIdPag = CourseCheckoutToken::verifyProductionPermanent($accessToken);
+    } else {
 		$uc107Link = str_starts_with($accessToken, 'ct1.') || str_starts_with($accessToken, 'ct2.');
 		$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
@@ -188,6 +195,12 @@ try {
     }
 
 	$stage = 'PAYMENT_RENDER';
+	if (!empty($productionPermanentLink) && !in_array($tipusInsc,[null,'','I','R'],true))
+        throw new RuntimeException('COURSE_INVITATION_SCOPE_INVALID',403);
+    if (!empty($productionPermanentLink) && isset($GLOBALS['prisma_payment_revocation_notice'])) {
+        $notice = ($GLOBALS['prisma_payment_revocation_notice'])((int)$scopeEnrollmentId,(int)$originalIdPag);
+        if ($notice !== null) { $connexio->desconectarBD(); echo $notice; return; }
+    }
 	if (!empty($uc107Link)) {
 		if (!in_array($tipusInsc, [null, '', 'I', 'R'], true)) {
 			throw new RuntimeException('COURSE_INVITATION_SCOPE_INVALID', 403);
@@ -204,7 +217,7 @@ try {
 		$mostrar = $pagamentInscripcio->mostrar();
 	}
 	else {
-		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag, !empty($uc107Link) ? (int)$scopeEnrollmentId : null);
+		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag, (!empty($uc107Link) || !empty($productionPermanentLink)) ? (int)$scopeEnrollmentId : null);
 		$mostrar = $pagamentInscripcio->mostrar();
 		// Public, non-personal release marker to distinguish stale PHP/Template.php
 		// from stale CSS/JS without exposing private paths or the payment token.
