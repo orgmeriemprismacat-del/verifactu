@@ -691,7 +691,7 @@
     },
     {
       "path": "GiftLegacyLinkToken.php",
-      "sha256": "506d4b197201027a22c99933524a6ea9002166309ac16c5c76491612829cf8fe"
+      "sha256": "47021275cbf225cdc70eaf1f1d731ba1dce19d69fe6be7b1c7e2fb9cca077e75"
     },
     {
       "path": "GroupCheckoutToken.php",

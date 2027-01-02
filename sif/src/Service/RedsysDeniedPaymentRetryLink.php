@@ -199,7 +199,9 @@ final class RedsysDeniedPaymentRetryLink
         if (!is_array($rows) || count($rows) !== 1
             || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
             || !is_string($rows[0]['VALOR'] ?? null)
-            || strlen($rows[0]['VALOR']) < 6 || strlen($rows[0]['VALOR']) > 512) {
+            || trim($rows[0]['VALOR']) === ''
+            || (getenv('SIF_ENV') !== 'production' && strlen($rows[0]['VALOR']) < 6)
+            || strlen($rows[0]['VALOR']) > 512) {
             throw SifException::conflict('WEB payment key missing or ambiguous');
         }
         return $rows[0]['VALOR'];
