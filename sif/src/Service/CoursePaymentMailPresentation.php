@@ -38,6 +38,8 @@ final class CoursePaymentMailPresentation
         }
         $payload['campus_context'] = CourseCampusMailPolicy::classify($payload, $daysOpen);
 
+        // A previous presentation must not retain an ineligible stale link.
+        unset($payload['payment_continue_url']);
         $url = $this->links->issue($sif, $web, $payload, $environment);
         if ($url !== null) {
             $payload['payment_continue_url'] = $url;
