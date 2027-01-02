@@ -171,12 +171,28 @@ final class IntranetEnrollmentWalletReader
             if (($reply['ok']??null)===true && ($reply['request_id']??null)===$cmd['request_id']
                 && ($reply['status']??null)==='ACKNOWLEDGED') {
                 $receipt['status']='ACKNOWLEDGED';
+                if($action==='recover_wallet_transfer'&&($reply['combined_review']??false)===true)
+                    $receipt['combined_review']=true;
+                if($action==='recover_wallet_transfer'&&isset($reply['combined_usoc']))
+                    $receipt['combined_usoc']=$reply['combined_usoc'];
             }
         } catch (RuntimeException $error) {
             // The original commit remains authoritative even if WEB is unreachable.
             error_log('INTRA_WALLET_PROJECTION_UNCONFIRMED action='.$action.' code='.(int)$error->getCode());
         }
         return $receipt;
+    }
+
+    private static function usocReceipts(mixed $parts):array
+    {
+        if(!is_array($parts)||!$parts||count($parts)>100)throw new RuntimeException('Falten cobraments USOC.',409);
+        foreach($parts as $uuid=>$value){
+            if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)
+                ||!is_int($value)||$value<=0||$value>999999999999)
+                throw new RuntimeException('Cobrament USOC invàlid.',409);
+        }
+        ksort($parts,SORT_STRING);
+        return $parts;
     }
 
     /** Free transfer uses a selected signed request, not a case or typed
@@ -204,7 +220,18 @@ final class IntranetEnrollmentWalletReader
             'wallet_transfer_confirm'=>'confirm_wallet_transfer','wallet_transfer_recover'=>'recover_wallet_transfer','wallet_transfer_draft'=>'draft_wallet_transfer',
             default=>throw new RuntimeException('Traspàs invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
-        if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
+        if(array_key_exists('usoc_funding',$input)){
+            if(!in_array($action,['wallet_transfer_preview','wallet_transfer_confirm'],true)
+                ||$input['direction']!=='IN'||array_key_exists('amount_cents',$input))
+                throw new RuntimeException('Repartiment USOC no aplicable.',422);
+            $cmd['usoc_funding']=self::usocReceipts($input['usoc_funding']);
+        }
+        if ($action==='wallet_transfer_confirm') {
+            if(!is_string($input['reason']??null)||!preg_match('/^[^\x00-\x1f\x7f]{1,130}$/uD',trim($input['reason'])))
+                throw new RuntimeException('Motiu o acord invàlid.',422);
+            $cmd['review_token']=$input['review_token'];
+            $cmd['reason']=trim($input['reason']);
+        }
         if ($action==='wallet_transfer_draft'||($action==='wallet_transfer_confirm'&&isset($input['amount_cents']))) $cmd['amount_cents']=$input['amount_cents'];
         $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         $result=PendingRefundInbox::dispatch($actor,$grants,$cmd);
@@ -218,6 +245,49 @@ final class IntranetEnrollmentWalletReader
             foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         }
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
+        if(isset($result['usoc_choices'])&&$result['status']==='READY_FOR_REVIEW'&&$input['direction']==='IN'){
+            $choices=$result['usoc_choices'];
+            $available=self::usocReceipts($choices['available']??null);
+            $limit=$choices['limit']??null;
+            if(!is_int($limit)||$limit<=0||$limit>array_sum($available)||$limit>999999999999)
+                throw new RuntimeException('Límit USOC invàlid.',409);
+            $out['usoc_choices']=compact('available','limit');
+        }
+        if(($result['combined_review']??false)===true&&$result['status']==='ACKNOWLEDGED')$out['combined_review']=true;
+        if(isset($result['combined_usoc'])&&$input['direction']==='IN'&&in_array($result['status'],['READY_FOR_REVIEW','ACKNOWLEDGED'],true)){
+            $plan=$result['combined_usoc'];
+            $preview=$result['status']==='READY_FOR_REVIEW';
+            $keys=['key','student_cents','entity_cents','invoice_cents','remaining_cents','nif'];
+            if($preview)$keys[]='token';
+            if(!is_array($plan)||array_diff($keys,array_keys($plan))||!is_string($plan['nif'])||trim($plan['nif'])===''||strlen($plan['nif'])>32)
+                throw new RuntimeException('Proposta conjunta incompleta.',409);
+            foreach($preview?['key','token']:['key'] as $k)
+                if(!is_string($plan[$k])||!preg_match('/^[a-f0-9]{64}$/D',$plan[$k]))throw new RuntimeException('Referència conjunta invàlida.',409);
+            foreach(['student_cents','entity_cents','invoice_cents','remaining_cents'] as $k)
+                if(!is_int($plan[$k])||$plan[$k]<($k==='remaining_cents'?0:1)||$plan[$k]>999999999999)
+                    throw new RuntimeException('Import conjunt invàlid.',409);
+            if($plan['entity_cents']>$plan['invoice_cents']||($preview&&$plan['student_cents']!==($result['preview']['cents']??null)))
+                throw new RuntimeException('Imports de la proposta incoherents.',409);
+            if(isset($plan['funding'])){
+                $plan['funding']=self::usocReceipts($plan['funding']);
+                if(array_sum($plan['funding'])!==$plan['entity_cents']||($preview&&$plan['funding']!==($cmd['usoc_funding']??null)))
+                    throw new RuntimeException('El repartiment USOC ha canviat.',409);
+                $keys[]='funding';
+            }
+            if(!$preview){
+                if(!in_array($plan['phase']??null,['INVOICE_PENDING','TRANSFER_PENDING','APPLIED'],true))
+                    throw new RuntimeException('Fase del traspàs no acreditada.',409);
+                $keys[]='phase';
+                if($plan['phase']==='APPLIED'){
+                    if(!is_string($plan['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$plan['payment']))
+                        throw new RuntimeException('Falta el justificant del traspàs.',409);
+                    $keys[]='payment';
+                }
+            }
+            $out['combined_usoc']=array_intersect_key($plan,array_flip($keys));
+        }
+        if(isset($cmd['usoc_funding'])&&$result['status']==='READY_FOR_REVIEW'&&!isset($out['combined_usoc']['funding']))
+            throw new RuntimeException('Repartiment USOC no acreditat.',409);
         if ($result['status']==='UNSIGNED_REQUEST') {
             $draft=$result['draft']??null;
             if ($action!=='wallet_transfer_draft'||!is_array($draft)||!in_array($draft['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
@@ -265,6 +335,25 @@ final class IntranetEnrollmentWalletReader
         return $out;
     }
 
+    public static function pendingUsoc(mixed $rows,int $id,array $posted):array
+    {
+        if(!is_array($rows)||!array_is_list($rows)||count($rows)>1)
+            throw new RuntimeException('Historial USOC inconsistent.',409);
+        $items=[];
+        foreach($rows as $item){
+            $from=$item['origin']??null;$ref=$item['request_id']??null;
+            if(!is_int($from)||$from<1||$from>2147483647||$from===$id||($item['destination']??null)!==$id
+                ||!is_string($ref)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$ref)||isset($posted[$ref])
+                ||!in_array($item['phase']??null,['PROJECTION_PENDING','INVOICE_PENDING','TRANSFER_PENDING'],true))
+                throw new RuntimeException('Referència pendent no acreditada.',409);
+            foreach(['student_cents','entity_cents'] as $k)
+                if(!is_int($item[$k]??null)||$item[$k]<1||$item[$k]>999999999999)
+                    throw new RuntimeException('Import pendent invàlid.',409);
+            $items[]=array_intersect_key($item,array_flip(['origin','destination','request_id','student_cents','entity_cents','phase']));
+        }
+        return $items;
+    }
+
     /** The signed FAC044 route delegates to the original USOC student bank
      * installment or entity issuer with native roles and mail choice. */
     public static function usocEntityInvoice(Usuari $user,int $id,string $dni,string $action,array $input):array
@@ -278,9 +367,134 @@ final class IntranetEnrollmentWalletReader
         if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
             ||!PendingRefundInbox::writable($actor,$roles))throw new RuntimeException('Factura USOC no disponible.',403);
+        if($action==='usoc_entity_transfer_history'){
+            IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+            $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),
+                ['action'=>'history_usoc_entity_transfer','selected'=>['id'=>$id,'dni'=>$dni]]);
+            if(($r['ok']??null)!==true||($r['status']??null)!=='HISTORY'||($r['id']??null)!==$id
+                ||!is_array($r['receipts']??null)||!array_is_list($r['receipts']))
+                throw new RuntimeException('Historial no acreditat.',409);
+            $seen=[];$items=[];$members=[$id=>true];
+            foreach($r['receipts'] as $item){
+                $from=$item['origin']??null;$to=$item['destination']??null;
+                if(!is_int($from)||!is_int($to)||min($from,$to)<1||max($from,$to)>2147483647||$from===$to
+                    ||!in_array($id,[$from,$to],true)||!is_int($item['amount_cents']??null)
+                    ||$item['amount_cents']<1||$item['amount_cents']>999999999999)
+                    throw new RuntimeException('Moviment invàlid.',409);
+                foreach(['request_id','payment'] as $field){
+                    $value=$item[$field]??null;
+                    if(!is_string($value)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$value)||isset($seen[$field][$value]))
+                        throw new RuntimeException('Justificant invàlid.',409);
+                    $seen[$field][$value]=true;
+                }
+                $members[$from]=$members[$to]=true;
+                $items[]=array_intersect_key($item,array_flip(['origin','destination','request_id','payment','amount_cents']));
+            }
+            $pending=self::pendingUsoc($r['pending']??[],$id,$seen['request_id']??[]);
+            foreach($pending as $item)$members[$item['origin']]=true;
+            foreach(array_keys($members) as $member)IntranetEnrollmentEconomicHistory::assertEnrollment($member,$dni);
+            return ['ok'=>true,'id'=>$id,'receipts'=>$items,'pending'=>$pending];
+        }
         if(!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id']))
             throw new RuntimeException('Referència invàlida.',422);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        if(str_starts_with($action,'usoc_entity_transfer_')){
+            $from=$input['origin'];
+            if(!is_int($from)||$from<1||$from===$id)throw new RuntimeException('Origen invàlid.',422);
+            IntranetEnrollmentEconomicHistory::assertEnrollment($from,$dni);
+            $cmd=['action'=>match($action){
+                'usoc_entity_transfer_preview'=>'preview_usoc_entity_transfer',
+                'usoc_entity_transfer_confirm'=>'confirm_usoc_entity_transfer',
+                'usoc_entity_transfer_recover'=>'recover_usoc_entity_transfer',
+                default=>throw new RuntimeException('Consulta invàlida.',422)},
+                'selected'=>['id'=>$id,'dni'=>$dni],'origin'=>$from,'request_id'=>$input['request_id']];
+            if(array_key_exists('amount_cents',$input)){
+                if($action==='usoc_entity_transfer_recover'||!is_int($input['amount_cents'])
+                    ||$input['amount_cents']<=0||$input['amount_cents']>999999999999)
+                    throw new RuntimeException('Import invàlid.',422);
+                $cmd['amount_cents']=$input['amount_cents'];
+            }
+            $checkFunding=static function(mixed $parts):array{
+                if(!is_array($parts)||!$parts)throw new RuntimeException('Falten cobraments.',422);
+                foreach($parts as $uuid=>$amount){
+                    if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)
+                        ||!is_int($amount)||$amount<=0||$amount>999999999999)
+                        throw new RuntimeException('Cobrament invàlid.',422);
+                }
+                ksort($parts,SORT_STRING);
+                return $parts;
+            };
+            if(array_key_exists('funding',$input)){
+                $cmd['funding']=$checkFunding($input['funding']);
+                if(array_sum($cmd['funding'])!==($cmd['amount_cents']??null))
+                    throw new RuntimeException('El repartiment no quadra.',422);
+            }
+            if($action==='usoc_entity_transfer_confirm'){
+                if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))
+                    throw new RuntimeException('Confirmació invàlida.',422);
+                $cmd['review_token']=$input['review_token'];
+            }
+            $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+            foreach([$from,$id] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+            // PendingRefundInbox already validated the transport status.
+            unset($r['_http_status']);
+            if($action==='usoc_entity_transfer_recover'&&($r['status']??null)==='NOT_FOUND'
+                &&($r['ok']??null)===true&&($r['origin']??null)===$from&&($r['destination']??null)===$id
+                &&($r['request_id']??null)===$input['request_id']&&count($r)===5)
+                return ['id'=>$id]+$r;
+            $select=($r['status']??null)==='SELECT_FUNDING';
+            $preview=($r['status']??null)==='REVIEW';
+            if(($r['ok']??null)!==true||($r['origin']??null)!==$from||($r['destination']??null)!==$id
+                ||($r['request_id']??null)!==$input['request_id']||!is_int($r['amount_cents']??null)
+                ||$r['amount_cents']<=0||$r['amount_cents']>999999999999
+                ||(isset($cmd['amount_cents'])&&$cmd['amount_cents']!==$r['amount_cents'])
+                ||($select&&($action!=='usoc_entity_transfer_preview'||isset($cmd['funding'])))
+                ||(!$select&&($preview?($action!=='usoc_entity_transfer_preview'||!is_string($r['review_token']??null)
+                    ||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])):
+                    (($r['status']??null)!=='APPLIED'||!is_string($r['payment']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['payment'])))))
+                throw new RuntimeException('Reassignació no acreditada.',409);
+            $out=['id'=>$id]+array_intersect_key($r,array_flip(['ok','origin','destination','request_id','status','amount_cents',$preview?'review_token':'payment']));
+            if($select){
+                $out['available']=$checkFunding($r['available']??null);
+                if(count($out['available'])<2||array_sum($out['available'])<=$r['amount_cents'])
+                    throw new RuntimeException('Repartiment invàlid.',409);
+                return $out;
+            }
+            if($preview){
+                if(($r['policy']??null)!=='FAC044_USOC_STUDENT_FUNDS_V1')
+                    throw new RuntimeException('Torna a revisar el traspàs USOC.',409);
+                if(isset($r['combined_key'])){
+                    if(!is_string($r['combined_key'])||!preg_match('/^[a-f0-9]{64}$/D',$r['combined_key'])
+                        ||!is_string($r['target_invoice']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['target_invoice']))
+                        throw new RuntimeException('Vincle de factura invàlid.',409);
+                    $out+=['combined_key'=>$r['combined_key'],'target_invoice'=>$r['target_invoice']];
+                }
+                $out['policy']=$r['policy'];
+                $out['target_paid']=self::usocPaid($r['target_paid']??null);
+                if($out['target_paid']['entity_cents']<$r['amount_cents'])
+                    throw new RuntimeException('Import USOC inconsistent.',409);
+                $out['funding']=$checkFunding($r['funding']??null);
+                if(array_sum($out['funding'])!==$r['amount_cents']||($cmd['funding']??$out['funding'])!==$out['funding'])
+                    throw new RuntimeException('El repartiment ha canviat.',409);
+            }
+            if(!$preview){
+                $scope=$r['scope_sha256']??null;
+                if(!is_string($scope)||!preg_match('/^[a-f0-9]{64}$/D',$scope)
+                    ||(isset($cmd['review_token'])&&!hash_equals($cmd['review_token'],$scope)))
+                    throw new RuntimeException('El justificant no correspon a la proposta.',409);
+                $out['scope_sha256']=$scope;
+            }
+            if($preview)foreach(['remaining_cents','pending_cents'] as $key){
+                if(!is_int($r[$key]??null)||$r[$key]<0||$r[$key]>999999999999)
+                    throw new RuntimeException('Romanent invàlid.',409);
+                $out[$key]=$r[$key];
+            }
+            if($preview)foreach(['source_number','target_number'] as $key){
+                if(!is_string($r[$key]??null)||trim($r[$key])===''||strlen($r[$key])>120)throw new RuntimeException('Falta la factura USOC.',409);
+                $out[$key]=$r[$key];
+            }
+            return $out;
+        }
         $cmd=['action'=>match($action){
             'usoc_entity_invoice_preview'=>'preview_usoc_entity_invoice','usoc_entity_invoice_confirm'=>'confirm_usoc_entity_invoice',
             'usoc_entity_invoice_recover'=>'recover_usoc_entity_invoice',
@@ -692,6 +906,17 @@ final class IntranetEnrollmentWalletReader
                 throw new UnexpectedValueException('Invalid historical wallet transfer restriction');
             $out['transfer_available_cents']=0;
             $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+            if(isset($response['restriction_reasons'])){
+                $reasons=$response['restriction_reasons'];
+                if(!is_array($reasons)||!array_is_list($reasons)||count($reasons)>4)
+                    throw new UnexpectedValueException('Invalid transfer reasons');
+                foreach($reasons as $reason)if(!in_array($reason,['SHARED_RECEIPT','MIXED_ROOTS','COMPENSATION','LEGACY_SCOPE'],true))
+                    throw new UnexpectedValueException('Unexpected transfer reason');
+                $out['restriction_reasons']=$reasons;
+            }
+        }
+        if ($response['status']==='CALCULATED'&&array_key_exists('usoc_paid',$response)) {
+            $out['usoc_paid']=$response['usoc_paid']===null?null:self::usocPaid($response['usoc_paid']);
         }
         if ($response['status']==='CALCULATED'&&isset($response['payment_balance'])) {
             require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
@@ -720,5 +945,16 @@ final class IntranetEnrollmentWalletReader
             throw new RuntimeException('Import USOC no acreditat.',409);
         return ['student_cents'=>$quota['student_cents'],'entity_cents'=>$quota['entity_cents'],
             'before_cents'=>$before,'requires_native_fiscal_issue'=>true];
+    }
+
+    private static function usocPaid(mixed $v):array
+    {
+        foreach(['student_cents','entity_cents','total_cents'] as $key){
+            if(!is_int($v[$key]??null)||$v[$key]<0)throw new RuntimeException('Import USOC invàlid.',409);
+            $result[$key]=$v[$key];
+        }
+        if($result['student_cents']+$result['entity_cents']!==$result['total_cents'])
+            throw new RuntimeException('Total USOC inconsistent.',409);
+        return $result;
     }
 }

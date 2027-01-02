@@ -9,7 +9,7 @@ use PDO;
  * No fund movement, historical allocation or fiscal document is rewritten. */
 final class StudentWalletHistoricalReadEvidence
 {
-    private bool $restricted=false;
+    private array $restrictions=[];
     private ?PDO $session=null;
     private array $legacyScopes=[];
 
@@ -20,7 +20,7 @@ final class StudentWalletHistoricalReadEvidence
         $baseline=$this->shared[$member]??[];
         // The current writer does not yet support allocating the residual
         // of a historical PACK/GRUP root as a new independent transfer.
-        if (in_array($baseline['shared_family']['owner']??null,['PACK','GRUP'],true)) $this->restricted=true;
+        if (in_array($baseline['shared_family']['owner']??null,['PACK','GRUP'],true)) $this->restrict('SHARED_RECEIPT');
         return $baseline;
     }
 
@@ -43,8 +43,9 @@ final class StudentWalletHistoricalReadEvidence
         return HistoricalCreditOwnership::read($sif,$credit,$graph,$this->creditConfig);
     }
 
-    public function restricted():bool { return $this->restricted; }
-    public function restrict():void { $this->restricted=true; }
+    public function restricted():bool { return $this->restrictions!==[]; }
+    public function restrictions():array { return array_keys($this->restrictions); }
+    public function restrict(string $reason='COMPENSATION'):void { $this->restrictions[$reason]=true; }
 
     /** Resolve unscoped UC071 / cancellation edges only through their native
      * immutable producer and completed academic terminal. No FIFO or inferred
@@ -81,7 +82,7 @@ final class StudentWalletHistoricalReadEvidence
             $completed=count($rows)===1&&$rows[0]['STATE']==='COMPLETED';
         } else $completed=false;
         if (!$completed) throw new \DomainException('REVIEW: historical academic terminal not completed');
-        $this->restricted=true;
+        $this->restrict('LEGACY_SCOPE');
         $this->legacyScopes[$id]=['facts'=>$facts,'scope'=>$scope];
         return $scope;
     }
@@ -119,7 +120,7 @@ final class StudentWalletHistoricalReadEvidence
             $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents']);
             $proof['verified_lots'][$lot]=$verified===$expected&&($root['root_enrollment_id']??null)===$id
                 &&CourseReceiptOwnershipJournal::sha($root['credit_owner_key']??null);
-            $this->restricted=true;
+            $this->restrict();
         }
         return $proof;
     }

@@ -1,0 +1,54 @@
+name: FAC044 USOC entity
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/fac044-usoc-entity.yml'
+      - 'intranet/tests/fac044-usoc-layout.cjs'
+      - 'intranet/tests/consulta-alumne-usoc-entity-transfer.test.cjs'
+      - 'intranet/public/js/alumnes-mostrar-alumne.js'
+      - 'intranet/public/css/alumnes-mostrar-alumne.css'
+      - 'intranet/app/IntranetEnrollmentWalletReader.php'
+      - 'intranet/app/ajax/alumnes/consulta.php'
+      - 'sif/src/Service/Fac044UsocEntity*.php'
+      - 'sif/src/Service/UsocEntity*.php'
+      - 'sif/tests/fac044-usoc-entity*.php'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax
+        run: |
+          for f in intranet/app/{IntranetEnrollmentWalletReader,ajax/alumnes/consulta,pages/alumnes-mostrar-alumne}.php sif/src/Service/{Fac044UsocEntityTransfer,Fac044UsocEntityInvoice,UsocEntityInvoiceLinkScope,UsocEntityRefundOwner,UsocEntityPendingRefund,PendingRefundRuntimeOwner,IndependentInvoiceCompensationOwner}.php; do
+            php -l "$f"
+          done
+      - name: Funding and replay
+        if: always()
+        run: |
+          php sif/tests/fac044-usoc-entity-transfer-no-db.php
+          php sif/tests/student-wallet-summary-no-db.php
+      - name: Invoice and verified return
+        if: always()
+        run: |
+          php sif/tests/fac044-usoc-entity-invoice-no-db.php
+          php sif/tests/usoc-entity-refund-owner-no-db.php
+          php sif/tests/usoc-entity-fac044-terminal-no-db.php
+      - name: FAC044 and form
+        if: always()
+        run: |
+          node --check intranet/public/js/alumnes-mostrar-alumne.js
+          node intranet/tests/consulta-alumne-usoc-entity-transfer.test.cjs
+          node intranet/tests/consulta-alumne-free-transfer.test.cjs
+          python3 sif/tests/fac044-matriu-operativa-static.py
+      - name: Chrome form layout
+        if: always()
+        run: node intranet/tests/fac044-usoc-layout.cjs
+      - name: MySQL receipt isolation and rollback
+        if: always()
+        run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE fac044_usoc_test'
+          php sif/tests/fac044-usoc-entity-mysql.php

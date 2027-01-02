@@ -11,7 +11,7 @@ const context={academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion
 function node(key) {
     return {key,length:1,0:{isConnected:true},value:'',handlers:{},disabled:false,
         text(v){if(v===undefined)return this.value;this.value=v;return this;},toggleClass(){return this;},attr(){return this;},
-        insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;if(k==='hidden')this.hidden=v;return this;},
+        insertBefore(){return this;},insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;if(k==='hidden')this.hidden=v;return this;},
         on(k,fn){this.handlers[k]=fn;return this;},trigger(k){this.lastEvent=k;return this;},remove(){this.removed=true;return this;}};
 }
 let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute:()=>n}));
@@ -44,6 +44,7 @@ vm.createContext(context);
 vm.runInContext(src.slice(src.indexOf('    function rowWalletAvailability('),src.indexOf('    function rowWalletReviewText(')),context);
 vm.runInContext(src.slice(src.indexOf('    function syncWalletChoices('),start),context);
 vm.runInContext(src.slice(start,end),context);
+vm.runInContext(src.match(/    function balanceCurrency\(n\).*$/m)[0],context);
 context.mountWalletSummary(view);
 assert.equal(requests.length,1);
 const refresh=created[0];
@@ -51,12 +52,15 @@ assert(refresh.disabled);
 refresh.handlers.click();assert.equal(requests.length,1);
 const valid={ok:true,id:42,coverage:'SELECTED_ENROLLMENT_WALLET',read_only:true,status:'CALCULATED',
     metrics:{original:10000,returned:null,retained:5000,available:2500,committed:0,undecided:1200}};
-requests[0].success({...valid,transfers:{incoming_cents:0,outgoing_cents:1200}});requests[0].finish();
+requests[0].success({...valid,usoc_paid:{student_cents:3000,entity_cents:7000,total_cents:10000},transfers:{incoming_cents:0,outgoing_cents:1200}});requests[0].finish();
+const combined=created.find(x=>x.key.includes('v12-usoc-paid'));
+assert.match(combined.value,/100,00.*30,00.*70,00/);
 assert.match(incoming.value,/0,00/);assert.match(outgoing.value,/12,00/);assert.match(note.value,/12,00/);
 assert.match(tiles[0].value,/100,00/);assert.equal(tiles[1].value,'No acreditat');
 assert.equal(freeTransfer.lastEvent,'wallet:source-update');
 assert.match(tiles[2].value,/25,00/);assert.match(tiles[3].value,/25,00/);assert.match(tiles[4].value,/0,00/);
 refresh.handlers.click();assert(tiles.every(x=>x.value==='—'));
+assert(combined.removed);
 assert.equal(incoming.value,'—');assert.equal(outgoing.value,'—');assert.equal(note.value,'');
 requests[1].success({...valid,id:43});requests[1].finish();assert(tiles.every(x=>x.value==='—'));
 refresh.handlers.click();
@@ -71,7 +75,7 @@ const gift={...valid,status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(names.
 requests[4].success(gift);requests[4].finish();
 assert.match(status.value,/Dret de regal acreditat/);assert(tiles.every(x=>x.value==='—'));
 assert.equal(attrs['data-wallet-kind'],'GIFT_ENTITLEMENT');assert(transferActions.disabled);assert(specialistActions.disabled);assert(freeTransfer.removed);assert(specialistPanel.removed);assert.equal(giftChoice.hidden,false);
-created[1].handlers.click();
+created.filter(x=>x.key.includes('v12-wallet-refresh'))[1].handlers.click();
 requests[5].success({...gift,metrics:{...gift.metrics,available:0}});requests[5].finish();
 assert.match(status.value,/Disponibilitat no acreditada/);
 enabled=false;context.mountWalletSummary(view);assert.equal(requests.length,6);

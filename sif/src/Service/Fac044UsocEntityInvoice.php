@@ -14,7 +14,7 @@ final class Fac044UsocEntityInvoice
     {if(!$ok)throw new \DomainException('USOC fiscal owner requires original financing and explicit approval');}
 
     public static function handles(mixed $action):bool
-    {return in_array($action,['preview_usoc_entity_invoice','confirm_usoc_entity_invoice','recover_usoc_entity_invoice','preview_usoc_student_invoice','confirm_usoc_student_invoice','recover_usoc_student_invoice'],true);}
+    {return Fac044UsocEntityTransfer::handles($action)||in_array($action,['preview_usoc_entity_invoice','confirm_usoc_entity_invoice','recover_usoc_entity_invoice','preview_usoc_student_invoice','confirm_usoc_student_invoice','recover_usoc_student_invoice'],true);}
 
     public static function commandId(string $request,string $actor,int $id,bool $student=false):string
     {

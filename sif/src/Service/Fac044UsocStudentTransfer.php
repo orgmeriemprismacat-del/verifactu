@@ -360,6 +360,30 @@ final class Fac044UsocStudentTransfer
         return $b+['paid_cents'=>$sum,'batch'=>$body['batch_request']??null,'receipts'=>$receipts,'actor'=>$body['actor_id'],'origin'=>$plan['manifest']['payload']['id_insc_origin']];
     }
 
+    /** Look up the instalment that completed the obligation. The invoice on
+     * the case can be an earlier instalment, so it is not a request locator. */
+    public static function completion(PDO $db,array $case,string $actor):?array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::actor($actor));
+        $id=(int)$case['ID_INSC'];$idpag=(int)$case['IDPAG'];
+        $header=self::rows($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$case['UUID_STUDENT_INVOICE']]);
+        if(!self::isKey($header[0]['IDEMPOTENCY_KEY']??null))return null;
+        $docs=self::documents($db,compact('id','idpag'));
+        self::need(count($docs)<=100);
+        $match=null;
+        foreach($docs as $invoice){
+            if($invoice===($case['UUID_ENTITY_INVOICE']??null))continue;
+            $proof=self::proof($db,$invoice);
+            if(!$proof||$proof['actor']!==$actor||isset($proof['batch']))continue;
+            $quote=$proof['quote'];
+            if($quote['id']!==$id||$quote['idpag']!==$idpag)continue;
+            if($proof['paid_cents']+array_sum($quote['prior']??[])!==$quote['student_cents'])continue;
+            self::need($match===null&&$quote['student_cents']===DecimalAmount::cents($case['STUDENT_AMOUNT']));
+            $match=['origin'=>$proof['origin'],'request_id'=>$proof['request'],'student_cents'=>$proof['paid_cents']];
+        }
+        return $match;
+    }
+
     public static function assertPaid(PDO $db,string $invoice,int $id,int $idpag,string $amount):void
     {
         if(!$db->inTransaction()){

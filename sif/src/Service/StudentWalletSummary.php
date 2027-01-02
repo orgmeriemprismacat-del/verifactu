@@ -83,6 +83,7 @@ final class StudentWalletSummary
             // while fiscal reassignment/credit reuse still needs its owner.
             $out['transfer_available_cents']=0;
             $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+            if(isset($source['wallet_restriction_reasons']))$out['restriction_reasons']=$source['wallet_restriction_reasons'];
         }
         return $out;
     }

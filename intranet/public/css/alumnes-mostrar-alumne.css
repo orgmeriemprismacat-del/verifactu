@@ -1910,6 +1910,16 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-he
 #prisma-modal-academic-enrollment .v3-money .v12-wallet-origin > * {min-width:0;padding:0}
 /* USOC is embedded in the wallet detail column, not a Bootstrap row.
    Avoid negative gutters and size columns by the actual available width. */
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-split {
+    min-width:0;padding:10px;border:1px solid #dce5ef;border-radius:8px;
+    background:#f0f8ff;overflow-wrap:anywhere;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-split summary {
+    color:#486aa9;cursor:pointer;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-usoc-split .btn {
+    max-width:100%;white-space:normal;
+}
 #prisma-modal-academic-enrollment .v3-money .v12-usoc-billing {
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
@@ -2092,6 +2102,29 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(.v12-money-heading,.v12-money-top h3) {color:#486aa9}
 
+/* The portal may narrow the modal container independently of the viewport. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-dialog:has(.v3-money) {
+    max-width:min(1160px,calc(100% - 16px));
+}
+#prisma-modal-academic-enrollment .v3-money {
+    container-type:inline-size;
+    min-width:0;
+}
+#prisma-modal-academic-enrollment .v3-money :is(.v12-specialist-money,.v12-free-transfer) .btn {
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    height:auto;
+}
+#prisma-modal-academic-enrollment .v3-money :is(.v12-specialist-money,.v12-free-transfer) .v12-money-choice-grid {
+    grid-template-columns:minmax(0,1fr);
+}
+@container (max-width: 640px) {
+    #prisma-modal-academic-enrollment .v3-money .v12-wallet-layout {
+        grid-template-columns:minmax(0,1fr);
+    }
+}
+
 /* Only Gestió de diners: the portal's older V3 modal skin must not
    override the corporate header. Equal side tracks center the title
    without crowding the original close control on narrow screens. */
@@ -2157,4 +2190,16 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.v3-e
         grid-row:3;
         margin-block:6px!important;
     }
+}
+
+#prisma-modal-academic-enrollment .v3-money .v12-free-transfer :is(input,select) {
+    max-width:100%;
+    min-width:0;
+    width:100%;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-free-transfer .v12-wallet-remainder:not(:empty) {
+    background:#f0f8ff;
+    border-left:3px solid #486aa9;
+    padding:.6rem .8rem;
+    margin:.5rem 0;
 }

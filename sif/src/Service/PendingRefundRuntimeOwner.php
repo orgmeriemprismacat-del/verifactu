@@ -415,6 +415,16 @@ final class PendingRefundRuntimeOwner
                     $due=StudentEnrollmentBalanceRead::fromWallet($id,$member,$snapshot,$availability);
                     if ($due!==null) $result['payment_balance']=$due;
                 } catch (\DomainException $error) { /* commercial proof not available */ }
+                if(($discovered['members'][$id]['usoc_model']??null)==='ENTITY_FINANCING'&&UsocEntityRefundOwner::selected()){
+                    try{
+                        $result['usoc_paid']=Fac044UsocEntityTransfer::enrollmentPaid($sif,$web,$id,$baseline[$id],$snapshot);
+                    }catch(\DomainException|\Prisma\Sif\Exception\SifException $error){
+                        if($error instanceof \Prisma\Sif\Exception\SifException
+                            &&!in_array($error->getCode(),[409,422],true))throw $error;
+                        // No combined total until the second invoice can be reconciled.
+                        $result['usoc_paid']=null;
+                    }
+                }
                 if (!$this->fence->held($sif,$web,$baseline))
                     throw new \DomainException('FAC044 read fence changed');
             }
@@ -660,6 +670,60 @@ final class PendingRefundRuntimeOwner
     {
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;
+        if(Fac044UsocEntityTransfer::handles($cmd['action']??null)){
+            $actor=self::economicIdentity($identity);
+            $owner=new UsocEntityPendingRefund($sif,$this->base);
+            if(!UsocEntityPendingRefund::available($this->base)||!$owner->canOperate($actor,true)
+                ||getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+                ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+                ||!CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
+                throw new \DomainException('USOC transfer unavailable');
+            if($cmd['action']==='history_usoc_entity_transfer'){
+                try{
+                    if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('USOC read unavailable');
+                    return Fac044UsocEntityTransfer::history($sif,$web,$cmd,$identity['actor_id']);
+                }finally{$this->finish($sif,$web,$attempted);}
+            }
+            [$request,$from,$to,$dni]=Fac044UsocEntityTransfer::parse($cmd);
+            $identity['effective_role']='FAC044_WRITE';
+            $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_USOC_ENTITY');
+            $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+            try{
+                $ids=[$from,$to];sort($ids,SORT_NUMERIC);
+                $discover=static function()use($ids,$web,$dni){
+                    $scopes=[];
+                    foreach($ids as $id){
+                        $f=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+                        if(($f['owner']??null)!=='USOC'||$f['members'][$id]['usoc_model']!=='ENTITY_FINANCING')
+                            throw new \DomainException('USOC financing required');
+                        $scopes[$id]=$f;
+                    }
+                    return $scopes;
+                };
+                $scopes=$discover();$history=StudentWalletFamilyEvidence::historyIds($sif,$ids);
+                if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('USOC transaction unavailable');
+                StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
+                if($discover()!==$scopes)throw new \DomainException('USOC scope changed');
+                CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+                $receipt=Fac044UsocEntityTransfer::replay($sif,$cmd,$scopes,$identity['actor_id']);
+                if($receipt!==null||$cmd['action']==='recover_usoc_entity_transfer'){
+                    StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                    return $receipt??['ok'=>true,'status'=>'NOT_FOUND','request_id'=>$request,'origin'=>$from,'destination'=>$to];
+                }
+                $families=StudentWalletFamilyEvidence::transferFamilies($scopes);
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families,true);
+                if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('USOC fence unavailable');
+                $result=Fac044UsocEntityTransfer::run($sif,$web,$owner,$cmd,$baseline,$identity['actor_id'],$audit);
+                StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('USOC fence changed');
+                if($cmd['action']==='confirm_usoc_entity_transfer'&&(!$sif->commit()||$sif->inTransaction()))
+                    throw new \RuntimeException('USOC transfer uncertain');
+                return $result;
+            }finally{
+                try{$this->finish($sif,$web,$attempted);}
+                finally{StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+            }
+        }
         try{return Fac044UsocEntityInvoice::run($sif,$web,$this->base,$identity,$cmd);}
         finally{$this->finish($sif,$web,$attempted);}
     }
@@ -810,6 +874,7 @@ final class PendingRefundRuntimeOwner
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
         $identity['effective_role']='FAC044_WRITE';
         $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_FREE_TRANSFER');
+        if(isset($cmd['reason']))$audit['wallet_reason']=$cmd['reason'];
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;$status=null;$ids=[$origin,$target];sort($ids,SORT_NUMERIC);
         $discovered=[];
@@ -831,16 +896,50 @@ final class PendingRefundRuntimeOwner
                     if (isset($row['shared_family'])) $expected[$row['enrollment_id']]=$row['shared_family'];
                 if ($families!==$expected) throw new \DomainException('Original wallet family changed');
             }
+            $continuation=[];
+            if(isset($status['combined_usoc'])&&$cmd['direction']==='IN'){
+                try{
+                    $owner=new UsocEntityPendingRefund($sif,$this->base);
+                    if(UsocEntityRefundOwner::selected()&&UsocEntityPendingRefund::available($this->base)
+                        &&$owner->canOperate(self::economicIdentity($identity),true)){
+                        $repo=new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator());
+                        $sourceCase=$repo->findByInscriptionAndIdpag($sif,$origin,$discovered[$origin]['idpag'],true);
+                        $targetCase=$repo->findByInscriptionAndIdpag($sif,$target,$discovered[$target]['idpag'],true);
+                        if($sourceCase&&$targetCase){
+                            $stage=Fac044UsocEntityTransfer::continuation($sif,$actor,$request,$sourceCase,$targetCase,$status['combined_usoc']);
+                            if($stage!==null)$continuation=['combined_usoc'=>$stage+$status['combined_usoc']];
+                        }
+                    }
+                }catch(\DomainException|\Prisma\Sif\Exception\SifException $error){
+                    // Suppress the linked operation, never block recovery of an already posted student payment.
+                    if($error instanceof \Prisma\Sif\Exception\SifException&&!in_array($error->getCode(),[403,409,422],true))throw $error;
+                    error_log('FAC044_USOC_CONTINUATION_REVIEW');
+                }
+                if(!$continuation)$continuation=['combined_review'=>true];
+            }
             if ($status!==null && $action!=='recover_wallet_transfer')
-                return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
+                return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request]+$continuation;
             if ($status===null) {
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                $split=$cmd['usoc_funding']??null;
+                if($split!==null&&(($discovered[$origin]['members'][$origin]['usoc_model']??null)!=='ENTITY_FINANCING'
+                    ||($discovered[$target]['members'][$target]['usoc_model']??null)!=='ENTITY_FINANCING'))
+                    throw new \DomainException('FAC044 invalid USOC pair');
                 $native=$families===[]?Fac044NativeDisposition::freeBalance($sif,$web,$origin,$dni,$actor):null;
                 if($native!==null){
                     if(!in_array($action,['draft_wallet_transfer','confirm_wallet_transfer'],true)||!is_int($amount)||$amount<=0)
                         throw new \DomainException('FAC044: prepara el traspàs amb l’import desitjat');
-                    $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native);
+                    $targetEvidence=null;
+                    if($baseline[$target]['before_cents']>0){
+                        // This reads the destination's prior receipts only. Authority to
+                        // debit the source still comes from the sealed retention above.
+                        $providers=self::withdrawalOwnerConfiguration(true)['providers'];
+                        $targetEvidence=array_key_exists('destination_consent_service',$providers)
+                            ?StudentWalletFamilyEvidence::transferEvidence($web,$providers,$baseline)
+                            :CourseTermsFundEvidence::commercialEvidence($web,$providers+['ownership_receipt_only'=>true]);
+                    }
+                    $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native,$targetEvidence);
                     $fresh=$plan['fresh'];$approval=$plan['approval'];
                     $review=TransitionalCourseChangeEventBinding::digest($fresh);
                     if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 free transfer fence changed');
@@ -870,6 +969,8 @@ final class PendingRefundRuntimeOwner
                 if (!in_array($approval['schema'],[StudentWalletFiscalHandoff::APPROVAL,StudentWalletFiscalProducer::APPROVAL],true))
                     $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
                 if ($approval['schema']!==StudentWalletFiscalProducer::APPROVAL) StudentWalletFiscalProducer::assertNoPreparation($sif,$request);
+                if($split!==null&&$approval['schema']!==StudentWalletFiscalProducer::APPROVAL)
+                    throw new \DomainException('FAC044 missing USOC fiscal preparation');
                 if ($approval['schema']===StudentWalletFiscalProducer::APPROVAL) {
                     $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$approval,$baseline,$evidence);
                     $fiscalIdentity=self::economicIdentity($identity);
@@ -881,6 +982,7 @@ final class PendingRefundRuntimeOwner
                         $approval=StudentWalletFiscalProducer::resolved($approval,$scope,$journal['FAC044_FISCAL_READY']['body']);
                         $nativeFirstReady=isset($scope['terms']['first_usoc_student']);
                     } else {
+                        if($split!==null)throw new \DomainException('FAC044 USOC split requires fiscal readiness');
                         if ($action==='recover_wallet_transfer') {
                             if (!isset($journal['FAC044_FISCAL_PREPARED'])) throw new \DomainException('Original fiscal preparation required');
                             return ['ok'=>true,'status'=>'FISCAL_PENDING','request_id'=>$request];
@@ -928,9 +1030,35 @@ final class PendingRefundRuntimeOwner
                 $fresh=StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
                     $evidence,null,[],$nativeFirstReady);
                 $review=TransitionalCourseChangeEventBinding::digest($fresh);
+                $extra=[];
+                if($cmd['direction']==='IN'&&isset($fresh['scope']['terms']['first_usoc_student'])
+                    &&($discovered[$origin]['members'][$origin]['usoc_model']??null)==='ENTITY_FINANCING'
+                    &&UsocEntityPendingRefund::available($this->base)&&UsocEntityRefundOwner::selected()
+                    &&($action==='preview_wallet_transfer'||!hash_equals($review,$token))){
+                    $owner=new UsocEntityPendingRefund($sif,$this->base);
+                    if($owner->canOperate(self::economicIdentity($identity),true)){
+                        try{
+                            [$choices,$offer]=Fac044UsocEntityTransfer::combinedOffer($sif,$owner,$request,$actor,$origin,$target,$baseline,$fresh,$review,$split);
+                            if($action==='preview_wallet_transfer'){
+                                if($choices)$extra['usoc_choices']=$choices;
+                                if($offer!==null)$extra['combined_usoc']=$offer;
+                            }elseif($offer!==null&&hash_equals($offer['token'],$token)){
+                                $review=$offer['token'];
+                                unset($offer['token']);
+                                $audit['combined_usoc']=$offer;
+                            }
+                        }catch(\DomainException|\Prisma\Sif\Exception\SifException $error){
+                            // Optional combined review. An expired combined token never falls back to direct.
+                            if($action!=='preview_wallet_transfer'||($error instanceof \Prisma\Sif\Exception\SifException
+                                &&!in_array($error->getCode(),[409,422],true)))throw $error;
+                        }
+                    }
+                }
+                if($split!==null&&!isset($extra['combined_usoc'])&&!isset($audit['combined_usoc']))
+                    throw new \DomainException('FAC044 USOC split changed');
                 if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
                 if ($action==='preview_wallet_transfer')
-                    return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
+                    return $extra+['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
                 if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
                     throw new \DomainException('FAC044 free transfer preview changed');
                 if (StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
@@ -950,7 +1078,7 @@ final class PendingRefundRuntimeOwner
             $this->finish($sif,$web,$attempted);
             StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);
         }
-        if ($status['status']==='ACKNOWLEDGED') return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request];
+        if ($status['status']==='ACKNOWLEDGED') return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request]+$continuation;
         [$recoverySif,$recoveryWeb]=$this->openPair($sif);
         $attempted=false;$scope=null;
         try {
@@ -970,7 +1098,7 @@ final class PendingRefundRuntimeOwner
                 },null,fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest));
             if ($attempted&&($scope===null||!$this->fence->held($recoverySif,$recoveryWeb,$scope)))
                 throw new \RuntimeException('FAC044 free transfer recovery lease uncertain');
-            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request];
+            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request]+$continuation;
         } finally { $this->finish($recoverySif,$recoveryWeb,$attempted); }
     }
 

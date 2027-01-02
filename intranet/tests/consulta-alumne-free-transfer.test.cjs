@@ -12,7 +12,12 @@ const part=ui.slice(ui.indexOf('function mountFreeWalletTransfer'),ui.indexOf('/
 assert(part.includes("status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.')"));
 assert(part.includes("d.executable!==false"));
 assert(part.includes("call('wallet_transfer_confirm'") && part.includes('window.confirm(') && part.includes('review_token:r.review_token'));
-assert(part.includes("call('wallet_transfer_recover'") && part.includes('delete cmd.review_token;delete cmd.amount_cents;'));
+assert(part.includes("call('wallet_transfer_recover'") && part.includes('var cmd=recoveryIdentity(data);'));
+const recoveryIdentity=require('node:vm').runInNewContext(part.slice(part.indexOf('function recoveryIdentity('),
+    part.indexOf('function call(action,data,done,mutate)'))+'\nrecoveryIdentity');
+const recoveryFields={id:'42',dni:'TEST',direction:'IN',counterpart:'43',request_id:'request'};
+assert.deepEqual({...recoveryIdentity({...recoveryFields,reason:'note',amount_cents:3000,review_token:'token',
+    usoc_funding:{one:2500,two:4500}})},recoveryFields);
 assert(part.includes('trackModalMutation(write(action,data))')&&part.includes('academicDetailVersion')&&part.includes('box[0].isConnected'));
 assert(ui.includes('freeTransfer=mountFreeWalletTransfer(view,detail,spec[1])'));
 assert(reader.includes('IntranetStudentConsultationAccess::requireEditPermission($user)')&&reader.includes('PendingRefundInbox::writable($actor,$roles)'));
@@ -105,3 +110,33 @@ for(const [pending,expected] of [[10000,'50,00'],[2000,'20,00'],[1,'0,01'],[0,nu
     });
     assert.equal(filled,expected);
 }
+
+const vmWallet=require('node:vm');
+const ajaxWallet=vmWallet.runInNewContext(ui.slice(ui.indexOf('function read('),ui.indexOf('function val(selector)'))+
+    '\n({read,write})',{api:'/test',csrf:'', $:{ajax:options=>options}});
+for(const flow of ['wallet_transfer','wallet_multi_origin','gift_right','gift_course','usoc_entity_transfer','usoc_student_invoice','usoc_entity_invoice']){
+    for(const step of ['confirm','recover'])assert.equal(ajaxWallet.write(flow+'_'+step,{}).timeout,45000);
+    assert.equal(ajaxWallet.read(flow+'_preview',{}).timeout,25000);
+    if(!flow.startsWith('usoc'))assert.equal(ajaxWallet.read(flow+'_draft',{}).timeout,25000);
+}
+assert.equal(ajaxWallet.write('unrelated',{}).timeout,0);
+const recheckWallet=part.slice(part.indexOf('function selectionStillValid('),part.indexOf('function renderTransferPreview('));
+for(const direction of ['OUT','IN']){
+    const data={direction,counterpart:'42',request_id:'abc',amount_cents:500};
+    const scope={direction,fixed:false,request:{val:()=>'abc'},counterpart:{val:()=>'42'},enteredCents:()=>500,
+        transferLimit:()=>500,view:{attr:k=>k==='data-wallet-kind'?'CALCULATED':'0'}};
+    const check=vmWallet.runInNewContext(recheckWallet+'\nselectionStillValid',scope);
+    assert(check(data,500));
+    for(const change of [{counterpart:'44'},{request_id:'def'},{direction:'other'}])assert(!check({...data,...change},500));
+    assert(!check(data,501));
+    scope.transferLimit=()=>499;assert(!check(data,500));
+    scope.transferLimit=()=>null;assert(!check(data,500));
+    scope.fixed=true;assert(check(data,500));assert(!check({...data,request_id:'other'},500));
+}
+for(const flow of ['wallet_case','wallet_intake','wallet_retention','withdrawal_transfer']){
+    assert.equal(ajaxWallet.read(flow+'_preview',{}).timeout,25000);
+    assert.equal(ajaxWallet.write(flow+'_confirm',{}).timeout,45000);
+}
+assert(part.includes('Motiu o acord') && part.includes('reason:note') && part.includes('Cancel·la'));
+assert(transfer.includes("$body['reason']=$audit['wallet_reason']") && reader.includes("$cmd['reason']=trim($input['reason'])"));
+assert(transfer.includes("'target_after_cents'=>$after") && transfer.includes('self::verifiedTarget($db,$web,$target,$baseline,$targetEvidence)'));

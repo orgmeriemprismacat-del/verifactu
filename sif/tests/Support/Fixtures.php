@@ -4,12 +4,17 @@ namespace Prisma\Sif\Tests\Support;
 
 final class Fixtures
 {
+    public static function issueYear(): int
+    {
+        return (int) (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y');
+    }
+
     public static function invoicePayload(array $overrides = []): array
     {
         return array_replace_recursive([
             'idempotency_key' => 'REDSYS|CURS|IDPAG:123|ORDER:999999',
             'series' => 'A',
-            'year' => 2026,
+            'year' => self::issueYear(),
             'type' => 'F1',
             'source_channel' => 'REDSYS',
             'created_by' => 'test-runner',

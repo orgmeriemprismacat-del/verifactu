@@ -122,8 +122,11 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_kind','cancellation_context','enrollment_academic'].includes(action) ? 25000 : 0),
+            dataType: ['usoc_entity_transfer_preview','usoc_entity_transfer_history','wallet_case_preview','wallet_retention_preview','usoc_entity_invoice_preview','usoc_student_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            timeout: background ? 18000 : ((['personal_fields','identity_fields','identity_preview','identity_projection_fields','identity_projection_preview'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) || ['withdrawal_transfer_options','withdrawal_transfer_preview','wallet_case_preview','wallet_retention_preview','wallet_intake_list','wallet_intake_preview',
+                'wallet_transfer_draft','wallet_transfer_preview','wallet_multi_origin_draft','wallet_multi_origin_preview',
+                'gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','usoc_student_invoice_preview','usoc_entity_invoice_preview',
+                'usoc_entity_transfer_preview','usoc_entity_transfer_history','search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_kind','cancellation_context','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -143,7 +146,11 @@
             // A personal editor save must not hold the navigation indefinitely. A timeout
             // is an uncertain write, never an invitation to send it again.
             timeout: action === 'payer_v2' && data && data.op ? (data.op === 'confirm' ? 45000 : 25000) :
-                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' ||
+                action === 'terms_preview' ? 25000 : (action === 'terms_confirm' || ['withdrawal_transfer_confirm','wallet_case_confirm','wallet_retention_confirm','wallet_intake_confirm',
+                'wallet_transfer_confirm','wallet_transfer_recover',
+                'wallet_multi_origin_confirm','wallet_multi_origin_recover','gift_right_confirm','gift_right_recover',
+                'gift_course_confirm','gift_course_recover','usoc_student_invoice_confirm','usoc_student_invoice_recover',
+                'usoc_entity_invoice_confirm','usoc_entity_invoice_recover','usoc_entity_transfer_confirm','usoc_entity_transfer_recover'].includes(action) ||
                 (['personal_save','identity_save','identity_projection_save'].includes(action) && data && ['general','enrollment','payment'].includes(data.scope)) ? 45000 : 0),
             data: JSON.stringify(data)
         });
@@ -2047,7 +2054,7 @@
     }
     function mountWalletSummary(view) {
         var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
-        var status=view.find('.v12-wallet-source');
+        var status=view.find('.v12-wallet-source'), usocPaid=null;
         var metrics=view.find('[data-wallet-metric]');
         var button=$('<button type="button" class="btn btn-outline-primary btn-sm v12-wallet-refresh">Actualitza la disponibilitat</button>').insertAfter(status);
         function current() {
@@ -2056,6 +2063,7 @@
         }
         function load() {
             if (!current() || walletRequest) return;
+            if(usocPaid){usocPaid.remove();usocPaid=null;}
             metrics.text('—');
             view.find('.v12-transfer-amount').text('—');
             view.find('.v12-reservation-note,.v12-wallet-remainder').text('');
@@ -2094,7 +2102,7 @@
                     view.attr('data-wallet-kind','GIFT_ENTITLEMENT');
                     view.find('.v12-gift-right-choice').prop('hidden',false);
                     view.find('[data-wallet-action="OUT"],[data-wallet-action="IN"]').prop('disabled',true);
-                    view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',true);
+                    view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"],[data-wallet-action="USOC_TRANSFER"]').prop('disabled',true);
                     view.find('.v12-free-transfer').remove();
                     view.find('.v12-specialist-money').remove();
                     status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari. Per canviar el curs, utilitza Canvi de curs de la matrícula.');
@@ -2102,6 +2110,14 @@
                 }
                 var transferAvailable=amount;
                 if (typeof transferAvailable!=='number') { unavailable(); return; }
+                if(Object.prototype.hasOwnProperty.call(result,'usoc_paid')){
+                    var paid=result.usoc_paid;
+                    usocPaid=$('<p class="v12-usoc-paid small mb-2" role="status"></p>').text(paid?
+                        'Total pagat per l’alumne · '+balanceCurrency(paid.total_cents)+' (pagament directe '+
+                        balanceCurrency(paid.student_cents)+' + USOC '+balanceCurrency(paid.entity_cents)+
+                        '). Per traspassar les dues parts, obre la matrícula de destí i selecciona «Utilitza diners d’una altra inscripció».':
+                        'Total amb USOC pendent de verificar. Els imports del resum corresponen al pagament directe.').insertBefore(status);
+                }
                 var historicalRestriction=result.transfer_restriction==='HISTORICAL_PROVENANCE_ONLY';
                 var proof=result.payment_balance&&rowPaymentBalance(result.payment_balance,id,true);
                 if (proof) updatePaymentSummary(body,proof,generation);
@@ -2111,7 +2127,7 @@
                 // The restriction belongs to this enrollment as a source.
                 // Multi-origin uses it as destination, and USOC has its own
                 // fiscal obligation/preview. Neither is authorized by this read.
-                view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',false);
+                view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"],[data-wallet-action="USOC_TRANSFER"]').prop('disabled',false);
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 metrics.each(function(i){var metric=this.getAttribute('data-wallet-metric');
                     // retained also covers tuition. Show only the unreserved excess here.
@@ -2125,9 +2141,14 @@
                 }
                 var reserved=result.metrics.committed+result.metrics.undecided;
                 if(reserved>0)view.find('.v12-reservation-note').text(format.format(reserved/100)+' bloquejats. La sol·licitud no redueix el pagament WEB. Només se’n descompta el retorn efectiu.');
+                var causes={SHARED_RECEIPT:'Cal acreditar el repartiment de la factura de pack o grup.',
+                    MIXED_ROOTS:'El lot barreja cobraments. Cal acreditar l’import de cada origen.',
+                    COMPENSATION:'Cal conciliar la compensació amb el cobrament original.',
+                    LEGACY_SCOPE:'Cal conciliar les factures d’origen i destí del traspàs antic.'};
+                var explanation=(result.restriction_reasons||[]).map(function(k){return causes[k];}).join(' ');
                 status.text('SIF · L’import lliure exclou la part protegida i les reserves. Els dos indicadors no se sumen.'+
                     (values[1]===null?' Retorn efectiu pendent d’acreditació.':'')+
-                    (historicalRestriction?' Procedència acreditada: '+format.format(result.metrics.available/100)+' de disponibilitat comptable; no traspassables fins a la conciliació operativa.':''));
+                    (historicalRestriction?' Procedència acreditada: '+format.format(result.metrics.available/100)+' de disponibilitat comptable; no traspassables fins a la conciliació operativa. '+explanation:''));
             }).fail(function(xhr,reason){
                 if (reason==='abort'||!current()||walletRequest!==req) return;
                 if (xhr && xhr.status===403) status.text(rowWalletReviewText('ACCESS_DENIED'));
@@ -2344,6 +2365,46 @@
             !Number.isSafeInteger(debt.pending_cents)||debt.pending_cents<0)return null;
         return debt.pending_cents;
     }
+    function combinedFundingSelection(choices,values){
+        var selected={},total=0;
+        for(var uuid of Object.keys(values)){
+            var cents=entityTransferCents(values[uuid]);
+            if(cents===null)continue;
+            if(!Number.isSafeInteger(choices.available[uuid])||cents===false||cents>choices.available[uuid])return null;
+            selected[uuid]=cents;total+=cents;
+        }
+        return total>0&&total<=choices.limit?{parts:selected,total:total}:null;
+    }
+    function combinedFundingForm(container,choices,plan,changed,review){
+        var details=$('<details class="v12-usoc-split mb-2"></details>').appendTo(container);
+        details.prop('open',!plan).append($('<summary class="small fw-bold"></summary>').text(
+            plan?'Ajusta l’import o el repartiment USOC':'Tria els cobraments per incloure USOC'));
+        details.append($('<p class="small mt-2 mb-2"></p>').text('Pots aplicar fins a '+balanceCurrency(choices.limit)+
+            '. Deixa en blanc els cobraments que no vulguis utilitzar.'));
+        var list=$('<div class="v12-usoc-billing"></div>').appendTo(details);
+        Object.entries(choices.available).forEach(function(pair,index){
+            var field=$('<input class="form-control form-control-sm" type="text" inputmode="decimal" autocomplete="off" maxlength="13">')
+                .attr('data-charge',pair[0]);
+            var n=plan&&plan.funding&&plan.funding[pair[0]];
+            if(n)field.val((n/100).toFixed(2).replace('.',','));
+            $('<label class="small text-break"></label>').text('Cobrament '+(index+1)+' · màxim '+balanceCurrency(pair[1]))
+                .append($('<span class="d-block text-muted"></span>').text(pair[0]),field).appendTo(list);
+        });
+        var feedback=$('<p class="small my-2" role="status"></p>').appendTo(details);
+        function selection(){
+            var values={};
+            list.find('input').each(function(){values[this.dataset.charge]=this.value;});
+            var result=combinedFundingSelection(choices,values);
+            feedback.text(result?'Total USOC · '+balanceCurrency(result.total)+' · Màxim pendent d’aplicar · '+
+                balanceCurrency(choices.limit-result.total):'Indica imports positius sense superar els màxims de cada cobrament ni el total.');
+            return result;
+        }
+        list.on('input change','input',function(){changed();selection();});
+        $('<button type="button" class="btn btn-outline-primary btn-sm">Revisa el repartiment USOC</button>').appendTo(details)
+            .on('click',function(){var result=selection();if(result)review(result.parts);});
+        if(plan&&plan.funding)selection();
+        return details;
+    }
     function mountFreeWalletTransfer(view,detail,direction) {
         if (!canEdit || view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT' || !$('meta[name="prisma-wallet-transfer"]').length) return null;
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
@@ -2366,10 +2427,18 @@
         var review=$('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>');
         var amount=$('<input type="text" inputmode="decimal" maxlength="13" class="form-control form-control-sm" aria-label="Import a traspassar en euros">');
         var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara el traspàs</button>');
+        var reason=$('<input type="text" class="form-control form-control-sm" maxlength="130" autocomplete="off" required>');
+        var cancel=$('<button type="button" class="btn btn-outline-primary btn-sm">Cancel·la</button>');
+        cancel.on('click',function(){
+            if(busy||mutationBusy()||fixed)return;
+            box.remove();
+            view.find('[data-wallet-action="'+direction+'"]').attr('aria-pressed','false').trigger('focus');
+        });
         box.append($('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text(direction==='OUT'?'Inscripció de destinació':'Inscripció d’origen'),counterpart),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
-            $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
+            $('<label class="d-block mb-2 small">Motiu o acord</label>').append(reason),
+            $('<div class="v12-money-choice-grid"></div>').append(cancel,draft,review),status,preview);
         var busy=false, fixed=false, completed=false, projectionPending=false, correctAmount=false;
         var nativeReview=null, originalRecovery=null;
         var feedback=$('<p class="small v12-wallet-remainder" role="status"></p>');
@@ -2433,12 +2502,15 @@
         request.on('input',updateOptions);
         var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
+        function recoveryIdentity(data){
+            return {id:data.id,dni:data.dni,counterpart:data.counterpart,direction:data.direction,request_id:data.request_id};
+        }
         function call(action,data,done,mutate){
             if(!current()||busy||completed||mutationBusy())return;
             busy=true;if(mutate){
                 correctAmount=false;fixed=true;box.attr('data-preserve-request','1');
                 if(!originalRecovery){
-                    originalRecovery=Object.assign({},data);delete originalRecovery.review_token;delete originalRecovery.amount_cents;
+                    originalRecovery=recoveryIdentity(data);
                 }
             }box.find('button,input,select').prop('disabled',true);
             var req=mutate?trackModalMutation(write(action,data)):read(action,data);
@@ -2452,7 +2524,10 @@
                 if(!current())return;
                 status.text(mutate?'Resultat incert. Recupera o revisa la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una proposta acreditada disponible per a aquesta selecció.');
                 if(mutate||originalRecovery) recoveryButton(originalRecovery||data);
-            }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
+            }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed){
+                    counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
+                    cancel.prop('hidden',true);reason.prop('disabled',completed||projectionPending||!!reason.val().trim());
+                }
                 if(completed||projectionPending)review.prop('disabled',true);
                 else if(fixed&&correctAmount)amount.prop('disabled',false);
                 updateOptions();}});
@@ -2460,12 +2535,12 @@
         function recoveryButton(data){
             box.attr('data-preserve-request','1');
             if(!originalRecovery){
-                originalRecovery=Object.assign({},data);delete originalRecovery.review_token;delete originalRecovery.amount_cents;
+                originalRecovery=recoveryIdentity(data);
             }
             data=originalRecovery;
             preview.empty().append($('<p class="small text-break"></p>').text('Referència · '+data.request_id));
             preview.append($('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>').on('click',function(){
-                var cmd=Object.assign({},data);delete cmd.review_token;delete cmd.amount_cents;
+                var cmd=recoveryIdentity(data);
                 call('wallet_transfer_recover',cmd,function(r){return showResult(r,cmd);},true);
             }));
         }
@@ -2485,9 +2560,41 @@
                 originalRecovery=null;nativeReview=null;
                 fixed=true;completed=true;preview.empty();
                 status.addClass('text-break').text('Traspàs conciliat i projecció WEB confirmada. Referència · '+data.request_id);
+                if(r.combined_review){
+                    status.text('Tram directe conciliat. Revisa els permisos i l’expedient abans de continuar amb USOC. Referència · '+data.request_id);
+                }
+                if(direction==='IN'&&r.combined_usoc){
+                    var plan=Object.assign({},r.combined_usoc,{origin:Number(data.counterpart),destination:Number(id),request_id:data.request_id});
+                    if(plan.phase==='APPLIED'){
+                        status.text('Traspàs conjunt completat · '+balanceCurrency(plan.student_cents+plan.entity_cents)+
+                            ' · Referència '+plan.request_id+' · Justificant USOC '+plan.payment);
+                        refreshWalletAfterEffect(view);return true;
+                    }
+                    var billed=plan.phase==='TRANSFER_PENDING';
+                    status.text('Pagament directe conciliat · '+balanceCurrency(plan.student_cents)+
+                        '. Part USOC per comprovar · '+balanceCurrency(plan.entity_cents)+'. Referència · '+plan.request_id);
+                    var linkedInvoice;
+                    preview.append($('<button type="button" class="btn btn-outline-primary btn-sm"></button>').text(
+                        billed?'Continua amb la factura existent':'Continua amb la factura i el traspàs USOC').on('click',function(){
+                        if(!current()||busy||mutationBusy())return;
+                        if(!linkedInvoice||!linkedInvoice[0].isConnected)linkedInvoice=openUsocContinuation(view,detail,plan);
+                        if(linkedInvoice)linkedInvoice[0].scrollIntoView({block:'start'});
+                    }));
+                }
                 refreshWalletAfterEffect(view);return true;
             }
             return false;
+        }
+        function selectionStillValid(data,cents){
+            if(data.counterpart!==counterpart.val()||data.request_id!==request.val().trim().toLowerCase()||
+                data.direction!==direction||enteredCents()!==cents)return false;
+            // A signed fiscal plan and a pinned retry are reconciled by the owner.
+            // A new native transfer must still fit the latest enrollment balances.
+            if(fixed||data.amount_cents===undefined)return true;
+            if(direction==='OUT'&&(view.attr('data-wallet-kind')!=='CALCULATED'||
+                view.attr('data-wallet-transfer-restricted')==='1'))return false;
+            var limit=transferLimit(data.counterpart);
+            return Number.isSafeInteger(limit)&&cents>0&&cents<=limit;
         }
         function renderTransferPreview(r,data){
                 var p=r.preview;
@@ -2501,16 +2608,65 @@
                     status.text('L’import autoritzat és '+balanceCurrency(p.cents)+'. Revisa l’import introduït abans de continuar.');
                     return true;
                 }
+                if(!amount.val().trim())amount.val((p.cents/100).toFixed(2).replace('.',','));
+                function recheck(){
+                    if(selectionStillValid(data,p.cents))return true;
+                    preview.empty();
+                    status.text('La selecció o la disponibilitat ha canviat. Actualitza les dades i torna a revisar el traspàs.');
+                    return false;
+                }
+                if(!recheck())return true;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Emissió fiscal autoritzada · ':data.amount_cents?'Saldo lliure disponible · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
+                var both=null,plan=!fiscal&&direction==='IN'&&r.combined_usoc;
+                var edited=false;
+                if(!fiscal&&direction==='IN'&&r.usoc_choices){
+                    combinedFundingForm(preview,r.usoc_choices,plan,function(){
+                        edited=true;
+                        preview.find('.v12-confirm-transfer').prop('disabled',true);
+                        status.text('Revisa el repartiment abans de confirmar o torna a revisar l’autorització per descartar-lo.');
+                    },function(parts){
+                        if(!current()||busy||mutationBusy()||!recheck())return;
+                        var query=Object.assign({},data,{usoc_funding:parts});
+                        preview.empty();status.text('Verificant cada cobrament USOC…');
+                        call('wallet_transfer_preview',query,function(reply){
+                            if(showResult(reply,data))return true;
+                            if(!reply.combined_usoc||!reply.combined_usoc.funding||reply.preview.cents!==p.cents)return false;
+                            return renderTransferPreview(reply,data);
+                        });
+                    });
+                }
+                if(plan){
+                    if(!/^[a-f0-9]{64}$/.test(plan.token)||p.cents!==plan.student_cents||!Number.isSafeInteger(plan.entity_cents)||plan.entity_cents<=0)return false;
+                    both=$('<input type="checkbox" class="me-2">').prop('checked',!!plan.funding);
+                    if(plan.funding){
+                        Object.entries(plan.funding).forEach(function(pair){
+                            preview.append($('<p class="small text-break mb-1"></p>').text('Cobrament '+pair[0]+' · '+balanceCurrency(pair[1])));
+                        });
+                    }
+                    preview.append($('<label class="d-block mb-2 small"></label>').append(both,
+                        $('<strong></strong>').text('Inclou '+balanceCurrency(plan.entity_cents)+' d’USOC · Total a traspassar '+
+                            balanceCurrency(p.cents+plan.entity_cents))),
+                        $('<p class="small text-break"></p>').text('Romanent USOC a l’origen · '+balanceCurrency(plan.remaining_cents)+
+                        '. Pendent USOC al destí · '+balanceCurrency(plan.invoice_cents-plan.entity_cents)+
+                        '. Primer es registra el pagament directe. Quan confirmis l’emissió fiscal, s’aplicarà la part USOC si les dades coincideixen. Si falla, el primer tram es conserva.'));
+                }
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
-                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
-                        if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                    $('<button type="button" class="btn btn-primary btn-sm v12-confirm-transfer">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
+                        var note=reason.val().trim();
+                        if(edited||!current()||busy||mutationBusy()||!recheck())return;
+                        if(!note||note.length>130){reason.trigger('focus');status.text('Indica el motiu o l’acord abans de confirmar.');return;}
+                        var joint=both&&both.prop('checked');
+                        if(!window.confirm(joint?'Confirma el traspàs de '+balanceCurrency(p.cents+plan.entity_cents)+
+                            ' en dos trams a la matrícula '+id+'? El segon queda pendent de l’emissió fiscal.':
+                            fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
                         // Pin the original typed amount only for a native
                         // read-only plan, not for a signed fiscal workflow.
                         if(!fiscal&&data.amount_cents!==undefined)nativeReview=Object.assign({},data);
                         preview.empty();
-                        call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
+                        var command=Object.assign({},data,{review_token:joint?plan.token:r.review_token,reason:note});
+                        if(joint&&plan.funding)command.usoc_funding=plan.funding;
+                        call('wallet_transfer_confirm',command,function(result){return showResult(result,data);},true);
                     }));
                 return true;
         }
@@ -2589,7 +2745,283 @@
         return box;
     }
 
-    function mountUsocEntityInvoice(view,detail,studentMode) {
+    function matchesEntityReview(r,original){
+        if(!r||!Number.isSafeInteger(r.amount_cents)||r.amount_cents<=0||r.amount_cents>999999999999)return false;
+        var token=r.status==='APPLIED'?r.scope_sha256:r.review_token;
+        if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return false;
+        if(r.status==='APPLIED'){
+            if(typeof r.payment!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.payment))return false;
+        }else if(r.status!=='REVIEW')return false;
+        return !original||(token===original.review_token&&r.amount_cents===original.amount_cents&&
+            r.request_id===original.request_id&&r.origin===original.origin&&r.destination===original.destination);
+    }
+    function entityTransferCents(value){
+        var input=value.trim();
+        if(!input)return null;
+        var match=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(input);
+        if(!match)return false;
+        return Number(match[1])*100+Number(((match[2]||'')+'00').slice(0,2))||false;
+    }
+    function entityFundingSelection(available,values,total){
+        var selected={},sum=0;
+        for(var uuid of Object.keys(values)){
+            var cents=entityTransferCents(values[uuid]);
+            if(cents===null)continue;
+            if(!Number.isSafeInteger(available[uuid])||cents===false||cents>available[uuid])return null;
+            selected[uuid]=cents;sum+=cents;
+        }
+        return sum===total&&sum>0?selected:null;
+    }
+    function matchesCombinedUsoc(plan,invoice,r){
+        if(plan&&plan.funding&&(!r||!r.funding||Object.keys(plan.funding).length!==Object.keys(r.funding).length||
+            !Object.keys(plan.funding).every(function(k){return r.funding[k]===plan.funding[k];})))return false;
+        return !!plan&&!!invoice&&!!r&&r.ok===true&&r.status==='REVIEW'&&r.policy==='FAC044_USOC_STUDENT_FUNDS_V1'&&
+            /^[a-f0-9]{64}$/.test(plan.key)&&plan.key===r.combined_key&&r.target_invoice===invoice.uuid_factura&&
+            entityTransferCents(invoice.total)===plan.invoice_cents&&r.id===plan.destination&&r.destination===plan.destination&&
+            r.origin===plan.origin&&r.request_id===plan.request_id&&r.amount_cents===plan.entity_cents&&
+            r.remaining_cents===plan.remaining_cents&&r.pending_cents===plan.invoice_cents-plan.entity_cents&&matchesEntityReview(r,null);
+    }
+    function openUsocContinuation(view,detail,plan){
+        if(plan.phase==='TRANSFER_PENDING')return mountEntityReassignment(view,detail,{plan:plan,automatic:false});
+        if(plan.phase==='INVOICE_PENDING')return mountUsocEntityInvoice(view,detail,false,plan);
+        return null;
+    }
+    function usocResumeAction(item,reply){
+        if(!reply||reply.ok!==true||reply.id!==item.destination||reply.request_id!==item.request_id)return null;
+        if(reply.status==='PROJECTION_PENDING')return 'PROJECTION_PENDING';
+        var plan=reply.combined_usoc;
+        if(reply.status!=='ACKNOWLEDGED'||!plan||plan.student_cents!==item.student_cents||
+            plan.entity_cents!==item.entity_cents||!['TRANSFER_PENDING','INVOICE_PENDING','APPLIED'].includes(plan.phase))return null;
+        return plan.phase;
+    }
+    function mountEntityReassignment(view,detail,combined){
+        var id=String(academicEnrollmentId),dni=currentDni,version=academicDetailVersion;
+        var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
+        box.append($('<h3 class="v12-money-heading">Traspassa la part pagada per USOC</h3>'),
+            $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura amb import pendent. L’aportació d’USOC compta com a pagament de l’alumne.'));
+        var historyButton=$('<button type="button" class="btn btn-outline-primary w-100 mb-2" aria-expanded="false">Consulta els meus traspassos USOC i reprèn els pendents</button>').appendTo(box);
+        var historyPanel=$('<section class="text-break small mb-3" aria-live="polite" hidden></section>').appendTo(box);
+        var historyVersion=0;
+        function current(){return box[0].isConnected&&currentDni===dni&&version===academicDetailVersion&&String(academicEnrollmentId)===id;}
+        function pendingRow(item,sequence){
+            var labels={PROJECTION_PENDING:'Falta actualitzar WEB',INVOICE_PENDING:'Falta emetre la factura USOC',
+                TRANSFER_PENDING:'Factura emesa · falta aplicar la part USOC'};
+            var row=$('<article class="border rounded p-2 mb-2"></article>').appendTo(historyPanel);
+            row.append($('<strong class="d-block"></strong>').text(labels[item.phase]),
+                $('<div></div>').text('Matrícula '+item.origin+' → '+item.destination+' · Tram directe '+
+                    balanceCurrency(item.student_cents)+' · USOC '+balanceCurrency(item.entity_cents)),
+                $('<div></div>').text('Referència · '+item.request_id));
+            var btn=$('<button type="button" class="btn btn-outline-primary btn-sm mt-2"></button>').text(
+                item.phase==='PROJECTION_PENDING'?'Reprèn l’actualització WEB':'Reprèn el traspàs').appendTo(row);
+            var msg=$('<p class="mb-0 mt-1" role="status"></p>').appendTo(row);
+            var stage=null,waiting=false;
+            btn.on('click',function(){
+                if(!current()||sequence!==historyVersion||waiting||busy||mutationBusy())return;
+                if(stage&&stage[0].isConnected){stage[0].scrollIntoView({block:'start'});return;}
+                var query={id:id,dni:dni,counterpart:String(item.origin),direction:'IN',request_id:item.request_id};
+                var recoverWeb=item.phase==='PROJECTION_PENDING';
+                waiting=true;btn.prop('disabled',true);msg.text('Comprovant la referència original…');
+                function active(){return current()&&sequence===historyVersion&&row[0].isConnected;}
+                function failed(){if(active())msg.text('No s’ha pogut verificar la referència. Actualitza l’historial abans de continuar.');}
+                var req=recoverWeb?trackModalMutation(write('wallet_transfer_recover',query)):read('wallet_transfer_preview',query);
+                req.done(function(reply){
+                    if(!active())return;
+                    var phase=usocResumeAction(item,reply);
+                    if(!phase)return failed();
+                    if(phase==='PROJECTION_PENDING'){msg.text('WEB encara no ha confirmat el primer tram.');return;}
+                    if(phase==='APPLIED'){loadHistory();return;}
+                    msg.text(labels[phase]);
+                    stage=openUsocContinuation(view,detail,Object.assign({},reply.combined_usoc,{
+                        origin:item.origin,destination:item.destination,request_id:item.request_id}));
+                    if(stage)stage[0].scrollIntoView({block:'start'});
+                    if(recoverWeb)refreshWalletAfterEffect(view);
+                }).fail(failed).always(function(){waiting=false;if(active())btn.prop('disabled',false);});
+            });
+        }
+        function loadHistory(){
+            var sequence=++historyVersion;
+            historyButton.attr('aria-expanded','true');
+            historyPanel.prop('hidden',false).text('Consultant les reassignacions al SIF…');
+            function failure(){
+                if(current()&&sequence===historyVersion)historyPanel.text('No s’ha pogut verificar l’historial. Torna a consultar-lo.');
+            }
+            read('usoc_entity_transfer_history',{id:id,dni:dni},true).done(function(r){
+                if(!current()||sequence!==historyVersion)return;
+                if(!r||r.ok!==true||r.id!==Number(id)||!Array.isArray(r.receipts))return failure();
+                historyPanel.empty();
+                if(!Array.isArray(r.pending))return failure();
+                if(!r.receipts.length&&!r.pending.length){
+                    historyPanel.text('No tens traspassos USOC acreditats ni pendents per a aquesta matrícula.');return;
+                }
+                r.pending.forEach(function(item){pendingRow(item,sequence);});
+                r.receipts.forEach(function(item){
+                    var incoming=item.destination===Number(id);
+                    var row=$('<article class="border rounded p-2 mb-2"></article>').appendTo(historyPanel);
+                    row.append($('<strong class="d-block"></strong>').text((incoming?'Rebut de la matrícula '+item.origin:
+                        'Traspassat a la matrícula '+item.destination)+' · '+balanceCurrency(item.amount_cents)),
+                        $('<div></div>').text('Referència · '+item.request_id),
+                        $('<div></div>').text('Justificant · '+item.payment));
+                });
+            }).fail(failure);
+        }
+        historyButton.on('click',function(){
+            if(busy||!current())return;
+            if(historyPanel.prop('hidden'))return loadHistory();
+            historyVersion++;historyPanel.empty().prop('hidden',true);
+            historyButton.attr('aria-expanded','false');
+        });
+        var origin=$('<input class="form-control form-control-sm" inputmode="numeric" maxlength="10" autocomplete="off">');
+        var amount=$('<input class="form-control form-control-sm" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="Màxim aplicable">');
+        var ref=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off">');
+        var split=$('<fieldset class="mb-2" hidden></fieldset>');
+        var selection=null;
+        var actions=$('<div class="v12-money-choice-grid"></div>');
+        var preview=$('<button type="button" class="btn btn-outline-primary">Revisa la reassignació</button>').appendTo(actions);
+        var recover=$('<button type="button" class="btn btn-outline-primary">Consulta el justificant</button>').appendTo(actions);
+        var confirmButton=$('<button type="button" class="btn btn-primary" hidden>Confirma la reassignació</button>').appendTo(actions);
+        var another=$('<button type="button" class="btn btn-outline-primary" hidden>Nova reassignació</button>').appendTo(actions);
+        var status=$('<p role="status" class="small mt-2"></p>');
+        box.append($('<label class="d-block small mb-2">Matrícula d’origen</label>').append(origin),
+            $('<label class="d-block small mb-2">Import a reassignar en € (opcional)</label>').append(amount),
+            $('<label class="d-block small mb-2">Referència de l’operació</label>').append(ref),split,actions,status);
+        var reviewed=null,submitted=null,busy=false,locked=false,done=false;
+        function reset(){
+            preview.text('Revisa la reassignació');
+            reviewed=null;confirmButton.prop('hidden',true);status.empty();
+        }
+        function clearSplit(){
+            selection=null;split.empty().prop('hidden',true);reset();
+        }
+        origin.add(ref).add(amount).on('input',clearSplit);
+        function chooseFunding(r){
+            selection=r;
+            split.empty().prop('hidden',false).append($('<legend class="small fw-bold"></legend>').text(
+                'Reparteix '+balanceCurrency(r.amount_cents)+' entre els cobraments d’origen. Deixa en blanc els que no vulguis utilitzar.'));
+            Object.entries(r.available).forEach(function(pair){
+                var field=$('<input class="form-control form-control-sm" inputmode="decimal" maxlength="13" autocomplete="off">')
+                    .attr('data-charge',pair[0]).on('input',reset);
+                split.append($('<label class="d-block text-break small mb-2"></label>').text(
+                    'Cobrament '+pair[0]+' · màxim '+balanceCurrency(pair[1])).append(field));
+            });
+            split.find('input').first().trigger('focus');
+        }
+        function send(kind,automatic){
+            var continueNow=false;
+            if((locked&&kind!=='recover')||busy||done||mutationBusy()||!box[0].isConnected||version!==academicDetailVersion||currentDni!==dni||String(academicEnrollmentId)!==id)return;
+            var from=origin.val().trim(),request=ref.val().trim().toLowerCase();
+            if(kind==='preview'&&!request&&window.crypto&&window.crypto.randomUUID)ref.val(request=window.crypto.randomUUID());
+            if(!/^[1-9][0-9]{0,9}$/.test(from)||Number(from)>2147483647||from===id||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(request)){
+                status.text('Indica una matrícula d’origen diferent i una referència vàlida.');return;
+            }
+            var data={id:id,dni:dni,origin:from,request_id:request};
+            var cents=kind==='recover'?null:entityTransferCents(amount.val());
+            if(cents===false){status.text('Indica un import positiu amb un màxim de dos decimals.');return;}
+            if(cents!==null)data.amount_cents=cents;
+            if(selection&&kind!=='recover'){
+                var chosen={};
+                split.find('input').each(function(){chosen[this.dataset.charge]=this.value;});
+                data.funding=entityFundingSelection(selection.available,chosen,selection.amount_cents);
+                if(!data.funding){
+                    status.text('Revisa els màxims i la suma dels imports. El total ha de ser '+balanceCurrency(selection.amount_cents)+'.');return;
+                }
+                data.amount_cents=selection.amount_cents;
+            }
+            if(kind==='confirm'){
+                if(!reviewed||reviewed.policy!=='FAC044_USOC_STUDENT_FUNDS_V1'||reviewed.origin!==Number(from)||reviewed.request_id!==request||
+                    !automatic&&!window.confirm('Reassignar '+balanceCurrency(reviewed.amount_cents)+' de la matrícula '+from+' a la '+id+' per a la mateixa entitat USOC?'))return;
+                data.review_token=reviewed.review_token;submitted=reviewed;locked=true;
+            }
+            reset();busy=true;box.find('button,input').prop('disabled',true);
+            status.text('Comprovant els documents i el cobrament de l’entitat…');
+            var action='usoc_entity_transfer_'+kind;
+            var req=kind==='preview'?read(action,data):trackModalMutation(write(action,data));
+            function failure(){
+                if(current())status.text(locked?'Resultat sense acreditar. Consulta el justificant amb la mateixa referència.':
+                    'No s’ha pogut acreditar l’operació. Revisa les matrícules, l’expedient i els permisos.');
+            }
+            req.done(function(r){
+                if(!current())return;
+                if(!r||r.ok!==true||r.id!==Number(id)||r.origin!==Number(from)||r.destination!==Number(id)||r.request_id!==request||
+                    (cents!==null&&r.amount_cents!==cents))return failure();
+                if(kind==='recover'&&r.status==='NOT_FOUND'){
+                    submitted=null;locked=false;reset();
+                    status.text('No consta cap reassignació amb aquesta referència. Torna a revisar la proposta amb la mateixa referència abans de confirmar.');
+                    return;
+                }
+                if(r.status==='SELECT_FUNDING'&&kind==='preview'&&!submitted&&!selection){
+                    chooseFunding(r);status.text('Revisa el repartiment abans de confirmar.');return;
+                }
+                if(!matchesEntityReview(r,submitted))return failure();
+                var label=balanceCurrency(r.amount_cents)+' · '+from+' → '+id;
+                if(r.status==='APPLIED'&&r.payment){
+                    done=locked=true;
+                    var matched=combined&&combined.plan.request_id===request&&combined.plan.origin===Number(from)&&
+                        combined.plan.destination===Number(id)&&combined.plan.entity_cents===r.amount_cents;
+                    status.addClass('text-break').text((matched?'Traspàs conjunt completat · '+
+                        balanceCurrency(combined.plan.student_cents+r.amount_cents)+' · Part USOC · ':'Reassignació registrada · ')+
+                        label+' · Referència '+request+' · Justificant '+r.payment);
+                    if(!historyPanel.prop('hidden'))loadHistory();
+                    refreshWalletAfterEffect(view);
+                    return;
+                }
+                if(kind!=='preview'||r.status!=='REVIEW')return failure();
+                if(!r.source_number||!r.target_number)return failure();
+                if(!Number.isSafeInteger(r.remaining_cents)||!Number.isSafeInteger(r.pending_cents)||
+                    r.remaining_cents<0||r.pending_cents<0)return failure();
+                reviewed=r;
+                label+=' · Factures '+r.source_number+' → '+r.target_number;
+                label+='. Romanent a l’origen '+balanceCurrency(r.remaining_cents)+'. Pendent al destí '+balanceCurrency(r.pending_cents);
+                label+='. Cobraments · '+Object.entries(r.funding).map(function(pair){
+                    return pair[0]+' ('+balanceCurrency(pair[1])+')';
+                }).join(', ');
+                if(r.policy!=='FAC044_USOC_STUDENT_FUNDS_V1'||!r.target_paid)return failure();
+                var paid=r.target_paid;
+                status.addClass('text-break').text(label+'. Total pagat al destí si confirmes el traspàs · '+
+                    balanceCurrency(paid.total_cents)+' (alumne '+balanceCurrency(paid.student_cents)+
+                    ' + USOC '+balanceCurrency(paid.entity_cents)+'). Encara no s’ha mogut cap import.');
+                preview.text('Torna a revisar la proposta');
+                if(automatic){
+                    if(!matchesCombinedUsoc(combined.plan,combined.invoice,r)){
+                        reviewed=null;
+                        status.text('Les dades del traspàs conjunt han canviat. No s’ha aplicat la part USOC. Revisa la factura i els cobraments abans de continuar.');
+                        return;
+                    }
+                    continueNow=true;
+                }
+                confirmButton.prop('hidden',false);
+            }).fail(failure).always(function(){
+                busy=false;if(!current())return;
+                box.find('button').prop('disabled',done);historyButton.prop('disabled',false);
+                another.prop('hidden',!done).prop('disabled',!done);
+                preview.prop('disabled',locked);
+                origin.add(ref).add(amount).prop('disabled',locked);
+                split.find('input').prop('disabled',locked);
+                if(continueNow)send('confirm',true);
+            });
+        }
+        another.on('click',function(){
+            if(!done||busy)return;
+            origin.add(ref).add(amount).prop('readonly',false);
+            combined=null;submitted=null;done=locked=false;clearSplit();
+            origin.add(ref).add(amount).val('').prop('disabled',false);
+            another.prop('hidden',true).prop('disabled',true);
+            preview.add(recover).add(confirmButton).prop('disabled',false);
+            origin.trigger('focus');
+        });
+        preview.on('click',function(){send('preview');});
+        recover.on('click',function(){send('recover');});
+        confirmButton.on('click',function(){send('confirm');});
+        if(combined){
+            origin.add(ref).add(amount).prop('readonly',true);
+            origin.val(String(combined.plan.origin));ref.val(combined.plan.request_id);
+            amount.val((combined.plan.entity_cents/100).toFixed(2));
+            if(combined.automatic)send('preview',true);
+            else send('recover');
+        }
+        return box;
+    }
+
+    function mountUsocEntityInvoice(view,detail,studentMode,plan) {
         if(!canEdit||view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT'||!$('meta[name="prisma-wallet-transfer"]').length)return null;
         var prefix=studentMode?'usoc_student_invoice_':'usoc_entity_invoice_';
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion,busy=false,fixed=false,receipt=null,expectedTotal=null,mailComplete=false,reviewAgain=false;
@@ -2621,6 +3053,13 @@
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>'),out=$('<div></div>');
         box.append($('<label class="d-block mt-2 small">Referència</label>').append(ref),
             $('<div class="v12-money-choice-grid"></div>').append(preview,recover),status,out);
+        if(plan){
+            ref.val(plan.request_id).prop('readonly',true);
+            fields.find('[data-billing-field="nif"]').val(plan.nif).prop('readonly',true);
+            box.find('.v12-money-heading').text('Traspàs conjunt · Factura USOC');
+            box.find('p').first().text('Pagament directe conciliat. Revisa la factura de '+balanceCurrency(plan.invoice_cents)+
+                ' abans d’aplicar '+balanceCurrency(plan.entity_cents)+' d’USOC. Si ja s’ha emès, recupera-la amb la mateixa referència.');
+        }
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected;}
         function command(withBilling){
             var r=ref.val().trim().toLowerCase();
@@ -2660,10 +3099,10 @@
             NOT_REQUESTED:'No consta una petició de correu en l’ordre original.'
         };
         function issuedStatus(message){
-            var money=studentMode?'cobrament registrat · quota pagada '+receipt.balance.paid+' € · pendent '+receipt.balance.pending+' € · '+(receipt.projection==='PROJECTED'?'WEB actualitzat.':'Actualització WEB pendent. '):'cap cobrament registrat. ';
+            var money=studentMode?'cobrament registrat · quota pagada '+receipt.balance.paid+' € · pendent '+receipt.balance.pending+' € · '+(receipt.projection==='PROJECTED'?'WEB actualitzat.':'Actualització WEB pendent. '):plan?'Consulta el resultat del traspàs conjunt al justificant. ':'cap cobrament registrat. ';
             status.text('Factura '+receipt.num_visible+' emesa · '+receipt.total+' € · '+money+' '+message);
         }
-        function result(r){
+        function result(r,issuedNow){
             if(r.status==='ISSUED'){
                 var mail=r.mail_reservation||'NOT_CHECKED';
                 if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.uuid_factura||'')||
@@ -2683,6 +3122,10 @@
                 if(studentMode&&(first||projected))refreshWalletAfterEffect(view);
                 else if(first)view.trigger('wallet:history-refresh');
                 recover.text(studentMode?'Recupera la factura i l’actualització WEB':'Recupera el correu de la factura original');
+                if(plan&&first){
+                    var panel=mountEntityReassignment(view,detail,{plan:plan,invoice:receipt,automatic:issuedNow===true});
+                    panel[0].scrollIntoView({block:'start'});
+                }
                 out.append($('<a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Consulta les factures de la matrícula</a>').attr('href','/alumnes/factura/#/enrollment/'+encodeURIComponent(id)));return true;
             }
             if(r.status==='REVIEW_REQUIRED'&&!receipt){
@@ -2719,14 +3162,18 @@
                 if(r.status!=='READY_FOR_REVIEW'||!r.billing||!r.delivery||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
                     typeof r.total!=='string'||!/^[0-9]{1,10}\.[0-9]{2}$/.test(r.total)||Number(r.total)<=0||
                     (expectedTotal!==null&&r.total!==expectedTotal)||(studentMode&&Number(r.total)!==Number(c.collection.amount)))return false;
+                if(plan&&(c.request_id!==plan.request_id||entityTransferCents(r.total)!==plan.invoice_cents||
+                    String(r.billing.nif).trim().toUpperCase()!==plan.nif)){
+                    status.text('La factura no coincideix amb el traspàs confirmat. Revisa l’import i el NIF de l’entitat.');return true;
+                }
                 status.text((studentMode?'Import de l’ingrés i de la nova factura: ':'Quota pendent de facturar: ')+r.total+' € · '+r.billing.name+' · '+r.billing.nif);
                 out.append($('<p class="small"></p>').text([r.billing.address,r.billing.cp,r.billing.city,r.billing.province].join(' · ')));
                 if(!r.execution_available){out.append($('<p class="small">Emissió no autoritzada en el mode transitori actual.</p>'));return true;}
                 var choices=$('<select class="form-control form-control-sm" aria-label="Destinatari de la factura"><option value="">Selecciona destinatari</option></select>').appendTo(out);
                 ['GESTIO','CONTACT'].forEach(function(k){if(r.delivery[k])choices.append($('<option></option>').val(k).text((k==='GESTIO'?'Gestió':'Contacte')+' · '+r.delivery[k].to));});
                 out.append($('<button type="button" class="btn btn-primary btn-sm mt-2">Confirma l’emissió fiscal</button>').on('click',function(){
-                    var k=choices.val();if(!r.delivery[k]||!window.confirm((studentMode?'Confirma que has verificat l’ingrés bancari real i autoritzes l’emissió de la factura USOC de ':'Confirma l’emissió de la factura USOC de ')+r.total+' €?'))return;
-                    expectedTotal=r.total;out.empty();call(prefix+'confirm',Object.assign({},c,{review_token:r.review_token,delivery:{destination:k,fingerprint:r.delivery[k].fingerprint}}),result,true);
+                    var k=choices.val();if(!current()||busy||mutationBusy()||!r.delivery[k]||!window.confirm(plan?'Confirma l’emissió de la factura de '+r.total+' € i continua el traspàs ja autoritzat de '+balanceCurrency(plan.entity_cents)+'?':(studentMode?'Confirma que has verificat l’ingrés bancari real i autoritzes l’emissió de la factura USOC de ':'Confirma l’emissió de la factura USOC de ')+r.total+' €?'))return;
+                    expectedTotal=r.total;out.empty();call(prefix+'confirm',Object.assign({},c,{review_token:r.review_token,delivery:{destination:k,fingerprint:r.delivery[k].fingerprint}}),function(reply){return result(reply,true);},true);
                 }));return true;
             });
         });
@@ -3338,11 +3785,19 @@
                         if(!multiOrigin||!multiOrigin[0].isConnected)multiOrigin=mountMultiOriginWallet(view,detail);
                         showWalletForm(multiOrigin);
                     });
-                $('<button type="button" class="btn btn-outline-primary">Factura de l’entitat USOC</button>')
+                var usocCandidate=body.find('[data-wallet-usoc="1"]').length>0;
+                $('<button type="button" class="btn btn-outline-primary">Factures USOC</button>').prop('hidden',!usocCandidate)
                     .attr('data-wallet-action','USOC').appendTo(linksToPanels).on('click',function(){
                         if(mutationBusy()||!view[0].isConnected)return;
                         if(!usocInvoice||!usocInvoice[0].isConnected)usocInvoice=mountUsocEntityInvoice(view,detail);
                         showWalletForm(usocInvoice);
+                    });
+                var entityTransfer=null;
+                $('<button type="button" class="btn btn-outline-primary">Traspassa la part pagada per USOC</button>')
+                    .prop('hidden',!usocCandidate).attr('data-wallet-action','USOC_TRANSFER').appendTo(linksToPanels).on('click',function(){
+                        if(mutationBusy()||!view[0].isConnected||view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT')return;
+                        if(!entityTransfer||!entityTransfer[0].isConnected)entityTransfer=mountEntityReassignment(view,detail);
+                        showWalletForm(entityTransfer);
                     });
                 var giftButton=$('<button type="button" class="btn btn-outline-primary v12-gift-right-choice">Traspassa el dret de REGAL</button>')
                     .prop('hidden',!body.find('[data-gift-right-candidate="1"]').length)
@@ -3410,7 +3865,7 @@
                 }));
             });
             // Keep the five V3 decisions first, then the additional native routes.
-            linksToPanels.children('[data-wallet-action="MULTI"],[data-wallet-action="USOC"],.v12-gift-right-choice').appendTo(linksToPanels);
+            linksToPanels.children('[data-wallet-action="MULTI"],[data-wallet-action="USOC"],[data-wallet-action="USOC_TRANSFER"],.v12-gift-right-choice').appendTo(linksToPanels);
             linksToPanels.on('click','button',function(){
                 linksToPanels.children('button').attr('aria-pressed','false');
                 $(this).attr('aria-pressed','true');

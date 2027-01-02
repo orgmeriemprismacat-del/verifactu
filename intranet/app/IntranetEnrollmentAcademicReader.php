@@ -463,6 +463,8 @@ final class IntranetEnrollmentAcademicReader
         if(!$pendingGift && (($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
             ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false))
             $html=str_replace('<section id="prisma-academic-course"','<section data-gift-right-candidate="1" id="prisma-academic-course"',$html);
+        elseif(!$pendingGift && (string)($e['TIPUS_DESC']??'')==='4')
+            $html=str_replace('<section id="prisma-academic-course"','<section data-wallet-usoc="1" id="prisma-academic-course"',$html);
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
             'PAÍS EMISSOR DEL DOCUMENT' => 'PAIS_EMISSOR_DOCUMENT', 'E-MAIL' => 'CORREU',

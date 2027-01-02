@@ -311,3 +311,21 @@ foreach([
 ] as $reject){try{$reject();checkWallet(false);}catch(DomainException|\Prisma\Sif\Exception\SifException){checkWallet(true);}}
 
 echo "Wallet: $n assertions PASS\n";
+
+$ordinary=\Prisma\Sif\Service\StudentWalletDirectTransfer::class;
+$target=['state'=>'1','payment_cents'=>4000,'price_cents'=>10000];
+checkWallet($ordinary::nativeTargetAfter($target,4000,6000)===10000);
+checkWallet($ordinary::nativeTargetAfter($target,4000,1)===4001);
+checkWallet($ordinary::nativeTargetAfter(['payment_cents'=>0]+$target,0,5000)===5000);
+$lot='11111111-1111-4111-8111-111111111111';
+checkWallet($ordinary::selectParts(['status'=>'CALCULATED','available_cents'=>8000,'available_by_lot'=>[$lot=>8000]],6000)===[$lot=>6000]);
+foreach([[$target,4000,6001],[$target,3999,100],[$target,4000,0],[['state'=>'X']+$target,4000,10]] as $invalid){
+    try{$ordinary::nativeTargetAfter(...$invalid);checkWallet(false);}catch(DomainException){checkWallet(true);}
+}
+$reader=new \Prisma\Sif\Service\StudentWalletHistoricalReadEvidence(static fn()=>[]);
+$exhausted=clone $reader;$exhausted->restrict('LEGACY_SCOPE');
+checkWallet(!$reader->restricted()&&$exhausted->restricted());
+$reader->restrict('SHARED_RECEIPT');
+$annotated=Wallet::project(42,$source+['wallet_transfer_restricted'=>true,'wallet_restriction_reasons'=>$reader->restrictions()],$view,$cases);
+checkWallet(IntranetEnrollmentWalletReader::project($annotated,42)['restriction_reasons']===['SHARED_RECEIPT']);
+echo "FAC044 partial target, remaining lots and historical restrictions PASS\n";
