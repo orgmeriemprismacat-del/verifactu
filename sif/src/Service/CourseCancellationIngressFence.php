@@ -200,16 +200,21 @@ final class CourseCancellationIngressFence
     /** Group checkout has one authoritative WEB IDPAG and can span
      * multiple editions. Guard the full original membership, not only the
      * recipient selected in a browser. */
-    public static function withIdpag(PDO $sif,PDO $web,int $idpag,callable $run,?array $expectedItems=null):mixed
+    public static function withIdpag(PDO $sif,PDO $web,int $idpag,callable $run,?array $expectedItems=null,?int $ordinaryAnchor=null):mixed
     {
         ManualLinkedRuntime::assertCoherentFence();
         if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
         self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $idpag<1) throw SifException::conflict('CUR010 original group scope invalid');
-        $load=static function()use($web,$idpag):array {
-            $r=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS'.(ManualLinkedRuntime::fenceEnabled()?', `INSC CURS` AS state, DATA_BAIXA':'').' FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001'
+        if($ordinaryAnchor!==null&&($ordinaryAnchor<1||$expectedItems!==null))throw SifException::conflict('Invalid ordinary manual roster');
+        $load=static function()use($web,$idpag,$ordinaryAnchor):array {
+            // Manual CURS only: C/X with no remaining WEB payment or invoice
+            // is not a competing enrollment. Never narrow a shared roster.
+            $ordinary=$ordinaryAnchor===null?'':" AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN ('C','X') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),'') NOT IN ('','0'))";
+            $r=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS'.(ManualLinkedRuntime::fenceEnabled()?', `INSC CURS` AS state, DATA_BAIXA':'').' FROM inscripcions WHERE IDPAG=?'.$ordinary.' ORDER BY ID LIMIT 2001'
                 .($web->inTransaction()?' FOR SHARE':''),[$idpag])->fetchAll(PDO::FETCH_ASSOC);
             if ($r===[] || count($r)>2000) throw SifException::conflict('CUR010 original group roster missing or exceeds limit');
+            if($ordinaryAnchor!==null&&(count($r)!==1||(int)$r[0]['ID']!==$ordinaryAnchor))throw SifException::conflict('Manual ordinary IDPAG changed or ambiguous');
             return $r;
         };
         $rows=$load();$editions=[];$scopeById=[];
@@ -282,7 +287,7 @@ final class CourseCancellationIngressFence
     /** Browser supplies only an anchor. Resolve its exact current payer family
      * on the physical WEB reader, then recheck it under the edition and WEB
      * locks. The canonical command must still verify the frozen fingerprints. */
-    public static function withAnchor(PDO $sif,PDO $web,int $anchor,callable $run):mixed
+    public static function withAnchor(PDO $sif,PDO $web,int $anchor,callable $run,bool $ordinaryCourse=false):mixed
     {
         if(!ManualLinkedRuntime::fenceEnabled())return $run();
         self::authority($web,ManualLinkedRuntime::schema('web'));
@@ -298,7 +303,7 @@ final class CourseCancellationIngressFence
         return self::withIdpag($sif,$web,(int)$before['IDPAG'],static function()use($before,$read,$run){
             if($read()!==$before)throw SifException::conflict('Manual anchor changed under lease');
             return $run();
-        });
+        },null,$ordinaryCourse?$anchor:null);
     }
 
     /** Exact UC071 jornada catalogue identity. No fallback for an existing or cancelled curs. */

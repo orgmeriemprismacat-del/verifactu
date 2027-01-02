@@ -452,7 +452,7 @@ final class ManualHistoricalReceiptFamily
             if($scope['kind']!=='CURS'&&$q($db,'SELECT UUID_MOVEMENT FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT=? AND UUID_PAYMENT=? LIMIT 1'.$suffix,[$u,$lot['UUID_PAYMENT']],1)===[])
                 throw SifException::conflict('Historical shared ownership not proven');
         }
-        $webRows=$q($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$idpag]);
+        $webRows=$q($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=?".($scope['kind']==='CURS'?" AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN ('C','X') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),'') NOT IN ('','0'))":'')." ORDER BY ID LIMIT 501",[$idpag]);
         $paid=[];foreach($webRows as $row)$paid[(int)$row['ID']]=$row['PAID'];
         if(array_keys($paid)!==$ids)throw SifException::conflict('WEB historical member scope changed');
         $packId=null;if($scope['kind']==='PACK'){

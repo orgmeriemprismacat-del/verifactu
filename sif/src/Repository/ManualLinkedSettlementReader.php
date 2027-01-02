@@ -70,6 +70,15 @@ final class ManualLinkedSettlementReader
         $this->diagnosticPhase='WEB_MEMBERS';
         $members=$readMembers();$map=ManualInvoiceOriginalPricingReader::validateScope($root,$members);
         $kind=['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$root['TIPUS_INSC']];
+        // C/X is excluded from current membership, not monetary/fiscal evidence.
+        // A legacy paid amount or invoice reference on an excluded sibling
+        // must be reconciled, rather than silently lost from the current scope.
+        if($kind==='CURS')foreach($members as $member){
+            if(in_array($member['ESTAT']??null,['C','X'],true)
+                &&(Policy::cents($member['PAID']??null)!==0
+                    ||!in_array(trim((string)($member['FACTURA_RELACIONADA']??'')),['','0'],true)))
+                throw new DomainException('Cancelled sibling has unreconciled WEB fiscal/payment evidence');
+        }
         $family=null;
         if($locked&&!$shared&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
         if($kind!=='CURS'){

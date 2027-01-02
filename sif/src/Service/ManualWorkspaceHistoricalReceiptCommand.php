@@ -292,7 +292,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 }elseif(empty($p['compensation_allocation_recovery'])) (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
                 LotScopes::appendConsumptionScopes($tx,$id,$p['consumption_scopes']??[]);
                 if($p['tpv_handoff']!==null){
-                    $freshWeb=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$p['scope']['idpag']]);
+                    $freshWeb=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=?".($p['scope']['kind']==='CURS'?" AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN ('C','X') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),'') NOT IN ('','0'))":'')." ORDER BY ID LIMIT 501",[$p['scope']['idpag']]);
                     if($freshWeb!==$p['web_paid'])throw SifException::conflict('Original TPV WEB attribution changed');
                     ManualHistoricalTpvHandoff::complete($tx,$config,$p['tpv_handoff'],$p['plan']['after'],null,null,$id,$actor);
                 }
@@ -308,7 +308,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 $perform($checkpoint);return [];
             });
         }else{
-            ManualHistoricalTpvHandoff::withOrder($db,$p['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],$perform));
+            ManualHistoricalTpvHandoff::withOrder($db,$p['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],$perform,null,$p['scope']['kind']==='CURS'?$p['scope']['member_ids'][0]:null));
         }
         return $this->status($db,$config,$actor,$id);
     }

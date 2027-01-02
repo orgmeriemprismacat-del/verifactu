@@ -337,7 +337,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 }
                 // WEB monetary state never changes in this command.
                 $fresh=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions
-                    WHERE IDPAG=? ORDER BY ID LIMIT 501",[$scope['idpag']]);
+                    WHERE IDPAG=?".($scope['kind']==='CURS'?" AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN ('C','X') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),'') NOT IN ('','0'))":'')." ORDER BY ID LIMIT 501",[$scope['idpag']]);
                 if($fresh!==$ev['web_rows'])throw SifException::conflict('Original WEB payment changed before commit');
                 if($ev['tpv_handoff']!==null){
                     $classification=isset($payload['operation_date'])?'ADVANCE':
@@ -350,7 +350,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                     ManualExternalTpvReceipt::completeIdleCallback($tx,$config,$actor+['request_id'=>$id],$scope,$ev['external_tpv']);
                 return $result;
             });
-        },$scope['kind']==='CURS'?null:$initial['source']['snapshot']['items']));
+        },$scope['kind']==='CURS'?null:$initial['source']['snapshot']['items'],$scope['kind']==='CURS'?$scope['member_ids'][0]:null));
         ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'HISTORICAL_FISCAL',$id,$issued['uuid_factura']);
         return $this->status($db,$config,$actor,$id);
     }

@@ -156,6 +156,11 @@ final class ManualInvoiceOriginalPricingReader
     public static function validateScope(array $root,array $members):array
     {
         $id=self::id($root['ID']??null);$idpag=self::id($root['IDPAG']??null);$kind=$root['TIPUS_INSC']??null;
+        // A cancelled sibling is not a competing ordinary CURS anchor.
+        // The callers still read and re-read the complete physical roster.
+        // Shared PACK/GRUP membership and unknown states remain strict.
+        if(count($members)>self::MAX_MEMBERS)throw new DomainException('Incomplete commercial purchase');
+        if($kind==='I')$members=array_values(array_filter($members,static fn(array $m):bool=>!in_array($m['ESTAT']??null,['C','X'],true)));
         if(!in_array($kind,['I','P','G'],true)||!$members||count($members)>self::MAX_MEMBERS
             ||($kind==='I'&&count($members)!==1)||($kind==='P'&&count($members)<2))
             throw new DomainException('Incomplete commercial purchase');
