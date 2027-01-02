@@ -39,7 +39,29 @@ try{
  put($base.'/apply-report.json','{}');ok(!W::graphCrlfBootRepair($dir,$held,$current),'any report blocks upgrade');unlink($base.'/apply-report.json');
  put($owner.'/graph.local.php',"<?php return ['environment'=>'production','run'=>'$run','mode'=>'APPLY'];");reject(fn()=>W::enqueue($dir,$c,$resume,$s,$now+2),'MASTER_GRAPH_ORIGINAL_PIN');put($owner.'/graph.local.php',"<?php return ['environment'=>'production','run'=>'$run','mode'=>'PREVIEW'];");
  ok(!W::graphCrlfBootRepair($dir,array_replace($held,['ticks'=>2]),$current)&&!W::graphCrlfBootRepair($dir,array_replace($held,['run'=>'prod-historical-bulk-20270102-04']),$current),'not another run or repeated tick');
- W::enqueue($dir,$c,$resume,$s,$now+2);ok($s['job']['status']==='QUEUED'&&$s['job']['ticks']===1&&$s['job']['pin_repair']['reason']==='EXACT_CRLF_PRELOCK_BOOT','resume same run with recorded repair');
+ // The exact reviewed local transition from the real original job's pin.
+ $reviewedLocal= <<<'CFG'
+<?php
+return [
+    'environment' => 'production',
+    'run' => 'prod-historical-bulk-20270102-03',
+    'export_run' => 'dev-historical-bulk-20270102-01',
+    'manifest_sha256' => 'd13bdaf0a3c6ac6ed7421975310c6d259fa0d55e41f4a46ec39b44757c8fb75f',
+    'mode' => 'APPLY',
+    'budget_seconds' => 15,
+    'preview_sha256' => '2dfa7bc79bd14aafdcc3d805f473c3c0dbc508f06fcc63799eeba6aa8b42806a',
+    'permit_sha256' => null,
+];
+CFG;
+ $reviewedLocal.="\n";
+ $localKey='migration-dev-graph/graph.local.php';$originalLocalPin='09261b55aba37535eb82c3adcf6a017ddfbfd8c2f01109af662696052673f3b0';
+ ok(hash('sha256',crlf($reviewedLocal))==='c7bb6622919eb5186fc27a780e19d20c850cfc2208fa77bb66e92e2f28c6eb1d'&&hash('sha256',$reviewedLocal)==='3e25e3e97a806ed58409374748fc9aef1225e0133348635c8678edc501d40551','exact reviewed PROD local bytes');
+ $s['job']['pins'][$localKey]=$originalLocalPin;$heldReviewed=$s['job'];
+ put($owner.'/graph.local.php',crlf($reviewedLocal));$newCurrent=W::configPins($dir,$t);ok(W::graphCrlfBootRepair($dir,$heldReviewed,$newCurrent),'two precise reviewed pin changes accepted');
+ put($owner.'/graph.local.php',$reviewedLocal);ok(W::graphCrlfBootRepair($dir,$heldReviewed,W::configPins($dir,$t)),'reviewed local LF also accepted');
+ put($owner.'/graph.local.php',str_replace("'budget_seconds' => 15","'budget_seconds' => 20",$reviewedLocal));reject(fn()=>W::enqueue($dir,$c,$resume,$s,$now+2),'MASTER_GRAPH_ORIGINAL_PIN');
+ put($owner.'/graph.local.php',crlf($reviewedLocal));$bad=$newCurrent;$bad['migration/lots/local.php']=str_repeat('b',64);ok(!W::graphCrlfBootRepair($dir,$heldReviewed,$bad),'no additional pin difference accepted');
+ W::enqueue($dir,$c,$resume,$s,$now+2);ok($s['job']['status']==='QUEUED'&&$s['job']['ticks']===1&&$s['job']['pin_repair']['reason']==='EXACT_CRLF_PRELOCK_BOOT'&&$s['job']['pin_repair']['reviewed_config']['previous_sha256']===$originalLocalPin&&$s['job']['pin_repair']['reviewed_config']['sha256']===$newCurrent[$localKey],'resume same run with recorded repair and reviewed config');
  ok(file_get_contents($base.'/panel-apply-authorization.json')===$authBytes&&file_get_contents($owner.'/cron.php')===crlf($canonical)&&file_get_contents($base.'/'.$sha)===$bytes,'authorization, raw canonical and sealed preview untouched');
  W::tick($dir,$c,$s,function($entry)use($base,$run){put($base.'/apply-report.json',json_encode(['format'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','environment'=>'production','run'=>$run,'mode'=>'APPLY','status'=>'FINISHED']));return 0;},$now+3);ok($s['job']['status']==='FINISHED','new pins accepted at next tick');
  echo "$n CRLF recovery assertions PASS\n";
