@@ -1,6 +1,6 @@
 # UC-108 · Tastet gratuït — dossier d'auditoria vigent
 
-**Estat funcional: NO-GO.** Documentació i helpers parcials validats; cap evidència de desplegament de la UC.
+**Estat (02/01/2027): IMPLEMENTAT / PROVAT sense BD.** Recuperats els dos endpoints WEB, amb validació, bloqueig, INSERT acadèmic únic i token v2. NO-GO per a acceptació integral fins a validació HTTP/MySQL/SMTP/Moodle; cap evidència de desplegament. Vegeu [DEC-UC108-ALTA-ORIGINAL-2027-01-02-01](../../../00-control/01-governanca/DEC-UC108-ALTA-ORIGINAL-2027-01-02-01.md) i la prova `web/tests/uc108_registration_no_db.php`. El dossier històric següent no acredita el nou estat de desplegament.
 
 ## Documents de consulta i evidència
 

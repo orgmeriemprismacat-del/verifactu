@@ -3935,7 +3935,7 @@
     },
     {
       "path": "inc/TransitionalDedicatedWebWriter.php",
-      "sha256": "41438315b7be027eabcd992872cff2ae90295e4880f738d481d483e5d3695877"
+      "sha256": "4e7bc2c148765dce647b450b32abd3768a5185d346c44d17f2ab9f41e046a042"
     },
     {
       "path": "inc/WebDevEnrollmentWriter.php",
