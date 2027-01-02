@@ -37,7 +37,8 @@ final class InvoiceBeforePaymentCommandService
             $this->legacyIntranetDb,
             $inscriptionIds,
             $entityId,
-            $context
+            $context,
+            $this->sifDb
         );
 
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
@@ -174,7 +175,8 @@ final class InvoiceBeforePaymentCommandService
             $this->legacyIntranetDb,
             $inscriptionIds,
             $entityId,
-            $preparationContext
+            $preparationContext,
+            $this->sifDb
         );
 
         if (!hash_equals($expectedFingerprint, $prepared['fingerprint'])) {
@@ -222,7 +224,7 @@ final class InvoiceBeforePaymentCommandService
         if(($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA&&$this->sifDb!==null){
             $result=Uc004MultilineInitialIssue::run($this->sifDb,$this->legacyWebDb,$prepared['payload'],
                 function(Uc004MultilineInitialIssue $owner)use($issue,$inscriptionIds,$entityId,$preparationContext,$expectedFingerprint):array{
-                    $fresh=$this->preparation->prepare($this->legacyWebDb,$this->legacyIntranetDb,$inscriptionIds,$entityId,$preparationContext);
+                    $fresh=$this->preparation->prepare($this->legacyWebDb,$this->legacyIntranetDb,$inscriptionIds,$entityId,$preparationContext,$this->sifDb);
                     if(!hash_equals($expectedFingerprint,$fresh['fingerprint']))
                         throw SifException::conflict('UC004 preview changed inside initial lease');
                     return $issue($owner);

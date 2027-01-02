@@ -21,7 +21,8 @@ final class InvoiceBeforePaymentLegacyPreparationService
         \PDO $legacyIntranetDb,
         array $inscriptionIds,
         int $entityId,
-        array $context = []
+        array $context = [],
+        ?\PDO $sifDb = null
     ): array {
         // Parse and validate the signed operator declaration before any
         // legacy DB reads. An empty legacy CIF is accepted only when a
@@ -62,10 +63,14 @@ final class InvoiceBeforePaymentLegacyPreparationService
             $billing['email'] = $contact['email'];
         }
         // The signed browser declaration cannot supply original commercial prices.
-        unset($context['group_original_pricing']);
+        unset($context['group_original_pricing'],$context['original_course_pricing']);
         if (isset($context['multiline']) && $selection !== []
             && count(array_filter($selection, static fn(array $r): bool => ($r['TIPUS_INSC'] ?? null) === 'G')) === count($selection)) {
             $context['group_original_pricing'] = self::groupOriginalPricing($legacyWebDb, $selection);
+        }
+        if($sifDb!==null&&!isset($context['group_original_pricing'])){
+            $prices=Uc004OriginalPricing::read($sifDb,$legacyWebDb,$selection);
+            if(array_filter($prices,static fn($r)=>$r['discount']!=='0.00'))$context['original_course_pricing']=$prices;
         }
         return $this->assemblePrepared($selection,$billing,$context,$recipient,$electronicFlag,$contact??null);
     }

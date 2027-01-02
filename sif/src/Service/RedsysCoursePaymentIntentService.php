@@ -316,6 +316,11 @@ final class RedsysCoursePaymentIntentService
         $requested = $this->amount($requestedCents);
 
         $fractional = (int) ($inscription['FRACCIONAT'] ?? 0) === 1;
+        if(($documentaryQualification['provenance']??null)==='NOT_DOCUMENTARY'&&!isset($context['discount'])
+            &&!$fractional){
+            $historical=HistoricalCourseDiscountResolver::read($legacyDb,$context);
+            if($historical!==null)$context['discount']=HistoricalCourseDiscountResolver::snapshot($historical);
+        }
         if (!$fractional && $requestedCents !== $pendingCents) {
             throw SifException::conflict('Partial payment is not enabled for this course inscription');
         }
