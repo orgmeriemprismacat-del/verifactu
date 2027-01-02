@@ -126,3 +126,18 @@ $parseSplit(['action'=>'confirm_wallet_transfer','review_token'=>str_repeat('a',
 foreach([['direction'=>'OUT'],['action'=>'recover_wallet_transfer'],['usoc_funding'=>[]],['usoc_funding'=>['foreign'=>1]],
     ['usoc_funding'=>[$request=>-1]],['usoc_funding'=>[$request=>'1']]] as $bad)$reject(fn()=>$parseSplit($bad+$wire));
 echo "USOC combined manual funding and command restrictions PASS\n";
+
+require_once dirname(__DIR__,2).'/intranet/app/IntranetEnrollmentWalletReader.php';
+$pending=['origin'=>43,'destination'=>42,'request_id'=>$request,'student_cents'=>3000,'entity_cents'=>7000,'phase'=>'INVOICE_PENDING'];
+$project=static fn(array $rows,array $posted=[])=>IntranetEnrollmentWalletReader::pendingUsoc($rows,42,$posted);
+foreach(['INVOICE_PENDING','TRANSFER_PENDING','PROJECTION_PENDING'] as $phase){
+    $item=['phase'=>$phase]+$pending;
+    if($project([$item+['nif'=>'private','token'=>'private']])!==[$item])throw new RuntimeException('Pending receipt projection');
+}
+foreach([[[$pending],[$request=>true]],[[$pending,$pending],[]],[[['origin'=>42]+$pending],[]],
+    [[['destination'=>45]+$pending],[]],[[['phase'=>'APPLIED']+$pending],[]],[[['entity_cents'=>0]+$pending],[]]] as $args){
+    try{$project(...$args);}catch(RuntimeException $e){if($e->getCode()===409)continue;throw $e;}
+    throw new RuntimeException('Invalid pending receipt accepted');
+}
+if(!method_exists(\Prisma\Sif\Service\Fac044UsocStudentTransfer::class,'completion'))throw new RuntimeException('Missing student receipt owner');
+echo "USOC pending projection and duplicate prevention PASS\n";

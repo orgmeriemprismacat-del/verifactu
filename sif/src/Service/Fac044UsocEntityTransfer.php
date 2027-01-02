@@ -290,6 +290,38 @@ final class Fac044UsocEntityTransfer
         return self::hash($body);
     }
 
+    /** Read-only continuation. No invoice, mail or payment dispatch here.
+     * A direct receipt alone never grants access to the USOC billing data. */
+    public static function continuation(PDO $db,string $actor,string $request,array $source,array $target,array $plan):?array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::actor($actor)
+            &&CourseReceiptOwnershipJournal::uuid($request)&&CourseReceiptOwnershipJournal::sha($plan['key']??null));
+        $invoice=$source['UUID_ENTITY_INVOICE']??null;
+        if(!CourseReceiptOwnershipJournal::uuid($invoice))return null;
+        $access=RefundRegistrationSql::rows($db,'SELECT a.case_id FROM pending_refund_access a
+            JOIN pending_refund_case c ON c.case_id=a.case_id WHERE a.actor_id=? AND c.origin_key=? FOR UPDATE',
+            [$actor,hash('sha256','UC013|ENTITY|'.$invoice,true)]);
+        if(count($access)!==1)return null;
+        $dest=$target['UUID_ENTITY_INVOICE']??null;
+        $payments=RefundRegistrationSql::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE',[self::key($request)]);
+        $copies=RefundRegistrationSql::rows($db,'SELECT RESOURCE_ID FROM sif_audit_event WHERE CORRELATION_ID=? AND RESOURCE_TYPE=? FOR UPDATE',
+            [self::key($request),self::RESOURCE]);
+        if(!$payments&&!$copies){
+            if($dest===null||$dest==='')return ['phase'=>'INVOICE_PENDING'];
+            self::need(CourseReceiptOwnershipJournal::uuid($dest)&&$dest!==$invoice);
+            return ['phase'=>'TRANSFER_PENDING'];
+        }
+        self::need(count($payments)===1&&count($copies)===2&&CourseReceiptOwnershipJournal::uuid($dest));
+        $event=self::posted($db,$invoice)['events'][$request]??null;
+        self::need(is_array($event)&&self::canReadReceipt($db,$event,$actor)
+            &&$event['source']===$invoice&&$event['target']===$dest
+            &&$event['from']===(int)$source['ID_INSC']&&$event['to']===(int)$target['ID_INSC']
+            &&$event['origin_case']===$source['UUID_CASE']&&$event['target_case']===$target['UUID_CASE']
+            &&$event['payment']===$payments[0]['UUID_PAYMENT']&&$event['cents']===$plan['entity_cents']
+            &&($event['combined_key']??null)===$plan['key']);
+        return ['phase'=>'APPLIED','payment'=>$event['payment']];
+    }
+
     /** Read only the operator's own receipts for this enrollment. Rebuild the
      * graph before filtering so an inaccessible sibling cannot hide overspend. */
     public static function history(PDO $db,PDO $web,array $cmd,string $actor):array
@@ -310,7 +342,22 @@ final class Fac044UsocEntityTransfer
         };
         $case=$resolve($id);
         $invoice=$case['UUID_ENTITY_INVOICE']??null;
-        $reply=['ok'=>true,'status'=>'HISTORY','id'=>$id,'receipts'=>[]];
+        $reply=['ok'=>true,'status'=>'HISTORY','id'=>$id,'receipts'=>[],'pending'=>[]];
+        $last=$case===null?null:Fac044UsocStudentTransfer::completion($db,$case,$actor);
+        if($last!==null){
+            $from=$last['origin'];$request=$last['request_id'];
+            $direct=StudentWalletDirectTransfer::status($db,$request,$actor,$from,$id);
+            $plan=$direct['combined_usoc']??null;
+            if($plan!==null){
+                self::need($plan['student_cents']===$last['student_cents']);
+                $origin=$resolve($from);
+                $stage=$origin===null?null:self::continuation($db,$actor,$request,$origin,$case,$plan);
+                if($stage!==null&&$stage['phase']!=='APPLIED'){
+                    $reply['pending'][]=$last+['destination'=>$id,'entity_cents'=>$plan['entity_cents'],
+                        'phase'=>$direct['status']==='PROJECTION_PENDING'?'PROJECTION_PENDING':$stage['phase']];
+                }
+            }
+        }
         if($invoice===null||$invoice==='')return $reply;
         self::need(CourseReceiptOwnershipJournal::uuid($invoice));
         $graph=self::posted($db,$invoice);

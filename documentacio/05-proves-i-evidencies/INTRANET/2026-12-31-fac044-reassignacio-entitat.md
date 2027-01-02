@@ -10,7 +10,16 @@ Si l’import és parcial i hi ha més d’un cobrament possible, indiqueu quant
 
 ## Recuperació de justificants
 
-Des de la matrícula d’origen o de destí, obriu «Consulta les meves reassignacions USOC». Es mostren els moviments propis amb accés vigent a l’expedient, l’altra matrícula, l’import, la referència i el justificant. No cal introduir cap referència per fer aquesta consulta. Si el servei no pot validar l’historial, no repetiu la confirmació amb una referència nova.
+Des de la matrícula d’origen o de destí, obriu «Consulta els meus traspassos USOC i reprèn els pendents». Es mostren els moviments propis amb accés vigent a l’expedient, l’altra matrícula, l’import, la referència i el justificant. No cal introduir cap referència per fer aquesta consulta. Si el servei no pot validar l’historial, no repetiu la confirmació amb una referència nova.
+
+### Reprendre un traspàs conjunt després de tancar la pantalla
+
+A la matrícula de destí, obriu «Traspassa la part pagada per USOC» i consulteu l’historial. El servei localitza el tram que va completar la quota de l’alumne, encara que hi hagi diverses factures parcials. Només presenta la referència pròpia amb accés vigent a l’expedient.
+
+- Si falta l’actualització WEB, premeu «Reprèn l’actualització WEB». Es recupera la projecció del moviment original.
+- Si falta emetre la factura USOC, premeu «Reprèn el traspàs» i reviseu la factura abans d’emetre-la.
+- Si la factura ja existeix, el formulari consulta el justificant. Quan el SIF acredita que no hi ha cap moviment, reviseu els imports abans de confirmar la part USOC.
+- Si el traspàs ja consta a les dues factures, consulteu-ne el justificant. No cal emetre ni aplicar res més.
 
 ## Pagament de l’alumne
 

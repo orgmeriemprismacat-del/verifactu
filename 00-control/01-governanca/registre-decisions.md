@@ -6987,6 +6987,8 @@ PR #3075 · Traspàs conjunt opcional des del destí quan el tram directe comple
 
 PR #3075 · S’amplia el traspàs conjunt als repartiments manuals. Gestió pot escollir imports per cobrament per sota del màxim. El SIF torna a verificar cada import i en conserva la distribució amb la referència original. Si hi ha diverses combinacions possibles, cal revisar explícitament el repartiment abans d’incloure USOC. Recuperar un justificant no envia ni el motiu ni les instruccions de pagament.
 
+PR #3075 · Represa dels traspassos conjunts des de l’historial de destí. El SIF identifica la darrera aportació directa que completa la quota, contrasta l’operador i l’accés actual a l’expedient i diferencia la projecció WEB, l’emissió fiscal, l’aplicació de la quota i el justificant final. La consulta no emet factures, no reserva correus i no reenvia cobraments.
+
 ### 31/12/2026 · DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01
 
 **Acord exprés de Meriem:** [traspassar registres SIF DEV sense dependre dels PDFs](DEC-MIG-SIF-REGISTRES-SENSE-PDF-2026-12-31-01.md), conservar identificadors fiscals originals i preparar els documents després. Nova fotografia segellada, evidència canònica de registre (no prova fiscal ni bancària), compilació automàtica de registres validats i coordinador únic. Sense factura_documents, numeració nova, cobrament o flags; excepcions i moviments econòmics no acreditats separats. 57 + 27 contractes locals i regressions PROD/DEV final PASS (PHP 8.3 WASM); falta desplegament, hosting/MySQL, conciliació i permís de cada lot. NO GO.

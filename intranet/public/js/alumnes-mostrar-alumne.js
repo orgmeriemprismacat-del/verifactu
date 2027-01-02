@@ -2560,14 +2560,24 @@
                 originalRecovery=null;nativeReview=null;
                 fixed=true;completed=true;preview.empty();
                 status.addClass('text-break').text('Traspàs conciliat i projecció WEB confirmada. Referència · '+data.request_id);
+                if(r.combined_review){
+                    status.text('Tram directe conciliat. Revisa els permisos i l’expedient abans de continuar amb USOC. Referència · '+data.request_id);
+                }
                 if(direction==='IN'&&r.combined_usoc){
                     var plan=Object.assign({},r.combined_usoc,{origin:Number(data.counterpart),destination:Number(id),request_id:data.request_id});
+                    if(plan.phase==='APPLIED'){
+                        status.text('Traspàs conjunt completat · '+balanceCurrency(plan.student_cents+plan.entity_cents)+
+                            ' · Referència '+plan.request_id+' · Justificant USOC '+plan.payment);
+                        refreshWalletAfterEffect(view);return true;
+                    }
+                    var billed=plan.phase==='TRANSFER_PENDING';
                     status.text('Pagament directe conciliat · '+balanceCurrency(plan.student_cents)+
                         '. Part USOC per comprovar · '+balanceCurrency(plan.entity_cents)+'. Referència · '+plan.request_id);
                     var linkedInvoice;
-                    preview.append($('<button type="button" class="btn btn-outline-primary btn-sm">Continua amb la factura i el traspàs USOC</button>').on('click',function(){
+                    preview.append($('<button type="button" class="btn btn-outline-primary btn-sm"></button>').text(
+                        billed?'Continua amb la factura existent':'Continua amb la factura i el traspàs USOC').on('click',function(){
                         if(!current()||busy||mutationBusy())return;
-                        if(!linkedInvoice||!linkedInvoice[0].isConnected)linkedInvoice=mountUsocEntityInvoice(view,detail,false,plan);
+                        if(!linkedInvoice||!linkedInvoice[0].isConnected)linkedInvoice=openUsocContinuation(view,detail,plan);
                         if(linkedInvoice)linkedInvoice[0].scrollIntoView({block:'start'});
                     }));
                 }
@@ -2771,15 +2781,63 @@
             r.origin===plan.origin&&r.request_id===plan.request_id&&r.amount_cents===plan.entity_cents&&
             r.remaining_cents===plan.remaining_cents&&r.pending_cents===plan.invoice_cents-plan.entity_cents&&matchesEntityReview(r,null);
     }
+    function openUsocContinuation(view,detail,plan){
+        if(plan.phase==='TRANSFER_PENDING')return mountEntityReassignment(view,detail,{plan:plan,automatic:false});
+        if(plan.phase==='INVOICE_PENDING')return mountUsocEntityInvoice(view,detail,false,plan);
+        return null;
+    }
+    function usocResumeAction(item,reply){
+        if(!reply||reply.ok!==true||reply.id!==item.destination||reply.request_id!==item.request_id)return null;
+        if(reply.status==='PROJECTION_PENDING')return 'PROJECTION_PENDING';
+        var plan=reply.combined_usoc;
+        if(reply.status!=='ACKNOWLEDGED'||!plan||plan.student_cents!==item.student_cents||
+            plan.entity_cents!==item.entity_cents||!['TRANSFER_PENDING','INVOICE_PENDING','APPLIED'].includes(plan.phase))return null;
+        return plan.phase;
+    }
     function mountEntityReassignment(view,detail,combined){
         var id=String(academicEnrollmentId),dni=currentDni,version=academicDetailVersion;
         var box=$('<section class="v12-money-intake mt-3 v12-specialist-money"></section>').prependTo(detail);
         box.append($('<h3 class="v12-money-heading">Traspassa la part pagada per USOC</h3>'),
             $('<p class="small"></p>').text('Destí · matrícula '+id+'. Cal una quota retinguda i rectificada del mateix alumne i entitat, i una factura amb import pendent. L’aportació d’USOC compta com a pagament de l’alumne.'));
-        var historyButton=$('<button type="button" class="btn btn-outline-primary w-100 mb-2" aria-expanded="false">Consulta les meves reassignacions USOC</button>').appendTo(box);
+        var historyButton=$('<button type="button" class="btn btn-outline-primary w-100 mb-2" aria-expanded="false">Consulta els meus traspassos USOC i reprèn els pendents</button>').appendTo(box);
         var historyPanel=$('<section class="text-break small mb-3" aria-live="polite" hidden></section>').appendTo(box);
         var historyVersion=0;
         function current(){return box[0].isConnected&&currentDni===dni&&version===academicDetailVersion&&String(academicEnrollmentId)===id;}
+        function pendingRow(item,sequence){
+            var labels={PROJECTION_PENDING:'Falta actualitzar WEB',INVOICE_PENDING:'Falta emetre la factura USOC',
+                TRANSFER_PENDING:'Factura emesa · falta aplicar la part USOC'};
+            var row=$('<article class="border rounded p-2 mb-2"></article>').appendTo(historyPanel);
+            row.append($('<strong class="d-block"></strong>').text(labels[item.phase]),
+                $('<div></div>').text('Matrícula '+item.origin+' → '+item.destination+' · Tram directe '+
+                    balanceCurrency(item.student_cents)+' · USOC '+balanceCurrency(item.entity_cents)),
+                $('<div></div>').text('Referència · '+item.request_id));
+            var btn=$('<button type="button" class="btn btn-outline-primary btn-sm mt-2"></button>').text(
+                item.phase==='PROJECTION_PENDING'?'Reprèn l’actualització WEB':'Reprèn el traspàs').appendTo(row);
+            var msg=$('<p class="mb-0 mt-1" role="status"></p>').appendTo(row);
+            var stage=null,waiting=false;
+            btn.on('click',function(){
+                if(!current()||sequence!==historyVersion||waiting||busy||mutationBusy())return;
+                if(stage&&stage[0].isConnected){stage[0].scrollIntoView({block:'start'});return;}
+                var query={id:id,dni:dni,counterpart:String(item.origin),direction:'IN',request_id:item.request_id};
+                var recoverWeb=item.phase==='PROJECTION_PENDING';
+                waiting=true;btn.prop('disabled',true);msg.text('Comprovant la referència original…');
+                function active(){return current()&&sequence===historyVersion&&row[0].isConnected;}
+                function failed(){if(active())msg.text('No s’ha pogut verificar la referència. Actualitza l’historial abans de continuar.');}
+                var req=recoverWeb?trackModalMutation(write('wallet_transfer_recover',query)):read('wallet_transfer_preview',query);
+                req.done(function(reply){
+                    if(!active())return;
+                    var phase=usocResumeAction(item,reply);
+                    if(!phase)return failed();
+                    if(phase==='PROJECTION_PENDING'){msg.text('WEB encara no ha confirmat el primer tram.');return;}
+                    if(phase==='APPLIED'){loadHistory();return;}
+                    msg.text(labels[phase]);
+                    stage=openUsocContinuation(view,detail,Object.assign({},reply.combined_usoc,{
+                        origin:item.origin,destination:item.destination,request_id:item.request_id}));
+                    if(stage)stage[0].scrollIntoView({block:'start'});
+                    if(recoverWeb)refreshWalletAfterEffect(view);
+                }).fail(failed).always(function(){waiting=false;if(active())btn.prop('disabled',false);});
+            });
+        }
         function loadHistory(){
             var sequence=++historyVersion;
             historyButton.attr('aria-expanded','true');
@@ -2791,9 +2849,11 @@
                 if(!current()||sequence!==historyVersion)return;
                 if(!r||r.ok!==true||r.id!==Number(id)||!Array.isArray(r.receipts))return failure();
                 historyPanel.empty();
-                if(!r.receipts.length){
-                    historyPanel.text('No tens reassignacions USOC acreditades per a aquesta matrícula.');return;
+                if(!Array.isArray(r.pending))return failure();
+                if(!r.receipts.length&&!r.pending.length){
+                    historyPanel.text('No tens traspassos USOC acreditats ni pendents per a aquesta matrícula.');return;
                 }
+                r.pending.forEach(function(item){pendingRow(item,sequence);});
                 r.receipts.forEach(function(item){
                     var incoming=item.destination===Number(id);
                     var row=$('<article class="border rounded p-2 mb-2"></article>').appendTo(historyPanel);
@@ -2941,6 +3001,7 @@
         }
         another.on('click',function(){
             if(!done||busy)return;
+            origin.add(ref).add(amount).prop('readonly',false);
             combined=null;submitted=null;done=locked=false;clearSplit();
             origin.add(ref).add(amount).val('').prop('disabled',false);
             another.prop('hidden',true).prop('disabled',true);
@@ -2951,6 +3012,7 @@
         recover.on('click',function(){send('recover');});
         confirmButton.on('click',function(){send('confirm');});
         if(combined){
+            origin.add(ref).add(amount).prop('readonly',true);
             origin.val(String(combined.plan.origin));ref.val(combined.plan.request_id);
             amount.val((combined.plan.entity_cents/100).toFixed(2));
             if(combined.automatic)send('preview',true);

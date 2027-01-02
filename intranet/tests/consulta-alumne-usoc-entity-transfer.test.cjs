@@ -132,3 +132,26 @@ assert.equal(combinedMatches(withParts,entityBill,{...combinedReview,funding:{b:
 assert.equal(combinedMatches(withParts,entityBill,{...combinedReview,funding:{a:3000,b:4000}}),false);
 assert.equal(combinedMatches(withParts,entityBill,combinedReview),false);
 console.log('USOC split limits and unchanged confirmation PASS');
+
+const resume=require('node:vm').runInNewContext(js.slice(js.indexOf('function usocResumeAction('),
+    js.indexOf('function mountEntityReassignment('))+'\nusocResumeAction');
+const original={destination:42,request_id:'abc',student_cents:3000,entity_cents:7000};
+const ack={ok:true,id:42,request_id:'abc',status:'ACKNOWLEDGED'};
+for(const phase of ['INVOICE_PENDING','TRANSFER_PENDING','APPLIED']){
+    const reply={...ack,combined_usoc:{...original,phase}};
+    assert.equal(resume(original,reply),phase);
+    assert.equal(resume(original,{...reply,id:43}),null);
+    assert.equal(resume(original,{...reply,request_id:'other'}),null);
+    assert.equal(resume(original,{...reply,combined_usoc:{...reply.combined_usoc,entity_cents:7001}}),null);
+}
+assert.equal(resume(original,{...ack,status:'PROJECTION_PENDING'}),'PROJECTION_PENDING');
+assert.equal(resume(original,{...ack,combined_review:true}),null);
+const openResume=require('node:vm').runInNewContext(js.slice(js.indexOf('function openUsocContinuation('),
+    js.indexOf('function usocResumeAction('))+'\nopenUsocContinuation',{
+    mountEntityReassignment:(_v,_d,c)=>c.automatic?'unsafe':'receipt',
+    mountUsocEntityInvoice:()=>'invoice'
+});
+assert.equal(openResume(null,null,{phase:'APPLIED'}),null);
+assert.equal(openResume(null,null,{phase:'TRANSFER_PENDING'}),'receipt');
+assert.equal(openResume(null,null,{phase:'INVOICE_PENDING'}),'invoice');
+console.log('USOC pending recovery without automatic submission PASS');
