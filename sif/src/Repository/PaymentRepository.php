@@ -728,11 +728,12 @@ final class PaymentRepository
                 $uuidFactura,
                 ['REFUND']
             );
-            $pendingCents = max(
-                0,
-                $this->toCents((string) $invoiceTotal)
-                - ($this->toCents($charges) - $this->toCents($refunds))
+            $coverageCents = $this->toCents((string) $invoiceTotal);
+            $directCents = $this->toCents($charges) - $this->toCents($refunds);
+            $paidCents = \Prisma\Sif\Service\TransitionalCourseChangeCollectionEvidence::nativeAtomicPaid(
+                $db,$uuidFactura,$payload,$directCents,$coverageCents
             );
+            $pendingCents = max(0,$coverageCents-$paidCents);
 
             if ($requestedCents > $pendingCents) {
                 throw SifException::conflict(

@@ -73,6 +73,16 @@ final class PendingRefundCourseChange
         }
         if ($sum!==$plan['reserved']) throw new \DomainException('Incomplete surplus allocation');
         if ($lots===[]) return null;
+        $display=self::reservationAuthority($a,$actor);
+        ksort($display,SORT_STRING);ksort($lots,SORT_STRING);
+        return ['case_id'=>$a['case_id'],'origin_key'=>'CANVI:'.$event,'actor_name'=>$a['actor_name'],
+            'display'=>$display,'lots'=>$lots,'grants'=>$a['grants'],'decision'=>$plan['decision']];
+    }
+
+    /** The independent plan must supply the original case identity and ACL.
+     * Pure preflight, without pretending that a monetary event already exists. */
+    public static function reservationAuthority(array $a,string $actor):array
+    {
         if (!self::uuid($a['case_id']??null) || !is_string($a['actor_name']??null)
             || trim($a['actor_name'])==='' || !is_array($a['display']??null)
             || !is_array($a['grants']??null) || $a['grants']===[]) {
@@ -95,9 +105,7 @@ final class PendingRefundCourseChange
         $display['origin']='Canvi de curs';
         $display['kept_at_origin_cents']=0;
         $display['destination_enrollment_id']=$a['destination'];
-        ksort($display,SORT_STRING);ksort($lots,SORT_STRING);
-        return ['case_id'=>$a['case_id'],'origin_key'=>'CANVI:'.$event,'actor_name'=>$a['actor_name'],
-            'display'=>$display,'lots'=>$lots,'grants'=>$a['grants'],'decision'=>$plan['decision']];
+        return $display;
     }
 
     /** New ordinary change only. The caller owns the outer savepoint that
@@ -133,7 +141,7 @@ final class PendingRefundCourseChange
                 if ($enrollment!==$origin) throw new \DomainException('REVIEW: surplus origin differs');
                 $source=(new TransitionalEnrollmentFundSnapshot())->read($db,$enrollment,$commercialEvidence,$destination,'COURSE_CHANGE');
                 TransitionalEnrollmentFundTransferGuard::assertCourseChangeBinding($source,$payload,$context);
-                if (isset($partition['invoice_scope_proposal']))
+                if (isset($partition['invoice_scope_proposal'])||isset($partition['native_surplus_scope']))
                     TransitionalCourseChangeFunds::assertScopedSurplusAttribution($partition,$source);
                 return $source;
             });

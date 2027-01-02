@@ -13,11 +13,13 @@ foreach ([
     ['DECIDE_LATER','decisio-pendent',0,2500,0,true],
     ['REFUND_ALL','devolucio-total',2500,2500,0,false],
     ['REFUND_PART','devolucio-parcial',1000,1000,1500,false],
+    ['LINK_HOLD','reserva-vinculada',0,2500,0,true],
+    ['REFUND_PART_HOLD','parcial-pendent',1000,2500,0,true],
 ] as [$choice,$treatment,$refund,$reserved,$kept,$decision]) {
     $values=$base+['treatment'=>$treatment,'refund'=>$refund];
     if (is_file($file)) {
         $values=IntranetCourseChangePreview::amounts($origin,['kind'=>4,'reason'=>'Test','notes'=>'','skip'=>false,
-            'price'=>null,'fee'=>null,'why'=>'','choice'=>$choice,'partial'=>$refund,'consent'=>true,
+            'price'=>null,'fee'=>null,'why'=>'','choice'=>$choice,'partial'=>in_array($choice,['REFUND_PART','REFUND_PART_HOLD'],true)?$refund:0,
             'expected'=>[8000,500,11000],'paid'=>11000]);
     }
     if (Change::split($values,true)!==compact('decision','reserved','kept') || Change::split($values,false)!==compact('decision','reserved','kept')) throw new RuntimeException($choice);

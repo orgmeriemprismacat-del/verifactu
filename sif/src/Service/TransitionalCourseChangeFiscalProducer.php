@@ -21,6 +21,13 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 final class TransitionalCourseChangeFiscalProducer
 {
     public const SCHEMA='UC071_FISCAL_ISSUE_PLAN_V1';
+    public const RESERVE_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V2';
+    public const UNFUNDED_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V3';
+    public const FEE_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V4';
+    public const FEE_UNFUNDED_SCHEMA='UC071_FISCAL_ISSUE_PLAN_V5';
+
+    public static function isFeeSchema(mixed $schema):bool
+    {return in_array($schema,[self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true);}
     private const RESOURCE='UC071_FISCAL_PRODUCER';
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('REVIEW: UC071 fiscal producer approval or checkpoint differs');}
@@ -37,6 +44,50 @@ final class TransitionalCourseChangeFiscalProducer
     private static function holder(mixed $nif):string
     {return strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)$nif)));}
 
+    /** New independently signed scope for every reserved receipt fragment.
+     * A source invoice with no transferred lot can be corrected without
+     * inventing a corresponding destination lot. V1 remains unchanged. */
+    public static function reserveScope(array $a,array $p):array
+    {
+        if (($p['schema']??null)===self::SCHEMA) {
+            self::need(!array_key_exists('reserve_by_lot',$p)&&!array_key_exists('unfunded_originals',$p));
+            return [];
+        }
+        $map=$p['reserve_by_lot']??null;$reserve=$a['reserve_parts']??null;
+        self::need(in_array($p['schema']??null,[self::RESERVE_SCHEMA,self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true)&&is_array($map)
+            &&($map!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true))
+            &&is_array($reserve)&&count($map)<=256&&is_array($p['corrections']??null)
+            &&count($p['corrections'])>=($p['schema']===self::FEE_SCHEMA?1:2)
+            &&array_diff_key($map,$reserve)===[]&&array_diff_key($reserve,$map)===[]);
+        foreach ($map as $lot=>$invoice) {
+            self::need(self::uuid($lot)&&self::uuid($invoice)&&isset($p['corrections'][$invoice])
+                &&is_int($reserve[$lot])&&$reserve[$lot]>0
+                &&(!isset($p['by_lot'][$lot])||($p['by_lot'][$lot]['source_invoice']??null)===$invoice));
+        }
+        ksort($map,SORT_STRING);
+        return $map;
+    }
+
+    /** A dedicated UC004 original may have no receipt at all. The new
+     * independent plan lists it explicitly; it must never impersonate a lot. */
+    public static function unfundedScope(array $p):array
+    {
+        if (!in_array($p['schema']??null,[self::UNFUNDED_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true)) {
+            self::need(!array_key_exists('unfunded_originals',$p));
+            return [];
+        }
+        $ids=$p['unfunded_originals']??null;
+        self::need(is_array($ids)&&array_is_list($ids)&&count($ids)>=1&&count($ids)<64
+            &&count(array_unique($ids,SORT_REGULAR))===count($ids)
+            &&is_array($p['by_lot']??null)&&is_array($p['reserve_by_lot']??null)&&is_array($p['corrections']??null));
+        $paid=array_column($p['by_lot'],'source_invoice');
+        $reserved=array_values($p['reserve_by_lot']);
+        foreach($ids as $id)
+            self::need(self::uuid($id)&&isset($p['corrections'][$id])&&!in_array($id,$paid,true)&&!in_array($id,$reserved,true));
+        $sorted=$ids;sort($sorted,SORT_STRING);self::need($ids===$sorted);
+        return $ids;
+    }
+
     /** The slot IDs identify approved payloads, never actual fiscal documents. */
     public static function plan(array $a):array
     {
@@ -46,17 +97,27 @@ final class TransitionalCourseChangeFiscalProducer
             &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a)
             &&!array_key_exists('manual_fiscal_resolution',$a)&&!array_key_exists('fiscal_plan',$a)
             &&!array_key_exists('fiscal_documents',$a)&&!array_key_exists('invoice_scope',$a)&&!array_key_exists('event',$a)
-            &&is_array($p)&&count($p)===4&&($p['schema']??null)===self::SCHEMA
+            &&is_array($p)&&(match($p['schema']??null){self::SCHEMA=>count($p)===4,
+                self::RESERVE_SCHEMA=>count($p)===5,self::UNFUNDED_SCHEMA=>count($p)===6,self::FEE_SCHEMA=>count($p)===5,self::FEE_UNFUNDED_SCHEMA=>count($p)===6,default=>false})
             &&is_array($p['corrections']??null)&&!array_is_list($p['corrections'])&&count($p['corrections'])<=64
             &&is_array($p['replacements']??null)&&!array_is_list($p['replacements'])&&count($p['replacements'])<=64
             &&is_array($p['by_lot']??null));
+        $feeBearing=self::isFeeSchema($p['schema']);
+        $fee=$a['amounts']['fee']??null;
+        self::need($feeBearing?TransitionalCourseChangeDriver::nativeFeeAmounts($a['amounts'])&&count($p['replacements'])===1:$fee===0);
+        $reserveScope=self::reserveScope($a,$p);
+        $unfunded=self::unfundedScope($p);
         $logical=$a;$logical['fiscal_resolved']=true;
         $logical['invoice_scope']=['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>$p['by_lot']];
-        $partition=TransitionalCourseChangeFunds::approvedPartition($logical+['event'=>$a['uuid_operation']],$a['uuid_operation'],$a['actor'],$a['origin'],$a['destination']);
-        // The existing surplus reservation authority rejects a scoped
-        // fiscal issuance. Do not emit documents for that unsupported path.
-        self::need($partition['reserve_parts']===[]);
-        $used=[];$pairs=[];$classes=[];$holder=null;$total=0;$price=$a['amounts']['price'];
+        $partition=TransitionalCourseChangeFunds::unregisteredPartition($logical,$a['actor'],$a['origin'],$a['destination']);
+        TransitionalCourseChangeDriver::assertNativeAmounts(array_replace($a['amounts'],[
+            'destination_paid'=>array_sum($partition['parts']),'reserved_at_origin'=>array_sum($partition['reserve_parts'])]),
+            $partition['parts'],$partition['reserve_parts']);
+        // Validate the real FAC044 identity, display and grants before even
+        // PREPARED can be written. Its event is assigned by the monetary owner.
+        if ($partition['reserve_parts']!==[])
+            PendingRefundCases::normalizedReservationDisplay(PendingRefundCourseChange::reservationAuthority($a,$a['actor']));
+        $used=[];$pairs=[];$classes=[];$holder=null;$total=0;$price=$a['amounts']['price']+$fee;
         foreach($p['corrections'] as $original=>$c){
             self::need(self::uuid($original)&&is_array($c)&&count($c)===3&&self::uuid($c['case_uuid']??null)
                 &&CourseReceiptOwnershipJournal::sha($c['proposal_fingerprint']??null)&&($c['confirmed']??null)===true
@@ -76,9 +137,17 @@ final class TransitionalCourseChangeFiscalProducer
             self::need(is_array($r)&&array_diff(array_keys($r),['source_type','source_id','relation_type','idpag','visible_alumne'])===[]
                 &&($r['source_type']??null)==='INSCRIPCIO'&&(string)($r['source_id']??'')===(string)$a['destination']
                 &&($r['relation_type']??null)==='ORIGIN'&&(string)($r['idpag']??'')===(string)$a['baseline'][$a['destination']]['idpag']);
-            foreach($lines as $l)self::need(is_array($l)&&($l['source_type']??null)==='INSCRIPCIO'
-                &&(string)($l['source_id']??'')===(string)$a['destination']&&!isset($l['uuid_operation_line'])
-                &&self::cents($l['total']??null)>0);
+            // Keep historical checkpoint decoding compatible. New plans are
+            // checked for exactly one product in assertCollectibleReplacements.
+            // CURS also supports explicit, unlinked negative discount rows.
+            $hasProduct=false;
+            foreach($lines as $l){
+                self::need(is_array($l)&&!isset($l['uuid_operation_line']));
+                if(self::isProductLine($l,$a['destination']))$hasProduct=true;
+                else self::need(self::isSeparateDiscountLine($l)||$feeBearing);
+            }
+            self::need($hasProduct);
+            if($feeBearing) self::assertFeePayload($a,$payload);
             $n=self::cents($payload['totals']['total']??null);$nif=self::holder($payload['billing']['nif']??null);
             self::need($nif!==''&&($holder===null||$holder===$nif)&&$n>0&&$n<=$price-$total);
             $holder=$nif;$total+=$n;
@@ -90,9 +159,32 @@ final class TransitionalCourseChangeFiscalProducer
             $used[$slot]=($used[$slot]??0)+$n;$pairs[$o][$slot]=true;
             self::need($used[$slot]<=self::cents($p['replacements'][$slot]['totals']['total']));
         }
-        self::need(array_diff_key($p['corrections'],$pairs)===[]&&array_diff_key($p['replacements'],$used)===[]);
+        $covered=$pairs;
+        foreach($reserveScope as $invoice)$covered[$invoice]=true;
+        foreach($unfunded as $invoice)$covered[$invoice]=true;
+        self::need(array_diff_key($p['corrections'],$covered)===[]&&array_diff_key($p['replacements'],$used)===[]);
         ksort($p['corrections'],SORT_STRING);ksort($p['replacements'],SORT_STRING);ksort($p['by_lot'],SORT_STRING);
+        if($reserveScope!==[]||in_array($p['schema'],[self::UNFUNDED_SCHEMA,self::FEE_SCHEMA,self::FEE_UNFUNDED_SCHEMA],true))$p['reserve_by_lot']=$reserveScope;
         return $p;
+    }
+
+    /** The payload has no database line IDs yet. Ordinals are used only
+     * for the pure shape validator; the fiscal handoff rereads real IDs. */
+    public static function assertFeePayload(array $a,array $payload):void
+    {
+        self::need(TransitionalCourseChangeDriver::nativeFeeAmounts($a['amounts'])
+            &&is_array($payload['lines']??null)&&array_is_list($payload['lines'])
+            &&count($payload['lines'])>=2&&count($payload['lines'])<=21);
+        $lines=[];
+        foreach($payload['lines'] as $i=>$l){
+            self::need(is_array($l)&&!isset($l['uuid_operation_line']));
+            $lines[]=['ID'=>$i+1,'CONCEPTE'=>$l['concept']??null,'TOTAL'=>$l['total']??null,
+                'DESC_IMPORT'=>$l['discount_amount']??'0.00','IMPORT_BASE'=>$l['import_base']??$l['base']??null,
+                'SOURCE_TYPE'=>$l['source_type']??null,'SOURCE_ID'=>$l['source_id']??null];
+        }
+        TransitionalCourseChangeFiscalResolution::identifyFeeLine($lines,$a['destination'],
+            $a['amounts']['price'],$a['amounts']['fee'],true);
+        self::need(self::cents($payload['totals']['total']??null)===$a['amounts']['price']+$a['amounts']['fee']);
     }
 
     /** Exact full confirmed receipt partition, including a single charge
@@ -115,7 +207,7 @@ final class TransitionalCourseChangeFiscalProducer
             $invoice=$r['UUID_FACTURA']??null;$n=self::cents($r['IMPORT_ASSIGNAT']??null);
             self::need(isset($expected[$invoice])&&($r['UUID_PAYMENT']??null)===$payment
                 &&($r['TIPUS_MOVIMENT']??null)==='CHARGE'&&($r['ESTAT']??null)==='CONFIRMED'
-                &&($r['TIPUS_ASSIGNACIO']??null)==='INVOICE_PAYMENT'&&(string)($r['IDPAG']??'')===(string)$idpag
+                &&in_array($r['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)&&(string)($r['IDPAG']??'')===(string)$idpag
                 &&self::cents($r['IMPORT']??null)===$gross&&$n>0&&$n<=$expected[$invoice]-($actual[$invoice]??0));
             $actual[$invoice]=($actual[$invoice]??0)+$n;
         }
@@ -139,6 +231,35 @@ final class TransitionalCourseChangeFiscalProducer
             $out[$name]=['event'=>$row['UUID_EVENT'],'body'=>$body];
         }
         return $out;
+    }
+
+    /** Locked read for renewal of the original signed native plan, including
+     * interruption after PREPARED/READY or after the one-shot debit. Never
+     * reclassify fiscal documents, generate a fresh UUID or execute a case. */
+    public static function renewalContext(PDO $sif,PDO $web,array $request,array $job,array $a,?array $row):array
+    {
+        self::need($sif!==$web&&$sif->inTransaction()&&$web->inTransaction()
+            &&getenv('SIF_ENV')==='development');
+        self::plan($a);
+        TransitionalCourseChangeDriver::assertIntent($request,$job,$a);
+        $j=self::checkpoint($sif,$a);
+        $origin=$a['origin'];$destination=$a['destination'];$event=null;$status=null;
+        if($row===null) {
+            self::need($request['sif_attempted_at']===null&&$job['phase']==='PAID_DESTINATION_STAGED');
+            TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,true);
+        } else {
+            self::need(is_string($request['sif_attempted_at'])&&isset($j['UC071_FISCAL_READY']));
+            $event=$row['UUID_EVENT'];$status=$row['STATUS'];
+            TransitionalCourseChangePaidRenewal::assertPhasePair($status,$job['phase']);
+            $resolved=self::resolve($sif,$a);$ack=in_array($status,['COMMUNICATION_PENDING','COMPLETED'],true);
+            TransitionalCourseChangeEventBinding::assertLocked($sif,$resolved+['event'=>$event],$event,$a['actor'],
+                $origin,$destination,$status!=='ECONOMIC_PENDING',$ack,$status==='COMPLETED');
+        }
+        return ['schema'=>'UC071_NATIVE_FISCAL_RENEWAL_V1','status'=>'INDEPENDENT_RENEWAL_REQUIRED',
+            'operation_key'=>$a['operation_key'],'actor'=>$a['actor'],'event'=>$event,'sif_status'=>$status,
+            'preparation_phase'=>$job['phase'],'approval_sha256'=>self::sha($a),'approval'=>$a,
+            'fiscal_checkpoint_sha256'=>self::sha($j),'request_sha256'=>self::sha($request),
+            'job_sha256'=>self::sha($job),'event_sha256'=>$row===null?null:self::sha($row)];
     }
 
     private static function append(PDO $db,array $a,string $action,array $extra):string
@@ -170,6 +291,64 @@ final class TransitionalCourseChangeFiscalProducer
         return (new InvoicePayloadValidator())->validate((new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor));
     }
 
+    private static function isProductLine(array $line,int $destination):bool
+    {
+        return ($line['source_type']??null)==='INSCRIPCIO'
+            &&(string)($line['source_id']??'')===(string)$destination
+            &&self::cents($line['total']??null)>0;
+    }
+
+    /** Exactly the existing CURS receipt owner shape: a negative discount
+     * has no independent commercial source, zero gross base and a positive
+     * adjustment equal to its negative total. No fee or linked credit here. */
+    private static function isSeparateDiscountLine(array $line):bool
+    {
+        $total=self::cents($line['total']??null);
+        return $total<0&&in_array($line['source_type']??null,[null,''],true)
+            &&($line['source_id']??null)===null
+            &&(isset($line['import_base'])||isset($line['base']))
+            &&self::cents($line['import_base']??$line['base'])===0
+            &&self::cents($line['discount_amount']??'0.00')===-$total;
+    }
+
+    /** Every new replacement -- including fully funded F1s -- must have a
+     * single positive enrollment anchor for the scoped monetary writer.
+     * Separate discounts use the current CURS receipt convention. An
+     * embedded discount is allowed only on a fully funded individual F1:
+     * CURS rejects it on any F1 that still needs a direct receipt.
+     * Already PREPARED recovery keeps its original signed plan. */
+    public static function assertCollectibleReplacements(array $a,array $p):void
+    {
+        $funded=[];
+        foreach($p['by_lot'] as $lot=>$pair){
+            $slot=$pair['destination_invoice'];
+            $funded[$slot]=($funded[$slot]??0)+$a['parts'][$lot];
+        }
+        foreach($p['replacements'] as $slot=>$payload){
+            if(self::isFeeSchema($p['schema']??null)){
+                self::assertFeePayload($a,$payload);
+                self::need(($funded[$slot]??0)===self::cents($payload['totals']['total']));
+                continue;
+            }
+            $lines=$payload['lines'];$product=null;$net=0;
+            self::need(count($lines)>=1&&count($lines)<=21);
+            foreach($lines as $line){
+                self::need(is_array($line)&&!isset($line['uuid_operation_line']));
+                if(self::isProductLine($line,$a['destination'])){
+                    self::need($product===null);
+                    $product=$line;
+                }else self::need(self::isSeparateDiscountLine($line));
+                $net+=self::cents($line['total']);
+            }
+            $total=self::cents($payload['totals']['total']);
+            $transfer=$funded[$slot]??0;
+            self::need($product!==null&&$net===$total&&$total>0&&$transfer>0&&$transfer<=$total);
+            $discount=self::cents($product['discount_amount']??'0.00');
+            self::need($discount>=0&&($discount===0||$transfer===$total)
+                &&($discount===0||count($lines)===1));
+        }
+    }
+
     /** Verify all native cases, all payloads and the immutable source document
      * set before the first fiscal write. Prepared replay accepts only exactly
      * the same approvals and only replacements from the original native keys.
@@ -179,6 +358,7 @@ final class TransitionalCourseChangeFiscalProducer
         $p=self::plan($a);
         $j=self::checkpoint($db,$a);
         if(isset($j['UC071_FISCAL_READY']))return false;
+        if(!isset($j['UC071_FISCAL_PREPARED']))self::assertCollectibleReplacements($a,$p);
         [$fiscal,$issuer]=self::actors($a,$cfg);
         self::need(TransitionalCourseChangeMultiFiscalHandoff::installed($db));
         $repo=new CourseChangeRepository(new UuidGenerator());
@@ -188,13 +368,29 @@ final class TransitionalCourseChangeFiscalProducer
         self::need((new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($db,$web,[$a['origin'],$a['destination']])==$a['baseline']);
         self::need(RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$a['destination'],$a['destination']])===[]);
         TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$a['origin'],array_keys($p['corrections']));
+        if(!isset($j['UC071_FISCAL_PREPARED'])){
+            TransitionalCourseChangeMultiFiscalHandoff::assertOrdinaryDocumentSet($db,$a['origin'],array_keys($p['corrections']));
+            TransitionalCourseChangeMultiFiscalHandoff::assertOrdinaryDocumentSet($db,$a['destination'],[]);
+        }
         $caseRepo=new FiscalCorrectionCaseRepository($db);
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);
         $first=reset($p['replacements']);$holder=self::holder($first['billing']['nif']);
         foreach($p['corrections'] as $o=>$approved){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
             TransitionalCourseChangeFiscalHandoff::source($db,$o,$a['origin']);
+            if(in_array($o,self::unfundedScope($p),true))
+                TransitionalCourseChangeFiscalHandoff::assertUnfundedOriginalLocked($db,$o,$a['origin'],isset($j['UC071_FISCAL_PREPARED']),$a['baseline'][$a['origin']]['idpag']);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
+            // Before the first irreversible effect, reject an already
+            // claimed original. The empty rectification slot is not a doc.
+            if(!isset($j['UC071_FISCAL_PREPARED']))
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true);
+            if(self::isFeeSchema($p['schema'])){
+                // First fee only: exact tuition-only source documents.
+                $lines=RefundRegistrationSql::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                    FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$o]);
+                TransitionalCourseChangeFiscalResolution::assertOriginalCourseLine($lines,$a['origin'],self::cents($doc['TOTAL']));
+            }
             $c=$caseRepo->load($approved['case_uuid']);$proposal=$c['proposal']??[];
             self::need($doc['TIPUS_FACTURA']==='F1'&&in_array($doc['ESTAT_FACTURA'],isset($j['UC071_FISCAL_PREPARED'])?['ISSUED','RECTIFIED']:['ISSUED'],true)
                 &&self::holder($doc['BILLING_NIF_CIF'])===$holder&&self::cents($doc['TOTAL'])>0
@@ -233,6 +429,8 @@ final class TransitionalCourseChangeFiscalProducer
         $combined=$a['parts'];
         foreach($a['reserve_parts']??[] as $lot=>$n)$combined[$lot]=($combined[$lot]??0)+$n;
         self::need((new PendingRefundCases($db))->reservations($a['origin'])===[]&&(new PendingRefundCases($db))->reservations($a['destination'])===[]);
+        if (($a['reserve_parts']??[])!==[])
+            self::need(RefundRegistrationSql::rows($db,'SELECT case_id FROM pending_refund_case WHERE case_id=? LIMIT 1 FOR UPDATE',[$a['case_id']])===[]);
         $moves=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY ID LIMIT 257 FOR UPDATE',[$a['origin'],$a['origin']]);
         // Require simple untouched, directly allocated roots for the automatic
         // fiscal issuance path; broader graphs remain on the existing handoff.
@@ -255,6 +453,8 @@ final class TransitionalCourseChangeFiscalProducer
                 &&$m['REVERSES_UUID_MOVEMENT']===null&&self::uuid($m['UUID_PAYMENT'])&&$m['CURRENCY']==='EUR'
                 &&self::cents($m['IMPORT'])===$combined[$id]
                 &&isset($p['corrections'][$m['UUID_FACTURA']])
+                &&!in_array($m['UUID_FACTURA'],self::unfundedScope($p),true)
+                &&(!isset($p['reserve_by_lot'][$id])||$p['reserve_by_lot'][$id]===$m['UUID_FACTURA'])
                 &&$m['UUID_CREDIT']===null&&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
                 &&($pair===null||($pair['source_invoice']===$m['UUID_FACTURA']&&$a['roots'][$id]===$id)));
             $receipts[$m['UUID_PAYMENT']][]=$m;
@@ -347,7 +547,17 @@ final class TransitionalCourseChangeFiscalProducer
         $scope=$p['by_lot'];
         foreach($scope as &$m)$m['destination_invoice']=$map[$m['destination_invoice']];unset($m);
         $docs=['schema'=>TransitionalCourseChangeMultiFiscalHandoff::SCHEMA,'corrections'=>$rects,'replacements'=>$replacements];
-        if(count($rects)===1&&count($replacements)===1){
+        if(isset($p['reserve_by_lot'])){
+            $docs['schema']=match($p['schema']){
+                self::FEE_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::FEE_SCHEMA,
+                self::FEE_UNFUNDED_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::FEE_UNFUNDED_SCHEMA,
+                self::UNFUNDED_SCHEMA=>TransitionalCourseChangeMultiFiscalHandoff::UNFUNDED_SCHEMA,
+                default=>TransitionalCourseChangeMultiFiscalHandoff::RESERVE_SCHEMA};
+            if(self::isFeeSchema($p['schema']))
+                $docs['fee_scope']=['course_cents'=>$a['amounts']['price'],'fee_cents'=>$a['amounts']['fee']];
+            $docs['reserve_by_lot']=$p['reserve_by_lot'];
+            if(isset($p['unfunded_originals']))$docs['unfunded_originals']=$p['unfunded_originals'];
+        }elseif(count($rects)===1&&count($replacements)===1){
             $o=array_key_first($rects);
             $docs=['original_invoice_uuid'=>$o,'replacement_invoice_uuid'=>array_key_first($replacements)]+$rects[$o];
         }
@@ -356,7 +566,7 @@ final class TransitionalCourseChangeFiscalProducer
         (new TransactionRunner($db))->run(static function(PDO $tx)use($a,$body):void{
             $j=self::checkpoint($tx,$a);self::need(isset($j['UC071_FISCAL_PREPARED'])&&!isset($j['UC071_FISCAL_READY']));
             $resolved=self::resolved($a,$body);
-            TransitionalCourseChangeFiscalHandoff::facts($tx,TransitionalCourseChangeFiscalHandoff::envelope($resolved),$a['origin'],$a['destination'],$a['amounts']['price']);
+            TransitionalCourseChangeFiscalHandoff::facts($tx,TransitionalCourseChangeFiscalHandoff::envelope($resolved),$a['origin'],$a['destination'],$a['amounts']['price']+$a['amounts']['fee']);
             self::append($tx,$a,'UC071_FISCAL_READY',$body);
         });
     }

@@ -690,7 +690,7 @@ for(const [selector,background] of [
 }
 assert(scopedCss.includes('margin:0 0 0 auto!important'));
 assert(scopedCss.includes('justify-content:space-between!important'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-review'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20270101-v9-review'));
 console.log('PASS scoped corporate palette and partial-invoice explanation (source/DOM fixtures)');
 
 // Exercise the actual scoped callback, with transport fixtures only. No
@@ -753,7 +753,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.34-uc071-native'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.39-uc071-partial-mixed'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

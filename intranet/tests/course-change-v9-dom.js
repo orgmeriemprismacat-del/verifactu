@@ -16,13 +16,13 @@
         const response={source,review_version:'abc',target:{...target,title:target.course},status:'NOT_AUTHORIZED',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'FORMER_STUDENT',origin_price_cents:8000,standard_cents:9000,
                 target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
-        if (commandPreview) response.confirmation={enabled:true,status:'NONE',can_resume:false,can_confirm:!!draft};
+        if (commandPreview) response.confirmation={enabled:true,status:'NONE',can_resume:false,can_confirm:!!draft,execution_runtime_present:false,execution_capabilities:{native_preparation_dispatch:true,unpaid_fence:false,paid_fence:false}};
         if(draft) {
             assert(draft.version==="abc"&&draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
                 assert(!Object.prototype.hasOwnProperty.call(draft,field),'no consent payload: '+field);
             }
-            response.review={...draft,fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+            response.review={...draft,treatment:'',fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
     }
@@ -39,13 +39,18 @@
     assert(body.textContent.includes('Rectificativa')&&body.textContent.includes('Motiu anterior'),'documents');
     go.click();pending.shift()();
     const review=body.children[1];
-    assert(!review.hidden&&!review.textContent.includes('Moodle')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
+    assert(!review.hidden&&review.textContent.includes('Moodle')&&review.textContent.includes('Tutoria')&&review.textContent.includes('Accés a PAY')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
     assert(review.querySelector('iframe[sandbox]')&&review.querySelector('button[disabled]'),'isolated mail and gate');
     assert(!review.textContent.includes('Consta l’acord de conservació'),'no consent requirement in review');
     // Real confirm command is wired only when the server says the gate is enabled.
     // Preview cannot execute the operation; duplicate clicks are suppressed.
     const activePanel=document.createElement('main');let confirmed=[];
     commandPreview=true;
+    // One ordinary partial-payment prior F1, from the first review through
+    // all mocked checkpoint replies of the SAME request. No server effects.
+    const receiptOnly=source.economic_evidence.rows[0];
+    source.economic_evidence.rows[0]={...receiptOnly,before_payment:true,total:'80',
+        lines:[{label:'EE',amount:'80'}]};
     const confirmCommand=(action,payload)=>({done(fn){confirmed.push({action,payload,fn});return this;},fail(){return this;}});
     window.PrismaCourseChange.mount(activePanel,{source,catalog,confirmation:{enabled:true,status:'NONE',can_resume:false}},
         ()=>true,request,()=>{},confirmCommand);
@@ -55,6 +60,9 @@
     activeBtn('Continuar per previsualitzar').click();pending.shift()();
     const confirm=activeBtn('Confirma el canvi');
     assert(confirm&&!confirm.disabled,'confirmation enabled when server authorizes');
+    assert(activePanel.textContent.includes('La preparació es demana al SIF')
+        &&!activePanel.textContent.includes('El circuit privat d’execució no està disponible'),
+        'native dispatch works without legacy provider; evidence remains required');
     confirm.click();confirm.click();
     assert(confirmed.length===1&&confirmed[0].action==='confirm'&&confirmed[0].payload.target.course==='AD'
         &&confirmed[0].payload.draft.price===8000,'one exact reviewed command');
@@ -63,9 +71,42 @@
     assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes('Sol·licitud confirmada'),
         'confirmation is not reported as completed');
 
+    const ordinaryWork={origin_id:7,destination_id:12,course_cents:8000,fee_cents:1500,total_cents:9500,
+        paid_cents:3000,transfer_cents:3000,pending_cents:6500,reserved_at_origin_cents:0};
+    const checkpoints=[
+        {status:'PAID_PREPARED',label:'Canvi preparat'},
+        {status:'PAID_PAY_BLOCKED',label:'Enllaç original bloquejat'},
+        {status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,paid_fiscal_work:ordinaryWork,label:'Facturació pendent'},
+        {status:'PAID_MOODLE_PENDING',target_id:12,label:'Pendent confirmar Moodle'},
+        {status:'PAID_MOODLE_ACKNOWLEDGED',target_id:12,label:'Pendent tancament UC071 i comunicacions'},
+        {status:'COMPLETE',target_id:12,can_resume:false,label:'Canvi completat i verificat',
+            result:{origin_id:7,origin_paid_cents:0,destination_id:12,destination_course:'AD',destination_year:2027,
+                destination_month:'02',destination_state:'0',destination_price_cents:9500,destination_paid_cents:3000,
+                destination_pending_cents:6500,destination_excess_cents:0,course_price_cents:8000,fee_prior_cents:0,fee_increment_cents:1500}}
+    ];
+    for(const checkpoint of checkpoints) {
+        const resume=activeBtn('Reprèn el canvi'),before=confirmed.length;
+        assert(resume&&!resume.disabled,'ordinary recovery '+checkpoint.status);
+        resume.click();resume.click();
+        assert(confirmed.length===before+1&&confirmed[before].action==='resume'
+            &&Object.keys(confirmed[before].payload).length===0,'one resume, no new amounts '+checkpoint.status);
+        confirmed[before].fn({ok:true,enabled:true,can_resume:true,...checkpoint});
+        assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes(checkpoint.label),
+            'ordinary checkpoint '+checkpoint.status);
+        assert(activePanel.textContent.includes('Resultat actual a la intranet (WEB)')===(checkpoint.status==='COMPLETE'),
+            'no premature terminal receipt '+checkpoint.status);
+        if(checkpoint.status==='PAID_DESTINATION_STAGED') assert(activePanel.textContent.includes('65,00')
+            &&activePanel.textContent.includes('Pendent de despeses de gestió'),'ordinary remaining tuition and fees');
+    }
+    assert(!activeBtn('Reprèn el canvi')&&!activeBtn('Confirma el canvi')&&activePanel.textContent.includes('95,00')
+        &&activePanel.textContent.includes('30,00')&&activePanel.textContent.includes('65,00'),
+        'one ordinary request finished: original 0, dest 30 of 95, due 65');
+    assert(confirmed.filter(c=>c.action==='confirm').length===1,'ordinary change cannot be initiated twice');
+    console.log('PASS ordinary UC071 same-request preview-confirm-resume-Moodle-notice-terminal DOM (mocked responses)');
+    source.economic_evidence.rows[0]=receiptOnly;
     commandPreview=false;
     btn('Tornar a editar').click();
-    const [price,fee,why]=body.querySelectorAll('.cc-paper details input');
+    const [price,fee,why]=body.querySelectorAll('.cc-adjustments input');
     input(fee,'20');assert(go.disabled&&!why.parentElement.hidden,'fee-only increase requires justification');
     input(why,'Despeses excepcionals');assert(!go.disabled,'fee-only adjustment justified');
     input(why,'');input(fee,'0');assert(go.disabled,'fee waiver requires justification');
@@ -95,10 +136,10 @@
     source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
     change(course,'AC');pending.shift()();change(kind,'1');
     assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
-    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('cal verificar que el concepte'),'two fractions');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Cal verificar que el concepte'),'two fractions');
     source.economic_evidence.rows[1].allocations[0].amount='14';
     change(course,'AD');pending.shift()();change(kind,'1');
-    assert(!body.textContent.includes('cal verificar que el concepte'),'unreconciled fraction');
+    assert(!body.textContent.includes('Cal verificar que el concepte'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};
@@ -141,7 +182,32 @@
             'no fictional rectification when original invoice absent');
         assert(panel.querySelector('.cc-to').hidden,'staged fiscal work does not reopen editor');
     }
-    for (const paid of [3000,12000]) {
+    const unpaidMultiPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(unpaidMultiPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            unpaid_fiscal_work:{origin_id:7,destination_id:12,rectification_required:true,rectification_count:3,
+                course_cents:8000,fee_cents:0,total_cents:8000}}},()=>true,request,()=>{},cmd);
+    assert(unpaidMultiPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&unpaidMultiPanel.textContent.includes('Nova factura del curs abans del cobrament')
+        &&unpaidMultiPanel.querySelector('.cc-to').hidden,'multi-F1 unpaid scope requires all originals and only one destination');
+    const partialMultiPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(partialMultiPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            paid_fiscal_work:{origin_id:7,destination_id:12,rectification_count:3,course_cents:8000,fee_cents:1500,total_cents:9500,
+                paid_cents:8500,transfer_cents:8500,pending_cents:1000,reserved_at_origin_cents:0}}},()=>true,request,()=>{},cmd);
+    assert(partialMultiPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&partialMultiPanel.textContent.includes('Nova factura abans del cobrament')
+        &&partialMultiPanel.textContent.includes('Pendent de despeses de gestió')
+        &&partialMultiPanel.querySelector('.cc-to').hidden,'paid multi-F1 scope shows rectifications, new obligation and remaining fee');
+    const mixedPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(mixedPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,
+            paid_fiscal_work:{origin_id:7,destination_id:12,rectification_count:3,unfunded_count:2,course_cents:8000,fee_cents:1500,total_cents:9500,
+                paid_cents:8500,transfer_cents:8500,pending_cents:1000,reserved_at_origin_cents:0}}},()=>true,request,()=>{},cmd);
+    assert(mixedPanel.textContent.includes('2 de les factures anteriors no aporten diners al traspàs')
+        &&mixedPanel.textContent.includes('Rectificar les 3 factures anteriors')
+        &&mixedPanel.querySelector('.cc-to').hidden,'mixed family displays fiscal work separately from money');
+    for (const paid of [3000,8500,9500,12000]) {
         const panel=document.createElement('main');
         const total=9500,transfer=Math.min(paid,total);
         const work={origin_id:7,destination_id:12,course_cents:8000,fee_cents:1500,total_cents:total,
@@ -153,6 +219,10 @@
             &&panel.textContent.includes('Pendent de cobrament')&&panel.textContent.includes('Import ja cobrat'),
             'paid fiscal work shows the reviewed monetary partition, not a terminal result');
         assert(panel.textContent.includes('Excés a tractar a l’origen')===(paid>total),'show excess only when present');
+        assert(panel.textContent.includes('Pendent del curs')===(paid<total)&&panel.textContent.includes('Pendent de despeses de gestió')===(paid<total),
+            'staged fee work shows course-first pending components only while pending');
+        assert(panel.textContent.includes('No emetis ni rectifiquis documents pel teu compte'),
+            'staged fiscal work never directs independent duplicate effects');
         assert(panel.querySelector('.cc-to').hidden,'paid staged work remains pending');
     }
     const donePanel=document.createElement('main');body.append(donePanel);

@@ -67,6 +67,20 @@ try {
     unlink($tmp);
 }
 
+// The authenticated native transport does not require the optional legacy
+// provider file; configured transport is not a fiscal or payment fence.
+$nativeUrl=getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL');
+try {
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL');
+    $check(Command::runtimeCapabilities([])['native_preparation_dispatch']===false);
+    putenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL=https://example.invalid/fixture');
+    $caps=Command::runtimeCapabilities([]);
+    $check($caps['native_preparation_dispatch']===true&&$caps['sif_dispatch']===false
+        &&$caps['unpaid_fence']===false&&$caps['paid_fence']===false);
+} finally {
+    putenv($nativeUrl===false?'SIF_TRANSITIONAL_COURSE_CHANGE_API_URL':'SIF_TRANSITIONAL_COURSE_CHANGE_API_URL='.$nativeUrl);
+}
+
 $d=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
     'price'=>6000,'fee'=>0,'why'=>'','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,5000],'paid'=>3000];
 $input=['target'=>['year'=>'2027','month'=>'01','course'=>'B'],'draft'=>$d];
@@ -249,6 +263,15 @@ foreach (['paid_cents'=>1,'source_invoice'=>'11111111-1111-4111-8111-11111111111
 foreach (['due'=>9499,'fee'=>0,'paid'=>1,'price'=>8001] as $k=>$v)
     $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,array_replace($unpaidAmounts,[$k=>$v]),12));
 $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,$unpaidAmounts,11));
+$multiScope=array_replace($replacement,['fiscal_plan'=>'MANUAL_UNPAID_MULTI_REPLACEMENT',
+    'source_invoice'=>['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'],
+    'fee_prior_cents'=>0,'fee_increment_cents'=>1500]);
+$multiAmounts=array_replace($unpaidAmounts,['fee_prior'=>0,'fee_increment'=>1500]);
+$check(Command::unpaidFiscalWork($multiScope,$multiAmounts,12)===array_replace($work,['rectification_required'=>true,'rectification_count'=>2]));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['source_invoice'=>array_reverse($multiScope['source_invoice'])]),$multiAmounts,12));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['source_invoice'=>array_fill(0,2,$multiScope['source_invoice'][0])]),$multiAmounts,12));
+$reject(fn()=>Command::unpaidFiscalWork(array_replace($multiScope,['fee_prior_cents'=>500,'fee_increment_cents'=>1000]),$unpaidAmounts,12));
+
 // Paid staged document task is commercial context, not a fiscal
 // decision or assertion that a transfer/refund has occurred.
 foreach ([0,1500] as $fee) foreach ([3000,8000,9500,12000] as $paid) {
@@ -281,3 +304,30 @@ $check(Command::originalSurplus(['actor'=>'other']+$record,$historical,$prepared
 $check(Command::originalSurplus($record,['refund'=>601]+$historical,$prepared)===[]);
 $check(Command::originalSurplus($record,$historical,['target_edition'=>[2027,'02','B']]+$prepared)===[]);
 echo "PASS $n command and preparation evidence assertions\n";
+
+$multiPaidScope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>11,'fiscal_plan'=>'MANUAL_MULTI_REPLACEMENT',
+    'requires_invoice_scope'=>true,'source_price_cents'=>7200,'destination_price_cents'=>6500,'paid_cents'=>5000,
+    'fee_prior_cents'=>0,'fee_increment_cents'=>500,
+    'source_invoices'=>['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002']];
+$multiPaidAmounts=['price'=>6000,'fee'=>500,'paid'=>5000,'destination_paid'=>5000,'reserved_at_origin'=>0,
+    'fee_prior'=>0,'fee_increment'=>500,'due'=>1500,'pending'=>1500,'excess'=>0];
+$check(Command::paidFiscalWork($multiPaidScope,$multiPaidAmounts,12)['rectification_count']===2);
+foreach ([
+    ['source_invoices'=>array_reverse($multiPaidScope['source_invoices'])],['source_invoices'=>[$multiPaidScope['source_invoices'][0]]],
+    ['fee_prior_cents'=>1],['source_price_cents'=>4999],['paid_cents'=>6500]
+] as $patch)$reject(fn()=>Command::paidFiscalWork(array_replace($multiPaidScope,$patch),$multiPaidAmounts,12));
+echo "PASS partial multi-first-fee operator work exposes only exact rectification count and amounts\n";
+$mixedScope=array_replace($multiPaidScope,['fiscal_plan'=>'MANUAL_MIXED_REPLACEMENT','source_unfunded_invoices'=>[$multiPaidScope['source_invoices'][1]]]);
+$check(Command::paidFiscalWork($mixedScope,$multiPaidAmounts,12)['unfunded_count']===1);
+foreach ([[], $multiPaidScope['source_invoices'],array_fill(0,2,$multiPaidScope['source_invoices'][1]),['00000000-0000-4000-8000-000000000003']] as $wrong)
+    $reject(fn()=>Command::paidFiscalWork(array_replace($mixedScope,['source_unfunded_invoices'=>$wrong]),$multiPaidAmounts,12));
+$reject(fn()=>Command::paidFiscalWork(array_replace($mixedScope,['fiscal_plan'=>'MANUAL_MULTI_REPLACEMENT']),$multiPaidAmounts,12));
+echo "PASS mixed first-fee fiscal instruction binds unpaid count and does not inflate received money\n";
+$mixedApproval=$mixedScope+['actor'=>'secretaria','origin_kind'=>'COURSE_CHANGE','approved'=>true,
+    'fiscal_action'=>'NONE','fiscal_resolved'=>false,'target_edition'=>[2027,'01','B'],'source_edition'=>[2026,'12','A'],
+    'operation_key'=>'cc2007:'.str_repeat('c',48),'approval_ref'=>'fixture','fiscal_evidence_ref'=>'fixture-fiscal','source_idpag'=>101];
+$mixedPrepared=IntranetPaidCourseChangePreparation::scope($mixedApproval,'secretaria',11,[2027,'01','B']);
+$check($mixedPrepared['source_invoices']===$mixedScope['source_invoices']&&$mixedPrepared['source_unfunded_invoices']===$mixedScope['source_unfunded_invoices']);
+$reject(fn()=>IntranetPaidCourseChangePreparation::scope(array_replace($mixedApproval,['source_unfunded_invoices'=>[]]),'secretaria',11,[2027,'01','B']));
+echo "PASS WEB durable preparation signs the actual unpaid subset\n";
+$reject(fn()=>IntranetPaidCourseChangePreparation::scope(array_replace($mixedApproval,['fiscal_plan'=>'MANUAL_REPLACEMENT']),'secretaria',11,[2027,'01','B']));

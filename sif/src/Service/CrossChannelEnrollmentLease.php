@@ -91,10 +91,12 @@ final class CrossChannelEnrollmentLease
             // on older MySQL requires a write privilege on this read-only table.
             // Preserve the locking read for an actual WEB writer transaction.
             try {
-            $q=$this->web->prepare("SELECT source_id,target_id FROM intra_course_change_2007
-                WHERE target_id IN ($marks) AND phase IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')"
+            $q=$this->web->prepare("SELECT source_id,target_id,phase FROM intra_course_change_2007
+                WHERE (target_id IN ($marks) AND phase IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'))
+                OR ((source_id IN ($marks) OR target_id IN ($marks)) AND phase IN ('MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'))"
                 .($this->web->inTransaction()?' FOR SHARE':''));
-            if (!$q||!$q->execute($this->ids)) throw new \RuntimeException('WEB course-change fence unavailable');
+            if (!$q||!$q->execute(array_merge($this->ids,$this->ids,$this->ids)))
+                throw new \RuntimeException('WEB course-change fence unavailable');
             self::assertStagedAdmission($q->fetchAll(PDO::FETCH_ASSOC),$this->stagedPair);
             } catch (\PDOException $error) {
                 throw new SifException('UC004_SQL_WEB_LIFECYCLE_ADMISSION',503,$error);
@@ -107,6 +109,12 @@ final class CrossChannelEnrollmentLease
     public static function assertStagedAdmission(array $rows,?array $pair):void
     {
         foreach($rows as $row){
+            // A no-money academic transition is not a paid staged pair.
+            // Neither enrollment may enter a participating financial or
+            // cancellation writer before the independent notice ACK commits.
+            // Invitation publication has its own signed, locked owner.
+            if(in_array($row['phase']??null,['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true))
+                throw SifException::conflict('Unpaid course change awaits verified completion');
             $source=(int)($row['source_id']??0);$target=(int)($row['target_id']??0);
             if($source<1||$target<1||$source===$target||$pair!==[$source,$target])
                 throw SifException::conflict('Course-change destination awaits academic completion');

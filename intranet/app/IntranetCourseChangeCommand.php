@@ -253,7 +253,7 @@ final class IntranetCourseChangeCommand
                 // document identifiers, signatures or fiscal snapshots.
                 $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
                     &&in_array($prep['scope']['fiscal_plan']??null,
-                        ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+                        ['MANUAL_REPLACEMENT','MANUAL_MULTI_REPLACEMENT','MANUAL_MIXED_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                     &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
                 if ($phase==='COMPLETE'&&$job['paid_notice_ack']!==null) {
                     // Do not turn malformed historic evidence into a replay.
@@ -295,7 +295,7 @@ final class IntranetCourseChangeCommand
                 self::check(is_array($prep['scope'])&&hash_equals($job['request_hash'],
                     IntranetPaidCourseChangePreparation::digest($prep['scope']))&&$target!==null);
                 $reviewed=json_decode($request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
-                if (($prep['scope']['fiscal_plan']??null)==='MANUAL_REPLACEMENT') {
+                if (in_array($prep['scope']['fiscal_plan']??null,['MANUAL_REPLACEMENT','MANUAL_MULTI_REPLACEMENT','MANUAL_MIXED_REPLACEMENT'],true)) {
                     // Older staged intents may contain a disposition outside
                     // the single-scope fiscal writer contract. Keep their
                     // previous generic REVIEW/Resume UI, do not misstate a
@@ -351,7 +351,7 @@ final class IntranetCourseChangeCommand
             &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target&&($s['paid_cents']??null)===0
             &&($s['requires_invoice_scope']??null)===true
             &&($m['paid']??null)===0&&is_int($price)&&$price>0&&is_int($fee)&&$fee>=0
-            &&($fee===0?($mode==='MANUAL_UNPAID_REPLACEMENT'
+            &&($fee===0?(in_array($mode,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
                 &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m)
                 &&!array_key_exists('fee_prior_cents',$s)&&!array_key_exists('fee_increment_cents',$s)):
                 (is_int($m['fee_prior']??null)&&$m['fee_prior']>=0
@@ -360,11 +360,10 @@ final class IntranetCourseChangeCommand
                 &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']))
             &&$price+$fee<=9999999999&&($s['destination_price_cents']??null)===$price+$fee
             &&($m['due']??null)===$price+$fee&&array_key_exists('source_invoice',$s)
-            &&(($mode==='MANUAL_UNPAID_NEW'&&$invoice===null)
-                ||($mode==='MANUAL_UNPAID_REPLACEMENT'&&is_string($invoice)
-                    &&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)===1)));
-        return ['origin_id'=>$origin,'destination_id'=>$target,'rectification_required'=>$mode==='MANUAL_UNPAID_REPLACEMENT',
-            'course_cents'=>$price,'fee_cents'=>$fee,'total_cents'=>$price+$fee];
+            &&IntranetPaidCourseChangePreparation::validUnpaidOriginals($s));
+        return ['origin_id'=>$origin,'destination_id'=>$target,'rectification_required'=>$mode!=='MANUAL_UNPAID_NEW',
+            'course_cents'=>$price,'fee_cents'=>$fee,'total_cents'=>$price+$fee]
+            +($mode==='MANUAL_UNPAID_MULTI_REPLACEMENT'?['rectification_count'=>count($invoice)]:[]);
     }
 
     /** Only the reviewed commercial terms for a protected paid staging.
@@ -376,7 +375,7 @@ final class IntranetCourseChangeCommand
         $origin=$s['origin']??null;$price=$m['price']??null;$fee=$m['fee']??null;$paid=$m['paid']??null;
         $transfer=$m['destination_paid']??null;$reserve=$m['reserved_at_origin']??null;
         self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'
-            &&($s['fiscal_plan']??null)==='MANUAL_REPLACEMENT'&&($s['requires_invoice_scope']??null)===true
+            &&(($s['fiscal_plan']??null)==='MANUAL_REPLACEMENT'||IntranetPaidCourseChangePreparation::validPartialMulti($s))&&($s['requires_invoice_scope']??null)===true
             &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target
             &&is_int($price)&&$price>0&&is_int($fee)&&$fee>=0&&$price+$fee<=9999999999
             &&is_int($paid)&&$paid>0&&$paid<=9999999999&&($s['paid_cents']??null)===$paid
@@ -392,7 +391,9 @@ final class IntranetCourseChangeCommand
             &&!array_key_exists('fee_prior_cents',$s)&&!array_key_exists('fee_increment_cents',$s));
         return ['origin_id'=>$origin,'destination_id'=>$target,'course_cents'=>$price,'fee_cents'=>$fee,
             'total_cents'=>$price+$fee,'paid_cents'=>$paid,'transfer_cents'=>$transfer,
-            'pending_cents'=>$m['pending'],'reserved_at_origin_cents'=>$reserve];
+            'pending_cents'=>$m['pending'],'reserved_at_origin_cents'=>$reserve]
+            +(IntranetPaidCourseChangePreparation::validPartialMulti($s)?['rectification_count'=>count($s['source_invoices'])]:[])
+            +(($s['fiscal_plan']??null)==='MANUAL_MIXED_REPLACEMENT'?['unfunded_count'=>count($s['source_unfunded_invoices'])]:[]);
     }
 
     /** Current WEB amounts are informational, after terminal proof only.
@@ -602,10 +603,13 @@ final class IntranetCourseChangeCommand
                     // exists, or recover the original reservation/block. The
                     // independently signed PREPARE packet decides eligibility.
                     $nativePreparation=in_array($job['phase']??null,[null,'PAID_PREPARED','PAID_PAY_BLOCKED'],true);
+                    $nativeUnpaid=($confirmedAmounts['paid']??null)===0&&($confirmedAmounts['fee']??null)===0
+                        &&$job!==null&&$job['paid_preparation']===null
+                        &&in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'],true);
                     $nativeFinal=(($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null
                         &&$job['paid_preparation']!==null&&in_array($job['phase'],
                             ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
-                    if (($nativePreparation||$nativeFinal)&&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
+                    if (($nativePreparation||$nativeFinal||$nativeUnpaid)&&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated
                         // WEB connection. Release before RPC; never hold across it.
                         self::releaseOwnedLock($db,$locks,'intra-cc-command-2007:'.$id);
@@ -797,7 +801,9 @@ final class IntranetCourseChangeCommand
         return [
             'preparation'=>$has(['prepare']),
             'sif_dispatch'=>$has(['dispatchSif']),
-            'native_preparation_dispatch'=>$has(['dispatchSif'])&&(bool)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL'),
+            // run() uses the authenticated internal API when there is no private
+            // dispatch closure. Availability of transport is not proof of a lease.
+            'native_preparation_dispatch'=>trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL'))!=='',
             'unpaid_fence'=>$has(['unpaidFence','unpaidGuard']),
             'paid_fence'=>$has(['sourceFence','stageFence','assertLease']),
         ];
@@ -807,7 +813,9 @@ final class IntranetCourseChangeCommand
     {
         $present=self::localProviderPresent();
         try { $caps=self::runtimeCapabilities(self::localProviders()); }
-        catch (Throwable) { $caps=self::runtimeCapabilities([]);$present=false; }
+        catch (Throwable) {
+            $caps=self::runtimeCapabilities([]);$caps['native_preparation_dispatch']=false;$present=false;
+        }
         return ['execution_runtime_present'=>$present,
             'execution_provider_present'=>$caps['unpaid_fence']&&$caps['paid_fence'],
             'execution_capabilities'=>$caps];
@@ -837,7 +845,7 @@ final class IntranetCourseChangeCommand
             $unpaidFiscal=IntranetCourseChangePreparationEvidence::withApproval($request,
                 static function(Closure $read):bool {
                     $a=$read();
-                    return ($a['paid_cents']??null)===0&&($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT';
+                    return ($a['paid_cents']??null)===0&&in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true);
                 });
         }
         if (isset($d['event_scope'])||isset($d['source_event_scope'])) {
@@ -960,13 +968,13 @@ final class IntranetCourseChangeCommand
                         &&($a['destination_notes']??null)===$d['notes']);
                     if ($amounts['fee']>0) {
                         self::check(($amounts['paid']===0
-                                ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-                                :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
+                                ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                                :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'||IntranetPaidCourseChangePreparation::validPartialMulti($a)))
                             &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
                             &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
                     } else {
                         self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
-                        if ($amounts['paid']===0) self::check(($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT');
+                        if ($amounts['paid']===0) self::check(in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true));
                     }
                     return $a;
                 };

@@ -77,8 +77,8 @@ final class TransitionalCourseChangeUnpaidInvitation
         // Fail closed rather than wait behind an uncertain financial writer.
         $sif->exec('SET SESSION innodb_lock_wait_timeout=1');
         $web->exec('SET SESSION innodb_lock_wait_timeout=1');
-        $sif->beginTransaction();$web->beginTransaction();
         try {
+            self::check($sif->beginTransaction()&&$web->beginTransaction());
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$dest]);
             $r=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
             $j=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin]);
@@ -154,7 +154,8 @@ final class TransitionalCourseChangeUnpaidInvitation
             self::check($owned());
             $url=TransitionalCourseChangeDestinationLink::issueUnpaidLocked($sif,$web,$context,$payment,$config);
             self::check($owned()&&self::verify($payload['approval'],$r,$pem,time())===$a);
-            $web->commit();$sif->commit();
+            self::check($web->commit());
+            self::check($sif->commit());
             return $url;
         } finally {
             if ($web->inTransaction()) $web->rollBack();

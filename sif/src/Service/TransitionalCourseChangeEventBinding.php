@@ -87,7 +87,7 @@ final class TransitionalCourseChangeEventBinding
         self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
         // All scoped replacements must be backed by committed manual
         // UC074/UC005 evidence, not merely two issued invoice UUIDs.
-        if (isset($approval['invoice_scope_proposal'])) {
+        if (isset($approval['invoice_scope_proposal'])||TransitionalCourseChangeFiscalResolution::isPartialMulti($approval)) {
             $job=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
             if (!$job->execute([$origin])) throw new \RuntimeException('Prepared fiscal scope unavailable');
             $rows=$job->fetchAll(PDO::FETCH_ASSOC);
@@ -99,13 +99,13 @@ final class TransitionalCourseChangeEventBinding
         $parent=$repo->latestForEnrollment($sif,$origin);
         $fiscal=$approval['fiscal_action'];$facts=null;
         if($fiscal==='RECTIFY_AND_REISSUE')$facts=TransitionalCourseChangeFiscalHandoff::facts($sif,
-            TransitionalCourseChangeFiscalHandoff::envelope($approval),$origin,$destination,$approval['amounts']['price']);
+            TransitionalCourseChangeFiscalHandoff::envelope($approval),$origin,$destination,$approval['amounts']['price']+$approval['amounts']['fee']);
         $sp='course2007_event_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Event savepoint unavailable');
         try {
             $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
                 'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>$fiscal];
-            if($facts!==null){$decision['fiscal_documents']=$facts;$decision['fiscal_target_cents']=$approval['amounts']['price'];}
+            if($facts!==null){$decision['fiscal_documents']=$facts;$decision['fiscal_target_cents']=$approval['amounts']['price']+$approval['amounts']['fee'];}
             if (isset($approval['invoice_scope'])) $decision['invoice_scope']='UC071_EXISTING_INVOICE_SCOPE_V1';
             // Keep the manual effect's actual immutable references in the
             // transitional decision, not a second definitive fiscal effect.
@@ -277,7 +277,7 @@ final class TransitionalCourseChangeEventBinding
             throw new \DomainException('REVIEW: durable course change approval changed');
         if($approval['fiscal_action']==='RECTIFY_AND_REISSUE'){
             $d=TransitionalCourseChangeFiscalHandoff::envelope($approval);
-            if(($decision['fiscal_target_cents']??null)!==$approval['amounts']['price']||!is_array($decision['fiscal_documents']??null))
+            if(($decision['fiscal_target_cents']??null)!==$approval['amounts']['price']+$approval['amounts']['fee']||!is_array($decision['fiscal_documents']??null))
                 throw new \DomainException('REVIEW: missing fiscal handoff');
             if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
                 TransitionalCourseChangeMultiFiscalHandoff::assertEnvelope($decision['fiscal_documents'],$d);

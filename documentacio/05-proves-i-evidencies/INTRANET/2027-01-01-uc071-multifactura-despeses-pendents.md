@@ -1,0 +1,21 @@
+# UC071 · diverses F1, cobrament positiu i primera despesa pendent (V9.38)
+
+Candidat DEV a la PR #3033. AL-010/AL-011. Segueix la decisió de curs primer i despeses després; continua el lot V9.37 sense alterar les decisions anteriors.
+
+## Contracte implementat
+
+- En una preparació signada `MANUAL_MULTI_REPLACEMENT` i amb primera despesa positiva, admet 2–16 F1 ordinàries dedicades, natives, emeses contra cobrament, sense despeses prèvies ni originals sense cobrament. Les F1 i els cobraments íntegrament atribuïts sumen exactament l'import pagat. Conserva el conjunt ordenat de UUID reals dins l'àmbit preparat independentment; no crea cap moviment, dret de cobrament, saldo ni consentiment durant la preparació.
+- Revalida IDPAG de l'origen, net de línies, titular fiscal, íntegra atribució de CHARGE confirmats, assignacions, moviments i arrels físiques. Exclou documents compartits/històrics, imports no atribuïts, pagaments pendents, reversions, arrels mogudes o reservades i qualsevol document aliè. El propietari econòmic i els certificats dels rebuts continuen essent els dels lectors i signants independents originals.
+- Cada rectificativa completa ha de correspondre a un únic original; es valida classificació UC074, terminal UC005, ACK operatiu, empremta fiscal, estat RECTIFIED i relació DIFERENCIES reals. L'emissor UC004 existent no emet el destí fins a tenir tots els originals rectificats. Única F1 de destí emesa abans de cobrar, després de les rectificatives, amb curs i despeses en línies separades, claim ORIGIN i UC069 existents, IDPAG de destí i titular fiscal correctes. No s'autoritza cap emissor o signant nou.
+- `UC071_MULTI_FISCAL_HANDOFF_V6` vincula les rectificatives, la F1, les parelles per lot, import total, import traspassat, fracció comercial de despesa ja coberta i IDPAG de destí. Revalidació abans de NEW i abans del dèbit sota bloquejos existents. No es creen assignacions de pagament noves per diners traspassats. La represa conserva els mateixos segells i verificació històrica.
+- PAY verifica el total fiscal, la cobertura de cada lot i les assignacions directes reals. En callback només s'admet la seva pròpia assignació pendent de moviment; es compara la totalitat del mapa de rebuts abans d'inserir/reutilitzar el moviment. No es torna a cobrar el traspàs ni s'emeten noves F1 per la diferència. Fraccions i confirmació original mantenen els controls existents. Exemple: 50,00 traspassats, curs 60,00 + despesa 5,00, pendent 15,00; curs 48,00 + despesa 5,00 amb 50,00 traspassats, pendent només 3,00 de despesa.
+- V9.38 manté el modal, shell, Template.php i disseny existents; mostra instrucció de rectificar totes les factures i emetre una sola factura abans del cobrament. Mostra imports previstos i pendents, no un estat econòmic completat. No exposa UUID ni obre una edició nova.
+- L'adaptador de preparació i el productor de proves entreguen la nova modalitat i el segell als signants independents existents: aquests han de suportar exactament el nou contracte abans de qualificar un cas DEV; no es generen signatures substitutòries.
+
+## Verificació
+
+PHP 8.5 WASM sense BD: 38/39 suites PASS (publicació/resume POSIX NV per la limitació de lock del runtime, també al lot anterior). Lint 20/20 PHP modificats PASS; Node 22/22 suites PASS; Chromium DOM sintètic PASS, incloses instruccions multifactura, i layout 1280/390 px sense overflow i amb capçalera/tancament originals. Noves proves: grups d'arrels físics, àmbit de preparació ordenat, imports i despeses, documents duplicats o no qualificats, prova parcial/alterada, traspàs, IDPAG i represa del cobrament, callback i rebuts preexistents. La verificació local no és una qualificació fiscal ni d'execució real.
+
+## Encara pendent / NO GO
+
+Diverses F1 amb diners positius i despeses *acumulades* prèvies, barreja de F1 abans del pagament i rebuts amb despeses pendents, conservació fiscal d'igual import quan correspongui, documents compartits/històrics i custòdia complexa no es reclassifiquen automàticament. Mantenen REVIEW. Falta validació MySQL/DEV amb signants i emissors autoritzats, concurrència, PAY/Redsys, Moodle i SMTP reals. No s'ha emès ni rectificat cap document, ni traspassat ni cobrat diners reals. Sense merge a main, desplegament, migracions, flags ni efectes reals.

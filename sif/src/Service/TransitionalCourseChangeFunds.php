@@ -229,6 +229,14 @@ final class TransitionalCourseChangeFunds
         } elseif (array_key_exists('invoice_scope_proposal',$a)||array_key_exists('invoice_coverage_mode',$a)) {
             throw new \DomainException('REVIEW: unexpected invoice scope');
         }
+        // A native fiscal handoff is already linked to the exact original
+        // invoice of each transferred lot. Reserved-only lots must remain
+        // on an original participating in that same signed fiscal operation.
+        if ($existingScope&&$reserve!==[]&&isset($a['fiscal_issue_plan'])&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE') {
+            $p['native_surplus_scope']=TransitionalCourseChangeScopedTransfer::scope($a);
+            $reserveScope=TransitionalCourseChangeFiscalProducer::reserveScope($a,$a['fiscal_issue_plan']);
+            if ($reserveScope!==[]) $p['native_surplus_reservations']=$reserveScope;
+        }
         return $p;
     }
 
@@ -295,18 +303,26 @@ final class TransitionalCourseChangeFunds
         $reserve=$partition['reserve_parts'];
         if ($reserve===[]) return;
         $proposal=$partition['invoice_scope_proposal']??null;
+        $native=$partition['native_surplus_scope']??null;
+        $explicit=$partition['native_surplus_reservations']??[];
         $invoice=$proposal['manifest']['source_invoice']??null;
         $attributions=$source['receipt_attributions_by_lot']??null;
-        if (!self::uuid($invoice)||!is_array($attributions))
+        if ((!self::uuid($invoice)&&(!is_array($native)||$native===[]))||!is_array($attributions))
             throw new \DomainException('REVIEW: missing scoped surplus receipt evidence');
+        $originals=is_array($native)?array_unique(array_merge(array_column($native,'source_invoice'),array_values($explicit))):[$invoice];
         foreach ($reserve as $lot=>$n) {
             $a=$attributions[$lot]??null;
-            if (!is_array($a)||($a['current_invoice_uuid']??null)!==$invoice
+            $expected=$explicit[$lot]??$native[$lot]['source_invoice']??$invoice;
+            if (!is_array($a)||!in_array($a['current_invoice_uuid']??null,$originals,true)
+                ||($expected!==null&&($a['current_invoice_uuid']??null)!==$expected)
                 ||($a['remaining_cents']??null)!==$n+($partition['parts'][$lot]??0)
                 ||!self::uuid($a['root_movement_uuid']??null)
                 ||!self::uuid($a['uuid_payment']??null)||!self::uuid($a['uuid_factura']??null)
                 ||!is_int($a['line_id']??null)||$a['line_id']<=0
-                ||!is_int($a['root_enrollment_id']??null)||$a['root_enrollment_id']<=0)
+                ||!is_int($a['root_enrollment_id']??null)||$a['root_enrollment_id']<=0
+                ||(isset($partition['roots'][$lot])&&$a['root_movement_uuid']!==$partition['roots'][$lot])
+                ||(is_array($native)&&($a['root_movement_uuid']!==$lot
+                    ||$a['uuid_factura']!==$a['current_invoice_uuid'])))
                 throw new \DomainException('REVIEW: surplus receipt outside original invoice scope');
         }
     }
@@ -391,7 +407,7 @@ final class TransitionalCourseChangeFunds
         $held=$queue->reservations($origin);
         $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE');
         self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
-        if (isset($p['invoice_scope_proposal'])) self::assertScopedSurplusAttribution($p,$source);
+        if (isset($p['invoice_scope_proposal'])||isset($p['native_surplus_scope'])) self::assertScopedSurplusAttribution($p,$source);
         self::locked($sif,$web);
         $sp='course2007_surplus_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Course change savepoint unavailable');

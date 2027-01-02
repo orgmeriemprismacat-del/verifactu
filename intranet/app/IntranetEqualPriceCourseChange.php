@@ -231,7 +231,7 @@ final class IntranetEqualPriceCourseChange
     }
 
     /** A room may still be necessary for a different enrollment. */
-    private static function assertNoSharedAccess(mysqli $db,array $source,array $plan):void
+    private static function assertNoSharedAccess(mysqli|PDO $db,array $source,array $plan):void
     {
         foreach ($plan as $entry) {
             $sql="SELECT ID FROM inscripcions WHERE ID<>? AND BINARY usuari=BINARY ? AND CURS=?
@@ -242,9 +242,28 @@ final class IntranetEqualPriceCourseChange
                 $sql.=' AND ANY=? AND MES=? AND Grup=?';
                 array_push($args,$source['ANY'],$source['MES'],$source['Grup']);
             }
-            if (self::one($db,$sql.' LIMIT 1 FOR UPDATE',$args))
-                throw new RuntimeException('Una altra inscripció necessita l’accés Moodle',409);
+            if ($db instanceof mysqli) $found=self::one($db,$sql.' LIMIT 1 FOR UPDATE',$args)!==null;
+            else {
+                $q=$db->prepare($sql.' LIMIT 1');
+                if (!$q->execute($args)) throw new RuntimeException('Cal verificar l’accés Moodle',409);
+                $found=$q->fetchColumn()!==false;$q->closeCursor();
+            }
+            if ($found) throw new RuntimeException('Una altra inscripció necessita l’accés Moodle',409);
         }
+    }
+
+    public static function nativeMoodleRecheck(PDO $db,int $id,array $job):bool
+    {
+        if (getenv('SIF_ENV')!=='development'||$db->inTransaction()
+            ||$job['phase']!=='UNPAID_MOODLE_ACKNOWLEDGED') return false;
+        $q=$db->prepare('SELECT ID,ANY,MES,CURS,Grup,usuari FROM inscripcions WHERE ID=?');
+        if (!$q->execute([$id])) return false;
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) return false;
+        $row=$rows[0];$plan=json_decode($job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+        self::assertNoSharedAccess($db,$row,$plan);
+        $receipt=(new IntranetCourseChangeMoodle())->finishVerified($plan,(string)$row['usuari'],true);
+        return is_array($receipt)&&$receipt==json_decode((string)$job['unpaid_moodle'],true,16,JSON_THROW_ON_ERROR);
     }
 
     public function execute(int $id, string $dni, array $target, int $kind, string $reason,
@@ -253,6 +272,35 @@ final class IntranetEqualPriceCourseChange
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new RuntimeException('POST obligatori', 405);
         [$user, $actor] = IntranetStudentConsultationAccess::open(true);
         $roles = IntranetPaymentLinkAuthorization::signedRolesFor($user);
+        $client=new SifInternalApiClient();
+        return $this->run($id,$dni,$target,$kind,$reason,$notes,$actor,$guard,
+            static function(array $input)use($user,$actor,$id,$dni,$client,$roles):void {
+                self::verifyCollections($user,$actor,$id,$dni);
+                self::verifySif($client->previewCourseChange($actor,$roles,$input),$id,$input);
+            },
+            static fn(int $old):array=>$client->previewOriginalCoursePaymentLink($actor,$roles,$id,$old),
+            static fn(int $old):array=>$client->blockOriginalCoursePaymentLink($actor,$roles,$id,$old,'COURSE_CHANGE'));
+    }
+
+    /** Co-located SIF native path. Only an authenticated, independently
+     * verified PREPARE packet can call the same WEB/Moodle owner without
+     * fabricating a Secretaria session. The live guard belongs to SIF. */
+    public function nativeExecute(\Prisma\Sif\Service\TransitionalCourseChangeApprovedRuntime $runtime,
+        int $id,string $dni,array $target,int $kind,string $reason,string $notes,
+        Closure $guard,Closure $verifyEvidence,Closure $previewLink,Closure $blockLink,Closure $checkpoint):array
+    {
+        $runtime->preparationObligation();$a=$runtime->approval();
+        if (($a['unpaid_no_document']??null)!==true||$a['origin']!==$id
+            ||$a['paid_cents']!==0||$a['target_edition']!==[(int)$target['year'],$target['month'],$target['course']])
+            throw new DomainException('REVIEW: original native unpaid approval required');
+        return $this->run($id,$dni,$target,$kind,$reason,$notes,$a['actor'],$guard,
+            $verifyEvidence,$previewLink,$blockLink,$checkpoint);
+    }
+
+    private function run(int $id,string $dni,array $target,int $kind,string $reason,string $notes,
+        string $actor,Closure $guard,Closure $verifyEvidence,Closure $previewLink,Closure $blockLink,
+        ?Closure $checkpoint=null):array
+    {
         if ($id < 1 || trim($reason) === '' || mb_strlen($reason) > 500 || mb_strlen($notes) > 1500
             || preg_match('/[<>\x00]/', $notes . $reason) || strlen($actor) > 120) {
             throw new RuntimeException('Dades de canvi invàlides', 422);
@@ -264,7 +312,6 @@ final class IntranetEqualPriceCourseChange
         $web->connectarBD();
         $db = $web->connexio;
         $moodle = new IntranetCourseChangeMoodle();
-        $client = new SifInternalApiClient();
         $locks=[];
         try {
             $db->set_charset('utf8mb4');
@@ -276,7 +323,7 @@ final class IntranetEqualPriceCourseChange
             // Split durable intent, WEB transition and postcommit Moodle acknowledgement.
             for ($step = 0; $step < 3; ++$step) {
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
-                $db->begin_transaction();
+                if (!$db->begin_transaction()) throw new RuntimeException('Transacció WEB no disponible',503);
                 $row = self::one($db, "SELECT ID, DNI, ANY, MES, CURS, Grup, usuari, PERENNE,
                     IDPAG, FACTURA_RELACIONADA, ENTITAT, DATA_BAIXA, `DATA PAG` AS paid_at,
                     `INSC CURS` AS state FROM inscripcions WHERE ID=? FOR UPDATE", [$id]);
@@ -307,6 +354,12 @@ final class IntranetEqualPriceCourseChange
                     }
                     if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',
                         [$job['new_idpag'],$dest])) throw new RuntimeException('IDPAG de destí compartit',409);
+                    if ($job['phase'] !== 'COMPLETE' && $checkpoint!==null) {
+                        // Native SIF owner holds the source/destination channel
+                        // locks throughout the Moodle effect and WEB commit.
+                        self::excludeCancellation($db,$dest,$locks);
+                        $checkpoint($db,$row,$job);
+                    }
                     if ($job['phase'] === 'MOODLE_PENDING') {
                         if (!in_array($current['state'],['0','1'],true)) throw new RuntimeException('Destí inactiu',409);
                         self::excludeCancellation($db,$dest,$locks);
@@ -327,6 +380,7 @@ final class IntranetEqualPriceCourseChange
                         if (!is_array($receipt)||$receipt!=json_decode((string)$job['unpaid_moodle'],true,16,JSON_THROW_ON_ERROR))
                             throw new RuntimeException('Acusament Moodle no conciliat',409);
                     }
+                    if ($checkpoint!==null&&$job['phase']!=='COMPLETE') $checkpoint($db,$row,$job);
                     if (!$db->commit()) throw new RuntimeException('Cal conciliar el tancament WEB',409);
                     return ['status'=>$job['phase'], 'target_id'=>$dest,
                         'secretary_access'=>in_array($current['state'], ['0','1'], true) && (int) $current['pending'] === 1
@@ -365,8 +419,8 @@ final class IntranetEqualPriceCourseChange
                 $input = self::previewInput($context,$confirmed);
                 $decimal = $input['original_amount'];
                 $destinationDecimal=$input['proposed_target_amount'];
-                self::verifyCollections($user,$actor,$id,$dni);
-                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
+                if ($checkpoint!==null) $checkpoint($db,$row,$job);
+                $verifyEvidence($input);
                 $context['confirmed_execution_price_cents']=$a['price'];
                 if ($guard($db, $context, $actor, $kind) !== true) throw new RuntimeException('Canvi no autoritzat', 409);
                 $snapshotBody=[$row,$context['commercial_preview'],$t,$context['source']['legacy_projection']];
@@ -377,7 +431,7 @@ final class IntranetEqualPriceCourseChange
                 if ($sourceEvent!==null) $snapshotBody[]=['source_event_scope'=>$sourceEvent];
                 $snapshot=hash('sha256',json_encode($snapshotBody,JSON_THROW_ON_ERROR));
                 if (!$job) {
-                    $pay = $client->previewOriginalCoursePaymentLink($actor, $roles, $id, $old);
+                    $pay = $previewLink($old);
                     if (($pay['_http_status'] ?? null) !== 200 || ($pay['ok'] ?? null) !== true
                         || ($pay['read_only'] ?? null) !== true || ($pay['anchor_enrollment_id'] ?? null) !== $id
                         || ($pay['idpag'] ?? null) !== $old || ($pay['link_blocked'] ?? null) !== false) {
@@ -386,7 +440,9 @@ final class IntranetEqualPriceCourseChange
                     $plan = $moodle->plan($row);
                     self::assertNoSharedAccess($db,$row,$plan);
                     $new = $web->reserveIdPag();
-                    if ($new === $old) throw new RuntimeException('IDPAG repetit', 409);
+                    if ($new<1||$new>2147483647||$new===$old
+                        ||self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$new]))
+                        throw new RuntimeException('IDPAG reservat no verificat',409);
                     $notice=['schema'=>'UC071_UNPAID_WEB_V1','operation_key'=>$intent['operation_key'],
                         'input_hash'=>$intent['input_hash'],'source_state'=>$row['state'],'source_perenne'=>(string)$row['PERENNE'],'origin'=>$id,
                         'origin_idpag'=>$old,'destination_idpag'=>$new,'price'=>$a['price'],
@@ -397,7 +453,8 @@ final class IntranetEqualPriceCourseChange
                         VALUES (?,?,?,?,?,?,'PAY_PENDING',?,?)",
                         [$id,$hash,$snapshot,$actor,$old,$new,json_encode($plan, JSON_THROW_ON_ERROR),
                             json_encode($notice,JSON_THROW_ON_ERROR)]);
-                    $db->commit();
+                    if ($checkpoint!==null) $checkpoint($db,$row,null);
+                    if (!$db->commit()) throw new RuntimeException('Cal conciliar la reserva WEB',409);
                     continue;
                 }
                 $new = (int) $job['new_idpag'];
@@ -406,11 +463,14 @@ final class IntranetEqualPriceCourseChange
                     || self::one($db, 'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE', [$new])) {
                     throw new RuntimeException('Origen, campus o IDPAG modificat', 409);
                 }
-                $blocked = $client->blockOriginalCoursePaymentLink($actor, $roles, $id, $old, 'COURSE_CHANGE');
+                $blocked = $blockLink($old);
                 if (($blocked['_http_status'] ?? null) !== 200 || ($blocked['ok'] ?? null) !== true
                     || ($blocked['blocked'] ?? null) !== true) throw new RuntimeException('Revisar bloqueig PAY', 409);
-                self::verifyCollections($user,$actor,$id,$dni);
-                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
+                $verifyEvidence($input);
+                // PAY and the second SIF read are remote calls. Recheck the
+                // independent live guard before publishing either WEB row;
+                // the first successful guard is not a transferable lease.
+                if ($guard($db,$context,$actor,$kind)!==true) throw new RuntimeException('Exclusió del canvi no verificada',409);
                 $label = self::TYPES[$kind] . ' · ' . $reason;
                 $origin = $row['ANY'] . $row['CURS'] . $row['MES'] . $row['Grup'];
                 self::change($db, "INSERT INTO inscripcions
@@ -438,7 +498,11 @@ final class IntranetEqualPriceCourseChange
                 self::change($db, "UPDATE intra_course_change_2007 SET phase='MOODLE_PENDING',target_id=?
                     WHERE source_id=? AND phase='PAY_PENDING'", [$dest,$id]);
                 self::excludeCancellation($db,$dest,$locks);
-                $db->commit();
+                if ($checkpoint!==null) $checkpoint($db,$row,$job);
+                if (!$db->commit()) throw new RuntimeException('Cal conciliar el canvi WEB',409);
+                // The native source-only lease cannot authorize a Moodle
+                // effect for a just-created target. Resume with both locks.
+                if ($checkpoint!==null) return ['status'=>'MOODLE_PENDING','target_id'=>$dest];
             }
             throw new RuntimeException('Revisar operació', 409);
         } catch (Throwable $e) {

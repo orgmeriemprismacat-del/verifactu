@@ -108,7 +108,20 @@ final class TransitionalCourseChangeScopedTransfer
         foreach (self::scope($a) as $lot=>$entry) $destinations[$lot]=$entry['destination_invoice'];
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$p['parts'],$destinations,$source['receipt_attributions_by_lot']);
         self::assertPlan($plan,$p,$a);
-        PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
+        if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a)){
+            // Re-observe the complete, still unmoved physical source and the
+            // single prior-issued obligation before the first monetary debit.
+            TransitionalCourseChangeFiscalResolution::assertLocked($db,$a,$p,
+                TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin)['price_cents']);
+        }elseif(isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema'])){
+            // The generic net-line guard intentionally excludes unlinked
+            // management fees. UC071 V4/V5 verifies the entire issued document
+            // with its exact separate fee and full transfer under these locks.
+            $d=TransitionalCourseChangeFiscalHandoff::envelope($a);
+            $total=$a['amounts']['price']+$a['amounts']['fee'];
+            self::check(array_sum($p['parts'])===$total&&TransitionalCourseChangeMultiFiscalHandoff::feeScopeMatches($d,$total));
+            TransitionalCourseChangeMultiFiscalHandoff::facts($db,$d,$origin,$target,$total);
+        }else PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         // Zero WEB and ledger balance is not enough if the target has prior
         // debit/credit history. Do not consume document capacity twice.
         self::check(self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$target,$target])===[]);
@@ -127,6 +140,20 @@ final class TransitionalCourseChangeScopedTransfer
     /** Exact sealed children for projection prepare and recovery. No fallback
      * to a new debit; the course event binds the original approval digest. */
     public static function children(PDO $db,string $operation,array $moves):?array
+    {
+        // Historical projection evidence is not a new collection admission.
+        return self::readBatch($db,$operation,$moves,true)['children']??null;
+    }
+
+    /** The same immutable group seals used by the projection owner. Expose
+     * the original manifest as well as the exact children for PAY's read-only
+     * fiscal attribution; never rebuild it from current balances. */
+    public static function verifiedBatch(PDO $db,string $operation,array $moves):?array
+    {
+        return self::readBatch($db,$operation,$moves,false);
+    }
+
+    private static function readBatch(PDO $db,string $operation,array $moves,bool $historical):?array
     {
         $rows=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=?
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[self::RESOURCE,$operation]);
@@ -163,7 +190,8 @@ final class TransitionalCourseChangeScopedTransfer
                     &&$m['destination_invoice']===$decision['fiscal_documents']['replacement_invoice_uuid']);
             }
             TransitionalCourseChangeFiscalHandoff::verify($db,$course['UUID_EVENT'],$decision['fiscal_documents'],
-                $payload['id_insc_origin'],$payload['id_insc_destination'],$decision['fiscal_target_cents']);
+                $payload['id_insc_origin'],$payload['id_insc_destination'],$decision['fiscal_target_cents'],
+                $historical&&($course['STATUS']??null)==='COMPLETED');
         }
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $guard=new TransitionalEnrollmentFundTransferGuard(new EnrollmentFundTransferService(new TransactionRunner($db),$repo,new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
@@ -177,7 +205,8 @@ final class TransitionalCourseChangeScopedTransfer
             self::check($movement!==null&&!isset($children[$movement['UUID_MOVEMENT']]));
             $children[$movement['UUID_MOVEMENT']]=$child;
         }
-        return $children;
+        return ['children'=>$children,'manifest'=>$plan['manifest'],'course_event'=>$course['UUID_EVENT'],
+            'approval_sha256'=>$body['approval_sha256']];
     }
 
     public static function replay(PDO $db,array $p,array $a,array $audit):array

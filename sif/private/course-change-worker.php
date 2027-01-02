@@ -22,14 +22,16 @@ return [
                     $r=['status'=>'AWAITING_EVIDENCE'];
                     // Only confirmed, successive native checkpoints may
                     // advance in the same authenticated request.
-                    $expected=['PAID_PREPARED','PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'];
+                    $unpaid=\Prisma\Sif\Service\TransitionalCourseChangeNativeUnpaid::noDocumentApproval($runtime->approval());
+                    $expected=$unpaid?['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','AWAITING_EVIDENCE','COMPLETE']:
+                        ['PAID_PREPARED','PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'];
                     for($i=0;$i<3;++$i) {
                         $next=\Prisma\Sif\Service\TransitionalCourseChangeNativePreparation::advance($sif,$web,$runtime);
                         $status=$next['status']??null;
                         if(!in_array($status,$expected,true)) throw new DomainException('Unexpected preparation checkpoint');
                         if($status===($r['status']??null)) return $next;
                         $r=$next;
-                        if($status==='PAID_DESTINATION_STAGED') break;
+                        if(in_array($status,['PAID_DESTINATION_STAGED','AWAITING_EVIDENCE','COMPLETE'],true)) break;
                     }
                     return $r;
                 });
@@ -63,8 +65,9 @@ return [
                 static function(Runtime $runtime)use($run,&$entered):array {
                     $proof=$runtime->channelReader();
                     $entered=true;
+                    if(array_key_exists('fiscal_issue_plan',$runtime->approval()))return $run($proof,$runtime);
                     return $run($proof);
-                });
+                },true);
         } catch (Throwable $e) {
             // A missing/unqualified packet may allow only the existing
             // terminal receipt reconciliation. Never retry a driver that

@@ -29,7 +29,9 @@ final class TransitionalCourseChangePaymentGate
             || !($providers['protection']??null) instanceof \Closure
             || array_key_exists('ownership',$providers)
             || !($providers['ownership_receipt_approval']??null) instanceof \Closure
-            || array_key_exists('ownership_receipt',$providers)) {
+            || array_key_exists('ownership_receipt',$providers)
+            || (array_key_exists('ownership_accounting_receipt_approval',$providers)
+                && !($providers['ownership_accounting_receipt_approval'] instanceof \Closure))) {
             throw new \LogicException('Independent canonical #2179 evidence required');
         }
         // Course changes do not require additional payer consent. Never
@@ -62,7 +64,7 @@ final class TransitionalCourseChangePaymentGate
                 return is_array($result)?$result:[];
             },
             TransitionalCourseChangeReceiptEvidence::ownership($providers['ownership_receipt_approval'],
-                $authorizedCourseChange!==null||$reviewScope!==null),
+                $authorizedCourseChange!==null||$reviewScope!==null,$providers['ownership_accounting_receipt_approval']??null),
             $wrap($authorizedCourseChange),$courseChangeContext,$wrap($reviewScope));
     }
 

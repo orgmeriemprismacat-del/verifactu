@@ -47,15 +47,25 @@ final class TransitionalCourseChangeNativePreparation
             &&($a['source_price_cents']??null)===$d['expected'][2]
             &&($a['destination_price_cents']??null)===$m['price']+$m['fee']
             &&($a['destination_notes']??null)===($d['notes']??null));
+        self::need(!array_key_exists('source_unfunded_invoices',$a)||TransitionalCourseChangeFiscalResolution::isPartialMixed($a));
         if($m['fee']>0){
             self::need(($m['paid']===0
-                    ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-                    :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
+                    ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                    :(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                        ||(TransitionalCourseChangeFiscalResolution::isPartialMulti($a)&&TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)
+                            &&($a['fiscal_action']??null)==='NONE'&&($a['fiscal_resolved']??null)===false
+                            &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
+                            &&$m['paid']<=$a['source_price_cents']&&(!TransitionalCourseChangeFiscalResolution::isPartialMixed($a)||$m['paid']<$a['source_price_cents'])
+                            &&TransitionalCourseChangeFiscalResolution::partialMultiOriginals($a)!==[])
+                        ||(!array_key_exists('fiscal_plan',$a)&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                            &&($a['fiscal_resolved']??null)===false&&($a['requires_invoice_scope']??null)===true
+                            &&TransitionalCourseChangeDriver::nativeFeeAmounts($m))))
                 &&($a['fee_prior_cents']??null)===($m['fee_prior']??null)
                 &&($a['fee_increment_cents']??null)===($m['fee_increment']??null));
         }else{
             self::need(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a)
-                &&($m['paid']>0||($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT'));
+                &&($m['paid']>0||in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                    ||TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a)));
         }
     }
 
@@ -65,6 +75,8 @@ final class TransitionalCourseChangeNativePreparation
     public static function advance(PDO $sif,PDO $web,TransitionalCourseChangeApprovedRuntime $runtime):array
     {
         $ob=$runtime->preparationObligation();$a=$runtime->approval();
+        if(TransitionalCourseChangeNativeUnpaid::noDocumentApproval($a))
+            return TransitionalCourseChangeNativeUnpaid::advance($sif,$web,$runtime);
         self::need(!$web->inTransaction()&&!$sif->inTransaction()&&$sif!==$web
             &&self::scalar($web,"SELECT DATABASE()='web_dev' AND @@autocommit=1")==1
             &&self::scalar($sif,"SELECT DATABASE()='sif_dev' AND @@autocommit=1")==1);

@@ -2054,22 +2054,10 @@ final class PendingRefundCases
         return $this->reserveInternal($id,$originKey,$actor,$name,$display,$lots,$grants,$decision,$snapshot,$fiscalEnrollment,null);
     }
 
-    private function reserveInternal(string $id,string $originKey,string $actor,string $name,
-        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null,bool $entitlementOnly=false,?array $originalTpv=null):string
+    /** Pure validation used by the original reservation writer and by a
+     * UC071 pre-fiscal plan. It does not create or authorize a case. */
+    public static function normalizedReservationDisplay(array $display):array
     {
-        $this->transactionRequired();
-        self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
-        $fiscalOnly=$fiscalEnrollment!==null;
-        self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
-            && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
-                && (($display['origin']??null)==='Anul·lació de curs'
-                    || (!$entitlementOnly && ($display['origin']??null)==='Baixa' && str_starts_with($originKey,'BAIXA_SPECIALIST:')))
-                && ($entitlementOnly ? (($display['specialist_role']??null)==='REGAL' && $display['invoices']===[] && $display['charges']===[])
-                    : (($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))))
-                : $lots!==[]));
-        if (($display['origin']??null)==='Anul·lació de curs') {
-            self::requireValid($decision && self::validCourseCancellationDisplay($display));
-        }
         foreach (['reference','student','dni','course','course_code','origin'] as $k) {
             self::requireValid(is_string($display[$k] ?? null) && trim($display[$k]) !== '');
         }
@@ -2092,6 +2080,26 @@ final class PendingRefundCases
                 $display[$group][$idx]=array_intersect_key($row,array_flip($keys));
             }
         }
+        return $display;
+    }
+
+    private function reserveInternal(string $id,string $originKey,string $actor,string $name,
+        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null,bool $entitlementOnly=false,?array $originalTpv=null):string
+    {
+        $this->transactionRequired();
+        self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
+        $fiscalOnly=$fiscalEnrollment!==null;
+        self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
+            && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
+                && (($display['origin']??null)==='Anul·lació de curs'
+                    || (!$entitlementOnly && ($display['origin']??null)==='Baixa' && str_starts_with($originKey,'BAIXA_SPECIALIST:')))
+                && ($entitlementOnly ? (($display['specialist_role']??null)==='REGAL' && $display['invoices']===[] && $display['charges']===[])
+                    : (($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))))
+                : $lots!==[]));
+        if (($display['origin']??null)==='Anul·lació de curs') {
+            self::requireValid($decision && self::validCourseCancellationDisplay($display));
+        }
+        $display=self::normalizedReservationDisplay($display);
         $byEnrollment = [];
         $amount = 0;
         ksort($lots);

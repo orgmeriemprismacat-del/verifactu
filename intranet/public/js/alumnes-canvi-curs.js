@@ -315,6 +315,8 @@
         return work&&work.origin_id===origin&&Number.isSafeInteger(work.destination_id)&&work.destination_id>0
             &&work.destination_id!==origin&&work.destination_id===confirmation.target_id
             &&typeof work.rectification_required==='boolean'
+            &&(!Object.hasOwn(work,'rectification_count')||(work.rectification_required&&Number.isSafeInteger(work.rectification_count)
+                &&work.rectification_count>=2&&work.rectification_count<=16))
             &&Number.isSafeInteger(work.course_cents)&&work.course_cents>0
             &&Number.isSafeInteger(work.fee_cents)&&work.fee_cents>=0&&(work.fee_cents>0||work.rectification_required)
             &&work.total_cents===work.course_cents+work.fee_cents&&work.total_cents<=9999999999 ? work : null;
@@ -330,7 +332,12 @@
             &&Number.isSafeInteger(work.paid_cents)&&work.paid_cents>0&&work.paid_cents<=9999999999
             &&work.transfer_cents===Math.min(work.paid_cents,work.total_cents)
             &&work.pending_cents===Math.max(0,work.total_cents-work.paid_cents)
-            &&work.reserved_at_origin_cents===work.paid_cents-work.transfer_cents ? work : null;
+            &&work.reserved_at_origin_cents===work.paid_cents-work.transfer_cents
+            &&(!Object.hasOwn(work,'rectification_count')||(Number.isSafeInteger(work.rectification_count)
+                &&work.rectification_count>=2&&work.rectification_count<=16&&work.fee_cents>0
+                &&work.pending_cents>0&&work.reserved_at_origin_cents===0))
+            &&(!Object.hasOwn(work,'unfunded_count')||(Number.isSafeInteger(work.unfunded_count)
+                &&work.unfunded_count>=1&&work.unfunded_count<work.rectification_count)) ? work : null;
     }
     function fiscalPlan(ev,p,a,preflight) {
         // No document means no rectification, even when the new surcharge
@@ -631,7 +638,9 @@
                 const work=unpaidFiscalWork(confirmation,s.id);
                 if(work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
-                    if(work.rectification_required) row(fiscal,'Origen · matrícula '+work.origin_id,'Rectificar la factura anterior pel circuit fiscal existent.');
+                    if(work.rectification_required) row(fiscal,'Origen · matrícula '+work.origin_id,work.rectification_count
+                        ?'Rectificar les '+work.rectification_count+' factures anteriors pel circuit fiscal existent, una per una.'
+                        :'Rectificar la factura anterior pel circuit fiscal existent.');
                     row(fiscal,'Destí · matrícula '+work.destination_id,work.fee_cents>0?'Nova factura abans del cobrament. El curs i les despeses han de constar en línies separades.':'Nova factura del curs abans del cobrament.');
                     grid(fiscal,[['Curs',money(work.course_cents)],...(work.fee_cents>0?[['Despeses de gestió acumulades',money(work.fee_cents)]]:[]),
                         ['Total pendent',money(work.total_cents)]]);
@@ -640,17 +649,26 @@
                 const paidWork=paidFiscalWork(confirmation,s.id);
                 if(paidWork&&!work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
-                    row(fiscal,'Origen · matrícula '+paidWork.origin_id,'Verifica i rectifica la factura d’origen pel circuit fiscal existent.');
+                    row(fiscal,'Origen · matrícula '+paidWork.origin_id,paidWork.rectification_count
+                        ? 'Rectificar les '+paidWork.rectification_count+' factures anteriors pel circuit fiscal existent, una per una.'
+                        : 'Comprova les factures d’origen. El circuit fiscal existent verifica les rectificacions que corresponguin.');
+                    if(paidWork.unfunded_count) row(fiscal,'Factures sense cobrament',paidWork.unfunded_count+' de les factures anteriors no aporten diners al traspàs.');
                     row(fiscal,'Destí · matrícula '+paidWork.destination_id,paidWork.fee_cents>0
-                        ? 'Nova factura amb curs i despeses separats; cal verificar-ne la cobertura.'
-                        : 'Nova factura amb la cobertura que correspongui als cobraments i al curs.');
+                        ? (paidWork.rectification_count?'Nova factura abans del cobrament amb el curs i les despeses en línies separades.':'Documents amb curs i despeses separats; cal verificar-ne la cobertura.')
+                        : 'Documents amb la cobertura que correspongui als cobraments i al curs.');
                     const amounts=[['Curs',money(paidWork.course_cents)]];
                     if(paidWork.fee_cents>0) amounts.push(['Despeses de gestió acumulades',money(paidWork.fee_cents)]);
                     amounts.push(['Total del destí',money(paidWork.total_cents)],['Import ja cobrat',money(paidWork.paid_cents)],
                         ['Traspàs previst',money(paidWork.transfer_cents)],['Pendent de cobrament',money(paidWork.pending_cents)]);
+                    if(paidWork.fee_cents>0&&paidWork.pending_cents>0) {
+                        const pending=courseFirst(paidWork.course_cents,paidWork.fee_cents,paidWork.transfer_cents);
+                        if(pending&&pending.course_pending+pending.fee_pending===paidWork.pending_cents)
+                            amounts.push(['Pendent del curs',money(pending.course_pending)],
+                                ['Pendent de despeses de gestió',money(pending.fee_pending)]);
+                    }
                     if(paidWork.reserved_at_origin_cents>0) amounts.push(['Excés a tractar a l’origen',money(paidWork.reserved_at_origin_cents)]);
                     grid(fiscal,amounts);
-                    fiscal.append(E('small','','Imports de la sol·licitud confirmada. El SIF comprova les factures i els cobraments abans de finalitzar; no emetis un document que ja existeix.'));
+                    fiscal.append(E('small','','Imports de la sol·licitud confirmada, no imports transferits. Reprèn la mateixa sol·licitud quan el circuit fiscal estigui acreditat. No emetis ni rectifiquis documents pel teu compte; no repeteixis els cobraments.'));
                 }
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
                     const status=E('p','cc-status');status.setAttribute('role','status');
@@ -1133,8 +1151,9 @@
                     const missingFence=confirmation.execution_capabilities
                         ?confirmation.execution_capabilities[requiredFence]!==true
                         :confirmation.execution_provider_present===false;
-                    if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
-                    else if(missingFence&&requiredFence==='paid_fence'&&confirmation.execution_capabilities?.native_preparation_dispatch===true) review.append(E('p','alert alert-info','La preparació es demana al SIF. Si falta una evidència, la sol·licitud queda pendent i es pot reprendre.'));
+                    const nativeDispatch=confirmation.execution_capabilities?.native_preparation_dispatch===true;
+                    if(missingFence&&nativeDispatch) review.append(E('p','alert alert-info','La preparació es demana al SIF. Si falta una evidència, la sol·licitud queda pendent i es pot reprendre.'));
+                    else if(confirmation.execution_runtime_present===false) review.append(E('p','alert alert-warning','El circuit privat d’execució no està disponible. La confirmació només desarà la sol·licitud.'));
                     else if(missingFence) review.append(E('p','alert alert-warning','Encara cal acreditar els bloquejos independents de PAY i SIF per executar el canvi.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{

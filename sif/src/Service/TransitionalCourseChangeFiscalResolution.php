@@ -43,6 +43,63 @@ final class TransitionalCourseChangeFiscalResolution
         return $negative?-$n:$n;
     }
 
+    public const PARTIAL_MULTI_MODE='MANUAL_MULTI_REPLACEMENT';
+    public const PARTIAL_MIXED_MODE='MANUAL_MIXED_REPLACEMENT';
+
+    /** Narrow first-fee route; all received money transfers. No surplus,
+     * accrued fee history, refund or unscoped receipt may enter this route. */
+    public static function partialMultiAmounts(array $m):bool
+    {
+        $price=$m['price']??null;$fee=$m['fee']??null;$paid=$m['paid']??null;
+        return is_int($price)&&$price>0&&is_int($fee)&&$fee>0&&$price+$fee<=9999999999
+            &&is_int($paid)&&$paid>0&&$paid<$price+$fee&&($m['due']??null)===$price+$fee-$paid
+            &&($m['fee_prior']??null)===0&&($m['fee_increment']??null)===$fee
+            &&($m['refund']??null)===0&&($m['treatment']??null)==='';
+    }
+
+    public static function partialMultiOriginals(array $scope):array
+    {
+        $ids=$scope['source_invoices']??null;
+        self::check(is_array($ids)&&array_is_list($ids)&&count($ids)>=2&&count($ids)<=16);
+        foreach($ids as $id) self::check(self::uuid($id));
+        $sorted=array_values(array_unique($ids));sort($sorted,SORT_STRING);
+        self::check($ids===$sorted);
+        if(self::isPartialMixed($scope)){
+            $unfunded=$scope['source_unfunded_invoices']??null;
+            self::check(is_array($unfunded)&&array_is_list($unfunded)&&count($unfunded)>0&&count($unfunded)<count($ids));
+            foreach($unfunded as $id)self::check(self::uuid($id)&&in_array($id,$ids,true));
+            $sorted=array_values(array_unique($unfunded));sort($sorted,SORT_STRING);
+            self::check($unfunded===$sorted);
+        }else self::check(!array_key_exists('source_unfunded_invoices',$scope));
+        return $ids;
+    }
+
+    public static function isPartialMulti(array $a):bool
+    {return in_array($a['fiscal_plan']??null,[self::PARTIAL_MULTI_MODE,self::PARTIAL_MIXED_MODE],true);}
+    public static function isPartialMixed(array $a):bool
+    {return ($a['fiscal_plan']??null)===self::PARTIAL_MIXED_MODE;}
+    public static function partialMultiIdentity(array $a):array
+    {return ['source_invoices'=>self::partialMultiOriginals($a)]+(self::isPartialMixed($a)?['source_unfunded_invoices'=>$a['source_unfunded_invoices']]:[]);}
+    public static function partialMultiUnfunded(array $a):array
+    {return self::partialMultiIdentity($a)['source_unfunded_invoices']??[];}
+    public static function partialMultiSchema(array $a):string
+    {return self::isPartialMixed($a)?TransitionalCourseChangeMultiFiscalHandoff::PARTIAL_MIXED_SCHEMA:TransitionalCourseChangeMultiFiscalHandoff::PARTIAL_FEE_SCHEMA;}
+
+    /** All invoice amounts are real fiscal nets; only the funded subset is money. */
+    public static function assertPartialMultiPortfolio(array $scope,array $centsByInvoice):void
+    {
+        $ids=self::partialMultiOriginals($scope);$unfunded=self::partialMultiUnfunded($scope);
+        $keys=array_keys($centsByInvoice);sort($keys,SORT_STRING);
+        self::check($keys===$ids&&is_int($scope['source_price_cents']??null)&&is_int($scope['paid_cents']??null));
+        $total=0;$paid=0;
+        foreach($centsByInvoice as $id=>$net){
+            self::check(is_int($net)&&$net>0&&$net<=$scope['source_price_cents']-$total);
+            $total+=$net;
+            if(!in_array($id,$unfunded,true))$paid+=$net;
+        }
+        self::check($paid===$scope['paid_cents']&&$paid>0);
+    }
+
     /** Full-obligation replacement with explicit management-fee components.
      * V2 follows the approved commercial rule: apply existing money to
      * the course first, then include unpaid fees in the remaining total.
@@ -54,7 +111,11 @@ final class TransitionalCourseChangeFiscalResolution
         $n=$a['amounts']??[];
         $fee=$n['fee']??0;
         self::check(is_int($fee)&&$fee>=0);
+        $native=isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema']);
+        $partial=self::isPartialMulti($a);
+        self::check(!array_key_exists('source_unfunded_invoices',$a)||self::isPartialMixed($a));
         if ($fee===0) {
+            self::check(!$native&&!$partial);
             self::check(!array_key_exists('fee_prior',$n)&&!array_key_exists('fee_increment',$n));
             return null;
         }
@@ -66,10 +127,26 @@ final class TransitionalCourseChangeFiscalResolution
             &&($n['due']??null)===$price+$fee-$paid
             &&is_array($reserve)&&count($reserve)<=256
             &&($a['requires_invoice_scope']??null)===true
-            &&($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+            &&($native
+                ?(TransitionalCourseChangeDriver::nativeFeeAmounts($n)
+                    &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                    &&!array_key_exists('fiscal_plan',$a)&&!array_key_exists('manual_fiscal_resolution',$a)
+                    &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a))
+                :($partial?(self::partialMultiAmounts($n)&&$reserve===[]&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+                    &&($a['fiscal_resolved']??null)===true&&!array_key_exists('fiscal_issue_plan',$a)
+                    &&!array_key_exists('manual_fiscal_resolution',$a)&&!array_key_exists('invoice_scope_proposal',$a)
+                    &&!array_key_exists('invoice_coverage_mode',$a)):($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'))
             &&($a['invoice_coverage_mode']??'FULL_OBLIGATION')==='FULL_OBLIGATION');
         $due=$price+$fee-$paid;
-        if ($due>0) {
+        if ($due>0&&$partial) {
+            self::partialMultiOriginals($a);
+            $d=$a['fiscal_documents']??null;
+            self::check(is_array($d)&&($d['schema']??null)===self::partialMultiSchema($a)
+                &&(self::isPartialMixed($a)?($d['unfunded_originals']??null)===self::partialMultiUnfunded($a):!array_key_exists('unfunded_originals',$d))
+                &&($d['fee_scope']['course_cents']??null)===$price&&($d['fee_scope']['fee_cents']??null)===$fee
+                &&($d['fee_scope']['transferred_cents']??null)===$paid
+                &&($d['fee_scope']['fee_transfer_cents']??null)===self::courseFirst($price,$fee,$paid)['fee_paid']);
+        } elseif ($due>0) {
             $manual=$a['manual_fiscal_resolution']??[];
             self::check(is_array($manual)&&self::feeTransferMatches($manual,$price,$fee,$paid));
         }
@@ -119,7 +196,7 @@ final class TransitionalCourseChangeFiscalResolution
     public static function assertNewFeePolicy(array $approval):void
     {
         $fees=self::feePlan($approval);
-        if ($fees!==null&&($approval['amounts']['due']??0)>0)
+        if ($fees!==null&&($approval['amounts']['due']??0)>0&&!self::isPartialMulti($approval))
             self::check(($approval['manual_fiscal_resolution']['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V2');
     }
 
@@ -133,7 +210,9 @@ final class TransitionalCourseChangeFiscalResolution
         $planned=array_key_exists('fiscal_plan',$a);
         $provided=array_key_exists('manual_fiscal_resolution',$a);
         if (array_key_exists('invoice_scope',$a)) {
-            self::check($scope===true&&$fees===null&&!$planned&&!$provided
+            $nativeFee=isset($a['fiscal_issue_plan']['schema'])&&TransitionalCourseChangeFiscalProducer::isFeeSchema($a['fiscal_issue_plan']['schema']);
+            $partial=self::isPartialMulti($a);
+            self::check($scope===true&&($fees===null||$nativeFee||$partial)&&(!$planned||$partial)&&!$provided
                 &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a));
             TransitionalCourseChangeScopedTransfer::scope($a);
             return null;
@@ -427,13 +506,28 @@ final class TransitionalCourseChangeFiscalResolution
             self::assertFeeLines($lines,$destination,$course,$fee,$feeLine,true);
     }
 
+    /** A multi scope is a canonical list, not a single document identifier.
+     * Preserve the immutable V1 scope encoding for all existing operations. */
+    public static function unpaidOriginalList(array $scope):array
+    {
+        $mode=$scope['fiscal_plan']??null;$source=$scope['source_invoice']??null;
+        self::check(array_key_exists('source_invoice',$scope));
+        if ($mode==='MANUAL_UNPAID_NEW') {self::check($source===null);return [];}
+        if ($mode==='MANUAL_UNPAID_REPLACEMENT') {self::check(self::uuid($source));return [$source];}
+        self::check($mode==='MANUAL_UNPAID_MULTI_REPLACEMENT'&&is_array($source)&&array_is_list($source)
+            &&count($source)>=2&&count($source)<=16&&($scope['fee_prior_cents']??0)===0);
+        foreach ($source as $id) self::check(self::uuid($id));
+        $sorted=array_values(array_unique($source));sort($sorted,SORT_STRING);
+        self::check($source===$sorted);
+        return $source;
+    }
+
     /** No fee components in the original zero-fee scope. Only a real
      * previous invoice can enter this fiscal replacement route without fees. */
     public static function unpaidFeeComponents(array $scope):array
     {
         if (!array_key_exists('fee_prior_cents',$scope)&&!array_key_exists('fee_increment_cents',$scope)) {
-            self::check(($scope['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT'
-                &&self::uuid($scope['source_invoice']??null));
+            self::check(self::unpaidOriginalList($scope)!==[]);
             return [0,0];
         }
         $prior=$scope['fee_prior_cents']??null;$increment=$scope['fee_increment_cents']??null;
@@ -499,21 +593,22 @@ final class TransitionalCourseChangeFiscalResolution
         $mode=$scope['fiscal_plan']??null;$origin=$scope['origin']??null;
         $source=$scope['source_invoice']??null;$total=$scope['destination_price_cents']??null;
         [$prior,$increment]=self::unpaidFeeComponents($scope);
+        $originals=self::unpaidOriginalList($scope);$multi=count($originals)>1;
         self::check(($scope['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
             &&($scope['paid_cents']??null)===0&&($scope['requires_invoice_scope']??null)===true
             &&is_int($origin)&&$origin>0&&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
             &&is_int($total)&&$total>0&&$total<=9999999999
             &&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0
             &&$prior<$scope['source_price_cents']&&$prior+$increment<$total
-            &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-            &&array_key_exists('source_invoice',$scope)&&($mode==='MANUAL_UNPAID_NEW'?$source===null:self::uuid($source))
-            &&($proof['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V1'
+            &&($proof['schema']??null)===($multi?'UC071_UNPAID_FISCAL_RESOLUTION_V2':'UC071_UNPAID_FISCAL_RESOLUTION_V1')
             &&array_key_exists('source_invoice',$proof)&&$proof['source_invoice']===$source
             &&self::uuid($proof['destination_invoice']??null)
             &&array_key_exists('destination_fee_line_id',$proof)
             &&($prior+$increment===0?$proof['destination_fee_line_id']===null:
                 (is_int($proof['destination_fee_line_id'])&&$proof['destination_fee_line_id']>0)));
-        if ($mode==='MANUAL_UNPAID_NEW') {
+        if ($multi) {
+            self::assertMultiUnpaidProof($proof,$scope['source_price_cents']);
+        } elseif ($mode==='MANUAL_UNPAID_NEW') {
             // No invented source/rectification identifiers. A fee carried
             // in the commercial chain stays a component, not a document.
             self::check(count($proof)===4);
@@ -528,6 +623,31 @@ final class TransitionalCourseChangeFiscalResolution
         }
         ksort($proof,SORT_STRING);
         return $proof;
+    }
+
+    /** V2 proof shape is also checked by PAY on replay without a live
+     * preparation record. The original, rectifier and every evidence event
+     * must be unique. Optional total is rechecked against the signed scope. */
+    public static function assertMultiUnpaidProof(array $proof,?int $sourceTotal=null):void
+    {
+        $ids=self::unpaidOriginalList(['fiscal_plan'=>'MANUAL_UNPAID_MULTI_REPLACEMENT',
+            'source_invoice'=>$proof['source_invoice']??null]);
+        $map=$proof['corrections']??null;$dest=$proof['destination_invoice']??null;
+        self::check(($proof['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V2'&&count($proof)===5
+            &&self::uuid($dest)&&!in_array($dest,$ids,true)&&is_array($map)&&array_keys($map)===$ids
+            &&array_key_exists('destination_fee_line_id',$proof));
+        $seen=array_fill_keys(array_merge($ids,[$dest]),true);$sum=0;
+        foreach ($map as $entry) {
+            self::check(is_array($entry)&&count($entry)===5&&is_int($entry['source_total_cents']??null)
+                &&$entry['source_total_cents']>0&&$entry['source_total_cents']<=9999999999-$sum);
+            $sum+=$entry['source_total_cents'];
+            foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
+                'rectification_operational_event_uuid'] as $k) {
+                $id=$entry[$k]??null;
+                self::check(self::uuid($id)&&!isset($seen[$id]));$seen[$id]=true;
+            }
+        }
+        self::check($sourceTotal===null||$sum===$sourceTotal);
     }
 
     /** A replay can append REUSED evidence. Prefer the unique successful
@@ -590,7 +710,7 @@ final class TransitionalCourseChangeFiscalResolution
      * not yet issued. Ambiguous or malformed evidence is REVIEW, not null.
      * This never invokes an issuer, builds a tax classification or records
      * consent. Every discovered identifier is revalidated by assertUnpaidLocked. */
-    public static function discoverUnpaidLocked(PDO $db,array $scope,int $destination,?string &$wait=null):?array
+    public static function discoverUnpaidLocked(PDO $db,array $scope,int $destination,int $destinationIdpag,?string &$wait=null):?array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -598,15 +718,15 @@ final class TransitionalCourseChangeFiscalResolution
             &&($scope['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
             &&($scope['paid_cents']??null)===0&&($scope['requires_invoice_scope']??null)===true
             &&is_int($scope['origin']??null)&&$scope['origin']>0&&$destination>0&&$destination!==$scope['origin']
+            &&$destinationIdpag>0&&$destinationIdpag!==($scope['source_idpag']??null)
             &&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
             &&is_int($scope['destination_price_cents']??null)&&$scope['destination_price_cents']>0
             &&array_key_exists('source_invoice',$scope));
         $source=$scope['source_invoice'];$origin=$scope['origin'];
+        $originals=self::unpaidOriginalList($scope);$multi=count($originals)>1;
         [$prior,$increment]=self::unpaidFeeComponents($scope);$fee=$prior+$increment;
         $course=$scope['destination_price_cents']-$fee;
-        self::check($fee>=0&&$course>0&&$prior<$scope['source_price_cents']
-            &&($source===null?$scope['fiscal_plan']==='MANUAL_UNPAID_NEW':
-                (self::uuid($source)&&$scope['fiscal_plan']==='MANUAL_UNPAID_REPLACEMENT')));
+        self::check($fee>=0&&$course>0&&$prior<$scope['source_price_cents']);
         $claims=(new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
             'source_type'=>'INSCRIPCIO','source_id'=>$destination,'relation_type'=>'ORIGIN']],true);
         $docs=self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
@@ -626,24 +746,30 @@ final class TransitionalCourseChangeFiscalResolution
                  FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$invoice]),
                 $destination,$course,$fee,true);
             self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$destinationFeeLine);
+            self::check((string)self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=?
+                AND RELATION_TYPE='ORIGIN' FOR UPDATE",[$invoice])['IDPAG']===(string)$destinationIdpag);
         }
         // Read BOTH slots even when the new F1 is missing. In particular,
         // never tell a recovering operator that the rectifier is missing
         // just because the next invoice has not been issued yet.
-        $rectification=$source===null?null:self::discoverRectificationLocked($db,$source);
+        $multiFacts=$multi?self::multiUnpaidSourcesLocked($db,$scope):null;
+        $rectification=$multi?($multiFacts['rectification_ready']?$multiFacts['rectification']:null):
+            ($source===null?null:self::discoverRectificationLocked($db,$source));
         $wait=self::pendingDocumentStatus($source!==null,$rectification!==null,$hasDestination);
         if ($wait!==null) return null;
         self::check($invoice!==null);
         $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]);
-        $proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$source,
-            'destination_invoice'=>$invoice,'destination_fee_line_id'=>$destinationFeeLine];
-        if ($source!==null) {
+        $proof=['schema'=>$multi?'UC071_UNPAID_FISCAL_RESOLUTION_V2':'UC071_UNPAID_FISCAL_RESOLUTION_V1',
+            'source_invoice'=>$source,'destination_invoice'=>$invoice,'destination_fee_line_id'=>$destinationFeeLine];
+        if ($multi) {
+            $proof['corrections']=$rectification;
+        } elseif ($source!==null) {
             self::check($rectification!==null);
             $proof+=$rectification+['source_fee_line_id'=>$prior===0?null:self::identifyFeeLine($read($source),
                 $origin,$scope['source_price_cents']-$prior,$prior,false)];
         }
-        $fiscal=self::assertUnpaidLocked($db,$scope,$destination,$proof);
+        $fiscal=self::assertUnpaidLocked($db,$scope,$destination,$proof,$destinationIdpag);
         return ['proof'=>self::unpaidEnvelope($scope,$proof),'fiscal'=>$fiscal];
     }
 
@@ -686,6 +812,239 @@ final class TransitionalCourseChangeFiscalResolution
             'rectification_operational_event_uuid'=>$operation['UUID_OPERATIONAL_EVENT']];
     }
 
+    /** Several independent zero-paid F1s may form the source obligation.
+     * Lock every actual document, line, relation and allocation; never
+     * reconstruct a UC004 claim or treat an unconfirmed charge as zero.
+     * Await missing rectifiers, but reject malformed or extra documents. */
+    public static function multiUnpaidSourcesLocked(PDO $db,array $scope):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $ids=self::unpaidOriginalList($scope);$origin=$scope['origin']??null;$idpag=$scope['source_idpag']??null;
+        self::check(count($ids)>1&&is_int($origin)&&$origin>0&&is_int($idpag)&&$idpag>0
+            &&($scope['paid_cents']??null)===0&&is_int($scope['source_price_cents']??null)
+            &&$scope['source_price_cents']>0&&$scope['source_price_cents']<=9999999999
+            &&self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$idpag])===[]
+            &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$origin,$origin])===[]
+            &&(new PendingRefundCases($db))->reservations($origin)===[]);
+        $docs=array_column(self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+            WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+              OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?) ORDER BY f.UUID_FACTURA LIMIT 33 FOR UPDATE",
+            [$origin,$origin]),'UUID_FACTURA');
+        self::check(count($docs)<=2*count($ids)&&array_diff($ids,$docs)===[]);
+        $holder=null;$sum=0;$corrections=[];$allowed=$ids;
+        // An existing UC004 origin claim must belong to this exact set;
+        // separately issued F1s without an individual claim are not given a
+        // new claim. Their ALTA, exclusive relation and UC074/005 evidence
+        // are checked independently, just as on the manual single route.
+        $claims=(new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
+            'source_type'=>'INSCRIPCIO','source_id'=>$origin,'relation_type'=>'ORIGIN']],true);
+        self::check(count($claims)<=1&&($claims===[]||in_array($claims[0]['UUID_FACTURA']??null,$ids,true)));
+        foreach ($ids as $id) {
+            $row=self::fiscalInvoiceLocked($db,$id);
+            self::exactInvoice($row,$id,['ISSUED','RECTIFIED']);
+            $head=self::one($db,'SELECT SOURCE_CHANNEL,DATA_PAGAMENT,ESTAT_COBRAMENT,ESTAT_AEAT,IDEMPOTENCY_KEY
+                FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
+            $record=self::one($db,"SELECT TIPUS_REGISTRE,ESTAT_AEAT FROM factura_registres WHERE UUID_FACTURA=?
+                AND TIPUS_REGISTRE='ALTA' LIMIT 2 FOR UPDATE",[$id]);
+            (new FiscalCorrectionSourceGuard())->assertUsable($row+$head,$record);
+            $nif=self::nif($row['BILLING_NIF_CIF']);$amount=self::cents($row['TOTAL']);
+            $invoiceClaims=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage
+                WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$id]);
+            $claimed=$claims!==[]&&$claims[0]['UUID_FACTURA']===$id;
+            self::check($claimed?(count($invoiceClaims)===1&&$invoiceClaims[0]['SOURCE_TYPE']==='INSCRIPCIO'
+                &&(string)$invoiceClaims[0]['SOURCE_ID']===(string)$origin
+                &&$invoiceClaims[0]['IDEMPOTENCY_KEY']===$head['IDEMPOTENCY_KEY']
+                &&$claims[0]['IDEMPOTENCY_KEY']===$head['IDEMPOTENCY_KEY']):$invoiceClaims===[]);
+            self::check($row['TIPUS_SERIE']==='A'&&$row['TIPUS_FACTURA']==='F1'
+                &&in_array($row['EMESA_ABANS_COBRAMENT'],[1,'1'],true)
+                &&$head['SOURCE_CHANNEL']==='INTRANET'&&$head['DATA_PAGAMENT']===null
+                &&($row['ESTAT_FACTURA']==='RECTIFIED'||$head['ESTAT_COBRAMENT']==='PENDING')
+                &&($holder===null||$holder===$nif)&&$amount>0&&$amount<=$scope['source_price_cents']-$sum
+                &&!GroupedUc004Coverage::isShared($db,$id,true)
+                &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]),$origin)
+                &&(string)self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' FOR UPDATE",[$id])['IDPAG']===(string)$idpag);
+            self::assertOriginalCourseLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]),$origin,$amount);
+            $holder=$nif;$sum+=$amount;
+            $proof=self::discoverRectificationLocked($db,$id);
+            // No allocations (including reversed/unconfirmed), incoming
+            // rectification chain or money genealogy under any source.
+            self::check(self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$id])===[]);
+            foreach (array_merge([$id],$proof===null?[]:[$proof['rectification_invoice_uuid']]) as $document)
+                self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$document])===[]
+                    &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=?
+                        OR SOURCE_UUID_FACTURA=? OR DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$document,$document,$document])===[]);
+            if ($proof!==null) {
+                self::assertRectificationProofLocked($db,$id,$amount,$proof);
+                $allowed[]=$proof['rectification_invoice_uuid'];
+                $corrections[$id]=$proof+['source_total_cents'=>$amount];
+            }
+        }
+        self::check($sum===$scope['source_price_cents']&&array_diff($docs,$allowed)===[]
+            &&count($allowed)===count(array_unique($allowed)));
+        return ['original_invoice'=>$ids,'billing_nif'=>$holder,'rectification_ready'=>count($corrections)===count($ids),
+            'rectification'=>$corrections];
+    }
+
+    /** First-fee multi source; funded F1s must be fully paid by direct receipts.
+     * In V7, independently proven unpaid UC004 originals contribute no funds. The original
+     * commercial obligation may still have an uninvoiced remainder.
+     * The independently signed preparation binds the complete document set. */
+    public static function multiPaidSourcesLocked(PDO $db,array $scope):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $ids=self::partialMultiOriginals($scope);$origin=$scope['origin']??null;$idpag=$scope['source_idpag']??null;$paid=$scope['paid_cents']??null;
+        self::check(self::isPartialMulti($scope)&&is_int($origin)&&$origin>0&&is_int($idpag)&&$idpag>0
+            &&is_int($scope['source_price_cents']??null)&&is_int($scope['destination_price_cents']??null)
+            &&is_int($paid)&&$paid>0&&$paid<=$scope['source_price_cents']&&$paid<$scope['destination_price_cents']
+            &&($scope['fee_prior_cents']??null)===0&&is_int($scope['fee_increment_cents']??null)&&$scope['fee_increment_cents']>0
+            &&(new PendingRefundCases($db))->reservations($origin)===[]);
+        TransitionalCourseChangeMultiFiscalHandoff::assertOrdinaryDocumentSet($db,$origin,$ids);
+        $documents=(new TransitionalEnrollmentFundSnapshot())->inspectInvoiceReceipts($db,$origin);
+        $byId=array_column($documents,null,'uuid_factura');$holder=null;$total=0;$proofs=[];$lots=[];$allowed=$ids;
+        $unfunded=self::partialMultiUnfunded($scope);$portfolio=[];
+        self::check(count($byId)===count($documents));
+        foreach($ids as $invoice){
+            $doc=$byId[$invoice]??null;$row=self::fiscalInvoiceLocked($db,$invoice);
+            self::exactInvoice($row,$invoice,['ISSUED','RECTIFIED']);
+            $n=self::cents($row['TOTAL']);$nif=self::nif($row['BILLING_NIF_CIF']);
+            $unpaid=in_array($invoice,$unfunded,true);
+            self::check(is_array($doc)&&($doc['historical']??null)===false&&($doc['issued_before_payment']??null)===$unpaid
+                &&($doc['status']??null)===($unpaid?'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE':'ATTRIBUTED_CHARGE')
+                &&($doc['document_line_status']??null)==='DIRECT_DOCUMENT_NET'
+                &&array_key_exists('attributed_charge_cents',$doc)&&$doc['attributed_charge_cents']===($unpaid?null:$n)
+                &&($doc['document_line_net_cents']??null)===$n&&$n>0&&($unpaid||$n<=$paid-$total)
+                &&$row['TIPUS_SERIE']==='A'&&$row['TIPUS_FACTURA']==='F1'&&(string)$row['EMESA_ABANS_COBRAMENT']===($unpaid?'1':'0')
+                &&($holder===null||$holder===$nif)&&!GroupedUc004Coverage::isShared($db,$invoice,true)
+                &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]),$origin)
+                &&(string)self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' FOR UPDATE",[$invoice])['IDPAG']===(string)$idpag);
+            self::assertOriginalCourseLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$invoice]),$origin,$n);
+            $holder=$nif;$portfolio[$invoice]=$n;
+            if($unpaid){
+                self::check(($doc['receipt_roots']??null)===[]);
+                $claim=TransitionalCourseChangeFiscalHandoff::assertUnfundedOriginalLocked($db,$invoice,$origin,true,$idpag);
+                self::check($claim['cents']===$n);
+            }else $total+=$n;
+            $sum=0;foreach($doc['receipt_roots'] as $r){
+                $lot=$r['root_movement_uuid']??null;
+                self::check(self::uuid($lot)&&!isset($lots[$lot])&&($r['root_enrollment_id']??null)===$origin
+                    &&($r['uuid_factura']??null)===$invoice&&is_int($r['original_cents']??null)&&$r['original_cents']>0);
+                $lots[$lot]=['source_invoice'=>$invoice,'payment'=>$r['uuid_payment'],'line'=>$r['line_id'],'cents'=>$r['original_cents']];
+                $sum+=$r['original_cents'];
+            }
+            self::check($sum===($unpaid?0:$n));
+            $rect=self::discoverRectificationLocked($db,$invoice);
+            if($rect!==null){
+                self::check($row['ESTAT_FACTURA']==='RECTIFIED'&&self::historicalCorrectionLocked($db,$invoice)===$rect);
+                $r=$rect['rectification_invoice_uuid'];$allowed[]=$r;
+                self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$r])===[]);
+                $proofs[$invoice]=$rect;
+            }
+        }
+        // Direct physical roots only. Reject reversed or previously moved
+        // funds, partial invoice allocations and additional documents.
+        self::assertPartialMultiPortfolio($scope,$portfolio);
+        self::check($total===$paid&&array_diff(array_keys($byId),$allowed)===[]&&count($allowed)===count(array_unique($allowed)));
+        $moves=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY UUID_MOVEMENT LIMIT 257 FOR UPDATE',[$origin,$origin]);
+        self::check(count($moves)===count($lots));
+        $payments=[];
+        foreach($moves as $move){
+            $lot=$move['UUID_MOVEMENT'];$l=$lots[$lot]??null;
+            self::check(is_array($l)&&$move['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$move['ID_INSC_ORIGEN']===null
+                &&(int)$move['ID_INSC_DESTI']===$origin&&$move['UUID_FACTURA']===$l['source_invoice']
+                &&$move['UUID_PAYMENT']===$l['payment']&&(int)$move['ID_FACTURA_LINIA']===$l['line']
+                &&self::cents($move['IMPORT'])===$l['cents']&&$move['CURRENCY']==='EUR'
+                &&$move['REVERSES_UUID_MOVEMENT']===null&&$move['UUID_CREDIT']===null
+                &&$move['SOURCE_UUID_FACTURA']===null&&$move['DESTINATION_UUID_FACTURA']===null
+                &&!LateDiscountFamilyReservedLotFence::isReserved($db,$lot)
+                &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$lot,$lot])===[]);
+            $payments[$move['UUID_PAYMENT']][]=$move;
+        }
+        // A pending, unallocated, reversed or other-channel payment
+        // cannot be hidden behind the selected confirmed receipt roots.
+        $allPayments=self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? ORDER BY UUID_PAYMENT LIMIT 257 FOR UPDATE',[$idpag]);
+        $expectedPayments=array_keys($payments);sort($expectedPayments,SORT_STRING);
+        self::check(array_column($allPayments,'UUID_PAYMENT')===$expectedPayments);
+        foreach($payments as $payment=>$selected){
+            $allocs=self::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,p.IDPAG,
+                a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO FROM payment_transaction p
+                JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT WHERE p.UUID_PAYMENT=? ORDER BY a.ID LIMIT 101 FOR UPDATE",[$payment]);
+            $all=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 101 FOR UPDATE',[$payment]);
+            $selectedIds=array_column($selected,'UUID_MOVEMENT');sort($selectedIds,SORT_STRING);
+            self::check($selectedIds===array_column($all,'UUID_MOVEMENT'));
+            TransitionalCourseChangeFiscalProducer::receiptPartition($payment,$idpag,$selected,$allocs,
+                (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$payment));
+        }
+        ksort($lots,SORT_STRING);
+        return ['original_invoice'=>$ids,'billing_nif'=>$holder,'rectification_ready'=>count($proofs)===count($ids),
+            'rectification'=>$proofs,'receipt_lots'=>$lots];
+    }
+
+    /** Observe only the actual UC004/UC069 confirmation, not a synthesized
+     * acknowledgement. It remains immutable on later fiscal recovery. */
+    public static function assertPriorIssueConfirmation(PDO $db,string $invoice):void
+    {
+        $profile=self::one($db,"SELECT SNAPSHOT_HASH,BILLING_SNAPSHOT_JSON FROM billing_profile_history
+            WHERE SUBJECT_TYPE='FACTURA' AND SUBJECT_ID=? AND VERSION_NO=1 FOR UPDATE",[$invoice]);
+        self::check(self::sha($profile['SNAPSHOT_HASH']??null));
+        (new InvoiceBeforePaymentFiscalConfirmationRepository())->assertRecorded($db,
+            ['ok'=>true,'uuid_factura'=>$invoice],$profile['SNAPSHOT_HASH']);
+        $snapshot=self::json($profile['BILLING_SNAPSHOT_JSON']);
+        $recipient=self::one($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        self::check(self::nif($snapshot['billing']['nif']??null)===self::nif($recipient['BILLING_NIF_CIF']??null));
+    }
+
+    /** Discover a single real full-obligation F1, after all rectifiers. */
+    public static function discoverPartialMultiLocked(PDO $db,array $scope,array $m,int $destination,int $idpag,?string &$wait=null,?array &$physical=null):?array
+    {
+        self::check(self::partialMultiAmounts($m)&&self::isPartialMulti($scope)
+            &&($scope['paid_cents']??null)===$m['paid']&&($scope['destination_price_cents']??null)===$m['price']+$m['fee']
+            &&($scope['fee_increment_cents']??null)===$m['fee']&&$destination>0&&$destination!==($scope['origin']??null)
+            &&$idpag>0&&$idpag!==($scope['source_idpag']??null));
+        $source=self::multiPaidSourcesLocked($db,$scope);
+        $claims=(new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
+            'source_type'=>'INSCRIPCIO','source_id'=>$destination,'relation_type'=>'ORIGIN']],true);
+        $docs=self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+            WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+            OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+            LIMIT 2 FOR UPDATE",[$destination,$destination]);
+        $has=$claims!==[]||$docs!==[];$invoice=null;
+        if($has){
+            self::check(count($claims)===1&&self::uuid($claims[0]['UUID_FACTURA']??null)&&$docs===[['UUID_FACTURA'=>$claims[0]['UUID_FACTURA']]]);
+            $invoice=$claims[0]['UUID_FACTURA'];
+            $line=self::identifyFeeLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$invoice]),$destination,$m['price'],$m['fee'],true);
+            self::assertCollectibleFeeInvoice($db,$invoice,$destination,$m['price'],$m['fee'],$line);
+            self::assertPriorIssueConfirmation($db,$invoice);
+            $destRow=self::fiscalInvoiceLocked($db,$invoice);
+            self::check($source['rectification_ready']);
+            foreach($source['rectification'] as $proof)
+                self::check((int)$destRow['ISSUE_ORDER']>(int)self::fiscalInvoiceLocked($db,$proof['rectification_invoice_uuid'])['ISSUE_ORDER']);
+            self::check((string)self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' FOR UPDATE",[$invoice])['IDPAG']===(string)$idpag
+                &&self::nif(self::fiscalInvoiceLocked($db,$invoice)['BILLING_NIF_CIF'])===$source['billing_nif']
+                &&self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]);
+        }
+        $wait=self::pendingDocumentStatus(true,$source['rectification_ready'],$has);
+        if($wait!==null)return null;
+        $corrections=[];foreach($source['rectification'] as $o=>$r)$corrections[$o]=array_intersect_key($r,array_flip(['rectification_invoice_uuid','classification_event_uuid']));
+        $physical=$source['receipt_lots'];
+        $byLot=[];foreach($physical as $lot=>$entry)$byLot[$lot]=['source_invoice'=>$entry['source_invoice'],'destination_invoice'=>$invoice];
+        return ['fiscal_action'=>'RECTIFY_AND_REISSUE','fiscal_documents'=>[
+            'schema'=>self::partialMultiSchema($scope),'corrections'=>$corrections,
+            'replacements'=>[$invoice=>$m['price']+$m['fee']],
+            'fee_scope'=>['course_cents'=>$m['price'],'fee_cents'=>$m['fee'],'transferred_cents'=>$m['paid'],
+                'fee_transfer_cents'=>self::courseFirst($m['price'],$m['fee'],$m['paid'])['fee_paid'],'destination_idpag'=>$idpag]]+(self::isPartialMixed($scope)?['unfunded_originals'=>self::partialMultiUnfunded($scope)]:[]),
+            'invoice_scope'=>['schema'=>'UC071_EXISTING_INVOICE_SCOPE_V1','by_lot'=>$byLot]];
+    }
+
     /** Observe the exact original fiscal document BEFORE UC004 issues the
      * new obligation. No automatic rectifier and no fiscal classification
      * are created by this reader. The existing final proof is still required. */
@@ -710,6 +1069,9 @@ final class TransitionalCourseChangeFiscalResolution
                 &&$intents->findUnnotifiedByIdpag($db,$type,$idpag,true,true)===[]);
             self::check((new PendingRefundCases($db))->reservations($id)===[]);
         }
+        if ($paid>0&&self::isPartialMulti($scope)) return self::multiPaidSourcesLocked($db,$scope);
+        if ($paid===0&&($scope['fiscal_plan']??null)==='MANUAL_UNPAID_MULTI_REPLACEMENT')
+            return self::multiUnpaidSourcesLocked($db,$scope);
         $docs=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f
             WHERE f.TIPUS_FACTURA IN ('F1','F2')
               AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
@@ -742,6 +1104,9 @@ final class TransitionalCourseChangeFiscalResolution
             &&$amount===((int)$before===1?$scope['source_price_cents']:$paid)
             &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels
                 WHERE UUID_FACTURA=? FOR UPDATE',[$source]),$origin));
+        if ($paid>0) self::assertPaidRelation(self::rows($db,
+            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$source]),
+            $origin,$stage['source_idpag']);
         $nif=self::nif($row['BILLING_NIF_CIF']);
         // Verify the exact original tuition/fees before proposing a new
         // invoice. A matching total or NIF alone is not a commercial line.
@@ -757,6 +1122,38 @@ final class TransitionalCourseChangeFiscalResolution
         $proof=self::discoverRectificationLocked($db,$source);
         if ($proof===null) return ['original_invoice'=>$source,'billing_nif'=>$nif,
             'rectification_ready'=>false,'rectification'=>null];
+        self::assertRectificationProofLocked($db,$source,$amount,$proof);
+        $rect=$proof['rectification_invoice_uuid'];
+        if ($paid>0) self::check($row['ESTAT_FACTURA']==='RECTIFIED'
+            &&(int)self::fiscalInvoiceLocked($db,$rect)['ISSUE_ORDER']>(int)$row['ISSUE_ORDER']);
+        if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+            WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
+        return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
+    }
+
+    /** Reuse the same actual UC074/UC005 evidence for an independently
+     * rectified predecessor. No command, new proof or monetary capability.
+     * An already committed full difference must have its exact relation,
+     * audit, operational ACK and original immutable fiscal fingerprint. */
+    public static function historicalCorrectionLocked(PDO $db,string $source):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $row=self::fiscalInvoiceLocked($db,$source);
+        self::exactInvoice($row,$source,['RECTIFIED']);
+        $proof=self::discoverRectificationLocked($db,$source);
+        self::check($proof!==null&&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO
+            FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source])
+            ===[['UUID_FACTURA_RECTIFICATIVA'=>$proof['rectification_invoice_uuid'],'MODE_RECTIFICACIO'=>'DIFERENCIES']]);
+        $rect=self::fiscalInvoiceLocked($db,$proof['rectification_invoice_uuid']);
+        self::check((int)$rect['ISSUE_ORDER']>(int)$row['ISSUE_ORDER']);
+        self::assertRectificationProofLocked($db,$source,self::cents($row['TOTAL']),$proof);
+        return $proof;
+    }
+
+    private static function assertRectificationProofLocked(PDO $db,string $source,int $amount,array $proof):void
+    {
         $rect=$proof['rectification_invoice_uuid'];
         $audit=static fn(string $id):array=>self::one($db,
             'SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_TYPE,RESOURCE_ID,SOURCE_ENVIRONMENT,REASON_CODE,CORRELATION_ID,CHANGESET_JSON
@@ -773,9 +1170,6 @@ final class TransitionalCourseChangeFiscalResolution
         $fingerprint=self::json($classification['CHANGESET_JSON'])['source_fingerprint'];
         self::check($invoice!==null&&$record!==null&&hash_equals($fingerprint,
             (new FiscalCorrectionSourceFingerprint())->calculate($invoice,$record)));
-        if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
-            WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
-        return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
     }
 
     /** Partition actual eligible receipt lots by CURRENT fiscal scope.
@@ -840,7 +1234,7 @@ final class TransitionalCourseChangeFiscalResolution
     /** Existing fiscal documents for a staged paid change. No slot is
      * chosen by price alone: all physical lots must share current scope,
      * destination has exactly one F1, and UC005/074 are revalidated. */
-    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,array $groups,?string &$wait=null):?array
+    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,int $destinationIdpag,array $groups,?string &$wait=null):?array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -892,7 +1286,7 @@ final class TransitionalCourseChangeFiscalResolution
         $manifest=['source_invoice'=>$source,'destination_invoice'=>$dest,'source_enrollment_id'=>$origin,
             'target_enrollment_id'=>$destination,'amount_cents'=>$m['destination_paid']];
         self::assertReplacementLocked($db,$proof,$manifest,['invoice_destination_coverage'=>$coverage],
-            $scope['source_price_cents'],$m['paid'],null);
+            $scope['source_price_cents'],$m['paid'],null,[$scope['source_idpag'],$destinationIdpag]);
         $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]);
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
@@ -912,6 +1306,7 @@ final class TransitionalCourseChangeFiscalResolution
             $line=$repo->findNetInvoiceLineForInscription($db,$source,$origin);
             self::check((int)($line['ID']??0)>0);
         }
+        self::assertPaidCollectionReadyLocked($db,$manifest,$proof,$coverage,$m);
         ksort($proof,SORT_STRING);
         return ['source_invoice'=>$source,'destination_invoice'=>$dest,'coverage'=>$coverage,'proof'=>$proof];
     }
@@ -924,6 +1319,16 @@ final class TransitionalCourseChangeFiscalResolution
         $groups=$packet['receipt_fiscal_groups']??null;
         $candidate=$packet['paid_fiscal_candidate']??null;
         self::check(is_array($groups)&&is_bool($a['requires_invoice_scope']??null));
+        if(self::isPartialMulti($a)){
+            self::check(is_array($candidate)&&$partition['reserve_parts']===[]
+                &&TransitionalCourseChangeEventBinding::digest($a['fiscal_documents'])===TransitionalCourseChangeEventBinding::digest($candidate['fiscal_documents'])
+                &&TransitionalCourseChangeEventBinding::digest($a['invoice_scope'])===TransitionalCourseChangeEventBinding::digest($candidate['invoice_scope']));
+            foreach($groups as $g)foreach($g['lots'] as $id=>$lot)
+                self::check(($partition['parts'][$id]??null)===$lot['cents']&&($partition['roots'][$id]??null)===$id
+                    &&($a['invoice_scope']['by_lot'][$id]['source_invoice']??null)===$g['current_invoice_uuid']);
+            TransitionalCourseChangeFiscalHandoff::envelope($a);
+            return;
+        }
         $scope=self::requireReceiptScope($groups,$a['requires_invoice_scope']);
         $lots=$groups[0]['lots']??null;
         $parts=$partition['parts']??null;$reserve=$partition['reserve_parts']??null;$roots=$partition['roots']??null;
@@ -966,20 +1371,38 @@ final class TransitionalCourseChangeFiscalResolution
      * documents. Read real locked rows and claims, never issue a second
      * invoice or fabricate a rectification. Returns the actual one-line
      * enrollment allocation anchor, not a monetary movement. */
-    public static function assertUnpaidLocked(PDO $db,array $scope,int $destination,array $proof):array
+    public static function assertUnpaidLocked(PDO $db,array $scope,int $destination,array $proof,int $destinationIdpag):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
         $p=self::unpaidEnvelope($scope,$proof);$origin=$scope['origin'];
-        self::check($destination>0&&$destination!==$origin);
+        self::check($destination>0&&$destination!==$origin&&$destinationIdpag>0&&$destinationIdpag!==($scope['source_idpag']??null));
         [$prior,$increment]=self::unpaidFeeComponents($scope);$fee=$prior+$increment;
         $total=$scope['destination_price_cents'];$course=$total-$fee;
         $invoice=$p['destination_invoice'];$source=$p['source_invoice'];
+        $multi=count(self::unpaidOriginalList($scope))>1;
+        if ($multi) {
+            $facts=self::multiUnpaidSourcesLocked($db,$scope);
+            self::check($facts['rectification_ready']&&TransitionalCourseChangeEventBinding::digest($facts['rectification'])===
+                TransitionalCourseChangeEventBinding::digest($p['corrections']));
+            foreach ($p['corrections'] as $id=>$correction) {
+                $amount=$correction['source_total_cents'];
+                unset($correction['source_total_cents']);
+                $singleScope=array_replace($scope,['source_invoice'=>$id,'source_price_cents'=>$amount,
+                    'fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT']);
+                $singleProof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$id,
+                    'destination_invoice'=>$invoice,'destination_fee_line_id'=>$p['destination_fee_line_id'],
+                    'source_fee_line_id'=>null]+$correction;
+                self::assertReplacementLocked($db,$singleProof,['source_invoice'=>$id,'destination_invoice'=>$invoice,
+                    'source_enrollment_id'=>$origin,'target_enrollment_id'=>$destination,'amount_cents'=>0],
+                    ['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION','destination_line_cents'=>$total]],$amount,0,$singleScope);
+            }
+        }
         // Exact source documents, irrespective of how a legacy relation
         // was encoded. A rectifier may be bound to the source by relation
         // or only by factura_rectificacio; never accept an extra document.
-        $docs=array_column(self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+        $docs=$multi?[]:array_column(self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
             WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
                 AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
               OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
@@ -987,7 +1410,7 @@ final class TransitionalCourseChangeFiscalResolution
         self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
             WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]);
         if ($source===null) self::check($docs===[]);
-        else {
+        elseif (!$multi) {
             self::check(in_array($source,$docs,true)&&count($docs)===count(array_unique($docs))
                 &&array_diff($docs,[$source,$p['rectification_invoice_uuid']])===[]);
             $m=['source_invoice'=>$source,'destination_invoice'=>$invoice,'source_enrollment_id'=>$origin,
@@ -1001,6 +1424,8 @@ final class TransitionalCourseChangeFiscalResolution
                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,$scope['source_price_cents']);
         }
         $anchor=self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
+        self::check((string)self::one($db,"SELECT IDPAG FROM fact_rels WHERE UUID_FACTURA=?
+            AND RELATION_TYPE='ORIGIN' FOR UPDATE",[$invoice])['IDPAG']===(string)$destinationIdpag);
         // Reuse existing UC069 fiscal acceptance from actual issuance.
         // This is a read of the operator's previous fiscal confirmation,
         // never a new consent field, a synthesized audit or a UC004 bypass.
@@ -1046,12 +1471,69 @@ final class TransitionalCourseChangeFiscalResolution
     public static function assertLocked(PDO $db,array $a,array $partition,int $originalPrice):void
     {
         $p=self::envelope($a);
+        if(self::isPartialMulti($a)){
+            $scope=self::partialMultiIdentity($a)+['fiscal_plan'=>$a['fiscal_plan'],
+                'origin'=>$a['origin'],'source_idpag'=>$a['baseline'][$a['origin']]['idpag'],'paid_cents'=>$a['amounts']['paid'],
+                'source_price_cents'=>$originalPrice,'destination_price_cents'=>$a['amounts']['price']+$a['amounts']['fee'],
+                'fee_prior_cents'=>0,'fee_increment_cents'=>$a['amounts']['fee']];
+            $wait=null;$physical=null;
+            $actual=self::discoverPartialMultiLocked($db,$scope,$a['amounts'],$a['destination'],$a['baseline'][$a['destination']]['idpag'],$wait,$physical);
+            self::check($actual!==null&&is_array($physical)&&($partition['reserve_parts']??null)===[]
+                &&array_diff_key($physical,$partition['parts'])===[]&&array_diff_key($partition['parts'],$physical)===[]);
+            foreach($physical as $lot=>$entry)self::check($partition['parts'][$lot]===$entry['cents']&&($partition['roots'][$lot]??null)===$lot);
+            foreach(['fiscal_documents','invoice_scope'] as $name)
+                self::check(TransitionalCourseChangeEventBinding::digest($a[$name])===TransitionalCourseChangeEventBinding::digest($actual[$name]));
+            return;
+        }
         if ($p===null) return;
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION);
         $m=$a['invoice_scope_proposal']['manifest'];
-        self::assertReplacementLocked($db,$p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,null);
+        self::assertReplacementLocked($db,$p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,null,
+            [$a['baseline'][$a['origin']]['idpag'],$a['baseline'][$a['destination']]['idpag']]);
         self::assertFeePairLocked($db,$a,$originalPrice);
+        self::assertPaidCollectionReadyLocked($db,$m,$p,$partition['invoice_destination_coverage'],$a['amounts']);
+    }
+
+    /** New single-invoice replacements must follow the actual fiscal order
+     * and retain the original and new WEB payment anchors. No new fiscal
+     * event is produced; these are read-side checks on committed documents. */
+    public static function assertPaidFiscalIdentity(array $m,array $proof,array $source,array $rect,array $destination,
+        array $sourceRelations,array $destinationRelations,int $sourceIdpag,int $destinationIdpag):void
+    {
+        self::check($sourceIdpag>0&&$destinationIdpag>0&&$sourceIdpag!==$destinationIdpag);
+        self::exactInvoice($source,$m['source_invoice'],['RECTIFIED']);
+        self::exactInvoice($rect,$proof['rectification_invoice_uuid'],['ISSUED']);
+        self::exactInvoice($destination,$m['destination_invoice'],['ISSUED']);
+        self::check(count(array_unique([$m['source_invoice'],$proof['rectification_invoice_uuid'],$m['destination_invoice']]))===3
+            &&(int)$source['ISSUE_ORDER']<(int)$rect['ISSUE_ORDER']&&(int)$rect['ISSUE_ORDER']<(int)$destination['ISSUE_ORDER']);
+        self::assertPaidRelation($sourceRelations,$m['source_enrollment_id'],$sourceIdpag);
+        self::assertPaidRelation($destinationRelations,$m['target_enrollment_id'],$destinationIdpag);
+    }
+
+    private static function assertPaidRelation(array $rows,int $enrollment,int $idpag):void
+    {
+        self::check($idpag>0&&self::exclusive($rows,$enrollment)
+            &&(string)($rows[0]['IDPAG']??'')===(string)$idpag);
+    }
+
+    /** Unlike a receipt-only F1, a prior-issued full obligation with a
+     * remaining payment must already have the actual UC004 and UC069
+     * evidence that PAY will need. Check before signing and again before
+     * transferring; never manufacture a collection claim or confirmation. */
+    private static function assertPaidCollectionReadyLocked(PDO $db,array $m,array $proof,array $coverage,array $amounts):void
+    {
+        $price=$amounts['price'];$fee=$amounts['fee'];$paid=$amounts['paid'];
+        $amounts['destination_paid']=min($price+$fee,$paid);
+        $amounts['reserved_at_origin']=$paid-$amounts['destination_paid'];
+        $invoice=self::fiscalInvoiceLocked($db,$m['destination_invoice']);
+        self::check($m['amount_cents']===$amounts['destination_paid']
+            &&$coverage===self::paidCoverage($amounts,$invoice['EMESA_ABANS_COBRAMENT'],self::cents($invoice['TOTAL'])));
+        if ($coverage['mode']==='FULL_OBLIGATION'&&$amounts['due']>0) {
+            self::assertCollectibleUnpaidInvoice($db,$m['destination_invoice'],$m['target_enrollment_id'],
+                $price,$fee,$proof['destination_fee_line_id']??null);
+            self::assertPriorIssueConfirmation($db,$m['destination_invoice']);
+        }
     }
 
     private static function fiscalInvoiceLocked(PDO $db,string $id):array
@@ -1063,14 +1545,14 @@ final class TransitionalCourseChangeFiscalResolution
     }
 
     private static function assertReplacementLocked(PDO $db,array $p,array $m,array $partition,
-        int $originalPrice,mixed $paid,?array $unpaidScope):void
+        int $originalPrice,mixed $paid,?array $unpaidScope,?array $paidIdentity=null):void
     {
         $ids=[$m['source_invoice'],$m['destination_invoice'],$p['rectification_invoice_uuid']];
         sort($ids,SORT_STRING);$invoices=[];
         foreach ($ids as $id) $invoices[$id]=self::fiscalInvoiceLocked($db,$id);
         $source=$m['source_invoice'];$dest=$m['destination_invoice'];$rect=$p['rectification_invoice_uuid'];
         $relations=static fn(string $id):array=>self::rows($db,
-            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
+            'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
         $corrected=static fn(string $id):array=>array_column(self::rows($db,
             'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$id]),
             'UUID_FACTURA_RECTIFICATIVA');
@@ -1085,8 +1567,12 @@ final class TransitionalCourseChangeFiscalResolution
         $classification=$audit($p['classification_event_uuid']);
         $documents=[$invoices[$source],$invoices[$rect],$invoices[$dest],$relations($source),$relations($dest),
             $corrected($source),$sources,$corrected($dest),$classification,$audit($p['rectification_audit_event_uuid']),$op,$allocations];
-        if ($unpaidScope===null) self::verifyReplacement($p,$m,$partition,$originalPrice,$paid,false,...$documents);
-        else {
+        if ($unpaidScope===null) {
+            self::check($paidIdentity!==null);
+            self::verifyReplacement($p,$m,$partition,$originalPrice,$paid,false,...$documents);
+            self::assertPaidFiscalIdentity($m,$p,$documents[0],$documents[1],$documents[2],$documents[3],$documents[4],
+                $paidIdentity[0],$paidIdentity[1]);
+        } else {
             self::verifyUnpaidReplacement($unpaidScope,$p,$m['target_enrollment_id'],...$documents);
             // No allocation on the old invoice or rectifier either, not even
             // an apparently offsetting receipt. A true zero is not a debit.

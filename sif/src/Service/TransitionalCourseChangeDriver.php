@@ -62,21 +62,46 @@ final class TransitionalCourseChangeDriver
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$i['draft']['expected'][2]);
     }
 
-    /** The native producer supports a fully allocated course only.
-     * Reserve and management-fee decisions need their own fiscal owner. */
-    public static function assertNativeAmounts(array $reviewed,array $parts):void
+    /** Native fiscal replacements cover the new course, not retained excess.
+     * Hold the entire surplus on the original receipts through FAC044.
+     * Native management fees are limited to a first, fully funded fee.
+     * An independent V4 fiscal plan still has to verify its separate line. */
+    public static function nativeAmountSplit(array $reviewed):array
     {
-        $paid=$reviewed['paid']??null;
-        self::check(is_int($paid)&&$paid>0&&($reviewed['fee']??null)===0
-            &&($reviewed['destination_paid']??null)===$paid&&($reviewed['reserved_at_origin']??null)===0
-            &&($reviewed['refund']??null)===0&&($reviewed['treatment']??null)===''
-            &&is_int($reviewed['price']??null)&&$paid<=$reviewed['price']
-            &&$parts!==[]&&count($parts)<=256);
-        foreach ($parts as $amount) {
-            self::check(is_int($amount)&&$amount>0&&$amount<=$paid);
-            $paid-=$amount;
+        $split=PendingRefundCourseChange::split($reviewed);
+        $paid=$reviewed['paid'];$price=$reviewed['price'];
+        $fee=$reviewed['fee'];$total=$price+$fee;
+        self::check($paid>0&&$price>0&&($fee===0
+                ?(!array_key_exists('fee_prior',$reviewed)&&!array_key_exists('fee_increment',$reviewed))
+                :self::nativeFeeAmounts($reviewed))
+            &&$split['kept']===0&&$split['reserved']===max(0,$paid-$total)
+            &&($reviewed['destination_paid']??null)===min($paid,$total)
+            &&($reviewed['reserved_at_origin']??null)===$split['reserved']);
+        return ['transfer'=>min($paid,$total),'reserve'=>$split['reserved']];
+    }
+
+    /** No new collection or prior-fee history is inferred from this plan. */
+    public static function nativeFeeAmounts(array $m):bool
+    {
+        return is_int($m['price']??null)&&$m['price']>0
+            &&is_int($m['fee']??null)&&$m['fee']>0
+            &&($m['fee_prior']??null)===0&&($m['fee_increment']??null)===$m['fee']
+            &&is_int($m['paid']??null)&&$m['paid']>=$m['price']+$m['fee']
+            &&$m['price']+$m['fee']<=9999999999&&$m['paid']<=9999999999;
+    }
+
+    public static function assertNativeAmounts(array $reviewed,array $parts,array $reserve=[]):void
+    {
+        $expected=self::nativeAmountSplit($reviewed);
+        self::check($parts!==[]&&count($parts+$reserve)<=256);
+        foreach (['transfer'=>$parts,'reserve'=>$reserve] as $kind=>$lots) {
+            $remaining=$expected[$kind];
+            foreach ($lots as $amount) {
+                self::check(is_int($amount)&&$amount>0&&$amount<=$remaining);
+                $remaining-=$amount;
+            }
+            self::check($remaining===0);
         }
-        self::check($paid===0);
     }
 
     /** Pure decision tested independently of transport. A missing event after
@@ -138,6 +163,35 @@ final class TransitionalCourseChangeDriver
             $runtime->providers(),$audit,$runtime->channelReader(),null,null,$runtime->fiscalRuntimeConfig(),$lease,$a['operation_key']);
     }
 
+    /** Authenticated recovery of a previously committed native V2 plan.
+     * Fiscal NEW remains exclusively private CLI; no HTTP argument can
+     * cause invocation of the fiscal issuer or consume the attempt marker. */
+    public function advanceApprovedRecovery(PDO $journal,int $origin,TransitionalCourseChangeApprovedRuntime $runtime,
+        \Closure $openSessions,array $audit,\Closure $finishMoodle,\Closure $deliverNotice,
+        array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
+    {
+        $a=$runtime->approval();
+        self::check(array_key_exists('fiscal_issue_plan',$a)&&$a['origin']===$origin
+            &&$a['actor']===($audit['actor_id']??null));
+        $seen=new \WeakMap();$seen[$journal]=true;
+        $open=static function()use($openSessions,$seen):array {
+            $pair=$openSessions();
+            foreach(['sif','web'] as $side) {
+                $db=$pair[$side]??null;
+                self::check($db instanceof PDO&&!isset($seen[$db]));$seen[$db]=true;
+            }
+            return $pair;
+        };
+        $started=hrtime(true);$previous=null;
+        for($step=0;$step<7;++$step) {
+            $out=$this->advance($journal,$origin,$open,$runtime->originalReader(),$runtime->providers(),
+                $audit,$runtime->channelReader(),$finishMoodle,$deliverNotice,$payConfig,$lease,null,true);
+            if(!self::canContinue($previous,$out)||hrtime(true)-$started>=3000000000)return $out;
+            $previous=$out;
+        }
+        return $out;
+    }
+
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
         array $audit,?\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
@@ -187,7 +241,7 @@ final class TransitionalCourseChangeDriver
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
         array $evidenceProviders,array $audit,?\Closure $channelProof,?\Closure $finishMoodle,
         ?\Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null,
-        ?string $startKey=null):array
+        ?string $startKey=null,bool $recoveryOnly=false):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -242,13 +296,14 @@ final class TransitionalCourseChangeDriver
                 }
                 if (array_key_exists('fiscal_issue_plan',$a)&&$fresh['sif_attempted_at']===null) {
                     self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$request['sif_attempted_at']===null);
-                    self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[]);
+                    self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[],$a['reserve_parts']??[]);
                 }
                 return $a;
             };
             $pair=$open();
             $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
             $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
+            if($recoveryOnly&&$mode==='NEW') return ['status'=>'AWAITING_EVIDENCE'];
             if ($startKey!==null) {
                 self::check($mode==='NEW'&&hash_equals($startKey,$key));
             } else {

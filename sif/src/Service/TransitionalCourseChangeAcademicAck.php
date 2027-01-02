@@ -141,8 +141,9 @@ final class TransitionalCourseChangeAcademicAck
              'refund_cents'=>$amounts['refund'],'treatment'=>$amounts['treatment'],'surplus_case_id'=>$case]
             +($amounts['fee']===0?[]:['fee_prior_cents'=>$amounts['fee_prior'],'fee_increment_cents'=>$amounts['fee_increment']])
             +($amounts['fee']>0&&$amounts['due']>0
-                ?['fee_transfer_cents'=>$a['manual_fiscal_resolution']['fee_transfer_cents']]
-                    +(($a['manual_fiscal_resolution']['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V2'
+                ?['fee_transfer_cents'=>TransitionalCourseChangeFiscalResolution::isPartialMulti($a)
+                    ?$a['fiscal_documents']['fee_scope']['fee_transfer_cents']:$a['manual_fiscal_resolution']['fee_transfer_cents']]
+                    +(TransitionalCourseChangeFiscalResolution::isPartialMulti($a)||($a['manual_fiscal_resolution']['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V2'
                         ?['fee_course_first'=>true]:[]):[]);
     }
 

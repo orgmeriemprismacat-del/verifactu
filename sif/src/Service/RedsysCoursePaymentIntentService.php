@@ -342,6 +342,7 @@ final class RedsysCoursePaymentIntentService
         // enrollment. Use the already-existing invoice collection route,
         // never the AP new-invoice path. USOC and ordinary AP remain unchanged.
         $studentChangeInvoice = null;
+        $nativeStudentChange = false;
         $discountType = (int) ($inscription['TIPUS_DESC'] ?? 0);
         if (in_array($discountType, [1, 4], true)) {
             $specialClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
@@ -349,6 +350,17 @@ final class RedsysCoursePaymentIntentService
                 'source_id' => (int) $inscription['ID'],
                 'relation_type' => 'ORIGIN',
             ]]);
+            if ($specialClaims === [] && $discountType === 1
+                && TransitionalCourseChangeCollectionEvidence::hasNativeDestination($sifDb,(int)$inscription['ID'])) {
+                $native=TransitionalCourseChangeCollectionEvidence::forCollection($sifDb,(int)$inscription['ID'],$idpag);
+                if ((int)($inscription['VALID_DESC']??0)!==1||!isset($native['native_invoice_coverage'])
+                    ||array_sum($native['native_invoice_coverage'])!==$totalCents
+                    ||$paidCents<$native['already_paid_cents'])
+                    throw SifException::conflict('Native UC071 Alumne PrisMa invoice collection requires reconciliation');
+                // The independently approved net obligation is already
+                // invoiced. Do not enter the AP issuer or create a claim.
+                $nativeStudentChange=true;
+            }
             if ($specialClaims !== []) {
                 $affiliate=$discountType===4
                     &&(int)($inscription['VALID_DESC']??0)===1
@@ -389,7 +401,7 @@ final class RedsysCoursePaymentIntentService
             $context['discount'] = $usocPolicy->affiliateDiscount($context);
         }
 
-        if ($discountType === 1 && $studentChangeInvoice === null) {
+        if ($discountType === 1 && $studentChangeInvoice === null && !$nativeStudentChange) {
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
@@ -547,6 +559,22 @@ final class RedsysCoursePaymentIntentService
                 }
             }
 
+            if ($nativeStudentChange) {
+                $currentContext=$this->legacySnapshots->loadCourseContextByIdpag($legacyDb,$idpag);
+                $currentInscription=$currentContext['inscription'];
+                $native=TransitionalCourseChangeCollectionEvidence::locked($sifDb,(int)$inscription['ID'],$idpag);
+                if ((int)($currentInscription['ID']??0)!==(int)$inscription['ID']
+                    ||(int)($currentInscription['IDPAG']??0)!==$idpag
+                    ||(int)($currentInscription['TIPUS_DESC']??-1)!==1
+                    ||(int)($currentInscription['VALID_DESC']??0)!==1
+                    ||!in_array((string)($currentInscription['INSC CURS']??''),['0','1'],true)
+                    ||$this->cents($currentInscription['A_PAGAR']??null,'A_PAGAR')!==$totalCents
+                    ||$this->cents($currentInscription['PAGAMENT']??null,'PAGAMENT')!==$paidCents
+                    ||!isset($native['native_invoice_coverage'])||array_sum($native['native_invoice_coverage'])!==$totalCents
+                    ||$balance['paid_cents']<$native['already_paid_cents'])
+                    throw SifException::conflict('Native UC071 Alumne PrisMa enrollment changed before collection');
+            }
+
             // UC-004 coverage is not permission to emit another F1. Verify
             // the invoice and original recipient BEFORE redirecting to Redsys.
             $priorInvoiceUuid = (new CourseBeforePaymentCollectionGuard())->resolve(
@@ -577,6 +605,8 @@ final class RedsysCoursePaymentIntentService
                 is_array($context['confirmed_billing'] ?? null)
                     ? $context['confirmed_billing'] : null
             );
+            if ($nativeStudentChange && ($preflightPlan['new_invoice_amount']??null)!==null)
+                throw SifException::conflict('Native UC071 Alumne PrisMa cannot issue another invoice');
             // An invoice-before-payment claim must never fall back to issuing
             // a new invoice, even if other coverage rows were reconciled.
             $preissuedClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[

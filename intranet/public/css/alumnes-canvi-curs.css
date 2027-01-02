@@ -229,5 +229,8 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
 .cc9 .cc-effects details:last-child,.cc9 .cc-draft-mails details:last-child {border-bottom:0}
 .cc9 .cc-mail-subject {font-size:15px;font-weight:650;margin:10px 0;overflow-wrap:anywhere}
 @media(max-width:640px) {
-    .cc9 .cc-compare {grid-template-columns:minmax(0,24fr) minmax(0,38fr) minmax(0,38fr)}
+    .cc9 .cc-compare {grid-template-columns:minmax(0,28fr) minmax(0,36fr) minmax(0,36fr)}
 }
+
+/* The title receives focus when changing steps; keep the keyboard ring on interactive controls. */
+#prisma-modal-academic-enrollment.cc9-modal #prisma-academic-title[tabindex="-1"]:focus {outline:none}

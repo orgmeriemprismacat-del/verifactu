@@ -7,11 +7,16 @@ const crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const src=read('sif/config/TransitionalDedicatedWebWriter.php');
-for(const p of ['intranet/app/TransitionalDedicatedWebWriter.php','web/app/inc/TransitionalDedicatedWebWriter.php','sif/private/checkout-release/inc/TransitionalDedicatedWebWriter.php']) assert.equal(read(p),src,p);
+for(const p of ['web/app/inc/TransitionalDedicatedWebWriter.php','sif/private/checkout-release/inc/TransitionalDedicatedWebWriter.php']) assert.equal(read(p),src,p);
 const manifest=JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
 const digest=crypto.createHash('sha256').update(src).digest('hex');
 assert.ok(JSON.stringify(manifest).includes(digest));
 const grants=read('sif/database/permissions/transitional-dedicated-web-writers.sql.example');
+// INTRA reuses its qualified existing WEB and notice owners; its exact SQL
+// scope is covered by intranet/tests/course-change-reuse-web-scope.cjs.
+const intra=read('intranet/app/TransitionalDedicatedWebWriter.php');
+assert.ok(intra.includes('IntranetCourseChangeWebScope::'));
+assert.equal(intra.split("'COURSE_CHANGE_SIF'=>[")[1].split('\n')[0],src.split("'COURSE_CHANGE_SIF'=>[")[1].split('\n')[0]);
 for(const profile of ['COURSE_CHANGE_INTRA','COURSE_CHANGE_SIF']){
  const definition=src.split("'"+profile+"'=>[")[1].split('\n')[0];
  assert.ok(definition);

@@ -10,6 +10,7 @@ final class TransitionalCourseChangeNativeAdapters
 {
     private const MODES=[
         'PREPARATION'=>'IntranetPaidCourseChangePreparation',
+        'UNPAID'=>'IntranetEqualPriceCourseChange',
         'PREPARATION_PUBLISHER'=>'IntranetCourseChangePreparationEvidence',
         'ACADEMIC'=>'IntranetCourseChangeMoodle',
     ];
@@ -59,6 +60,22 @@ final class TransitionalCourseChangeNativeAdapters
         if(!class_exists(self::MODES[$mode],false))
             throw new \RuntimeException('Native INTRA adapter class unavailable');
     }
+    public static function unpaidRoot(TransitionalCourseChangeApprovedRuntime $runtime):string
+    {
+        $runtime->preparationObligation();
+        if(!TransitionalCourseChangeNativeUnpaid::noDocumentApproval($runtime->approval()))
+            throw new \DomainException('Native unpaid preparation unavailable');
+        return dirname(self::resolve('UNPAID'));
+    }
+
+    public static function loadUnpaid(TransitionalCourseChangeApprovedRuntime $runtime):void
+    {
+        self::unpaidRoot($runtime);
+        require_once self::resolve('UNPAID');
+        if(!class_exists(self::MODES['UNPAID'],false))
+            throw new \RuntimeException('Native INTRA unpaid adapter unavailable');
+    }
+
     /** The only HTTP composition is inside a verified, leased PREPARE packet. */
     public static function loadPreparation(TransitionalCourseChangeApprovedRuntime $runtime):void
     {

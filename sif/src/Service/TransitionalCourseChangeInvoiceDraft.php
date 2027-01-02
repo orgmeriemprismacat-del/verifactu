@@ -105,14 +105,22 @@ final class TransitionalCourseChangeInvoiceDraft
             &&ManualLinkedSettlementPolicy::cents($d['A_PAGAR']??null)===$m['price']+$m['fee']
             &&ManualLinkedSettlementPolicy::cents($d['PAGAMENT']??null)===0);
         $mode=$s['fiscal_plan']??null;
+        self::check(!array_key_exists('source_unfunded_invoices',$s)||TransitionalCourseChangeFiscalResolution::isPartialMixed($s));
         if ($m['paid']===0) {
             self::check(($s['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
-                &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-                &&array_key_exists('source_invoice',$s)
-                &&($mode==='MANUAL_UNPAID_NEW'?($s['source_invoice']===null&&$m['fee']>0
+                &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT','MANUAL_UNPAID_MULTI_REPLACEMENT'],true)
+                &&($mode==='MANUAL_UNPAID_NEW'?(TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)===[]&&$m['fee']>0
                     &&array_key_exists('FACTURA_RELACIONADA',$o)&&in_array((string)$o['FACTURA_RELACIONADA'],['','0'],true)):
-                    is_string($s['source_invoice'])));
-        } else self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'&&$mode==='MANUAL_REPLACEMENT');
+                    TransitionalCourseChangeFiscalResolution::unpaidOriginalList($s)!==[]));
+        } else {
+            self::check(($s['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'&&in_array($mode,
+                ['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,TransitionalCourseChangeFiscalResolution::PARTIAL_MIXED_MODE],true));
+            if(TransitionalCourseChangeFiscalResolution::isPartialMulti($s)){
+                self::check(TransitionalCourseChangeFiscalResolution::partialMultiAmounts($m)
+                    &&(!TransitionalCourseChangeFiscalResolution::isPartialMixed($s)||$m['paid']<$s['source_price_cents']));
+                TransitionalCourseChangeFiscalResolution::partialMultiOriginals($s);
+            }
+        }
         $prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
         self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$m['fee']
             &&$prior<$s['source_price_cents']

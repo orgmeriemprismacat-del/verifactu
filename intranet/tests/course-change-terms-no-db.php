@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/app/IntranetCourseChangeTerms.php';
 $read=IntranetCourseChangeTerms::items(...);
-if ($read('')!==[] || $read('<p>Unavailable</p>')!==null || $read(str_repeat('<li>A</li>',6))!==null
+if ($read('')!==[] || $read('<p>Unavailable</p>')!==null || $read(str_repeat('<li>A</li>',51))!==null
     || $read('<li>A</li><li><b>Bad</b></li>')!==null
     || $read('<ol><li>A &amp; B</li><li>&lt;img&gt;</li></ol>')!==['A & B','<img>']) {
     throw new RuntimeException('Invalid payment history');
@@ -18,7 +18,9 @@ if (is_file(dirname(__DIR__).'/app/IntranetCourseTermsHistory.php')) {
     }
 }
 
- // Preserve the history boundary and decoded text contract for the v9 modal.
+// Preserve up to fifty real history items and decoded text for the V9 modal.
+if ($read(str_repeat('<li>A</li>',50))!==array_fill(0,50,'A'))
+    throw new RuntimeException('Fifty history items must remain readable');
 $five=['A','B','C','D','E'];
 if ($read('<ol><li>'.implode('</li><li>',$five).'</li></ol>')!==$five)
     throw new RuntimeException('Five history items must retain their order');

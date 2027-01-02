@@ -114,7 +114,11 @@ for(const price of [6000,8000,10000]) {
     assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,rectification_required:false}},7),null);
     assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,total_cents:price+1}},7),null);
 }
-console.log('PASS 21 staged fiscal-work scope checks (no DOM/DB)');
+const multiWork={...fiscalWork,rectification_required:true,rectification_count:2};
+assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:multiWork},7),multiWork);
+for(const v of [0,1,17,2.5,'2',null]) assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...multiWork,rectification_count:v}},7),null);
+assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...multiWork,rectification_required:false}},7),null);
+console.log('PASS 29 staged fiscal-work scope checks (no DOM/DB)');
 
 const {paidFiscalWork}=scope.window.PrismaCourseChange;
 let paidWorkChecks=0;
@@ -150,3 +154,13 @@ assert.equal(linkedHold.destination_paid,10500);
 assert.equal(linkedHold.reserved_at_origin,1500);
 assert.equal(linkedHold.kept_at_destination,0);
 console.log('PASS linked hold without invoice overpayment');
+const multiPaidWork={origin_id:7,destination_id:12,course_cents:6000,fee_cents:500,total_cents:6500,paid_cents:5000,
+    transfer_cents:5000,pending_cents:1500,reserved_at_origin_cents:0,rectification_count:2};
+const multiPaidStatus={status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,paid_fiscal_work:multiPaidWork};
+assert.equal(paidFiscalWork(multiPaidStatus,7),multiPaidWork);
+for(const n of [0,1,17,2.1,'2'])assert.equal(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:{...multiPaidWork,rectification_count:n}},7),null);
+console.log('PASS partial multi-first-fee staged fiscal instructions');
+const mixedPaidWork={...multiPaidWork,unfunded_count:1};
+assert.deepEqual(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:mixedPaidWork},7),mixedPaidWork);
+for(const n of [0,2,-1,1.5,'1',null])assert.equal(paidFiscalWork({...multiPaidStatus,paid_fiscal_work:{...mixedPaidWork,unfunded_count:n}},7),null);
+console.log('PASS mixed paid/unpaid exact staged counts');

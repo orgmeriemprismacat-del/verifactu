@@ -251,15 +251,16 @@ final class TransitionalCourseChangeAcademicClosure
                 throw new \DomainException('REVIEW: fiscal preparation intent changed');
             $expected+=['fiscal_action'=>'RECTIFY_AND_REISSUE','requires_invoice_scope'=>true];
         }
-        if ($fiscalIntent && (array_key_exists('fiscal_plan',$a)||array_key_exists('manual_fiscal_resolution',$a)
-            ||TransitionalCourseChangeFiscalResolution::feePlan($a)!==null))
+        if ($fiscalIntent && (array_key_exists('fiscal_plan',$a)||array_key_exists('manual_fiscal_resolution',$a)))
             throw new \DomainException('REVIEW: mixed native and manual fiscal preparation');
         if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
         if (array_key_exists('fiscal_plan',$a)) {
-            if ($a['fiscal_plan']!=='MANUAL_REPLACEMENT'||($a['requires_invoice_scope']??null)!==true
+            if (!in_array($a['fiscal_plan'],['MANUAL_REPLACEMENT',TransitionalCourseChangeFiscalResolution::PARTIAL_MULTI_MODE,TransitionalCourseChangeFiscalResolution::PARTIAL_MIXED_MODE],true)||($a['requires_invoice_scope']??null)!==true
                 ||($a['fiscal_resolved']??null)!==true)
                 throw new \DomainException('REVIEW: manual fiscal preparation has not been resolved');
-            $expected['fiscal_plan']='MANUAL_REPLACEMENT';
+            $expected['fiscal_plan']=$a['fiscal_plan'];
+            if(TransitionalCourseChangeFiscalResolution::isPartialMulti($a))
+                $expected+=TransitionalCourseChangeFiscalResolution::partialMultiIdentity($a);
         }
         $fees=TransitionalCourseChangeFiscalResolution::feePlan($a);
         if ($fees!==null) {

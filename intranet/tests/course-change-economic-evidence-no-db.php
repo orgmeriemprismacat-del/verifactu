@@ -25,15 +25,17 @@ $fixture = [
         ['UUID_PAYMENT' => 'Q', 'UUID_FACTURA' => 'A', 'IMPORT_ASSIGNAT' => '5.00'],
     ],
 ];
-foreach (['A', 'R', 'B', 'OTHER'] as $key) {
+foreach (['A', 'R', 'B', 'OTHER'] as $index=>$key) {
     $fixture['invoices'][] = [
         'invoice' => ['uuid_factura' => $key, 'num_visible' => $key, 'tipus_factura' => $key === 'R' ? 'R1' : 'F1',
             'is_historical' => $key === 'A', 'totals' => ['total' => $key === 'R' ? '-5.00' : '100.00']],
-        'lines' => $key === 'R' ? [] : [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => $key === 'OTHER' ? 8 : 7]],
+        'lines' => $key === 'R' ? [] : [['ID'=>$index+1,'UUID_FACTURA'=>$key,'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => $key === 'OTHER' ? 8 : 7,
+                'CONCEPTE'=>'Curs','TOTAL'=>'100.00']],
     ];
 }
 $project = static fn(array $data): array => IntranetCourseChangeEconomicEvidence::project($data, 7, 'TEST');
 $result = $project($fixture);
+checkCourseChangeEvidence(($result['status']??null)==='DOCUMENTS_ONLY'&&is_array($result['rows']??null));
 $rows = array_column($result['rows'], null, 'number');
 checkCourseChangeEvidence(count($rows) === 3 && isset($rows['B']) && !isset($rows['OTHER']));
 checkCourseChangeEvidence($result['incomplete'] && $rows['A']['historical'] && $rows['R']['corrects'] === ['A']);
@@ -49,7 +51,7 @@ $fixture['invoices'][0]['documents']=[
 ];
 $doc=$project($fixture)['rows'][0];
 checkCourseChangeEvidence($doc['pdf']===[1] && $doc['lines']===[['label'=>'Curs','amount'=>'100.00']]);
-$fixture['invoices'][0]['lines'][]=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>8,'CONCEPTE'=>'other','TOTAL'=>'30.00'];
+$fixture['invoices'][0]['lines'][]=['ID'=>5,'UUID_FACTURA'=>'A','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>8,'CONCEPTE'=>'other','TOTAL'=>'30.00'];
 $doc=$project($fixture)['rows'][0];
 checkCourseChangeEvidence(!$doc['exclusive'] && !$doc['pdf'] && count($doc['lines'])===1);
 
@@ -61,3 +63,11 @@ $empty['invoices']=[$fixture['invoices'][3]];
 checkCourseChangeEvidence($project($empty) === ['status'=>'NO_DOCUMENTS','incomplete'=>false,'rows'=>[]]);
 $empty['fact_rels']=[['UUID_FACTURA'=>'MISSING','SOURCE_TYPE'=>'ENROLLMENT','SOURCE_ID'=>'7']];
 checkCourseChangeEvidence($project($empty) === ['status'=>'REVIEW']);
+
+foreach ([['ID'=>null],['UUID_FACTURA'=>'OTHER']] as $patch) {
+    $bad=$fixture;$bad['invoices'][0]['lines'][0]=array_replace($bad['invoices'][0]['lines'][0],$patch);
+    checkCourseChangeEvidence($project($bad)===['status'=>'REVIEW']);
+}
+$bad=$fixture;$bad['invoices'][0]['lines'][1]['ID']=$bad['invoices'][0]['lines'][0]['ID'];
+checkCourseChangeEvidence($project($bad)===['status'=>'REVIEW']);
+echo "PASS UC071 canonical FULL document projection and strict line identity\n";

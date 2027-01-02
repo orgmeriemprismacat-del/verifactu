@@ -33,3 +33,32 @@ $other=$data;$other['invoices'][0]['invoice']['totals']['total']='181.00';check(
 $other=$data;$other['invoices'][0]['invoice']['tipus_factura']='R1';check(proven($other)===[]);
 $other=$data;$other['invoices'][0]['lines'][]=array_replace($line1,['ID'=>'12']);check(proven($other)===[]);
 echo "PASS canonical SIF discount scope and conservative incompatibilities (no DB)\n";
+
+// UC004 pre-issued, genuinely unpaid originals may use exactly the
+// existing UC071 original tuition discount grammar. No payment is inferred.
+$handoff=\Prisma\Sif\Service\TransitionalCourseChangeFiscalHandoff::class;
+$ordinary=$handoff::unfundedCourseLine([$line1],7,20000);
+check($ordinary===['line_id'=>10,'cents'=>20000]); // existing seal unchanged
+$discounted=$handoff::unfundedCourseLine([$line1,$line2],7,18000);
+check($discounted['line_id']===10&&$discounted['cents']===18000
+    &&preg_match('/^[a-f0-9]{64}$/D',$discounted['discount_lines_sha256'])===1);
+$embedded=array_replace($line1,['TOTAL'=>'180.00','DESC_IMPORT'=>'20.00']);
+$proof=$handoff::unfundedCourseLine([$embedded],7,18000);
+check($proof['line_id']===10&&$proof['cents']===18000
+    &&$proof['discount_lines_sha256']!==$discounted['discount_lines_sha256']);
+$changed=$handoff::unfundedCourseLine([$line1,array_replace($line2,['CONCEPTE'=>'Descompte Alumne PrisMa'])],7,18000);
+check($changed['discount_lines_sha256']!==$discounted['discount_lines_sha256']);
+foreach ([
+    [$line1,array_replace($line2,['SOURCE_ID'=>'8'])],
+    [$line1,array_replace($line2,['TOTAL'=>'20.00'])],
+    [$line1,array_replace($line2,['CONCEPTE'=>'Despeses de gestió'])],
+    [$line1,array_replace($line2,['DESC_IMPORT'=>'19.00'])],
+    [$line1,array_replace($line2,['IMPORT_BASE'=>'1.00'])],
+    [array_replace($embedded,['IMPORT_BASE'=>'199.00'])],
+    [$line1,array_replace($line1,['ID'=>'12'])],
+] as $wrong) {
+    $rejected=false;
+    try {$handoff::unfundedCourseLine($wrong,7,18000);}catch(DomainException){$rejected=true;}
+    check($rejected);
+}
+echo "PASS pre-issued original discount coverage, exact original anchor, immutable discount digest and exclusion of fees\n";

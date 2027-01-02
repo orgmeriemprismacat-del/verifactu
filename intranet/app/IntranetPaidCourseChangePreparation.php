@@ -15,6 +15,41 @@ require_once __DIR__.'/SifPaymentLinkAdminService.php';
  */
 final class IntranetPaidCourseChangePreparation
 {
+    /** INTRA's independent mirror of the exact signed unpaid identities.
+     * A multi-source mode is strictly a sorted list, not a document UUID. */
+    public static function validUnpaidOriginals(array $a):bool
+    {
+        if (!array_key_exists('source_invoice',$a)) return false;
+        $mode=$a['fiscal_plan']??null;$source=$a['source_invoice'];
+        $uuid=static fn(mixed $v):bool=>is_string($v)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
+        if ($mode==='MANUAL_UNPAID_NEW') return $source===null;
+        if ($mode==='MANUAL_UNPAID_REPLACEMENT') return $uuid($source);
+        if ($mode!=='MANUAL_UNPAID_MULTI_REPLACEMENT'||!is_array($source)||!array_is_list($source)
+            ||count($source)<2||count($source)>16||($a['fee_prior_cents']??0)!==0) return false;
+        foreach ($source as $id) if (!$uuid($id)) return false;
+        $sorted=array_values(array_unique($source));sort($sorted,SORT_STRING);
+        return $source===$sorted;
+    }
+
+    public static function validPartialMulti(array $a):bool
+    {
+        $ids=$a['source_invoices']??null;$paid=$a['paid_cents']??null;$target=$a['destination_price_cents']??null;
+        $fee=$a['fee_increment_cents']??null;$source=$a['source_price_cents']??null;
+        $mixed=($a['fiscal_plan']??null)==='MANUAL_MIXED_REPLACEMENT';
+        if((!$mixed&&($a['fiscal_plan']??null)!=='MANUAL_MULTI_REPLACEMENT')||!is_array($ids)||!array_is_list($ids)
+            ||count($ids)<2||count($ids)>16||!is_int($paid)||!is_int($target)||!is_int($source)||!is_int($fee)
+            ||$paid<=0||$paid>$source||$paid>=$target||$fee<=0||$fee>=$target||($a['fee_prior_cents']??null)!==0)return false;
+        foreach($ids as $id)if(!is_string($id)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))return false;
+        $sorted=array_values(array_unique($ids));sort($sorted,SORT_STRING);
+        if($ids!==$sorted)return false;
+        if(!$mixed)return !array_key_exists('source_unfunded_invoices',$a);
+        $unfunded=$a['source_unfunded_invoices']??null;
+        if($paid>=$source||!is_array($unfunded)||!array_is_list($unfunded)||count($unfunded)<1||count($unfunded)>=count($ids))return false;
+        foreach($unfunded as $id)if(!in_array($id,$ids,true))return false;
+        $sorted=array_values(array_unique($unfunded));sort($sorted,SORT_STRING);
+        return $unfunded===$sorted;
+    }
+
     /** Exact, non-PII scope for a durable preparation. The independent
      * authorization reader is responsible for current commercial/fiscal
      * evidence; none of these fields are inferred from the target price.
@@ -30,15 +65,13 @@ final class IntranetPaidCourseChangePreparation
         $fiscalIntent=!$manual&&!$unpaid&&($a['fiscal_resolved']??null)===false
             &&($a['requires_invoice_scope']??null)===true
             &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
-        $validUnpaid=$unpaid&&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
-            &&array_key_exists('source_invoice',$a)
-            &&($mode==='MANUAL_UNPAID_NEW'?$a['source_invoice']===null:
-                (is_string($a['source_invoice'])&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$a['source_invoice'])===1));
+        $validUnpaid=$unpaid&&self::validUnpaidOriginals($a);
         $fiscalReady=$manual
-            ? ($unpaid?$validUnpaid:$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
+            ? ($unpaid?$validUnpaid:($mode==='MANUAL_REPLACEMENT'||self::validPartialMulti($a)))&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
             : ($fiscalIntent||($a['fiscal_resolved']??null)===true)&&!array_key_exists('manual_fiscal_resolution',$a);
-        if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
+        if ((array_key_exists('source_unfunded_invoices',$a)&&$mode!=='MANUAL_MIXED_REPLACEMENT')
+            ||$id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
             ||($a['approved']??null)!==true||!$fiscalReady
@@ -68,7 +101,9 @@ final class IntranetPaidCourseChangePreparation
         $hasFees=array_key_exists('fee_prior_cents',$a)||array_key_exists('fee_increment_cents',$a);
         if ($hasFees) {
             $prior=$a['fee_prior_cents']??null;$increment=$a['fee_increment_cents']??null;
-            if (!$manual||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
+            if ((!$manual&&!($fiscalIntent&&$prior===0&&is_int($increment)&&$increment>0
+                    &&$a['paid_cents']>=$a['destination_price_cents']))
+                ||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
                 ||$prior+$increment<=0||$prior+$increment>=$a['destination_price_cents']
                 ||$prior>=$a['source_price_cents']
                 ||($prior>0&&$a['paid_cents']>$a['source_price_cents']))
@@ -76,10 +111,14 @@ final class IntranetPaidCourseChangePreparation
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         }
         if ($manual) $scope['fiscal_plan']=$mode;
+        if(self::validPartialMulti($a)){
+            $scope['source_invoices']=$a['source_invoices'];
+            if($mode==='MANUAL_MIXED_REPLACEMENT')$scope['source_unfunded_invoices']=$a['source_unfunded_invoices'];
+        }
         if ($unpaid) {
             // Reserve and stage only. No positive monetary approval, no
             // payment/transfer and no implicit fiscal resolution.
-            if (!$hasFees&&$mode!=='MANUAL_UNPAID_REPLACEMENT')
+            if (!$hasFees&&$mode==='MANUAL_UNPAID_NEW')
                 throw new DomainException('REVIEW: unpaid fiscal obligation requires fees or prior invoice');
             $scope['source_invoice']=$a['source_invoice'];
         }
@@ -262,7 +301,7 @@ final class IntranetPaidCourseChangePreparation
             $held=true;
             $read=function() use ($db,$web,$id,$dni,$edition,$actor,$readApproval,$stageFence):array {
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
-                $db->begin_transaction();
+                if (!$db->begin_transaction()) throw new RuntimeException('WEB preparation transaction unavailable');
                 $a=$readApproval($db,$id,$actor,$edition);
                 if (!is_array($a)) throw new DomainException('REVIEW: missing independent approval');
                 $scope=self::scope($a,$actor,$id,$edition);
