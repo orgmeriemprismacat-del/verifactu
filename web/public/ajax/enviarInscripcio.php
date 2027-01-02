@@ -820,11 +820,14 @@ try {
 	
 	$uc107Signer = null;
 	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || (getenv('SIF_ENV') === 'production' && getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1')) {
+        || (getenv('SIF_ENV') === 'production' && (getenv('SIF_PAYMENT_COURSE_ACCESS_PROD_ENABLED') === '1'
+            || CourseCheckoutToken::productionPermanentAvailable()))) {
 		$uc107SqlStage = 'PAYMENT_LINK_PREFLIGHT';
 		$uc107PaymentBase = PrismaPayUrls::url('/pagament/#');
 		$uc107Signer = CourseCheckoutToken::enrollmentSigner($uc107Store->databaseScope(), (string)$keyEncr);
 	}
+	if (getenv('SIF_ENV')==='production' && $uc107Signer===null)
+		error_log('COURSE_PAYMENT_PERMANENT_SECRET_UNAVAILABLE legacy_fallback=1');
 	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
 	$uc107BeforeEffects = true;
