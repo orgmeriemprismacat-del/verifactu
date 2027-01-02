@@ -940,9 +940,8 @@ class PagamentGrupAutomatic {
          ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
       $useFresh = $otpEnabled && is_string($freshProof)
          && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
-      if ($otpEnabled && (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-         || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))) {
-         throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT');
+      if ($otpEnabled) {
+         self::assertGroupedOtpRenderAvailable($this->tipusInsc);
       }
       if ($otpEnabled && $this->tipusInsc === 'G'
          && !filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
@@ -1111,6 +1110,36 @@ class PagamentGrupAutomatic {
       }
 
       return $mostrar;
+   }
+
+   /**
+    * Keep the grouped view aligned with the authoritative PAY OTP source policy.
+    * PROD is allowed only on PAY with the actual SIF policy loaded and qualified.
+    * This admits rendering, not access verification, recipient or money.
+    */
+   private static function assertGroupedOtpRenderAvailable(string $type): void {
+      if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
+         throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT', 503);
+      }
+      $environment = getenv('SIF_ENV');
+      if ($environment === 'production') {
+         $source = match ($type) {
+            'P' => 'PACK',
+            'G' => 'GRUP',
+            default => null,
+         };
+         // pay-web.php loads the SIF autoloader; a standalone WEB renderer must
+         // fail closed instead of duplicating/replacing the production gate.
+         if ($source === null
+            || !class_exists(\Prisma\Sif\Service\GroupedPaymentAccessOtpService::class)
+            || !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::productionSource($source)) {
+            throw new RuntimeException('GROUPED_OTP_PRODUCTION_SOURCE_NOT_READY', 503);
+         }
+         return;
+      }
+      if (!in_array($environment, ['development', 'preproduction'], true)) {
+         throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT', 503);
+      }
    }
 
    /*
