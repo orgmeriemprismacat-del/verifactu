@@ -1938,6 +1938,7 @@
     "database/migrations/2026_12_14_course_payer_v2.sql",
     "database/migrations/2026_12_18_course_payer_events.sql",
     "database/migrations/2026_12_20_course_payer_withdrawal.sql",
+    "bin/course-payer-v2.php",
     "database/migrations/2026_12_25_000090_invoice_payment_link.sql",
     "database/migrations/2026_12_26_000091_invoice_payment_link_retirement.sql",
     "database/migrations/2026_12_26_000092_invoice_payment_link_external_bank.sql",
