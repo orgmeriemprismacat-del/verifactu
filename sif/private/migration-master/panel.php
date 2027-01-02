@@ -128,8 +128,15 @@ final class MigrationMasterPanel
         if($env!=='production'||($job['task']??null)!=='dev-graph-apply-panel'||($job['status']??null)!=='UNCERTAIN'||!self::name($job['run']??null))return '';
         $base='migration-dev-graph-data/'.$job['run'].'/';$h=[self::class,'h'];
         $out='<div style="border:1px solid #d5e0e6;border-radius:8px;padding:.8rem;margin:.75rem 0"><h3>APPLY incert · contrast dels fitxers</h3><ul>';
-        $expected=['cron.php'=>'32244248cbb0e3bbbb878dc2e82def358da772fee9a15abf5db259880dbd345f','panel-apply-cron.php'=>'8fc827fe84b56967edd91e877182dde8e88c44dd26d5e864f1126c69b8cd1424','panel-authorization.php'=>'d64e663cc84cc0264cbaf3753fa467c05e5e42c097190f3b22c9685b47bee6e4'];
-        foreach($expected as $name=>$sha){$path=$private.'/migration-dev-graph/'.$name;$good=realpath($path)===$path&&!is_link($path)&&is_file($path)&&filesize($path)<1048576&&hash_file('sha256',$path)===$sha;$out.='<li>'.$h($name).' · '.($good?'VERSIÓ EXACTA':'ABSENT O VERSIÓ DIFERENT').'</li>';}
+        $expected=['cron.php'=>'32244248cbb0e3bbbb878dc2e82def358da772fee9a15abf5db259880dbd345f','panel-apply-cron.php'=>'f0fcec66e070eb051b14deec2270ae1f100ce1c6bacd42fa4757bf63e1b7d476','panel-authorization.php'=>'d64e663cc84cc0264cbaf3753fa467c05e5e42c097190f3b22c9685b47bee6e4'];
+        foreach($expected as $name=>$sha){
+            $path=$private.'/migration-dev-graph/'.$name;$bytes=realpath($path)===$path&&!is_link($path)&&is_file($path)&&filesize($path)<1048576?@file_get_contents($path):false;
+            $observed='ABSENT O VERSIÓ DIFERENT';if(is_string($bytes)){
+                $raw=hash('sha256',$bytes);$normalized=hash('sha256',str_replace("\r\n","\n",$bytes));
+                if($raw===$sha)$observed='VERSIÓ EXACTA';elseif($normalized===$sha)$observed='VERSIÓ EQUIVALENT CRLF';
+                elseif($name==='panel-apply-cron.php'&&$normalized==='8fc827fe84b56967edd91e877182dde8e88c44dd26d5e864f1126c69b8cd1424')$observed='VERSIÓ ANTERIOR · cal el pedaç CRLF';
+            }$out.='<li>'.$h($name).' · '.$h($observed).'</li>';
+        }
         $dir=$private.'/'.rtrim($base,'/');$good=realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0&&is_writable($dir);$out.='<li>Directori del run · '.($good?'PRIVAT I ESCRIVIBLE DES DEL PANELL':'REVISAR DIRECTORI/PERMISOS').'</li>';
         foreach(['panel-apply-authorization.json','apply-state.json','apply-report.json'] as $name){$path=$private.'/'.$base.$name;$present=is_file($path);$good=$present&&realpath($path)===$path&&!is_link($path)&&(fileperms($path)&0077)===0&&is_readable($path);$out.='<li>'.$h($name).' · '.($good?'PRESENT':($present?'REVISAR PERMISOS':'ABSENT')).'</li>';}
         $r=self::json($private,$base.'apply-report.json');$code=$r['code']??null;if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code))$out.='<li>Codi del propietari · '.$h($code).'</li>';

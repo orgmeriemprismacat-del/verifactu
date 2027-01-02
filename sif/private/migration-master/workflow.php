@@ -217,6 +217,23 @@ final class MigrationMasterWorkflow
             &&($held['run']??null)===$run&&in_array($held['status']??null,['RUNNING','UNCERTAIN','PAUSED'],true)
             &&(($held['task']??null)==='economic-apply'||(($held['task']??null)==='economic-verify'&&($held['recovery']??false)===true));
     }
+    /** One narrowly identified pre-lock boot failure: the old panel owner
+     * rejected the byte-exact CRLF canonical engine before devGraphLock(),
+     * hence before a transaction or state write. Do not repair general
+     * UNCERTAIN jobs, replace authorizations, or rebind the sealed engine. */
+    static function graphCrlfBootRepair(string $private,array $held,array $current):bool{
+        if(($held['task']??null)!=='dev-graph-apply-panel'||($held['environment']??null)!=='production'||($held['run']??null)!=='prod-historical-bulk-20270102-03'||($held['status']??null)!=='UNCERTAIN'||($held['code']??null)!=='MASTER_OWNER_REVIEW'||($held['ticks']??null)!==1||($held['owner_status']??null)!==null||($held['report_sha']??null)!==null)return false;
+        $entry='migration-dev-graph/panel-apply-cron.php';$old=$held['pins']??[];
+        // Exact downloaded PROD files; original wrapper checks the raw SHA of
+        // cron.php against the LF SHA and necessarily fails on these bytes.
+        if(($old[$entry]??null)!=='de142b5f78610d6617981fb3dca65017bb352d2445bd03214f4d1c640e4ab46c'||($old['migration-dev-graph/cron.php']??null)!=='ee58dc7f4b661ebdd3dae0ec7490f04e1744a50c04ad04b5caaae6373e8d9a74'||($old['migration-dev-graph/panel-authorization.php']??null)!=='483e584d5cd4aa7e2a7039dfef4a8426769c4025dbba6da8acc8921c0adbe9de')return false;
+        // Only the single reviewed patch in its LF or CRLF encoding is valid.
+        if(!in_array($current[$entry]??null,['f0fcec66e070eb051b14deec2270ae1f100ce1c6bacd42fa4757bf63e1b7d476','cbcd4fa16762db9181e9571de2fd1305c1921a3c874ba59ac5c7f1ba90b4ef3c'],true))return false;
+        $old[$entry]=$current[$entry];if($old!==$current)return false;
+        $base='migration-dev-graph-data/'.$held['run'].'/';
+        foreach(['apply-state.json','apply-report.json','verify-state.json','verify-report.json'] as $name)if(file_exists(self::safe($private,$base.$name)))return false;
+        return true;
+    }
     static function enqueue(string $private,array $c,array $post,array &$s,int $now):void{
         $id=$post['task']??null;$run=$post['run']??null;$env=$c['environment']??null;
         self::need(is_string($id)&&is_string($run)&&is_string($env),'MASTER_TASK');
@@ -224,7 +241,11 @@ final class MigrationMasterWorkflow
         self::need($id!=='economic-dev-export','MASTER_DEV_GRAPH_REPLACES_V1');
         $held=$s['job']??null;$recovery=self::canRecover($held,$id,$run,$env);
         $graphResume=in_array($id,['dev-graph-apply','dev-graph-apply-panel','dev-graph-supplement-apply','dev-graph-remaining-apply'],true)&&($held['task']??null)===$id&&($held['run']??null)===$run&&($held['status']??null)==='UNCERTAIN'&&($held['environment']??null)===$env;
-        if($graphResume)self::need(self::configPins($private,$t)===$held['pins'],'MASTER_GRAPH_ORIGINAL_PIN');
+        $repair=false;$resumePins=null;
+        if($graphResume){
+            $resumePins=self::configPins($private,$t);
+            if($resumePins!==$held['pins']){$repair=$id==='dev-graph-apply-panel'&&self::graphCrlfBootRepair($private,$held,$resumePins);self::need($repair,'MASTER_GRAPH_ORIGINAL_PIN');}
+        }
         self::need($graphResume||$recovery||!self::blocked($s)||(($held['status']??null)==='PAUSED'&&($held['task']??null)===$id&&($held['run']??null)===$run),'MASTER_ACTIVE');
         $key=hash('sha256',$env."\0".$id."\0".$run);
         $r=self::report($private,$t,$run);
@@ -239,8 +260,11 @@ final class MigrationMasterWorkflow
         if($t['write'])self::need(($post['ack']??null)==='1','MASTER_OWNER_APPROVAL');
         self::need(count($s['history'])<512||isset($s['history'][$key]),'MASTER_HISTORY_LIMIT');
         if($id==='dev-graph-apply-panel')self::panelGraphAuthorization($private,$run,$post,$now);
+        $pins=self::configPins($private,$t);if($resumePins!==null)self::need($pins===$resumePins,'MASTER_GRAPH_ORIGINAL_PIN');
         $s['job']=['key'=>$key,'task'=>$id,'run'=>$run,'environment'=>$env,'status'=>'QUEUED','write'=>$t['write'],
-            'pins'=>self::configPins($private,$t),'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'recovery'=>$recovery,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
+            'pins'=>$pins,'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'recovery'=>$recovery,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
+        if($repair)$s['job']['pin_repair']=['reason'=>'EXACT_CRLF_PRELOCK_BOOT','previous_entry_sha256'=>$held['pins'][$t['entry']],'entry_sha256'=>$pins[$t['entry']],'utc'=>gmdate('c',$now)];
+        elseif($graphResume&&isset($held['pin_repair']))$s['job']['pin_repair']=$held['pin_repair'];
         $s['history'][$key]=['status'=>'QUEUED','task'=>$id,'run'=>$run,'ticks'=>$s['job']['ticks']];self::save($private,$s);
     }
     static function finish(string $private,array &$s,string $status,?string $code=null):void{
