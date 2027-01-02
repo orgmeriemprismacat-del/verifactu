@@ -205,10 +205,6 @@ final class InvoiceRepository
         if (getenv('SIF_WEB_FACT_RELS_OUTBOX_ENABLED') === '1') {
             (new \Prisma\Sif\Service\WebInvoiceRelationOutbox())->enqueue($db, $uuid);
         }
-        if (getenv('SIF_LEGACY_INVOICE_COMPAT_ENABLED') === '1'
-            && \Prisma\Sif\Service\TransitionalInvoiceCompatCron::enabled()) {
-            (new \Prisma\Sif\Service\WebInvoiceRelationOutbox(true))->enqueue($db, $uuid);
-        }
 
         return [
             'uuid_factura' => $uuid,

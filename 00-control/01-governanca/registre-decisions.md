@@ -1,6 +1,6 @@
-## 2027-01-02 · DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01 — Projecció de factures natives SIF a GESTIÓ i WEB
+## 2027-01-02 · DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01 — Retirada de la proposta de sincronització transitòria #3177
 
-**ACORDADA expressament per Meriem:** sincronitzar `gestio.factures`, `web.fact_rels` i `FACTURA_RELACIONADA` aprofitant els crons existents i recuperar les factures natives ja emeses sense reemetre-les. Lane postcommit idempotent, grup únic acreditat, revisió de conflictes i exclusió històrica; portes absents/0, DDL additiva no aplicada, cutover WEB/drenatge legacy i verificació física pendents. [Decisió](DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01.md). Proves PHP WASM locals; cap dada ni flag modificat.
+**ACORDADA expressament per Meriem:** retirar íntegrament el codi, migració additiva, flags proposats i documentació operativa específica de [#3177](https://github.com/orgmeriemprismacat-del/verifactu/pull/3177), sense substituir-los per una altra implementació ni alterar el flux anterior de cobrament. **SUPERADA** la proposta DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01 (traça a #3177); no s'esborra l'històric Git. [Decisió](DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01.md). Cap dada, flag, cron o desplegament modificat.
 
 ## 2027-01-01 · DEC-MIG-PRIORITY-REBUILD-2027-01-01-01 — Migrar i reconstruir abans de l'auditoria global
 

@@ -45,10 +45,6 @@ try {
         TransitionalCronEnvironment::environment($config);
         TransitionalCronEnvironment::assertConnectedSif($db);
     }
-    // Covers manual, before-payment and rectified native invoices even when
-    // the PDF queue is empty. This is separate from document generation.
-    $compatibility = getenv('SIF_LEGACY_INVOICE_COMPAT_ENABLED') === '1'
-            ? \Prisma\Sif\Service\TransitionalInvoiceCompatCron::runSafely($config, $db) : ['status'=>'DISABLED'];
     $transitionalOnly = in_array($config['env'] ?? null, ['preproduction', 'production'], true)
         && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0';
     if ($transitionalOnly) {
@@ -136,7 +132,6 @@ try {
         'status' => $failed > 0 ? 'BATCH_REVIEW'
             : ($processed > 0 ? 'BATCH_COMPLETED' : ($inflight > 0 ? 'WAIT_INFLIGHT'
                 : ($pending > 0 ? 'WAIT_RETRY' : ($failedExisting > 0 ? 'BATCH_REVIEW' : 'IDLE')))),
-        'legacy_invoice_compat' => $compatibility,
         'batch_limit' => 10,
         'selected' => $selected,
         'processed' => $processed,
