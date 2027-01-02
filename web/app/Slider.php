@@ -88,8 +88,7 @@ class Slider {
 
    /*
    * @brief Obtens el titol del slider
-   * @return Si el curs té un titol, retorna el nom del slider. Altrament, null.
-   * @throws Si el curs no té un titol, envia l'excepció «No existeix el nom del slider»
+   * @return El títol del slider o null per a una campanya només amb imatge.
    */
    private function __obtenirTitol() {
       // Image-only campaigns deliberately have no heading.

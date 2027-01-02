@@ -126,14 +126,22 @@ final class GiftLegacyLinkToken
     }
 
     /**
-     * Historical WEB DEV has a short shared key. Do not silently relax the
-     * production/native requirement or permit CBC with a short key.
-     * The selected database must come from the actual connection.
+     * Historical WEB keys may be shorter than 16 bytes. For authenticated
+     * v2 only, accept a nonblank current PROD key from the actual approved
+     * WEB database. Keep the PROD derivation stable across gestio -> web.
+     * HKDF separates contexts; it does not add entropy to the legacy key.
+     * Existing long-key and DEV derivations remain byte-identical.
      */
     private static function resolveKey(string $secret, ?string $database): string
     {
+        if (trim($secret) === '') {
+            throw new RuntimeException('UC017_GIFT_LINK_SECRET_INVALID');
+        }
         if (strlen($secret) >= 16) return $secret;
-        if (strlen($secret) < 6 || trim($secret) === '' || $database !== 'web_dev'
+        if (getenv('SIF_ENV') === 'production' && in_array($database, ['gestio', 'web'], true)) {
+            return hash_hkdf('sha256', $secret, 32, 'prisma:production:UC017:gift-link:v2');
+        }
+        if (strlen($secret) < 6 || $database !== 'web_dev'
             || getenv('SIF_ENV') !== 'development') {
             throw new RuntimeException('UC017_GIFT_LINK_SECRET_INVALID');
         }

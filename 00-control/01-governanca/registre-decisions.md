@@ -7337,3 +7337,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-WEB-PROD-INCIDENCIES-2027-01-02-02 · Incidències de posada en servei WEB
 
 [Correcció i límits](DEC-WEB-PROD-INCIDENCIES-2027-01-02-02.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-INCIDENCIES-2027-01-02.md). Dins recuperació original aprovada DEC-WEB-PUBLIC-PROD-2027-01-02-01: 1201 títol slider opcional, targetes docents/autors i destí públic compartit amb noindex, avís festius HTML limitat, etiqueta regal sense filtrar codi. Diagnòstic reproduït allowlist DEV stale (configuració manual PROD), clau params curta incompatible amb PROD; política criptogràfica nova pendent de decisió. Proves locals PASS; BD/HTTP/FTP/SMTP/TPV i desplegament no acreditats. No dades ni flags.
+
+### DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01 · Compatibilitat clau curta REGAL PROD
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/UC017-PROD-CLAU-LEGACY-2027-01-02.md). SUPERADA PARCIALMENT la limitació a DEV de DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04 i el NO-GO per longitud de DEC-WEB-PROD-INCIDENCIES-2027-01-02-02. Acceptar clau vigent no buida (sense mínim) només per v2 PROD, BD gestio/web, HKDF de domini estable; clau llarga i DEV anteriors compatibles, no s'amplia CBC curt ni PRE/TEST. Lector KO, còpia PAY i manifest alineats. HKDF no augmenta entropia. Slider sense títol confirmat. Proves PHP sense BD PASS; cap dada, flag o desplegament.
