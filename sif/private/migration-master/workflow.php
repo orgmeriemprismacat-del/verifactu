@@ -229,7 +229,18 @@ final class MigrationMasterWorkflow
         if(($old[$entry]??null)!=='de142b5f78610d6617981fb3dca65017bb352d2445bd03214f4d1c640e4ab46c'||($old['migration-dev-graph/cron.php']??null)!=='ee58dc7f4b661ebdd3dae0ec7490f04e1744a50c04ad04b5caaae6373e8d9a74'||($old['migration-dev-graph/panel-authorization.php']??null)!=='483e584d5cd4aa7e2a7039dfef4a8426769c4025dbba6da8acc8921c0adbe9de')return false;
         // Only the single reviewed patch in its LF or CRLF encoding is valid.
         if(!in_array($current[$entry]??null,['f0fcec66e070eb051b14deec2270ae1f100ce1c6bacd42fa4757bf63e1b7d476','cbcd4fa16762db9181e9571de2fd1305c1921a3c874ba59ac5c7f1ba90b4ef3c'],true))return false;
-        $old[$entry]=$current[$entry];if($old!==$current)return false;
+        $old[$entry]=$current[$entry];
+        // The operator also switched graph.local.php to APPLY with the exact
+        // same run, export, manifest, sealed preview, 15 s budget and null
+        // manual permit. These are the reviewed PROD bytes (CRLF and LF).
+        // Permit ONLY this pin transition from the observed original pin.
+        // The CLI still validates the config and all sealed dependencies.
+        $local='migration-dev-graph/graph.local.php';
+        if(($old[$local]??null)!==($current[$local]??null)){
+            if(($old[$local]??null)!=='09261b55aba37535eb82c3adcf6a017ddfbfd8c2f01109af662696052673f3b0'||!in_array($current[$local]??null,['c7bb6622919eb5186fc27a780e19d20c850cfc2208fa77bb66e92e2f28c6eb1d','3e25e3e97a806ed58409374748fc9aef1225e0133348635c8678edc501d40551'],true))return false;
+            $old[$local]=$current[$local];
+        }
+        if($old!==$current)return false;
         $base='migration-dev-graph-data/'.$held['run'].'/';
         foreach(['apply-state.json','apply-report.json','verify-state.json','verify-report.json'] as $name)if(file_exists(self::safe($private,$base.$name)))return false;
         return true;
@@ -263,7 +274,10 @@ final class MigrationMasterWorkflow
         $pins=self::configPins($private,$t);if($resumePins!==null)self::need($pins===$resumePins,'MASTER_GRAPH_ORIGINAL_PIN');
         $s['job']=['key'=>$key,'task'=>$id,'run'=>$run,'environment'=>$env,'status'=>'QUEUED','write'=>$t['write'],
             'pins'=>$pins,'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'recovery'=>$recovery,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
-        if($repair)$s['job']['pin_repair']=['reason'=>'EXACT_CRLF_PRELOCK_BOOT','previous_entry_sha256'=>$held['pins'][$t['entry']],'entry_sha256'=>$pins[$t['entry']],'utc'=>gmdate('c',$now)];
+        if($repair){
+            $s['job']['pin_repair']=['reason'=>'EXACT_CRLF_PRELOCK_BOOT','previous_entry_sha256'=>$held['pins'][$t['entry']],'entry_sha256'=>$pins[$t['entry']],'utc'=>gmdate('c',$now)];
+            if($held['pins'][$t['cfg']]!==$pins[$t['cfg']])$s['job']['pin_repair']['reviewed_config']=['previous_sha256'=>$held['pins'][$t['cfg']],'sha256'=>$pins[$t['cfg']]];
+        }
         elseif($graphResume&&isset($held['pin_repair']))$s['job']['pin_repair']=$held['pin_repair'];
         $s['history'][$key]=['status'=>'QUEUED','task'=>$id,'run'=>$run,'ticks'=>$s['job']['ticks']];self::save($private,$s);
     }
