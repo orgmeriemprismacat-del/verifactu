@@ -115,6 +115,7 @@ final class MigrationMasterWorkflow
         if($r===null)return null;
         $v=$r['value'];
         $formats=['migration-residual-supplement/dev-cron.php'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1','migration-residual-supplement/prod-cron.php'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1','migration-supplement/dev-cron.php'=>'PRISMA_HELD_SUPPLEMENT_V1','migration-supplement/prod-cron.php'=>'PRISMA_HELD_SUPPLEMENT_V1','migration-residual-stage/holds-cron.php'=>'PRISMA_GRAPH_HOLD_REVIEW_V1','migration-residual-stage/stage-cron.php'=>'PRISMA_RESIDUAL_STAGE_V1','migration-dev-graph/export-cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-dev-graph/panel-apply-cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-dev-graph/cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration-economic-final/dev-export-cron.php'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','migration-economic-final/prepare-cron.php'=>'PRISMA_ECONOMIC_PREPARATION_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
+        if(self::amountEntry($t))$formats[$t['entry']]='PRISMA_DEV_HISTORICAL_GRAPH_V1';
         if(isset($formats[$t['entry']]))self::need(($v['format']??null)===$formats[$t['entry']],'MASTER_REPORT_FORMAT');
         if(isset($v['run'])&&$v['run']!==$run){
             // A shared reader report can still belong to an older run.
@@ -158,6 +159,9 @@ final class MigrationMasterWorkflow
             self::need(($s['busy']??null)===false&&empty($s['auto'])&&(($s['phase']??null)==='finished'||empty($s['armed'])),'MASTER_LOT_ACTIVE');
         }
     }
+    static function amountEntry(array $t):bool{
+        return in_array($t['entry'],['migration-dev-graph/amount-preview-cron.php','migration-dev-graph/amount-apply-cron.php','migration-dev-graph/amount-verify-cron.php'],true);
+    }
     static function stageGuard(string $private,array $t,string $run,?array $report,bool $recovery=false):void{
         // A normalized historical receipt is accepted only by the explicit
         // direct entry, not by the old byte-exact permitted engine.
@@ -168,8 +172,12 @@ final class MigrationMasterWorkflow
             if($mode==='APPLY')self::need(in_array($r['mode']??null,['preview','apply'],true)&&($r['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
             if($mode==='VERIFY'&&!$recovery)self::need(in_array($r['mode']??null,['apply','verify'],true)&&($r['status']??null)==='FINISHED','MASTER_APPLY_REQUIRED');
         }
-        if(in_array($t['entry'],['migration-dev-graph/cron.php','migration-dev-graph/panel-apply-cron.php','migration-supplement/prod-cron.php','migration-residual-supplement/prod-cron.php'],true)){
-            $base=(match($t['entry']){'migration-supplement/prod-cron.php'=>'migration-supplement-prod-data/','migration-residual-supplement/prod-cron.php'=>'migration-residual-supplement-prod-data/',default=>'migration-dev-graph-data/'}).$run.'/';$mode=$t['mode'][1];
+        if(self::amountEntry($t)||in_array($t['entry'],['migration-dev-graph/cron.php','migration-dev-graph/panel-apply-cron.php','migration-supplement/prod-cron.php','migration-residual-supplement/prod-cron.php'],true)){
+            if(self::amountEntry($t)){
+                $parent=self::json(self::safe($private,'migration-dev-graph-data/prod-historical-bulk-20270102-03/apply-report.json'))['value']??[];
+                self::need(($parent['run']??null)==='prod-historical-bulk-20270102-03'&&($parent['status']??null)==='FINISHED'&&($parent['mode']??null)==='APPLY'&&($parent['preview_sha256']??null)==='2dfa7bc79bd14aafdcc3d805f473c3c0dbc508f06fcc63799eeba6aa8b42806a'&&is_int($parent['total']??null)&&$parent['total']>0&&($parent['processed']??null)===$parent['total'],'MASTER_GRAPH_PARENT_APPLY_REQUIRED');
+            }
+            $base=(self::amountEntry($t)?'migration-amount-residual-data/':match($t['entry']){'migration-supplement/prod-cron.php'=>'migration-supplement-prod-data/','migration-residual-supplement/prod-cron.php'=>'migration-residual-supplement-prod-data/',default=>'migration-dev-graph-data/'}).$run.'/';$mode=$t['mode'][1];
             if($mode==='APPLY'){
                 $preview=self::json(self::safe($private,$base.'preview-report.json'))['value']??[];
                 self::need(($preview['status']??null)==='FINISHED','MASTER_PREVIEW_REQUIRED');
@@ -192,9 +200,9 @@ final class MigrationMasterWorkflow
     }
     /** Only an authenticated, explicit panel APPLY creates operator evidence.
      * No modification of local PHP configurations or fabricated backup hashes. */
-    static function panelGraphAuthorization(string $private,string $run,array $post,int $now):void{
+    static function panelGraphAuthorization(string $private,string $run,array $post,int $now,bool $amount=false):void{
         require_once self::safe($private,'migration-dev-graph/panel-authorization.php');
-        $base='migration-dev-graph-data/'.$run.'/';
+        $base=($amount?'migration-amount-residual-data/':'migration-dev-graph-data/').$run.'/';
         $preview=self::json(self::safe($private,$base.'preview-report.json'))['value']??[];
         self::need(($preview['run']??null)===$run&&DevGraphPanelAuthorization::hex($preview['report_sha256']??null),'MASTER_GRAPH_PREVIEW_REQUIRED');
         $sealed=self::json(self::safe($private,$base.$preview['report_sha256']));
@@ -251,7 +259,7 @@ final class MigrationMasterWorkflow
         $t=self::descriptor($id,$env,$run);
         self::need($id!=='economic-dev-export','MASTER_DEV_GRAPH_REPLACES_V1');
         $held=$s['job']??null;$recovery=self::canRecover($held,$id,$run,$env);
-        $graphResume=in_array($id,['dev-graph-apply','dev-graph-apply-panel','dev-graph-supplement-apply','dev-graph-remaining-apply'],true)&&($held['task']??null)===$id&&($held['run']??null)===$run&&($held['status']??null)==='UNCERTAIN'&&($held['environment']??null)===$env;
+        $graphResume=in_array($id,['dev-graph-apply','dev-graph-apply-panel','dev-graph-amount-apply','dev-graph-supplement-apply','dev-graph-remaining-apply'],true)&&($held['task']??null)===$id&&($held['run']??null)===$run&&($held['status']??null)==='UNCERTAIN'&&($held['environment']??null)===$env;
         $repair=false;$resumePins=null;
         if($graphResume){
             $resumePins=self::configPins($private,$t);
@@ -270,7 +278,7 @@ final class MigrationMasterWorkflow
         self::need(($post['confirm']??null)===$word.' '.$id.' '.$run,'MASTER_CONFIRM');
         if($t['write'])self::need(($post['ack']??null)==='1','MASTER_OWNER_APPROVAL');
         self::need(count($s['history'])<512||isset($s['history'][$key]),'MASTER_HISTORY_LIMIT');
-        if($id==='dev-graph-apply-panel')self::panelGraphAuthorization($private,$run,$post,$now);
+        if(in_array($id,['dev-graph-apply-panel','dev-graph-amount-apply'],true))self::panelGraphAuthorization($private,$run,$post,$now,$id==='dev-graph-amount-apply');
         $pins=self::configPins($private,$t);if($resumePins!==null)self::need($pins===$resumePins,'MASTER_GRAPH_ORIGINAL_PIN');
         $s['job']=['key'=>$key,'task'=>$id,'run'=>$run,'environment'=>$env,'status'=>'QUEUED','write'=>$t['write'],
             'pins'=>$pins,'issued'=>$now,'expires'=>$now+43200,'ticks'=>(int)($prior['ticks']??0),'recheck'=>$recheck,'recovery'=>$recovery,'report_sha'=>$r['sha']??null,'owner_status'=>$r['value']['status']??null,'code'=>null];
@@ -347,7 +355,7 @@ final class MigrationMasterWorkflow
             if(!$t['write']&&$j['task']==='web-check')self::need(($after['value']['mode']??null)==='check','MASTER_RESULT_MODE');
             if($t['write']&&str_contains($t['entry'],'web-prod-phase2-online'))self::need(($after['value']['mode']??null)==='apply'||($after['value']['status']??null)==='ALREADY_FINISHED_NO_WRITES','MASTER_RESULT_MODE');
             if($t['mode']&&$t['mode'][0]==='operation')self::need(($after['value']['mode']??null)===strtolower($t['mode'][1]),'MASTER_RESULT_MODE');
-            if(in_array($t['entry'],['migration-dev-graph/cron.php','migration-dev-graph/panel-apply-cron.php','migration-supplement/prod-cron.php','migration-residual-supplement/prod-cron.php'],true))self::need(($after['value']['mode']??null)===$t['mode'][1],'MASTER_RESULT_MODE');
+            if(self::amountEntry($t)||in_array($t['entry'],['migration-dev-graph/cron.php','migration-dev-graph/panel-apply-cron.php','migration-supplement/prod-cron.php','migration-residual-supplement/prod-cron.php'],true))self::need(($after['value']['mode']??null)===$t['mode'][1],'MASTER_RESULT_MODE');
             $s['job']['owner_status']=$after['value']['status']??null;$s['job']['report_sha']=$after['sha'];
             if(($j['recovery']??false)&&($after['value']['status']??null)!=='FINISHED')throw new DomainException('MASTER_RECOVERY_NOT_VERIFIED');
             if(self::terminal($t,$after)){self::finish($private,$s,'FINISHED');return;}
@@ -387,7 +395,7 @@ final class MigrationMasterWorkflow
         if(self::blocked($s)&&($j['status']??null)!=='PAUSED'){
             $button=($j['status']==='QUEUED')?'master_pause':'master_review';
             $o.='<form method="post">'.$hidden.'<button name="action" value="'.$button.'">'.($button==='master_pause'?'Atura després del tick':'Contrasta el rebut terminal (no reexecuta)').'</button></form>';
-            if(in_array($j['task']??null,['dev-graph-apply','dev-graph-apply-panel','dev-graph-supplement-apply','dev-graph-remaining-apply'],true)&&($j['status']??null)==='UNCERTAIN'){
+            if(in_array($j['task']??null,['dev-graph-apply','dev-graph-apply-panel','dev-graph-amount-apply','dev-graph-supplement-apply','dev-graph-remaining-apply'],true)&&($j['status']??null)==='UNCERTAIN'){
                 $o.='<form method="post">'.$hidden.'<input type="hidden" name="task" value="'.$h($j['task']).'"><input type="hidden" name="run" value="'.$h($j['run']).'"><p>Reprendre només el mateix APPLY amb els pins i el PREVIEW originals. El propietari comprova els commits existents abans d’inserir. Confirmació: <code>REPRENDRE '.$h($j['task']).' '.$h($j['run']).'</code>.</p><input name="confirm" required maxlength="180"><label><input type="checkbox" name="ack" value="1" required> Mantinc còpia i permís vàlids</label><button name="action" value="master_enqueue">Reprendre graf amb verificació</button></form>';
             }
             if(self::canRecover($j,'economic-verify',$j['run'],$env)){
@@ -401,11 +409,18 @@ final class MigrationMasterWorkflow
             $run=($j['task']??null)==='dev-graph-preview'||($j['task']??null)==='dev-graph-apply-panel'?($j['run']??''):'';
             $word=($j['task']??null)==='dev-graph-apply-panel'?'REPRENDRE':'APLICAR';
             $o.='<details open><summary><b>APPLY de grafs · còpia Comvive confirmada</b></summary><p>Només el PREVIEW complet i segellat. La declaració manual no acredita checksums ni restauració provada pel migrador. Atura els escriptors i no reprenguis activitat fins al final.</p><form method="post">'.$hidden.'<input type="hidden" name="task" value="dev-graph-apply-panel"><p><label>Run del PREVIEW <input name="run" required maxlength="80" value="'.$h($run).'"></label></p><p><label>Referència de còpia Comvive (data/hora o identificador, no credencials) <input name="provider_backup_ref" maxlength="160"></label></p><p><label>Referència de còpia manual de BD actual (data/hora o identificador) <input name="manual_backup_ref" maxlength="160"></label></p><p><label><input type="checkbox" name="graph_backup_confirmed" value="1" required> Confirmo una còpia recuperable i coherent de les BD, fitxers i configuració, inclosa la intranet antiga; he comprovat la disponibilitat de restauració i aturat els escriptors. Mantinc el tall durant APPLY.</label></p><p><label><input type="checkbox" name="ack" value="1" required> Autoritzo l’APPLY dels components READY, sense sobreescriure dades noves.</label></p><p>Confirmació: <code>'.$h($word.' dev-graph-apply-panel '.$run).'</code></p><input name="confirm" required maxlength="180" autocomplete="off" value="'.$h($run!==''?$word.' dev-graph-apply-panel '.$run:'').'"><p><button name="action" value="master_enqueue">Encarrega APPLY amb còpia confirmada</button></p></form></details>';
+            $amountRun='prod-historical-amount-residual-20270102-01';
+            try{$amountPreview=self::json(self::safe($private,'migration-amount-residual-data/'.$amountRun.'/preview-report.json'))['value']??[];$amountApply=self::json(self::safe($private,'migration-amount-residual-data/'.$amountRun.'/apply-report.json'))['value']??[];}catch(Throwable){$amountPreview=[];$amountApply=[];}
+            if(($amountPreview['status']??null)==='FINISHED'&&($amountPreview['apply_ready']??null)===true&&($amountApply['status']??null)!=='FINISHED'){
+                $run=$amountRun;$key=hash('sha256',$env."\0".'dev-graph-amount-apply'."\0".$run);$word=isset($s['history'][$key])||in_array($amountApply['status']??null,['ERROR','IN_PROGRESS'],true)?'REPRENDRE':'APLICAR';
+                $o.='<details open><summary><b>APPLY residual · cèntims exactes · còpia actual confirmada</b></summary><p>Només el PREVIEW complet i segellat. La declaració manual no acredita checksums ni restauració provada pel migrador. Atura els escriptors i no reprenguis activitat fins al final.</p><form method="post">'.$hidden.'<input type="hidden" name="task" value="dev-graph-amount-apply"><p><label>Run del PREVIEW <input name="run" readonly required maxlength="80" value="'.$h($run).'"></label></p><p><label>Referència de còpia Comvive (data/hora o identificador, no credencials) <input name="provider_backup_ref" maxlength="160"></label></p><p><label>Referència de còpia manual de BD actual (data/hora o identificador) <input name="manual_backup_ref" maxlength="160"></label></p><p><label><input type="checkbox" name="graph_backup_confirmed" value="1" required> Confirmo una còpia recuperable i coherent de les BD, fitxers i configuració, inclosa la intranet antiga; he comprovat la disponibilitat de restauració i aturat els escriptors. Mantinc el tall durant APPLY.</label></p><p><label><input type="checkbox" name="ack" value="1" required> Autoritzo l’APPLY dels components READY, sense sobreescriure dades noves.</label></p><p>Confirmació: <code>'.$h($word.' dev-graph-amount-apply '.$run).'</code></p><input name="confirm" required maxlength="180" autocomplete="off" value="'.$h($run!==''?$word.' dev-graph-amount-apply '.$run:'').'"><p><button name="action" value="master_enqueue">Encarrega APPLY amb còpia confirmada</button></p></form></details>';
+            }
+
         }
         $o.='<form method="post">'.$hidden.'<label>Procés <select name="task" required>';
         foreach(['A'=>'A · Operativa prioritària','B'=>'B · Històric i reconstrucció'] as $lane=>$label){
             $o.='<optgroup label="'.$h($label).'">';
-            foreach(self::tasks() as $id=>$t)if(!in_array($id,['economic-dev-export','dev-graph-apply-panel'],true)&&in_array($env,$t['env'],true)&&self::lane($id)===$lane)$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
+            foreach(self::tasks() as $id=>$t)if(!in_array($id,['economic-dev-export','dev-graph-apply-panel','dev-graph-amount-apply'],true)&&in_array($env,$t['env'],true)&&self::lane($id)===$lane)$o.='<option value="'.$h($id).'">'.$h($id.' · '.$t['label'].($t['fixed']?' ('.$t['fixed'].')':'')).'</option>';
             $o.='</optgroup>';
         }
         $o.='</select></label><p><label>Run exacte del propietari <input name="run" required maxlength="80"></label></p>'

@@ -66,6 +66,12 @@ foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
         'migration-dev-graph-data/{run}/'.strtolower($mode).'-report.json',null,['mode',$mode],['FINISHED'],$mode==='APPLY');
 }
 $add('dev-graph-apply-panel','DEV → PROD · APPLY amb còpia confirmada per operador',$p,'migration-dev-graph/panel-apply-cron.php','migration-dev-graph/graph.local.php','run','migration-dev-graph-data/{run}/apply-report.json',null,['mode','APPLY'],['FINISHED'],true,['migration-dev-graph/cron.php','migration-dev-graph/panel-authorization.php','migration-dev-graph-data/{run}/panel-apply-authorization.json']);
+foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
+    $phase=strtolower($mode);$id='dev-graph-amount-'.$phase;
+    $extra=['migration-dev-graph/graph.local.php'];
+    if($mode==='APPLY')$extra[]='migration-amount-residual-data/{run}/panel-apply-authorization.json';
+    $add($id,'A · PROD · '.$mode.' grafs residuals (cèntims exactes)',$p,'migration-dev-graph/amount-'.$phase.'-cron.php',null,null,'migration-amount-residual-data/{run}/'.$phase.'-report.json','prod-historical-amount-residual-20270102-01',['mode',$mode],['FINISHED'],$mode==='APPLY',$extra);
+}
 $add('economic-dev-export','Llegat · export econòmic V1 (substituït per dev-graph-export)',$d,'migration-economic-final/dev-export-cron.php','migration-economic-final/dev-export.local.php','run','migration-economic-dev-export-data/{run}/report.json');
 $add('economic-prepare','A · Preparar reconstrucció residual / proves originals',$p,'migration-economic-final/prepare-cron.php',
     'migration-economic-final/prepare.local.php','run','migration-economic-prepare-data/{run}/report.json',null,null,['FINISHED','REVIEW_REQUIRED'],false);
