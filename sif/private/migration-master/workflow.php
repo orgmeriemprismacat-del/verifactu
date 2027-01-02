@@ -11,7 +11,7 @@ final class MigrationMasterWorkflow
     static function need(bool $ok,string $code):void{if(!$ok)throw new DomainException($code);}
     static function tasks():array{return require __DIR__.'/tasks.php';}
     static function lane(string $id):string{
-        return str_starts_with($id,'dev-graph-')||in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev','economic-queue','economic-dev-export','economic-prepare','economic-preview','economic-apply','economic-verify','pack-preview','pack-prepare','pack-apply','pack-reconcile'],true)?'A':'B';
+        return str_starts_with($id,'dev-graph-')||in_array($id,['priority-check','schema-check','services-check','production-check','complement','web-prepare','web-check','web-apply','web-apply-direct','pack-dev','economic-queue','economic-dev-export','economic-residual-stage','economic-prepare','economic-preview','economic-apply','economic-verify','pack-preview','pack-prepare','pack-apply','pack-reconcile'],true)?'A':'B';
     }
     static function runName(mixed $run):bool{return is_string($run)&&preg_match('/^[a-zA-Z0-9._-]{12,80}$/D',$run)===1&&!str_contains($run,'..');}
     static function safe(string $private,string $rel):string{
@@ -113,7 +113,7 @@ final class MigrationMasterWorkflow
         }
         if($r===null)return null;
         $v=$r['value'];
-        $formats=['migration-dev-graph/export-cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-dev-graph/cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration-economic-final/dev-export-cron.php'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','migration-economic-final/prepare-cron.php'=>'PRISMA_ECONOMIC_PREPARATION_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
+        $formats=['migration-residual-stage/holds-cron.php'=>'PRISMA_GRAPH_HOLD_REVIEW_V1','migration-residual-stage/stage-cron.php'=>'PRISMA_RESIDUAL_STAGE_V1','migration-dev-graph/export-cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-dev-graph/cron.php'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','migration-custody-preview/cron.php'=>'PRISMA_HISTORICAL_CUSTODY_PREVIEW_V1','migration-priority/cron.php'=>'PRISMA_MIGRATION_OPERATIONAL_PRIORITY_V1','migration-coverage/cron.php'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1','migration-economics/cron.php'=>'PRISMA_MIGRATION_ECONOMIC_V1','migration-economic-final/cron.php'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1','migration-economic-final/dev-export-cron.php'=>'PRISMA_DEV_ECONOMIC_INCREMENT_V1','migration-economic-final/prepare-cron.php'=>'PRISMA_ECONOMIC_PREPARATION_V1','migration/lots/final-sif-audit-cron.php'=>'PROD_SIF_FINAL_RECONCILIATION_V1'];
         if(isset($formats[$t['entry']]))self::need(($v['format']??null)===$formats[$t['entry']],'MASTER_REPORT_FORMAT');
         if(isset($v['run'])&&$v['run']!==$run){
             // A shared reader report can still belong to an older run.
