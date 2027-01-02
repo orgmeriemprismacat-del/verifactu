@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-UC108-ALTA-ORIGINAL-2027-01-02-01 — Backend acadèmic del tastet
+
+**ACORDADA expressament per Meriem:** recuperació del POST original, comprovació de duplicats i token v2, sense SIF, dades ni flags. Supersedeix parcialment el hard-503 de la decisió de lectura anterior. Mailing=1 mantingut, confirmació vigent per adreces no actives com a criteri tècnic conservador pendent de política de baixes. [Decisió i límits](DEC-UC108-ALTA-ORIGINAL-2027-01-02-01.md). Prova PHP 8.2 WASM sense BD i sintaxi JS PASS; HTTP/MySQL/SMTP/Moodle NV, no desplegat.
+
 ## 2027-01-02 · DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01 — Visualització pública i compatibilitat mailing tastets
 
 **ACORDADA expressament per Meriem:** restaura llistat/fitxa originals en WEB PROD amb lectura només i domini coincident; canonical PROD, noindex previews/errors; payload JS literal `mailing: 1`, no autoritza consentiment ni altes reals. DEV/PRE gates i hard-503 de l'escriptor UC-108 intactes. [Decisió i límits](DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01.md). Codi candidat; cap dada, flag o desplegament.
