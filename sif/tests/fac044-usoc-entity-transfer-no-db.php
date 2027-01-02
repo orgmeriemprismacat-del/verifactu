@@ -85,3 +85,22 @@ $receipt=Transfer::receipt($body+['approval_ref'=>'private','funding'=>['private
 if($receipt!==['origin'=>43,'destination'=>42,'request_id'=>$request,'payment'=>$body['payment'],'amount_cents'=>5000])
     throw new RuntimeException('Unexpected history disclosure');
 echo "USOC receipt projection PASS\n";
+
+$combinedCtx=['account'=>['enrollment_id'=>43,'invoice_uuid'=>'source','invoice_hash'=>str_repeat('b',64),'available_cents'=>7000],
+    'case'=>['case_id'=>'case','version'=>2],'fiscal'=>['uuid'=>'rectification']];
+$jointKey=static fn(array $ctx,string $actor,int $target,array $funding,int $amount)=>
+    Transfer::combinedKey($request,$actor,43,$target,99,str_repeat('a',64),$ctx,$funding,$amount);
+$lots=['first'=>5000,'second'=>2000];
+$key=$jointKey($combinedCtx,'operator',42,$lots,7000);
+if($jointKey($combinedCtx,'operator',42,array_reverse($lots,true),7000)!==$key)throw new RuntimeException('Lot order changed proposal');
+$changed=$combinedCtx;$changed['case']['version']++;
+foreach([[$changed,'operator',42,$lots],[$combinedCtx,'another',42,$lots],[$combinedCtx,'operator',44,$lots],
+    [$combinedCtx,'operator',42,['first'=>4000,'second'=>3000]]] as $args){
+    $args[]=7000;
+    if($jointKey(...$args)===$key)throw new RuntimeException('Combined scope not pinned');
+}
+foreach([6000,7001] as $n){
+    try{$jointKey($combinedCtx,'operator',42,$lots,$n);}catch(DomainException){continue;}
+    throw new RuntimeException('Ambiguous or oversized USOC tranche');
+}
+echo "USOC combined source, actor, lots, amount, version and destination PASS\n";

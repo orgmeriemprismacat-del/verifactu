@@ -171,6 +171,8 @@ final class IntranetEnrollmentWalletReader
             if (($reply['ok']??null)===true && ($reply['request_id']??null)===$cmd['request_id']
                 && ($reply['status']??null)==='ACKNOWLEDGED') {
                 $receipt['status']='ACKNOWLEDGED';
+                if($action==='recover_wallet_transfer'&&isset($reply['combined_usoc']))
+                    $receipt['combined_usoc']=$reply['combined_usoc'];
             }
         } catch (RuntimeException $error) {
             // The original commit remains authoritative even if WEB is unreachable.
@@ -223,6 +225,22 @@ final class IntranetEnrollmentWalletReader
             foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         }
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
+        if(isset($result['combined_usoc'])&&$input['direction']==='IN'&&in_array($result['status'],['READY_FOR_REVIEW','ACKNOWLEDGED'],true)){
+            $plan=$result['combined_usoc'];
+            $preview=$result['status']==='READY_FOR_REVIEW';
+            $keys=['key','student_cents','entity_cents','invoice_cents','remaining_cents','nif'];
+            if($preview)$keys[]='token';
+            if(!is_array($plan)||array_diff($keys,array_keys($plan))||!is_string($plan['nif'])||trim($plan['nif'])===''||strlen($plan['nif'])>32)
+                throw new RuntimeException('Proposta conjunta incompleta.',409);
+            foreach($preview?['key','token']:['key'] as $k)
+                if(!is_string($plan[$k])||!preg_match('/^[a-f0-9]{64}$/D',$plan[$k]))throw new RuntimeException('Referència conjunta invàlida.',409);
+            foreach(['student_cents','entity_cents','invoice_cents','remaining_cents'] as $k)
+                if(!is_int($plan[$k])||$plan[$k]<($k==='remaining_cents'?0:1)||$plan[$k]>999999999999)
+                    throw new RuntimeException('Import conjunt invàlid.',409);
+            if($plan['entity_cents']>$plan['invoice_cents']||($preview&&$plan['student_cents']!==($result['preview']['cents']??null)))
+                throw new RuntimeException('Imports de la proposta incoherents.',409);
+            $out['combined_usoc']=array_intersect_key($plan,array_flip($keys));
+        }
         if ($result['status']==='UNSIGNED_REQUEST') {
             $draft=$result['draft']??null;
             if ($action!=='wallet_transfer_draft'||!is_array($draft)||!in_array($draft['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
@@ -377,6 +395,12 @@ final class IntranetEnrollmentWalletReader
             if($preview){
                 if(($r['policy']??null)!=='FAC044_USOC_STUDENT_FUNDS_V1')
                     throw new RuntimeException('Torna a revisar el traspàs USOC.',409);
+                if(isset($r['combined_key'])){
+                    if(!is_string($r['combined_key'])||!preg_match('/^[a-f0-9]{64}$/D',$r['combined_key'])
+                        ||!is_string($r['target_invoice']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['target_invoice']))
+                        throw new RuntimeException('Vincle de factura invàlid.',409);
+                    $out+=['combined_key'=>$r['combined_key'],'target_invoice'=>$r['target_invoice']];
+                }
                 $out['policy']=$r['policy'];
                 $out['target_paid']=self::usocPaid($r['target_paid']??null);
                 if($out['target_paid']['entity_cents']<$r['amount_cents'])

@@ -101,3 +101,20 @@ assert.doesNotMatch(missing,/send\(|write\(|ref\.val\(/);
 assert.match(bridge,/unset\(\$r\['_http_status'\]\);\s*if\(\$action==='usoc_entity_transfer_recover'/);
 assert.ok(transfer.includes('self::canReadReceipt($db,$event,$actor)')&&transfer.includes('self::canReadReceipt($db,$done,$actor)'));
 assert.ok(history.includes('c.origin_key=?')&&history.includes("'UC013|ENTITY|'.$event['source']"));
+
+const combinedMatches=require('node:vm').runInNewContext(js.slice(js.indexOf('function matchesEntityReview('),
+    js.indexOf('function mountEntityReassignment('))+'\nmatchesCombinedUsoc');
+const combinedPlan={origin:43,destination:42,request_id:'request',student_cents:3000,entity_cents:7000,
+    remaining_cents:0,invoice_cents:7000,key:'a'.repeat(64)};
+const entityBill={uuid_factura:'bill',total:'70.00'};
+const combinedReview={ok:true,policy:'FAC044_USOC_STUDENT_FUNDS_V1',status:'REVIEW',id:42,destination:42,origin:43,
+    request_id:'request',target_invoice:'bill',amount_cents:7000,pending_cents:0,remaining_cents:0,
+    review_token:'b'.repeat(64),combined_key:combinedPlan.key};
+assert.equal(combinedMatches(combinedPlan,entityBill,combinedReview),true);
+for(const [field,value] of Object.entries({status:'APPLIED',origin:45,destination:46,request_id:'other',
+    amount_cents:6999,remaining_cents:1,pending_cents:1,combined_key:'c'.repeat(64),target_invoice:'another',review_token:null})){
+    assert.equal(combinedMatches(combinedPlan,entityBill,{...combinedReview,[field]:value}),false,field);
+}
+assert.equal(combinedMatches(combinedPlan,{...entityBill,total:'69.99'},combinedReview),false);
+assert.ok(transfer.includes("direct['status']==='ACKNOWLEDGED'")&&transfer.includes("hash_equals($plan['key'],$joint)"));
+console.log('USOC 30 + 70 combined review and stale invoice checks PASS');

@@ -370,6 +370,57 @@ final class Fac044UsocEntityTransfer
         return self::paid($student,$entity['paid_cents'],$entity['total_cents']);
     }
 
+    /** Same source, contract and exact lots before and after the student ACK.
+     * The destination F1 does not exist until the student instalment is posted. */
+    public static function combinedKey(string $request,string $actor,int $from,int $to,int $idpag,
+        string $contract,array $ctx,array $funding,int $cents):string
+    {
+        $src=$ctx['account'];
+        self::need($src['enrollment_id']===$from&&$from!==$to&&$cents>0&&$src['available_cents']>=$cents);
+        $parts=self::slices($funding,$cents);
+        ksort($parts,SORT_STRING);
+        return self::hash(['policy'=>self::POLICY,'request'=>$request,'actor'=>$actor,'origin'=>$from,'target'=>$to,
+            'target_idpag'=>$idpag,'contract'=>$contract,'invoice'=>$src['invoice_uuid'],'hash'=>$src['invoice_hash'],
+            'rectification'=>$ctx['fiscal']['uuid'],'case'=>$ctx['case']['case_id'],'version'=>(int)$ctx['case']['version'],
+            'available'=>$src['available_cents'],'parts'=>$parts]);
+    }
+
+    private static function funding(array $src,?array $prior):array
+    {
+        if($prior!==null)return $prior['funding'];
+        $funding=[];
+        foreach($src['entries'] as $entry){
+            self::need($entry['TIPUS_MOVIMENT']==='CHARGE'&&CourseReceiptOwnershipJournal::uuid($entry['UUID_PAYMENT']));
+            $funding[$entry['UUID_PAYMENT']]=DecimalAmount::cents($entry['IMPORT_ASSIGNAT']);
+        }
+        return $funding;
+    }
+
+    public static function combinedOffer(PDO $db,UsocEntityPendingRefund $owner,string $request,string $actor,
+        int $from,int $to,array $baseline,array $fresh,string $review):array
+    {
+        $q=$fresh['scope']['terms']['first_usoc_student'];
+        self::need($db->inTransaction()&&$fresh['preview']['target_after_cents']===$q['student_cents']
+            &&$q['id']===$to&&$q['idpag']===$baseline[$to]['idpag']&&$baseline[$from]['idpag']!==$q['idpag']);
+        $repo=new UsocFinancingCaseRepository(new UuidGenerator());
+        $case=$repo->findByInscriptionAndIdpag($db,$from,$baseline[$from]['idpag'],true);
+        $invoice=$case['UUID_ENTITY_INVOICE']??null;
+        self::need(CourseReceiptOwnershipJournal::uuid($invoice));
+        $ctx=$owner->transferSource($actor,$invoice);
+        $src=$ctx['account'];$prior=$src['entity_transfer'];
+        $funding=self::funding($src,$prior);
+        self::need($src['financing_case']===$case['UUID_CASE']&&$src['available_cents']===array_sum($funding)
+            &&($prior===null?$src['available_cents']===$src['total_cents']:
+                $prior['received']===$src['total_cents']&&!$prior['refunded']));
+        $nif=strtoupper(trim((string)($src['document']['payload']['billing']['nif']??'')));
+        self::need($nif!==''&&strlen($nif)<=32);
+        $cents=min($q['entity_cents'],$src['available_cents']);
+        $key=self::combinedKey($request,$actor,$from,$to,$q['idpag'],$q['quote_sha256'],$ctx,$funding,$cents);
+        $offer=['key'=>$key,'student_cents'=>$fresh['preview']['cents'],'entity_cents'=>$cents,
+            'invoice_cents'=>$q['entity_cents'],'remaining_cents'=>$src['available_cents']-$cents,'nif'=>$nif];
+        return $offer+['token'=>self::hash(['direct'=>$review,'combined'=>$offer])];
+    }
+
     private static function pair(PDO $db,array $scopes,string $request,int $from,int $to,string $actor):array
     {
         $repo=new UsocFinancingCaseRepository(new UuidGenerator());
@@ -421,13 +472,7 @@ final class Fac044UsocEntityTransfer
         $dst=UsocEntityRefundOwner::lockedAccount($db,$to,$target);
         UsocEntityInvoiceLinkScope::transferTarget($db,$web,$target,$b);
         $quote=(new LegacyUsocSnapshotRepository())->loadApprovedStudent($web,(int)$b['IDPAG'],$to);
-        $funding=$prior['funding']??[];
-        if($prior===null){
-            foreach($src['entries'] as $entry){
-                self::need($entry['TIPUS_MOVIMENT']==='CHARGE'&&CourseReceiptOwnershipJournal::uuid($entry['UUID_PAYMENT']));
-                $funding[$entry['UUID_PAYMENT']]=DecimalAmount::cents($entry['IMPORT_ASSIGNAT']);
-            }
-        }
+        $funding=self::funding($src,$prior);
         $targetHistory=$dst['entity_transfer']??null;
         $maximum=min($src['available_cents'],$dst['total_cents']-$dst['paid_cents']);
         $cents=$cmd['amount_cents']??$maximum;
@@ -458,11 +503,24 @@ final class Fac044UsocEntityTransfer
             'rectification'=>$r,'holder_sha256'=>hash('sha256',$nif($src)),
             'case_id'=>$ctx['case']['case_id'],'version'=>(int)$ctx['case']['version'],'source_hash'=>$src['invoice_hash'],'target_hash'=>$dst['invoice_hash'],
             'baseline_sha256'=>self::hash($baseline),'contract_sha256'=>self::hash($quote['usoc'])];
+        $linked=[];
+        // A shared reference may only complete the exact student transfer
+        // recorded by this operator, after WEB acknowledged its projection.
+        $direct=StudentWalletDirectTransfer::status($db,$request,$actor,$from,$to);
+        if($direct!==null){
+            $plan=$direct['combined_usoc']??null;
+            self::need($direct['status']==='ACKNOWLEDGED'&&$dst['paid_cents']===0&&is_array($plan)
+                &&!isset($cmd['funding'])&&$cents===$plan['entity_cents']&&$dst['total_cents']===$plan['invoice_cents']);
+            $joint=self::combinedKey($request,$actor,$from,$to,(int)$b['IDPAG'],$scope['contract_sha256'],$ctx,$funding,$cents);
+            self::need(hash_equals($plan['key'],$joint));
+            $scope['combined_key']=$joint;
+            $linked=['combined_key'=>$joint,'target_invoice'=>$target];
+        }
         $remaining=$src['available_cents']-$cents;
         $pending=$dst['total_cents']-$dst['paid_cents']-$cents;
         self::need(self::canReadReceipt($db,$scope,$actor));
         $token=self::hash($scope);
-        if($cmd['action']==='preview_usoc_entity_transfer')return $reply+['status'=>'REVIEW','amount_cents'=>$cents,'review_token'=>$token,
+        if($cmd['action']==='preview_usoc_entity_transfer')return $reply+$linked+['status'=>'REVIEW','amount_cents'=>$cents,'review_token'=>$token,
             'policy'=>self::POLICY,
             'target_paid'=>self::paid($baseline[$to]['before_cents'],$dst['paid_cents']+$cents,$dst['total_cents']),
             'funding'=>$scope['funding'],'remaining_cents'=>$remaining,'pending_cents'=>$pending,

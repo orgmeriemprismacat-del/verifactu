@@ -551,6 +551,7 @@ final class StudentWalletDirectTransfer
     public static function commit(PDO $db,array $a,array $fresh,array $audit):array
     {
         $moves=self::commitChild($db,$a,$fresh,$audit);
+        unset($audit['combined_usoc']);
         return (new TransitionalEnrollmentPaymentProjection())->prepareTransfer($db,$moves,$fresh['scope']['baseline'],$audit);
     }
 
@@ -567,6 +568,11 @@ final class StudentWalletDirectTransfer
         $body=['request_id'=>$request,'actor_id'=>$a['actor_id'],'uuid_operation'=>self::operation($request),
             'approval_sha256'=>$fresh['approval_sha256'],'baseline'=>$fresh['scope']['baseline'],
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+        if(isset($audit['combined_usoc'])){
+            self::need($batch===null&&isset($fresh['scope']['terms']['first_usoc_student']));
+            $body['combined_usoc']=$audit['combined_usoc'];
+            unset($audit['combined_usoc']);
+        }
         if(isset($audit['wallet_reason'])){
             $body['reason']=$audit['wallet_reason'];
             unset($audit['wallet_reason']);
@@ -654,6 +660,7 @@ final class StudentWalletDirectTransfer
         return ['actor'=>$body['actor_id'],'origin'=>$payload['id_insc_origin'],'destination'=>$payload['id_insc_destination'],
             'projection'=>$projection,'children'=>$children,'batch_request'=>$body['batch_request']??null,
             'approval_sha256'=>$body['approval_sha256']]
+            +array_intersect_key($body,['combined_usoc'=>true])
             +(isset($body['fiscal_facts']['joint_corrections'])?['joint_fiscal_facts'=>$body['fiscal_facts']]:[]);
     }
 
@@ -806,6 +813,7 @@ final class StudentWalletDirectTransfer
             &&$verified['batch_request']===null);
         $p=$verified['projection'];$state=(new TransitionalEnrollmentPaymentProjection())->load($db,$p['operation']);
         self::need($state!==null&&$state['plan']===$p);
-        return ['status'=>$state['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING','projection'=>$p];
+        return ['status'=>$state['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING','projection'=>$p]
+            +array_intersect_key($verified,['combined_usoc'=>true]);
     }
 }
