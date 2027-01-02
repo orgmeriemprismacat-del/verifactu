@@ -179,7 +179,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
-      "sha256": "8e0e39f7f719f97b025c3a84808693c8205ad7fba0083eba38570eaa95fd8fd9"
+      "sha256": "62465f8e2a1b4a88f3fc8c21150b82404886ebc07d44c57576dbc1e2f5d72b26"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
@@ -315,7 +315,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_automatic.php",
-      "sha256": "78110a4a5697240b7ff8e1ba5f35f7c685198c1310ac93f975b58e44c5554c11"
+      "sha256": "382a5867db08fcdb104e7cc65e761899eaa78bf096e98ee20782a3035abfd424"
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
@@ -323,11 +323,11 @@
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
-      "sha256": "fc1342361f8e4963fcb2d54ff8aaaef6aabcf5fb0a52d5bbe103f4765c6c70f4"
+      "sha256": "42e062d2fc5c1f1b8acd14c11789be95481b758ff25f6fe6a8c116e4e0eb0245"
     },
     {
       "path": "pagina_confirmacio_taller_automatic.php",
-      "sha256": "ef406df82726cb3c6a9ecd715703be3aa9dc0626b175232f26b867da1f2a5f3c"
+      "sha256": "6ae53f4b8d483dc64d953506ba80a59a4dc44bc9deb565095355fa32d03de2c0"
     },
     {
       "path": "pagina_confirmacio_tastets_automatic.php",
@@ -443,15 +443,15 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "8fc2fd63506e2289d947bb13247f6e0ef9418bcca12102adf31753a87b46ba3a"
+      "sha256": "941732ecf48cd014812b6faa3513af86eca6f32e0c48d09a6f0790ee7bda2288"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "a402623c17b7dbf76f9121dc0801213b7b9b5123f4d7697b98e8beac7228ff26"
+      "sha256": "35b9698d3083d58f350f6836fdd7a7e3f80135cb5ef2ed6bc098bcb109e68456"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
-      "sha256": "c2897f4916154f9b40aef83220b9bf6d5ec77c1367fd94bd02d81f3fe23c0181"
+      "sha256": "9cf3d55979efe6df8f53afac983c005bc2ca7612a4d6ad186630a9daa9644bdf"
     },
     {
       "path": "pagina_perfil.php",
@@ -3863,7 +3863,7 @@
     },
     {
       "path": "js1619773569/fresh-paid-access-code.js",
-      "sha256": "df782e82cb5c90a8c621a3127043d19323ad7211814a8f3a6edcafb12d12b705"
+      "sha256": "3fadea265027371993503a834713c860a768615fe973d8c98526c7c9f8b1bd4e"
     },
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",

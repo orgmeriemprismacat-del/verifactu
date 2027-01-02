@@ -7305,3 +7305,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01 · Preparació residual anticipada i revisió dels retinguts
 
 **Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01.md) · [runbook](../../sif/private/migration-residual-stage/README.md). Revisió de holds a partir de snapshot privat del checkpoint, arrels i dependències exactes, candidat suplementari segregat; preparació provisional d'originals i prioritat WEB/SIF PROD amb el cens existent. Mateix panell, sense alterar el hash ni el checkpoint DEV i sense proves aplicables abans de VERIFY. Proves de contracte locals PHP WASM i regressions PASS; MySQL/hosting, resolució individual, desplegament i exclusió final pendents. Cap dada, flag, permís ni pla anterior modificat. NO GO.
+
+### DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01 · Destinatari sota el codi
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md). Recuperar la màscara SMTP sota el codi en totes les pantalles OTP; pont històric només si el localitzador està íntegrament autenticat, mantenir CBC i errors neutres. Sense dades, flags, pagaments ni desplegament.

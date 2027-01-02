@@ -357,6 +357,24 @@ final class HistoricalPaymentAccessController
             . ' stage=' . $stage . ' reason=' . ($error === null ? 'NONE' : self::historicalFailureReason($error)));
     }
 
+    /**
+     * Only a successfully resolved, fully authenticated locator and the OTP
+     * service's SMTP-accepted response may disclose the masked destination.
+     * CBC locators and all failures retain the neutral response.
+     */
+    private static function requestResponse(array $scope, array $result): array
+    {
+        $response = ['ok' => true, 'already_verified' => false];
+        $masked = $result['masked_destination'] ?? null;
+        if (($scope['authenticated_locator'] ?? false) === true
+            && ($result['ok'] ?? false) === true
+            && ($result['already_verified'] ?? null) === false
+            && \Prisma\Sif\Service\PaymentAccessEmailMask::isDisplayMask($masked)) {
+            $response['masked_destination'] = $masked;
+        }
+        return $response;
+    }
+
     /** Called inside the existing OTP JSON gateway after its host/origin/method checks. */
     public static function otp(string $action, string $handle, mixed $code, string $publicRoot): array
     {
@@ -392,9 +410,8 @@ final class HistoricalPaymentAccessController
             if ($action === 'request') {
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
-                    // Never forward masked_destination or existence to a legacy candidate.
                     self::logHistoricalOutcome($action, 'OTP', 'REQUEST_ACCEPTED');
-                    return ['ok' => true, 'already_verified' => false];
+                    return self::requestResponse($scope, $result);
                 }
             } elseif ($action === 'verify') {
                 if (!is_string($code) || !preg_match('/^[0-9]{6}$/D', $code))

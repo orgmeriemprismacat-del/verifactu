@@ -108,9 +108,14 @@
             post('/sollicitarCodiPagament/').then(function (r) {
                 if (r.already_verified === true) { granted(r); return; }
                 step.hidden = false;
-                status(historical
-                    ? 'Si l’accés és vàlid, rebràs el codi al correu autoritzat. Si no arriba, torna a obrir l’enllaç original o contacta amb suport informàtic.'
-                    : 'Consulta el correu autoritzat i introdueix el codi.');
+                const maskedDestination = typeof r.masked_destination === 'string'
+                    && /^[^\s@]{0,3}\*{4}@[^\s@]+$/.test(r.masked_destination)
+                    ? r.masked_destination : '';
+                status(maskedDestination
+                    ? 'Consulta el correu ' + maskedDestination + ' i introdueix el codi.'
+                    : historical
+                        ? 'Si l’accés és vàlid, rebràs el codi al correu autoritzat. Si no arriba, torna a obrir l’enllaç original o contacta amb suport informàtic.'
+                        : 'Consulta el correu autoritzat i introdueix el codi.');
                 codeInput.focus();
             }).catch(function (error) {
                 // A disconnected browser can lose the response after SMTP
