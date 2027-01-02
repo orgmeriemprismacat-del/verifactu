@@ -29,6 +29,9 @@ final class MigrationMasterPanel
         'dev-graph-export'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-hold-review'=>'PRISMA_GRAPH_HOLD_REVIEW_V1',
         'economic-residual-stage'=>'PRISMA_RESIDUAL_STAGE_V1',
+        'dev-graph-amount-preview'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-amount-apply'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-amount-verify'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-preview'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-apply'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-apply-panel'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
@@ -194,6 +197,9 @@ final class MigrationMasterPanel
             'dev-graph-export'=>['migration-dev-graph-export-data','report.json'],
             'dev-graph-hold-review'=>['migration-graph-hold-review-data','report.json'],
             'economic-residual-stage'=>['migration-residual-stage-data','report.json'],
+            'dev-graph-amount-preview'=>['migration-amount-residual-data','preview-report.json'],
+            'dev-graph-amount-apply'=>['migration-amount-residual-data','apply-report.json'],
+            'dev-graph-amount-verify'=>['migration-amount-residual-data','verify-report.json'],
             'dev-graph-preview'=>['migration-dev-graph-data','preview-report.json'],
             'dev-graph-apply'=>['migration-dev-graph-data','apply-report.json'],
             'dev-graph-apply-panel'=>['migration-dev-graph-data','apply-report.json'],
@@ -288,7 +294,8 @@ final class MigrationMasterPanel
         }elseif(str_starts_with($id,'dev-graph-')&&$id!=='dev-graph-hold-review'){
             if(($r['flags_changed']??null)!==0)return null;
             $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
-            if($id==='dev-graph-preview'&&isset($r['schema_counts'])){
+            if(str_starts_with($id,'dev-graph-amount-'))$detail.=' · cohort disjunta del primer APPLY; equivalència exacta de cèntims, sense editar originals.';
+            if(in_array($id,['dev-graph-preview','dev-graph-amount-preview'],true)&&isset($r['schema_counts'])){
                 $detail.=' · esquema: '.(int)($r['schema_counts']['EQUIVALENT']??0).' equivalents, '.(int)($r['schema_counts']['LOGICAL_FK_REQUIRED']??0).' amb relacions lògiques verificables, '.(int)($r['schema_counts']['INCOMPATIBLE']??0).' incompatibles, '.(int)($r['schema_counts']['MISSING_TARGET']??0).' absents. Informe privat schema-report.json.';
             }
             if($id==='dev-graph-preview'&&($r['status']??null)==='FINISHED'&&empty($r['ready_count']))$detail.=' · BLOQUEJAT: cap graf READY, no APPLY.';

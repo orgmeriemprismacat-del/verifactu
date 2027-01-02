@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+define('PRISMA_BATCH_PRIVATE',true);
+require dirname(__DIR__).'/graph.php';
+require dirname(__DIR__).'/original-review.php';
+require dirname(__DIR__).'/amount-residual.php';
+require dirname(__DIR__,2).'/migration-economics/economic.php';
+require dirname(__DIR__,2).'/migration-coverage/coverage.php';
+require dirname(__DIR__,2).'/migration/lots/initial-source.php';
+require dirname(__DIR__,2).'/migration-economic-final/batch.php';
+require dirname(__DIR__,2).'/migration-economic-final/private-files.php';
+require dirname(__DIR__,2).'/migration-master/workflow.php';
+function ck(bool $b,string $label):void{if(!$b)throw new RuntimeException($label);}
+function reject(callable $f,string $code):void{try{$f();}catch(DomainException $e){ck($e->getMessage()===$code,$code);return;}throw new RuntimeException('missed '.$code);}
+$r=DevHistoricalGraph::row(['id'=>10,'num'=>'2020/123','import'=>'-70.00','E_FACT'=>'1','data'=>'2020-02-01','factura_relacionada'=>'9','num_comanda'=>null,'data_pagament'=>null]);
+$art=['format'=>DevHistoricalGraph::FORMAT,'graph'=>['evidence'=>['originals'=>[10=>$r],'members'=>['5'=>['ID'=>'5']]],'rows'=>[['table'=>'payment_transaction','row'=>['AMOUNT'=>'-70.00']]]]];
+$before=$art; $now=array_replace($r,['import'=>'-70']);$g=DevGraphAmountResidual::graph($art,[10=>[$now]]);
+ck($art===$before&&$g['evidence']['originals'][10]===$now&&$g['rows']===$art['graph']['rows']&&$g['evidence']['members']===$art['graph']['evidence']['members'],'only comparison evidence changes');
+foreach(['70','-70.01','-70.001',null,'-7e1'] as $x)reject(fn()=>DevGraphAmountResidual::graph($art,[10=>[array_replace($r,['import'=>$x])]]),'RESIDUAL_FISCAL_OR_IDENTITY_DIFFERENCE');
+foreach(['num'=>'2020/999','factura_relacionada'=>'8','E_FACT'=>'0'] as $k=>$x)reject(fn()=>DevGraphAmountResidual::graph($art,[10=>[array_replace($now,[$k=>$x])]]),'RESIDUAL_FISCAL_OR_IDENTITY_DIFFERENCE');
+reject(fn()=>DevGraphAmountResidual::graph($art,[10=>[array_replace($r,['data_pagament'=>'2020-02-02'])]]),'RESIDUAL_PAYMENT_METADATA_ONLY');
+reject(fn()=>DevGraphAmountResidual::graph($art,[10=>[$r,$r]]),'RESIDUAL_ORIGINAL_INVALID_OR_MISSING');
+reject(fn()=>DevGraphAmountResidual::graph($art,[]),'RESIDUAL_ORIGINAL_INVALID_OR_MISSING');
+$bad=$art;$bad['graph']['evidence']['originals'][10]['import']=null;reject(fn()=>DevGraphAmountResidual::graph($bad,[10=>[array_replace($r,['import'=>null])]]),'RESIDUAL_INVALID_AMOUNT');
+$parent=['binding'=>str_repeat('a',64),'ready_count'=>53338];$apply=$parent+['total'=>53338,'run'=>DevGraphOriginalReview::RUN,'manifest_sha256'=>DevGraphOriginalReview::MANIFEST,'preview_sha256'=>DevGraphOriginalReview::PREVIEW,'holds'=>[]];
+DevGraphAmountResidual::parentApplied($apply,$parent);reject(fn()=>DevGraphAmountResidual::parentApplied(array_replace($apply,['total'=>53337]),$parent),'RESIDUAL_PARENT_APPLY_REQUIRED');
+$run=DevGraphAmountResidual::RUN;$tasks=MigrationMasterWorkflow::tasks();foreach(['preview','apply','verify'] as $p){$id='dev-graph-amount-'.$p;$t=MigrationMasterWorkflow::descriptor($id,'production',$run);ck($t['write']===($p==='apply')&&$t['fixed']===$run&&$t['entry']==='migration-dev-graph/amount-'.$p.'-cron.php'&&$t['report']==='migration-amount-residual-data/{run}/'.$p.'-report.json','fixed task');reject(fn()=>MigrationMasterWorkflow::descriptor($id,'development',$run),'MASTER_TASK');}
+$root=sys_get_temp_dir().'/amount-test-'.bin2hex(random_bytes(6));mkdir($root,0700);
+$pv=MigrationMasterWorkflow::descriptor('dev-graph-amount-preview','production',$run);
+reject(fn()=>MigrationMasterWorkflow::stageGuard($root,$pv,$run,null),'MASTER_GRAPH_PARENT_APPLY_REQUIRED');
+$engine=file_get_contents(dirname(__DIR__).'/amount-residual-engine.php');
+ck(str_contains($engine,"devGraphLock(\$private,'migration-dev-graph-data',DevGraphOriginalReview::RUN)")&&str_contains($engine,'DevGraphOriginalReview::cohort(')&&str_contains($engine,'GRAPH_POSTCONDITION')&&str_contains($engine,'source_equivalence_sha256')&&str_contains($engine,'DevGraphPanelAuthorization::validate'),'strict owner guards');
+umask(0077);
+$parentDir=$root.'/migration-dev-graph-data/'.DevGraphOriginalReview::RUN;mkdir($parentDir,0700,true);
+$a=$apply+['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','status'=>'FINISHED','mode'=>'APPLY','processed'=>53338,'flags_changed'=>0];
+$sha=EconomicFinalFiles::save($parentDir,$a);file_put_contents($parentDir.'/apply-report.json',json_encode($a+['report_sha256'=>$sha],JSON_THROW_ON_ERROR));chmod($parentDir.'/apply-report.json',0600);
+ck(DevGraphAmountResidual::sealed($parentDir,'APPLY')['report_sha256']===$sha,'seal');
+MigrationMasterWorkflow::stageGuard($root,$pv,$run,null);
+$pa=MigrationMasterWorkflow::descriptor('dev-graph-amount-apply','production',$run);$v=MigrationMasterWorkflow::descriptor('dev-graph-amount-verify','production',$run);
+reject(fn()=>MigrationMasterWorkflow::stageGuard($root,$pa,$run,null),'MASTER_PREVIEW_REQUIRED');
+reject(fn()=>MigrationMasterWorkflow::stageGuard($root,$v,$run,null),'MASTER_APPLY_REQUIRED');
+$amountDir=$root.'/'.DevGraphAmountResidual::BASE.'/'.$run;mkdir($amountDir,0700,true);
+$pr=['format'=>DevHistoricalGraph::FORMAT,'environment'=>'production','run'=>$run,'mode'=>'PREVIEW','status'=>'FINISHED','apply_ready'=>true,'ready_count'=>2,'manifest_sha256'=>DevGraphOriginalReview::MANIFEST,'flags_changed'=>0,'processed'=>56422,'total'=>56422];
+$sha2=EconomicFinalFiles::save($amountDir,$pr);file_put_contents($amountDir.'/preview-report.json',json_encode($pr+['report_sha256'=>$sha2],JSON_THROW_ON_ERROR));chmod($amountDir.'/preview-report.json',0600);
+MigrationMasterWorkflow::stageGuard($root,$pa,$run,null);
+ck(str_contains(MigrationMasterWorkflow::render($root,['environment'=>'production'],'token'),'APLICAR dev-graph-amount-apply '.$run),'specific APPLY form');
+mkdir($root.'/migration-dev-graph',0700);copy(dirname(__DIR__).'/panel-authorization.php',$root.'/migration-dev-graph/panel-authorization.php');
+reject(fn()=>MigrationMasterWorkflow::panelGraphAuthorization($root,$run,[],100,true),'MASTER_GRAPH_BACKUP_CONFIRMATION');
+MigrationMasterWorkflow::panelGraphAuthorization($root,$run,['ack'=>'1','graph_backup_confirmed'=>'1','provider_backup_ref'=>'current-provider','manual_backup_ref'=>'current-manual'],100,true);
+$auth=EconomicFinalFiles::json($amountDir.'/panel-apply-authorization.json');ck($auth['run']===$run&&$auth['preview_sha256']===$sha2&&!is_file($parentDir.'/panel-apply-authorization.json'),'fresh residual authority only');
+file_put_contents($parentDir.'/apply-report.json',json_encode(array_replace($a,['processed'=>1])+['report_sha256'=>$sha],JSON_THROW_ON_ERROR));
+reject(fn()=>DevGraphAmountResidual::sealed($parentDir,'APPLY'),'RESIDUAL_REPORT_SEAL');
+reject(fn()=>MigrationMasterWorkflow::stageGuard($root,$pv,$run,null),'MASTER_GRAPH_PARENT_APPLY_REQUIRED');
+foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $e){if($e->isDir())rmdir($e->getPathname());else unlink($e->getPathname());}rmdir($root);echo "amount residual contract PASS\n";
