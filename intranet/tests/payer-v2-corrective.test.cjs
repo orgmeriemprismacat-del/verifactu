@@ -108,6 +108,9 @@ assert(svc.includes('retryBeforeEffect($db,$key,$column)'));
 const recover=svc.slice(svc.indexOf('public static function reconcileDirectory'),svc.indexOf('private static function retryBeforeEffect'));
 assert(!/\['(?:deliver|directory)'\]|::dispatch\(/.test(recover));
 assert(worker.includes('--reconcile-directory'));
+const payerDeployment=JSON.parse(read('sif/config/pay-domain-deployment.json'));
+assert.equal(payerDeployment.sifFiles.filter(f=>f==='bin/course-payer-v2.php').length,1,
+    'the DEV code release includes the private CLI worker exactly once');
 console.log('PASS saved-only invitation, persisted fiscal data, exact directory recovery and fail-closed classification (static)');
 
 // UC007 compatibility in the payer only; preserve UC042 fallback and
