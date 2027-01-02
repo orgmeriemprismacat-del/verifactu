@@ -2060,7 +2060,11 @@ class DescompteGrup {
 				$groupDb->free();
 				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
 				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
-			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()
+            || (getenv('SIF_ENV') === 'production' && strlen((string)$keyEncr) >= 32 && trim((string)$keyEncr) !== '')) {
+            // Prefer the authenticated legacy locator (gl1) in PROD without
+            // changing gates. Do not extend the short-key REGAL exception to
+            // PACK/GRUP or break the existing CBC fallback with cutover OFF.
 				GroupedPaymentAccessToken::issuePermanentLegacy(1,'GRUP',(string)$keyEncr);
 				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'GRUP',(string)$keyEncr);
 				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
