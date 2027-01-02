@@ -15,6 +15,22 @@ final class PublicTastetsReadOnlyPage
 {
     private const BASE = '/tastets';
 
+    /** DEC-WEB-TASTETS-PROD-LECTURA-2027-01-02-01: no signup or write authorization. */
+    public static function audience(string $environment, string $host, string $previewFlag): ?string
+    {
+        $host = strtolower($host);
+        if ($environment === 'production' && in_array($host, ['www.prisma.cat', 'prisma.cat'], true)) {
+            return 'production';
+        }
+        if ($previewFlag === '1' && (
+            ($environment === 'development' && $host === 'web-dev.prisma.cat')
+            || ($environment === 'preproduction' && $host === 'web-pre.prisma.cat')
+        )) {
+            return 'preview';
+        }
+        return null;
+    }
+
     public static function render(bool $detail): void
     {
         header('Cache-Control: private, no-store, max-age=0');
@@ -41,27 +57,35 @@ final class PublicTastetsReadOnlyPage
         if ($detail && !preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}/?$~D', $uri)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_TASTETS_READ_ONLY_ENABLED') !== '1') {
+        $audience = self::audience(
+            (string) getenv('SIF_ENV'),
+            (string) ($_SERVER['HTTP_HOST'] ?? ''),
+            (string) getenv('WEB_TASTETS_READ_ONLY_ENABLED')
+        );
+        if ($audience === null) {
             self::fail(503, 'WEB_TASTETS_NOT_READY');
         }
+        $production = $audience === 'production';
         try {
             $html = $detail
-                ? self::renderDetail(self::fetchReadOnlyDetail(rtrim($uri, '/')))
-                : self::renderList(self::fetchReadOnlyList(), self::fetchBanner());
+                ? self::renderDetail(self::fetchReadOnlyDetail(rtrim($uri, '/')), $production)
+                : self::renderList(self::fetchReadOnlyList(), self::fetchBanner(), $production);
         } catch (Throwable $error) {
             error_log('WEB_TASTETS_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_TASTETS_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+        try {
+            if ($method !== 'HEAD' || $production) {
+                $html = PublicPrismaShell::decorate($html);
             }
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
+        // Never index preview hosts or failed reads. PROD is indexable only
+        // after both the content and its public shell have rendered safely.
+        if ($production) header_remove('X-Robots-Tag');
+        if ($method !== 'HEAD') echo $html;
     }
 
     private static function fetchReadOnlyList(): array
@@ -374,7 +398,7 @@ final class PublicTastetsReadOnlyPage
         return $out;
     }
 
-    public static function renderList(array $rows, ?array $banner = null): string
+    public static function renderList(array $rows, ?array $banner = null, bool $production = false): string
     {
         if (!$rows || count($rows) > 100) throw new RuntimeException('WEB_TASTETS_INVALID_LIST');
         $seen = [];
@@ -386,12 +410,12 @@ final class PublicTastetsReadOnlyPage
             $seen[$item['url']] = true;
             $normalized[] = $item;
         }
-        return PublicTastetsOriginalLayout::listing($normalized, $banner);
+        return PublicTastetsOriginalLayout::listing($normalized, $banner, $production);
     }
 
-    public static function renderDetail(array $row): string
+    public static function renderDetail(array $row, bool $production = false): string
     {
-        return PublicTastetsOriginalLayout::detail(self::validatedRow($row));
+        return PublicTastetsOriginalLayout::detail(self::validatedRow($row), $production);
     }
 
     private static function fail(int $status, string $reason): never
