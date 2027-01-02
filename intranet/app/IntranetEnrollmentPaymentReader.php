@@ -47,10 +47,10 @@ final class IntranetEnrollmentPaymentReader
                             if (!$informationModal) throw $error;
                             $failure=$client->cancellationLookupFailure();
                             $status=self::modalFailureStatus((int)$error->getCode(),$failure);
-                            if ($status===409) throw $error;
                             $reference=$failure['reference']??'';
                             if (is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference))
                                 error_log('INTRA_CONSULTA_INFO_PAYMENT_SELECTOR status='.$status.' reference='.$reference);
+                            if ($status===409) throw $error;
                             throw new RuntimeException('Selector econòmic no disponible',$status,$error);
                         }
                     },$informationModal,$informationModal ? static function () use ($user,$id,$dni,$client,$actor,$roles,&$partialBalance): void {

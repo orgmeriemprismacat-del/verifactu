@@ -304,9 +304,10 @@ final class EnrollmentPaymentMethodSearch
     /** WEB owns the enrollment and family size; GESTIO owns original receipts
      * and their immutable relationship snapshot. No cross-schema grants.
      * Batches are bounded; more than one WEB member is never positive evidence. */
-    private static function historyRows(PDO $web, callable $history, array $methods, array $ids): array
+    private static function historyRows(PDO $web, callable $history, array $methods, array $ids, ?string &$stage): array
     {
         if ($ids===[]) return [];
+        $stage='PAYMENT_METHOD_READ_LEGACY_WEB_SCOPE';
         $rows=self::rows($web,'SELECT i.ID AS enrollment_id,i.FACTURA_RELACIONADA AS group_id,
             (SELECT COUNT(*) FROM inscripcions g WHERE g.FACTURA_RELACIONADA=i.FACTURA_RELACIONADA) AS enrollment_count
             FROM inscripcions i WHERE i.ID IN ('.self::marks(count($ids)).')',$ids);
@@ -325,9 +326,11 @@ final class EnrollmentPaymentMethodSearch
         // Scope disappeared during the read; never treat it as a negative method.
         if (count($seen)!==count($ids)) throw new \DomainException('Enrollment receipt scope changed');
         if (!$groups) return [];
+        $stage='PAYMENT_METHOD_READ_GESTIO_CONNECTION';
         $db=$history();
         if (!$db instanceof PDO || $db===$web) throw new \RuntimeException('GESTIO reader unavailable');
         $keys=array_keys($groups);
+        $stage='PAYMENT_METHOD_READ_GESTIO_RECEIPTS';
         $receipts=self::rows($db,"SELECT f.id AS legacy_id,f.tipus AS series,f.`any` AS invoice_year,
             f.ordre AS seq,f.num AS number,f.entitat AS entity,f.factura_relacionada AS group_id
             FROM factures f WHERE f.factura_relacionada IN (".self::marks(count($keys)).")
@@ -338,6 +341,7 @@ final class EnrollmentPaymentMethodSearch
             $group=self::positiveId($receipt['group_id']??null);
             if (!isset($groups[$group])) throw new \RuntimeException('Unscoped historical receipt');
             // No relation snapshot is required when no original receipt exists.
+            $stage='PAYMENT_METHOD_READ_GESTIO_RELATIONS';
             $links=self::rows($db,"SELECT COUNT(*) AS links,
                 COUNT(CASE WHEN ESTAT IN ('generada','no_generada') THEN 1 END) AS old_links
                 FROM legacy_facts_rels_snapshot WHERE FACTURA_RELACIONADA=? AND TIPUS=? AND `ANY`=? AND ORDRE=? AND ENTITAT=?",
@@ -346,6 +350,7 @@ final class EnrollmentPaymentMethodSearch
             foreach($groups[$group] as [$id,$count]) $result[]=$receipt+$links[0]+['enrollment_id'=>$id,'group_enrollments'=>$count];
         }
         // Guard changed WEB family/identity during the independent history read.
+        $stage='PAYMENT_METHOD_READ_LEGACY_WEB_RECHECK';
         $again=self::rows($web,'SELECT i.ID AS enrollment_id,i.FACTURA_RELACIONADA AS group_id,
             (SELECT COUNT(*) FROM inscripcions g WHERE g.FACTURA_RELACIONADA=i.FACTURA_RELACIONADA) AS enrollment_count
             FROM inscripcions i WHERE i.ID IN ('.self::marks(count($ids)).')',$ids);
@@ -357,10 +362,16 @@ final class EnrollmentPaymentMethodSearch
     /** Normalize only the documented AYYYY/sequence legacy identity. */
     public static function documentIdentity(array $row): array
     {
-        $legacy = self::positiveId($row['legacy_id'] ?? null);
-        $year = self::positiveId($row['invoice_year'] ?? null);
-        $seq = self::positiveId($row['seq'] ?? null);
-        self::positiveId($row['group_id'] ?? null);
+        try {
+            $legacy = self::positiveId($row['legacy_id'] ?? null);
+            $year = self::positiveId($row['invoice_year'] ?? null);
+            $seq = self::positiveId($row['seq'] ?? null);
+            self::positiveId($row['group_id'] ?? null);
+        } catch (\RuntimeException $error) {
+            // The query succeeded but the historical identity is invalid.
+            // This requires reconciliation, not an apparently retryable 503.
+            throw new \DomainException('Unresolved legacy payment document identity',0,$error);
+        }
         $number = trim((string) ($row['number'] ?? ''));
         if (($row['series'] ?? null) !== 'A'
             || $year < 1900 || $year > 9999
@@ -386,8 +397,10 @@ final class EnrollmentPaymentMethodSearch
     }
 
     /** @return array{matches:list<int>,next_after:?int} */
-    public function read(PDO $sif, PDO $web, string $value, int $after, ?array $scope, ?callable $withdrawalHistory = null): array
+    public function read(PDO $sif, PDO $web, string $value, int $after, ?array $scope, ?callable $withdrawalHistory = null, ?string &$stage = null): array
     {
+        // Fixed server-side stages only. Never include SQL, IDs or data.
+        $stage='PAYMENT_METHOD_READ_INPUT';
         $selection = self::selection($value);
         if ($after < 0 || ($scope !== null && ($after !== 0 || !array_is_list($scope)
             || $scope === [] || count($scope) > self::BATCH))) {
@@ -404,25 +417,30 @@ final class EnrollmentPaymentMethodSearch
         if ($withdrawalHistory===null) throw new \RuntimeException('GESTIO historical reader required');
         // A global search pages WEB candidates, not matches. This is bounded
         // and never assumes that the payment document tables live in WEB.
+        $stage='PAYMENT_METHOD_READ_UNASSIGNED';
         self::assertUnassignedCoverage($sif,$web,$selection,$scope);
+        $stage='PAYMENT_METHOD_READ_ATTRIBUTION';
         self::assertAttributedCoverage($sif,$selection,$scope);
+        $stage='PAYMENT_METHOD_READ_WEB_CANDIDATES';
         $ids=$scope===null
             ? self::ids(self::rows($web,'SELECT ID AS enrollment_id FROM inscripcions WHERE ID>? ORDER BY ID LIMIT '.self::BATCH,[$after]))
             : self::ids(self::rows($web,'SELECT ID AS enrollment_id FROM inscripcions WHERE ID IN ('.self::marks(count($scope)).')',$scope));
         $next=$scope===null && count($ids)===self::BATCH ? end($ids) : null;
         if ($ids===[]) return ['matches'=>[],'next_after'=>null];
+        $stage='PAYMENT_METHOD_READ_SIF_MATCHES';
         $sifMatches=self::sifIds($sif,$selection,$after,$ids);
         $matches=array_fill_keys(array_values(array_intersect($sifMatches,$ids)),true);
         // No need to decide a legacy duplicate where the same selected
         // method already has confirmed destination-specific SIF evidence.
         $remaining=array_values(array_diff($ids,array_keys($matches)));
-        $legacy=self::historyRows($web,$withdrawalHistory,$selection['legacy'],$remaining);
+        $legacy=self::historyRows($web,$withdrawalHistory,$selection['legacy'],$remaining,$stage);
 
         // Query SIF by canonical document identity or durable historical
         // source claim in bounded batches. Missing direct payment evidence
         // alone NEVER permits fallback to an invoice. UC011 migrates fiscal
         // documents, not necessarily their original receipts.
         foreach (array_chunk($legacy,self::BATCH) as $batch) {
+            $stage='PAYMENT_METHOD_READ_LEGACY_IDENTITY';
             $documents = [];
             $legacyIds = [];
             $pairs = [];
@@ -435,6 +453,7 @@ final class EnrollmentPaymentMethodSearch
             $tupleMarks = implode(',',array_fill(0,count($pairs),'(?,?)'));
             $tupleParams = [];
             foreach ($pairs as $pair) array_push($tupleParams,...$pair);
+            $stage='PAYMENT_METHOD_READ_SIF_DOCUMENT_IDENTITY';
             $fiscal = self::rows($sif,
                 "SELECT ANY_FACT AS invoice_year, NUM_SEQ AS seq, UUID_FACTURA AS uuid,
                     ESTAT_FACTURA AS invoice_status, ESTAT_AEAT AS aeat_status
@@ -443,6 +462,7 @@ final class EnrollmentPaymentMethodSearch
             $owned = [];
             foreach ($fiscal as $row) $owned[$row['invoice_year'] . ':' . $row['seq']] = $row;
             $sourceIds = array_values($legacyIds);
+            $stage='PAYMENT_METHOD_READ_SIF_HISTORICAL_CLAIM';
             $claims = self::rows($sif,
                 "SELECT SOURCE_ID AS legacy_id, UUID_FACTURA AS uuid FROM historical_invoice_legacy_coverage
                   WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID IN (" . self::marks(count($sourceIds)) . ')'
@@ -460,6 +480,7 @@ final class EnrollmentPaymentMethodSearch
             $uuids=array_values(array_unique(array_values($migrated)));
             $historicEvidence=[];
             if ($uuids!==[]) {
+                $stage='PAYMENT_METHOD_READ_SIF_HISTORICAL_EVIDENCE';
                 $historicRows=self::rows($sif,
                     "SELECT f.UUID_FACTURA AS uuid,
                         (SELECT COUNT(*) FROM payment_allocation pa JOIN payment_transaction p
@@ -479,6 +500,7 @@ final class EnrollmentPaymentMethodSearch
                     $uuids);
                 foreach ($historicRows as $evidence) $historicEvidence[$evidence['uuid']]=$evidence;
             }
+            $stage='PAYMENT_METHOD_READ_RECONCILE';
             foreach ($documents as [$row,$id,$key]) {
                 $owner=$owned[$key]??null;
                 $claim=$migrated[$id]??null;
@@ -514,6 +536,7 @@ final class EnrollmentPaymentMethodSearch
         }
         $result = array_keys($matches);
         sort($result,SORT_NUMERIC);
+        $stage='PAYMENT_METHOD_READ_COMPLETE';
         return ['matches'=>$result,'next_after'=>$next];
     }
 }
