@@ -5,7 +5,7 @@ declare(strict_types=1);
  * WEB scope and signed SIF original prices, never a fiscal issuance payload. */
 final class ManualInvoiceOriginalPricingProjection
 {
-    private const SOURCES=['CURS'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE','CURS_VERIFIED_ORDINARY','CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],
+    private const SOURCES=['CURS'=>['CURS_FROZEN_PROMOTION','CURS_FROZEN_AFFILIATE','CURS_VERIFIED_ORDINARY','CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP','CURS_HISTORICAL_TARIFF'],
         'PACK'=>['PACK_FROZEN_MARKERS'],'GRUP'=>['GRUP_ACCEPTED_QUOTE']];
     private const LABELS=['PROMOCIO_TEMPORAL'=>'Descompte promocional temporal','CODI_PROMO'=>'Descompte promocional',
         'TROBADES'=>'Descompte trobades','AFILIACIO_USOC'=>'Descompte afiliació USOC',
@@ -49,15 +49,16 @@ final class ManualInvoiceOriginalPricingProjection
                         ||($kind==='CURS'&&in_array($origin,['PACK','GRUP'],true))
                         ||($p['source']==='CURS_FROZEN_AFFILIATE'&&$origin!=='AFILIACIO_USOC')
                         ||($p['source']==='CURS_FROZEN_PROMOTION'&&!in_array($origin,['PROMOCIO_TEMPORAL','CODI_PROMO','TROBADES'],true))
-                        ||($p['source']==='CURS_VERIFIED_DOCUMENTARY'&&$origin!=='DESCOMPTE')
+                        ||(in_array($p['source'],['CURS_VERIFIED_DOCUMENTARY','CURS_HISTORICAL_TARIFF'],true)&&$origin!=='DESCOMPTE')
                         ||($p['source']==='CURS_VERIFIED_AP'&&$origin!=='ALUMNE_PRISMA')
                         ||$p['source']==='CURS_VERIFIED_ORDINARY')
                         throw new RuntimeException('Invalid discount components');
                     $origins[$origin]=true;$partSum+=$amount;
-                    $parts[]=['label'=>self::LABELS[$origin],'amount'=>self::money($amount)];
-                    $discounts[$origin]=($discounts[$origin]??0)+$amount;
+                    $parts[]=['label'=>$p['source']==='CURS_HISTORICAL_TARIFF'?'Descompte':self::LABELS[$origin],'amount'=>self::money($amount)];
+                    $label=$p['source']==='CURS_HISTORICAL_TARIFF'?'HISTORICAL':$origin;
+                    $discounts[$label]=($discounts[$label]??0)+$amount;
                 }
-                if($partSum!==$d||(in_array($p['source'],['CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP'],true)&&$d===0))throw new RuntimeException('Incomplete discount components');
+                if($partSum!==$d||(in_array($p['source'],['CURS_VERIFIED_DOCUMENTARY','CURS_VERIFIED_AP','CURS_HISTORICAL_TARIFF'],true)&&$d===0))throw new RuntimeException('Incomplete discount components');
                 $gross+=$g;$discount+=$d;$net+=$n;$seen[$id]=true;
                 $priced[$id]=['original_price'=>self::money($g),'discount'=>self::money($d),'discount_components'=>$parts,'price_source'=>$p['source']];
                 // Do not include student, phone, address or DNI in a concept.
@@ -68,7 +69,7 @@ final class ManualInvoiceOriginalPricingProjection
             // PACK/GRUP discount is one distinct negative row, never included
             // in the course's amount and never repeated per participant.
             foreach($discounts as $origin=>$amount)
-                $lines[]=['kind'=>'DISCOUNT','concept'=>self::LABELS[$origin],'amount'=>'-'.self::money($amount)];
+                $lines[]=['kind'=>'DISCOUNT','concept'=>$origin==='HISTORICAL'?'Descompte':self::LABELS[$origin],'amount'=>'-'.self::money($amount)];
             foreach($scope['members'] as &$m)$m=array_replace($m,$priced[$m['enrollment_id']]);
             unset($m);
             $scope['original_pricing']=['state'=>'VERIFIED_ORIGINAL_PRICE','lines'=>$lines,'gross'=>self::money($gross),

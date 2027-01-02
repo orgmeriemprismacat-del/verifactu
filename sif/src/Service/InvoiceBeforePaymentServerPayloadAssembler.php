@@ -182,7 +182,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             $additional = GroupedUc004Coverage::normalizeAdditionalDetail($context['additional_detail']);
             $detail = 'Realitzat per: ' . $this->joinPeople($participantNames) . '.';
             $line = $lines[0];
-            $line['concept'] = $course['course_title'];
+            $line['concept'] = 'Curs ' . $course['course_title'];
             $line['detail'] = $detail . ($additional === '' ? '' : "\n" . $additional);
             foreach (['unit_price','base','import_base','taxable_base','total'] as $field) $line[$field] = $total;
             if (count($ids) > 1) {
@@ -228,7 +228,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'observations' => $this->nullableString($context['observations'] ?? null),
                 'pricing_source' => 'legacy.inscripcions.A_PAGAR',
             ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
-                'participant_detail'=>$detail] : []),
+                'participant_detail'=>$detail,'course_concept'=>$line['concept']] : []),
         ];
         if (isset($context['multiline']['course_text'])) {
             // Frozen from the selected rows, never by splitting the edited
@@ -237,6 +237,30 @@ final class InvoiceBeforePaymentServerPayloadAssembler
         }
         if (!empty($context['group_original_pricing'])) {
             $input['uc004_context']['group_original_pricing'] = $context['group_original_pricing'];
+        }
+        if(isset($context['original_course_pricing'])){
+            $rows=$context['original_course_pricing'];$members=[];
+            foreach($normalisedRows as $r)$members[$r['id']]=$this->moneyToCents($r['amount']);
+            $original=Uc004OriginalPricing::summary($rows,$members);
+            $input['uc004_context']['original_course_pricing']=$rows;
+            $input['uc004_context']['pricing_source']='WEB_ORIGINAL_COURSE_PRICING';
+            if($grouped){
+                $input['uc004_context']['course_concept']='Curs '.$course['course_title'];
+                $input['lines'][0]['concept']=$input['uc004_context']['course_concept'];
+                $input['uc004_context']['legacy_concept1']=$input['lines'][0]['concept'];
+            }
+            if($grouped){
+                $input['lines'][0]=Uc004OriginalPricing::line($input['lines'][0],$original);
+            }else{
+                $byId=array_column($rows,null,'id_insc');
+                foreach($input['lines'] as &$l){
+                    $id=$l['source_id'];
+                    $l=Uc004OriginalPricing::line($l,Uc004OriginalPricing::summary([$byId[$id]],[$id=>$members[$id]]));
+                }
+                unset($l);
+            }
+            $input['totals']['import_base']=$this->centsToMoney($original['gross']);
+            $input['totals']['discount']=$this->centsToMoney($original['discount']);
         }
         return array_key_exists('multiline',$context) ? Uc004MultilineModel::apply($input,$context['multiline']) : $input;
     }

@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01 — Preu original i descompte en facturació
+
+**ACORDADA expressament per Meriem:** compartir preu/descompte verificats entre UC004, UC023 i UC014, conservar fonts PACK/GRUP, tarifa històrica única acreditada amb net aprovat i «Descompte» neutral, concepte «Curs + nom»; capacitat neta immutable i presentació desglossada. NET_ONLY/revisió si no hi ha prova; sense modificar factures emeses, dades ni flags. [Decisió](DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01.md). Sis suites PHP sense BD i una Node PASS; MySQL/HTTP/PDF físics NV.
+
 ## 2027-01-02 · DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01 — Retirada de la proposta de sincronització transitòria #3177
 
 **ACORDADA expressament per Meriem:** retirar íntegrament el codi, migració additiva, flags proposats i documentació operativa específica de [#3177](https://github.com/orgmeriemprismacat-del/verifactu/pull/3177), sense substituir-los per una altra implementació ni alterar el flux anterior de cobrament. **SUPERADA** la proposta DEC-SIF-COMPAT-FACTURES-TRANSITORI-2027-01-02-01 (traça a #3177); no s'esborra l'històric Git. [Decisió](DEC-SIF-COMPAT-FACTURES-RETIRADA-2027-01-02-01.md). Cap dada, flag, cron o desplegament modificat.

@@ -58,22 +58,23 @@ final class GroupedUc004Coverage
         }
         ksort($map,SORT_NUMERIC);
         if(array_keys($map)!==$ids)throw SifException::conflict('Grouped UC004 member set changed');
+        $original=isset($ctx['original_course_pricing'])?Uc004OriginalPricing::summary($ctx['original_course_pricing'],array_map(static fn($r)=>self::cents($r['amount']),$map)):['gross'=>$sum,'discount'=>0];
         $detail=$ctx['participant_detail']??null;$extra=self::normalizeAdditionalDetail($ctx['additional_detail']??null);
         if(!is_string($detail)||!str_starts_with($detail,'Realitzat per: ')||!str_ends_with($detail,'.')
-            ||!is_string($l['concept']??null)||$l['concept']!==($ctx['course_title']??null)
+            ||!is_string($l['concept']??null)||$l['concept']!==($ctx['course_concept']??$ctx['course_title']??null)
             ||strlen($l['concept'])>720||preg_match_all('/./us',$l['concept'])>180
             ||($l['detail']??null)!==$detail.($extra===''?'':"\n".$extra)
             ||strlen($l['detail'])>64000||preg_match('//u',$l['detail'])!==1
             ||preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u',$l['detail'])===1
             ||($l['quantity']??null)!=='1.00'||($l['iva_regim']??null)!=='EXEMPT'
             ||($l['exemption_reason']??null)!=='E1'
-            ||self::cents($l['discount_amount']??null)!==0||self::cents($l['iva_import']??null)!==0
-            ||self::cents($p['totals']['discount']??null)!==0||self::cents($p['totals']['iva_import']??null)!==0)
+            ||self::cents($l['discount_amount']??null)!==$original['discount']||self::cents($l['iva_import']??null)!==0
+            ||self::cents($p['totals']['discount']??null)!==$original['discount']||self::cents($p['totals']['iva_import']??null)!==0)
             throw SifException::conflict('Invalid grouped course fiscal line');
         foreach(['unit_price','base','import_base','taxable_base','total'] as $field)
-            if(self::cents($l[$field]??null)!==$sum)throw SifException::conflict('Grouped line and member capacity disagree');
+            if(self::cents($l[$field]??null)!==(in_array($field,['unit_price','base','import_base'],true)?$original['gross']:$sum))throw SifException::conflict('Grouped line and member capacity disagree');
         foreach(['total','import_base','taxable_base'] as $field)
-            if(self::cents($p['totals'][$field]??null)!==$sum)throw SifException::conflict('Grouped header and member capacity disagree');
+            if(self::cents($p['totals'][$field]??null)!==($field==='import_base'?$original['gross']:$sum))throw SifException::conflict('Grouped header and member capacity disagree');
         if(count($map)===1){
             if(($l['source_type']??null)!=='INSCRIPCIO'||($l['source_id']??null)!==$ids[0])
                 throw SifException::conflict('Single member UC004 anchor changed');
