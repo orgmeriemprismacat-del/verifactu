@@ -7351,3 +7351,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01 · Render OTP agrupat PROD
 
 [Correcció i evidència](DEC-PAY-GROUPED-PROD-RENDER-OTP-2027-01-02-01.md). Dins paritat transitòria aprovada: substituir guard DEV/PRE obsolet en render PACK/GRUP per la mateixa política SIF de font PROD qualificada, sense relaxar OTP/token/checkout o gates. Diagnòstic de la referència afbda29e971e6901 a VIEW_RENDER; miralls/hashes alineats. 80 comprovacions PHP offline PASS; BD/SMTP/HTTP/FTP pendents, no dades, flags, pagament ni desplegament.
+
+### DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01 · Validació abans d'OTP i pàgines PACK/GRUP PROD
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md). Preflight de localitzador autenticat/CBC acreditat; no OTP per D/C/X sense abast actiu; CBC no acreditat neutre, original agrupat i generació de checkout preservats; nous gl1 PACK/GRUP si clau apta, CBC compatible amb cutover OFF, CURS ci3 pel gate existent. Proves locals PHP 166+33+84, 16 sintaxis i Node PASS. Hosting i desplegament pendents; cap dada ni flag.
