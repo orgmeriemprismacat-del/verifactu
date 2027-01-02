@@ -33,9 +33,15 @@ final class HistoricalPaymentAccess
             && preg_match('/^(?:ci2[.][1-9][0-9]*[.][a-f0-9]{64}|ci3[.][A-Za-z0-9_-]{39,252})$/D', $token) === 1;
     }
 
+    public static function productionPermanentShape(string $route,string $token): bool
+    {
+        return ($route==='pagament' && preg_match('/^ct3[.][A-Za-z0-9_-]{39,252}$/D',$token)===1)
+            || ($route==='pagaments' && preg_match('/^gt3[.](PACK|GRUP)[.][A-Za-z0-9_-]{39,380}$/D',$token)===1);
+    }
+
     public static function candidateShape(string $route, string $token): bool
     {
-        return self::nativeShape($route, $token) || self::legacyShape($token)
+        return self::nativeShape($route, $token) || self::productionPermanentShape($route,$token) || self::legacyShape($token)
             || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^(?:gp2[.]|gl1[.](?:PACK|GRUP)[.])[A-Za-z0-9_-]+$/D',$token)===1)
             || ($route==='regal/pagament' && strlen($token)<=2048 && preg_match('/^v2[.][A-Za-z0-9_-]+$/D',$token)===1);
     }
@@ -47,14 +53,15 @@ final class HistoricalPaymentAccess
                 return GroupedPaymentAccessOtpService::enabled() && self::candidateShape($route, $token)
                     && (self::nativeShape($route, $token)
                         ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
-                        : (getenv(self::FLAG) === '1' || (str_starts_with($token,'gl1.') && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1')));
+                        : (getenv(self::FLAG) === '1' || ((str_starts_with($token,'gl1.') || self::productionPermanentShape($route,$token)) && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1')));
             }
             if ($route === 'regal/pagament') {
                 return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::candidateShape($route,$token);
             }
             return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
-                && (self::nativeShape($route, $token) || self::legacyShape($token));
+                && (self::nativeShape($route, $token) || self::productionPermanentShape($route,$token) || self::legacyShape($token));
         }
+        if (self::productionPermanentShape($route,$token)) return false;
         return self::nativeShape($route, $token)
             ? in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             : self::enabled();
@@ -159,13 +166,13 @@ final class HistoricalPaymentAccess
     {
         if (!self::candidateShape($route, $token)) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         if ($route === 'pagament') {
-            return self::nativeShape($route, $token) ? ['CourseCheckoutToken.php']
+            return (self::nativeShape($route, $token) || self::productionPermanentShape($route,$token)) ? ['CourseCheckoutToken.php']
                 : ['inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php'];
         }
         if ($route === 'pagaments') {
             $paths = ['inc/GroupedPaymentAccessToken.php', 'GroupCheckoutToken.php', 'PackCheckoutToken.php'];
             // Native and gp2 do not use the legacy CBC codec.
-            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.') && !str_starts_with($token,'gl1.'))
+            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.') && !str_starts_with($token,'gl1.') && !self::productionPermanentShape($route,$token))
                 array_unshift($paths, 'inc/LegacyPaymentToken.php');
             return $paths;
         }
@@ -295,6 +302,15 @@ final class HistoricalPaymentAccess
             self::assertCanonicalGates($source, true);
             return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source)
                 + ['authenticated_locator' => true];
+        }
+        if (self::productionPermanentShape($route,$legacyToken)) {
+            if ($route === 'pagaments') {
+                $group = \GroupedPaymentAccessToken::decodeProductionPermanent($legacyToken);
+                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],0,true)
+                    + ['authenticated_locator'=>true];
+            }
+            return $this->resolveEnrollment($route,\CourseCheckoutToken::verifyProductionPermanent($legacyToken),'','CURS')
+                + ['authenticated_locator'=>true];
         }
         $q = $this->web->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
             AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
