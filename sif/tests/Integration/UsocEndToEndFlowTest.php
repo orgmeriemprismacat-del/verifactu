@@ -30,13 +30,20 @@ final class UsocEndToEndFlowTest
         // as a column on the historical WEB enrollment table.
         $snapshot['confirmed_billing'] = $this->studentBilling();
         $intentUuid = (new UuidGenerator())->generate();
-        (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->insert($db, [
-            'uuid_intent' => $intentUuid, 'ds_order' => 'ORDERUSOC-E2E-980',
-            'idpag' => 980, 'source_type' => 'USOC_ALUMNE', 'source_id' => '880',
-            'expected_amount' => '10.00', 'currency' => 'EUR', 'terminal' => '1',
-            'snapshot_json' => json_encode($snapshot, JSON_THROW_ON_ERROR),
-            'status' => 'CREATED', 'created_by' => 'uc-013-e2e', 'expires_at' => null,
-        ]);
+        $db->beginTransaction();
+        try {
+            (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->insert($db, [
+                'uuid_intent' => $intentUuid, 'ds_order' => 'ORDERUSOC-E2E-980',
+                'idpag' => 980, 'source_type' => 'USOC_ALUMNE', 'source_id' => '880',
+                'expected_amount' => '10.00', 'currency' => 'EUR', 'terminal' => '1',
+                'snapshot_json' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                'status' => 'CREATED', 'created_by' => 'uc-013-e2e', 'expires_at' => null,
+            ]);
+            $db->commit();
+        } catch (\Throwable $error) {
+            $db->rollBack();
+            throw $error;
+        }
 
         $notifications = new RedsysNotificationRepository();
         $notifications->recordReceived(

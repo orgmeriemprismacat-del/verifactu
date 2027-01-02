@@ -34,6 +34,12 @@
 
 **ACORDADA expressament per Meriem**: adaptar signatura, emissió, recuperació i OTP CURS a PROD mantenint enllaços antics, main, sense activar cap flag. Gate separat absent/0, altres productes i administració intactes, HMAC per entorn, TALLER antic preservat. [Decisió](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md). PHP WASM 47 + 137 PASS; Node PASS. PROD físic NO-GO pendent de qualificació; cap secret, SMTP, intent o cobrament.
 
+### DEC-AL012-PRE-2027-01-01-01 · Baixa individual a PRE
+
+Meriem demana l’01/01/2027 que el runtime governi la baixa i que es pugui utilitzar a intranet PRE. Seguiment de DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01 a la PR #3093. Es descarta identificar PRE com a DEV perquè barrejaria permisos, dades i correu. Es mantenen la sessió, l’ACL de Consulta alumne, els controls de pagament i les aprovacions fiscals. En baixa finançada USOC es recuperen els avisos originals quan WEB i Moodle han acabat. No hi ha autorització de desplegament ni activació SMTP.
+
+Per validar PRE cal comprovar els comptes separats, els dos noms de campus PRE i els dominis intranet-pre i pay-pre. El circuit individual conserva la clau històrica INTRA_CANCELLATION_2008_DEV i requereix la protecció de pagaments PRE qualificada. Aplicar només a web_pre la migració 2027_01_01_002008_cancellation_web_pre.sql si falta la taula. El compte UC006 requereix els permisos de columna del registre comprovats a cancellation-runtime-notices.php. El compte acadèmic USOC conserva els permisos limitats a la matrícula. La recuperació USOC requereix emmagatzematge persistent privat intranet/private/uc013-preproduction, compartit entre els processos. Conservar les marques d’enviament durant els reintents. No repetir un lliurament de resultat incert sense conciliació. Pendent validar al hosting la sessió, els permisos, els casos especials i el lliurament real.
+
 ## 2026-12-31 · DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01 — Regla de lectura PAY sense guarda d'escriptura
 
 Correctiva tècnica del 1501 aportat per Meriem (WEB_DB_CONNECT, TransitionalLegacyWriterGuard.php:123, 409) i 1401 concurrent. Reproducció exacta amb identitat sintètica, separació de configuració READ_ONLY, guarda d'escriptura intacta i diagnòstic 1401. 15 assertions PHP WASM PASS, quatre miralls i hashes; DEV físic pendent. [Evidència](DEC-PAY-LECTOR-WEB-1401-1501-2026-12-31-01.md). Cap flag, dada ni cobrament.

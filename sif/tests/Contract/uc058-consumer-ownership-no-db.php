@@ -201,14 +201,19 @@ $checks = [
         && count($codes) === count(array_unique($codes)),
     'supplemental worker never owns COURSE' => $exclusive($codes),
     'supplemental batch uses only its approved template list' => $batch !== ''
-        && str_contains($batch, '$eligible = $this->allowedCodes;')
+        && str_contains($batch, '$eligible = $this->manualInvoiceScope ? self::manualInvoiceEligibleCodes() : $this->allowedCodes;')
+        && str_contains($source['supplemental'], '$scopedCodes === self::MANUAL_INVOICE_CODES')
+        && str_contains($source['supplemental'], '$codes=self::MANUAL_INVOICE_CODES;')
         && str_contains($source['supplemental'], '$this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;')
         && str_contains($batch, 'TEMPLATE_CODE IN ('),
-    'legacy CURS mail requires separate scope and DEV-only SMTP' =>
-        str_contains($source['supplemental'], 'CourseLegacyNoticePolicy::codes()')
+    'legacy CURS mail requires separate scope, environment authorization and cutoff' =>
+        str_contains($source['supplemental'], '$scopedCodes === CourseLegacyNoticePolicy::acceptedCodes()')
         && str_contains($source['supplemental'], 'private bool $legacyCourseScope = false;')
         && str_contains($source['supplemental'], 'assertLegacyCourseSmtpEnabled($sendReal)')
-        && str_contains($source['supplemental'], "getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'")
+        && str_contains($source['supplemental'], "TransitionalCronEnvironment::mailReady('LEGACY_COURSE')")
+        && str_contains($source['supplemental'], "getenv('SIF_ENV') !== 'production' && getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'")
+        && str_contains($source['supplemental'], 'CourseLegacyNoticePolicy::validCutoff(')
+        && str_contains($source['supplemental'], 'CourseLegacyNoticePolicy::webRuntimeQaCompatible(')
         && !in_array('COURSE_TPV_GESTIO', $codes, true),
     'supplemental per-UUID guard precedes claim' => $checkDirect($one),
     'CURS batch SQL restricts template to COURSE' => $courseBatch !== ''

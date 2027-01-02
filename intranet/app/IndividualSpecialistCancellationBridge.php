@@ -8,12 +8,14 @@ final class IndividualSpecialistCancellationBridge
     {
         $reason='GATE';
         if(!EnrollmentCancellationRuntime::transitionalEnabled()
-            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
-            ||getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
-            ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'
+            ||(getenv('SIF_ENV')==='development' && (getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+                ||getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+                ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'))
             ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0')return null;
         $pin=getenv('INTRA_INDIVIDUAL_SPECIALIST_FACTORY_SHA256');
-        $base=dirname(__DIR__).'/private/config';$candidate=$base.'/individual-specialist-runtime.php';
+        $base=dirname(__DIR__).'/private/config';
+        $candidate=$base.(getenv('SIF_ENV')==='preproduction'
+            ?'/individual-specialist-runtime-pre.php':'/individual-specialist-runtime.php');
         $doc=realpath($_SERVER['DOCUMENT_ROOT']??'');
         clearstatcache(true);
         $reason='FACTORY_PIN';

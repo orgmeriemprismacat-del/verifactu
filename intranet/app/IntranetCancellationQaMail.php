@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetCancellationModal.php';
 
-/** Trusted QA worker only. No HTTP entry point, SMTP address or outbox mutations.
+/** Private cancellation composer. No HTTP entry point or outbox mutations.
  * The queue owner supplies a PENDING row. The QA sink deduplicates by key.
  */
 final class IntranetCancellationQaMail
@@ -45,13 +45,55 @@ final class IntranetCancellationQaMail
 
     public static function prepare(PDO $web,array $row,?PDO $sif=null): array
     {
-        self::ensure(getenv('SIF_ENV')==='development' && getenv('INTRA_CANCELLATION_2008_QA')==='1'
-            && ($row['STATUS']??null)==='PENDING' && ($row['TEMPLATE_VERSION']??null)==='v1');
+        self::ensure(getenv('SIF_ENV')==='development' && getenv('INTRA_CANCELLATION_2008_QA')==='1');
+        return self::compose($web,$row,$sif,false);
+    }
+
+    /** Resolve the natural recipient only inside the private PRE worker. */
+    public static function preparePre(PDO $web,array $row,PDO $sif): array
+    {
+        self::ensure(PHP_SAPI==='cli' && getenv('SIF_ENV')==='preproduction'
+            && \Prisma\Sif\Service\TransitionalBusinessRuntime::individualCancellation()
+            && !$web->inTransaction() && !$sif->inTransaction());
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertConnectedDatabases($sif,$web);
+        $mail=self::compose($web,$row,$sif,true);
         $payload=json_decode($row['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $id=$payload['enrollment_id'];
+        if (str_starts_with($payload['request_id'],'CANCEL-')) {
+            $stmt=$sif->prepare("SELECT COUNT(*) FROM enrollment_cancellation_case
+                WHERE REQUEST_ID=? AND ENROLLMENT_ID=? AND STATE='COMPLETED'");
+            $stmt->execute([$payload['request_id'],$id]);
+            self::ensure((int)$stmt->fetchColumn()===1);
+        }
+        $target=$mail['target'];
+        if ($target==='ALUMNE' || $target==='TUTOR') {
+            $stmt=$web->prepare("SELECT CORREU,ANY,CURS,MES,Grup FROM inscripcions WHERE ID=? AND `INSC CURS`='X' LIMIT 2");
+            $stmt->execute([$id]);
+            $people=$stmt->fetchAll(PDO::FETCH_ASSOC);
+            self::ensure(count($people)===1);
+            require_once __DIR__.'/IntranetCancellationCommand.php';
+            $address=$target==='ALUMNE' ? strtolower(trim($people[0]['CORREU']))
+                : IntranetCancellationCommand::tutorAddress($web,$people[0],$row['RECIPIENT_HASH']);
+        } else {
+            $address=match($target) {
+                'RESGUARD','RESGUARD_TUTOR'=>'resguard.secretaria@formacio.prisma.cat',
+                'INSCRIPCIONS'=>'inscripcions@formacio.prisma.cat'
+            };
+        }
+        self::ensure(filter_var($address,FILTER_VALIDATE_EMAIL)!==false
+            && hash_equals($row['RECIPIENT_HASH'],hash('sha256',$address)));
+        return $mail+['to'=>$address];
+    }
+
+    private static function compose(PDO $web,array $row,?PDO $sif,bool $pre): array
+    {
+        self::ensure(($row['STATUS']??null)==='PENDING' && ($row['TEMPLATE_VERSION']??null)==='v1');
+        $payload=json_decode($row['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        self::ensure(($payload['environment']??'development')===getenv('SIF_ENV'));
         $request=$payload['request_id']??'';
         if(is_string($request)&&str_starts_with($request,'SPECIALIST-')){
             self::ensure($sif!==null);
-            return self::specialist($web,$sif,$row,$payload);
+            return self::specialist($web,$sif,$row,$payload,$pre);
         }
         $id=$payload['enrollment_id']??null;
         self::ensure(is_int($id) && $id>0 && is_string($request) && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request)===1
@@ -71,7 +113,7 @@ final class IntranetCancellationQaMail
         $signedZero=$paid===0 && isset($payload['plan_hash']);
         if ($paid===0) self::ensure($choice==='NO_PAYMENT' && $refund===0);
         if ($paid>0 || $signedZero) {
-            self::ensure(getenv('INTRA_CANCELLATION_2008_PAID')==='1'
+            self::ensure(getenv($pre?'SIF_CANCELLATION_2008_PAID':'INTRA_CANCELLATION_2008_PAID')==='1'
                 && ($signedZero || in_array($choice,['KEEP','REFUND_PARTIAL','REFUND_TOTAL','REVIEW'],true))
                 && preg_match('/^[a-f0-9]{64}$/D',$jobs[0]['input_hash']??'')===1);
             if ($signedZero) self::ensure($intent['keep']===0 && $intent['hold']===0);
@@ -100,7 +142,7 @@ final class IntranetCancellationQaMail
                     : ($payload['fiscal_decision']??null)===($paid ? 'RECTIFICATION_COMPLETED' : 'NO_FISCAL_EFFECT')))
                 && filter_var(trim($e['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
         } else {
-            self::ensure(($payload['environment']??null)==='development' && $target!=='ALUMNE'
+            self::ensure(($payload['environment']??null)===getenv('SIF_ENV') && $target!=='ALUMNE'
                 && $row['TEMPLATE_CODE']===($tutor?'INTRA_BAIXA_TUTOR':'INTRA_BAIXA_ALUMNE'));
         }
         [$type,$expected]=match($target) {
@@ -114,9 +156,9 @@ final class IntranetCancellationQaMail
         return ['target'=>$target,'subject'=>$mail['subject'],'html'=>$mail['body'].$mail['signature']];
     }
 
-    private static function specialist(PDO $web,PDO $sif,array $row,array $payload):array
+    private static function specialist(PDO $web,PDO $sif,array $row,array $payload,bool $pre):array
     {
-        self::ensure($sif!==$web&&getenv('INTRA_CANCELLATION_2008_PAID')==='1');
+        self::ensure($sif!==$web&&getenv($pre?'SIF_CANCELLATION_2008_PAID':'INTRA_CANCELLATION_2008_PAID')==='1');
         $id=$payload['enrollment_id']??null;
         self::ensure(is_int($id)&&$id>0);
         $q=$sif->prepare('SELECT approval_hash,approval_json,ack_json FROM individual_specialist_cancellation WHERE enrollment_id=? LIMIT 2');

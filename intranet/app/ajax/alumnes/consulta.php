@@ -92,6 +92,8 @@ try {
     $write = $method === 'POST' && in_array($action, $postActions, true);
     $stage = 'SESSION_ACL';
     [$user, $actor] = IntranetStudentConsultationAccess::open($write);
+    if (getenv('SIF_ENV')==='preproduction' && $write && $action!=='cancellation_command')
+        throw new RuntimeException('Operació no habilitada en aquest canal',403);
     $stage = 'CSRF';
     if ($method === 'POST' && in_array($action, $postReadActions, true)) {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
@@ -773,7 +775,7 @@ try {
                 return IntranetCancellationModal::paymentDetail($enrollment,$document,$user,$projection);
             },
             static function (int $enrollment, int $idpag) use ($user): bool {
-                $client = getenv('SIF_ENV')==='development' ? SifInternalApiClient::forIndividualCancellation() : null;
+                $client = EnrollmentCancellationRuntime::environmentAllowed() ? SifInternalApiClient::forIndividualCancellation() : null;
                 $result = (new SifPaymentLinkAdminService($client))
                     ->previewOriginalCourseLink($user, $enrollment, $idpag);
                 if (!is_bool($result['link_blocked'] ?? null)) {
@@ -818,7 +820,8 @@ try {
                 $html .= '<section class="prisma-academic-identity-summary alert alert-warning w-100" role="status">No s’ha pogut verificar la identitat acadèmica corregida. Es mostren les referències històriques. Revisa la incidència abans d’emetre certificats.</section>';
             }
         }
-        if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
+        require_once $root.'/app/EnrollmentCancellationRuntime.php';
+        if (EnrollmentCancellationRuntime::transitionalEnabled()) {
             try {
                 require_once $root.'/app/IntranetCancellationCommand.php';
                 if (IntranetCancellationCommand::recoverable($id,$actor)) {

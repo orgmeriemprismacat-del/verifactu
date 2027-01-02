@@ -6,6 +6,20 @@ namespace Prisma\Sif\Tests\Support;
 /** Canonical CLI bytes, real DB/services, inert PHPMailer double; no SMTP socket. */
 final class CourseNotificationCliFixture
 {
+    private const PDF = "%PDF-1.4\nSynthetic USOC invoice\n%%EOF\n";
+
+    public static function prepareInvoice(\PDO $db, string $invoice): void
+    {
+        $config = require dirname(__DIR__, 2) . '/config/sif.php';
+        TestDatabase::assertSafeTestConfig($config);
+        if (!preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $db->query('SELECT DATABASE()')->fetchColumn())) {
+            throw new \LogicException('Isolated invoice database required');
+        }
+        $db->prepare("UPDATE factura SET ESTAT_AEAT='ACCEPTED' WHERE UUID_FACTURA=?")->execute([$invoice]);
+        $db->prepare("INSERT INTO factura_documents (UUID_FACTURA,TIPUS,PATH_FITXER,HASH_FITXER,ESTAT)
+            VALUES (?, 'PDF', 'invoice.pdf', ?, 'READY')")->execute([$invoice, hash('sha256', self::PDF)]);
+    }
+
     public static function run(string $uuid, array $overrides = [], bool $dryRun = false): array
     {
         $connections = [];
@@ -19,6 +33,23 @@ final class CourseNotificationCliFixture
         $source = dirname(__DIR__, 2);
         copy($source . '/scripts/process-course-notification-outbox.php', $root . '/scripts/worker.php');
         file_put_contents($root . '/src/autoload.php', '<?php require ' . var_export($source . '/src/autoload.php', true) . ';');
+        file_put_contents($root . '/invoice.pdf', self::PDF);
+        $connections['documents'] = ['root' => $root];
+        // Never resolve a deployed WEB SMTP identity for the synthetic subprocess.
+        file_put_contents($root . '/src/autoload.php', "\nrequire_once " . var_export($source . '/src/Service/MailConfig.php', true)
+            . "; require __DIR__.'/profile.php';", FILE_APPEND);
+        file_put_contents($root . '/src/profile.php', <<<'PHP'
+<?php
+namespace Prisma\Sif\Service;
+final class WorkerSmtpProfile {
+    public static function resolve(array $config, string $circuit): array {
+        if ($circuit !== 'COURSE_PAYMENT' || $config['env'] !== 'development') throw new \LogicException('Unexpected mail profile');
+        return ['host'=>'never-connect.invalid','port'=>587,'username'=>'qa@example.test','password'=>'synthetic',
+            'from_email'=>'qa@example.test','from_name'=>'Test','reply_to'=>'qa@example.test'];
+    }
+}
+PHP
+        );
         // Fixture-only config: the worker's DEV/PROD delivery gates run against
         // guarded sif_test* connections. Deployed credential validation is separate.
         file_put_contents($root . '/config/sif.php', '<?php $config=' . var_export($connections, true)
@@ -33,11 +64,17 @@ final class PHPMailer {
     public function __construct(bool $exceptions = false) {}
     public function isSMTP(): void {}
     public function isHTML(bool $value = true): void {}
-    public function setFrom(string $email, string $name): void {}
-    public function addReplyTo(string $email, string $name): void {}
-    public function addAddress(string $email, string $name): void { $this->addresses[] = $email; }
+    public function setFrom(string $email, string $name): bool { return true; }
+    public function addReplyTo(string $email, string $name): bool { return true; }
+    public function addAddress(string $email, string $name): bool { $this->addresses[] = $email; return true; }
+    private array $attachments = [];
+    public function addStringAttachment(string $bytes, string $name, string $encoding, string $type): bool {
+        if ($type !== 'application/pdf' || $encoding !== 'base64') return false;
+        $this->attachments[] = hash('sha256', $bytes);
+        return true;
+    }
     public function send(): bool {
-        file_put_contents(getenv('UC013_FAKE_SMTP_LOG'), json_encode(['to'=>$this->addresses,'subject'=>$this->Subject,'html'=>$this->Body,'text'=>$this->AltBody]) . "\n", FILE_APPEND);
+        file_put_contents(getenv('UC013_FAKE_SMTP_LOG'), json_encode(['attachments'=>$this->attachments,'to'=>$this->addresses,'subject'=>$this->Subject,'html'=>$this->Body,'text'=>$this->AltBody]) . "\n", FILE_APPEND);
         if (getenv('UC013_FAKE_SMTP_MODE') === 'throw') throw new \RuntimeException('Synthetic uncertain transport');
         return getenv('UC013_FAKE_SMTP_MODE') !== 'false';
     }

@@ -25,12 +25,18 @@ final class LegacyUsocDiscountValidationSecurityTest
             'UC019SecretaryAccess::actor(', 'UC019SecretaryAccess::assertEnabled()',
         ]);
         Source::ordered($endpoint,["REQUEST_METHOD", 'UC019SecretaryAccess::actor(', 'hash_equals', 'new SifInternalUsocClient()']);
-        Source::contains('intranet/UC019SecretaryAccess.php',[
-            "getenv('SIF_ENV') !== 'development'", 'SIF_UC019_SECRETARIA_DEV_ENABLED',
-            'SifAuthenticatedActor::fromUser(', 'SIF_USOC_MANAGE_ROLES','array_intersect($allowed, $given)',
+        Source::contains('intranet/app/UC019SecretaryAccess.php',[
+            "getenv('SIF_ENV')==='development'", "getenv('SIF_UC019_SECRETARIA_DEV_ENABLED')==='1'",
+            "TransitionalBusinessRuntime::enabled('USOC')", 'IntranetDiscountSectionAccess::actor($configOk, $permission)',
         ]);
+        Assert::stringContainsString("['list', 'preview'], true) ? 'READ' : 'WRITE'", $endpoint);
+        Source::contains('intranet/app/IntranetDiscountSectionAccess.php',[
+            'SifAuthenticatedActor::fromUser(', 'self::authorize($user, $permission)',
+            "\$permission === 'WRITE' && !\$allowed(\$writeAcl)",
+        ]);
+        Source::contains('intranet/app/IntranetDevAccess.php', ["'csrf-token-validar-descomptes' => 'csrf_usoc'", "'usoc' => 'uc019-secretaria.js'"]);
         Assert::same(false,str_contains($endpoint,'$_GET['));
-        Source::contains('intranet/js/uc019-secretaria.js', ["method: 'POST'",'csrfToken: csrf', "action: 'decide'",'verificat: decision, requestId',"!['APPLIED', 'ALREADY_APPLIED'].includes(response.status)"]);
-        Source::contains('intranet/alumnes-validar-descomptes.php',['csrf_validar_descomptes','csrf-token-validar-descomptes','js/uc019-secretaria.js']);
+        Source::contains('intranet/public/js/uc019-secretaria.js', ["method: 'POST'",'csrfToken: csrf', "action: 'decide'",'verificat: decision, requestId',"!['APPLIED', 'ALREADY_APPLIED'].includes(response.status)"]);
+        Source::contains('intranet/app/pages/alumnes-validar-descomptes.php',['csrf_validar_descomptes','IntranetDevAccess::renderDiscountPortal']);
     }
 }

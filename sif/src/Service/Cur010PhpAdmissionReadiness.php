@@ -31,7 +31,8 @@ final class Cur010PhpAdmissionReadiness
 
     private static function schema(PDO $db,bool $runtime,bool $fac044=false):string
     {
-        if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        $expected=$fac044 && getenv('SIF_ENV')==='preproduction'?'web_pre':'web_dev';
+        if ($db->query('SELECT DATABASE()')->fetchColumn()!==$expected)
             throw new \RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE');
         $required=$fac044?array_values(array_unique(array_merge(self::TABLES,self::RUNTIME_TABLES)))
             :($runtime?self::RUNTIME_TABLES:self::TABLES);
@@ -121,7 +122,7 @@ final class Cur010PhpAdmissionReadiness
         $scope=$p['fac044_projection']??null;
         $proofSchema=$fac044&&is_array($scope)&&($scope['schema_profile']??null)===self::FAC044_SCHEMA_PROFILE
             ?($scope['schema_sha256']??null):($fac044?null:($p['schema_sha256']??null));
-        if (($p['version']??null)!==1||($p['database']??null)!=='web_dev'||$server===''||($p['server_uuid']??null)!==$server
+        if (($p['version']??null)!==1||($p['database']??null)!==($fac044 && getenv('SIF_ENV')==='preproduction'?'web_pre':'web_dev')||$server===''||($p['server_uuid']??null)!==$server
             ||!self::sha($schema)||!self::sha($release)||$proofSchema!==$schema||($p['pay_release_sha256']??null)!==$release
             ||!is_int($p['reviewed_at']??null)||!is_int($p['expires_at']??null)||$p['reviewed_at']>$now||$p['expires_at']<=$now
             ||$p['expires_at']-$p['reviewed_at']>7*86400||!is_string($p['reviewer']??null)||trim($p['reviewer'])==='') return false;
@@ -226,7 +227,7 @@ final class Cur010PhpAdmissionReadiness
      * edition/IDPAG indexes. It is not proof of any live scope or writer. */
     public static function fac044SchemaDiagnostic(PDO $web):array
     {
-        if (getenv('SIF_ENV')!=='development') return ['status'=>'SCHEMA_ENVIRONMENT','sha256'=>null];
+        if (!TransitionalBusinessRuntime::individualCancellation()) return ['status'=>'SCHEMA_ENVIRONMENT','sha256'=>null];
         try {return ['status'=>'FAC044_SCHEMA_READY','sha256'=>self::fac044SchemaDigest($web)];}
         catch (\Throwable $e) {return ['status'=>self::schemaFailureCode($e),'sha256'=>null];}
     }
@@ -275,7 +276,7 @@ final class Cur010PhpAdmissionReadiness
     /** Safe status for developer diagnostics. No proof is created here. */
     public static function diagnostic(PDO $web,bool $inspectSchema=true,bool $fac044=false):string
     {
-        if (getenv('SIF_ENV')!=='development') return 'PROOF_INVALID';
+        if (getenv('SIF_ENV')!=='development' && (!$fac044 || !TransitionalBusinessRuntime::individualCancellation())) return 'PROOF_INVALID';
         $dir=dirname(__DIR__,2).'/private/config';
         $schema=null;
         if ($inspectSchema) {

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/autoload.php';
 use Prisma\Sif\Service\CourseCancellationSpecialistLease as Lease;
+putenv('SIF_ENV=development');
 final class MarkerStmt extends PDOStatement {
     public function __construct(private Closure $read,private array $values=[]) {}
     public function execute(?array $params=null):bool {$this->values=($this->read)($params);return true;}

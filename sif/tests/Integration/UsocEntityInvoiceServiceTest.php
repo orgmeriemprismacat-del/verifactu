@@ -159,7 +159,7 @@ final class UsocEntityInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
-    public function testRecoversCommittedEntityInvoiceAfterCaseProjectionFailureWithoutReissuing(): void
+    public function testFailedCaseBindingRollsBackEntityInvoiceAndRetryIssuesOnlyOnce(): void
     {
         $sifDb=TestDatabase::fresh();
         $web=\Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
@@ -170,13 +170,15 @@ final class UsocEntityInvoiceServiceTest
             Assert::throws(\PDOException::class,fn()=> $service->issueEntityFromExplicitInput($sifDb,$web,$input));
         } finally { $sifDb->exec('DROP TRIGGER fail_usoc_entity_case'); }
         $uuid=$sifDb->query("SELECT UUID_FACTURA FROM factura WHERE IDEMPOTENCY_KEY LIKE 'INTRANET|USOC_ENTITAT|%'")->fetchColumn();
-        Assert::same(true,is_string($uuid) && $uuid!=='');
+        Assert::same(false,$uuid);
         Assert::same(null,$sifDb->query('SELECT UUID_ENTITY_INVOICE FROM usoc_financing_case')->fetchColumn());
-        Assert::same(2,(int)$sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        // A recovery request cannot change the already committed recipient.
+        Assert::same(1,(int)$sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        $issued=$service->issueEntityFromExplicitInput($sifDb,$web,$input);
+        Assert::same(false,$issued['idempotency_reused']);
+        $uuid=$issued['uuid_factura'];
         $changed=$input; $changed['billing']['nif']='G99999999';
         Assert::throws(SifException::class,fn()=> $service->issueEntityFromExplicitInput($sifDb,$web,$changed),409);
-        Assert::same(null,$sifDb->query('SELECT UUID_ENTITY_INVOICE FROM usoc_financing_case')->fetchColumn());
+        Assert::same($uuid,$sifDb->query('SELECT UUID_ENTITY_INVOICE FROM usoc_financing_case')->fetchColumn());
         $recovered=$service->issueEntityFromExplicitInput($sifDb,$web,$input);
         Assert::same(true,$recovered['idempotency_reused']); Assert::same($uuid,$recovered['uuid_factura']);
         Assert::same($uuid,$recovered['usoc_case']['UUID_ENTITY_INVOICE']);

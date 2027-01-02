@@ -68,6 +68,31 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testCancellationHumanApprovalRecoversOnlyMatchingPayer():void
+    {
+        [$db]=$this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $request='cancel-fiscal-880';
+        $proposal=$this->service($db)->fiscalProposal($db,880,980,$request,'secretaria-test',$this->executionInput());
+        $service=new \Prisma\Sif\Service\UsocCourseChangeFiscalApprovalService($db,[
+            'env'=>'test','fiscal_correction'=>['enabled'=>true,'policy_version'=>'UC074-TEST-2026-10','write_roles'=>['ADMIN']]]);
+        $actor=['actor_id'=>'secretaria-test','roles'=>['ADMIN'],'request_id'=>'test-approval'];
+        $read=['payer_role'=>'student'];
+        $reason='BAIXA_SOLLICITADA';
+        $preview=$service->cancellation($actor,$proposal,$read,$reason,true);
+        Assert::same(null,$preview['approval']);
+        $input=$read+['proposal_fingerprint'=>$preview['proposal_fingerprint'],'invoice_type'=>'R4',
+            'legal_basis'=>'UC074 test-only human-selected rectification basis',
+            'business_facts'=>'Synthetic cancellation with independent payer invoice and confirmed enrollment'];
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,fn()=>$service->cancellation($actor,$proposal,
+            ['proposal_fingerprint'=>str_repeat('0',64)]+$input,$reason,false),409);
+        $approved=$service->cancellation($actor,$proposal,$input,$reason,false);
+        $again=$service->cancellation($actor,$proposal,$read,$reason,true);
+        Assert::same($approved['approval']['decision_event_uuid'],$again['approval']['decision_event_uuid']);
+        Assert::same(null,$service->cancellation($actor,$proposal,['payer_role'=>'entity'],$reason,true)['approval']);
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+    }
+
     public function testCancellationExecutesPerPayerAndRetryDoesNotDuplicateFiscalOrEconomicEffects(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();

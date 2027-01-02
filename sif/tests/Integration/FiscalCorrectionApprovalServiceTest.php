@@ -64,7 +64,11 @@ final class FiscalCorrectionApprovalServiceTest
         $snapshot = $db->prepare('SELECT CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT = ?');
         $snapshot->execute([$first['decision_event_uuid']]);
         $changeset = json_decode((string) $snapshot->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
-        Assert::same($this->correction(), $changeset['correction']);
+        // MySQL JSON may reorder object keys. Keep strict field and type equality.
+        $expected = $this->correction();
+        ksort($expected);
+        ksort($changeset['correction']);
+        Assert::same($expected, $changeset['correction']);
         Assert::same($first['correction_fingerprint'], $changeset['correction_fingerprint']);
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"

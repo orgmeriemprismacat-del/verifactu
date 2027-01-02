@@ -223,7 +223,7 @@ final class EnrollmentCancellationFinalizeService
             $binding = [];
             if (($decision['mode'] ?? null) === 'INTRA_2008') {
                 $choice = $decision['economic_action'] ?? '';
-                if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
+                if (!TransitionalBusinessRuntime::individualCancellation() || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
                     || $notices === null || ($decision['skip'] ?? null) !== $suppressStudentNotification
                     || ($decision['tutor_hash'] ?? null) !== $notices['tutor_hash']
                     || ($choice==='NO_PAYMENT'
@@ -282,7 +282,8 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_hash' => $recipientHash,
                         'correlation_id' =>
                             'CANCELLATION|' . $requestId,
-                        'payload' => $binding + [
+                        'payload' => $binding + ($notices!==null && getenv('SIF_ENV')==='preproduction'
+                            ? ['environment'=>'preproduction'] : []) + [
                             'enrollment_id' =>
                                 (int) $case['ENROLLMENT_ID'],
                             'request_id' => $requestId,
@@ -311,7 +312,7 @@ final class EnrollmentCancellationFinalizeService
             // Never route the student's financial text or operator notes to a tutor.
             if ($notices !== null) {
                 $snapshot = $this->decode((string) $case['SNAPSHOT_JSON']);
-                if (getenv('SIF_ENV') !== 'development' || (!$binding && (
+                if (!TransitionalBusinessRuntime::individualCancellation() || (!$binding && (
                     ($snapshot['related_invoice_count'] ?? null) !== 0 || ($snapshot['available_funds'] ?? null) !== '0.00'))) {
                     throw SifException::conflict('Unexpected cancellation notification scope');
                 }
@@ -333,7 +334,7 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_hash'=>$hash,
                         'correlation_id'=>'CANCELLATION|'.$requestId,
                         'payload'=>$binding+['enrollment_id'=>(int)$case['ENROLLMENT_ID'],'request_id'=>$requestId,
-                            'destination'=>$key,'environment'=>'development'],
+                            'destination'=>$key,'environment'=>getenv('SIF_ENV')],
                     ]);
                 }
             }

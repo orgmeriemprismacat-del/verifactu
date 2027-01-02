@@ -17,13 +17,15 @@ try {
         $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
         throw new RuntimeException('Sessió no disponible', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
     }
-    if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Canal no disponible',404);
+    $host=IntranetStudentConsultationAccess::host();
+    if (!in_array($_SERVER['HTTP_HOST']??'',[$host,$host.':443'],true)) throw new RuntimeException('Canal no disponible',404);
     $stage = 'ACL';
     require_once $app . '/SifAuthenticatedActor.php';
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
     [$actor] = SifAuthenticatedActor::fromUser($user);
     $technicalNotices=IntranetStudentConsultationAccess::technicalNotices($actor);
     LegacyInvoiceReadAuthorization::assertCanView($user, IntranetStudentConsultationAccess::ROUTE);
+    if (getenv('SIF_ENV')==='preproduction' && empty($_SESSION['dev_csrf'])) $_SESSION['dev_csrf']=bin2hex(random_bytes(32));
     $logoutCsrf = $_SESSION['dev_csrf'] ?? '';
     if (!is_string($logoutCsrf) || $logoutCsrf === '') throw new RuntimeException('Sessió incompleta',401);
     $csrfLogoutField = '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">';
@@ -215,7 +217,7 @@ try {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261230-v4-review-actions">
-        <script src="/js/baixa-curs.js?v=2008-9-v37-al012-revisio-reserva"></script>
+        <script src="/js/baixa-curs.js?v=2008-9-v40-al012-estat-avisos"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261228-v9-review"/>
         <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-cert-modal-polish-20261228-dev-observed-20261228-info-clean-20261228-invoice-preview-web-20261228-final-dev-20261228-invoice-corporate-sif-recheck-20261228-four-blockers-20261228-invoice-multi-evidence-20261229-usoc-wallet-grid-20261230-info-payment-recovery-20261230-modal-save-review-20261230-wallet-header-20261230-info-modal-anchor-20261230-paritat-20261230-info-date-tab-20261231-info-short-20270101-info-payer-20270101"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.34-uc071-native"></script>

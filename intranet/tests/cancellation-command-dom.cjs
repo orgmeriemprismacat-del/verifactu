@@ -464,3 +464,76 @@ for(const phase of ['READY','APPROVED']){
     assert.doesNotMatch(result.textContent,/INTRA_ACL_UNAVAILABLE/);
 }
 console.log('OK resumed READY and APPROVED require current PAY evidence, history follows recheck');
+
+for(const cents of [0,4500]){
+    const node=originalPanel.cloneNode(true);
+    node.dataset.specialist='1';
+    const host=w.document.createElement('div');
+    host.append(node);
+    w.document.body.append(host);
+    const find=selector=>node.querySelector(selector);
+    const actions=[];
+    const ticket='a'.repeat(64);
+    const receipt={ok:true,phase:'COMPLETE',notice_states:{ALUMNE:'PENDING',TUTOR:'FAILED'},specialist_cases:{
+        STUDENT:{case_id:null,cents:0},
+        ENTITY:{case_id:cents?'11111111-2222-4333-8444-555555555555':null,cents}
+    }};
+    w.PrismaBaixa.init(host,(action,payload)=>({
+        done(cb){
+            actions.push([action,payload.ticket]);
+            cb(actions.length===1 ? {ok:true,phase:'SPECIALIST_READY',owner:'USOC',ticket,draft:recoveryDraft,
+                partitions:[{payer_role:'ALUMNE',receipt_cents:0,receipt_lots:0,documents:0},
+                    {payer_role:'ENTITAT',receipt_cents:cents,receipt_lots:cents?1:0,documents:cents?1:0}]} : receipt);
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    find('[data-resume]').click();
+    assert.equal(find('[data-confirm]').hidden,false);
+    find('[data-confirm]').click();
+    assert.match(find('[aria-label="Confirmació de baixa"] p').textContent,cents?/ENTITAT.*45,00/:/No s’obrirà cap expedient/);
+    find('[data-accept-context]').click();
+    const recorded=find('[data-result]').textContent;
+    assert.match(recorded,cents?/Entitat USOC.*45,00.*reservats/:/no ha obert cap expedient/);
+    assert.doesNotMatch(recorded,/11111111/);
+    assert.match(recorded,/Pendent d’enviament.*Error d’enviament/);
+    assert.equal(find('[data-resume]').hidden,false);
+    assert.equal(find('[data-resume]').textContent,'Actualitza els avisos');
+    receipt.notice_states={ALUMNE:'SENT',TUTOR:'unexpected@example.org'};
+    find('[data-resume]').click();
+    assert.match(find('[data-result]').textContent,/Acceptat pel servidor de correu.*Estat d’enviament no verificat/);
+    assert.doesNotMatch(find('[data-result]').textContent,/unexpected|Pendent d’enviament/);
+    assert.deepEqual(actions,[['resume',undefined],['confirm',ticket],['resume',undefined]]);
+    host.remove();
+}
+console.log('OK specialist confirmation and replay with and without entity funds');
+
+{
+    const node=originalPanel.cloneNode(true);
+    node.dataset.specialist='1';
+    const host=w.document.createElement('div');
+    host.append(node);
+    w.document.body.append(host);
+    const prepare=node.querySelector('[data-prepare]');
+    prepare.setAttribute('data-usoc-quotas','');
+    const student={payer_role:'ALUMNE',total_cents:1000,paid_cents:0,pending_cents:1000,invoice_issued:true,refund_authorized:false};
+    const entity={...student,payer_role:'ENTITAT',paid_cents:800,pending_cents:200};
+    let quotas=[student,entity];
+    const requests=[];
+    w.PrismaBaixa.init(host,(action,payload)=>({
+        done(cb){
+            requests.push([action,JSON.parse(JSON.stringify(payload))]);
+            cb({ok:true,phase:'SPECIALIST_REVIEW',owner:'USOC',partitions:[],quotas});
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    prepare.click();
+    assert.deepEqual(requests,[['prepare',{expectedPaid:0,quotasOnly:true}]]);
+    assert.match(node.querySelector('[data-result]').textContent,/Quota de l’alumne.*Quota de l’entitat USOC.*8.00/);
+    for(quotas of [[entity,entity],[student,null],[student,{...entity,refund_authorized:true}],[{...student,paid_cents:1000,pending_cents:0},entity]]){
+        prepare.click();
+        assert.match(node.querySelector('[data-result]').textContent,/No s’han pogut verificar/);
+        assert.equal(node.querySelector('[data-confirm]').hidden,true);
+    }
+    host.remove();
+}
+console.log('OK scoped USOC read-only preview rejects inconsistent quota pairs');

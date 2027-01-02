@@ -117,6 +117,9 @@ verifyMail($worker->processOne($db,$ids[0])==='SENT');
 verifyMail($worker->processOne($db,$ids[1])==='AMBIGUOUS_REVIEW');
 verifyMail($worker->processOne($db,$ids[1])==='SENDING');
 verifyMail($transport->calls===2);
+$readStates=static fn(string $ref,int $id=1)=>Prisma\Sif\Repository\NotificationOutboxRepository::cancellationNoticeStates($db,$ref,$id);
+$qaStates=$readStates('CANCEL-'.md5('1-1'));
+verifyMail(!isset($qaStates['ALUMNE']) && in_array('SENT_QA',$qaStates,true) && in_array('SENDING',$qaStates,true));
 echo "OK QA dry run, delivery, replay and ambiguous transport\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');
@@ -194,3 +197,107 @@ foreach (['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'] as $fiscal) {
     putenv('INTRA_CANCELLATION_2008_PAID=1');
 }
 echo "OK unpaid invoice notifications with signed binding\n";
+
+// PRE uses the original recipient and the same durable claim. No network transport.
+foreach (['SIF_ENV=preproduction','SIF_AEAT_ENABLED=0','SIF_FISCAL_QR_ENABLED=0',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_PRE_ENABLED=1',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_PRE_ENABLED=1',
+    'SIF_CANCELLATION_2008_PAID=1','SIF_NOTIFICATION_ALLOW_PRODUCTION=0'] as $setting) putenv($setting);
+$db->sqliteCreateFunction('DATABASE',fn()=>'sif_pre');
+$web->sqliteCreateFunction('DATABASE',fn()=>'web_pre');
+$preCompose=static fn(array $r)=>IntranetCancellationQaMail::preparePre($web,$r,$db);
+$preTransport=new class implements Prisma\Sif\Service\NotificationMailTransportInterface {
+    public array $sent=[];
+    public function send(array $message,string $key):string {
+        verifyMail(!isset($this->sent[$key]) && !str_starts_with($message['subject'],'['));
+        $this->sent[$key]=$message['to'];
+        return 'PRE-FIXTURE';
+    }
+};
+$preWorker=new Prisma\Sif\Service\CancellationQaWorker($delivery,$preCompose,$preTransport,true);
+$preDry=new Prisma\Sif\Service\CancellationQaWorker($delivery,$preCompose,null,true);
+foreach ($rows as $item) {
+    try {$preCompose($item);throw new LogicException('DEV notice accepted');} catch (RuntimeException $e) {verifyMail($e->getCode()===409);}
+}
+$request='CANCEL-'.md5('pre-withdrawal');
+$web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES(?,1,'COMPLETE',?,?)")
+    ->execute([$request,json_encode($intent),$digest]);
+$db->prepare('INSERT INTO enrollment_cancellation_case VALUES(?,?,?,?,?,?,?,NULL,?)')->execute([
+    $request,1,'ACADEMIC_APPLIED','admin','{"related_invoice_count":1,"available_funds":"0.00"}',
+    json_encode($dec),json_encode(['reservation_id'=>null,'refund_confirmed'=>false,
+        'academic'=>['recipient_hash'=>hash('sha256','alumne@example.org')]]),'pre-test']);
+$service->communicate($request,'admin',false,$notices);
+$q=$db->prepare('SELECT * FROM notification_outbox WHERE CORRELATION_ID=?');
+$q->execute(['CANCELLATION|'.$request]);
+$states=$readStates($request);
+verifyMail(count($states)===5 && array_unique(array_values($states))===['PENDING']);
+verifyMail($readStates($request,2)===[]);
+$preIds=[];
+foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $item) {
+    $payload=json_decode($item['PAYLOAD_JSON'],true);
+    verifyMail($payload['environment']==='preproduction');
+    $preIds[$payload['destination']??'ALUMNE']=$item['UUID_NOTIFICATION'];
+    verifyMail($preDry->processOne($db,$item['UUID_NOTIFICATION'])==='READY');
+}
+try {$preWorker->processOne($db,$preIds['ALUMNE']);throw new RuntimeException('Unexpected delivery');}
+catch (LogicException $e) {verifyMail($e->getMessage()==='PRE cancellation delivery unavailable');}
+verifyMail(!$preTransport->sent);
+putenv('SIF_ENV=production');
+verifyMail($readStates($request)===[]);
+try {$preDry->processOne($db,$preIds['ALUMNE']);throw new RuntimeException('Unexpected PROD access');}
+catch (LogicException $e) {verifyMail($e->getMessage()==='PRE cancellation delivery unavailable');}
+putenv('SIF_ENV=preproduction');
+$web->sqliteCreateFunction('DATABASE',fn()=>'web_dev');
+try {$preDry->processOne($db,$preIds['ALUMNE']);throw new LogicException('Mixed WEB accepted');}
+catch (RuntimeException $e) {verifyMail($e->getMessage()==='CRON_DATABASE_MISMATCH');}
+$web->sqliteCreateFunction('DATABASE',fn()=>'web_pre');
+putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
+$web->exec("UPDATE personal SET MAIL_PRISMA='different@example.org'");
+try {$preWorker->processOne($db,$preIds['TUTOR']);throw new LogicException('Tutor drift accepted');}
+catch (RuntimeException $e) {verifyMail($e->getCode()===409);}
+$web->exec("UPDATE personal SET MAIL_PRISMA='tutor@example.org'");
+foreach ($preIds as $target=>$id) {
+    verifyMail($preWorker->processOne($db,$id)==='SENT');
+    verifyMail($preWorker->processOne($db,$id)==='SENT');
+    verifyMail(end($preTransport->sent)===match($target){
+        'TUTOR'=>'tutor@example.org','ALUMNE'=>'alumne@example.org',
+        'RESGUARD','RESGUARD_TUTOR'=>'resguard.secretaria@formacio.prisma.cat',
+        'INSCRIPCIONS'=>'inscripcions@formacio.prisma.cat'
+    });
+}
+verifyMail(count($preTransport->sent)===5);
+$states=$readStates($request);
+verifyMail(count($states)===5 && array_unique(array_values($states))===['SENT']);
+echo "OK PRE dry run, recipient checks, tutor drift, delivery and replay\n";
+
+// Exercise the actual pending selector, including unacknowledged specialist cases.
+$db->sqliteCreateFunction('JSON_UNQUOTE',fn($s)=>$s);
+$db->sqliteCreateFunction('CONCAT',fn($a,$b)=>$a.$b);
+$db->exec("ALTER TABLE enrollment_cancellation_case ADD CORRELATION_ID;
+    UPDATE enrollment_cancellation_case SET CORRELATION_ID='CANCELLATION|'||REQUEST_ID;
+    ATTACH DATABASE ':memory:' AS information_schema;
+    CREATE TABLE information_schema.TABLES(TABLE_SCHEMA,TABLE_NAME);
+    INSERT INTO information_schema.TABLES VALUES('sif_pre','individual_specialist_cancellation');
+    CREATE TABLE individual_specialist_cancellation(enrollment_id INTEGER,approval_json,approval_hash,ack_json)");
+$web->exec("ALTER TABLE inscripcions ADD QUI_BAIXA;
+    ALTER TABLE inscripcions ADD MOTIU_BAIXA;
+    UPDATE inscripcions SET QUI_BAIXA='fixture',MOTIU_BAIXA='Calendari'");
+$approval=['binding'=>['enrollment_id'=>1,'actor'=>'fixture'],'request'=>'SPECIALIST-'.str_repeat('a',32),
+    'intent'=>['skip'=>true,'reason'=>'Calendari'],'identity'=>['CORREU'=>'alumne@example.org'],
+    'notice'=>compact('mail','notices')];
+$json=json_encode($approval,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+$hash=hash('sha256',$json);
+$db->prepare('INSERT INTO individual_specialist_cancellation VALUES(1,?,?,NULL)')->execute([$json,$hash]);
+$db->beginTransaction();
+Prisma\Sif\Service\IndividualSpecialistCancellationNotices::enqueue($db,$approval,$hash,
+    ['legacy_status'=>'CANCELLED','moodle_status'=>'REVOKED']);
+$db->commit();
+verifyMail($preDry->processPending($db)['selected']===0);
+$db->exec("UPDATE individual_specialist_cancellation SET ack_json='[]'");
+verifyMail($preDry->processPending($db)===['selected'=>4,'counts'=>['READY'=>4]]);
+verifyMail($preWorker->processPending($db)===['selected'=>4,'counts'=>['SENT'=>4]]);
+verifyMail($preWorker->processPending($db)['selected']===0);
+verifyMail(count($preTransport->sent)===9);
+$states=$readStates($approval['request']);
+verifyMail(count($states)===4 && array_unique(array_values($states))===['SENT']);
+echo "OK PRE specialist suppression, ACK, batch delivery and replay\n";

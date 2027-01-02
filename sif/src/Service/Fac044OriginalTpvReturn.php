@@ -105,8 +105,12 @@ final class Fac044OriginalTpvReturn
      * snapshot has already reconciled physical and fiscal lots and protection. */
     public static function read(PDO $db,int $id,array $snapshot,string $payment,bool $selected=false):array
     {
-        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'
-            &&($snapshot['receipts_verified']??false)===true
+        // PRE may verify a single original receipt. This grants no bank execution authority.
+        if (getenv('SIF_ENV')!=='development') {
+            self::need(!$selected && TransitionalBusinessRuntime::paidIndividualPre());
+            TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        }
+        self::need($db->inTransaction()&&($snapshot['receipts_verified']??false)===true
             &&CourseReceiptOwnershipJournal::uuid($payment)&&$id>0);
         $roots=$snapshot['receipt_attributions_by_lot']??[];
         self::need(is_array($roots)&&$roots!==[]&&count($roots)<=200);

@@ -41,14 +41,15 @@ final class IndividualSpecialistCancellationNotices
                 'template_code'=>$tutorTemplate?'INTRA_SPECIALIST_BAIXA_TUTOR':'INTRA_SPECIALIST_BAIXA_ALUMNE',
                 'template_version'=>'v1','recipient_type'=>$type,'recipient_hash'=>$recipient,
                 'correlation_id'=>'CANCELLATION|'.$request,
-                'payload'=>['enrollment_id'=>$id,'request_id'=>$request,'destination'=>$target,'approval_hash'=>$hash]];
+                'payload'=>['enrollment_id'=>$id,'request_id'=>$request,'destination'=>$target,'approval_hash'=>$hash]
+                    + (getenv('SIF_ENV')==='preproduction' ? ['environment'=>'preproduction'] : [])];
         }
         return $out;
     }
 
     public static function enqueue(PDO $db,array $a,string $hash,array $academic):void
     {
-        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'
+        self::need($db->inTransaction()&&TransitionalBusinessRuntime::individualCancellation()
             &&getenv('INTRA_CANCELLATION_2008_PAID')==='1'
             &&in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
             &&in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true));

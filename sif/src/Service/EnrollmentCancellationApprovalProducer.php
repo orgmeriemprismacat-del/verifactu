@@ -208,7 +208,8 @@ final class EnrollmentCancellationApprovalProducer
         EnrollmentCancellationRouteAuthority $authority,\Prisma\Sif\Repository\EnrollmentCancellationCaseRepository $cases,
         EnrollmentCancellationSnapshotService $snapshots,bool $courseCancellation=false):array
     {
-        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        if ($courseCancellation) CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        else TransitionalBusinessRuntime::assertIndividualEvidence($sif,$web);
         self::guard($authority->canPrepare($actor));
         $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$actor);
         self::guard(!array_key_exists('final_ticket',$draft['intent'])

@@ -13,7 +13,7 @@ final class UsocIntranetRuntimePreflightScriptTest
         Assert::same(true, $report['safe_config']['secret_present']);
         Assert::same(false, str_contains($output, 'synthetic-secret-never-print'));
         Assert::same(['ADMIN'], $report['safe_config']['menu_roles']);
-        Assert::same(true, $report['checks']['file:ajax/alumnes/sifUsoc.php']);
+        Assert::same(true, $report['checks']['file:app/ajax/alumnes/sifUsoc.php']);
     }
 
     public function testRejectsUnsafeOrMismatchedUrls(): void

@@ -35,7 +35,7 @@ final class CoursePaymentBillingRecipient
         $name = trim($rawName);
         if (strlen($email) < 3 || strlen($email) > 190
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-            || strpbrk($email, "\r\n") !== false
+            || strpbrk($rawEmail, "\r\n") !== false
             || $name === '' || strlen($name) > 360
         ) {
             throw SifException::validation('Invalid course billing notice recipient');

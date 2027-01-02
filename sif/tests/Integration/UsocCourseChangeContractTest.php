@@ -20,10 +20,10 @@ final class UsocCourseChangeContractTest
     }
     public function testLegacyProjectionDoesNotCopyRealPaidFunds(): void
     {
-        Source::contains('intranet/UsocCourseChangeAcademicService.php',[
+        Source::contains('intranet/app/UsocCourseChangeAcademicService.php',[
             'PAGAMENT=0', 'reserveIdpag()', 'confirmCourseChangeLegacyHandoff(',
         ]);
-        Source::contains('intranet/js/alumnes-usoc-canvi-curs.js',[
+        Source::contains('intranet/public/js/alumnes-usoc-canvi-curs.js',[
             "action: 'complete_course_change_academic'", 'academicRequest', 'reason',
         ]);
     }

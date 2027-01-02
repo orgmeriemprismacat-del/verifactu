@@ -19,10 +19,10 @@ final class EnrollmentCancellationRouteAuthority
 
     public function __construct(private PDO $intra,private bool $courseScoped=false)
     {
-        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
+        if (!TransitionalBusinessRuntime::individualCancellation() || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
             || $intra->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || $intra->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-            || $intra->inTransaction() || $intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev') {
+            || $intra->inTransaction() || $intra->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('intranet')) {
             throw new DomainException('Cancellation INTRA permission source unavailable');
         }
     }
@@ -85,7 +85,7 @@ final class EnrollmentCancellationRouteAuthority
     {
         // The normalized reader is currently confined to the authorized test
         // lab. Never fall back to legacy if that mode is selected.
-        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
+        if (!TransitionalBusinessRuntime::individualCancellation() || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
             || $this->intra->inTransaction()) {
             throw new DomainException('Cancellation INTRA permission source unavailable');
         }
@@ -161,7 +161,7 @@ final class EnrollmentCancellationRouteAuthority
     public function assertIndividualPreparation(PDO $web,array $payload,string $actor):void
     {
         if ($this->courseScoped || !$this->canPrepare($actor) || $web->inTransaction()
-            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            || $web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web')
             || !is_int($payload['id_insc']??null)) throw new DomainException('Invalid cancellation scope');
         $q=$web->prepare('SELECT j.enrollment_id,j.request_id,j.actor,j.phase,j.input_hash,j.decision_json,
             i.TIPUS_INSC,i.`INSC CURS` AS state FROM intra_course_cancellation_2008 j
@@ -214,7 +214,7 @@ final class EnrollmentCancellationRouteAuthority
     public function assertIndividualLink(PDO $web,array $payload,string $actor):void
     {
         if ($this->courseScoped || !$this->canPrepare($actor) || $web->inTransaction()
-            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            || $web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web'))
             throw new DomainException('Invalid individual payment link scope');
         (new PaymentLinkIntranetAcl())->assertAllowed($this->intra,$actor);
         // The history is available before a journal exists. Recheck the

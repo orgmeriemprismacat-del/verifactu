@@ -72,14 +72,23 @@ final class Cur010ProjectionScope
         return $out;
     }
 
-    public static function pair(PDO $sif,PDO $web): array
+    public static function pair(PDO $sif,PDO $web,bool $individual=false): array
     {
         foreach ([$sif,$web] as $db) {
             if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
                 || !in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
                 throw SifException::unavailable('CUR010 projection requires disposable sessions');
         }
-        $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        if ($individual && getenv('SIF_ENV')==='preproduction' && TransitionalBusinessRuntime::individualCancellation()) {
+            $sessions=[];
+            foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
+                TransitionalBusinessRuntime::assertDatabase($db,$kind);
+                $id=(string)self::scalar($db,'SELECT CONNECTION_ID()');
+                if ($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql' || !preg_match('/^[1-9][0-9]*$/D',$id))
+                    throw SifException::unavailable('Invalid PRE cancellation session');
+                $sessions[]=$id;
+            }
+        } else $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $server=self::scalar($sif,'SELECT @@server_uuid');
         if (!is_string($server) || $server==='' || self::scalar($web,'SELECT @@server_uuid')!==$server
             || $sessions[0]===$sessions[1])

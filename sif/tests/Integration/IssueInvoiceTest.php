@@ -224,10 +224,12 @@ final class IssueInvoiceTest
     {
         $db = TestDatabase::fresh();
         $payload = Fixtures::invoicePayload([
+            'year' => 2026,
             'idempotency_key' => 'INTRANET|FISCAL-YEAR|REPLAY-AFTER-NEW-YEAR',
             'source_channel' => 'INTRANET',
         ]);
-        $first = self::serviceFor($db)->issueInvoice($payload);
+        $originalYear = new FiscalYearResolver(new \DateTimeImmutable('2026-12-31T23:55:00+01:00'));
+        $first = self::serviceFor($db, $originalYear)->issueInvoice($payload);
         Assert::same(true, $first['ok']);
 
         // Simulate retry processing in the next fiscal year. The request
@@ -290,7 +292,7 @@ final class IssueInvoiceTest
 
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['idempotency_reused']);
-        Assert::same('A2026/1', $result['num_visible']);
+        Assert::same('A' . (new FiscalYearResolver())->currentIssueYear() . '/1', $result['num_visible']);
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_factura']);
         Assert::same('ISSUED', $result['status']['invoice']);
         Assert::same('PENDING', $result['status']['payment']);
@@ -338,17 +340,18 @@ final class IssueInvoiceTest
     public function testVisibleNumberUsesUnpaddedPreexistingFiscalSequence(): void
     {
         $db = TestDatabase::fresh();
-        $db->exec("INSERT INTO fiscal_sequence (TIPUS_SERIE, ANY_FACT, LAST_NUM) VALUES ('A', 2026, 2933)");
+        $year = (new FiscalYearResolver())->currentIssueYear();
+        $db->exec("INSERT INTO fiscal_sequence (TIPUS_SERIE, ANY_FACT, LAST_NUM) VALUES ('A', $year, 2933)");
 
         $result = $this->makeService($db)->issueInvoice(Fixtures::invoicePayload());
 
-        Assert::same('A2026/2934', $result['num_visible']);
+        Assert::same("A{$year}/2934", $result['num_visible']);
         $stored = $db->query('SELECT NUM_SEQ, NUM_VISIBLE FROM factura LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
         Assert::same(2934, (int) $stored['NUM_SEQ']);
-        Assert::same('A2026/2934', $stored['NUM_VISIBLE']);
+        Assert::same("A{$year}/2934", $stored['NUM_VISIBLE']);
         Assert::same(
             2934,
-            (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn()
+            (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear())->fetchColumn()
         );
 
         $record = json_decode(
@@ -357,9 +360,9 @@ final class IssueInvoiceTest
             512,
             JSON_THROW_ON_ERROR
         );
-        Assert::same('A2026/2934', $record['num_visible']);
-        Assert::same('A2026/2934', $record['fiscal_snapshot']['invoice']['number']);
-        Assert::same('A2026/2934', $record['aeat']['record']['IDFactura']['NumSerieFactura']);
+        Assert::same("A{$year}/2934", $record['num_visible']);
+        Assert::same("A{$year}/2934", $record['fiscal_snapshot']['invoice']['number']);
+        Assert::same("A{$year}/2934", $record['aeat']['record']['IDFactura']['NumSerieFactura']);
     }
 
     public function testIssueInvoiceReusesExistingInvoiceForSameIdempotencyKey(): void
@@ -384,7 +387,7 @@ final class IssueInvoiceTest
         Assert::same('REUSED', (string) $db->query(
             'SELECT RESULT FROM sif_audit_event ORDER BY ID DESC LIMIT 1'
         )->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear())->fetchColumn());
     }
 
     public function testInvoiceInitialPaymentRequiresStableMovementDateBeforeMutation(): void
@@ -411,7 +414,7 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear())->fetchColumn());
     }
 
     public function testIssueInvoiceWithPaymentCreatesPaymentTransactionAndAllocation(): void
@@ -714,7 +717,7 @@ final class IssueInvoiceTest
         Assert::same(
             1,
             (int) $db->query(
-                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear()
             )->fetchColumn()
         );
     }
@@ -760,7 +763,7 @@ final class IssueInvoiceTest
         Assert::same(
             1,
             (int) $db->query(
-                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear()
             )->fetchColumn()
         );
         Assert::same(
@@ -827,7 +830,7 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = ' . (new FiscalYearResolver())->currentIssueYear())->fetchColumn());
     }
 
     public function testRejectsCommercialLineAmountMismatchAndRollsBack(): void

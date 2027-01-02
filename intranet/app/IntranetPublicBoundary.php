@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Fail-closed HTTP boundary for fixed INTRANET-DEV gateways. */
+/** Fixed gateways. Only explicitly released routes may leave DEV. */
 final class IntranetPublicBoundary
 {
     private const HOSTS = ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'];
@@ -25,6 +25,19 @@ final class IntranetPublicBoundary
         $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
         $hosts=self::HOSTS;
+        if (in_array($req['HTTP_HOST']??'',['intranet-pre.prisma.cat','intranet-pre.prisma.cat:443'],true)
+            && in_array($relative,['alumnes-mostrar-alumne.php','ajax/alumnes/consulta.php',
+                'alumnes-usoc-financament.php','ajax/alumnes/usocFinancament.php','ajax/alumnes/sifUsoc.php'],true)) {
+            require_once __DIR__.'/IntranetRuntimeEnvironment.php';
+            require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+            require_once __DIR__.'/TransitionalBusinessRuntime.php';
+            try {
+                IntranetRuntimeEnvironment::load();
+                if (getenv('SIF_ENV')==='preproduction' && EnrollmentCancellationRuntime::transitionalEnabled()
+                    && (!str_contains(strtolower($relative),'usoc') || TransitionalBusinessRuntime::enabled('USOC')))
+                    $hosts=['intranet-pre.prisma.cat','intranet-pre.prisma.cat:443'];
+            } catch (Throwable) {return 'HOST_ONLY';}
+        }
         if (in_array($relative,['facturacio-crear-factura-manual.php','ajax/facturacio/facturaManual.php'],true)
             && !in_array($req['HTTP_HOST']??null,$hosts,true)) {
             require_once __DIR__.'/IntranetRuntimeEnvironment.php';

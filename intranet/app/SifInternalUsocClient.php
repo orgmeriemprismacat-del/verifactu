@@ -257,7 +257,7 @@ final class SifInternalUsocClient
 
     public function request(string $actorId, array $roles, array $payload): array
     {
-        if (str_starts_with((string)($payload['action'] ?? ''),'secretary_')
+        if ((getenv('SIF_ENV')==='preproduction' || str_starts_with((string)($payload['action'] ?? ''),'secretary_'))
             && in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
             require_once __DIR__.'/TransitionalBusinessRuntime.php';
             if (!TransitionalBusinessRuntime::enabled('USOC')

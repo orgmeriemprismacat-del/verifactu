@@ -135,7 +135,7 @@ final class CoursePaymentNotificationContractTest
 
     public function testMissingOrInvalidFrozenBillingEmailFailsBeforeSql(): void
     {
-        foreach ([null, '', 'not-an-email', [], "\nunsafe@example.test"] as $bad) {
+        foreach ([null, '', 'not-an-email', [], "\nunsafe@example.test", "unsafe@example.test\r", "unsafe@example.test\r\n"] as $bad) {
             [$snapshot, $invoice, $legacy] = $this->fixture();
             if ($bad === null) {
                 unset($snapshot['confirmed_billing']['email']);
@@ -277,6 +277,15 @@ final class CourseNotificationExistingRowStatement extends \PDOStatement
             ? $this->row : null;
         return true;
     }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $rows = $this->match === null ? [] : [$this->match];
+        $this->match = null;
+        return $rows;
+    }
+
+    public function errorCode(): ?string { return '00000'; }
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT,
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed

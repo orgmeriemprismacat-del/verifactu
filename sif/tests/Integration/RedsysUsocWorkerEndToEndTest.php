@@ -5,7 +5,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\{LegacyCourseSnapshotRepository,LegacyUsocSnapshotRepository,LegacySyncRepository,RedsysPaymentIntentRepository,RedsysNotificationRepository,RedsysCallbackQueueRepository,IncidentRepository,NotificationOutboxRepository};
 use Prisma\Sif\Service\{RedsysCoursePaymentIntentService,RedsysPaymentIntentService,RedsysDsOrderGenerator,LegacyUsocPriceSnapshotResolver,LegacyUsocInvoicePayloadBuilder,UsocCommercialStager,RedsysUsocInvoiceService,RedsysInvoicePayloadBuilder,RedsysCallbackWorker,RedsysCallbackDispatcher,RedsysLegacySyncingProcessor,LegacySyncService,CoursePaymentNotificationService};
 use Prisma\Sif\Service\RedsysCallbackQueueClock;
-use Prisma\Sif\Tests\Support\{TestDatabase,Assert,UsocCheckoutWebFixture};
+use Prisma\Sif\Tests\Support\{CourseNotificationCliFixture,TestDatabase,Assert,UsocCheckoutWebFixture};
 
 final class RedsysUsocWorkerEndToEndTest
 {
@@ -102,8 +102,9 @@ final class RedsysUsocWorkerEndToEndTest
         Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=880')->fetchColumn());
         Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(3,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        CourseNotificationCliFixture::prepareInvoice($db, $paid['uuid_factura']);
         $notice=$db->query('SELECT UUID_NOTIFICATION FROM notification_outbox')->fetchColumn();
-        $sent=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($notice);
+        $sent=CourseNotificationCliFixture::run($notice);
         Assert::same(0,$sent['exit_code']); Assert::same('SENT',$sent['result']['status']);
         Assert::stringContainsString('quota d’alumne de 10,00 €',$sent['sent'][0]['text']);
         $snapshot=json_decode($db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn(),true,512,JSON_THROW_ON_ERROR);
@@ -172,15 +173,16 @@ final class RedsysUsocWorkerEndToEndTest
     {
         [$db,$web,$row]=$this->notice();
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM course_payment_fiscal_link')->fetchColumn());
-        $sent=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        $sent=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
         Assert::same(0,$sent['exit_code']); Assert::same('SENT',$sent['result']['status']);
         Assert::same(1,count($sent['sent'])); Assert::same(['qa@example.test'],$sent['sent'][0]['to']);
+        Assert::same([$db->query("SELECT HASH_FITXER FROM factura_documents WHERE TIPUS='PDF' AND ESTAT='READY'")->fetchColumn()],$sent['sent'][0]['attachments']);
         foreach (['html','text'] as $format) {
             Assert::stringContainsString('quota d’alumne de 10,00 €',$sent['sent'][0][$format]);
             Assert::same(false,str_contains($sent['sent'][0][$format],'el curs constava com a pagat íntegrament'));
             Assert::stringContainsString('no acredita el pagament de la quota de l’entitat USOC',$sent['sent'][0][$format]);
         }
-        $again=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['SIF_NOTIFICATION_SMTP_ENABLED'=>'0']);
+        $again=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['SIF_NOTIFICATION_SMTP_ENABLED'=>'0']);
         Assert::same('ALREADY_SENT',$again['result']['reason']); Assert::same([],$again['sent']);
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
@@ -202,7 +204,7 @@ final class RedsysUsocWorkerEndToEndTest
             "UPDATE notification_outbox SET PAYLOAD_JSON=JSON_SET(PAYLOAD_JSON,'$.source_type','CURS')",
         ] as $mutation) {
             [$db,$web,$row]=$this->notice(); $db->exec($mutation);
-            $rejected=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+            $rejected=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
             Assert::same(1,$rejected['exit_code']); Assert::same([],$rejected['sent']);
             Assert::same('PENDING',$db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
             Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
@@ -218,7 +220,7 @@ final class RedsysUsocWorkerEndToEndTest
             'idpag'=>980,'id_insc'=>880,'student_amount'=>'10.00','amount'=>'90.00','student_invoice_uuid'=>$row['UUID_FACTURA'],
             'billing'=>['name'=>'USOC Test','nif'=>'G00000000','address'=>'Carrer Entitat 1','cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona','country'=>'ES','email'=>'usoc@example.test']]);
         $stmt=$db->prepare('UPDATE notification_outbox SET UUID_FACTURA=?'); $stmt->execute([$entity['uuid_factura']]);
-        $rejected=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        $rejected=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
         Assert::same(1,$rejected['exit_code']); Assert::same([],$rejected['sent']);
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
     }
@@ -227,7 +229,7 @@ final class RedsysUsocWorkerEndToEndTest
     {
         [$db,$web,$row]=$this->notice();
         $db->exec("CREATE TRIGGER usoc_notice_drift AFTER INSERT ON notification_delivery_attempt FOR EACH ROW UPDATE payment_allocation SET IMPORT_ASSIGNAT=9");
-        try { $result=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']); }
+        try { $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']); }
         finally { $db->exec('DROP TRIGGER usoc_notice_drift'); }
         Assert::same(1,$result['exit_code']); Assert::same([],$result['sent']);
         Assert::same('PRE_SEND_CONFLICT_REQUIRES_REVIEW',$result['result']['reason']);
@@ -235,10 +237,10 @@ final class RedsysUsocWorkerEndToEndTest
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
     }
 
-    public function testNoticeChangedRecipientNeverClaimsAndDryRunNeverSends(): void
+    public function testNoticeChangedFiscalRecipientNeverClaimsAndDryRunNeverSends(): void
     {
         [$db,$web,$row]=$this->notice();
-        $dry=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['SIF_NOTIFICATION_SMTP_ENABLED'=>'0'],true);
+        $dry=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['SIF_NOTIFICATION_SMTP_ENABLED'=>'0'],true);
         Assert::same(0,$dry['exit_code']); Assert::same('DRY_RUN_READY',$dry['result']['status']); Assert::same([],$dry['sent']);
         Assert::same(false,$dry['result']['transport_verified']);
         $process=proc_open([PHP_BINARY,dirname(__DIR__,2).'/scripts/process-course-notification-outbox.php',$row['UUID_NOTIFICATION'],'--dry-run'],
@@ -248,10 +250,33 @@ final class RedsysUsocWorkerEndToEndTest
         Assert::same(0,proc_close($process)); Assert::same('',$error);
         Assert::same('DRY_RUN_READY',json_decode($output,true,512,JSON_THROW_ON_ERROR)['status']);
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
-        $web->exec("UPDATE inscripcions SET CORREU='changed@example.test' WHERE ID=880");
-        $result=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        $db->prepare("UPDATE factura SET BILLING_EMAIL='changed@example.test' WHERE UUID_FACTURA=?")->execute([$row['UUID_FACTURA']]);
+        $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
         Assert::same(1,$result['exit_code']); Assert::same([],$result['sent']);
         Assert::same('PENDING',$db->query('SELECT STATUS FROM notification_outbox')->fetchColumn());
+    }
+
+    public function testAcademicEmailChangePreservesFrozenBillingRecipient(): void
+    {
+        [$db,$web,$row]=$this->notice();
+        $web->exec("UPDATE inscripcions SET CORREU='changed@example.test' WHERE ID=880");
+        $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        Assert::same('SENT',$result['result']['status']);
+        Assert::same(1,count($result['sent']));
+        Assert::same(['qa@example.test'],$result['sent'][0]['to']);
+        Assert::stringContainsString('destinatari original previst: alumna@example.test',$result['sent'][0]['text']);
+        Assert::same(false,str_contains($result['sent'][0]['text'],'changed@example.test'));
+    }
+
+    public function testCorruptPdfNeverClaimsOrSends(): void
+    {
+        [$db,$web,$row]=$this->notice();
+        $db->prepare("UPDATE factura_documents SET HASH_FITXER=? WHERE UUID_FACTURA=? AND TIPUS='PDF'")
+            ->execute([str_repeat('0',64),$row['UUID_FACTURA']]);
+        $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        Assert::same(1,$result['exit_code']);
+        Assert::same([],$result['sent']);
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
     }
 
     public function testNoticeCannotRedirectFrozenRecipientByChangingBothWebAndOutboxHash(): void
@@ -259,7 +284,7 @@ final class RedsysUsocWorkerEndToEndTest
         [$db,$web,$row]=$this->notice();
         $web->exec("UPDATE inscripcions SET CORREU='another@example.test' WHERE ID=880");
         $stmt=$db->prepare('UPDATE notification_outbox SET RECIPIENT_HASH=?'); $stmt->execute([hash('sha256','another@example.test')]);
-        $result=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+        $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
         Assert::same(1,$result['exit_code']); Assert::same([],$result['sent']);
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
     }
@@ -268,10 +293,10 @@ final class RedsysUsocWorkerEndToEndTest
     {
         foreach (['throw','false'] as $mode) {
             [$db,$web,$row]=$this->notice();
-            $result=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['UC013_FAKE_SMTP_MODE'=>$mode]);
+            $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],['UC013_FAKE_SMTP_MODE'=>$mode]);
             Assert::same(2,$result['exit_code']); Assert::same(1,count($result['sent']));
             Assert::same('SENDING',$result['result']['status']);
-            $again=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+            $again=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
             Assert::same([],$again['sent']); Assert::same('AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',$again['result']['reason']);
             Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
         }
@@ -282,17 +307,31 @@ final class RedsysUsocWorkerEndToEndTest
         foreach ([['SIF_NOTIFICATION_SMTP_ENABLED'=>'0'],['SIF_DEV_SMTP_TEST_RECIPIENT'=>''],
                   ['SIF_ENV'=>'production','SIF_NOTIFICATION_ALLOW_PRODUCTION'=>'0']] as $env) {
             [$db,$web,$row]=$this->notice();
-            $result=\Prisma\Sif\Tests\Support\CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],$env);
+            $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION'],$env);
             Assert::same(1,$result['exit_code']); Assert::same([],$result['sent']);
             Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
         }
     }
 
-    private function notice(): array
+    public function testNoticeWaitsForRegistrationAndPdfWithoutClaim(): void
+    {
+        [$db,$web,$row]=$this->notice(false);
+        foreach (['WAIT_AEAT','WAIT_PDF'] as $reason) {
+            $result=CourseNotificationCliFixture::run($row['UUID_NOTIFICATION']);
+            Assert::same('PENDING',$result['result']['status']);
+            Assert::same($reason,$result['result']['reason']);
+            Assert::same([],$result['sent']);
+            Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+            if ($reason==='WAIT_AEAT') $db->prepare("UPDATE factura SET ESTAT_AEAT='ACCEPTED' WHERE UUID_FACTURA=?")->execute([$row['UUID_FACTURA']]);
+        }
+    }
+
+    private function notice(bool $ready = true): array
     {
         [$db,$web]=$this->checkout(); $this->callback($db,$this->signed());
         $paid=$this->worker($db,$web)->runOne($db,'notice-fixture',RedsysCallbackQueueClock::now($db));
         Assert::same(true,$paid['ok']);
+        if ($ready) CourseNotificationCliFixture::prepareInvoice($db, $paid['uuid_factura']);
         return [$db,$web,$db->query('SELECT * FROM notification_outbox')->fetch(\PDO::FETCH_ASSOC)];
     }
 

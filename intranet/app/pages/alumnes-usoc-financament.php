@@ -12,7 +12,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
 }
 require_once dirname(__DIR__, 2) . '/app/LegacyUsocContext.php';
 try {
-    LegacyUsocContext::open();
+    [$usocUser]=LegacyUsocContext::open();
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     http_response_code(in_array($status, [401, 403, 503], true) ? $status : 503);
@@ -29,6 +29,25 @@ try {
     $csrfLifecycle = $_SESSION['csrf_alumnes_lifecycle'];
     $initialId=filter_var($_GET['id_insc'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: '';
     $initialIdpag=filter_var($_GET['idpag'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: '';
+    $pendingReference='';
+    $hint=$_SESSION['usoc_cancellation_hint'][$initialId]??null;
+    if ($initialId && $initialIdpag && is_array($hint) && ($hint['idpag']??null)===$initialIdpag
+        && is_string($hint['request_id']??null) && preg_match('/^[A-Za-z0-9._:-]{1,120}$/D',$hint['request_id'])) {
+        require_once dirname(__DIR__).'/SifAuthenticatedActor.php';
+        try {
+            [$actorId]=SifAuthenticatedActor::fromUser($usocUser);
+            if (($hint['actor']??null)===$actorId) $pendingReference=$hint['request_id'];
+        } catch (RuntimeException $error) { /* No verified actor, no recovery hint. */ }
+    }
+    if ($initialId && $initialIdpag && $pendingReference==='') {
+        try {
+            require_once dirname(__DIR__).'/SifAuthenticatedActor.php';
+            require_once dirname(__DIR__).'/UsocInput.php';
+            require_once dirname(__DIR__).'/UsocCancellationNotices.php';
+            [$actorId]=SifAuthenticatedActor::fromUser($usocUser);
+            $pendingReference=UsocCancellationNotices::reference($actorId,$initialId,$initialIdpag);
+        } catch (Throwable $error) { /* Manual recovery by verified reference remains available. */ }
+    }
 ?>
 <!DOCTYPE html>
 <html lang="ca">
@@ -273,9 +292,10 @@ try {
 </div>
 <?php if (getenv('SIF_USOC_CANCELLATION_UI_ENABLED') === '1') { ?>
 <section class="card mt-4" id="usoc-cancellation">
-<div class="card-header">Baixa USOC: resolució separada per pagador</div><div class="card-body">
+<div class="card-header">Baixa USOC · Resolució separada per pagador</div><div class="card-body">
+<p id="usoc-cancel-selection"></p>
 <p>Les rectificacions requereixen una aprovació fiscal pròpia. Els retorns registren moviments bancaris comprovats; aquest formulari no ordena transferències.</p>
-<label>Referència de baixa <input class="form-control" id="usoc-cancel-request" maxlength="120"></label>
+<label>Referència de baixa <input class="form-control" id="usoc-cancel-request" maxlength="120" value="<?php echo htmlspecialchars($pendingReference,ENT_QUOTES,'UTF-8'); ?>"></label>
 <button type="button" id="usoc-cancel-status" class="btn btn-outline-primary">Consultar i recuperar estat</button>
 <button type="button" id="usoc-cancel-new" disabled>Preparar una altra baixa</button>
 <form id="usoc-cancel-form">
@@ -285,19 +305,35 @@ try {
 <fieldset class="border p-3"><legend><?php echo $label; ?></legend>
 <label>Decisió fiscal <select class="form-control" id="usoc-cancel-<?php echo $role; ?>-fiscal" required><option value="">Selecciona</option><option value="RECTIFY">Rectificar amb aprovació fiscal</option><option value="NO_FISCAL_EFFECT">Sense efecte fiscal, amb justificació</option><option value="DEFER_FISCAL">Ajornar la resolució fiscal</option></select></label>
 <label>Decisió econòmica <select class="form-control" id="usoc-cancel-<?php echo $role; ?>-economic" required><option value="">Selecciona</option><option value="REFUND">Registrar retorn bancari comprovat</option><option value="NO_REFUND">Sense retorn, amb justificació</option><option value="DEFER_REFUND">Ajornar el retorn</option></select></label>
-<?php foreach (['fiscal_reason'=>'Justificació fiscal','economic_reason'=>'Justificació econòmica','approval'=>'UUID d’aprovació fiscal (si es rectifica)','rectification_amount'=>'Variació fiscal signada (si es rectifica)','rectification_reason'=>'Codi de causa fiscal (si es rectifica)','refund_amount'=>'Import del retorn comprovat','refund_reference'=>'Referència bancària del retorn','refund_movement_date'=>'Data/hora bancària del retorn (AAAA-MM-DD HH:MM:SS)'] as $key=>$text) { ?>
+<?php foreach (['fiscal_reason'=>'Justificació fiscal','economic_reason'=>'Justificació econòmica','rectification_amount'=>'Variació fiscal signada (si es rectifica)','rectification_reason'=>'Codi de causa fiscal (si es rectifica)','refund_amount'=>'Import del retorn comprovat','refund_reference'=>'Referència bancària del retorn','refund_movement_date'=>'Data/hora bancària del retorn (AAAA-MM-DD HH:MM:SS)'] as $key=>$text) { ?>
 <label class="d-block"><?php echo $text; ?><input class="form-control" id="usoc-cancel-<?php echo $role.'-'.$key; ?>" maxlength="1000"></label>
-<?php } ?></fieldset><?php } ?>
+<?php } ?>
+<?php $prefix='usoc-cancel-'.$role.'-'; ?>
+<input type="hidden" id="<?= $prefix ?>approval">
+<div hidden id="<?= $prefix ?>classification" class="mt-2">
+<button type="button" class="btn btn-outline-primary" id="<?= $prefix ?>preview">Consultar rectificació</button>
+<p role="status" id="<?= $prefix ?>summary"></p>
+<label>Tipus de rectificativa <select id="<?= $prefix ?>type" class="form-control">
+<option value="">Selecciona</option><option>R1</option><option>R3</option><option>R4</option></select></label>
+<label class="d-block">Fonament legal <textarea class="form-control" id="<?= $prefix ?>basis"></textarea></label>
+<label class="d-block">Fets que justifiquen la rectificació <textarea class="form-control" id="<?= $prefix ?>facts"></textarea></label>
+<p>L’aprovació registra la classificació fiscal d’aquest pagador. La factura es rectifica quan es tramita la resolució econòmica.</p>
+<button type="button" disabled id="<?= $prefix ?>approve" class="btn btn-primary">Aprovar la classificació fiscal</button>
+</div>
+</fieldset><?php } ?>
 <label><input id="usoc-cancel-confirm" type="checkbox"> He revisat la decisió de cada pagador i els moviments comprovats.</label>
 <button class="btn btn-danger" type="submit" id="usoc-cancel-execute">Registrar resolució de baixa</button>
 </form>
 <label>Motiu acadèmic de baixa <input class="form-control" id="usoc-cancel-reason" maxlength="1000"></label>
+<label><input id="usoc-cancel-skip" type="checkbox" disabled> No enviar el correu a l’alumne</label>
+<p>En confirmar la baixa s’avisarà Secretaria i, si escau, el tutor. Els avisos no confirmen cap devolució.</p>
+<button type="button" id="usoc-cancel-retry" hidden>Reintentar avisos pendents</button>
 <button type="button" class="btn btn-warning" id="usoc-cancel-academic" disabled>Confirmar baixa a WEB i Moodle</button>
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
-</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20261026"></script>
+</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20270102-fiscal"></script>
 <?php } ?>
 <script src="/js/prisma-fiscal-province.js?ver=20261230b"></script>
-<script src="/js/alumnes-usoc-financament.js?ver=20261230"></script>
+<script src="/js/alumnes-usoc-financament.js?ver=20270101"></script>
 <script src="/js/alumnes-usoc-canvi-curs.js?ver=20261026"></script>
 <script src="/js/alumnes-usoc-canvi-curs-fiscal.js?ver=20261230"></script>
 </body>

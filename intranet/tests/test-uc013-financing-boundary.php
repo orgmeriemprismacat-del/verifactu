@@ -79,11 +79,15 @@ class FixtureIntranet {
 class LegacyUsocContext {
     static function open() {
         putenv('SIF_USOC_COURSE_CHANGE_FISCAL_UI_ENABLED='.(file_exists(__DIR__.'/fiscal-ui-enabled')?'1':'0'));
+        if(file_exists(__DIR__.'/cancellation-enabled')) putenv('SIF_USOC_CANCELLATION_UI_ENABLED=1');
         $_SESSION = ['csrf_alumnes_lifecycle' => 'token', 'csrf_usoc_financament' => 'token'];
+        if (file_exists(__DIR__.'/hint')) $_SESSION['usoc_cancellation_hint']=json_decode(file_get_contents(__DIR__.'/hint'),true);
         if (file_exists(__DIR__ . '/deny-session')) throw new RuntimeException('Denied', 401);
         return [new FixtureUser(), new FixtureIntranet()];
     }
-    static function persist($user, $intranet) {}
+    static function persist($user, $intranet) {
+        if(isset($_SESSION['usoc_cancellation_hint']))file_put_contents(__DIR__.'/hint',json_encode($_SESSION['usoc_cancellation_hint']));
+    }
 }
 STUB);
 file_put_contents($root . '/app/SifInternalUsocClient.php', <<<'STUB'
@@ -91,6 +95,12 @@ file_put_contents($root . '/app/SifInternalUsocClient.php', <<<'STUB'
 class SifInternalUsocClient {
     function __call($name, $args) {
         file_put_contents(__DIR__ . '/calls', json_encode([$name, $args]) . "\n", FILE_APPEND);
+        if ($name==='cancellationExecutionStatus') return ['ok'=>true,'execution'=>[
+            'REQUEST_ID'=>$args[2],'ACTOR_ID'=>$args[2]==='foreign'?'another':$args[0],
+            'ID_INSC'=>12,'IDPAG'=>13,'STATE'=>'COMPLETED','OPERATION'=>'CANCELLATION',
+            'REQUEST_JSON'=>json_encode(['entity'=>['fiscal_action'=>'DEFER_FISCAL','economic_action'=>'DEFER_REFUND','refund_reference'=>'private']]),
+            'RESULT_JSON'=>'private',
+        ]];
         return ['ok' => true, 'fixture_method' => $name, 'args' => $args, '_http_status' => 200];
     }
 }
@@ -103,7 +113,7 @@ $process = null;
 try {
     $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root . '/app'],
         [['pipe', 'r'], ['file', $root . '/server.log', 'a'], ['file', $root . '/server.log', 'a']],
-        $pipes, $root, array_merge(getenv(), ['SIF_USOC_UI_ENABLED' => '1', 'INTRANET_ALLOWED_ORIGINS' => 'http://localhost']));
+        $pipes, $root, array_merge(getenv(), ['SIF_USOC_UI_ENABLED' => '1', 'SIF_USOC_CANCELLATION_ACADEMIC_ENABLED'=>'0', 'INTRANET_ALLOWED_ORIGINS' => 'http://localhost']));
     if (!is_resource($process)) throw new RuntimeException('Could not start fixture server');
     fclose($pipes[0]);
     for ($attempt = 0; $attempt < 100; ++$attempt) {
@@ -222,6 +232,37 @@ try {
     $html=file_get_contents('http://'.$address.'/alumnes-usoc-financament.php');
     $check(str_contains($html,'id="usoc-change-fiscal"') && str_contains($html,'id="usoc-fiscal-student-type"'),'Fiscal UI renders human classification when enabled');
     unlink($root.'/app/fiscal-ui-enabled');
+    $tax=['action'=>'cancellation_approval_status','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[],'payer_role'=>'student'];
+    [$status]=$request('sifUsoc.php',$tax);
+    $check($status===403,'Cancellation proposal requires enabled UI');
+    touch($root.'/app/cancellation-enabled');
+    [$status,$body]=$request('sifUsoc.php',$tax);
+    $check($status===200 && $body['args'][0]==='server-actor' && $body['args'][2]===$tax,'Cancellation proposal binds server actor');
+    [$status]=$request('sifUsoc.php',$tax+['actor_id'=>'untrusted']);
+    $check($status===422,'Cancellation approval rejects actor override');
+    $tax['action']='cancellation_approve_fiscal';
+    [$status]=$request('sifUsoc.php',$tax);
+    $check($status===422,'Missing cancellation classification rejected');
+    $tax+=['invoice_type'=>'R4','legal_basis'=>'test','business_facts'=>'fixture','proposal_fingerprint'=>str_repeat('a',64)];
+    [$status]=$request('sifUsoc.php',$tax,false);
+    $check($status===403,'Cancellation approval requires CSRF');
+    [$status,$body]=$request('sifUsoc.php',$tax);
+    $check($status===200 && $body['args'][2]===$tax,'Cancellation approval forwards exact decision');
+
+    [$status]=$request('sifUsoc.php',['action'=>'execute_cancellation','request_id'=>'cancel-test','id_insc'=>12,'idpag'=>13,'input'=>[]]);
+    $check($status===503,'No economic write when academic cancellation is disabled');
+    file_put_contents($root.'/app/hint',json_encode([12=>['actor'=>'server-actor','idpag'=>13,'request_id'=>'cancel-test']]));
+    [$status,$body]=$request('sifUsoc.php',['action'=>'cancellation_execution_status','request_id'=>'cancel-test']);
+    $check($status===200 && $body['execution']['STATE']==='COMPLETED' && $body['academic']['state']==='UNAVAILABLE','Financial receipt survives disabled academic runtime');
+    $check($body['decisions']['entity']['economic_action']==='DEFER_REFUND' && !str_contains(json_encode($body),'private')
+        && !isset($body['execution']['ACTOR_ID']),'Only payer decisions and public status returned');
+    [$status]=$request('sifUsoc.php',['action'=>'cancellation_execution_status','request_id'=>'foreign']);
+    $check($status===409,'Status cannot use a different actor');
+    $page='http://'.$address.'/alumnes-usoc-financament.php?id_insc=12&idpag=';
+    $check(str_contains(file_get_contents($page.'13'),'value="cancel-test"'),'Same actor and enrollment can recover in another tab');
+    $check(!str_contains(file_get_contents($page.'14'),'cancel-test'),'Payment mismatch suppresses recovery');
+    file_put_contents($root.'/app/hint',json_encode([12=>['actor'=>'another','idpag'=>13,'request_id'=>'cancel-test']]));
+    $check(!str_contains(file_get_contents($page.'13'),'cancel-test'),'Actor mismatch suppresses recovery');
     [$status, $body] = $request('sifUsoc.php', ['action'=>'course_change_execution_status','request_id'=>'change-test']);
     $check($status === 200 && $body['fixture_method'] === 'courseChangeExecutionStatus', 'Status dispatch');
 } finally {

@@ -26,7 +26,7 @@ final class EnrollmentCancellationWebApproval
 
     private function guard(PDO $sif): void
     {
-        if (getenv('SIF_ENV') !== 'development' || $this->web === $sif
+        if (!TransitionalBusinessRuntime::individualCancellation() || $this->web === $sif
             || !$this->web->inTransaction() || !$sif->inTransaction()
             || $this->web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION

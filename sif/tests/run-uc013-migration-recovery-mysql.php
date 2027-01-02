@@ -13,12 +13,13 @@ $db->exec('CREATE TABLE uc013_recovery_sentinel(ID INT PRIMARY KEY, VALUE VARCHA
 $db->exec("INSERT INTO uc013_recovery_sentinel VALUES(1,'preserve-existing-data')");
 $databaseDir=dirname(__DIR__).'/database';
 $compatibility='2026_10_14_000000_prepare_web_invoice_relation_outbox.sql';
+$uuidCompatibility='2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql';
 $historical='2026_10_14_000001_add_web_invoice_relation_outbox.sql';
 $originalHash=hash_file('sha256',$databaseDir.'/migrations/'.$historical);
 $temporary=sys_get_temp_dir().'/uc013-migrations-'.bin2hex(random_bytes(8));
 mkdir($temporary.'/migrations',0700,true);mkdir($temporary.'/seeds',0700,true);
 try{
- foreach(glob($databaseDir.'/migrations/*.sql') as $file)if(basename($file)!==$compatibility)symlink($file,$temporary.'/migrations/'.basename($file));
+ foreach(glob($databaseDir.'/migrations/*.sql') as $file)if(!in_array(basename($file),[$compatibility,$uuidCompatibility],true))symlink($file,$temporary.'/migrations/'.basename($file));
  foreach(glob($databaseDir.'/seeds/*.sql') as $file)symlink($file,$temporary.'/seeds/'.basename($file));
  try{(new MigrationRunner($temporary))->migrate($db);throw new LogicException('Historical FK failure was not reproduced');}
  catch(PDOException $error){$check((int)($error->errorInfo[1]??0)===3780,'Historical failure must be FK-3780');}
@@ -26,7 +27,7 @@ try{
  $check(!isset($before[$historical]),'Failed historical migration must not be recorded');
  $runner=new MigrationRunner($databaseDir);$runner->migrate($db);
  $after=$db->query('SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration')->fetchAll(PDO::FETCH_KEY_PAIR);
- $check(isset($after[$compatibility])&&($after[$historical]??'')===$originalHash,'Both migrations are recorded with their actual bytes');
+ $check(isset($after[$compatibility],$after[$uuidCompatibility])&&($after[$historical]??'')===$originalHash,'All three migrations are recorded with their actual bytes');
  foreach($before as $file=>$hash)$check(($after[$file]??null)===$hash,'Existing migration hash changed: '.$file);
  $check($db->query('SELECT VALUE FROM uc013_recovery_sentinel WHERE ID=1')->fetchColumn()==='preserve-existing-data','Existing data preserved during recovery');
  $checks=$runner->inspect($db);$check(!in_array(false,$checks,true),'Complete recovered schema must pass inspect');

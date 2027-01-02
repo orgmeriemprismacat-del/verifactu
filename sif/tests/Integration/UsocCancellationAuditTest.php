@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\PaymentLinkSourceBlockGuard;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
@@ -13,11 +15,37 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class UsocCancellationAuditTest
 {
+    public function testPendingCardPreventsCancellationBeforeFirstPayerEffect(): void
+    {
+        [$db,$service,$input]=$this->fixture();
+        $this->cardIntent($db);
+        Assert::throws(SifException::class,fn()=> $service->execute($db,880,980,'uc086-usoc-cancel','secretaria-test',['ADMIN'],$input,$this->context()),409);
+        Assert::same(0,(int)$db->query("SELECT COUNT(*) FROM usoc_lifecycle_execution WHERE OPERATION='CANCELLATION'")->fetchColumn());
+        Assert::same(0,$this->refunds($db));
+    }
+
+    private function cardIntent(\PDO $db): void
+    {
+        (new \Prisma\Sif\Service\RedsysPaymentIntentService(
+            new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new UuidGenerator()
+        ))->create($db,[
+            'ds_order'=>'980000000007','idpag'=>980,'source_type'=>'CURS','source_id'=>'880',
+            'expected_amount'=>'50.00','currency'=>'EUR','terminal'=>'1',
+            'snapshot'=>['inscription'=>['ID'=>880,'IDPAG'=>980,'ANY'=>2026,'MES'=>'10','CURS'=>'RET',
+                'NOM'=>'Test','DNI'=>'00000000T','A_PAGAR'=>'50.00'],'course'=>['NOM_CURS'=>'Test'],
+                'payment'=>['idpag'=>980,'amount'=>'50.00']],
+        ]);
+    }
+
     public function testAuditedCancellationAndReplayDoNotRepeatPayerEffects(): void
     {
         [$db,$service,$input] = $this->fixture();
         $first=$service->execute($db,880,980,'uc086-usoc-cancel','secretaria-test',['ADMIN'],$input,$this->context());
         Assert::same(false,$first['idempotency_reused']);
+        $guard=new PaymentLinkSourceBlockGuard();
+        Assert::throws(SifException::class,fn()=> $guard->assertCourseLinkUsable($db,880,980),409);
+        $guard->assertCourseLinkUsable($db,881,980);
+        Assert::throws(SifException::class,fn()=> $this->cardIntent($db),409);
         Assert::same(2,$this->refunds($db));
         Assert::same(2,(int)$db->query("SELECT COUNT(*) FROM payment_action_event WHERE ACTION='LINK_REFUND' AND RESULT='SUCCEEDED'")->fetchColumn());
         $second=$service->execute($db,880,980,'uc086-usoc-cancel','secretaria-test',['ADMIN'],$input,$this->context());

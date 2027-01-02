@@ -106,7 +106,12 @@ final class IndividualSpecialistCancellationExecutor
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->sif,'sif');
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($this->web,'web');
         self::need($this->sif!==$this->web&&!$this->sif->inTransaction()&&!$this->web->inTransaction());
-        IntranetDevOwnerConnection::assertWebSession($this->web);
+        if (getenv('SIF_ENV')==='preproduction') {
+            require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+            self::need($finalTicket===null && $this->web->query("SELECT SUBSTRING_INDEX(CURRENT_USER(),'@',1)")->fetchColumn()
+                ===getenv('SIF_ENROLLMENT_CANCELLATION_WEB_USER'));
+            TransitionalDedicatedWebWriter::assertPdo($this->web,'CANCELLATION',true);
+        } else IntranetDevOwnerConnection::assertWebSession($this->web);
         $person=$this->source($id,$dni);$owner=Preview::owner($person);
         if($owner===null)return null;
         self::need($finalTicket===null||($owner==='PACK'&&$action==='prepare'&&preg_match('/^[a-f0-9]{64}$/D',$finalTicket)===1));
@@ -157,7 +162,10 @@ final class IndividualSpecialistCancellationExecutor
                             &&self::identity($person)===$a['identity']);
                         if($j['ack_json']!==null){
                             self::need($person['state']==='X'&&$action!=='prepare');
-                            return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>json_decode($j['ack_json'],true,32,JSON_THROW_ON_ERROR)];
+                            return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>json_decode($j['ack_json'],true,32,JSON_THROW_ON_ERROR)]
+                                + ($isFinal ? [] : ['notice_states'=>\Prisma\Sif\Repository\NotificationOutboxRepository::cancellationNoticeStates(
+                                    $this->sif,$a['request'],$id),'student_notice_skipped'=>$a['intent']['skip'],
+                                    'tutor_notice_expected'=>isset($a['notice']['notices']['tutor_hash'])]);
                         }
                         self::need($a['scope']===$scope&&$action!=='prepare');
                         if($isFinal)$claims->checkSpecialistPack($id,$a,$j['approval_hash']);
@@ -240,7 +248,10 @@ final class IndividualSpecialistCancellationExecutor
                         [self::json($cases),$id,$hash])->rowCount()===1);
                     if($isFinal)FinalDebtClaimExecution::forLockedPack($this->sif,$this->web,$scope,$finalActor)->queueSpecialistPack($id,$a,$hash);
                     self::need($current()&&$this->web->rollBack()&&$this->sif->commit());
-                    return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>$cases];
+                    return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>$cases]
+                        + ($isFinal ? [] : ['notice_states'=>\Prisma\Sif\Repository\NotificationOutboxRepository::cancellationNoticeStates(
+                            $this->sif,$a['request'],$id),'student_notice_skipped'=>$a['intent']['skip'],
+                            'tutor_notice_expected'=>isset($a['notice']['notices']['tutor_hash'])]);
                 }finally{
                     try{$this->cleanup();}finally{
                         $lockFailure=false;

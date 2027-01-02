@@ -340,6 +340,7 @@ final class UsocCourseChangeAcademicServiceTest
     {
         [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
         $before=(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn();
+        $service->preflight(88,188);
         $sif->completed=false;
         Assert::throws(\RuntimeException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic','Motiu'),409);
         Assert::same('1',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=88')->fetchColumn());
@@ -381,6 +382,94 @@ final class UsocCourseChangeAcademicServiceTest
         Assert::same($before,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same('10.00',$web->query('SELECT PAGAMENT FROM inscripcions WHERE ID=88')->fetchColumn());
     }
+    public function testCancellationProtectsSharedMoodleRightsBeforeEitherWithdrawal(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $web->exec("INSERT INTO inscripcions(ID,IDPAG,`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,Poblacio,TELEFON,A_PAGAR,PAGAMENT,`INSC CURS`,PERENNE,usuari,Grup)
+            SELECT 89,189,`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,Poblacio,TELEFON,A_PAGAR,PAGAMENT,'1','0',usuari,Grup FROM inscripcions WHERE ID=88");
+        foreach (["PERENNE='0'", "MES='11',PERENNE='1'"] as $change) {
+            $web->exec('UPDATE inscripcions SET '.$change.' WHERE ID=89');
+            Assert::throws(\RuntimeException::class,fn()=> $service->preflight(88,188),409);
+            Assert::throws(\RuntimeException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic','Motiu'),409);
+            Assert::same('Original note',$web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=88')->fetchColumn());
+            foreach ([$current,$previous] as $campus) Assert::same(3,(int)$campus->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+        }
+        $web->exec("UPDATE inscripcions SET PERENNE='0' WHERE ID=89");
+        Assert::same(true,$service->complete('operator',['ADMIN'],'cancel-academic','Motiu')['academic_completed']);
+        Assert::same('1',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=89')->fetchColumn());
+    }
+
+    public function testCancellationStatusDistinguishesDecisionClaimAndAcademicReceipt(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $execution=$sif->cancellationExecutionStatus('operator',[],'cancel-academic')['execution'];
+        $read=fn(?string $reason=null)=>$service->status('operator','cancel-academic',$execution,$reason);
+        Assert::same(['state'=>'READY'],$read());
+        Assert::throws(\RuntimeException::class,fn()=> $service->status('other','cancel-academic',$execution),409);
+        $web->exec("CREATE TRIGGER fail_cancel_close BEFORE UPDATE ON inscripcions FOR EACH ROW BEGIN IF NEW.`INSC CURS`='X' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic outage'; END IF; END");
+        $saved=[];
+        $claim=static function($id,$idpag)use(&$saved){$saved=[$id,$idpag];};
+        try {Assert::throws(\PDOException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic','Petició',$claim));}
+        finally {$web->exec('DROP TRIGGER fail_cancel_close');}
+        Assert::same([88,188],$saved);
+        Assert::same(['state'=>'PENDING'],$read('wrong'));
+        Assert::same(['state'=>'PENDING','reason'=>'Petició'],$read('Petició'));
+        $service->complete('operator',['ADMIN'],'cancel-academic','Petició');
+        Assert::same(['state'=>'COMPLETE'],$read());
+        $web->exec("UPDATE inscripcions SET QUI_BAIXA='other' WHERE ID=88");
+        Assert::same(['state'=>'REVIEW'],$read());
+    }
+
+    public function testCancellationRejectsLossyReasonBeforeCampusOrClaim(): void
+    {
+        [$db,$web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $web->exec('ALTER TABLE inscripcions MODIFY MOTIU_BAIXA VARCHAR(32) CHARACTER SET latin1');
+        foreach (['Petició 📚',str_repeat('a',33)] as $reason) {
+            Assert::throws(\RuntimeException::class,fn()=> $service->complete('operator',['ADMIN'],'cancel-academic',$reason),422);
+            Assert::same('Original note',$web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=88')->fetchColumn());
+            foreach ([$current,$previous] as $campus) Assert::same(3,(int)$campus->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+        }
+    }
+
+    public function testCancellationNoticePlanIsFrozenBeforeCampusAndRecoveredOutsideSession():void
+    {
+        [, $web,$current,$previous,$sif,$service]=$this->cancellationFixture();
+        $app=dirname(__DIR__,3).'/intranet/app';
+        require_once $app.'/UsocCancellationNotices.php';
+        require_once $app.'/Usuari.php';
+        $user=new \Usuari();
+        $user->setNom('Secretaria'); $user->setCognoms('Prova');
+        $web->exec("ALTER TABLE curs ADD ID_CURS VARCHAR(50), ADD ID_AULA INT, ADD DATAI DATE, ADD DATAF DATE");
+        $web->exec("UPDATE curs SET ID_CURS='2026SOURCE10',ID_AULA=1,DATAI=CURRENT_DATE,DATAF=CURRENT_DATE WHERE CURS='SOURCE'");
+        $web->exec("UPDATE inscripcions SET Grup='1' WHERE ID=88");
+        $web->exec('CREATE TABLE aula(ID_AULA INT,AULA VARCHAR(20),ID_CUHO INT)');
+        $web->exec("INSERT INTO aula VALUES(1,'1',2)");
+        $web->exec('CREATE TABLE rel_cuho(id_cuho INT,id_hono INT)');
+        $web->exec("INSERT INTO rel_cuho VALUES(2,3)");
+        $web->exec('CREATE TABLE honoraris(ID INT,DNI_TUTOR VARCHAR(10),PERFIL VARCHAR(10))');
+        $web->exec("INSERT INTO honoraris VALUES(3,'TEST','tutor')");
+        $web->exec('CREATE TABLE personal(DNI VARCHAR(10),MAIL_PRISMA VARCHAR(128),NOM VARCHAR(40))');
+        $web->exec("INSERT INTO personal VALUES('TEST','tutor@example.org','Tutor')");
+        $request='cancel-'.bin2hex(random_bytes(12));
+        $oldRoot=$_SERVER['DOCUMENT_ROOT']??null;
+        $_SERVER['DOCUMENT_ROOT']=dirname($app).'/public';
+        $file=dirname($app).'/private/uc013-test/'.hash('sha256',"operator\0plan/".$request);
+        try {
+            Assert::same('test',getenv('SIF_ENV'));
+            $prepare=static fn($db,$row)=>\UsocCancellationNotices::freeze($db,$row,$user,'operator',$request,'Motiu',false);
+            $result=$service->complete('operator',['ADMIN'],$request,'Motiu',null,$prepare);
+            Assert::same(true,$result['academic_completed']);
+            $plan=\UsocCancellationNotices::read('operator',$request);
+            Assert::same(['RESGUARD','INSCRIPCIONS','ALUMNE','TUTOR','RESGUARD_TUTOR'],array_keys($plan['targets']));
+            Assert::same('Motiu',$plan['reason']);
+            Assert::same(null,\UsocCancellationNotices::read('another',$request));
+            Assert::same(['blocked'],array_values(array_unique(\UsocCancellationNotices::deliver('operator',$request,88,188))));
+        } finally {
+            if (is_file($file)) unlink($file);
+            if ($oldRoot===null) unset($_SERVER['DOCUMENT_ROOT']); else $_SERVER['DOCUMENT_ROOT']=$oldRoot;
+        }
+    }
+
     private function cancellationFixture(): array
     {
         [$db,$web,$current,$previous]=$this->fixture();

@@ -50,12 +50,20 @@ $reject = static function (callable $call, int $code) use ($check): void {
     try { $call(); throw new LogicException('Expected rejection'); }
     catch (SifException $error) { $check($error->getCode() === $code, 'Unexpected rejection: ' . $error->getMessage()); }
 };
-foreach (['internal_api_request', 'usoc_lifecycle_execution', 'usoc_financing_case', 'payment_allocation', 'payment_transaction', 'factura', 'inscripcions', 'curs', 'descomptes', 'preu', 'params'] as $table) {
+foreach (['payment_action_event', 'sif_audit_event', 'internal_api_request', 'usoc_lifecycle_execution', 'usoc_financing_case', 'payment_allocation', 'payment_transaction', 'factura', 'inscripcions', 'curs', 'descomptes', 'preu', 'params'] as $table) {
     $db->exec('DROP TABLE IF EXISTS ' . $table);
 }
 $db->exec("CREATE TABLE factura (UUID_FACTURA CHAR(36) PRIMARY KEY, ESTAT_FACTURA VARCHAR(30), ESTAT_COBRAMENT VARCHAR(30), TOTAL DECIMAL(12,2)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-$db->exec('CREATE TABLE payment_transaction (UUID_PAYMENT CHAR(36) PRIMARY KEY, ESTAT VARCHAR(30), TIPUS_MOVIMENT VARCHAR(30)) ENGINE=InnoDB');
-$db->exec('CREATE TABLE payment_allocation (UUID_PAYMENT CHAR(36), UUID_FACTURA CHAR(36), IMPORT_ASSIGNAT DECIMAL(12,2)) ENGINE=InnoDB');
+$db->exec('CREATE TABLE payment_transaction (UUID_PAYMENT CHAR(36) PRIMARY KEY, ESTAT VARCHAR(30), TIPUS_MOVIMENT VARCHAR(30)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+$db->exec('CREATE TABLE payment_allocation (UUID_PAYMENT CHAR(36), UUID_FACTURA CHAR(36), IMPORT_ASSIGNAT DECIMAL(12,2)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+// Signed API requests also consult the functional audit journal.
+$audit = file_get_contents(dirname(__DIR__) . '/database/migrations/2026_09_15_000003_add_functional_audit_control.sql');
+foreach (['sif_audit_event', 'payment_action_event'] as $table) {
+    if (!preg_match('/CREATE TABLE IF NOT EXISTS ' . $table . ' \(.*?\) ENGINE=InnoDB[^;]*;/s', $audit, $ddl)) {
+        throw new RuntimeException('Missing audit fixture DDL for ' . $table);
+    }
+    $db->exec($ddl[0]);
+}
 foreach (['2026_09_30_000029_add_usoc_financing_case.sql', '2026_10_02_000032_add_usoc_lifecycle_execution.sql', '2026_10_02_000033_allow_usoc_course_change_execution.sql', '2026_10_08_000001_guard_active_usoc_course_change.sql'] as $migration) {
     $db->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
 }

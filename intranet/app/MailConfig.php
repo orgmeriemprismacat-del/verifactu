@@ -323,6 +323,28 @@ final class MailConfig {
         catch (Throwable $e) { return 'review'; }
     }
 
+    public static function sendUsocCancellation(array $message,string $email,?string $qa): string {
+        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !filter_var($email,FILTER_VALIDATE_EMAIL)
+            || ($qa===null && (getenv('SIF_ENV')!=='preproduction' || !self::SEND_ENABLED))
+            || ($qa!==null && $qa!==self::tpvIncidentQaRecipient())) return 'blocked';
+        $profile=self::readSmtpProfile('autentificacioSecretaria');
+        if (!$profile) return 'blocked';
+        [$from,$password,$name]=$profile;
+        require_once __DIR__.'/IntranetPrivateDependencies.php';
+        $mail=IntranetPrivateDependencies::newMailer();
+        $mail->CharSet='UTF-8';
+        $ready=$qa ? self::configureTpvIncidentQa($mail,$from,$password,$from,$qa)
+            : self::configure($mail,$from,$password,$from);
+        if (!$ready || !$mail->setFrom($from,$name) || !$mail->addReplyTo($qa??$from)
+            || !$mail->addAddress($qa??$email)) return 'blocked';
+        $mail->Subject=($qa?'[DEV QA UC013] ':'').$message['subject'];
+        $mail->msgHTML($message['body'].$message['signature']);
+        if ($qa) return self::sendRestrictedQa($mail,$qa);
+        if (count($mail->getToAddresses())!==1 || $mail->getCcAddresses() || $mail->getBccAddresses()
+            || $mail->getAttachments() || $mail->SMTPSecure!=='tls' || (int)$mail->Port!==self::PORT) return 'blocked';
+        return $mail->send()===true?'sent':'review';
+    }
+
     public static function send($mailer) {
         try {
             if (self::testMode()) {

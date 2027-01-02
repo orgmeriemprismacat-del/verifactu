@@ -156,7 +156,10 @@ final class IntranetCancellationCommand
     {
         $tracking=self::tracking($request,$intent);
         $response=['ok'=>true,'phase'=>'COMPLETE']+$tracking;
-        if ($tracking!==[]) $response['recorded_decision']=self::publicDraft($intent);
+        if ($tracking!==[]) {
+            $response['recorded_decision']=self::publicDraft($intent);
+            $response['tutor_notice_expected']=isset($intent['notices']['tutor_hash']);
+        }
         return $response;
     }
 
@@ -213,8 +216,8 @@ final class IntranetCancellationCommand
     public static function fiscalAuthorityDiagnostic(mixed $reason):?array
     {
         return match($reason) {
-            'AL012_FISCAL_UC074_ROLES_CONFIG'=>[503,'Cal revisar els rols fiscals de classificació UC074 ja autoritzats i configurats a PAY DEV.'],
-            'AL012_FISCAL_UC005_ROLES_CONFIG'=>[503,'Cal revisar els rols d’emissió de rectificatives UC005 ja autoritzats i configurats a PAY DEV.'],
+            'AL012_FISCAL_UC074_ROLES_CONFIG'=>[503,'Cal revisar els rols fiscals de classificació UC074 ja autoritzats i configurats a PAY.'],
+            'AL012_FISCAL_UC005_ROLES_CONFIG'=>[503,'Cal revisar els rols d’emissió de rectificatives UC005 ja autoritzats i configurats a PAY.'],
             'AL012_FISCAL_UC074_PERMISSION'=>[403,'El perfil actual no té autorització fiscal de classificació UC074.'],
             'AL012_FISCAL_UC005_PERMISSION'=>[403,'El perfil actual no té autorització d’emissió de rectificatives UC005.'],
             'AL012_FISCAL_UC074_GATE'=>[403,'El circuit fiscal UC074 no està habilitat per a aquesta operació.'],
@@ -678,6 +681,18 @@ final class IntranetCancellationCommand
         return ['notices'=>$notices,'mail'=>self::mailContext($db,$person,$user,$notices)];
     }
 
+    public static function tutorAddress(PDO $db,array $person,?string $hash):?string
+    {
+        if ($hash===null) return null;
+        $course=self::one($db,IntranetEnrollmentAcademicReader::CANCELLATION_EDITION_SQL,
+            [$person['ANY'].$person['CURS'].$person['MES'],$person['Grup']]);
+        self::ensure((bool)$course);
+        $recipient=self::one($db,self::TUTOR_SQL,[$course['ID_CUHO']]);
+        $email=strtolower(trim((string)($recipient['MAIL_PRISMA']??'')));
+        self::ensure(hash_equals($hash,hash('sha256',$email)));
+        return $email;
+    }
+
     private static function phase(PDO $db,string $request,string $phase): void
     {
         $db->prepare('UPDATE '.self::TABLE.' SET phase=? WHERE request_id=?')->execute([$phase,$request]);
@@ -1019,9 +1034,34 @@ final class IntranetCancellationCommand
                 && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
                 && ($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED',
                 'No s’ha confirmat la decisió. Recupera la preparació i comprova el cobrament i les factures.');
-            return self::runInternal($user,$id,$dni,'resume',[],null,null,null);
+            $action='resume';
+            $payload=[];
         }
-        return self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
+        $result=self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
+        // Consult PAY after releasing WEB locks. A missing receipt never invalidates a completed withdrawal.
+        if (($result['phase']??null)==='COMPLETE' && isset($result['withdrawal_reference'])) {
+            $request=$result['withdrawal_reference'];
+            $result['notice_states']=[];
+            try {
+                [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+                $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                $case=$reply['case']??[];
+                if (($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
+                    && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
+                    && ($case['state']??null)==='COMPLETED' && ($case['reason_code']??null)==='ADMIN_CANCELLATION'
+                    && is_array($case['notice_states']??null)) {
+                    foreach (['ALUMNE','TUTOR','RESGUARD','RESGUARD_TUTOR','INSCRIPCIONS'] as $role) {
+                        $state=$case['notice_states'][$role]??null;
+                        if (in_array($state,['PENDING','SENDING','SENT','SENT_QA','FAILED','CANCELLED','REVIEW'],true))
+                            $result['notice_states'][$role]=$state;
+                    }
+                }
+            } catch (\Throwable) {
+                // Keep the receipt available when the status service is offline.
+            }
+        }
+        return $result;
     }
 
     /** Local locked observation. Positive amounts can only prepare REVIEW;
@@ -1052,13 +1092,18 @@ final class IntranetCancellationCommand
         // ordinary owner's single-row WEB lock. Never borrow that lock.
         if($batch===null&&in_array($action,['prepare','resume','confirm'],true)){
             $hint=self::one($db,self::SOURCE,[$id,$dni]);
+            $quotasOnly=($payload['quotasOnly']??false)===true;
+            if($quotasOnly) self::ensure($action==='prepare' && $finalTicket===null
+                && ($hint['TIPUS_INSC']??null)==='I' && (int)($hint['TIPUS_DESC']??0)===4
+                && ($hint['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING',
+                'La matrícula USOC ha canviat. Torna a consultar-la.');
             if($hint!==null&&(in_array($hint['TIPUS_INSC'],['P','G'],true)||(int)$hint['TIPUS_DESC']===4
                 ||trim((string)$hint['USOC_PAYMENT_MODEL'])!=='')
                 &&self::one($db,'SELECT enrollment_id FROM '.self::TABLE.' WHERE enrollment_id=?',[$id])===null){
                 require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
                 if($finalTicket!==null) self::ensure($action==='prepare'&&$hint['TIPUS_INSC']==='P');
                 self::checkFinishedCourse($db,$hint);
-                $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
+                $specialist=$quotasOnly?null:IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
                 if($specialist!==null)return $specialist;
                 self::ensure($finalTicket===null,'El propietari UC006 especialitzat no està disponible.');
                 if($action==='prepare'){
@@ -1101,6 +1146,7 @@ final class IntranetCancellationCommand
                 }
                 self::ensure(false,'Recupera la baixa amb el propietari especialitzat.');
             }
+            self::ensure(!$quotasOnly,'Cal recuperar l’expedient existent abans de continuar.');
         }
         $lock='intra-cancel-2008:'.$id;
         self::ensure((int)self::one($db,'SELECT GET_LOCK(?,2) AS acquired',[$lock])['acquired']===1,'Baixa en curs.','CUR010_UC006_WEB_LOCK_BUSY');

@@ -75,7 +75,7 @@ final class IndividualSpecialistCancellationPreview
 
     public function read(PDO $sif,PDO $web,int $id,string $actor):array
     {
-        if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()
+        if(!TransitionalBusinessRuntime::individualCancellation()||!ManualLinkedRuntime::fenceEnabled()
             ||$id<=0||$actor===''||$sif->inTransaction()||$web->inTransaction())
             throw SifException::forbidden('Specialist withdrawal preview unavailable');
         TransitionalBusinessRuntime::assertDatabase($sif,'sif');

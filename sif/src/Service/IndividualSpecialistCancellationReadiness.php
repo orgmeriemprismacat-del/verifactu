@@ -66,8 +66,8 @@ final class IndividualSpecialistCancellationReadiness
         $result=['metadata_only'=>true,'write_privileges'=>'NOT_TESTED','moodle'=>'NOT_TESTED',
             'receipt_ownership'=>'NOT_TESTED','sif'=>[],'web'=>[],'journal_primary_key'=>'NOT_CHECKED','ready'=>false];
         try {
-            if(getenv('SIF_ENV')!=='development') return $result+['reason'=>'DEV_ONLY'];
-            Cur010ProjectionScope::pair($sif,$web);
+            if(!TransitionalBusinessRuntime::individualCancellation()) return $result+['reason'=>'ENVIRONMENT_UNAVAILABLE'];
+            Cur010ProjectionScope::pair($sif,$web,true);
             $result['sif']=self::status($sif,self::SIF);
             $result['web']=self::status($web,self::WEB);
             if($result['sif']['individual_specialist_cancellation']==='READY'){

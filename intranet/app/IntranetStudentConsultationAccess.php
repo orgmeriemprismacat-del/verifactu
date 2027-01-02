@@ -32,9 +32,10 @@ final class IntranetStudentConsultationAccess
     /** @return array{0:Usuari,1:string,2:bool} */
     public static function open(bool $write): array
     {
-        if (!in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), [
-            'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443',
-        ], true)) {
+        require_once __DIR__.'/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        $host=self::host();
+        if (!in_array($_SERVER['HTTP_HOST']??'',[$host,$host.':443'],true)) {
             throw new RuntimeException('Canal no disponible', 404);
         }
         if ((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
@@ -46,16 +47,11 @@ final class IntranetStudentConsultationAccess
         }
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
         $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-        if ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat') {
+        if ($origin !== '' && $origin !== 'https://'.$host) {
             throw new RuntimeException('Origen no permès', 403);
         }
-        if ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1) {
+        if ($referer !== '' && preg_match('~^https://'.preg_quote($host,'~').'/[^#]*$~D', $referer) !== 1) {
             throw new RuntimeException('Origen no permès', 403);
-        }
-        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
-        IntranetRuntimeEnvironment::load();
-        if ((string) getenv('SIF_ENV') !== 'development') {
-            throw new RuntimeException('Només disponible a DEV', 503);
         }
         require __DIR__ . '/inc/comprovarSessio.php';
         if (!($configOk ?? false)) {
@@ -78,6 +74,15 @@ final class IntranetStudentConsultationAccess
             $canEdit = true;
         }
         return [$user, $actor, $canEdit];
+    }
+
+    public static function host():string
+    {
+        require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+        if (getenv('SIF_ENV')==='development') return 'intranet-dev.prisma.cat';
+        if (getenv('SIF_ENV')==='preproduction' && EnrollmentCancellationRuntime::transitionalEnabled())
+            return 'intranet-pre.prisma.cat';
+        throw new RuntimeException('Canal no disponible',503);
     }
 
     /** Only the authenticated operator pinned in the existing DEV access configuration.

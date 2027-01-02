@@ -10,8 +10,25 @@ final class CancellationQaWorker
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private \Closure $compose,
-        private ?NotificationMailTransportInterface $transport=null
+        private ?NotificationMailTransportInterface $transport=null,
+        private bool $pre=false
     ) {}
+
+    private function guard(PDO $db): void
+    {
+        if ($db->inTransaction()) throw new \LogicException('Unexpected transaction');
+        if (!$this->pre) {
+            if (getenv('SIF_ENV')!=='development' || getenv('INTRA_CANCELLATION_2008_QA')!=='1')
+                throw new \LogicException('DEV QA only');
+            return;
+        }
+        if (PHP_SAPI!=='cli' || getenv('SIF_ENV')!=='preproduction'
+            || !TransitionalBusinessRuntime::individualCancellation()
+            || ($this->transport && (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady())))
+            throw new \LogicException('PRE cancellation delivery unavailable');
+        TransitionalCronEnvironment::assertConnectedSif($db);
+    }
 
     private function read(PDO $db,string $uuid): array
     {
@@ -28,22 +45,21 @@ final class CancellationQaWorker
     }
 
     /**
-     * Bounded, deterministic discovery for the private QA scheduler. It
+     * Bounded discovery for the private DEV and PRE runners. It
      * only selects due #2008 notices with a completed canonical cancellation.
      * Each row still passes processOne and its existing delivery claim/recheck.
      */
     public function processPending(PDO $db, int $limit = 20): array
     {
-        if (getenv('SIF_ENV') !== 'development' || getenv('INTRA_CANCELLATION_2008_QA') !== '1'
-            || $db->inTransaction() || $limit < 1 || $limit > 50) {
-            throw new \LogicException('DEV QA batch only');
-        }
+        $this->guard($db);
+        if ($limit < 1 || $limit > 50) throw new \LogicException('Invalid batch size');
         // Never consume a mixed or unrestricted outbox. The request ID and
         // template are independently rechecked by the existing composer.
+        $scope=$this->pre ? " AND JSON_UNQUOTE(JSON_EXTRACT(o.PAYLOAD_JSON,'$.environment'))='preproduction'" : '';
         $q = $db->prepare("SELECT o.UUID_NOTIFICATION FROM notification_outbox o
             JOIN enrollment_cancellation_case c ON c.CORRELATION_ID=o.CORRELATION_ID AND c.STATE='COMPLETED'
             WHERE o.UUID_FACTURA IS NULL AND o.UUID_PAYMENT IS NULL
-              AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1'
+              AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1' $scope
               AND o.TEMPLATE_CODE IN ('ENROLLMENT_CANCELLATION_RESULT','INTRA_BAIXA_ALUMNE','INTRA_BAIXA_TUTOR')
               AND o.IDEMPOTENCY_KEY LIKE 'NOTIFY|ENROLLMENT_CANCELLATION|CANCEL-%'
               AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=?)
@@ -53,13 +69,13 @@ final class CancellationQaWorker
         $rows = $q->fetchAll(PDO::FETCH_COLUMN);
         // Existing ordinary notices remain discoverable before the optional
         // specialist journal migration. No public/test-recipient gate changes.
-        if (is_array($rows)&&count($rows)<$limit&&getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+        if (is_array($rows)&&count($rows)<$limit&&getenv($this->pre?'SIF_CANCELLATION_2008_PAID':'INTRA_CANCELLATION_2008_PAID')==='1') {
             $table=$db->query("SELECT COUNT(*) FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='individual_specialist_cancellation'")->fetchColumn();
             if ((int)$table===1) {
                 $q=$db->prepare("SELECT o.UUID_NOTIFICATION FROM notification_outbox o
                     WHERE o.UUID_FACTURA IS NULL AND o.UUID_PAYMENT IS NULL
-                    AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1'
+                    AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1' $scope
                     AND o.TEMPLATE_CODE IN ('INTRA_SPECIALIST_BAIXA_TUTOR','INTRA_SPECIALIST_BAIXA_ALUMNE')
                     AND o.IDEMPOTENCY_KEY LIKE 'NOTIFY|ENROLLMENT_CANCELLATION|SPECIALIST-%'
                     AND EXISTS (SELECT 1 FROM individual_specialist_cancellation j
@@ -94,21 +110,23 @@ final class CancellationQaWorker
 
     public function processOne(PDO $db,string $uuid): string
     {
-        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_CANCELLATION_2008_QA')!=='1'
-            || $db->inTransaction()) throw new \LogicException('DEV QA only');
+        $this->guard($db);
         $row=$this->read($db,$uuid);
         if ($row['STATUS']!=='PENDING') return $row['STATUS'];
         if ($row['NEXT_ATTEMPT_AT']!==null && $row['NEXT_ATTEMPT_AT']>
             (new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s')) return 'NOT_DUE';
         $mail=($this->compose)($row);
         if (!$this->transport) return 'READY';
-        $qa=getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
-        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || getenv('INTRA_CANCELLATION_2008_QA_SMTP')!=='1'
-            || !filter_var($qa,FILTER_VALIDATE_EMAIL)) throw new \RuntimeException('QA transport disabled');
-        $claim=$this->delivery->claim($db,$uuid);
+        $recipient=$this->pre ? ($mail['to']??null) : getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
+        if (!is_string($recipient) || !filter_var($recipient,FILTER_VALIDATE_EMAIL)
+            || ($this->pre ? !hash_equals($row['RECIPIENT_HASH'],hash('sha256',$recipient))
+                : (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || getenv('INTRA_CANCELLATION_2008_QA_SMTP')!=='1')))
+            throw new \RuntimeException('Cancellation transport disabled');
+        $claim=$this->delivery->claim($db,$uuid,'SMTP',$row['RECIPIENT_HASH'],$row['TEMPLATE_CODE']);
         if (($claim['should_send']??false)!==true) return $claim['reason']??'REVIEW_REQUIRED';
         $attempt=$claim['uuid_delivery_attempt'];
         try {
+            $this->guard($db);
             $current=$this->read($db,$uuid);
             if ($current['STATUS']!=='SENDING') return 'REVIEW_REQUIRED';
             $current['STATUS']='PENDING'; // Compare all other fields against the prepared row.
@@ -118,7 +136,7 @@ final class CancellationQaWorker
             return 'FAILED_PRE_SEND';
         }
         try {
-            $ref=$this->transport->send(['to'=>$qa,'subject'=>'['.$mail['target'].'] '.$mail['subject'],
+            $ref=$this->transport->send(['to'=>$recipient,'subject'=>($this->pre?'':'['.$mail['target'].'] ').$mail['subject'],
                 'html'=>$mail['html'],'text'=>strip_tags($mail['html'])],$row['IDEMPOTENCY_KEY']);
             $this->delivery->complete($db,$uuid,$attempt,true,$ref);
             return 'SENT';

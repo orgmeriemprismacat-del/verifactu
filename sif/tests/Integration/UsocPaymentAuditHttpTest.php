@@ -212,7 +212,8 @@ final class UsocPaymentAuditHttpTest
     private function case(\PDO $db): string
     {
         $invoices = IssueInvoiceTest::serviceFor($db);
-        $student = $invoices->issueInvoice(Fixtures::invoicePayload(['idempotency_key' => 'UC086-HTTP-STUDENT', 'emesa_abans_cobrament' => 1]));
+        $student = $invoices->issueInvoice(Fixtures::invoicePayload(['idempotency_key' => 'UC086-HTTP-STUDENT', 'emesa_abans_cobrament' => 1,
+            'lines' => [['source_id' => 880]], 'relations' => [['source_id' => 880, 'idpag' => 980]]]));
         $entity = $invoices->issueInvoice(Fixtures::invoicePayload(['idempotency_key' => 'UC086-HTTP-ENTITY', 'emesa_abans_cobrament' => 1]));
         $cases = new UsocFinancingCaseRepository(new UuidGenerator());
         $cases->recordStudentInvoice($db, 880, 980, $student['uuid_factura'], '120.00', '120.00', 'UC086HTTPORDER');
