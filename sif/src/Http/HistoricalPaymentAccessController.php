@@ -358,15 +358,16 @@ final class HistoricalPaymentAccessController
     }
 
     /**
-     * Only a successfully resolved, fully authenticated locator and the OTP
-     * service's SMTP-accepted response may disclose the masked destination.
-     * CBC locators and all failures retain the neutral response.
+     * Only a successfully resolved, authenticated or independently attested
+     * original locator and the OTP service's SMTP-accepted response may
+     * disclose the masked destination. Unattested CBC and failures stay neutral.
      */
     private static function requestResponse(array $scope, array $result): array
     {
         $response = ['ok' => true, 'already_verified' => false];
         $masked = $result['masked_destination'] ?? null;
-        if (($scope['authenticated_locator'] ?? false) === true
+        if ((($scope['authenticated_locator'] ?? false) === true
+                || ($scope['attested_legacy_locator'] ?? false) === true)
             && ($result['ok'] ?? false) === true
             && ($result['already_verified'] ?? null) === false
             && \Prisma\Sif\Service\PaymentAccessEmailMask::isDisplayMask($masked)) {
@@ -410,6 +411,15 @@ final class HistoricalPaymentAccessController
             if ($action === 'request') {
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
+                    // Attest the complete original CBC URL independently of
+                    // decryption. Keep the actual OTP recipient as the only
+                    // source of the mask, and never expose an unproven locator.
+                    if (($scope['authenticated_locator'] ?? false) !== true
+                        && ($result['ok'] ?? false) === true) {
+                        $scope['attested_legacy_locator'] =
+                            \Prisma\Sif\Service\HistoricalPaymentLinkEvidence::attests(
+                                $old['prefix'], $old['token'], $scope);
+                    }
                     self::logHistoricalOutcome($action, 'OTP', 'REQUEST_ACCEPTED');
                     return self::requestResponse($scope, $result);
                 }
