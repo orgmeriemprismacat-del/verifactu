@@ -69,6 +69,15 @@ final class IntranetEnrollmentKindReader
         return [(string) ($row['ANY'] ?? ''), (string) ($row['MES'] ?? ''), (string) ($row['CURS'] ?? '')];
     }
 
+    /** Same token boundary as the protected administrative note editor.
+     * A punctuation-adjacent marker is still evidence of a contradiction. */
+    private static function packMarkers(mixed $value): array
+    {
+        preg_match_all('/(?<![A-Z0-9_])PACK\|([0-9]+)(?![A-Z0-9_])/i', (string)$value, $matches);
+        foreach ($matches[1] as $id) if (!self::positive($id)) self::conflict('PACK_MARKER');
+        return $matches[1];
+    }
+
     private static function conflict(string $reason='SCOPE_CONFLICT'): never
     {
         error_log('INTRA_STUDENT_ENROLLMENT_KIND_REVIEW stage='.$reason);
@@ -112,11 +121,10 @@ final class IntranetEnrollmentKindReader
                 // A PACK belongs to one student; never reveal another one.
                 if ((string) ($m['DNI'] ?? '') !== (string) ($root['DNI'] ?? '')) self::conflict();
                 // Technical marker corroborates membership, not authorization.
-                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/', (string) ($m['MARKERS'] ?? ''), $matches);
                 // Missing markers are common in legacy rows; do not treat them
                 // as explicit commercial provenance. A partial set is only
                 // an administrative association, not a reconciled purchase.
-                foreach ($matches[1] as $packId) $packIds[$packId] = true;
+                foreach (self::packMarkers($m['MARKERS'] ?? null) as $packId) $packIds[$packId] = true;
                 if (count($packIds) > 1) self::conflict();
             } else {
                 // Same academic scope as the governed GRUP confirmation.
@@ -179,8 +187,7 @@ final class IntranetEnrollmentKindReader
             if ($root['TIPUS_INSC']==='G' && self::edition($map[$origin])!==self::edition($first)) self::conflict();
             if ($root['TIPUS_INSC']==='P') {
                 if ($map[$id]['DNI']!==$root['DNI']) self::conflict();
-                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/',(string)$map[$id]['MARKERS'],$matches);
-                foreach ($matches[1] as $packId) $packIds[$packId]=true;
+                foreach (self::packMarkers($map[$id]['MARKERS']) as $packId) $packIds[$packId]=true;
                 if (count($packIds)>1) self::conflict();
             }
             if (in_array((string)$map[$id]['ESTAT'],['0','1','M'],true)) {
