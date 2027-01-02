@@ -2061,11 +2061,9 @@ class DescompteGrup {
 				$groupLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('GRUP',(string)$groupSchema[0],(string)$keyEncr);
 				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
 			} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-				$groupNow = new DateTimeImmutable('now');
-				$groupExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($groupNow);
-				GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$groupExpiry,$groupNow);
-				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$groupExpiry,$groupNow);
-				$groupPayBase = PrismaPayUrls::url('/pagaments/');
+				GroupedPaymentAccessToken::issuePermanentLegacy(1,'GRUP',(string)$keyEncr);
+				$groupLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'GRUP',(string)$keyEncr);
+				$groupPayBase = PrismaPayUrls::url('/pagaments/#');
 			}
 		} catch (Throwable $linkFailure) {
 			$linkReason = method_exists(GroupedPaymentAccessToken::class, 'preflightFailureReason')

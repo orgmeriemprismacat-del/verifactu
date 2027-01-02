@@ -764,11 +764,9 @@ try {
 			$packLinkSigner = GroupedPaymentAccessToken::enrollmentSigner('PACK',(string)$packSchema[0],(string)$keyEncr);
 			$packPayBase = PrismaPayUrls::url('/pagaments/#');
 		} elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
-			$packNow = new DateTimeImmutable('now');
-			$packExpiry = GroupedPaymentTokenPolicy::expiryFromEnvironment($packNow);
-			GroupedPaymentAccessToken::encode(1,(string)$keyEncr,$packExpiry,$packNow);
-			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::encode($id,(string)$keyEncr,$packExpiry,$packNow);
-			$packPayBase = PrismaPayUrls::url('/pagaments/');
+			GroupedPaymentAccessToken::issuePermanentLegacy(1,'PACK',(string)$keyEncr);
+			$packLinkSigner = static fn(int $id): string => GroupedPaymentAccessToken::issuePermanentLegacy($id,'PACK',(string)$keyEncr);
+			$packPayBase = PrismaPayUrls::url('/pagaments/#');
 		}
 	} catch (Throwable $linkFailure) {
 		throw new RuntimeException('PACK_PAYMENT_LINK_UNAVAILABLE',503,$linkFailure);

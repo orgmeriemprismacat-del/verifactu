@@ -87,7 +87,7 @@ try {
 		}
 		$originalIdPag = $claims['idpag'];
 	} else {
-		$uc107Link = str_starts_with($accessToken, 'ct1.');
+		$uc107Link = str_starts_with($accessToken, 'ct1.') || str_starts_with($accessToken, 'ct2.');
 		$cnsParam = "SELECT VALOR, DATABASE() FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 		$stmt=$connexio->prepare($cnsParam);

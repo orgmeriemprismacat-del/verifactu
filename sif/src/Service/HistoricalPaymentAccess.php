@@ -28,15 +28,16 @@ final class HistoricalPaymentAccess
     public static function nativeShape(string $route, string $token): bool
     {
         if ($route === 'pagaments') return strlen($token)<=2048
-            && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*)[.][A-Za-z0-9_-]+$/D',$token)===1;
+            && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*|gp5[.](?:PACK|GRUP)[.](?:0|[1-9][0-9]*))[.][A-Za-z0-9_-]+$/D',$token)===1;
         return $route === 'pagament' && strlen($token) <= 256
-            && preg_match('/^ci2[.][1-9][0-9]*[.][a-f0-9]{64}$/D', $token) === 1;
+            && preg_match('/^(?:ci2[.][1-9][0-9]*[.][a-f0-9]{64}|ci3[.][A-Za-z0-9_-]{39,252})$/D', $token) === 1;
     }
 
     public static function candidateShape(string $route, string $token): bool
     {
         return self::nativeShape($route, $token) || self::legacyShape($token)
-            || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^gp2[.][A-Za-z0-9_-]+$/D',$token)===1);
+            || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^(?:gp2[.]|gl1[.](?:PACK|GRUP)[.])[A-Za-z0-9_-]+$/D',$token)===1)
+            || ($route==='regal/pagament' && strlen($token)<=2048 && preg_match('/^v2[.][A-Za-z0-9_-]+$/D',$token)===1);
     }
 
     public static function candidateEnabled(string $route, string $token): bool
@@ -46,10 +47,10 @@ final class HistoricalPaymentAccess
                 return GroupedPaymentAccessOtpService::enabled() && self::candidateShape($route, $token)
                     && (self::nativeShape($route, $token)
                         ? getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1'
-                        : getenv(self::FLAG) === '1');
+                        : (getenv(self::FLAG) === '1' || (str_starts_with($token,'gl1.') && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') === '1')));
             }
             if ($route === 'regal/pagament') {
-                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::legacyShape($token);
+                return PaymentAccessOtpService::giftEnabled() && getenv(self::FLAG) === '1' && self::candidateShape($route,$token);
             }
             return $route === 'pagament' && PaymentAccessOtpService::courseProductionEnabled()
                 && (self::nativeShape($route, $token) || self::legacyShape($token));
@@ -164,7 +165,7 @@ final class HistoricalPaymentAccess
         if ($route === 'pagaments') {
             $paths = ['inc/GroupedPaymentAccessToken.php', 'GroupCheckoutToken.php', 'PackCheckoutToken.php'];
             // Native and gp2 do not use the legacy CBC codec.
-            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.'))
+            if (!self::nativeShape($route, $token) && !str_starts_with($token, 'gp2.') && !str_starts_with($token,'gl1.'))
                 array_unshift($paths, 'inc/LegacyPaymentToken.php');
             return $paths;
         }
@@ -176,11 +177,12 @@ final class HistoricalPaymentAccess
     public static function loadPrivateCheckout(string $publicRoot, bool $nativeCourse = false,
         ?string $route = null, ?string $token = null): void
     {
-        $configured = (string) getenv('SIF_PAY_WEB_ROOT');
+        $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
         $root = $configured === '' ? false : realpath($configured);
         $public = realpath($publicRoot);
         if ($root === false || $public === false || $root === $public
-            || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR))
+            || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR)
+            || str_starts_with($public . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR))
             throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
         // Signed CURS invitations use only the course codec. An unrelated
         // PACK/GRUP/REGAL deployment must not prevent this OTP exchange.
@@ -313,6 +315,10 @@ final class HistoricalPaymentAccess
             // it is the regal.ID, never an academic IDPAG.
             return ['source' => 'REGAL', 'idpag' => $giftId, 'gift_code' => $code,
                 'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId)];
+        }
+        if ($route==='pagaments' && str_starts_with($legacyToken,'gl1.')) {
+            $group=self::recoverLocator($recoveryKeys,static fn($candidate)=>\GroupedPaymentAccessToken::decodePermanentLegacy($legacyToken,$candidate));
+            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source']);
         }
         $idpag = self::recoverLocator($recoveryKeys,static fn($candidate) =>
             $route==='pagaments' && str_starts_with($legacyToken,'gp2.')

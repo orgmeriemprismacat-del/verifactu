@@ -237,7 +237,7 @@ final class DebtClaimReminderSource
         $url=CoursePayerInvitation::issue($this->db,$this->web,$job,
             ['send'=>true,'rotate'=>$rotated!==null],$providers,$defaulter);
         if (!is_string($url)
-            || !preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$!D',$url)
+            || !preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}|(?:ci3|cp3)[.][A-Za-z0-9_-]{39,380})$!D',$url)
             || ($rotated!==null && !hash_equals($rotated,$url))) {
             throw new \DomainException('UC012 payment invitation unavailable');
         }

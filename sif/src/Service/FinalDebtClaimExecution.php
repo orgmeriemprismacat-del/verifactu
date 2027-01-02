@@ -231,9 +231,14 @@ final class FinalDebtClaimExecution
         if(!in_array($source,['PACK','GRUP'],true)||$order<1||($invitation['source']??null)!==$source
             ||($invitation['idpag']??null)!==$order||($invitation['status']??null)!=='ROTATED'
             ||!is_int($invitation['version']??null)||$invitation['version']<1
-            ||!is_string($invitation['expires_at']??null)||!is_string($invitation['url']??null)
-            ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]'.$source.'[.]'.$invitation['version'].'[.][A-Za-z0-9_-]+$~D',$invitation['url']))
+            ||!is_string($invitation['url']??null)
+            ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp[45][.]'.$source.'[.]'.$invitation['version'].'[.][A-Za-z0-9_-]+$~D',$invitation['url']))
             throw SifException::conflict('FINAL requires an existing valid authorized shared PAY invitation');
+        if (str_contains($invitation['url'],'/gp5.')) {
+            if (($invitation['expires_at']??null)!==null) throw SifException::conflict('FINAL permanent invitation inconsistent');
+            return ['url'=>$invitation['url'],'generation_hash'=>self::hash([$source,$order,$invitation['version'],'PERMANENT'])];
+        }
+        if (!is_string($invitation['expires_at']??null)) throw SifException::conflict('FINAL shared invitation expiry missing');
         $expires=\DateTimeImmutable::createFromFormat(DATE_ATOM,$invitation['expires_at']);
         if(!$expires||$expires->format(DATE_ATOM)!==$invitation['expires_at']||$expires->getTimestamp()<=time())
             throw SifException::conflict('FINAL shared invitation expiry differs');

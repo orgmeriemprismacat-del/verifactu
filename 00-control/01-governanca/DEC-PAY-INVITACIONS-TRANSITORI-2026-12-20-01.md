@@ -28,3 +28,5 @@ Alternatives descartades: activar PRE/PROD, reutilitzar v1/gp2 revocat, modifica
 [Evidència, matriu de proves i NO-GO](../../documentacio/05-proves-i-evidencies/PAY/2026-12-20-pay-otp-invitacions-auditoria.md).
 
 **SUPERADA PARCIALMENT PER [DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md)**: candidata CURS PROD amb opt-in separat desactivat, sense activació; TALLER i altres productes conserven les seves limitacions.
+
+**SUPERADA PARCIALMENT PER [DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01](DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01.md)** només format de nova emissió i caducitat de noves invitacions agrupades; controls, entorns i lectors previs preservats.

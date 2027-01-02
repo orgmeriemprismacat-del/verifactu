@@ -146,7 +146,13 @@ final class TransitionalCourseChangeDestinationLink
             ||strlen($url)>4096||preg_match('/[\x00-\x20\\\\]/',$url)) return false;
         // A current cp2 invitation is already verified for the authorized
         // recipient by noticeInvitation; cached ci2/CBC must not supersede it.
-        if ($current!==null) return hash_equals($current,$url);
+        if ($current!==null) {
+            if (hash_equals($current,$url)) return true;
+            if (str_starts_with($current,$prefix.'cp3.') || str_starts_with($url,$prefix.'cp3.')) {
+                try { return CoursePayerEvents::sameInvitationUrl($current,$url); } catch (\Throwable) { return false; }
+            }
+            return false;
+        }
         $token=rawurldecode(substr($url,strlen($prefix)));
         $native=method_exists(HistoricalPaymentAccess::class,'nativeShape')
             && HistoricalPaymentAccess::nativeShape('pagament',$token);

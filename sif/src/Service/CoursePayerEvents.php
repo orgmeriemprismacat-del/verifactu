@@ -157,6 +157,25 @@ final class CoursePayerEvents
         return 'cp2.'.$r['idpag'].'.'.hash_hmac('sha256',$scope,$secret);
     }
 
+    /** cp2 stays the authenticated journal capability. New public URLs wrap
+     * it in an opaque envelope without changing the existing event or secret. */
+    public static function unwrapInvitation(string $token): string
+    {
+        if (!str_starts_with($token,'cp3.')) return $token;
+        CoursePaymentContinuationLink::loadPrivateCodec('inc/PermanentPaymentInvitation.php');
+        $inner=\PermanentPaymentInvitation::open(substr($token,4),(string)getenv('SIF_PAYER_LINK_SECRET'),'CURS_PAYER');
+        if (!preg_match('/^cp2[.][1-9][0-9]*[.][a-f0-9]{64}$/D',$inner))
+            throw SifException::forbidden('Inactive payer link');
+        return $inner;
+    }
+
+    public static function sameInvitationUrl(string $current,string $other): bool
+    {
+        $prefix='https://pay-dev.prisma.cat/pagament/#';
+        if (!str_starts_with($current,$prefix)||!str_starts_with($other,$prefix)) return false;
+        return hash_equals(self::unwrapInvitation(substr($current,strlen($prefix))),self::unwrapInvitation(substr($other,strlen($prefix))));
+    }
+
     /** Active contact required even after a legacy REVOKE or SET. */
     public static function current(PDO $db,int $order):?array
     {
@@ -174,7 +193,8 @@ final class CoursePayerEvents
     {
         $r=self::current($db,$order);
         if (!$r||$uuid!==$r['authorization_uuid']) throw SifException::conflict('Stale invitation');
-        return 'https://pay-dev.prisma.cat/pagament/#'.self::token($r);
+        CoursePaymentContinuationLink::loadPrivateCodec('inc/PermanentPaymentInvitation.php');
+        return 'https://pay-dev.prisma.cat/pagament/#cp3.'.\PermanentPaymentInvitation::seal(self::token($r),(string)getenv('SIF_PAYER_LINK_SECRET'),'CURS_PAYER');
     }
 
     public static function admit(PDO $db,int $order,string $token):?string
@@ -185,6 +205,7 @@ final class CoursePayerEvents
     /** Return the exact journal event whose token was authenticated. */
     public static function admitVersion(PDO $db,int $order,string $token):?array
     {
+        $token=self::unwrapInvitation($token);
         $r=self::current($db,$order);
         if (!$r && !str_starts_with($token,'cp2.')) return null;
         if (!$r || !hash_equals(self::token($r),$token)) throw SifException::forbidden('Superseded invitation');

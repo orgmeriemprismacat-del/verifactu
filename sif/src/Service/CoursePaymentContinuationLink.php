@@ -256,7 +256,7 @@ final class CoursePaymentContinuationLink
     public static function loadPrivateCodec(string $logical): void
     {
         if (!in_array($logical, ['CourseCheckoutToken.php', 'inc/GroupedPaymentAccessToken.php',
-                'inc/GroupedPaymentTokenPolicy.php','inc/PayBrowserAccess.php',
+                'inc/GroupedPaymentTokenPolicy.php','inc/PayBrowserAccess.php','inc/PermanentPaymentInvitation.php',
                 'PackCheckoutToken.php','GroupCheckoutToken.php'], true)) {
             throw new \RuntimeException('PAY_INVITATION_CODEC_INVALID');
         }

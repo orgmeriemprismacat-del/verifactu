@@ -74,6 +74,6 @@ foreach ($nativeFlags as $flag) putenv($flag.'=1');
 invitationRejects(fn()=>$issuer->bookmarkableInvitationUrl($db,27,'development'));
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET='.str_repeat('t',64));
 $native=$issuer->bookmarkableInvitationUrl($db,27,'development');
-invitationCheck(is_string($native)&&str_starts_with($native,'https://pay-dev.prisma.cat/pagament/#ci2.'));
+invitationCheck(is_string($native)&&str_starts_with($native,'https://pay-dev.prisma.cat/pagament/#ci3.'));
 invitationCheck(CourseCheckoutToken::verifyInvitation((string)parse_url($native,PHP_URL_FRAGMENT))===27);
 echo "Invitation policy, transitional UC058 and native OTP link OK\n";

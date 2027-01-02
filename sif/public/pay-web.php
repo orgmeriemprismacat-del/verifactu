@@ -591,6 +591,19 @@ try {
         }
         unset($token,$scope);
     }
+    // cp3 only unwraps in this private request. The original cp2 journal
+    // admission, actor, OTP and revocation checks remain authoritative.
+    if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php' && getenv('SIF_ENV')==='development') {
+        $view=$_GET['view']??null;
+        if (is_string($view)&&preg_match('/^[a-f0-9]{16}$/D',$view)) {
+            $cookie=\Prisma\Sif\Http\PayBrowserPrivacy::cookieName('mostrar_pagina_pagament_automatic.php',$view);
+            $candidate=$_COOKIE[$cookie]??null;
+            if (is_string($candidate)&&str_starts_with($candidate,'cp3.')) {
+                try { $_COOKIE[$cookie]=\Prisma\Sif\Service\CoursePayerEvents::unwrapInvitation($candidate); }
+                catch (Throwable $e) { http_response_code(403); exit('Aquest enllaç de pagament no està disponible.'); }
+            }
+        }
+    }
     // PROD CURS already runs in this PAY/SIF process. Its legacy preflight
     // must use the authoritative local guard, not a loopback request to the
     // deliberately DEV/TEST-only status API. Bind only the actual private

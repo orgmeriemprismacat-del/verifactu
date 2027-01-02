@@ -41,11 +41,15 @@ foreach ([
 $id = 123456;
 $course = CourseCheckoutToken::issueInvitation($id);
 check(CourseCheckoutToken::verifyInvitation($course) === $id);
-denied(fn() => CourseCheckoutToken::verifyInvitation(str_replace((string)$id, '123457', $course)));
+check(str_starts_with($course,'ci3.') && !str_contains($course,'.'.$id.'.'));
+$oldPayload='ci2.'.$id;
+$old=$oldPayload.'.'.hash_hmac('sha256','UC014|COURSE_INVITATION|development|'.$oldPayload,(string)getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET'));
+check(CourseCheckoutToken::verifyInvitation($old)===$id);
+denied(fn() => CourseCheckoutToken::verifyInvitation(str_replace((string)$id, '123457', $old)));
 denied(fn() => CourseCheckoutToken::verifyInvitation(substr($course, 0, -1) . ($course[-1] === 'a' ? 'b' : 'a')));
 check(Access::candidateEnabled('pagament', $course));
 denied(fn()=>CourseCheckoutToken::issueInvitation($id,'TALLER'));
-check(!Access::nativeShape('pagament', str_replace('ci2.', 'ti2.', $course)));
+check(!Access::nativeShape('pagament', str_replace('ci3.', 'ti2.', $course)));
 check(!Access::candidateShape('pagaments', $course));
 check(!Access::enabled());
 $view = str_repeat('a', 16);
