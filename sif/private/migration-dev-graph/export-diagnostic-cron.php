@@ -2,6 +2,17 @@
 declare(strict_types=1);
 // Recovery-only entrypoint for dev-graph-export. The sealed files in
 // devGraphCode() must remain unchanged during a run.
+// The root cache is larger than a single sealed component. Keep the larger
+// bound local to this unsealed recovery entrypoint, not the transport vault.
+const DEV_GRAPH_CHECKPOINT_MAX_BYTES = 268435456;
+// JSON decoding and atomic encoding need room for PHP's associative arrays.
+// Only raise an existing finite, lower per-process limit; never lower a limit.
+function devGraphCheckpointMemory():void{
+    $limit=trim((string)ini_get('memory_limit'));
+    if(preg_match('/^([0-9]+)\s*([KMG]?)$/iD',$limit,$m)!==1)return;
+    $scale=match(strtoupper($m[2])){'K'=>1024,'M'=>1048576,'G'=>1073741824,default=>1};
+    if((float)$m[1]*$scale<805306368)ini_set('memory_limit','768M');
+}
 // Only fixed, redacted metadata leaves the Throwable; no SQL, values or DSNs.
 function devGraphDiagnostic(Throwable $e,string $stage,string $pay,?array $state,?array $schema,int $checkpoint):array{
     $type=get_class($e);
@@ -47,16 +58,17 @@ try{
     $stage='SOURCE_ROUTES';DevHistoricalGraphExport::sourceSchema($db['gestio_dev'],$db['web_dev']);
     $stage='SCHEMA';$m=DevHistoricalGraph::schema($db['sif_dev']);$stage='COUNTS';$counts=DevHistoricalGraphExport::counts($db['sif_dev'],$m);
     $stage='CHECKPOINT';$file=$root.'/state.json';
-    $s=is_file($file)?EconomicFinalFiles::json($file,67108864):null;
+    devGraphCheckpointMemory();
+    $s=is_file($file)?EconomicFinalFiles::json($file,DEV_GRAPH_CHECKPOINT_MAX_BYTES):null;
     $checkpoint=is_int($s['processed']??null)?$s['processed']:0;
     $s=DevHistoricalGraphExport::checkpoint($s,$pins,$counts,$m,devGraphCode(),$cfg);
     $stage='EXPORT_TICK';if(empty($s['blocked']))DevHistoricalGraphExport::tick($db,$m,$root,$s,$cfg['budget_seconds']);
     $stage='CHECKPOINT_WRITE';MigrationLiveAnalysis::atomic($file,$s);
-    $stage='REPORT_WRITE';EconomicFinalFiles::report($root,['diagnostic_runner'=>true,'format'=>DevHistoricalGraph::FORMAT,'environment'=>'development','run'=>$cfg['run'],'status'=>!empty($s['blocked'])?'BLOCKED':($s['finished']?'FINISHED':'IN_PROGRESS'),...DevHistoricalGraphExport::progress($s),'source_routes'=>['originals'=>'gestio_dev.factures','enrollments'=>'web_dev.inscripcions','graph'=>'sif_dev'],'components'=>count($s['components']),'hold_counts'=>$s['holds'],'transferable_components'=>$s['transferable_components']??0,'max_component_rows'=>$s['max_component_rows']??0,'hold_edges'=>$s['hold_edges']??[],'code'=>$s['blocked']??null,'manifest_sha256'=>$s['manifest']??null,'unresolved_scope'=>$s['unresolved_scope'],'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')]);exit(0);
+    $stage='REPORT_WRITE';EconomicFinalFiles::report($root,['diagnostic_runner'=>true,'checkpoint_bytes'=>filesize($file),'checkpoint_max_bytes'=>DEV_GRAPH_CHECKPOINT_MAX_BYTES,'memory_peak_bytes'=>memory_get_peak_usage(true),'format'=>DevHistoricalGraph::FORMAT,'environment'=>'development','run'=>$cfg['run'],'status'=>!empty($s['blocked'])?'BLOCKED':($s['finished']?'FINISHED':'IN_PROGRESS'),...DevHistoricalGraphExport::progress($s),'source_routes'=>['originals'=>'gestio_dev.factures','enrollments'=>'web_dev.inscripcions','graph'=>'sif_dev'],'components'=>count($s['components']),'hold_counts'=>$s['holds'],'transferable_components'=>$s['transferable_components']??0,'max_component_rows'=>$s['max_component_rows']??0,'hold_edges'=>$s['hold_edges']??[],'code'=>$s['blocked']??null,'manifest_sha256'=>$s['manifest']??null,'unresolved_scope'=>$s['unresolved_scope'],'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')]);exit(0);
 }catch(Throwable $e){
     $c=function_exists('devGraphError')?devGraphError($e):'GRAPH_BOOT';
     $detail=devGraphDiagnostic($e,$stage,$pay??dirname(__DIR__,2),$s,$m,$checkpoint);
-    $report=['format'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','environment'=>'development','run'=>$cfg['run']??null,'status'=>'ERROR','code'=>$c,'diagnostic_runner'=>true,'diagnostic'=>$detail,'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')];
+    $report=['format'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1','environment'=>'development','run'=>$cfg['run']??null,'status'=>'ERROR','code'=>$c,'diagnostic_runner'=>true,'checkpoint_max_bytes'=>DEV_GRAPH_CHECKPOINT_MAX_BYTES,'memory_peak_bytes'=>memory_get_peak_usage(true),'diagnostic'=>$detail,'database_writes'=>0,'flags_changed'=>0,'updated_utc'=>gmdate('c')];
     if($root&&$lock)try{EconomicFinalFiles::report($root,$report);}catch(Throwable){}
     fwrite(STDERR,json_encode($report,JSON_UNESCAPED_SLASHES).PHP_EOL);exit(1);
 }finally{foreach($db as $d)if($d->inTransaction())$d->rollBack();if(is_resource($lock))fclose($lock);}
