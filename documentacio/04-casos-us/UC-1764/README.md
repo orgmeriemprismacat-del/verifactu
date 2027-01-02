@@ -65,3 +65,5 @@ Aquesta fitxa és el punt d'entrada canònic del nou **control d'accés a la com
 | Decisió aprovada i límits | [DEC-PAY-ACCESS-OTP-2026-11-14-01](../../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) |
 
 **Separació d'estats:** DOCUMENTAT ara; IMPLEMENTAT només en branca candidata; PROVAT únicament si existeix evidència del test específic; DDL físic declarat creat per la responsable però no verificat aquí; DESPLEGAT/ACTIVAT no acreditat. No fer passar un diagrama PlantUML per prova HTTP ni un `CREATE TABLE IF NOT EXISTS` per una migració aplicada correctament.
+
+**Complement 02/01/2027:** [DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01](../../../00-control/01-governanca/DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md). Sota el camp OTP, després d'acceptació SMTP, mostrar només la màscara del destinatari efectiu; es manté la resposta neutra per al pont CBC amb IV no autenticat, errors i enviaments no confirmats. No canvien els passos de pagament, els grants ni els gates.

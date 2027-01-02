@@ -288,11 +288,13 @@ final class HistoricalPaymentAccess
         if ($native) {
             if ($route === 'pagaments') {
                 $group = \GroupedPaymentAccessToken::decodeNative($legacyToken);
-                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0);
+                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0)
+                    + ['authenticated_locator' => true];
             }
             $source = 'CURS';
             self::assertCanonicalGates($source, true);
-            return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source);
+            return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source)
+                + ['authenticated_locator' => true];
         }
         $q = $this->web->prepare("SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
             AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
@@ -314,17 +316,23 @@ final class HistoricalPaymentAccess
             // idpag is the existing gift OTP service's internal scope convention;
             // it is the regal.ID, never an academic IDPAG.
             return ['source' => 'REGAL', 'idpag' => $giftId, 'gift_code' => $code,
-                'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId)];
+                'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId),
+                // Only v2 authenticates the IV together with the ciphertext.
+                'authenticated_locator' => str_starts_with($legacyToken, 'v2.')];
         }
         if ($route==='pagaments' && str_starts_with($legacyToken,'gl1.')) {
             $group=self::recoverLocator($recoveryKeys,static fn($candidate)=>\GroupedPaymentAccessToken::decodePermanentLegacy($legacyToken,$candidate));
-            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source']);
+            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source'])
+                + ['authenticated_locator' => true];
         }
+        // gp2 authenticates IV + ciphertext; bare CBC authenticates only
+        // ciphertext. Never turn a recovered CBC IDPAG into disclosure authority.
+        $authenticated = $route === 'pagaments' && str_starts_with($legacyToken, 'gp2.');
         $idpag = self::recoverLocator($recoveryKeys,static fn($candidate) =>
-            $route==='pagaments' && str_starts_with($legacyToken,'gp2.')
-            ? \GroupedPaymentAccessToken::decode($legacyToken,$candidate)
+            $authenticated ? \GroupedPaymentAccessToken::decode($legacyToken,$candidate)
             : \LegacyPaymentToken::decode($legacyToken,$candidate));
-        return $this->resolveEnrollment($route,$idpag,$key,null);
+        return $this->resolveEnrollment($route,$idpag,$key,null)
+            + ['authenticated_locator' => $authenticated];
     }
 
     private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0): array

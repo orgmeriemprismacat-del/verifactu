@@ -9,3 +9,5 @@
 - **Controls invariants:** mateix OTP/TTL/rate-limit/capacitat signada/sessió i mateixa font d'autoritat. No tocar Redsys, factures ni dades fiscals. Si manca el camp nou, conservar el text genèric. No registrar el correu complet en logs.
 - **Traçabilitat:** `sif/src/Service/PaymentAccessEmailMask.php`, els dos serveis SIF OTP, dos scripts WEB i miralls PAY, manifest d'integritat i de desplegament, versions de caché. Proves: `php sif/tests/run-uc1764-masked-destination-no-db.php` i `node sif/tests/run-uc1764-masked-destination-ui-no-db.cjs`.
 - **Riscos i pendents:** exposició parcial del domini expressament aprovada; el camp es lliura només després de la sol·licitud amb token signat i SMTP acceptat. QA HTTP/SMTP/FTP i desplegament pendents. Cap canvi de criteris fiscals.
+
+**Complement 02/01/2027:** [DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01](DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md) amplia la mateixa regla a confirmacions i circuits REGAL/TALLER amb OTP i pont històric autenticat. Missatge sota el codi; CBC antic no autenticat manté resposta neutra.

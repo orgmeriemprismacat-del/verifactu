@@ -30,3 +30,5 @@ Alternatives descartades: activar PRE/PROD, reutilitzar v1/gp2 revocat, modifica
 **SUPERADA PARCIALMENT PER [DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01](DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01.md)**: candidata CURS PROD amb opt-in separat desactivat, sense activació; TALLER i altres productes conserven les seves limitacions.
 
 **SUPERADA PARCIALMENT PER [DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01](DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01.md)** només format de nova emissió i caducitat de noves invitacions agrupades; controls, entorns i lectors previs preservats.
+
+**SUPERADA PARCIALMENT PER [DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01](DEC-PAY-OTP-MASCARA-TOTS-CIRCUITS-2027-01-02-01.md)** només la resposta neutra després d'una sol·licitud OTP acceptada per SMTP per a un localitzador íntegrament autenticat. CBC i errors romanen neutres; la resta de controls es manté.

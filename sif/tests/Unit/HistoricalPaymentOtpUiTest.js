@@ -10,9 +10,10 @@ const gateway = fs.readFileSync(path.resolve(__dirname, '../../public/pay-web.ph
 assert.ok(!controller.includes('prisma-pay-use-code'));
 assert.ok(!source.includes('prisma-pay-use-code'));
 const otp = controller.slice(controller.indexOf('public static function otp('));
-assert.ok(gateway.includes('ConnectionFactory::makePaymentAccessWebReader($config)'));
-assert.ok(otp.includes('ConnectionFactory::makeLegacy($config)'));
-assert.ok(!otp.includes('PAY_HISTORICAL_OTP_REQUEST'));
+assert.ok(gateway.includes('ConnectionFactory::makePaymentAccessWebReader($config,'));
+assert.ok(otp.includes('ConnectionFactory::makePaymentAccessWebReader($config,'));
+assert.ok(otp.includes('self::logHistoricalOutcome('));
+assert.ok(otp.includes('self::requestResponse($scope, $result)'));
 assert.match(otp, /return \['ok' => true, 'already_verified' => false\]/);
 console.log('PASS original historical OTP reader and neutral response');
 
@@ -83,6 +84,33 @@ function setup(historical, prefix, results, originalPath = prefix, withCallback 
         assert.deepEqual(direct.canonicalViews, ['1234567890abcdef']);
         assert.deepEqual(direct.history, []);
     }
+    for (const prefix of ['/pagament/', '/pagaments/', '/regal/pagament/']) {
+        for (const mask of ['evi****@example.test', '****@example.test', undefined, 'fulladdress@example.test']) {
+            const result = {ok:true,already_verified:false,masked_destination:mask};
+            const t = setup(true,prefix,[{ok:true,verified:false},result]);
+            await tick();
+            t.nodes['#prisma-pay-request-code'].click();
+            await tick();
+            assert.equal(t.nodes['#prisma-pay-code-step'].hidden,false);
+            assert.equal(t.nodes['#prisma-pay-otp-verified'].value,'0');
+            assert.deepEqual(t.canonicalViews,[]);
+            const message = t.nodes['#prisma-pay-code-status'].textContent;
+            if (mask && mask.includes('****')) assert.equal(message, 'Consulta el correu ' + mask + ' i introdueix el codi.');
+            else assert.match(message, /^Si l’accés és vàlid/);
+        }
+    }
+    for (const route of ['/regal/pagament/', '/confirmacioTaller/']) {
+        for (const mask of ['qa****@example.test', undefined, '<img src=x>@example.test']) {
+            const t = setup(false, route,[{ok:true,verified:false},{ok:true,already_verified:false,masked_destination:mask}]);
+            await tick();
+            t.nodes['#prisma-pay-request-code'].click();
+            await tick();
+            assert.equal(t.nodes['#prisma-pay-code-step'].hidden,false);
+            assert.equal(t.nodes['#form_enviar_dades'].dataset.otpLocked,'1');
+            assert.equal(t.nodes['#prisma-pay-code-status'].textContent, 'Consulta el correu ' + (mask && mask.includes('****') ? mask : 'autoritzat') + ' i introdueix el codi.');
+        }
+    }
+    console.log('PASS masked and neutral SMTP responses in historical CURS/PACK/GRUP/REGAL and shared ordinary OTP');
     for (const redirect of ['https://evil.example/', '//evil.example/', '/pagaments/?view=1234567890abcdef', '/pagament/?view=1234567890abcdef&x=1', undefined]) {
         const t = setup(true,'/pagament/',[{ok:true,verified:true,redirect}]);
         await tick();
@@ -117,7 +145,7 @@ for (const file of ['ajax/mostrar_footer_2.php', 'js1619773569/fresh-paid-access
         manifest.files.find(f => f.path === file).sha256);
     const original = fs.readFileSync(path.resolve(__dirname, '../../../web/public', file), 'utf8');
     if (file.startsWith('pagina_')) {
-        for (const page of [original, data.toString()]) assert.ok(page.includes('fresh-paid-access-code.js?ver=20261231-otp-inline'));
+        for (const page of [original, data.toString()]) assert.ok(page.includes('fresh-paid-access-code.js?ver=20270102-otp-mask'));
     } else assert.equal(data.toString(), original);
 }
 const footer = fs.readFileSync(path.join(mirror, 'ajax/mostrar_footer_2.php'), 'utf8');
@@ -165,7 +193,7 @@ const historicalRender = controller.slice(controller.indexOf('public static func
 assert.ok(historicalRender.includes("if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape("));
 assert.ok(historicalRender.indexOf('$scope = $service->resolve(') < historicalRender.indexOf('self::stageNativeCourseView('));
 assert.match(historicalRender, /self\.stageNativeCourseView|self::stageNativeCourseView\(\$view, \$scope\);\s*return false;/);
-assert.ok(historicalRender.includes("ConnectionFactory::makePaymentAccessWebReader($config)"));
+assert.ok(historicalRender.includes("ConnectionFactory::makePaymentAccessWebReader($config,"));
 assert.ok(!historicalRender.includes('->verifiedPayer('));
 const normalCourse = fs.readFileSync(path.resolve(__dirname, '../../private/checkout-release/PagamentCursAutomatic.php'), 'utf8');
 assert.ok(normalCourse.includes('getTemplate_Pagament_VistaCurs'));
