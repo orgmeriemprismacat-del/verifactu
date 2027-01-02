@@ -1,4 +1,4 @@
-/* Single WEB-DEV course/pack summary controller; no navigation/footer ownership. */
+/* Single public WEB course/pack summary controller; no navigation/footer ownership. */
 (function () {
     'use strict';
 
@@ -10,7 +10,7 @@
     var nativeFallback = false;
 
     function enabled() {
-        return window.location.hostname === 'web-dev.prisma.cat';
+        return ['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat', 'prisma.cat'].includes(window.location.hostname);
     }
 
     function validCode(code) {

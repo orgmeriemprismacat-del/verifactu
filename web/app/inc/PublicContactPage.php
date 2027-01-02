@@ -6,9 +6,9 @@ require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 require_once PrismaWebLayout::path('inc/PublicContactSubmission.php');
 
 /**
- * WEB-DEV contact page. Real PrisMa styling and server-rendered navigation,
+ * Public WEB contact page. Real PrisMa styling and server-rendered navigation,
  * while retaining the explicit environment gate and safe, local asset paths.
- * Sending requires its own independent DEV-only flag and mock/sink/redirect.
+ * Sending requires its own independent flag; DEV remains mock/redirect only.
  */
 final class PublicContactPage
 {
@@ -37,9 +37,8 @@ final class PublicContactPage
         if ($uri !== '/contacte' && $uri !== '/contacte/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
-            || getenv('WEB_CONTACT_READ_ONLY_ENABLED') !== '1') {
+        $audience = PublicReadOnlyRouteUri::configuredAudience('WEB_CONTACT_READ_ONLY_ENABLED');
+        if ($audience === null) {
             self::fail(503, 'WEB_CONTACT_NOT_READY');
         }
 
@@ -69,13 +68,11 @@ final class PublicContactPage
             error_log('WEB_CONTACT_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CONTACT_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        try {
+            PublicPrismaShell::send($html, $audience, $uri, $method);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
     }
 
@@ -100,8 +97,9 @@ final class PublicContactPage
             self::postError($ajax, 400, 'WEB_CONTACT_INVALID_REQUEST',
                 'La consulta no és vàlida. Revisa els camps i torna-ho a provar.');
         }
-        if (isset($_SERVER['HTTP_ORIGIN'])
-            && $_SERVER['HTTP_ORIGIN'] !== (getenv('SIF_ENV') === 'preproduction' ? 'https://web-pre.prisma.cat' : 'https://web-dev.prisma.cat')) {
+        // The route gate already verified the host against the exact environment.
+        $expectedOrigin = 'https://' . strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        if (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== $expectedOrigin) {
             self::postError($ajax, 403, 'WEB_CONTACT_ORIGIN_REJECTED',
                 'No s’ha pogut validar l’origen de la consulta. Actualitza la pàgina.');
         }

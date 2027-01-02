@@ -151,8 +151,23 @@ try {
 }
 
 putenv('SIF_ENV=production');
-expectMail(!PublicContactSubmission::available(),
-    'this implementation cannot send from production');
+expectMail(!PublicContactSubmission::available(), 'production cannot send on DEV host');
+$_SERVER['HTTP_HOST'] = 'www.prisma.cat';
+putenv('WEB_CONTACT_FORM_ENABLED=0');
+expectMail(!PublicContactSubmission::available(), 'production requires independent form flag');
+putenv('WEB_CONTACT_FORM_ENABLED=1');
+$captured = [];
+expectMail(PublicContactSubmission::available(), 'production on canonical WEB host');
+expectMail(PublicContactSubmission::dispatch($data, $stub) === 'TRANSPORT_ACCEPTED',
+    'PROD uses original recipients, delivery stub only');
+expectMail(count($captured) === 2 && $captured[0]['to'] === 'visitant@example.test'
+    && $captured[1]['to'] === 'secretaria@prisma.cat'
+    && str_contains($captured[0]['headers'], 'Reply-To: secretaria@prisma.cat')
+    && str_contains($captured[1]['headers'], 'Reply-To: visitant@example.test')
+    && str_starts_with($captured[0]['subject'], '[Consulta enviada] Tiquet núm. PROD-'),
+    'PROD identity, ticket and real logical recipients preserved without sending');
+$_SERVER['HTTP_HOST'] = 'evil.example';
+expectMail(!PublicContactSubmission::available(), 'unknown production host denied');
 putenv('SIF_ENV=development');
 $_SERVER['HTTP_HOST'] = 'www.prisma.cat';
 expectMail(!PublicContactSubmission::available(),

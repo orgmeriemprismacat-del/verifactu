@@ -10,6 +10,29 @@ declare(strict_types=1);
  */
 final class PublicReadOnlyRouteUri
 {
+    /** Public reads: production is live; DEV/PRE retain their exact host and preview flag. */
+    public static function audience(string $environment, string $host, string $previewFlag): ?string
+    {
+        $host = strtolower($host);
+        if ($environment === 'production' && in_array($host, ['www.prisma.cat', 'prisma.cat'], true)) {
+            return 'production';
+        }
+        if ($previewFlag === '1' && (
+            ($environment === 'development' && $host === 'web-dev.prisma.cat')
+            || ($environment === 'preproduction' && $host === 'web-pre.prisma.cat')
+        )) {
+            return 'preview';
+        }
+        return null;
+    }
+
+    /** This does not authorize POST, mail, payment, checkout or data migration. */
+    public static function configuredAudience(string $flag): ?string
+    {
+        return self::audience((string) getenv('SIF_ENV'),
+            (string) ($_SERVER['HTTP_HOST'] ?? ''), (string) getenv($flag));
+    }
+
     public static function path(string $requestUri): ?string
     {
         if ($requestUri === '' || strlen($requestUri) > 1024 || $requestUri[0] !== '/'

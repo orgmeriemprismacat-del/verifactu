@@ -20,3 +20,8 @@ catch(Exception $e) {
    else
       echo missatgeError($e->getCode());
 }
+catch (Throwable $e) {
+   error_log('WEB_SLIDESHOW_FAILED: ' . get_class($e));
+   http_response_code(503);
+   echo '<p role="status">No s’ha pogut carregar el carrusel.</p>';
+}

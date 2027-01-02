@@ -332,4 +332,12 @@ try {
 } catch (RuntimeException $e) {
     summaryAssert($e->getCode() === 503, 'production host rejected');
 }
+putenv('SIF_ENV=production');
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=0');
+putenv('WEB_PROFILES_READ_ONLY_ENABLED=0');
+putenv('WEB_TASTETS_READ_ONLY_ENABLED=0');
+foreach (['catalog','cdd','profile','tastet'] as $scope) {
+    $_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => $scope];
+    summaryAssert(PublicPrismaSummary::request() === ['course','ABC',$scope], 'production scoped summary without flags');
+}
 echo "Shared WEB summary model/HTML/gates PASS (without database or HTTP)" . PHP_EOL;

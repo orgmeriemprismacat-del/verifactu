@@ -7329,3 +7329,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01 · Màscara del destinatari per a CBC original acreditat
 
 **ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-OTP-CBC-EVIDENCIA-2027-01-02-01.md). Mateixa màscara sota el codi; llegeix evidència privada del token original complet, entorn, ruta, font i IDPAG, només després d'abast i SMTP acceptat. Contacte OTP vigent, CBC no acreditats neutres. Cap DML, flag o desplegament; originals reals pendents d'acreditar.
+
+### DEC-WEB-PUBLIC-PROD-2027-01-02-01 · Pàgines públiques WEB PROD i slider
+
+**ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-WEB-PUBLIC-PROD-2027-01-02-01.md) · [runbook FTP](../../documentacio/07-operacio-i-desplegaments/WEB-PROD-PUBLIC-PAGES-2027-01-02.md). Lectures WWW amb production sense flags de preview, DEV/PRE intactes; resum AJAX scoped compartit, contacte POST amb flag independent, slider PHP 8.2 amb grups i cas buit, layout public/app/vendor/private i retirada prudent de còpies antigues. SUPERADES PARCIALMENT restriccions PROD de perfils/resum/contacte i ampliació topologia WEB DEV; no relaxar escriptors, PAY, SIF, dades o flags. Proves PHP 8.2 WASM i Node PASS, MySQL/HTTP/FTP/SMTP i dependència app reglets pendents. Cap desplegament.

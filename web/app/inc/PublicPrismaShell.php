@@ -30,6 +30,43 @@ final class PublicPrismaShell
     }
 
     /**
+     * Publish only after the route, reader, renderer and canonical shell succeed.
+     * The preview/noindex response remains untouched on all failures and on
+     * historically nofollow routes. HEAD validates the same production shell.
+     */
+    public static function send(string $html, string $audience, string $path,
+        string $method, bool $indexable = true): void
+    {
+        if ($method === 'HEAD' && $audience !== 'production') return;
+        $html = self::decorate($html);
+        if ($audience === 'production' && $indexable) {
+            $html = self::productionMarkup($html, $path);
+            header_remove('X-Robots-Tag');
+        }
+        if ($method !== 'HEAD') echo $html;
+    }
+
+    /** Only the renderer's fixed preview meta in HEAD can be replaced. */
+    public static function productionMarkup(string $html, string $path): string
+    {
+        $path = rtrim($path, '/');
+        if (preg_match('~^/[a-z0-9][a-z0-9/-]*$~D', $path) !== 1
+            || str_contains($path, '//')) {
+            throw new RuntimeException('WEB_PUBLIC_CANONICAL_INVALID');
+        }
+        $headEnd = strpos($html, '</head>');
+        if ($headEnd === false) throw new RuntimeException('WEB_PUBLIC_HEAD_MISSING');
+        $head = substr($html, 0, $headEnd);
+        $marker = '<meta name="robots" content="noindex,nofollow,noarchive">';
+        if (substr_count($head, $marker) !== 1 || str_contains($head, 'rel="canonical"')) {
+            throw new RuntimeException('WEB_PUBLIC_PREVIEW_META_INVALID');
+        }
+        $canonical = '<link rel="canonical" href="https://www.prisma.cat' .
+            htmlspecialchars($path, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+        return str_replace($marker, $canonical, $head) . substr($html, $headEnd);
+    }
+
+    /**
      * Pure HTML operation for tests. It only replaces page chrome and assets;
      * page-specific content and any in-content links remain untouched.
      */
