@@ -46,6 +46,8 @@ $add('coordinate-delta','Segellar un pla suplementari DEV',$d,$lots.'document-co
 $add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)',$p,'migration-custody-preview/cron.php','migration-custody-preview/custody.local.php','run','migration-custody-preview-data/{run}/report.json');
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
 $add('dev-graph-export','A · DEV · export de grafs històrics complets',$d,'migration-dev-graph/export-cron.php','migration-dev-graph/export.local.php','run','migration-dev-graph-export-data/{run}/report.json');
+$add('dev-graph-hold-review','A · DEV · resoldre dependències retingudes (snapshot privat)',$d,'migration-residual-stage/holds-cron.php','migration-residual-stage/holds.local.php','run','migration-graph-hold-review-data/{run}/report.json',null,null,['REVIEW_REQUIRED'],false);
+$add('economic-residual-stage','A · Preparació anticipada residual WEB/SIF (sense segell APPLY)',$p,'migration-residual-stage/stage-cron.php','migration-residual-stage/stage.local.php','run','migration-residual-stage-data/{run}/report.json',null,null,['FINISHED'],false);
 foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
     $id='dev-graph-'.strtolower($mode);
     $add($id,'A · DEV → PROD · '.$mode.' grafs històrics',$p,'migration-dev-graph/cron.php','migration-dev-graph/graph.local.php','run',
