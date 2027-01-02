@@ -103,9 +103,61 @@ final class GroupedPaymentAccessToken
         return $reason;
     }
 
+    private static function productionSecret(string $source): string
+    {
+        return match ($source) {
+            'PACK' => (string)getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET'),
+            'GRUP' => (string)getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'),
+            default => '',
+        };
+    }
+
+    public static function productionPermanentAvailable(string $source): bool
+    {
+        $secret = self::productionSecret($source);
+        return getenv('SIF_ENV') === 'production' && strlen($secret) >= 32
+            && trim($secret) !== '' && strpbrk($secret,'<>') === false;
+    }
+
+    public static function productionDirectAllowed(): bool
+    {
+        if (getenv('SIF_ENV') !== 'production') return false;
+        foreach (['SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED','SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED',
+                  'SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED'] as $name) {
+            if (!in_array(getenv($name),[false,'','0'],true)) return false;
+        }
+        return true;
+    }
+
+    /** Initial PROD invitation, authenticated with the product secret, not CBC.
+     * gt3 is a locator only; PAY must use the current grouped OTP policy. */
+    public static function issueProductionPermanent(int $idpag,string $source): string
+    {
+        if ($idpag<1 || !self::productionPermanentAvailable($source))
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',503);
+        return 'gt3.'.$source.'.'.PermanentPaymentInvitation::seal((string)$idpag,
+            self::productionSecret($source),'GROUPED_PROD_TRANSITIONAL|'.$source);
+    }
+
+    public static function decodeProductionPermanent(string $token): array
+    {
+        if (!preg_match('/^gt3[.](PACK|GRUP)[.]([A-Za-z0-9_-]{39,380})$/D',$token,$m)
+            || !self::productionPermanentAvailable($m[1]))
+            throw new RuntimeException('GROUPED_INVITATION_INVALID',403);
+        return ['source'=>$m[1],'idpag'=>PermanentPaymentInvitation::positiveInt(
+            PermanentPaymentInvitation::open($m[2],self::productionSecret($m[1]),
+                'GROUPED_PROD_TRANSITIONAL|'.$m[1])),'version'=>0];
+    }
+
     /** Resolve flags, secret, lifetime and crypto before reserving UC107/IDPAG. */
     public static function enrollmentSigner(string $source, string $database, string $master): Closure
     {
+        if (getenv('SIF_ENV') === 'production') {
+            if (!in_array($database,['gestio','web'],true))
+                throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',503);
+            self::issueProductionPermanent(1,$source);
+            return static fn(int $id): string => self::issueProductionPermanent($id,$source);
+        }
         if (self::nativeEnabled($source)) {
             $expected = ['development'=>'web_dev','preproduction'=>'web_pre'][getenv('SIF_ENV')] ?? null;
             if ($database !== $expected) throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE');
