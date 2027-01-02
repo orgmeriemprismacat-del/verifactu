@@ -13,3 +13,5 @@
 ## Lliurament i verificació
 
 Còdec `web/app/inc/PermanentPaymentInvitation.php` i mirall privat PAY; emissors d'alta, continuació, reintents, avisos i consumidors INTRANET. Manifest privat SHA-256 actualitzat selectivament. Proves sintètiques de criptografia, alteració, entorn, clau, expiració antiga, OTP i rotació; cap connexió real, correspondència de claus o enviament. Pendent validació HTTP/SMTP/MySQL i desplegament coordinat WEB/PAY/INTRA; NO GO operatiu fins a verificació. Fitxers pendents de cua prèviament congelats amb URL diferent continuen a REVIEW si el hash no coincideix; no modificar els journals per adaptar-los.
+
+**SUPERADA PARCIALMENT PER [DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01](DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md)**: PACK/GRUP PROD amb clau legacy apta prefereixen gl1 també amb cutover OFF, mantenint CBC de compatibilitat quan la clau és curta i gates desactivats. La política criptogràfica i els gates no canvien.
