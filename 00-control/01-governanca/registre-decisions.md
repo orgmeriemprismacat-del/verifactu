@@ -7341,3 +7341,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01 · Compatibilitat clau curta REGAL PROD
 
 **ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-UC017-PROD-CLAU-LEGACY-2027-01-02-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/UC017-PROD-CLAU-LEGACY-2027-01-02.md). SUPERADA PARCIALMENT la limitació a DEV de DEC-UC107-REGAL-RECONCILIACIO-DEV-2026-12-30-04 i el NO-GO per longitud de DEC-WEB-PROD-INCIDENCIES-2027-01-02-02. Acceptar clau vigent no buida (sense mínim) només per v2 PROD, BD gestio/web, HKDF de domini estable; clau llarga i DEV anteriors compatibles, no s'amplia CBC curt ni PRE/TEST. Lector KO, còpia PAY i manifest alineats. HKDF no augmenta entropia. Slider sense títol confirmat. Proves PHP sense BD PASS; cap dada, flag o desplegament.
+
+
+### DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03 · Cursos del docent i reserva REGAL PROD
+
+[Correcció i evidència](DEC-WEB-PROD-TUTORS-REGAL-2027-01-02-03.md). Dins l'abast de recuperació original acordat: relació activa de tutories i targetes públiques, eliminar el fetch posterior a INSERT regal (2014 HY000) sense relaxar replays/locks, mirall PAY i hash alineats. PACK v2 format coherent; pendent diagnòstic de PAY PROD. Proves locals PASS; BD/HTTP/FTP i recuperació del regal possiblement inserit pendents. No dades, flags ni desplegament.

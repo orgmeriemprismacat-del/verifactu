@@ -35,4 +35,18 @@ rejected(static fn()=>PublicTutorDetailPage::renderContent(['Name','Surname','ex
 $full = PublicTutorDetailPage::renderContent(['Laia', 'Gómez', 'Mestra & autora', '<p>Currículum <strong>públic</strong></p><script>window.bad=1</script>', '/img/docents/laia-large.webp', '2']);
 check(str_contains($full, 'Mestra &amp; autora') && str_contains($full, '/img/docents/laia-large.webp?ver=2') && str_contains($full, '<strong>públic</strong>'), 'original public curriculum');
 check(!str_contains($full, '<script>'), 'curriculum sanitized');
-echo "Accreditation/tutor pure HTML PASS (no DB/network)\n";
+$cards = [
+    ['title'=>'Curs & aula', 'description'=>'<b>Descripció</b> & prova', 'path'=>'/cursos/curs-prova',
+     'image'=>'/img_cursos/test.jpg?ver=2', 'hours'=>'30', 'levels'=>['Infantil & Primària']],
+    ['title'=>'No es mostra', 'path'=>'https://example.com/curs', 'image'=>'javascript:bad'],
+    ['title'=>'Curs sense foto', 'path'=>'/cursos/curs-segur', 'image'=>'javascript:alert(1)', 'hours'=>'20']
+];
+$withCourses = PublicTutorDetailPage::renderContent(['Laia', 'Gómez'], $cards);
+check(str_contains($withCourses, 'Cursos que tutoritza'), 'course section');
+check(str_contains($withCourses, 'Curs &amp; aula') && str_contains($withCourses,'/cursos/curs-prova') && str_contains($withCourses, '30 h'), 'public card');
+check(str_contains($withCourses, 'Infantil &amp; Primària') && str_contains($withCourses, '/img_cursos/test.jpg?ver=2'), 'course public metadata');
+check(!str_contains($withCourses, 'javascript:') && !str_contains($withCourses, 'example.com'), 'unsafe links rejected');
+check(!str_contains($tutor, 'Cursos que tutoritza'), 'author/no courses');
+check(str_contains(PublicTutorDetailPage::renderContent(['Laia','Gómez'],null),'no estan disponibles'), 'diagnostic on courses query failure');
+check(str_contains(PublicTutorCourses::RELATION_SQL, "PERFIL='tutor'") && str_contains(PublicTutorCourses::RELATION_SQL, 'ACTIU=1'), 'original tutor relation');
+echo "Accreditation/tutor/course pure HTML PASS (no DB/network)\n";
