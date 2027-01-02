@@ -7300,3 +7300,8 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01 · Enllaços opacs reutilitzables
 
 **Acordada per Meriem, 02/01/2027.** [Decisió](DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01.md). SUPERADES PARCIALMENT DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 només format i caducitat de noves invitacions. Còdec opac permanent, lectors previs i OTP/revocació vigents; errors privats classificats. Cap dada, flag, secret ni desplegament modificat; verificació hosting pendent.
+
+
+### DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01 · Preparació residual anticipada i revisió dels retinguts
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-RESIDUAL-PARALLEL-2027-01-02-01.md) · [runbook](../../sif/private/migration-residual-stage/README.md). Revisió de holds a partir de snapshot privat del checkpoint, arrels i dependències exactes, candidat suplementari segregat; preparació provisional d'originals i prioritat WEB/SIF PROD amb el cens existent. Mateix panell, sense alterar el hash ni el checkpoint DEV i sense proves aplicables abans de VERIFY. Proves de contracte locals PHP WASM i regressions PASS; MySQL/hosting, resolució individual, desplegament i exclusió final pendents. Cap dada, flag, permís ni pla anterior modificat. NO GO.

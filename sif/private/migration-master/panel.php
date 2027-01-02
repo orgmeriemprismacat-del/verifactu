@@ -19,6 +19,8 @@ final class MigrationMasterPanel
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
         'dev-graph-export'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
+        'dev-graph-hold-review'=>'PRISMA_GRAPH_HOLD_REVIEW_V1',
+        'economic-residual-stage'=>'PRISMA_RESIDUAL_STAGE_V1',
         'dev-graph-preview'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-apply'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
         'dev-graph-verify'=>'PRISMA_DEV_HISTORICAL_GRAPH_V1',
@@ -121,6 +123,8 @@ final class MigrationMasterPanel
             'economics'=>['migration-economics-data','report.json'],
             'economic-final'=>['migration-economic-final-data','report.json'],
             'dev-graph-export'=>['migration-dev-graph-export-data','report.json'],
+            'dev-graph-hold-review'=>['migration-graph-hold-review-data','report.json'],
+            'economic-residual-stage'=>['migration-residual-stage-data','report.json'],
             'dev-graph-preview'=>['migration-dev-graph-data','preview-report.json'],
             'dev-graph-apply'=>['migration-dev-graph-data','apply-report.json'],
             'dev-graph-verify'=>['migration-dev-graph-data','verify-report.json'],
@@ -197,11 +201,28 @@ final class MigrationMasterPanel
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
         }
-        if(str_starts_with($id,'dev-graph-')){
+        if(str_starts_with($id,'dev-graph-')&&$id!=='dev-graph-hold-review'){
             if(($r['flags_changed']??null)!==0)return null;
             $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
             if($id==='dev-graph-export'&&isset($r['bundle_count']))$detail.=' · Paquets gzip: '.(int)$r['bundle_count'].' · Components directes: '.(int)($r['direct_components']??0).' · Cerques agrupades: '.(int)($r['batched_lookups']??0);
             foreach(['manifest_sha256','report_sha256','residual_exclusion_sha256'] as $field)if($status==='FINISHED'&&self::digest($r[$field]??null))$detail.=' · '.$field.': '.$r[$field];
+        }
+        if (in_array($id,['dev-graph-hold-review','economic-residual-stage'],true)) {
+            if(($r['environment']??null)!==($id==='dev-graph-hold-review'?'development':'production')||($r['scope_complete']??null)!==false
+                ||($r['apply_authorized']??null)!==false||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0)return null;
+            if($status==='ERROR')$detail='Revisar el report privat del propietari; cap aplicació.';
+            else {
+                $done=$r['processed']??null;$total=$r['total']??null;
+                if(!is_int($done)||!is_int($total)||$done<0||$done>$total)return null;
+                $detail=$done.' / '.$total.($id==='dev-graph-hold-review'?' retinguts revisats del snapshot':' originals preparats provisionalment').' · exclusió DEV encara no autoritzada.';
+                $counts=$id==='dev-graph-hold-review'?($r['result_counts']??[]):($r['priority_actions']??[]);
+                $labels=['RECOVER_EXACT_PARENT'=>'pares a recuperar','RECOVER_ORIGINAL_OR_MEMBER'=>'original/matrícula','CONTRAST_SCOPE_AND_PROVENANCE'=>'abast/procedència','SUPPLEMENTAL_GRAPH_REVIEW'=>'grafs suplementaris candidats','RECOVER_SOURCE_ROOT'=>'arrels no localitzades','OWNER_REVIEW'=>'revisió propietari',
+                    'DOCUMENT_PENDING'=>'documents prioritaris pendents','DOCUMENT_REVIEW'=>'documents prioritaris a contrastar','PROVISIONAL_CHARGE'=>'cobraments candidats prioritaris','PROVISIONAL_REFUND'=>'retorns candidats prioritaris','BEFORE_PAYMENT_REVIEW'=>'factura prèvia','SOURCE_REVIEW'=>'font a contrastar'];
+                foreach($labels as $key=>$label)if(isset($counts[$key])&&is_int($counts[$key])&&$counts[$key]>=0)$detail.=' · '.$label.': '.$counts[$key];
+                if($id==='dev-graph-hold-review')$detail.=' · arrels localitzades: '.(int)($r['located']??0).' · exportació snapshot '.(($r['export_finished']??false)===true?'final':'parcial');
+                if($id==='economic-residual-stage')$detail.=' · Espera VERIFY i exclusió definitiva; no usar com a prova de cobrament.';
+            }
+            $code=$r['code']??null;if(is_string($code)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$code))$detail.=' · '.$code;
         }
         if ($id==='economic-dev-export') {
             if($env!=='development'||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0||($r['apply_authorized']??null)!==false)return null;
@@ -481,6 +502,25 @@ final class MigrationMasterPanel
         }
         return $out.($n===0?'<p>No queda cap lot nou en aquest índex. Contrasta els runs existents.</p>':'<p>Configura economic-final.local.php amb operation=PREVIEW, run i review_batch_sha256 del lot; preview_sha256 buit. No dona permís d’APPLY.</p>').'</details>';
     }
+    private static function holdExceptions(string $private,string $env):string {
+        if($env!=='development')return '';
+        $hit=self::latest($private,'migration-graph-hold-review-data','report.json');
+        if(!$hit)return '';
+        [$r,$run]=$hit;
+        if(($r['format']??null)!=='PRISMA_GRAPH_HOLD_REVIEW_V1'||($r['environment']??null)!=='development'
+            ||($r['scope_complete']??null)!==false||($r['apply_authorized']??null)!==false||($r['database_writes']??null)!==0||($r['flags_changed']??null)!==0)return '';
+        $x=self::json($private,'migration-graph-hold-review-data/'.$run.'/exception-cases.json');
+        if(($x['format']??null)!=='PRISMA_GRAPH_HOLD_EXCEPTION_LIST_V1'||($x['run']??null)!==$run||($x['checkpoint_sha256']??null)!==($r['checkpoint_sha256']??null)
+            ||($x['scope_complete']??null)!==false||($x['apply_authorized']??null)!==false||!is_array($x['cases']??null))return '';
+        $h=[self::class,'h'];$out='<details style="border-top:1px solid #dde5ea;padding:.75rem 0"><summary><b>Casos excepcionals de DEV</b> · '.$h(count($x['cases'])).'</summary><p>Mostra fins a 100 casos del snapshot. Les claus exactes permeten recuperar els originals; no són una aprovació ni un tancament. Detall íntegre a private/migration-graph-hold-review-data/'.$h($run).'/exception-cases.json.</p>';
+        foreach(array_slice($x['cases'],0,100) as $v){
+            if(!is_array($v)||!is_string($v['table']??null)||!preg_match('/^[a-z_]{1,80}$/D',$v['table'])||!self::digest($v['case_sha256']??null))continue;
+            $out.='<p><b>'.$h($v['table']).' · '.$h(is_scalar($v['pk']??null)?$v['pk']:'arrel no localitzada').'</b> · '.$h(is_string($v['current']??null)?$v['current']:'REVIEW').' · '.$h(is_string($v['route']??null)?$v['route']:'OWNER_REVIEW');
+            if(is_string($v['edge']??null))$out.=' · relació '.$h($v['edge']);
+            $out.=' · detall privat <code>'.$h($v['case_sha256']).'</code></p>';
+        }
+        return $out.'</details>';
+    }
     public static function render(string $private,array $cfg,array $current): string {
         $env=$cfg['environment']??null;
         if (!in_array($env,['production','development'],true) || realpath($private)!==$private) return '';
@@ -499,6 +539,7 @@ final class MigrationMasterPanel
                 .MigrationMasterProgress::html($owners[$job['task']]['progress']??null).'</div>';
         }
         $out.=self::incidents($private,$env,$job,$owners);
+        $out.=self::holdExceptions($private,$env);
         $out.=self::packSummary($private,$env);
         $out.=self::preparedEconomics($private,$env);
         if ($current) {
