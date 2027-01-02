@@ -123,3 +123,50 @@ echo "PAYMENT_METHOD_SEARCH_SQLITE: PASS (synthetic only)\n";
 for($id=1;$id<=501;$id++) insert($w,'inscripcions',[$id,$id+10000,null]);
 expect($reader->read($s,$w,'TPV',0,null,fn()=>$g),['matches'=>[],'next_after'=>500],'empty match page advances WEB cursor');
 expect($reader->read($s,$w,'TPV',500,null,fn()=>$g),['matches'=>[],'next_after'=>null],'final nonmatching WEB page');
+
+// #2006: a successful query with malformed historical document identifiers
+// is a reconciliation case, never masquerades as a transient TPV outage.
+[$s,$w,$g]=fixture();
+legacy($w,$g,52);
+$g->exec("UPDATE factures SET ordre=0 WHERE id=52");
+$stage=null;
+conflict(fn()=>$reader->read($s,$w,'TPV',0,[52],fn()=>$g),'invalid historic TPV sequence requires reconciliation');
+foreach (['legacy_id','invoice_year','seq','group_id'] as $field) {
+    $valid=['legacy_id'=>52,'invoice_year'=>2026,'seq'=>52,'group_id'=>20052,'series'=>'A','number'=>'A2026/52','entity'=>'Asso'];
+    conflict(fn()=>Search::documentIdentity(array_replace($valid,[$field=>null])),'invalid historical '.$field.' requires reconciliation');
+}
+expect($reader->read($s,$w,'Manual',0,[52],fn()=>$g),['matches'=>[],'next_after'=>null],'unrelated method remains readable');
+
+// Reproduce a TPV-only technical failure after a successful GESTIO receipt
+// lookup. Keep the 503 category and identify the exact source for the owner.
+[$s,$w,$g]=fixture();
+legacy($w,$g,53);
+$s->exec("DROP TABLE historical_invoice_legacy_coverage");
+foreach (['Manual','Transferència','Compensació'] as $method)
+    expect($reader->read($s,$w,$method,0,[53],fn()=>$g),['matches'=>[],'next_after'=>null],'other selector readable: '.$method);
+try {
+    $reader->read($s,$w,'TPV',0,[53],fn()=>$g,$stage);
+    throw new RuntimeException('Missing claim table should not authorize TPV');
+} catch (PDOException $expected) {
+    expect($stage,'PAYMENT_METHOD_READ_SIF_HISTORICAL_CLAIM','TPV failure identifies canonical claims');
+}
+[$s,$w,$g]=fixture();
+legacy($w,$g,54);
+$g->exec('DROP TABLE legacy_facts_rels_snapshot');
+try {
+    $reader->read($s,$w,'TPV',0,[54],fn()=>$g,$stage);
+    throw new RuntimeException('Missing relation snapshot should not authorize TPV');
+} catch (PDOException $expected) {
+    expect($stage,'PAYMENT_METHOD_READ_GESTIO_RELATIONS','TPV failure identifies GESTIO relationship source');
+}
+try {
+    $reader->read($s,$w,'TPV',0,[54],fn()=>throw new RuntimeException('Unavailable source'),$stage);
+    throw new LogicException('Unavailable source should not authorize TPV');
+} catch (RuntimeException $expected) {
+    expect($stage,'PAYMENT_METHOD_READ_GESTIO_CONNECTION','TPV failure identifies GESTIO connection');
+}
+[$s,$w,$g]=fixture();
+receipt($s,$w,55);
+expect($reader->read($s,$w,'TPV',0,[55],fn()=>throw new RuntimeException('Unused history source'),$stage),
+    ['matches'=>[55],'next_after'=>null],'verified SIF receipt does not depend on historical GESTIO');
+expect($stage,'PAYMENT_METHOD_READ_COMPLETE','positive TPV read completed');

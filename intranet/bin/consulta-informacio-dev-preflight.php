@@ -21,6 +21,7 @@ require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/../app/IntranetEnrollmentPaymentReader.php';
+require_once __DIR__.'/../app/IntranetEnrollmentKindReader.php';
 require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
 require_once __DIR__.'/../app/IntranetLegacyEnrollmentInvoices.php';
 $failures=0;
@@ -58,6 +59,10 @@ if ($web!==null && $web->connexio instanceof mysqli) {
             'WEB_FIELDS'=>IntranetConsultaInformacioFields::enrollmentSql([]),
             'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
             'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
+            'WEB_ENROLLMENT_KIND'=>IntranetEnrollmentKindReader::ROOT_SQL,
+            'WEB_PACK_GROUP_MEMBERS'=>IntranetEnrollmentKindReader::MEMBERS_SQL,
+            'WEB_GROUP_RESPONSIBLE'=>IntranetEnrollmentKindReader::RESPONSIBLE_SQL,
+            'WEB_GIFT_REDEMPTION'=>IntranetEnrollmentKindReader::GIFT_SQL,
             'WEB_IDENTITY_CONFLICT'=>IntranetConsultaInformacioFields::CAMPUS_IDENTITY_CONFLICT_SQL,
             'WEB_LEGACY_INVOICE_GROUP'=>IntranetLegacyEnrollmentInvoices::groupSql(),
         ] as $name=>$sql) {
@@ -190,6 +195,23 @@ if ($paymentAudit) {
     ++$failures;
     echo "PAYMENT_READ_ONLY projection fence requires INTRA_PAYMENT_AUDIT_DEV or INTRA_COURSE_TERMS_DEV\n";
 } else echo "PAYMENT_AUDITED_GATE OFF\n";
+
+// Identity correction has its own existing guarded append-only journal.
+// The general administrative writer probe does not qualify this owner.
+require_once __DIR__.'/../app/IntranetAcademicIdentityProjection.php';
+if (IntranetAcademicIdentityProjection::readable()) {
+    consultaInfoProbe('ACADEMIC_IDENTITY_READER',static function():void {
+        IntranetAcademicIdentityProjection::preflightRead();
+    });
+} else echo "ACADEMIC_IDENTITY_READER OFF (projection not verified)\n";
+if (IntranetAcademicIdentityProjection::writable()) {
+    consultaInfoProbe('ACADEMIC_IDENTITY_WRITER',static function():string {
+        return 'PREPARED source_engine='.IntranetAcademicIdentityProjection::preflightWrite().' (native preparation only; locks and persistence NV)';
+    });
+} else {
+    echo "ACADEMIC_IDENTITY_WRITER OFF (projection not verified)\n";
+    if (getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED')==='1') ++$failures;
+}
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
     require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);

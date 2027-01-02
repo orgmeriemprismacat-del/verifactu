@@ -16,6 +16,9 @@ final class IntranetAcademicIdentityProjection
         AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')";
     private const CURRENT = 'NOT EXISTS (SELECT 1 FROM academic_identity_projection_history n
         WHERE n.ENROLLMENT_ID=p.ENROLLMENT_ID AND n.REVISION>p.REVISION)';
+    private const INSERT_SQL = 'INSERT INTO '.self::TABLE.' (ENROLLMENT_ID,REVISION,ANCHOR_SHA256,HISTORICAL_DNI,HISTORICAL_EMAIL,HISTORICAL_IDPAG,
+        ACADEMIC_DNI,ACADEMIC_EMAIL,DOCUMENT_TYPE,ISSUER_COUNTRY,SCOPE_NAME,ACTOR_ID,CHANGE_REASON)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
     public static function readable(): bool
     {
@@ -223,6 +226,62 @@ final class IntranetAcademicIdentityProjection
         return $db;
     }
 
+    private static function auditKey(): string
+    {
+        $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
+        if (!is_string($key)||strlen($key)<32) throw new RuntimeException('Auditoria acadèmica no disponible',503);
+        return $key;
+    }
+
+    private static function engines(PDO $db): array
+    {
+        $engines=[];
+        foreach (['inscripcions',self::TABLE] as $table) {
+            $engines[$table]=self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn();
+        }
+        if ($engines[self::TABLE]!=='InnoDB'||!in_array($engines['inscripcions'],['InnoDB','MyISAM'],true))
+            throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+        return $engines;
+    }
+
+    /** CLI-only native statement preparation; no enrollment data is read,
+     * no locks are acquired and no identity or audit entry is inserted. */
+    public static function preflightRead(): void
+    {
+        if (PHP_SAPI!=='cli'||!self::readable()) throw new RuntimeException('Lectura acadèmica no habilitada',503);
+        self::read(static function(mysqli $db):void {
+            $stmt=$db->prepare(self::projectedSql($db).' WHERE i.ID=? AND BINARY i.DNI=BINARY ?');
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            $stmt->close();
+        });
+    }
+
+    /** Verify the actual configured, dedicated writer and its schema without
+     * executing a single DML statement or claiming write/lock qualification. */
+    public static function preflightWrite(): string
+    {
+        if (PHP_SAPI!=='cli'||!self::writable()) throw new RuntimeException('Correcció acadèmica no habilitada',503);
+        self::auditKey();
+        $db=self::writer(false);
+        $engines=self::engines($db);
+        $sourceSql=self::sourceColumns(self::query($db,self::COLUMN_SQL)->fetchAll(PDO::FETCH_COLUMN))['select'];
+        $share=$engines['inscripcions']==='InnoDB'?' FOR SHARE':'';
+        foreach ([
+            'SELECT '.$sourceSql.' FROM inscripcions i WHERE i.ID=?'.$share,
+            'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI=BINARY ? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,
+            'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,
+            'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? ORDER BY p.REVISION DESC LIMIT 1'.$share,
+            'SELECT p.ENROLLMENT_ID FROM '.self::TABLE.' p WHERE p.ACADEMIC_DNI=? AND BINARY p.HISTORICAL_DNI<>BINARY ? AND '.self::CURRENT.' LIMIT 1'.$share,
+            self::INSERT_SQL,
+            'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? AND p.REVISION=?'.$share,
+        ] as $sql) {
+            $stmt=$db->prepare($sql);
+            if (!$stmt instanceof PDOStatement) throw new RuntimeException('Preparació acadèmica no disponible',503);
+            $stmt->closeCursor();
+        }
+        return $engines['inscripcions'];
+    }
+
     public static function ticket(array $command,int $expires,string $key): string
     {
         return $expires.'.'.hash_hmac('sha256',json_encode(['academic-projection-v1',$expires,$command],JSON_THROW_ON_ERROR),$key);
@@ -240,8 +299,7 @@ final class IntranetAcademicIdentityProjection
         IntranetStudentIdentityEditor::assertReason($reason);
         if (!in_array($scope,['general','enrollment'],true)||$id<1||$actor===''||strlen($actor)>150)
             throw new RuntimeException('Àmbit acadèmic invàlid',422);
-        $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
-        if (!is_string($key)||strlen($key)<32) throw new RuntimeException('Auditoria acadèmica no disponible',503);
+        $key=self::auditKey();
         if ($linked) require_once __DIR__.'/IntranetLinkedAcademicIdentityWriter.php';
         $db=self::writer($linked);
         if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[self::LOCK])->fetchColumn()!==1) self::conflict();
@@ -249,12 +307,7 @@ final class IntranetAcademicIdentityProjection
         $manualTransaction=false;
         $linkedLocks=[];
         try {
-            $engines=[];
-            foreach (['inscripcions',self::TABLE] as $table) {
-                $engines[$table]=self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn();
-            }
-            if ($engines[self::TABLE]!=='InnoDB'||!in_array($engines['inscripcions'],['InnoDB','MyISAM'],true))
-                throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+            $engines=self::engines($db);
             if ($linked) {
                 $discovery=IntranetLinkedAcademicIdentityWriter::lockPlan($db,$id);
                 foreach ($discovery['locks'] as $name) {
@@ -315,9 +368,7 @@ final class IntranetAcademicIdentityProjection
                 return $response+['can_save'=>true,'ticket'=>self::ticket($command,time()+300,$key),'proposed'=>$change,'blockers'=>[]];
             }
             if (!self::matches($ticket,$command,time(),$key)) self::conflict();
-            $insert=self::query($db,'INSERT INTO '.self::TABLE.' (ENROLLMENT_ID,REVISION,ANCHOR_SHA256,HISTORICAL_DNI,HISTORICAL_EMAIL,HISTORICAL_IDPAG,
-                ACADEMIC_DNI,ACADEMIC_EMAIL,DOCUMENT_TYPE,ISSUER_COUNTRY,SCOPE_NAME,ACTOR_ID,CHANGE_REASON)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$revision+1,$source['ANCHOR_SHA256'],$dni,$source['CORREU'],$source['IDPAG'],
+            $insert=self::query($db,self::INSERT_SQL,[$id,$revision+1,$source['ANCHOR_SHA256'],$dni,$source['CORREU'],$source['IDPAG'],
                 $change['dni'],$change['correu'],$change['document_type'],$change['issuer_country'],$scope,$actor,$reason]);
             if ($insert->rowCount()!==1) throw new RuntimeException('Resultat acadèmic no confirmat',503);
             $after=self::query($db,'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? AND p.REVISION=?'.$share,[$id,$revision+1])->fetch(PDO::FETCH_ASSOC);

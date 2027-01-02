@@ -228,3 +228,24 @@ $check(IntranetAcademicIdentityProjection::matches($ticket,$command,1700000000,'
 $check(!IntranetAcademicIdentityProjection::matches($ticket,array_replace($command,[1=>12]),1700000000,'test-key'),'cannot replay another enrollment');
 $check(!IntranetAcademicIdentityProjection::matches($ticket,$command,1700000301,'test-key'),'expired identity review');
 echo "CONSULTA_INFORMACIO_IDENTITY_PLAN PASS (no DB)\n";
+
+// The private preparation probes must never bypass the existing gates.
+$savedEnv=[];
+foreach (['SIF_ENV','INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED','INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED'] as $setting)
+    $savedEnv[$setting]=getenv($setting);
+try {
+    putenv('SIF_ENV=production');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=1');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED=1');
+    foreach ([fn()=>IntranetAcademicIdentityProjection::preflightRead(),fn()=>IntranetAcademicIdentityProjection::preflightWrite()] as $probe) {
+        try { $probe();$check(false,'non-DEV projection preflight accepted'); }
+        catch(RuntimeException $error) { $check($error->getCode()===503,'projection preflight is DEV only'); }
+    }
+    putenv('SIF_ENV=development');
+    putenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED=0');
+    try { IntranetAcademicIdentityProjection::preflightWrite();$check(false,'writer probe bypassed read gate'); }
+    catch(RuntimeException $error) { $check($error->getCode()===503,'writer probe respects read gate'); }
+} finally {
+    foreach ($savedEnv as $key=>$value) putenv($value===false?$key:$key.'='.$value);
+}
+echo "CONSULTA_INFORMACIO_IDENTITY_PREFLIGHT_GATES PASS (no DB)\n";
