@@ -16,6 +16,7 @@ final class GroupedPaymentInvitationPolicy
     private const ROTATED = 'PAY_INVITATION_ROTATED';
     private const REVOKED = 'PAY_INVITATION_REVOKED';
     private const ROTATED_PREFIX = self::ROTATED . ':';
+    private const PERMANENT = self::ROTATED_PREFIX . 'PERMANENT';
     private const MAX_TTL = 30 * 86400;
 
     public static function lockName(string $source, int $idpag): string
@@ -106,7 +107,7 @@ final class GroupedPaymentInvitationPolicy
     {
         // Bare candidate journal entries have no frozen expiration: require reissue.
         $code=$event['EVENT_CODE']??null;
-        if ($code===self::ROTATED) return null;
+        if ($code===self::ROTATED || $code===self::PERMANENT) return null;
         if (!is_string($code) || !preg_match('/^PAY_INVITATION_ROTATED:([1-9][0-9]{0,17})$/D',$code,$m))
             throw new RuntimeException('GROUPED_INVITATION_JOURNAL_INVALID',503);
         $issued=(int)($event['issued_epoch']??0);
@@ -118,7 +119,7 @@ final class GroupedPaymentInvitationPolicy
 
     public static function assertNotExpired(?array $event): void
     {
-        if ($event===null) return;
+        if ($event===null || ($event['EVENT_CODE']??null)===self::PERMANENT) return;
         $expiry=self::expiry($event);
         if ($expiry===null || $expiry<=time()) throw new RuntimeException('GROUPED_INVITATION_EXPIRED',403);
     }
@@ -151,10 +152,7 @@ final class GroupedPaymentInvitationPolicy
                 throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',503);
             $prefix='https://pay-dev.prisma.cat/pagaments/';
             if ($version===0) {
-                CoursePaymentContinuationLink::loadPrivateCodec('inc/GroupedPaymentTokenPolicy.php');
-                $now=new \DateTimeImmutable('@'.time());
-                $expires=\GroupedPaymentTokenPolicy::expiryFromEnvironment($now);
-                $token=\GroupedPaymentAccessToken::encodeNative($idpag,$source,$expires,$now,0);
+                $token=\GroupedPaymentAccessToken::issuePermanent($idpag,$source);
             } else {
                 // Use the canonical existing generation/expiry, no new TTL.
                 $current=self::describe($sif,$web,$source,$idpag,$event);
@@ -225,10 +223,9 @@ final class GroupedPaymentInvitationPolicy
                 CoursePaymentContinuationLink::loadPrivateCodec('inc/GroupedPaymentTokenPolicy.php');
                 if (!\GroupedPaymentAccessToken::nativeEnabled($source))
                     throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE', 503);
-                // Preflight TTL + secret before committing a rotation.
-                $expires = \GroupedPaymentTokenPolicy::expiryFromEnvironment($issued);
-                $eventCode = self::rotationCode($issued->getTimestamp(),$expires->getTimestamp());
-                \GroupedPaymentAccessToken::encodeNative($idpag,$source,$expires,$issued);
+                // Existing events retain their expiry. New rotations use a distinct journal code.
+                $eventCode = self::PERMANENT;
+                \GroupedPaymentAccessToken::issuePermanent($idpag,$source);
                 try {
                     $contact = GroupedPaymentAccessIdentity::contact($sif,$web,['source'=>$source,'idpag'=>$idpag],false);
                 } catch (RuntimeException $e) {
@@ -304,6 +301,12 @@ final class GroupedPaymentInvitationPolicy
         catch (RuntimeException $e) {
             if ($e->getCode()!==403) throw $e;
             return array_replace($out,['status'=>'STALE_CONTACT']);
+        }
+        if (($event['EVENT_CODE']??null)===self::PERMANENT) {
+            if (!$out['can_rotate']) return array_replace($out,['status'=>'UNAVAILABLE']);
+            $host=getenv('SIF_ENV')==='preproduction'?'pay-pre.prisma.cat':'pay-dev.prisma.cat';
+            $out['url']='https://'.$host.'/pagaments/'.\GroupedPaymentAccessToken::issuePermanent($idpag,$source,$version);
+            return $out;
         }
         $epoch=self::expiry($event);
         if ($epoch===null || $epoch<=time()) return array_replace($out,['status'=>'EXPIRED']);

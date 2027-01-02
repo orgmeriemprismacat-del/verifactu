@@ -73,7 +73,7 @@ final class RedsysDeniedPaymentRetryLink
                 throw SifException::unavailable('Grouped retry unavailable');
             }
             $sign=\GroupedPaymentAccessToken::enrollmentSigner($type,'web_dev',$rows[0]);
-            $key='gt1|'.$type.'|'.$idpag.'|'.$notificationUuid.'|'.hash('sha256',$rows[0]);
+            $key='gt2|'.$type.'|'.$idpag.'|'.$notificationUuid.'|'.hash('sha256',$rows[0]);
             if (isset(self::$withinWorker[$key])) {
                 $cached=self::$withinWorker[$key];
                 try {
@@ -90,14 +90,12 @@ final class RedsysDeniedPaymentRetryLink
         // eligibility remain valid. No plaintext token is stored in the DB.
         $cacheKey = $type . '|' . $idpag . '|' . getenv('SIF_ENV')
             . '|' . (string) ($bank['DS_ORDER'] ?? '') . '|' . hash('sha256', $secret);
-        if (!\GroupedPaymentAccessToken::nativeEnabled($type)) throw SifException::unavailable('Grouped retry unavailable');
+        if (!\GroupedPaymentAccessToken::nativeEnabled($type)
+            && !(getenv('SIF_ENV')==='production' && GroupedPaymentAccessOtpService::productionSource($type)
+                && getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED')==='1')) throw SifException::unavailable('Grouped retry unavailable');
         if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
-        $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
-        $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
-            ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
-            : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
-        $token = \GroupedPaymentAccessToken::encodeNative((int) $idpag, $type, $expires);
-        $url = (match(getenv('SIF_ENV')) {'development'=>'https://pay-dev.prisma.cat/pagaments/','preproduction'=>'https://pay-pre.prisma.cat/pagaments/','production'=>'https://pay.prisma.cat/pagaments/',default=>throw SifException::forbidden('PAY environment invalid')}) . $token;
+        $token = \GroupedPaymentAccessToken::issuePermanent((int)$idpag,$type);
+        $url = (match(getenv('SIF_ENV')) {'development'=>'https://pay-dev.prisma.cat/pagaments/','preproduction'=>'https://pay-pre.prisma.cat/pagaments/','production'=>'https://pay.prisma.cat/pagaments/',default=>throw SifException::forbidden('PAY environment invalid')}) . '#' . $token;
         self::$withinWorker[$cacheKey] = $url;
         return $url;
     }

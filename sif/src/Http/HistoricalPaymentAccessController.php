@@ -261,6 +261,8 @@ final class HistoricalPaymentAccessController
     private static function historicalFailureReason(Throwable $error): string
     {
         if ($error instanceof \PDOException) return 'DATABASE_FAILURE';
+        if ($error instanceof \ParseError) return 'PRIVATE_CODEC_PARSE_ERROR';
+        if ($error instanceof \Error) return 'PRIVATE_CODEC_RUNTIME_ERROR';
         $fixed = ['Transitional database privilege boundary not verified' => 'WEB_PRIVILEGE_BOUNDARY',
             'Cross-channel fence not qualified; retry original operation' => 'WEB_FENCE_UNQUALIFIED',
             'Invalid AEAT queue retry setting.' => 'CONFIG_AEAT_RETRY_INVALID',
@@ -289,6 +291,17 @@ final class HistoricalPaymentAccessController
             'HISTORICAL_SCOPE_INVALID',
             'HISTORICAL_RECOVERY_DISABLED',
             'HISTORICAL_PRIVATE_ROOT_INVALID',
+            'COURSE_INVITATION_INVALID',
+            'COURSE_INVITATION_SIGNATURE_INVALID',
+            'COURSE_INVITATION_UNAVAILABLE',
+            'COURSE_INVITATION_SIGNING_SECRET_INVALID',
+            'UC014_COURSE_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED',
+            'PERMANENT_INVITATION_INVALID',
+            'PERMANENT_INVITATION_KEY_UNAVAILABLE',
+            'PERMANENT_INVITATION_CIPHER_UNAVAILABLE',
+            'GROUPED_NATIVE_INVITATION_INVALID',
+            'GROUPED_NATIVE_INVITATION_UNAVAILABLE',
+            'UC017_GIFT_LINK_SECRET_INVALID',
             'HISTORICAL_KEY_ALLOWLIST_INVALID',
             'HISTORICAL_KEY_UNAVAILABLE',
             'HISTORICAL_KEY_OR_TOKEN_INVALID',

@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "5e85d4e50f78afeb08993edaca82a87f43032737ea5bca94ebe95da65ca2fa39"
+      "sha256": "c66d1979c91c37791d360f23fd5f72731ba896c431a7a3703b8aad43f32b3f70"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "5a3aad9a57dbb687d0c172a8991c111072718f888fb681161edce5c8ee69f3ed"
+      "sha256": "99cf1b61f750c3cd8e03da57914827db6de9c3863bb2999436badd6689090f45"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -103,11 +103,11 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "8dbd041b43de6971d283c6f68df8f856e6a417e6a7508f83db64e012fee464eb"
+      "sha256": "534e80cab54128fb35dbda2ec7642a9d97763eb3c013e25988dc909a52268250"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "4b845954bc51474a3cf6d5daf87b2792f10eac1d4a30d8f7f39e646b354d9e1a"
+      "sha256": "3a9445236cd461e2f7bb5460486f59d15f184cc7c5f0018854bbf47763049c50"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "553b7518ecbdb94386546092633aae80f88a9d3f2478326c0e6b08340efd1b67"
+      "sha256": "74e2c61a5b9b367596b7d75e15255308d0545e5b0fd31d3033a30e031d38706c"
     },
     {
       "path": "Curs.php",
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "inc/GroupedPaymentAccessToken.php",
-      "sha256": "f538f63b7624c8e2aa47aa052d4e71e6a7d4124760c1cae1ee6ce7908e73b73d"
+      "sha256": "9e1a6149196f8ccf637150e805e8d8e7ccfc1aa8d4f5a582e65a160183b32aeb"
     },
     {
       "path": "inc/GroupedPaymentLegacyCompatibility.php",
@@ -3992,6 +3992,10 @@
     {
       "path": "respostaRetornPagament.php",
       "sha256": "e4ace07af64d766eb8fd39ef758a511a9dac0cd34ac20472a3987b6e3d207ce2"
+    },
+    {
+      "path": "inc/PermanentPaymentInvitation.php",
+      "sha256": "82d30ecbbbd0231871aea463fe1c6ff25ef8f7b5bc06134db4916af3c0ad36d4"
     }
   ]
 }

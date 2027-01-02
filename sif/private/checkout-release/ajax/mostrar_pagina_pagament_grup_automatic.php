@@ -84,11 +84,11 @@ try {
 		// gp2 covers IV, ciphertext and expiry before decrypting. The
 		// historical V1 link stays readable while the opt-in cutover is OFF.
 		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
-		if ($native || $fac028!==null || GroupedPaymentAccessToken::isTransitional($encr)) {
+		if ($native || $fac028!==null || GroupedPaymentAccessToken::isTransitional($encr) || str_starts_with($encr,'gl1.')) {
             $transitional = GroupedPaymentAccessToken::isTransitional($encr);
             $claims = $fac028 ?? ($transitional
                 ? GroupedPaymentAccessToken::decodeTransitional($encr,(string)$groupPaymentSchema,(string)$keyEncr)
-                : GroupedPaymentAccessToken::decodeNative($encr));
+                : (str_starts_with($encr,'gl1.') ? GroupedPaymentAccessToken::decodePermanentLegacy($encr,(string)$keyEncr) : GroupedPaymentAccessToken::decodeNative($encr)));
             $original_idInsc = $claims['idpag'];
             $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
             // All IDPAG members must have the authenticated product type.

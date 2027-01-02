@@ -7296,3 +7296,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-MIG-DEV-BULK-2027-01-02-01 · Compatibilitat DEV real i traspàs incremental
 
 **Acordada per Meriem, 02/01/2027.** [Decisió](DEC-MIG-DEV-BULK-2027-01-02-01.md). Complementa el motor massiu ja integrat (#3174), no el duplica: clau històrica DEV acreditada, imports tancats SNAPSHOT_COMPLETED, perfils i contexts de relació tipats, punter fiscal exacte i preservació dels snapshots històrics. Exclou auditoria nativa DEV. 83 comprovacions de contracte PHP WASM i lint PASS; verificació MySQL/hosting, desplegament i aplicació pendents. No es modifica cap BD ni flag ni es repeteix cap pla.
+
+### DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01 · Enllaços opacs reutilitzables
+
+**Acordada per Meriem, 02/01/2027.** [Decisió](DEC-PAY-INVITACIONS-OPAQUES-PERMANENTS-2027-01-02-01.md). SUPERADES PARCIALMENT DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 i DEC-PAY-CURS-INVITACIONS-PROD-2026-12-31-01 només format i caducitat de noves invitacions. Còdec opac permanent, lectors previs i OTP/revocació vigents; errors privats classificats. Cap dada, flag, secret ni desplegament modificat; verificació hosting pendent.
