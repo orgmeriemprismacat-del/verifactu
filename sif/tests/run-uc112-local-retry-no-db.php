@@ -17,15 +17,22 @@ final class RetryStatement extends PDOStatement {
 }
 final class RetryDb extends PDO {
     public array $sql=[];public array $writes=[];public array $candidate=[];public string $evidence='';public bool $txn=true;
+    public array $receipts=[];public array $additional=[];public string $unavailable='';
     function __construct(public array $intent,public array $owner){}
     function inTransaction():bool{return $this->txn;}
     function prepare(string $q,array $options=[]):PDOStatement|false{$this->sql[]=$q;return new RetryStatement($this,$q);}
     function queryStub(string $q,array $args):array{
         if(str_starts_with($q,'UPDATE ')){$this->writes[]=[$q,$args];return [[],1];}
         if(str_contains($q,'RETRY_RESPONSE'))return [$this->candidate,0];
-        if(str_starts_with($q,'SELECT * FROM redsys_payment_intent'))return [[$this->intent],0];
+        if(str_starts_with($q,'SELECT * FROM redsys_payment_intent'))return [array_merge([$this->intent],$this->additional),0];
         if(str_starts_with($q,'SELECT * FROM commercial_operation'))return [[$this->owner],0];
         if(str_starts_with($q,'SELECT i.* FROM redsys_payment_intent'))return [[],0];
+        if($this->unavailable!==''&&str_contains($q,'FROM '.$this->unavailable.' '))throw SifException::unavailable('fixture read failure');
+        foreach($this->receipts as $table=>$keys)if(str_contains($q,'FROM '.$table.' ')){
+            $rows=$keys[(string)($args[0]??'')]??[];
+            if(str_starts_with($q,'SELECT 1 '))$rows=array_map(static fn()=>['FOUND'=>1],$rows);
+            return [$rows,0];
+        }
         if($this->evidence!==''&&str_contains($q,$this->evidence))return [[['FOUND'=>1]],0];
         return [[],0];
     }
@@ -66,6 +73,91 @@ $db=new RetryDb($activeDirect,$owner);ok(count(Retry::supersedeDirectStudent($db
 $db=new RetryDb($activeDirect,$owner);$db->evidence='payment_transaction';rejects(fn()=>Retry::supersedeDirectStudent($db,21,42,true),'direct USOC evidence');
 ok(!Retry::replaceable(array_replace($intent,['STATUS'=>'REVIEW']),true),'review never replaceable');
 ok(!Retry::replaceable(array_replace($intent,['STATUS'=>'CONSUMED']),true),'consumed never replaceable');
+// A previous successful receipt remains PENDING in the canonical intent lifecycle.
+// The only exception to retirement is read-only, complete positive settlement proof.
+$pay='01234567-0000-4000-8000-012345678903';$invoice='01234567-0000-4000-8000-012345678904';
+$secondInvoice='01234567-0000-4000-8000-012345678905';$hash=str_repeat('a',64);$order=$intent['DS_ORDER'];
+$result=['ok'=>true,'status'=>'PROCESSED','uuid_factura'=>$invoice,'uuid_payment'=>$pay];
+$settled=[
+    'redsys_notifications'=>[$order=>[['ID'=>9,'DS_ORDER'=>$order,'IDPAG'=>42,'IMPORT'=>'1.00','CURRENCY_CODE'=>'978','TERMINAL'=>'001','RESPONSE_CODE'=>'0000','STATUS'=>'VALIDATED','SIGNATURE_VALID'=>1,'PAYLOAD_HASH'=>$hash]]],
+    'redsys_signed_callback_evidence'=>[$order=>[['DS_ORDER'=>$order,'PAYLOAD_HASH'=>$hash,'IMPORT'=>'1.00','RESPONSE_CODE'=>'0000','STATUS'=>'CAPTURED']]],
+    'payment_transaction'=>[$order=>[['UUID_PAYMENT'=>$pay,'DS_ORDER'=>$order,'IDPAG'=>42,'IMPORT'=>'1.00','ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS']]],
+    'payment_external_receipt_claim'=>['DS_ORDER|'.$order=>[['RECEIPT_KEY'=>'DS_ORDER|'.$order,'RECEIPT_TYPE'=>'DS_ORDER','RECEIPT_VALUE'=>$order,'UUID_PAYMENT'=>$pay]]],
+    'redsys_callback_queue'=>[$uid=>[['UUID_INTENT'=>$uid,'NOTIFICATION_ID'=>9,'STATUS'=>'PROCESSED','UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$pay,'PROCESSED_AT'=>'2027-01-01 22:36:01','LAST_ERROR'=>null,'RESULT_JSON'=>json_encode($result)]]],
+    'payment_allocation'=>[$pay=>[['UUID_FACTURA'=>$invoice,'IMPORT_ASSIGNAT'=>'1.00']]],
+];
+$prior=array_replace($intent,['EXPECTED_AMOUNT'=>'1.00']);
+$paidOwner=array_replace($owner,['STATUS'=>'COMPLETED','UUID_PAYMENT'=>$pay,'UUID_FACTURA'=>$invoice]);
+$fixtures=static function(array $i,array $e)use($paidOwner):RetryDb{$db=new RetryDb($i,$paidOwner);$db->receipts=$e;return $db;};
+foreach(['CURS','USOC_ALUMNE','PACK','GRUP'] as $type){
+    foreach([false,true] as $fresh){
+        $i=array_replace($prior,['SOURCE_TYPE'=>$type,'EXPIRES_AT'=>$fresh?'2099-01-01 00:00:00':'2026-01-01 02:00:00']);
+        $db=$fixtures($i,$settled);
+        $id=in_array($type,['PACK','GRUP'],true)?42:21;
+        ok(Retry::scope($db,$type,$id,42,'different-current-operation',$fresh)===[],$type.' earlier confirmed receipt not replaced');
+        ok($db->writes===[],$type.' no update of paid intent or owner');
+        ok(!str_contains(join(' ',$db->sql),'FROM commercial_operation'),$type.' old owner is not reopened');
+        foreach(array_keys($settled) as $table){
+            $missing=$settled;$missing[$table]=[];$db=$fixtures($i,$missing);
+            rejects(fn()=>Retry::scope($db,$type,$id,42,null,$fresh),$type.' refuses partial proof without '.$table);
+            ok(!$db->writes,'partial proof leaves owner and intent untouched');
+        }
+    }
+}
+$direct=array_replace($prior,['SOURCE_TYPE'=>'USOC_ALUMNE','SNAPSHOT_JSON'=>json_encode(['payment'=>['uc004_student_collection'=>'V7']])]);
+$db=$fixtures($direct,$settled);ok(Retry::supersedeDirectStudent($db,21,42,true)===[]&&!$db->writes,'direct USOC earlier consolidated receipt skipped');
+$missing=$settled;$missing['payment_allocation']=[];$db=$fixtures($direct,$missing);rejects(fn()=>Retry::supersedeDirectStudent($db,21,42,true),'direct USOC incomplete proof');ok(!$db->writes,'direct USOC partial proof immutable');
+$mutations=[
+    ['redsys_notifications',$order,'IDPAG',43],['redsys_notifications',$order,'SIGNATURE_VALID',0],
+    ['redsys_notifications',$order,'RESPONSE_CODE','9915'],['redsys_notifications',$order,'TERMINAL','2'],
+    ['redsys_notifications',$order,'CURRENCY_CODE','840'],['redsys_notifications',$order,'IMPORT','2.00'],
+    ['redsys_signed_callback_evidence',$order,'STATUS','REVIEW_REQUIRED'],['redsys_signed_callback_evidence',$order,'PAYLOAD_HASH',str_repeat('b',64)],
+    ['redsys_signed_callback_evidence',$order,'IMPORT','0.99'],['redsys_signed_callback_evidence',$order,'RESPONSE_CODE','0001'],
+    ['payment_transaction',$order,'ESTAT','PENDING'],['payment_transaction',$order,'TIPUS_MOVIMENT','REFUND'],
+    ['payment_transaction',$order,'METODE','TRANSFERENCIA'],['payment_transaction',$order,'IDPAG',43],['payment_transaction',$order,'IMPORT','0.01'],
+    ['payment_external_receipt_claim','DS_ORDER|'.$order,'UUID_PAYMENT',$secondInvoice],['payment_external_receipt_claim','DS_ORDER|'.$order,'RECEIPT_VALUE','999900000002'],
+    ['redsys_callback_queue',$uid,'STATUS','RETRY'],['redsys_callback_queue',$uid,'NOTIFICATION_ID',10],
+    ['redsys_callback_queue',$uid,'UUID_PAYMENT',$secondInvoice],['redsys_callback_queue',$uid,'UUID_FACTURA',$secondInvoice],
+    ['redsys_callback_queue',$uid,'PROCESSED_AT',null],['redsys_callback_queue',$uid,'LAST_ERROR','failure'],
+    ['redsys_callback_queue',$uid,'RESULT_JSON','zero'],['redsys_callback_queue',$uid,'RESULT_JSON',json_encode(array_replace($result,['ok'=>false]))],
+    ['redsys_callback_queue',$uid,'RESULT_JSON',json_encode(array_replace($result,['status'=>'REVIEW']))],
+    ['redsys_callback_queue',$uid,'RESULT_JSON',json_encode(array_replace($result,['uuid_payment'=>$secondInvoice]))],
+    ['payment_allocation',$pay,'UUID_FACTURA',$secondInvoice],['payment_allocation',$pay,'IMPORT_ASSIGNAT','0.99'],['payment_allocation',$pay,'IMPORT_ASSIGNAT','1.01'],
+];
+foreach($mutations as [$table,$key,$field,$value]){
+    $bad=$settled;$bad[$table][$key][0][$field]=$value;$db=$fixtures($prior,$bad);
+    rejects(fn()=>Retry::scope($db,'CURS',21,42,null,true),'contradiction '.$table.' '.$field);ok(!$db->writes,'contradiction no mutation');
+}
+foreach(['redsys_notifications','redsys_signed_callback_evidence','payment_transaction','payment_external_receipt_claim','redsys_callback_queue'] as $table){
+    $bad=$settled;$key=array_key_first($bad[$table]);$bad[$table][$key][]=$bad[$table][$key][0];$db=$fixtures($prior,$bad);
+    rejects(fn()=>Retry::scope($db,'CURS',21,42,null,true),'ambiguous '.$table);ok(!$db->writes,'ambiguous proof no write');
+}
+foreach(array_keys($settled) as $table){$db=$fixtures($prior,$settled);$db->unavailable=$table;rejects(fn()=>Retry::scope($db,'CURS',21,42,null,true),'SQL unavailable '.$table);ok(!$db->writes,'SQL failure no writes');}
+$mixed=$settled;$mixed['payment_allocation'][$pay]=[['UUID_FACTURA'=>$invoice,'IMPORT_ASSIGNAT'=>'0.25'],['UUID_FACTURA'=>$secondInvoice,'IMPORT_ASSIGNAT'=>'0.75']];
+$db=$fixtures($prior,$mixed);ok(Retry::scope($db,'CURS',21,42,null,true)===[]&&!$db->writes,'mixed prior invoice and separate invoice split exact cents');
+$legacy=$settled;$legacy['redsys_notifications'][$order][0]['IDPAG']=null;
+$legacy['redsys_callback_queue'][$uid][0]['RESULT_JSON']=json_encode(array_replace($result,['status'=>['invoice'=>'ISSUED','payment'=>'PARTIALLY_PAID','document'=>null,'document_type'=>null,'fiscal_queue'=>null,'aeat'=>'PENDING','pdf'=>'PENDING']]));
+$db=$fixtures($prior,$legacy);ok(Retry::scope($db,'CURS',21,42,null,true)===[]&&!$db->writes,'historical notification without IDPAG and fiscal result shape retains proven payment IDPAG');
+// A different unconsumed order must still be retired, a proven paid order never is.
+$next=array_replace($intent,['UUID_INTENT'=>'01234567-0000-4000-8000-012345678906','DS_ORDER'=>'999900000002']);
+$db=new RetryDb($prior,array_replace($owner,['UUID_INTENT'=>$next['UUID_INTENT']]));$db->receipts=$settled;$db->additional=[$next];
+$retired=Retry::scope($db,'CURS',21,42,$op,true);ok($retired===[$next]&&count($db->writes)===2&&$db->writes[1][1]===[$next['UUID_INTENT']],'only distinct unpaid checkout retired');
+// Neither a paid prior fraction nor a signed final refusal should block another fraction.
+$denied=array_replace($next,['STATUS'=>'SUPERSEDED']);$deniedOrder=$denied['DS_ORDER'];$deniedHash=str_repeat('d',64);
+$combined=$settled;
+$combined['redsys_notifications'][$deniedOrder]=[['ID'=>10,'DS_ORDER'=>$deniedOrder,'IDPAG'=>42,'IMPORT'=>'15.00','CURRENCY_CODE'=>'978','TERMINAL'=>'1','RESPONSE_CODE'=>'9915','STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'PAYLOAD_HASH'=>$deniedHash]];
+$combined['redsys_signed_callback_evidence'][$deniedOrder]=[['DS_ORDER'=>$deniedOrder,'PAYLOAD_HASH'=>$deniedHash,'IMPORT'=>'15.00','RESPONSE_CODE'=>'9915','STATUS'=>'CAPTURED']];
+$db=$fixtures($prior,$combined);$db->additional=[$denied];ok(Retry::scope($db,'CURS',21,42,null,true)===[]&&!$db->writes,'settled prior receipt plus independently verified signed refusal');
+// A quarantined refusal lacking its narrow immutable proof is NOT ignored just
+// because an earlier order was successfully consolidated.
+$combined['redsys_notifications'][$deniedOrder]=[];$combined['redsys_signed_callback_evidence'][$deniedOrder][0]['STATUS']='REVIEW_REQUIRED';
+$db=$fixtures($prior,$combined);$db->additional=[$denied];rejects(fn()=>Retry::scope($db,'CURS',21,42,null,true),'earlier paid receipt does not suppress later quarantined refusal');ok(!$db->writes,'review remains untouched');
+$db=$fixtures($prior,$settled);rejects(fn()=>Retry::assertNoLocalReceipt($db,$prior),'administrative absence proof still rejects settled receipt');ok(!$db->writes,'administrative guard unchanged');
+$db=$fixtures(array_replace($prior,['STATUS'=>'SUPERSEDED']),$settled);rejects(fn()=>Retry::scope($db,'CURS',21,42,null,true),'late superseded positive receipt is not silently cleared');
+$db=$fixtures(array_replace($prior,['STATUS'=>'SUPERSEDED']),$settled);rejects(fn()=>Retry::operationHistory($db,$op,'CURS',21,42),'settled superseded cannot prove unpaid renewal');
+$db=$fixtures(array_replace($prior,['SOURCE_TYPE'=>'REGAL','IDPAG'=>null]),$settled);rejects(fn()=>Retry::scope($db,'REGAL',21,null,null,true),'one-shot gift is not a fractional exception');
+putenv('SIF_ENV=production');$db=$fixtures($prior,$settled);ok(Retry::scope($db,'CURS',21,42,null,true)===[]&&!$db->writes,'PROD consolidated receipt read-only, same policy');
+putenv('SIF_ENV=development');
 putenv('SIF_ENV=production');$db=new RetryDb($intent,$owner);ok(count(Retry::scope($db,'CURS',21,42,$op))===1,'PROD same policy');
 $active=array_replace($intent,['EXPIRES_AT'=>'2099-01-01 00:00:00']);$db=new RetryDb($active,$owner);ok(count(Retry::scope($db,'CURS',21,42,$op,true))===1,'PROD active fresh policy');
 putenv('SIF_ENV=preproduction');$db=new RetryDb($intent,$owner);ok(Retry::scope($db,'CURS',21,42,$op)===[]&&!$db->writes,'PRE untouched');
