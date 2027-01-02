@@ -519,6 +519,23 @@ final class OriginalPaymentMailTemplate
         if (preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/#[A-Za-z0-9%_-]{60,256}$~D', $url) === 1) {
             return true;
         }
+        // The current codec emits permanent opaque ci3/ct2 invitations.
+        // ct2 scope is authenticated by the private WEB-key producer before
+        // rendering; its key is deliberately not copied into the mail payload.
+        if (preg_match('~^https://pay(-dev|-pre)?\.prisma\.cat/pagament/#(ci3|ct2)\.([A-Za-z0-9_-]{39,63})$~D', $url, $opaque) === 1) {
+            $environment = [''=>'production', '-dev'=>'development', '-pre'=>'preproduction'][$opaque[1]];
+            if (!is_int($idpag) || $idpag < 1 || getenv('SIF_ENV') !== $environment) return false;
+            $raw = base64_decode(strtr($opaque[3], '-_', '+/'), true);
+            if (!is_string($raw) || strlen($raw) <= 28
+                || rtrim(strtr(base64_encode($raw), '+/', '-_'), '=') !== $opaque[3]) return false;
+            if ($opaque[2] === 'ct2') return $environment === 'development';
+            try {
+                CoursePaymentContinuationLink::loadPrivateCodec('CourseCheckoutToken.php');
+                return \CourseCheckoutToken::verifyInvitation('ci3.' . $opaque[3]) === $idpag;
+            } catch (\Throwable) {
+                return false;
+            }
+        }
         if (preg_match('~^https://pay(-dev|-pre)?\.prisma\.cat/pagament/#(ci2|ct1)\.([1-9][0-9]{0,18})\.[a-f0-9]{64}$~D', $url, $m) !== 1) {
             return false;
         }
