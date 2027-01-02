@@ -117,6 +117,9 @@ verifyMail($worker->processOne($db,$ids[0])==='SENT');
 verifyMail($worker->processOne($db,$ids[1])==='AMBIGUOUS_REVIEW');
 verifyMail($worker->processOne($db,$ids[1])==='SENDING');
 verifyMail($transport->calls===2);
+$readStates=static fn(string $ref,int $id=1)=>Prisma\Sif\Repository\NotificationOutboxRepository::cancellationNoticeStates($db,$ref,$id);
+$qaStates=$readStates('CANCEL-'.md5('1-1'));
+verifyMail(!isset($qaStates['ALUMNE']) && in_array('SENT_QA',$qaStates,true) && in_array('SENDING',$qaStates,true));
 echo "OK QA dry run, delivery, replay and ambiguous transport\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');
@@ -226,6 +229,9 @@ $db->prepare('INSERT INTO enrollment_cancellation_case VALUES(?,?,?,?,?,?,?,NULL
 $service->communicate($request,'admin',false,$notices);
 $q=$db->prepare('SELECT * FROM notification_outbox WHERE CORRELATION_ID=?');
 $q->execute(['CANCELLATION|'.$request]);
+$states=$readStates($request);
+verifyMail(count($states)===5 && array_unique(array_values($states))===['PENDING']);
+verifyMail($readStates($request,2)===[]);
 $preIds=[];
 foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $item) {
     $payload=json_decode($item['PAYLOAD_JSON'],true);
@@ -237,6 +243,7 @@ try {$preWorker->processOne($db,$preIds['ALUMNE']);throw new RuntimeException('U
 catch (LogicException $e) {verifyMail($e->getMessage()==='PRE cancellation delivery unavailable');}
 verifyMail(!$preTransport->sent);
 putenv('SIF_ENV=production');
+verifyMail($readStates($request)===[]);
 try {$preDry->processOne($db,$preIds['ALUMNE']);throw new RuntimeException('Unexpected PROD access');}
 catch (LogicException $e) {verifyMail($e->getMessage()==='PRE cancellation delivery unavailable');}
 putenv('SIF_ENV=preproduction');
@@ -259,6 +266,8 @@ foreach ($preIds as $target=>$id) {
     });
 }
 verifyMail(count($preTransport->sent)===5);
+$states=$readStates($request);
+verifyMail(count($states)===5 && array_unique(array_values($states))===['SENT']);
 echo "OK PRE dry run, recipient checks, tutor drift, delivery and replay\n";
 
 // Exercise the actual pending selector, including unacknowledged specialist cases.
@@ -289,4 +298,6 @@ verifyMail($preDry->processPending($db)===['selected'=>4,'counts'=>['READY'=>4]]
 verifyMail($preWorker->processPending($db)===['selected'=>4,'counts'=>['SENT'=>4]]);
 verifyMail($preWorker->processPending($db)['selected']===0);
 verifyMail(count($preTransport->sent)===9);
+$states=$readStates($approval['request']);
+verifyMail(count($states)===4 && array_unique(array_values($states))===['SENT']);
 echo "OK PRE specialist suppression, ACK, batch delivery and replay\n";

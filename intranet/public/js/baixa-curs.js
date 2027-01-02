@@ -293,6 +293,25 @@
         if ((usoc && !roles.has('ALUMNE')) || !Number.isSafeInteger(paid) || paid!==reply.draft?.paid) return null;
         return {cases,lines};
     }
+    function noticeSummary(reply) {
+        const states=reply.notice_states;
+        if (!states || Array.isArray(states) || typeof states!=='object') return [];
+        const labels={ALUMNE:'Correu a l’alumne/a',RESGUARD:'Resguard de l’alumne/a',INSCRIPCIONS:'Inscripcions',
+            TUTOR:'Tutoria',RESGUARD_TUTOR:'Resguard de tutoria'};
+        const descriptions={PENDING:'Pendent d’enviament',SENDING:'En curs o pendent de conciliació',
+            SENT:'Acceptat pel servidor de correu',SENT_QA:'Enviament de prova acceptat',
+            FAILED:'Error d’enviament',CANCELLED:'Enviament cancel·lat',REVIEW:'Cal revisar l’enviament'};
+        const skipped=reply.recorded_decision?.skip===true || reply.student_notice_skipped===true;
+        const lines=[];
+        for (const [role,label] of Object.entries(labels)) {
+            if (role.includes('TUTOR') && !states.TUTOR && !states.RESGUARD_TUTOR && !reply.tutor_notice_expected) continue;
+            const state=states[role];
+            const value=typeof state==='string' && Object.hasOwn(descriptions,state)
+                ? descriptions[state] : 'Estat d’enviament no verificat';
+            lines.push([label,role==='ALUMNE' && skipped ? 'Desactivat' : value]);
+        }
+        return lines;
+    }
     function specialistReceipt(reply) {
         const cases=reply?.specialist_cases;
         if (reply?.ok!==true || reply.phase!=='COMPLETE' || !cases || typeof cases!=='object' || Array.isArray(cases)) return null;
@@ -346,7 +365,7 @@
         if (d.keep) lines.push(['Import a conservar',euro(d.keep)]);
         if (d.hold) lines.push(['Import a revisar',euro(d.hold)]);
         if (d.notes.trim()) lines.push(['Observacions internes',d.notes]);
-        lines.push(['Correu a l’alumne/a',d.skip?'Desactivat':'Sol·licitat'],
+        if (!reply.notice_states) lines.push(['Correu a l’alumne/a',d.skip?'Desactivat':'Sol·licitat'],
             ['Avisos interns','Resguard i Inscripcions. Avís a tutoria quan correspongui.']);
         return lines;
     }
@@ -766,7 +785,7 @@
                         title.textContent='Baixa acadèmica registrada';
                         const list=document.createElement('dl');
                         list.className='pr-recorded';
-                        for (const [label,value] of lines) {
+                        for (const [label,value] of lines.concat(noticeSummary(reply))) {
                             const term=document.createElement('dt');
                             const detail=document.createElement('dd');
                             term.textContent=label;
@@ -781,8 +800,11 @@
                             : 'Aquest resum recull la decisió registrada. No acredita cap traspàs ni el lliurament dels correus.';
                         result.append(title,list,status);
                     }
+                    if (lines && reply.notice_states) {
+                        resume.hidden=false;
+                        resume.textContent='Actualitza els avisos';
+                    } else if (leave) resume.hidden=true;
                     if (leave) {
-                        resume.hidden=true;
                         leave.className='btn btn-primary';
                         leave.textContent='Tanca';
                     }

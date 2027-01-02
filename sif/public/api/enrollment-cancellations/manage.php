@@ -322,6 +322,10 @@ try {
         if ($courseScoped && (int)$case['ENROLLMENT_ID']!==$payload['id_insc'])
             throw SifException::conflict('CUR010_CHILD_BINDING_UNVERIFIED');
         $response=cancellationCaseResponse($case);
+        if ($individualPreparation && $case['STATE']==='COMPLETED' && $case['REASON_CODE']==='ADMIN_CANCELLATION') {
+            $response['notice_states']=\Prisma\Sif\Repository\NotificationOutboxRepository::cancellationNoticeStates(
+                $db,$case['REQUEST_ID'],(int)$case['ENROLLMENT_ID']);
+        }
         if ($individualPreparation && $case['STATE']==='DECISION_REQUIRED'
             && $case['REASON_CODE']==='ADMIN_CANCELLATION' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$case['REQUEST_ID'])) {
             $response['fiscal_intent_locked']=\Prisma\Sif\Service\Fac044IndividualCancellationRectification::intentLocked(

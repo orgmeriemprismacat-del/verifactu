@@ -156,7 +156,10 @@ final class IntranetCancellationCommand
     {
         $tracking=self::tracking($request,$intent);
         $response=['ok'=>true,'phase'=>'COMPLETE']+$tracking;
-        if ($tracking!==[]) $response['recorded_decision']=self::publicDraft($intent);
+        if ($tracking!==[]) {
+            $response['recorded_decision']=self::publicDraft($intent);
+            $response['tutor_notice_expected']=isset($intent['notices']['tutor_hash']);
+        }
         return $response;
     }
 
@@ -1031,9 +1034,34 @@ final class IntranetCancellationCommand
                 && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
                 && ($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED',
                 'No s’ha confirmat la decisió. Recupera la preparació i comprova el cobrament i les factures.');
-            return self::runInternal($user,$id,$dni,'resume',[],null,null,null);
+            $action='resume';
+            $payload=[];
         }
-        return self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
+        $result=self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
+        // Consult PAY after releasing WEB locks. A missing receipt never invalidates a completed withdrawal.
+        if (($result['phase']??null)==='COMPLETE' && isset($result['withdrawal_reference'])) {
+            $request=$result['withdrawal_reference'];
+            $result['notice_states']=[];
+            try {
+                [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+                $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                $case=$reply['case']??[];
+                if (($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
+                    && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
+                    && ($case['state']??null)==='COMPLETED' && ($case['reason_code']??null)==='ADMIN_CANCELLATION'
+                    && is_array($case['notice_states']??null)) {
+                    foreach (['ALUMNE','TUTOR','RESGUARD','RESGUARD_TUTOR','INSCRIPCIONS'] as $role) {
+                        $state=$case['notice_states'][$role]??null;
+                        if (in_array($state,['PENDING','SENDING','SENT','SENT_QA','FAILED','CANCELLED','REVIEW'],true))
+                            $result['notice_states'][$role]=$state;
+                    }
+                }
+            } catch (\Throwable) {
+                // Keep the receipt available when the status service is offline.
+            }
+        }
+        return $result;
     }
 
     /** Local locked observation. Positive amounts can only prepare REVIEW;

@@ -11,6 +11,49 @@ final class NotificationOutboxRepository
     {
     }
 
+    /** Read-only receipt. Never return addresses, message bodies or transport errors. */
+    public static function cancellationNoticeStates(\PDO $db, string $request, int $id): array
+    {
+        $env = getenv('SIF_ENV');
+        if (!in_array($env, ['development','preproduction'], true) || $id < 1
+            || !preg_match('/^(CANCEL|SPECIALIST)-[a-f0-9]{32}$/D', $request)) return [];
+
+        $specialist = str_starts_with($request, 'SPECIALIST-');
+        $types = ['ALUMNE'=>'ALUMNE','TUTOR'=>'TUTOR','RESGUARD'=>'SECRETARIA',
+            'RESGUARD_TUTOR'=>'SECRETARIA','INSCRIPCIONS'=>'SECRETARIA'];
+        $states = [];
+        try {
+            $query = $db->prepare('SELECT IDEMPOTENCY_KEY,TEMPLATE_CODE,TEMPLATE_VERSION,
+                RECIPIENT_TYPE,PAYLOAD_JSON,STATUS FROM notification_outbox
+                WHERE CORRELATION_ID=? AND UUID_FACTURA IS NULL AND UUID_PAYMENT IS NULL LIMIT 6');
+            $query->execute(['CANCELLATION|'.$request]);
+            foreach ($query->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                $data = json_decode($row['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
+                $target = $data['destination'] ?? 'ALUMNE';
+                $student = !$specialist && $target === 'ALUMNE';
+                $tutor = in_array($target, ['TUTOR','RESGUARD_TUTOR'], true);
+                $template = $student ? 'ENROLLMENT_CANCELLATION_RESULT'
+                    : ($specialist ? 'INTRA_SPECIALIST_' : 'INTRA_').'BAIXA_'.($tutor ? 'TUTOR' : 'ALUMNE');
+                if (!isset($types[$target]) || isset($states[$target])
+                    || ($data['request_id'] ?? null) !== $request || ($data['enrollment_id'] ?? null) !== $id
+                    || ($data['environment'] ?? 'development') !== $env
+                    || (!$student && !isset($data['destination']))
+                    || $row['RECIPIENT_TYPE'] !== $types[$target] || $row['TEMPLATE_CODE'] !== $template
+                    || $row['TEMPLATE_VERSION'] !== 'v1'
+                    || $row['IDEMPOTENCY_KEY'] !== 'NOTIFY|ENROLLMENT_CANCELLATION|'.$request.($student ? '' : '|'.$target))
+                    return [];
+                $states[$target] = match ($row['STATUS']) {
+                    'SENT' => $env === 'development' ? 'SENT_QA' : 'SENT',
+                    'PENDING','SENDING','FAILED','CANCELLED' => $row['STATUS'],
+                    default => 'REVIEW',
+                };
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+        return $states;
+    }
+
     public function enqueue(\PDO $db, array $message): array
     {
         foreach ([

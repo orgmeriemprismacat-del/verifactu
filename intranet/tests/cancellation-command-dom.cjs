@@ -474,7 +474,7 @@ for(const cents of [0,4500]){
     const find=selector=>node.querySelector(selector);
     const actions=[];
     const ticket='a'.repeat(64);
-    const receipt={ok:true,phase:'COMPLETE',specialist_cases:{
+    const receipt={ok:true,phase:'COMPLETE',notice_states:{ALUMNE:'PENDING',TUTOR:'FAILED'},specialist_cases:{
         STUDENT:{case_id:null,cents:0},
         ENTITY:{case_id:cents?'11111111-2222-4333-8444-555555555555':null,cents}
     }};
@@ -495,8 +495,13 @@ for(const cents of [0,4500]){
     const recorded=find('[data-result]').textContent;
     assert.match(recorded,cents?/Entitat USOC.*45,00.*reservats/:/no ha obert cap expedient/);
     assert.doesNotMatch(recorded,/11111111/);
+    assert.match(recorded,/Pendent d’enviament.*Error d’enviament/);
+    assert.equal(find('[data-resume]').hidden,false);
+    assert.equal(find('[data-resume]').textContent,'Actualitza els avisos');
+    receipt.notice_states={ALUMNE:'SENT',TUTOR:'unexpected@example.org'};
     find('[data-resume]').click();
-    assert.equal(find('[data-result]').textContent,recorded);
+    assert.match(find('[data-result]').textContent,/Acceptat pel servidor de correu.*Estat d’enviament no verificat/);
+    assert.doesNotMatch(find('[data-result]').textContent,/unexpected|Pendent d’enviament/);
     assert.deepEqual(actions,[['resume',undefined],['confirm',ticket],['resume',undefined]]);
     host.remove();
 }
