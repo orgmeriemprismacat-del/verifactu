@@ -322,7 +322,7 @@ final class HistoricalPaymentAccess
         }
         if ($route==='pagaments' && str_starts_with($legacyToken,'gl1.')) {
             $group=self::recoverLocator($recoveryKeys,static fn($candidate)=>\GroupedPaymentAccessToken::decodePermanentLegacy($legacyToken,$candidate));
-            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source'])
+            return $this->resolveEnrollment($route,$group['idpag'],$key,$group['source'],0,true)
                 + ['authenticated_locator' => true];
         }
         // gp2 authenticates IV + ciphertext; bare CBC authenticates only
@@ -335,14 +335,19 @@ final class HistoricalPaymentAccess
             + ['authenticated_locator' => $authenticated];
     }
 
-    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0): array
+    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0,
+        bool $authenticatedLegacy = false): array
     {
         $q = $this->web->prepare('SELECT ID,TIPUS_INSC, `INSC CURS`, A_PAGAR, PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         $scope = self::scope($rows, $route);
         if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
-        self::assertCanonicalGates($scope['source'], $nativeSource !== null);
+        // gl1 authenticates the exact legacy locator but does not enable native
+        // cutover: if production legacy recovery is already admitted use that gate.
+        $legacyRecovery = $authenticatedLegacy && getenv('SIF_ENV') === 'production'
+            && getenv(self::FLAG) === '1';
+        self::assertCanonicalGates($scope['source'], $nativeSource !== null && !$legacyRecovery);
         if ($nativeSource === 'CURS') {
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);
         }
