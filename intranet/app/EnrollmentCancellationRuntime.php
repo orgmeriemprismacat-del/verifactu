@@ -49,18 +49,26 @@ final class EnrollmentCancellationRuntime
     {
         $withdrawal = null;
         return static function (string $course, string $user) use (&$withdrawal, $web): array {
-            if ($withdrawal === null) {
-                $current = self::connection('MOODLE'); $previous = self::connection('MOODLE_PREVIOUS');
-                $seen = [];
-                foreach ([$web, $current, $previous] as $db) {
-                    $identity = json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM), JSON_THROW_ON_ERROR);
-                    if (isset($seen[$identity])) { throw new RuntimeException('WEB i els dos campus han de ser bases diferents', 503); }
-                    $seen[$identity] = true;
-                }
-                $withdrawal = new UsocMoodleCourseWithdrawal($current, $previous);
-            }
+            $withdrawal ??= self::campuses($web);
             return $withdrawal->withdraw($course, $user);
         };
+    }
+
+    public static function inspectCampuses(PDO $web): void
+    {
+        self::campuses($web)->inspectSchema();
+    }
+
+    private static function campuses(PDO $web): UsocMoodleCourseWithdrawal
+    {
+        $current = self::connection('MOODLE'); $previous = self::connection('MOODLE_PREVIOUS');
+        $seen = [];
+        foreach ([$web, $current, $previous] as $db) {
+            $identity = json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM), JSON_THROW_ON_ERROR);
+            if (isset($seen[$identity])) { throw new RuntimeException('WEB i els dos campus han de ser bases diferents', 503); }
+            $seen[$identity] = true;
+        }
+        return new UsocMoodleCourseWithdrawal($current, $previous);
     }
 
     private static function connection(string $name): PDO
@@ -91,7 +99,7 @@ final class EnrollmentCancellationRuntime
             || (isset($options['port']) && (!ctype_digit($options['port']) || (int) $options['port'] < 1 || (int) $options['port'] > 65535))) { throw new RuntimeException('La connexió no coincideix amb la base acadèmica fixada', 503); }
         if ($environment === 'test' && ($expected !== 'sif_test_uc006_' . strtolower($name)
             || !in_array($options['host'], ['127.0.0.1', 'localhost'], true))) { throw new RuntimeException('Cal una base acadèmica local de proves', 503); }
-        if (in_array($environment, ['development', 'preproduction'], true) && (($name === 'WEB' && $expected !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) || (string) getenv($prefix . '_PASSWORD') === '')) { throw new RuntimeException('Compte acadèmic DEV no configurat', 503); }
+        if (in_array($environment, ['development', 'preproduction'], true) && (($name === 'WEB' && $expected !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) || (string) getenv($prefix . '_PASSWORD') === '')) { throw new RuntimeException('Compte acadèmic no configurat', 503); }
         if ($name === 'WEB') {
             foreach (['SIF_DB_USER', 'SIF_LEGACY_DB_USER', 'SIF_LEGACY_INTRANET_DB_USER'] as $other) {
                 if (in_array($environment, ['development', 'preproduction'], true) && strcasecmp($user, (string) getenv($other)) === 0) { throw new RuntimeException('El writer acadèmic requereix compte independent', 503); }

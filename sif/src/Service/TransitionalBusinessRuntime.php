@@ -33,6 +33,24 @@ final class TransitionalBusinessRuntime
             || (getenv('SIF_ENV')==='preproduction' && ManualLinkedRuntime::fenceEnabled());
     }
 
+    public static function paidIndividualPre(): bool
+    {
+        return getenv('SIF_ENV')==='preproduction' && self::individualCancellation()
+            && getenv('SIF_CANCELLATION_2008_PAID')==='1';
+    }
+
+    /** Only the locked individual operator path may use PRE evidence. */
+    public static function assertIndividualEvidence(\PDO $sif,\PDO $web): void
+    {
+        if (getenv('SIF_ENV')==='development') {
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+            return;
+        }
+        if (!self::paidIndividualPre() || $sif===$web || !$sif->inTransaction() || !$web->inTransaction())
+            throw SifException::unavailable('Locked individual cancellation sessions required');
+        Cur010ProjectionScope::pair($sif,$web,true);
+    }
+
     public static function schema(string $kind): string
     {
         $env = getenv('SIF_ENV');

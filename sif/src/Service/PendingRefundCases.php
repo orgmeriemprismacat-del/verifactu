@@ -2011,7 +2011,9 @@ final class PendingRefundCases
         $reader=new TransitionalEnrollmentFundSnapshot();
         $mass=str_starts_with($originKey,'ANUL_CURS:');
         if($receiptScope!==null||$mass){
-            self::requireValid(getenv('SIF_ENV')==='development'&&($mass||str_starts_with($originKey,'BAIXA:')));
+            self::requireValid($mass ? getenv('SIF_ENV')==='development'
+                : str_starts_with($originKey,'BAIXA:') && (getenv('SIF_ENV')==='development'
+                    || TransitionalBusinessRuntime::paidIndividualPre()));
             $ids=array_values(array_unique(array_column($lots,'enrollment_id')));
             self::requireValid(count($ids)===1);
             $enrollment=$ids[0];(new Locks())->lockInscription($this->db,$enrollment);

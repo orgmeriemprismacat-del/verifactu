@@ -114,8 +114,9 @@ final class FiscalCorrectionCaseService
     public function renewUnexecutedIndividualCancellation(array $actor, array $payload, string $caseUuid): array
     {
         $this->assertActor($actor);
-        if ($this->environment !== 'DEVELOPMENT') {
-            throw SifException::forbidden('AL012 fiscal recovery is restricted to development');
+        if ($this->environment !== 'DEVELOPMENT'
+            && !($this->environment === 'PREPRODUCTION' && TransitionalBusinessRuntime::paidIndividualPre())) {
+            throw SifException::forbidden('AL012 fiscal recovery unavailable in this environment');
         }
         $request = $this->normalizeRequest($payload);
         if ($request['cause'] !== 'RECTIFICATION' || $request['source_type'] !== 'INVOICE_REVIEW'

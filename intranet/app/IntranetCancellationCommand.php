@@ -213,8 +213,8 @@ final class IntranetCancellationCommand
     public static function fiscalAuthorityDiagnostic(mixed $reason):?array
     {
         return match($reason) {
-            'AL012_FISCAL_UC074_ROLES_CONFIG'=>[503,'Cal revisar els rols fiscals de classificació UC074 ja autoritzats i configurats a PAY DEV.'],
-            'AL012_FISCAL_UC005_ROLES_CONFIG'=>[503,'Cal revisar els rols d’emissió de rectificatives UC005 ja autoritzats i configurats a PAY DEV.'],
+            'AL012_FISCAL_UC074_ROLES_CONFIG'=>[503,'Cal revisar els rols fiscals de classificació UC074 ja autoritzats i configurats a PAY.'],
+            'AL012_FISCAL_UC005_ROLES_CONFIG'=>[503,'Cal revisar els rols d’emissió de rectificatives UC005 ja autoritzats i configurats a PAY.'],
             'AL012_FISCAL_UC074_PERMISSION'=>[403,'El perfil actual no té autorització fiscal de classificació UC074.'],
             'AL012_FISCAL_UC005_PERMISSION'=>[403,'El perfil actual no té autorització d’emissió de rectificatives UC005.'],
             'AL012_FISCAL_UC074_GATE'=>[403,'El circuit fiscal UC074 no està habilitat per a aquesta operació.'],

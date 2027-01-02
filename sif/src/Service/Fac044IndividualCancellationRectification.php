@@ -77,7 +77,7 @@ final class Fac044IndividualCancellationRectification
 
     private static function previous(PDO $sif,string $actor,string $request):?array
     {
-        return (new FiscalCorrectionCaseRepository($sif))->findByRequest($actor,self::operationKey($request),'development');
+        return (new FiscalCorrectionCaseRepository($sif))->findByRequest($actor,self::operationKey($request),TransitionalBusinessRuntime::auditEnvironment());
     }
 
     /** Authenticated status only: no fiscal case details or evidence ID leave PAY. */
@@ -215,7 +215,9 @@ final class Fac044IndividualCancellationRectification
         EnrollmentCancellationRouteAuthority $authority,EnrollmentCancellationCaseRepository $cases,
         EnrollmentCancellationSnapshotService $snapshots,EnrollmentCancellationDecisionValidator $validator):void
     {
-        self::need(!$sif->inTransaction()&&!$web->inTransaction()&&getenv('SIF_ENV')==='development');
+        self::need(!$sif->inTransaction()&&!$web->inTransaction()
+            && ($config['env']??null)===getenv('SIF_ENV')
+            && (getenv('SIF_ENV')==='development'||TransitionalBusinessRuntime::paidIndividualPre()));
         $operator=$actor['actor_id'];
         $lock='intra-cancel-2008:'.$id;
         $q=$web->prepare('SELECT GET_LOCK(?,2)');$q->execute([$lock]);
@@ -224,7 +226,7 @@ final class Fac044IndividualCancellationRectification
             self::need($web->beginTransaction());
             $inspect=static function()use($sif,$web,$operator,$request,$id,$ticket,$authority,$cases,$snapshots):?array{
                 return (new TransactionRunner($sif))->run(static function()use($sif,$web,$operator,$request,$id,$ticket,$authority,$cases,$snapshots):?array{
-                    CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+                    TransitionalBusinessRuntime::assertIndividualEvidence($sif,$web);
                     $cases->lockTransitionalScope($sif,$id,$request);
                     $case=$cases->findByRequestId($sif,$request,true);
                     self::need(is_array($case)&&$case['ACTOR_ID']===$operator&&(int)$case['ENROLLMENT_ID']===$id
