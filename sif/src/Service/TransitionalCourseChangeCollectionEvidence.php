@@ -57,7 +57,7 @@ final class TransitionalCourseChangeCollectionEvidence
                 SELECT 1 FROM course_change_event e
                 WHERE e.TARGET_ENROLLMENT_ID=m.ID_INSC_DESTI AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'))
             LIMIT 1",[$destination]);
-        if ($rows===[]&&!self::hasZeroEvent($db,$destination)) return null;
+        if ($rows===[]&&!self::hasZeroEvent($db,$destination)&&!self::hasManualEvent($db,$destination)) return null;
         if (!self::enabled()) throw new \DomainException('REVIEW: course collection projection gate disabled');
         $proof=self::forCollection($db,$destination,$idpag);
         if ($proof===null) throw new \DomainException('REVIEW: course collection projection evidence disappeared');
@@ -255,35 +255,118 @@ final class TransitionalCourseChangeCollectionEvidence
             LIMIT 1",[$destination])!==[];
     }
 
-    /** Atomic repository preflight for a native replacement. The general
-     * payment repository must not treat a transfer as unpaid capacity.
-     * Only the existing serialized CURS Redsys owner can collect here. */
+    /** Atomic repository preflight for the existing fiscal handoffs.
+     * The old method name is kept for compatibility with the native caller.
+     * Direct allocations alone are not remaining capacity for either route.
+     * Only the serialized CURS Redsys owner can collect the existing F1. */
     public static function nativeAtomicPaid(PDO $db,string $invoice,array $payload,int $direct,int $coverage):int
     {
         if (getenv('SIF_ENV')!=='development') return $direct;
         if (!self::uuid($invoice)) return $direct;
-        // The committed fiscal decision identifies the document even before
-        // the first scoped child exists. No join to optional scope columns.
-        $rows=self::rows($db,"SELECT TARGET_ENROLLMENT_ID FROM course_change_event
+        // The committed native decision identifies its exact document even
+        // before the first scoped child exists.
+        $rows=self::rows($db,"SELECT TARGET_ENROLLMENT_ID,STATUS FROM course_change_event
             WHERE ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='RECTIFY_AND_REISSUE'
             AND JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.invoice_scope'))='UC071_EXISTING_INVOICE_SCOPE_V1'
             AND (JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.fiscal_documents.replacement_invoice_uuid'))=?
                 OR JSON_CONTAINS_PATH(DECISION_JSON,'one',?)) LIMIT 2",
             [$invoice,'$.fiscal_documents.replacements."'.$invoice.'"']);
+        $manual=$rows===[];
+        if($manual) {
+            // Older manual decisions store the rectification references, not
+            // the replacement UUID. Locate ONLY the candidate event using
+            // its actual fiscal relation/line or original physical transfer.
+            // Neither relation nor movement alone grants collection.
+            $rows=self::rows($db,"SELECT e.TARGET_ENROLLMENT_ID,e.STATUS FROM course_change_event e
+                WHERE e.ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND e.FISCAL_ACTION='NONE'
+                  AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'
+                  AND JSON_CONTAINS_PATH(e.DECISION_JSON,'one','$.manual_fiscal_resolution')
+                  AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE='INSCRIPCIO'
+                        AND r.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR) AND r.RELATION_TYPE='ORIGIN')
+                    OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO'
+                        AND l.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR))
+                    OR EXISTS(SELECT 1 FROM enrollment_fund_movement m WHERE m.DESTINATION_UUID_FACTURA=?
+                        AND m.ID_INSC_DESTI=e.TARGET_ENROLLMENT_ID AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'))
+                LIMIT 2",[$invoice,$invoice,$invoice]);
+        }
         if ($rows===[]) return $direct;
         $destination=(int)$rows[0]['TARGET_ENROLLMENT_ID'];$idpag=(int)($payload['idpag']??0);
-        if (count($rows)!==1||!self::enabled()||$destination<1||$idpag<1
-            ||(int)($payload['inscription_id']??0)!==$destination
+        if (count($rows)!==1||!self::enabled()||$destination<1||$idpag<1||($rows[0]['STATUS']??null)!=='COMPLETED')
+            throw new \DomainException('REVIEW: course replacement is not complete or collection is disabled');
+        self::assertAtomicOwner($payload,$destination);
+        $proof=self::locked($db,$destination,$idpag);
+        if (!$manual) {
+            if (!isset($proof['native_invoice_coverage'][$invoice]))
+                throw new \DomainException('REVIEW: native replacement scope unavailable');
+            self::assertAtomicInstallments($payload);
+            return self::invoicePaid($proof,$invoice,$direct,$coverage);
+        }
+        if ($proof===null||isset($proof['native_invoice_coverage'])||($proof['destination']??null)!==$destination
+            ||($proof['idpag']??null)!==$idpag||!self::uuid($proof['invoice_uuid']??null))
+            throw new \DomainException('REVIEW: manual replacement scope unavailable');
+        if (isset($proof['fee_collection']))
+            self::assertFeeExistingReceipts($db,$proof);
+        $prior=null;
+        if ($invoice!==$proof['invoice_uuid']) {
+            // A later confirmed fraction may need a new F1 ONLY when the
+            // original replacement actually covered receipts, not the
+            // whole obligation. Check the real immutable fiscal shape.
+            $old=self::rows($db,"SELECT f.UUID_FACTURA,f.TIPUS_SERIE,f.TIPUS_FACTURA,f.ESTAT_FACTURA,
+                f.EMESA_ABANS_COBRAMENT,f.TOTAL,
+                (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr WHERE fr.UUID_FACTURA=f.UUID_FACTURA) AS ISSUE_ORDER,
+                EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND
+                    (r.SOURCE_TYPE IS NULL OR r.SOURCE_TYPE<>'INSCRIPCIO' OR r.SOURCE_ID IS NULL
+                    OR r.SOURCE_ID<>? OR r.RELATION_TYPE IS NULL OR r.RELATION_TYPE<>'ORIGIN')) AS HAS_OTHER_RELATIONS,
+                EXISTS(SELECT 1 FROM factura_rectificacio c WHERE c.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA
+                    OR c.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA) AS HAS_RECTIFICATION
+                FROM factura f WHERE f.UUID_FACTURA=? FOR UPDATE",[(string)$destination,$proof['invoice_uuid']]);
+            if (count($old)!==1) throw new \DomainException('REVIEW: original receipt-only F1 unavailable');
+            $prior=$old[0];
+        }
+        return self::manualAtomicPaidFromProof($proof,$invoice,$payload,$direct,$coverage,$prior);
+    }
+
+    /** The owner, not payload claims, supplies the destination. The actual
+     * locked evidence/settlement mutex is checked after this route test. */
+    public static function assertAtomicOwner(array $payload,int $destination):void
+    {
+        if ($destination<1||(int)($payload['inscription_id']??0)!==$destination
             ||($payload['movement_type']??null)!=='CHARGE'||($payload['method']??null)!=='REDSYS'
             ||($payload['source_channel']??null)!=='REDSYS'||!is_string($payload['ds_order']??null)
             ||trim($payload['ds_order'])==='')
-            throw new \DomainException('REVIEW: native replacement requires the serialized CURS receipt owner');
-        foreach ($payload['allocations']??[] as $a) if (($a['allocation_type']??null)!=='INSTALLMENT_PAYMENT')
-            throw new \DomainException('REVIEW: native replacement requires an existing invoice collection');
-        $proof=self::locked($db,$destination,$idpag);
-        if (!isset($proof['native_invoice_coverage'][$invoice]))
-            throw new \DomainException('REVIEW: native replacement scope unavailable');
-        return self::invoicePaid($proof,$invoice,$direct,$coverage);
+            throw new \DomainException('REVIEW: course replacement requires the serialized CURS receipt owner');
+    }
+
+    private static function assertAtomicInstallments(array $payload):void
+    {
+        $items=$payload['allocations']??null;
+        if (!is_array($items)||$items===[]) throw new \DomainException('REVIEW: missing existing invoice allocation');
+        foreach($items as $a) if (($a['allocation_type']??null)!=='INSTALLMENT_PAYMENT')
+            throw new \DomainException('REVIEW: replacement requires an existing invoice collection');
+    }
+
+    /** Pure counterpart for the previously validated manual scope.
+     * New F1 for a later receipt remains on the original UC023 path;
+     * never treat a prior full-obligation F1 like a receipt-only invoice.
+     * No invented allocation or change to the original payment identity. */
+    public static function manualAtomicPaidFromProof(array $proof,string $invoice,array $payload,int $direct,int $coverage,?array $prior=null):int
+    {
+        self::assertAtomicOwner($payload,$proof['destination']??0);
+        if ((int)($payload['idpag']??0)!==($proof['idpag']??null)
+            ||!self::uuid($invoice)||!self::uuid($proof['invoice_uuid']??null)
+            ||!is_int($proof['already_paid_cents']??null)||$proof['already_paid_cents']<=0
+            ||$direct<0||$coverage<=0||$direct>$coverage)
+            throw new \DomainException('REVIEW: manual replacement payment identity differs');
+        if($invoice===$proof['invoice_uuid']){
+            self::assertAtomicInstallments($payload);
+            if(count($payload['allocations'])!==1||($payload['allocations'][0]['uuid_factura']??null)!==$invoice)
+                throw new \DomainException('REVIEW: manual replacement requires one existing invoice allocation');
+            return self::invoicePaid($proof,$invoice,$direct,$coverage);
+        }
+        if ($prior===null||isset($proof['fee_collection'])||isset($proof['course_only_collection'])
+            ||!self::receiptOnlyExistingCoverage($proof,$prior))
+            throw new \DomainException('REVIEW: additional manual replacement invoice coverage');
+        return $direct;
     }
 
     /** One independently approved pre-existing, receipt-only F1 may not
@@ -311,6 +394,15 @@ final class TransitionalCourseChangeCollectionEvidence
         return false;
     }
 
+    /** A committed manual decision already exists before the monetary
+     * child. A missing child must never silently become an ordinary course. */
+    private static function hasManualEvent(PDO $db,int $destination):bool
+    {
+        return self::rows($db,"SELECT UUID_EVENT FROM course_change_event WHERE TARGET_ENROLLMENT_ID=?
+            AND IDEMPOTENCY_KEY LIKE 'cc2007:%' AND ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='NONE'
+            AND JSON_CONTAINS_PATH(DECISION_JSON,'one','$.manual_fiscal_resolution') LIMIT 1",[$destination])!==[];
+    }
+
     /** Null only for an enrollment with no incoming TRANSFER or zero-paid UC071 invoice. An ambiguous,
      * unscoped, reversed or incompletely acknowledged transfer is REVIEW.
      * The caller owns the DEV CURS checkout/settlement lock and transaction.
@@ -323,7 +415,11 @@ final class TransitionalCourseChangeCollectionEvidence
         $incoming=self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement
             WHERE ID_INSC_DESTI=? AND MOVEMENT_TYPE='INTERNAL_TRANSFER' ORDER BY UUID_MOVEMENT LIMIT 257",
             [$destination]);
-        if ($incoming===[]&&!self::hasZeroEvent($db,$destination)) return null;
+        if ($incoming===[]&&!self::hasZeroEvent($db,$destination)) {
+            if(self::hasManualEvent($db,$destination))
+                throw new \DomainException('REVIEW: manual replacement transfer not complete');
+            return null;
+        }
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')!=='1'
             ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
             throw new \DomainException('REVIEW: transitional course collection not enabled');
@@ -332,7 +428,10 @@ final class TransitionalCourseChangeCollectionEvidence
             ['sif:uc014:course:'.$destination,'SIF.CURS.'.substr(hash('sha256',(string)$destination),0,40)]);
         if (count($locks)!==1||((int)$locks[0]['checkout']!==1&&(int)$locks[0]['settlement']!==1))
             throw new \DomainException('REVIEW: collection requires the existing enrollment mutex');
-        [$proof,$rows]=self::readProvenanceLocked($db,$destination,$idpag,$pendingFeePayment);
+        [$proof,$rows,$status]=self::readProvenanceLocked($db,$destination,$idpag,$pendingFeePayment);
+        // Link generation may prepare the notice before closure, but an
+        // actual checkout/callback cannot collect until the event is final.
+        if ($status!=='COMPLETED') throw new \DomainException('REVIEW: course change not complete for collection');
         if (isset($proof['fee_collection'])) {
             $f=$proof['fee_collection'];
             $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],

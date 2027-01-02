@@ -36,3 +36,15 @@ assert.match(producer,/assertOrdinaryDocumentSet\(\$db,\$a\['origin'\],array_key
 assert.match(producer,/assertOrdinaryDocumentSet\(\$db,\$a\['destination'\],\[\]\)/);
 assert.match(handoff,/TIPUS_FACTURA IN \('F1','F2','F3'\)/);
 console.log('PASS native UC071 fiscal portfolio PAY, callback, atomic guard, discount and complete pre-issuance contract (source-only)');
+const atomic=evidence.slice(evidence.indexOf('public static function nativeAtomicPaid'),evidence.indexOf('public static function receiptOnlyExistingCoverage'));
+assert.match(atomic,/JSON_CONTAINS_PATH\(e\.DECISION_JSON,'one','\$\.manual_fiscal_resolution'\)/);
+assert.match(atomic,/fact_rels r WHERE r\.UUID_FACTURA=\?/);
+assert.match(atomic,/enrollment_fund_movement m WHERE m\.DESTINATION_UUID_FACTURA=\?/);
+assert.match(atomic,/STATUS'\]\?\?null\)!=='COMPLETED'/);
+assert.match(atomic,/self::assertAtomicOwner\(\$payload,\$destination\);\s*\$proof=self::locked/);
+assert.match(atomic,/return self::manualAtomicPaidFromProof\(\$proof,\$invoice,\$payload,\$direct,\$coverage,\$prior\)/);
+assert.match(atomic,/receiptOnlyExistingCoverage\(\$proof,\$prior\)/);
+assert.match(evidence,/if\(self::hasManualEvent\(\$db,\$destination\)\)\s*throw new \\DomainException/);
+assert.match(evidence,/\[\$proof,\$rows,\$status\]=self::readProvenanceLocked\(/);
+assert.match(evidence,/if \(\$status!=='COMPLETED'\) throw new \\DomainException/);
+console.log('PASS manual UC071 atomic allocation, same proof under mutex, no precompletion receipt, receipt-only continuation (static)');

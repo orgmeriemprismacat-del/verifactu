@@ -104,6 +104,45 @@ foreach ([0,1500] as $fee) {
     same($invoice,$col['invoice_uuid']);
     $paid=Evidence::invoicePaid($col,$invoice,0,$total);
     same(3000,$paid);
+    // Actual atomic repository balance is gross fiscal coverage minus
+    // both the transferred receipt and the later directly allocated charges.
+    $payload=['inscription_id'=>$destination,'idpag'=>$newPay,'movement_type'=>'CHARGE',
+        'method'=>'REDSYS','source_channel'=>'REDSYS','ds_order'=>'FIXTURE',
+        'allocations'=>[['uuid_factura'=>$invoice,'allocation_type'=>'INSTALLMENT_PAYMENT','amount'=>'10.00']]];
+    same(3000,Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,0,$total));
+    same(4000,Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,1000,$total));
+    same($total,Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,$due,$total));
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,$due+1,$total));
+    foreach(['inscription_id'=>$origin,'idpag'=>$oldPay,'movement_type'=>'COMPENSATION','method'=>'TRANSFER',
+        'source_channel'=>'INTRANET','ds_order'=>''] as $field=>$bad)
+        refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,array_replace($payload,[$field=>$bad]),0,$total));
+    $bad=$payload;$bad['allocations'][0]['allocation_type']='INVOICE_PAYMENT';
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,$bad,0,$total));
+    $bad=$payload;$bad['allocations']=[];
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,$bad,0,$total));
+    $bad=$payload;$bad['allocations'][0]['uuid_factura']=id(72);
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,$bad,0,$total));
+    $bad=$payload;$bad['allocations'][]=$bad['allocations'][0];
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$invoice,$bad,0,$total));
+    same($due,$total-Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,0,$total));
+    same(0,$total-Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,$due,$total));
+    // A prior-issued replacement must never receive new duplicate coverage.
+    $next=id(70);
+    $oldInvoice=['UUID_FACTURA'=>$invoice,'TIPUS_SERIE'=>'A','TIPUS_FACTURA'=>'F1','ESTAT_FACTURA'=>'ISSUED',
+        'EMESA_ABANS_COBRAMENT'=>1,'TOTAL'=>$fee===0?'80.00':'95.00','ISSUE_ORDER'=>102,
+        'HAS_OTHER_RELATIONS'=>0,'HAS_RECTIFICATION'=>0];
+    $fraction=$payload;$fraction['allocations']=[['uuid_factura'=>$next,'allocation_type'=>'INVOICE_PAYMENT','amount'=>'10.00']];
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$next,$fraction,0,1000,$oldInvoice));
+    refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$next,$fraction,0,1000));
+    // A purely receipt-only prior F1 *does* allow a later fresh fraction.
+    $receiptOnly=array_replace($oldInvoice,['EMESA_ABANS_COBRAMENT'=>0,'TOTAL'=>'30.00']);
+    if($fee===0){
+        same(0,Evidence::manualAtomicPaidFromProof($col,$next,$fraction,0,1000,$receiptOnly));
+        same(3000,Evidence::manualAtomicPaidFromProof($col,$invoice,$payload,0,3000));
+        foreach(['TOTAL'=>'29.99','HAS_OTHER_RELATIONS'=>1,'HAS_RECTIFICATION'=>1,'ESTAT_FACTURA'=>'RECTIFIED',
+            'UUID_FACTURA'=>id(71),'ISSUE_ORDER'=>0] as $field=>$value)
+            refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$next,$fraction,0,1000,array_replace($receiptOnly,[$field=>$value])));
+    }else refuses(static fn()=>Evidence::manualAtomicPaidFromProof($col,$next,$fraction,0,1000,$receiptOnly));
     $decimal=static fn(int $c):string=>sprintf('%d.%02d',intdiv($c,100),$c%100);
     $route=(new Routing())->plan($decimal($total),'30.00',$decimal($due),
         [['uuid_factura'=>$invoice,'issue_order'=>102,'covered_amount'=>$decimal($total),'allocated_before'=>'30.00']],$newPay,'TEST-ONLY');
