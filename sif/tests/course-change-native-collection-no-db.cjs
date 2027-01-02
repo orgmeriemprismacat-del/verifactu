@@ -44,7 +44,7 @@ assert.match(atomic,/STATUS'\]\?\?null\)!=='COMPLETED'/);
 assert.match(atomic,/self::assertAtomicOwner\(\$payload,\$destination\);\s*\$proof=self::locked/);
 assert.match(atomic,/return self::manualAtomicPaidFromProof\(\$proof,\$invoice,\$payload,\$direct,\$coverage,\$prior\)/);
 assert.match(atomic,/receiptOnlyExistingCoverage\(\$proof,\$prior\)/);
-assert.match(evidence,/if\(self::hasManualEvent\(\$db,\$destination\)\)\s*throw new \\DomainException/);
+assert.match(evidence,/if\(self::hasPaidFiscalEvent\(\$db,\$destination\)\)\s*throw new \\DomainException/);
 assert.match(evidence,/\[\$proof,\$rows,\$status\]=self::readProvenanceLocked\(/);
 assert.match(evidence,/if \(\$status!=='COMPLETED'\) throw new \\DomainException/);
 console.log('PASS manual UC071 atomic allocation, same proof under mutex, no precompletion receipt, receipt-only continuation (static)');
@@ -52,3 +52,14 @@ assert.match(atomic,/JSON_UNQUOTE\(JSON_EXTRACT\(e\.DECISION_JSON,'\$\.subtype'\
 assert.match(atomic,/JSON_UNQUOTE\(JSON_EXTRACT\(e\.DECISION_JSON,'\$\.commercial\.fiscal\.invoice_uuid'\)\)=\?/);
 assert.match(atomic,/self::zeroAtomicPaidFromProof\(\$proof,\$invoice,\$payload,\$direct,\$coverage\)/);
 console.log('PASS zero-paid prior F1 before final receipt, atomic one invoice and terminal event (static)');
+
+assert.match(atomic,/SELECT e\.TARGET_ENROLLMENT_ID,e\.STATUS,e\.ECONOMIC_ACTION,e\.FISCAL_ACTION FROM course_change_event e/);
+assert.match(atomic,/e\.FISCAL_ACTION='RECTIFY_AND_REISSUE'/);
+assert.match(atomic,/fiscal_documents\.replacement_invoice_uuid/);
+assert.match(atomic,/JSON_CONTAINS_PATH\(e\.DECISION_JSON,'one',\?\)/);
+assert.match(atomic,/nativeAtomicPaidFromProof\(\$proof,\$invoice,\$payload,\$direct,\$coverage\)/);
+assert.match(atomic,/!isset\(\$scope\[\$id\]\)\|\|isset\(\$seen\[\$id\]\)/);
+assert.match(evidence,/FISCAL_ACTION='RECTIFY_AND_REISSUE' OR \(FISCAL_ACTION='NONE'/);
+assert.match(evidence,/if \(getenv\('SIF_ENV'\)==='development'&&self::hasCollectionCandidate\(\$db,\$destination\)\)/);
+assert.match(evidence,/if \(!self::hasCollectionCandidate\(\$db,\$destination\)\) return null;/);
+console.log('PASS unified native/manual/zero candidate fence and exact whole native portfolio (static)');

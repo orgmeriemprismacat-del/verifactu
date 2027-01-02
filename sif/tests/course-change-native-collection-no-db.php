@@ -255,6 +255,9 @@ refuses(static fn()=>Evidence::priorFeeAllocations($proof,$singleRows,[$one,$one
 refuses(static fn()=>Evidence::priorFeeAllocations($proof,$singleRows,[$alloc($x,$receipt,'15.00')],$receipt));
 same([$new=>1500],Evidence::feeDirectMovements($proof,[...$singleRows,$feeDirect]));
 Evidence::assertNativeDirectReceipts($proof,[...$singleRows,$feeDirect],[$one]);
+$wrongType=$one;$wrongType['TIPUS_ASSIGNACIO']='INVOICE_PAYMENT';
+refuses(static fn()=>Evidence::assertNativeDirectReceipts($proof,[...$singleRows,$feeDirect],[$wrongType]));
+
 same([$one],Evidence::priorFeeAllocations($proof,[...$singleRows,$feeDirect],[$one],$new));
 foreach ([
     ['fee_transfer_cents'=>1],['destination_idpag'=>1018],['transferred_cents'=>4999],

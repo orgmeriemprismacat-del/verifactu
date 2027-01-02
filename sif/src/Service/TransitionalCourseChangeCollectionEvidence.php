@@ -30,7 +30,14 @@ final class TransitionalCourseChangeCollectionEvidence
      */
     public static function forCollection(PDO $db,int $destination,int $idpag,?string $pendingFeePayment=null):?array
     {
-        if (!self::enabled()) return null;
+        if (!self::enabled()) {
+            // DEV may disable the consumer after issuing a link; a known
+            // UC071 obligation must not silently get an ordinary checkout.
+            // Other environments retain the original no-query path.
+            if (getenv('SIF_ENV')==='development'&&self::hasCollectionCandidate($db,$destination))
+                throw new \DomainException('REVIEW: course collection gate disabled');
+            return null;
+        }
         if ($db->inTransaction()) return self::locked($db,$destination,$idpag,$pendingFeePayment);
         if($pendingFeePayment!==null)throw new \LogicException('Owning receipt transaction required');
         if (!$db->beginTransaction()) throw new \RuntimeException('Course collection read transaction unavailable');
@@ -51,13 +58,7 @@ final class TransitionalCourseChangeCollectionEvidence
     public static function forProjection(PDO $db,int $destination,int $idpag):?array
     {
         if (getenv('SIF_ENV')!=='development') return null;
-        $rows=self::rows($db,"SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m
-            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'
-              AND (m.IDEMPOTENCY_KEY LIKE 'cc2007:%' OR EXISTS (
-                SELECT 1 FROM course_change_event e
-                WHERE e.TARGET_ENROLLMENT_ID=m.ID_INSC_DESTI AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'))
-            LIMIT 1",[$destination]);
-        if ($rows===[]&&!self::hasZeroEvent($db,$destination)&&!self::hasManualEvent($db,$destination)) return null;
+        if (!self::hasCollectionCandidate($db,$destination)) return null;
         if (!self::enabled()) throw new \DomainException('REVIEW: course collection projection gate disabled');
         $proof=self::forCollection($db,$destination,$idpag);
         if ($proof===null) throw new \DomainException('REVIEW: course collection projection evidence disappeared');
@@ -263,48 +264,44 @@ final class TransitionalCourseChangeCollectionEvidence
     {
         if (getenv('SIF_ENV')!=='development') return $direct;
         if (!self::uuid($invoice)) return $direct;
-        // The committed native decision identifies its exact document even
-        // before the first scoped child exists.
-        $rows=self::rows($db,"SELECT TARGET_ENROLLMENT_ID,STATUS FROM course_change_event
-            WHERE ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='RECTIFY_AND_REISSUE'
-            AND JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.invoice_scope'))='UC071_EXISTING_INVOICE_SCOPE_V1'
-            AND (JSON_UNQUOTE(JSON_EXTRACT(DECISION_JSON,'$.fiscal_documents.replacement_invoice_uuid'))=?
-                OR JSON_CONTAINS_PATH(DECISION_JSON,'one',?)) LIMIT 2",
-            [$invoice,'$.fiscal_documents.replacements."'.$invoice.'"']);
-        $manual=$rows===[];
-        if($manual) {
-            // Older manual decisions store rectification references, not
-            // the replacement UUID. Unpaid fiscal decisions store their exact
-            // replacement UUID even though they have no physical transfer.
-            // A candidate relation, line or movement never grants collection.
-            $rows=self::rows($db,"SELECT e.TARGET_ENROLLMENT_ID,e.STATUS,e.ECONOMIC_ACTION FROM course_change_event e
-                WHERE e.FISCAL_ACTION='NONE' AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'
-                  AND ((e.ECONOMIC_ACTION='TRANSITIONAL_FUNDS'
-                        AND JSON_CONTAINS_PATH(e.DECISION_JSON,'one','$.manual_fiscal_resolution'))
-                    OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE'
-                        AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.subtype'))='UNPAID_FISCAL_V1'))
-                  AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE='INSCRIPCIO'
-                        AND r.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR) AND r.RELATION_TYPE='ORIGIN')
-                    OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO'
-                        AND l.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR))
-                    OR EXISTS(SELECT 1 FROM enrollment_fund_movement m WHERE m.DESTINATION_UUID_FACTURA=?
-                        AND m.ID_INSC_DESTI=e.TARGET_ENROLLMENT_ID AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER')
-                    OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE'
-                        AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.commercial.fiscal.invoice_uuid'))=?))
-                LIMIT 2",[$invoice,$invoice,$invoice,$invoice]);
-        }
+        // Identify ALL known fiscal course-change candidates together.
+        // A linked document outside the sealed native portfolio is a
+        // conflict, not an ordinary invoice. The exact immutable UUID also
+        // finds a native/zero event before any fiscal link or transfer exists.
+        // Relations, lines and movements identify candidates only; they do
+        // not by themselves authorize a receipt.
+        $rows=self::rows($db,"SELECT e.TARGET_ENROLLMENT_ID,e.STATUS,e.ECONOMIC_ACTION,e.FISCAL_ACTION FROM course_change_event e
+            WHERE e.IDEMPOTENCY_KEY LIKE 'cc2007:%'
+              AND ((e.ECONOMIC_ACTION='TRANSITIONAL_FUNDS'
+                    AND (e.FISCAL_ACTION='RECTIFY_AND_REISSUE'
+                        OR (e.FISCAL_ACTION='NONE'
+                            AND JSON_CONTAINS_PATH(e.DECISION_JSON,'one','$.manual_fiscal_resolution'))))
+                OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE' AND e.FISCAL_ACTION='NONE'
+                    AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.subtype'))='UNPAID_FISCAL_V1'))
+              AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=? AND r.SOURCE_TYPE='INSCRIPCIO'
+                    AND r.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR) AND (r.RELATION_TYPE='ORIGIN' OR r.RELATION_TYPE IS NULL))
+                OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO'
+                    AND l.SOURCE_ID=CAST(e.TARGET_ENROLLMENT_ID AS CHAR))
+                OR EXISTS(SELECT 1 FROM enrollment_fund_movement m WHERE m.DESTINATION_UUID_FACTURA=?
+                    AND m.ID_INSC_DESTI=e.TARGET_ENROLLMENT_ID AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER')
+                OR (e.FISCAL_ACTION='RECTIFY_AND_REISSUE'
+                    AND (JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.fiscal_documents.replacement_invoice_uuid'))=?
+                        OR JSON_CONTAINS_PATH(e.DECISION_JSON,'one',?)))
+                OR (e.ECONOMIC_ACTION='COLLECT_DIFFERENCE'
+                    AND JSON_UNQUOTE(JSON_EXTRACT(e.DECISION_JSON,'$.commercial.fiscal.invoice_uuid'))=?))
+            LIMIT 2",[$invoice,$invoice,$invoice,$invoice,'$.fiscal_documents.replacements."'.$invoice.'"',$invoice]);
         if ($rows===[]) return $direct;
         $destination=(int)$rows[0]['TARGET_ENROLLMENT_ID'];$idpag=(int)($payload['idpag']??0);
         if (count($rows)!==1||!self::enabled()||$destination<1||$idpag<1||($rows[0]['STATUS']??null)!=='COMPLETED')
             throw new \DomainException('REVIEW: course replacement is not complete or collection is disabled');
         self::assertAtomicOwner($payload,$destination);
         $proof=self::locked($db,$destination,$idpag);
-        if (!$manual) {
-            if (!isset($proof['native_invoice_coverage'][$invoice]))
-                throw new \DomainException('REVIEW: native replacement scope unavailable');
-            self::assertAtomicInstallments($payload);
-            return self::invoicePaid($proof,$invoice,$direct,$coverage);
+        if (($rows[0]['FISCAL_ACTION']??null)==='RECTIFY_AND_REISSUE') {
+            if ($proof===null) throw new \DomainException('REVIEW: native replacement scope unavailable');
+            return self::nativeAtomicPaidFromProof($proof,$invoice,$payload,$direct,$coverage);
         }
+        if (($rows[0]['FISCAL_ACTION']??null)!=='NONE')
+            throw new \DomainException('REVIEW: unknown course replacement fiscal action');
         if (($rows[0]['ECONOMIC_ACTION']??null)==='COLLECT_DIFFERENCE'){
             // No transfer exists here. Still require the real zero fiscal
             // obligation and terminal ACK before any positive allocation.
@@ -351,9 +348,33 @@ final class TransitionalCourseChangeCollectionEvidence
     private static function assertAtomicInstallments(array $payload):void
     {
         $items=$payload['allocations']??null;
-        if (!is_array($items)||$items===[]) throw new \DomainException('REVIEW: missing existing invoice allocation');
+        if (!is_array($items)||!array_is_list($items)||$items===[]) throw new \DomainException('REVIEW: missing existing invoice allocation');
         foreach($items as $a) if (($a['allocation_type']??null)!=='INSTALLMENT_PAYMENT')
             throw new \DomainException('REVIEW: replacement requires an existing invoice collection');
+    }
+
+    /** Exact sealed portfolio. A native partial-fee event can only collect
+     * the existing F1; a native multi-invoice receipt cannot introduce a
+     * new document or duplicate its allocation through a second entry. */
+    public static function nativeAtomicPaidFromProof(array $proof,string $invoice,array $payload,int $direct,int $coverage):int
+    {
+        self::assertAtomicOwner($payload,$proof['destination']??0);
+        self::assertAtomicInstallments($payload);
+        $scope=$proof['native_invoice_coverage']??null;
+        if ((int)($payload['idpag']??0)!==($proof['idpag']??null)
+            ||!is_array($scope)||!self::uuid($invoice)||($scope[$invoice]??null)!==$coverage||$coverage<=0)
+            throw new \DomainException('REVIEW: native replacement scope unavailable');
+        $seen=[];
+        foreach($payload['allocations'] as $a){
+            $id=$a['uuid_factura']??null;
+            if(!self::uuid($id)||!isset($scope[$id])||isset($seen[$id]))
+                throw new \DomainException('REVIEW: allocation outside native replacement portfolio');
+            $seen[$id]=true;
+        }
+        if(!isset($seen[$invoice])||(($proof['partial_multi_fee']??false)===true
+            &&(count($seen)!==1||($proof['invoice_uuid']??null)!==$invoice)))
+            throw new \DomainException('REVIEW: native replacement allocation differs');
+        return self::invoicePaid($proof,$invoice,$direct,$coverage);
     }
 
     /** The zero-money change already has an entire prior-issued F1.
@@ -422,13 +443,28 @@ final class TransitionalCourseChangeCollectionEvidence
         return false;
     }
 
-    /** A committed manual decision already exists before the monetary
-     * child. A missing child must never silently become an ordinary course. */
-    private static function hasManualEvent(PDO $db,int $destination):bool
+    /** A fiscal transfer decision can be present without its scoped child.
+     * Both native and manual paths must stop checkout in that interval.
+     * An incomplete/ambiguous native decision also fails closed. */
+    private static function hasPaidFiscalEvent(PDO $db,int $destination):bool
     {
         return self::rows($db,"SELECT UUID_EVENT FROM course_change_event WHERE TARGET_ENROLLMENT_ID=?
-            AND IDEMPOTENCY_KEY LIKE 'cc2007:%' AND ECONOMIC_ACTION='TRANSITIONAL_FUNDS' AND FISCAL_ACTION='NONE'
-            AND JSON_CONTAINS_PATH(DECISION_JSON,'one','$.manual_fiscal_resolution') LIMIT 1",[$destination])!==[];
+            AND IDEMPOTENCY_KEY LIKE 'cc2007:%' AND ECONOMIC_ACTION='TRANSITIONAL_FUNDS'
+            AND (FISCAL_ACTION='RECTIFY_AND_REISSUE' OR (FISCAL_ACTION='NONE'
+                AND JSON_CONTAINS_PATH(DECISION_JSON,'one','$.manual_fiscal_resolution'))) LIMIT 1",[$destination])!==[];
+    }
+
+    /** Candidate detection is not approval. Shared by disabled checkout and
+     * WEB projection; ordinary enrollments never acquire UC071 evidence. */
+    private static function hasCollectionCandidate(PDO $db,int $destination):bool
+    {
+        $rows=self::rows($db,"SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m
+            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'
+              AND (m.IDEMPOTENCY_KEY LIKE 'cc2007:%' OR EXISTS (
+                SELECT 1 FROM course_change_event e
+                WHERE e.TARGET_ENROLLMENT_ID=m.ID_INSC_DESTI AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'))
+            LIMIT 1",[$destination]);
+        return $rows!==[]||self::hasZeroEvent($db,$destination)||self::hasPaidFiscalEvent($db,$destination);
     }
 
     /** Null only for an enrollment with no incoming TRANSFER or zero-paid UC071 invoice. An ambiguous,
@@ -444,8 +480,8 @@ final class TransitionalCourseChangeCollectionEvidence
             WHERE ID_INSC_DESTI=? AND MOVEMENT_TYPE='INTERNAL_TRANSFER' ORDER BY UUID_MOVEMENT LIMIT 257",
             [$destination]);
         if ($incoming===[]&&!self::hasZeroEvent($db,$destination)) {
-            if(self::hasManualEvent($db,$destination))
-                throw new \DomainException('REVIEW: manual replacement transfer not complete');
+            if(self::hasPaidFiscalEvent($db,$destination))
+                throw new \DomainException('REVIEW: fiscal replacement transfer not complete');
             return null;
         }
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')!=='1'
@@ -808,7 +844,8 @@ final class TransitionalCourseChangeCollectionEvidence
             if (!self::uuid($p)||in_array($p,$proof['native_original_payments'],true)||!isset($totals[$invoice])
                 ||isset($actual[$key])||$n<=0||($r['TIPUS_MOVIMENT']??null)!=='CHARGE'
                 ||($r['ESTAT']??null)!=='CONFIRMED'||(string)($r['IDPAG']??'')!==(string)$proof['idpag']
-                ||!in_array($r['TIPUS_ASSIGNACIO']??null,['INSTALLMENT_PAYMENT','INVOICE_PAYMENT'],true))
+                ||!in_array($r['TIPUS_ASSIGNACIO']??null,['INSTALLMENT_PAYMENT','INVOICE_PAYMENT'],true)
+                ||(($proof['partial_multi_fee']??false)===true&&($r['TIPUS_ASSIGNACIO']??null)!=='INSTALLMENT_PAYMENT'))
                 throw new \DomainException('REVIEW: invalid direct native invoice allocation');
             $actual[$key]=$n;
         }
