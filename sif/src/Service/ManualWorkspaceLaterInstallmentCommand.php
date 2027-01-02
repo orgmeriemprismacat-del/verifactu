@@ -53,7 +53,7 @@ final class ManualWorkspaceLaterInstallmentCommand
         if(!ManualLinkedRuntime::fenceEnabled())return Uc023PendingTpvTransfer::withOrders($db,$command['anchor'],
             fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,false));
         $result=Uc023PendingTpvTransfer::withOrders($db,$command['anchor'],fn()=>
-            CourseCancellationIngressFence::withAnchor($db,$web,$command['anchor'],fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,true)));
+            CourseCancellationIngressFence::withAnchor($db,$web,$command['anchor'],fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,true),true));
         return $result+(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($db,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']);
     }
     private function executeUnderLease(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array

@@ -202,7 +202,7 @@ final class ManualLinkedCollectionCommand
         if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Manual collection WEB target is not DEV');
         $scope=$payload['manual_linked_scope'];$id=$scope['id_insc'];
-        $rows=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? LIMIT 2',[$payload['idpag']],2);
+        $rows=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN (\'C\',\'X\') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),\'\') NOT IN (\'\',\'0\')) LIMIT 2',[$payload['idpag']],2);
         $r=$rows[0]??[];
         if(count($rows)!==1||(string)($r['ID']??'')!==(string)$id
             ||(string)($r['IDPAG']??'')!==(string)$payload['idpag']||($r['TIPUS_INSC']??null)!=='I'

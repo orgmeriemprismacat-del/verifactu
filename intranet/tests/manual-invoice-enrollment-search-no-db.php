@@ -101,6 +101,32 @@ $members[1]['DNI']='OTHER';$roots=$members;
 check($reader->search('IDPAG','103')['scopes']===[],'pack different student');
 $members=[row(1,'I',104),row(2,'G',104)];$roots=[$members[0]];
 check($reader->search('IDPAG','104')['scopes']===[],'individual shared IDPAG');
+$active=row(21,'I',104);$active['ESTAT']='0';$active['A_PAGAR']='60.00';
+$c=row(22,'I',104);$c['ESTAT']='C';$x=row(23,'I',104);$x['ESTAT']='X';
+$members=[$active,$c,$x];$roots=[$active];
+foreach(['DNI','IDPAG'] as $criterion){
+    $result=$reader->searchFiltered($criterion,$criterion==='DNI'?'TEST21':'104','ALL');
+    check(count($result['scopes'])===1&&$result['requires_review']===0,'C/X ordinary discovery '.$criterion);
+    check(count($result['scopes'][0]['members'])===1&&$result['scopes'][0]['members'][0]['enrollment_id']===21
+        &&$result['scopes'][0]['pending']==='60.00','only exact active enrollment');
+}
+$scopeCx=$result['scopes'][0];$sessionCx=[];
+$searchCx=ManualInvoiceEnrollmentSelection::remember($sessionCx,'actor-a',[$scopeCx]);
+$selectionCx=ManualInvoiceEnrollmentSelection::resolve($sessionCx,'actor-a',$searchCx,$scopeCx['key']);
+check($reader->select($selectionCx)===$scopeCx,'C/X ordinary selection/revalidation');
+foreach(['0','1','M','D',null] as $state){
+    $members[1]['ESTAT']=$state;
+    $result=$reader->searchFiltered('IDPAG','104','ALL');
+    check($result['scopes']===[]&&$result['requires_review']===1,'competing/unknown sibling stays blocked '.var_export($state,true));
+    reject(fn()=>$reader->select($selectionCx),'reactivated sibling invalidates selection');
+}
+$members=[$active,$c,$x];$roots=[$c];
+check($reader->searchFiltered('IDPAG','104','ALL')['scopes']===[],'cancelled root cannot select active sibling');
+$members=[$active,$c,$x];$members[0]['PAGAMENT']='2.00';$roots=[$members[0]];
+check($reader->searchFiltered('IDPAG','104','EXISTING')['scopes'][0]['paid']==='2.00','existing receipt filter ignores C/X siblings');
+$members=[row(24,'P',104),row(25,'P',104)];$members[1]['DNI']=$members[0]['DNI'];$members[1]['ESTAT']='C';$roots=[$members[0]];
+check($reader->searchFiltered('IDPAG','104','ALL')['scopes']===[],'shared roster remains strict');
+
 $members=[row(1,'I',105,'95.00')];$roots=$members;
 check($reader->search('IDPAG','105')['scopes']===[],'fully paid excluded');
 $members=[row(1,'I',105,'100.00')];$roots=$members;

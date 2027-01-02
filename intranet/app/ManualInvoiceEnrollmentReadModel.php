@@ -251,8 +251,12 @@ final class ManualInvoiceEnrollmentReadModel
         if($idpag>0) {
             $members=$this->members($idpag);
         }
+        $physicalMembers=$members;
         if($kind==='I') {
-            // An IDPAG reused by another enrollment is not a single CURS.
+            if(count($physicalMembers)>self::MEMBERS_LIMIT)throw new RuntimeException('Àmbit individual supera el límit de lectura',409);
+            // Only C/X siblings are historical, never an alternative anchor.
+            // Keep the full physical re-read below, including excluded rows.
+            $members=array_values(array_filter($members,static fn(array $m):bool=>!in_array($m['ESTAT']??null,['C','X'],true)));
             if($members!==[$root])throw new RuntimeException('IDPAG individual compartit o ambigu',409);
         } else {
             if($idpag<1||$members===[]||count($members)>self::MEMBERS_LIMIT)
@@ -286,7 +290,7 @@ final class ManualInvoiceEnrollmentReadModel
             }
         }
         // Re-read the complete physical scope after any SIF round-trip.
-        if(($idpag>0 && $this->members($idpag)!==$members)
+        if(($idpag>0 && $this->members($idpag)!==$physicalMembers)
             ||($kind==='G' && $this->contacts($idpag)!==[$responsible]))
             throw new RuntimeException('La compra ha canviat durant la consulta',409);
         $current=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE

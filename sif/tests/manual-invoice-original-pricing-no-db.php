@@ -49,6 +49,15 @@ $bad=$rows;$bad[0]['components'][0]['amount']='24.00';reject(fn()=>Reader::proje
 $bad=$members;$bad[1]['DNI']='OTHER';reject(fn()=>Reader::validateScope($members[0],$bad),'pack different student');
 $bad=$members;$bad[1]['ESTAT']='C';reject(fn()=>Reader::validateScope($members[0],$bad),'changed lineage');
 $individual=row(1,'I');$map=Reader::validateScope($individual,[$individual]);
+$cancelled=row(2,'I');$cancelled['ESTAT']='C';
+$withdrawn=row(3,'I');$withdrawn['ESTAT']='X';
+if(Reader::validateScope($individual,[$individual,$cancelled,$withdrawn])!==$map)throw new RuntimeException('C/X siblings must not change ordinary price scope');
+foreach(['0','1','M','D',null] as $state){
+    $other=$cancelled;$other['ESTAT']=$state;
+    reject(fn()=>Reader::validateScope($individual,[$individual,$other]),'ordinary competing/unknown sibling');
+}
+reject(fn()=>Reader::validateScope($cancelled,[$individual,$cancelled]),'never substitute a cancelled anchor');
+
 $promo=price(1,'120.00','25.00','95.00','CURS_FROZEN_PROMOTION','PROMOCIO_TEMPORAL');
 $promo['components']=[['origin'=>'PROMOCIO_TEMPORAL','amount'=>'10.00'],['origin'=>'CODI_PROMO','amount'=>'15.00']];
 $reply=Reader::project('I',50,$map,[$promo]);

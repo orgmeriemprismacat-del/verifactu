@@ -324,7 +324,7 @@ final class ManualWorkspaceTpvRecovery
                 }
                 if(!$db->commit())throw SifException::unavailable('TPV queue ACK uncertain; inspect original order');
             }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
-            });
+            },null,$obs['scope']['kind']==='CURS'?$anchor:null);
         }finally{RedsysOrderCriticalSection::release($db,$lock);}
         return $this->inspect($db,$web,$config,$actor,$anchor,$collection);
     }

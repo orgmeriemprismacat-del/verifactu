@@ -443,7 +443,7 @@ try {
             $invitationStage='WEB_CONNECTION';
             $reader=ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor);
             $q=$reader->prepare("SELECT ID,IDPAG,TIPUS_INSC, `INSC CURS` AS ACTIVE,A_PAGAR,PAGAMENT,TIPUS_DESC,VALID_DESC
-                FROM inscripcions WHERE IDPAG=? LIMIT 2");
+                FROM inscripcions WHERE IDPAG=? AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN ('C','X') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),'') NOT IN ('','0')) LIMIT 2");
             $q->execute([$idpag]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
             $row=$rows[0]??null;
             if(count($rows)!==1||(int)$row['ID']!==$id||(int)$row['IDPAG']!==$idpag||$row['TIPUS_INSC']!=='I'

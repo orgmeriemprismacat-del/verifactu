@@ -201,7 +201,7 @@ final class ManualWorkspaceUc023Command
         return Uc023PendingTpvTransfer::withOrders($sif,$command['anchor'],function()use($sif,$web,$intra,$config,$actor,$command):array{
             if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,false);
             $result=CourseCancellationIngressFence::withAnchor($sif,$web,$command['anchor'],
-                fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true));
+                fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true),true);
             if(($result['status']??null)==='UC023_COMMITTED')$result=array_replace($result,(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($sif,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']));
             return $result;
         });

@@ -6805,7 +6805,7 @@ La responsable demana completar la implementació i integrar a main, amb el diss
 
 ### 30/12/2026 · DEC-CUR012-CUR013-PARITAT-2026-12-30-02
 
-**ACORDADA per Meriem:** corregir cinc diferències: última observació CUR012/primera CUR013, resguard primer, ordre, edicions buides, obertura passada. [Decisió](DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md) i [dossier](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md). SUPERADA PARCIALMENT la lectura de primera coincidència de DEC-CUR012-RESPOSTES-2026-12-30-01. Mode transitori, no canvis de flags/ACL/canals. 15 suites PHP WASM i Chromium dels dos espais i resposta PASS; FTP, MySQL i recepció real de la versió nova NV.
+**ACORDADA per Meriem:** corregir cinc diferències: última observació CUR012/primera CUR013, resguard primer, ordre, edicions buides, obertura passada. [Decisió](DEC-CUR012-CUR013-PARITAT-2026-12-30-02.md) i [dossier](../../intranet/docs/cur012-cur013-auditoria-paritat-2026-12-30.md). SUPERADA PARCIALMENT la lectura de primera coincidència de DEC-CUR012-RESPOSTES-2026-12-30-01. Mode transitori, no canvis de flags/ACL/canals. 15 suites PHP WASM + 1 Node i Chromium dels dos espais i resposta PASS; FTP, MySQL i recepció real de la versió nova NV.
 
 
 **30/12 · CUR-010, evidència DEV CEMI (sense nova decisió fiscal):** [Comprovació de l'arrel original](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-30-cur010-cemi-dev-conciliacio-historica.md). 2/3 baixes acreditades; 124722 amb grup fiscal i cobrament WEB confirmats però atribució PAY/GESTIO pendent; cap nou intent ni canvi de PHP/flags. NO GO per tancament, Moodle i avisos/resguards.
@@ -7359,3 +7359,7 @@ Informe PROD `ERROR / check / PROOF / PREPARATION_HASH / state=null`. Propietari
 ### DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01 · Validació abans d'OTP i pàgines PACK/GRUP PROD
 
 **ACORDADA per Meriem, 02/01/2027.** [Decisió](DEC-PAY-PREFLIGHT-PAGAMENT-PROD-2027-01-02-01.md). Preflight de localitzador autenticat/CBC acreditat; no OTP per D/C/X sense abast actiu; CBC no acreditat neutre, original agrupat i generació de checkout preservats; nous gl1 PACK/GRUP si clau apta, CBC compatible amb cutover OFF, CURS ci3 pel gate existent. Proves locals PHP 166+33+84, 16 sintaxis i Node PASS. Hosting i desplegament pendents; cap dada ni flag.
+
+### 02/01/2027 · DEC-INTRA-FAC036-IDPAG-ESTATS-CX-2027-01-02-01
+
+**Acord exprés de Meriem:** [circuit de factura manual CURS amb germanes C/X](DEC-INTRA-FAC036-IDPAG-ESTATS-CX-2027-01-02-01.md): cerca i selecció exactes, preu i revalidacions PAY coherent; no es competeix amb C/X, però estats desconeguts/altres actius i evidència econòmica no conciliada mantenen REVIEW. PACK/GRUP íntegres, ACL/gates i relacions SIF preservats. SUPERADA PARCIALMENT DEC-INTRA-FAC036-CERCA-FILTRES-2026-12-30-01 en unicitat física individual. 5 suites PHP WASM + 1 Node (100 SQL/guard, 54 admissió) i 18 lints PASS; FTP/MySQL/HTTP/DEV E2E NV. Cap dada, flag, DDL, pagament o emissió.

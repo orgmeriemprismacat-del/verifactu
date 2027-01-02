@@ -181,7 +181,7 @@ final class ManualWorkspaceUc004Command
         string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
     {
         $result=ManualLinkedRuntime::fenceEnabled()?CourseCancellationIngressFence::withAnchor($sif,$web,$anchor,
-            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery)):
+            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery),true):
             $this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery);
         // Original commercial lease is released. The link owner obtains its
         // own locks; an invitation failure never rolls back the issued F1.

@@ -27,7 +27,7 @@ final class ManualWorkspaceUc023Guard
         $rows=self::rows($this->web,
             'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,
                     CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA
-               FROM inscripcions WHERE IDPAG=? LIMIT 2',[$this->scope['idpag']]);
+               FROM inscripcions WHERE IDPAG=? AND (`INSC CURS` IS NULL OR `INSC CURS` NOT IN (\'C\',\'X\') OR PAGAMENT IS NULL OR PAGAMENT<>0 OR COALESCE(TRIM(FACTURA_RELACIONADA),\'\') NOT IN (\'\',\'0\')) LIMIT 2',[$this->scope['idpag']]);
         $r=$rows[0]??[];
         if(count($rows)!==1||(string)($r['ID']??'')!==(string)$this->scope['member_ids'][0]
             ||($r['TIPUS_INSC']??null)!=='I'||!in_array((string)($r['ESTAT']??''),['0','1','M'],true)
