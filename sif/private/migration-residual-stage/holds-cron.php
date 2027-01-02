@@ -1,11 +1,25 @@
 <?php
 declare(strict_types=1);
-if(PHP_SAPI!=='cli'||$argc!==1||realpath($_SERVER['SCRIPT_FILENAME']??'')!==realpath(__FILE__))exit(1);
+// No export lock: state.json is replaced atomically by the exporter. Keep
+// this capacity change local to the DEV sidecar, not the PROD stage or vault.
+function residualHoldCheckpoint(string $path):array{
+    MigrationResidualReview::need(realpath($path)===$path&&!is_link($path)&&is_file($path),'REVIEW_CHECKPOINT');
+    $f=fopen($path,'rb');MigrationResidualReview::need(is_resource($f),'REVIEW_CHECKPOINT');
+    try{
+        $st=fstat($f);MigrationResidualReview::need(is_array($st)&&($st['mode']&0170000)===0100000&&($st['mode']&0077)===0&&$st['size']>0&&$st['size']<=DEV_GRAPH_CHECKPOINT_MAX_BYTES,'REVIEW_CHECKPOINT');
+        $bytes=stream_get_contents($f,DEV_GRAPH_CHECKPOINT_MAX_BYTES+1);
+        MigrationResidualReview::need(is_string($bytes)&&strlen($bytes)===$st['size'],'REVIEW_CHECKPOINT');
+        return [json_decode($bytes,true,128,JSON_THROW_ON_ERROR),hash('sha256',$bytes)];
+    }finally{fclose($f);}
+}
+if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==realpath(__FILE__))return;
+if(PHP_SAPI!=='cli'||$argc!==1)exit(1);
 $root=null;$lock=null;$db=[];$cfg=[];$s=null;
 try{
     require dirname(__DIR__).'/migration-dev-graph/bootstrap.php';
     require dirname(__DIR__).'/migration-dev-graph/export.php';
     require __DIR__.'/review.php';
+    require_once dirname(__DIR__).'/migration-dev-graph/export-diagnostic-cron.php';
     $cfg=devGraphConfig(__DIR__.'/holds.local.php','development');
     MigrationResidualReview::need(MigrationLiveAnalysis::validRun($cfg['export_run']??null),'REVIEW_CONFIG');
     [$root,$lock]=devGraphLock($private,'migration-graph-hold-review-data',$cfg['run']);
@@ -14,9 +28,15 @@ try{
     $file=$root.'/state.json';
     if(is_file($file)){
         $s=EconomicFinalFiles::json($file,67108864);
-        MigrationResidualReview::need(($s['binding']??null)===$binding,'REVIEW_NEW_RUN');
+        // The only allowed previous binding is the exact original
+        // sidecar and review library, with identical cfg and graph seal.
+        $previous=hash_file('sha256',__DIR__.'/review.php')==='9625e3f8aa00f6c6e5b2c4c0008bbc101377ea9485c158b67d3ec4e5bd91f48d'
+            ?DevHistoricalGraph::hash([$cfg,'9362105c58a3783c49764b7616bc674dfdffdd429bc1f9bc4ea70e9357df6516','9625e3f8aa00f6c6e5b2c4c0008bbc101377ea9485c158b67d3ec4e5bd91f48d',devGraphCode()]):null;
+        MigrationResidualReview::need(($s['binding']??null)===$binding||($previous!==null&&($s['binding']??null)===$previous),'REVIEW_NEW_RUN');
+        $s['binding']=$binding;
     }else{
-        [$cp,$sha]=MigrationResidualReview::readCheckpoint($source.'/state.json');
+        devGraphCheckpointMemory();
+        [$cp,$sha]=residualHoldCheckpoint($source.'/state.json');
         $snapshot=MigrationResidualReview::snapshot($cp,$cfg['export_run'],$sha);unset($cp);
         $s=['binding'=>$binding,'snapshot'=>$snapshot,'phase'=>'INTAKE','intake'=>0,'pending'=>[],'table_cursor'=>[],
             'roots'=>[],'results'=>[],'exception_cases'=>[],'result_counts'=>[],'located'=>0,'scan_rows'=>0,'finished'=>false,'pins'=>null];
