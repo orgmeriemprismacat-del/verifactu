@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01 — Correu original de pagament fraccionat CURS en mode transitori
+
+**ACORDADA expressament per Meriem:** restaurar el recordatori i l'enllaç de continuació en matrícules noves i històriques; excepció 0/0 a l'exigència d'assignacions `enrollment_fund_movement` quan WEB acredita fraccionament i l'IDPAG únic té cobrament confirmat i saldo coherent. No relaxar revocació/OTP, no inventar imports ni reobrir un deute complet; suport AES/ci2/ct1. [Decisió](DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01.md). PHP WASM 64 + 15 + 28 PASS; MySQL/SMTP/hosting NV; cap dada ni flags.
+
 ## 2027-01-02 · DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01 — Preu original i descompte en facturació
 
 **ACORDADA expressament per Meriem:** compartir preu/descompte verificats entre UC004, UC023 i UC014, conservar fonts PACK/GRUP, tarifa històrica única acreditada amb net aprovat i «Descompte» neutral, concepte «Curs + nom»; capacitat neta immutable i presentació desglossada. NET_ONLY/revisió si no hi ha prova; sense modificar factures emeses, dades ni flags. [Decisió](DEC-SIF-PREU-ORIGINAL-DESCOMPTE-2027-01-02-01.md). Sis suites PHP sense BD i una Node PASS; MySQL/HTTP/PDF físics NV.

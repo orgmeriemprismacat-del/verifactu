@@ -53,7 +53,7 @@ final class CoursePaymentContinuationLink
             $enrollment = $this->sole(
                 $web,
                 "SELECT ID, IDPAG, A_PAGAR, PAGAMENT, `INSC CURS`,
-                        TIPUS_INSC, TIPUS_DESC, VALID_DESC
+                        TIPUS_INSC, TIPUS_DESC, VALID_DESC, FRACCIONAT
                  FROM inscripcions
                  WHERE ID = ? AND IDPAG = ?
                    AND NOT EXISTS (
@@ -96,6 +96,21 @@ final class CoursePaymentContinuationLink
             // makes its balance ambiguous. The checkout will revalidate
             // this again under its own transaction lock.
             $confirmed = $this->confirmedSifFunds($sif, $id);
+            if ($confirmed === 0
+                && $environment === getenv('SIF_ENV')
+                && TransitionalCronEnvironment::runtimeTransitional()
+                && in_array($enrollment['FRACCIONAT'] ?? null, [1, '1'], true)
+                && $frozenPaid > 0) {
+                // In transitional mode an old (or not yet projected) WEB
+                // enrollment can be legitimately fractional before its SIF
+                // enrollment ledger is reconstructed. The verified receipt
+                // and unique, current WEB enrollment remain mandatory.
+                // Read the already existing confirmed IDPAG receipts to
+                // detect a later settlement without requiring a migration
+                // of enrollment_fund_movement. Never use this fallback on a
+                // failed read or contradictory/reversed enrollment ledger.
+                $confirmed = $this->confirmedSifReceipts($sif, $idpag);
+            }
             if ($confirmed === null || $confirmed < 1
                 || $confirmed >= $total || $confirmed > $paid) {
                 return null;
@@ -148,6 +163,35 @@ final class CoursePaymentContinuationLink
                 || (string) ($row['ESTAT'] ?? '') !== 'CONFIRMED'
                 || !in_array((string) ($row['TIPUS_MOVIMENT'] ?? ''),
                     ['CHARGE', 'COMPENSATION'], true)) {
+                return null;
+            }
+            $part = self::cents($row['IMPORT'] ?? null);
+            if ($part === null || $part <= 0 || $paid > PHP_INT_MAX - $part) {
+                return null;
+            }
+            $paid += $part;
+        }
+        return $paid;
+    }
+
+    /** Read the original unique IDPAG's confirmed receipts without requiring
+     * historical enrollment-fund reconstruction. Unknown/reversed histories
+     * still require review; a missing/failed ledger is never proof of funds. */
+    private function confirmedSifReceipts(\PDO $sif, int $idpag): ?int
+    {
+        $stmt = $sif->prepare("SELECT TIPUS_MOVIMENT, IMPORT FROM payment_transaction
+             WHERE IDPAG = ? AND ESTAT = 'CONFIRMED' LIMIT 501");
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$idpag]) !== true) {
+            return null;
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) > 500
+            || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)) {
+            return null;
+        }
+        $paid = 0;
+        foreach ($rows as $row) {
+            if (!in_array($row['TIPUS_MOVIMENT'] ?? null, ['CHARGE', 'COMPENSATION'], true)) {
                 return null;
             }
             $part = self::cents($row['IMPORT'] ?? null);

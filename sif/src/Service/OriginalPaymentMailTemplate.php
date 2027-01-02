@@ -476,12 +476,11 @@ final class OriginalPaymentMailTemplate
         if (!$usoc && $status === 'PARTIALLY_PAID') {
             $continueUrl = $payload['payment_continue_url'] ?? null;
             if ($continueUrl !== null) {
-                if (!is_string($continueUrl)
-                    || preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/\#[A-Za-z0-9%_-]{60,256}$~D', $continueUrl) !== 1) {
+                if (!is_string($continueUrl) || !self::validCourseContinuationUrl($continueUrl, $payload['idpag'] ?? null)) {
                     throw new \InvalidArgumentException('Untrusted continuation payment URL');
                 }
-                $campusHtml = '<p>Si tens imports pendents, pots continuar el '
-                    . 'pagament des de PrisMa:</p><p style="text-align:center;">'
+                $campusHtml = '<p>Et recordem l’enllaç per fer els '
+                    . 'pagaments posteriors:</p><p style="text-align:center;">'
                     . '<a href="' . self::esc($continueUrl)
                     . '" title="Pagament del curs ' . self::esc($course) . '"'
                     . ' style="display:inline-block;background-color:#285691;color:#ffffff;'
@@ -511,6 +510,21 @@ final class OriginalPaymentMailTemplate
         );
     }
 
+
+    /** Only the reviewed legacy fragment or the exact durable CURS locator.
+     * The locator is signed by CourseCheckoutToken; never accept arbitrary
+     * dotted tokens, foreign hosts, query strings or other source types. */
+    private static function validCourseContinuationUrl(string $url, mixed $idpag): bool
+    {
+        if (preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/#[A-Za-z0-9%_-]{60,256}$~D', $url) === 1) {
+            return true;
+        }
+        if (preg_match('~^https://pay(-dev|-pre)?\.prisma\.cat/pagament/#(ci2|ct1)\.([1-9][0-9]{0,18})\.[a-f0-9]{64}$~D', $url, $m) !== 1) {
+            return false;
+        }
+        return is_int($idpag) && $idpag > 0 && (string) $idpag === $m[3]
+            && ($m[2] !== 'ct1' || $m[1] === '-dev');
+    }
 
     /** @return array{subject:string,html:string,text:string} */
     public static function pack(array $payload, string $recipientName, string $amount, array $visibleInvoices): array
@@ -1237,4 +1251,3 @@ final class OriginalPaymentMailTemplate
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
-
