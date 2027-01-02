@@ -282,7 +282,8 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_hash' => $recipientHash,
                         'correlation_id' =>
                             'CANCELLATION|' . $requestId,
-                        'payload' => $binding + [
+                        'payload' => $binding + ($notices!==null && getenv('SIF_ENV')==='preproduction'
+                            ? ['environment'=>'preproduction'] : []) + [
                             'enrollment_id' =>
                                 (int) $case['ENROLLMENT_ID'],
                             'request_id' => $requestId,

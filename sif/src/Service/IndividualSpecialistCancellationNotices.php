@@ -41,7 +41,8 @@ final class IndividualSpecialistCancellationNotices
                 'template_code'=>$tutorTemplate?'INTRA_SPECIALIST_BAIXA_TUTOR':'INTRA_SPECIALIST_BAIXA_ALUMNE',
                 'template_version'=>'v1','recipient_type'=>$type,'recipient_hash'=>$recipient,
                 'correlation_id'=>'CANCELLATION|'.$request,
-                'payload'=>['enrollment_id'=>$id,'request_id'=>$request,'destination'=>$target,'approval_hash'=>$hash]];
+                'payload'=>['enrollment_id'=>$id,'request_id'=>$request,'destination'=>$target,'approval_hash'=>$hash]
+                    + (getenv('SIF_ENV')==='preproduction' ? ['environment'=>'preproduction'] : [])];
         }
         return $out;
     }
