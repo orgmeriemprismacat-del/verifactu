@@ -48,7 +48,8 @@ final class CoursePaymentContinuationLink
 
         // Do not send an access token for a fully settled, cancelled,
         // transferred or ambiguously shared IDPAG, even when an old outbox
-        // still says PARTIALLY_PAID.
+        // still says PARTIALLY_PAID. Only C/X historical siblings are not
+        // competing enrollments; unknown (including NULL) states still block.
         try {
             $enrollment = $this->sole(
                 $web,
@@ -60,6 +61,8 @@ final class CoursePaymentContinuationLink
                      SELECT 1 FROM inscripcions other
                      WHERE other.IDPAG = inscripcions.IDPAG
                        AND other.ID <> inscripcions.ID
+                       AND (other.`INSC CURS` IS NULL
+                            OR other.`INSC CURS` NOT IN ('C', 'X'))
                    )
                  LIMIT 2",
                 [$id, $idpag]
@@ -235,7 +238,13 @@ final class CoursePaymentContinuationLink
             $key = $this->currentKey($web);
             if ($key === null) return null;
             $sign = \CourseCheckoutToken::enrollmentSigner('web_dev', $key);
-            return 'https://' . self::HOSTS[$environment] . '/pagament/#' . $sign($idpag);
+            $token = $sign($idpag);
+            // ct2 is opaque: prove its exact scope here, while the verified
+            // WEB key is available, before passing the URL to the mail renderer.
+            if (\CourseCheckoutToken::verifyTransitional($token, 'web_dev', $key) !== $idpag) {
+                throw new \RuntimeException('COURSE_INVITATION_INVALID');
+            }
+            return 'https://' . self::HOSTS[$environment] . '/pagament/#' . $token;
         }
         $key = $this->currentKey($web);
         return $key === null ? null : self::url($idpag, $key, $environment);

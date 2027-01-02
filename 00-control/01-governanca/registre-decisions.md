@@ -1,3 +1,7 @@
+## 2027-01-02 · DEC-UC058-CURS-ESTATS-CX-2027-01-02-01 — Continuació CURS amb germans C/X
+
+**ACORDADA expressament per Meriem:** ignorar únicament altres inscripcions C/X del mateix IDPAG al recordatori, mantenint bloqueig amb altres estats inclòs NULL i exigint la matrícula del rebut elegible. Alineació imprescindible del mateix correu amb ct2/ci3 de la decisió de tokens opacs ja aprovada; AES/ct1/ci2 preservats. [Decisió](DEC-UC058-CURS-ESTATS-CX-2027-01-02-01.md). SQL SQLite 11 PASS, PHP WASM 86 + 15 + 28 PASS; MySQL/SMTP/hosting NV, cap dada ni flags.
+
 ## 2027-01-02 · DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01 — Correu original de pagament fraccionat CURS en mode transitori
 
 **ACORDADA expressament per Meriem:** restaurar el recordatori i l'enllaç de continuació en matrícules noves i històriques; excepció 0/0 a l'exigència d'assignacions `enrollment_fund_movement` quan WEB acredita fraccionament i l'IDPAG únic té cobrament confirmat i saldo coherent. No relaxar revocació/OTP, no inventar imports ni reobrir un deute complet; suport AES/ci2/ct1. [Decisió](DEC-UC058-CURS-FRACCIONAMENT-TRANSITORI-2027-01-02-01.md). PHP WASM 64 + 15 + 28 PASS; MySQL/SMTP/hosting NV; cap dada ni flags.
