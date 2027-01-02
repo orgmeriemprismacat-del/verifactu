@@ -47,6 +47,12 @@ $add('custody-preview','Històric · contrast de PDF/XML original (lectura PROD)
 $add('audit','Auditoria fiscal independent PROD',$p,$lots.'final-sif-audit-cron.php',$lots.'final-sif-audit.local.php','run',$data.'final-sif-audit/{run}/report.json');
 $add('dev-graph-export','A · DEV · export de grafs històrics complets',$d,'migration-dev-graph/export-cron.php','migration-dev-graph/export.local.php','run','migration-dev-graph-export-data/{run}/report.json');
 $add('dev-graph-hold-review','A · DEV · resoldre dependències retingudes (snapshot privat)',$d,'migration-residual-stage/holds-cron.php','migration-residual-stage/holds.local.php','run','migration-graph-hold-review-data/{run}/report.json',null,null,['REVIEW_REQUIRED'],false);
+$add('dev-graph-supplement-export','A · DEV · lots suplementaris i parelles documentals (lectura)',$d,'migration-supplement/dev-cron.php','migration-supplement/dev.local.php','run','migration-supplement-dev-data/{run}/report.json');
+foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
+    $id='dev-graph-supplement-'.strtolower($mode);
+    $add($id,'A · DEV → PROD · '.$mode.' suplement de matrícules'.($mode==='PREVIEW'?' i preparació de parelles':''),$p,'migration-supplement/prod-cron.php','migration-supplement/prod.local.php','run',
+        'migration-supplement-prod-data/{run}/'.strtolower($mode).'-report.json',null,['mode',$mode],['FINISHED'],$mode==='APPLY');
+}
 $add('economic-residual-stage','A · Preparació anticipada residual WEB/SIF (sense segell APPLY)',$p,'migration-residual-stage/stage-cron.php','migration-residual-stage/stage.local.php','run','migration-residual-stage-data/{run}/report.json',null,null,['FINISHED'],false);
 foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
     $id='dev-graph-'.strtolower($mode);
