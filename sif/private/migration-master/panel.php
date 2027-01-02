@@ -18,6 +18,10 @@ final class MigrationMasterPanel
         'coverage'=>'PRISMA_WEB_SIF_MIGRATION_COVERAGE_V1',
         'economics'=>'PRISMA_MIGRATION_ECONOMIC_V1',
         'economic-final'=>'PRISMA_HISTORICAL_ECONOMIC_FINAL_V1',
+        'dev-graph-remaining-export'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1',
+        'dev-graph-remaining-preview'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1',
+        'dev-graph-remaining-apply'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1',
+        'dev-graph-remaining-verify'=>'PRISMA_HELD_RESIDUAL_SUPPLEMENT_V1',
         'dev-graph-supplement-export'=>'PRISMA_HELD_SUPPLEMENT_V1',
         'dev-graph-supplement-preview'=>'PRISMA_HELD_SUPPLEMENT_V1',
         'dev-graph-supplement-apply'=>'PRISMA_HELD_SUPPLEMENT_V1',
@@ -126,6 +130,10 @@ final class MigrationMasterPanel
             'complement'=>['migration-complement-data','report.json'],
             'economics'=>['migration-economics-data','report.json'],
             'economic-final'=>['migration-economic-final-data','report.json'],
+            'dev-graph-remaining-export'=>['migration-residual-supplement-dev-data','report.json'],
+            'dev-graph-remaining-preview'=>['migration-residual-supplement-prod-data','preview-report.json'],
+            'dev-graph-remaining-apply'=>['migration-residual-supplement-prod-data','apply-report.json'],
+            'dev-graph-remaining-verify'=>['migration-residual-supplement-prod-data','verify-report.json'],
             'dev-graph-supplement-export'=>['migration-supplement-dev-data','report.json'],
             'dev-graph-supplement-preview'=>['migration-supplement-prod-data','preview-report.json'],
             'dev-graph-supplement-apply'=>['migration-supplement-prod-data','apply-report.json'],
@@ -209,7 +217,14 @@ final class MigrationMasterPanel
             $n=is_array($r['plans']??null)?count($r['plans']):0;
             $detail=$n.' / 7 plans observats · '.(($r['plan_chain_complete']??false)===true&&$n===7?'cadena declarada completa':'cadena incompleta').' · conciliació i autorització separades.';
         }
-        if(str_starts_with($id,'dev-graph-supplement-')){
+        if(str_starts_with($id,'dev-graph-remaining-')){
+            if(($r['flags_changed']??null)!==0)return null;
+            $detail='Suplement residual · '.(int)($r['processed']??0).' / '.(int)($r['total']??0).' · '.($r['phase']??'');
+            if($id==='dev-graph-remaining-export')$detail.=' · matrícules preparades: '.(int)($r['prepared']??0).' · arrels: '.(int)($r['located']??0).' · retinguts: '.array_sum($r['hold_counts']??[]);
+            else $detail.=' · READY: '.(int)($r['ready_count']??0).' · insercions: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0);
+            foreach(['manifest_sha256','report_sha256'] as $field)if($status==='FINISHED'&&self::digest($r[$field]??null))$detail.=' · '.$field.': '.$r[$field];
+            if($status==='ERROR'&&is_string($r['code']??null)&&preg_match('/^[A-Z0-9_]{2,100}$/D',$r['code']))$detail.=' · '.$r['code'];
+        }elseif(str_starts_with($id,'dev-graph-supplement-')){
             if(($r['flags_changed']??null)!==0)return null;
             $detail='Suplement independent · '.(int)($r['processed']??0).' / '.(int)($r['total']??0);
             foreach(['counts','source_counts','pair_routes','hold_counts','source_hold_counts'] as $key)foreach(($r[$key]??[]) as $label=>$n)if(is_int($n)&&$n>=0&&preg_match('/^[A-Z0-9_]{2,100}$/D',$label))$detail.=' · '.$label.': '.$n;
@@ -219,6 +234,10 @@ final class MigrationMasterPanel
         }elseif(str_starts_with($id,'dev-graph-')&&$id!=='dev-graph-hold-review'){
             if(($r['flags_changed']??null)!==0)return null;
             $detail=($id==='dev-graph-export'?'Grafs inventariats: '.(int)($r['components']??0):'Grafs preparats: '.(int)($r['ready_count']??0).' · insercions observades: '.(int)($r['inserted_this_run']??0).' · verificats: '.(int)($r['verified']??0)).' · holds: '.array_sum($r['hold_counts']??[]).'.';
+            if($id==='dev-graph-preview'&&isset($r['schema_counts'])){
+                $detail.=' · esquema: '.(int)($r['schema_counts']['EQUIVALENT']??0).' equivalents, '.(int)($r['schema_counts']['INCOMPATIBLE']??0).' incompatibles, '.(int)($r['schema_counts']['MISSING_TARGET']??0).' absents. Informe privat schema-report.json.';
+            }
+            if($id==='dev-graph-preview'&&($r['status']??null)==='FINISHED'&&empty($r['ready_count']))$detail.=' · BLOQUEJAT: cap graf READY, no APPLY.';
             if($id==='dev-graph-export'&&isset($r['bundle_count']))$detail.=' · Paquets gzip: '.(int)$r['bundle_count'].' · Components directes: '.(int)($r['direct_components']??0).' · Cerques agrupades: '.(int)($r['batched_lookups']??0);
             foreach(['manifest_sha256','report_sha256','residual_exclusion_sha256'] as $field)if($status==='FINISHED'&&self::digest($r[$field]??null))$detail.=' · '.$field.': '.$r[$field];
         }
