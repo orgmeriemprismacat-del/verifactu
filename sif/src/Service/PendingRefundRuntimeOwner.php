@@ -418,7 +418,9 @@ final class PendingRefundRuntimeOwner
                 if(($discovered['members'][$id]['usoc_model']??null)==='ENTITY_FINANCING'&&UsocEntityRefundOwner::selected()){
                     try{
                         $result['usoc_paid']=Fac044UsocEntityTransfer::enrollmentPaid($sif,$web,$id,$baseline[$id],$snapshot);
-                    }catch(\DomainException $error){
+                    }catch(\DomainException|\Prisma\Sif\Exception\SifException $error){
+                        if($error instanceof \Prisma\Sif\Exception\SifException
+                            &&!in_array($error->getCode(),[409,422],true))throw $error;
                         // No combined total until the second invoice can be reconciled.
                         $result['usoc_paid']=null;
                     }
