@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "c66d1979c91c37791d360f23fd5f72731ba896c431a7a3703b8aad43f32b3f70"
+      "sha256": "93dea1cdeb7c40e1b562c0d0c03fbbb4d118185b4588b1352915ea7b5d9169c7"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "15014f0406e4a2800cf38c2e522ff59b07739bdeee9f483a633ce046d59ce72e"
+      "sha256": "0568d54ab8b5af255f987f22e8ff10c4c9114f9cef6c655cb70113bead155c47"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -55,7 +55,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "99cf1b61f750c3cd8e03da57914827db6de9c3863bb2999436badd6689090f45"
+      "sha256": "7a7186fbfcd983f1c682f874f1842cd5fe56925c55e7ef2c785563a191d9d033"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -239,11 +239,11 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "2d18af5c681325d06ab96e5f16e17b57b8eb3341772e58ef924ef1c276ad2532"
+      "sha256": "c044934dbe3f72348b19990ba0ba0e4ef1dc2eff009f63362efb296579f2ffa1"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "8502412fe6cd326210509d575deacbf18fe382c041b2efdfec730c7d1113f7c5"
+      "sha256": "cb5ad19d1ca5bb50b45ce2b53b0dfe7c2ed87629c87c7500707084ed76324fa9"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -443,11 +443,11 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "941732ecf48cd014812b6faa3513af86eca6f32e0c48d09a6f0790ee7bda2288"
+      "sha256": "c0182d83d7ca9280c66808c5242dcda19a4b3039c8ea00b9c4d90abd57612c98"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "35b9698d3083d58f350f6836fdd7a7e3f80135cb5ef2ed6bc098bcb109e68456"
+      "sha256": "7d4073ea7e3f16f4ce93e778dbf6b2862833aac9061a7b6d230ca0b3b27be4ca"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
