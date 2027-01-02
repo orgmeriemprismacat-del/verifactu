@@ -6,7 +6,11 @@ try{
     require __DIR__.'/bootstrap.php';require __DIR__.'/target.php';require __DIR__.'/schema-compat.php';
     $cfg=devGraphConfig(__DIR__.'/graph.local.php','production');
     require __DIR__.'/panel-authorization.php';
-    DevGraphPanelAuthorization::need(hash_file('sha256',__DIR__.'/cron.php')===DevGraphPanelAuthorization::CANONICAL_CRON,'GRAPH_PANEL_ENGINE_VERSION');
+    // FTP text transfers can convert LF to CRLF. Only this executable-code
+    // check accepts identical normalized bytes; keep the raw canonical files,
+    // devGraphCode(), PREVIEW binding and every authorization hash unchanged.
+    $canonical=file_get_contents(__DIR__.'/cron.php');
+    DevGraphPanelAuthorization::need(is_string($canonical)&&hash('sha256',str_replace("\r\n","\n",$canonical))===DevGraphPanelAuthorization::CANONICAL_CRON,'GRAPH_PANEL_ENGINE_VERSION');unset($canonical);
     DevHistoricalGraph::need(in_array($cfg['mode']??null,['PREVIEW','APPLY','VERIFY'],true)&&MigrationEconomic::hex($cfg['manifest_sha256']??null)&&MigrationLiveAnalysis::validRun($cfg['export_run']??null),'GRAPH_CONFIG');
     $mode='APPLY';$cfg['mode']=$mode;$report='apply-report.json';
     [$root,$lock]=devGraphLock($private,'migration-dev-graph-data',$cfg['run']);
