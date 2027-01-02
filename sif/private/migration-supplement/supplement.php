@@ -163,7 +163,10 @@ final class MigrationSupplement
     static function targetEnrollment(array $a,array $schema,array $sourceSchema,array $triggers,array $db,bool $lock,bool $write=false):array{
         $g=$a['graph'];$m=self::enrollment($g,$a['entry']);
         self::need($m===$a['member']&&self::liveMember($db['gestio'],$m['ID'])===$m&&self::liveMember($db['web'],$m['ID'])===$m,'SUPPLEMENT_TARGET_MEMBER_CHANGED');
-        foreach($g['rows'] as $node)self::need(isset($schema[$node['table']])&&$schema[$node['table']]===$sourceSchema[$node['table']]&&!in_array($node['table'],$triggers,true),'SUPPLEMENT_TARGET_SCHEMA');
+        // Same immutable-schema compatibility policy as the main graph.
+        require_once dirname(__DIR__).'/migration-dev-graph/schema-compat.php';
+        $comparison=DevHistoricalGraphSchemaCompatibility::compare($sourceSchema,$schema);
+        foreach($g['rows'] as $node)self::need(DevHistoricalGraphSchemaCompatibility::compatible($comparison,$node['table'])&&!in_array($node['table'],$triggers,true),'SUPPLEMENT_TARGET_SCHEMA');
         $op=self::nodes($g,self::TABLES)['commercial_operation'][0];
         $found=DevHistoricalGraph::read($db['factures'],"SELECT UUID_OPERATION,IDEMPOTENCY_KEY FROM commercial_operation WHERE SOURCE_TYPE='LEGACY_INSCRIPCIO' AND SOURCE_ID=? LIMIT 2".($lock?' FOR UPDATE':''),[$m['ID']]);
         self::need(count($found)<=1&&(!$found||$found[0]['IDEMPOTENCY_KEY']===$op['IDEMPOTENCY_KEY']),'SUPPLEMENT_COMPETING_OPERATION');

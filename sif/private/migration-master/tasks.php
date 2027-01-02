@@ -53,6 +53,12 @@ foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
     $add($id,'A · DEV → PROD · '.$mode.' suplement de matrícules'.($mode==='PREVIEW'?' i preparació de parelles':''),$p,'migration-supplement/prod-cron.php','migration-supplement/prod.local.php','run',
         'migration-supplement-prod-data/{run}/'.strtolower($mode).'-report.json',null,['mode',$mode],['FINISHED'],$mode==='APPLY');
 }
+$add('dev-graph-remaining-export','A · DEV · suplement final de 321 retinguts',$d,'migration-residual-supplement/dev-cron.php','migration-residual-supplement/dev.local.php','run','migration-residual-supplement-dev-data/{run}/report.json');
+foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
+    $id='dev-graph-remaining-'.strtolower($mode);
+    $add($id,'A · DEV → PROD · '.$mode.' matrícules residuals',$p,'migration-residual-supplement/prod-cron.php','migration-residual-supplement/prod.local.php','run',
+        'migration-residual-supplement-prod-data/{run}/'.strtolower($mode).'-report.json',null,['mode',$mode],['FINISHED'],$mode==='APPLY');
+}
 $add('economic-residual-stage','A · Preparació anticipada residual WEB/SIF (sense segell APPLY)',$p,'migration-residual-stage/stage-cron.php','migration-residual-stage/stage.local.php','run','migration-residual-stage-data/{run}/report.json',null,null,['FINISHED'],false);
 foreach(['PREVIEW','APPLY','VERIFY'] as $mode){
     $id='dev-graph-'.strtolower($mode);

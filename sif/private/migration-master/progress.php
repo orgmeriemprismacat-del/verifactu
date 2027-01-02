@@ -36,6 +36,7 @@ final class MigrationMasterProgress
         if($task==='priority-check')$p=self::pair($r['counts']['families']??null,null,'famílies IDPAG','cens operatiu','priority');
         elseif($task==='dev-graph-hold-review')$p=self::pair($r['processed']??null,$r['total']??null,'components retinguts','revisió del snapshot · '.$phase,'hold-'.$phase);
         elseif($task==='economic-residual-stage')$p=self::pair($r['processed']??null,$r['total']??null,'originals','preparació provisional residual','residual-stage');
+        elseif(str_starts_with($task,'dev-graph-remaining-'))$p=self::pair($r['processed']??null,$r['total']??null,'components','suplement residual · '.$phase,'remaining-'.$phase);
         elseif(str_starts_with($task,'dev-graph-supplement-'))$p=self::pair($r['processed']??null,$r['total']??null,'components','suplement · '.$phase,'supplement-'.$phase);
         elseif(str_starts_with($task,'dev-graph-'))$p=self::pair($r['processed']??null,$r['total']??null,$task==='dev-graph-export'&&$phase!=='PACK'?'arrels':'grafs','traspàs històric · '.$phase,'graph-'.$phase);
         elseif($task==='economic-dev-export')$p=self::pair($r['processed']??null,$r['total']??null,'claims','export DEV (dues passades)','dev-export');

@@ -20,13 +20,14 @@ try{
     $vault=$c['private'];DevHistoricalGraph::need(str_starts_with($vault,$private.'/'),'GRAPH_VAULT');EconomicFinalFiles::dir($vault);
     $db=prodConnections($c);foreach($db as $d)$d->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
     $schema=DevHistoricalGraph::schema($db['factures'],false);
-    $triggerTables=array_column(DevHistoricalGraph::read($db['factures'],'SELECT EVENT_OBJECT_TABLE FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()'),'EVENT_OBJECT_TABLE');$binding=DevHistoricalGraph::hash([$cfg['run'],$cfg['manifest_sha256'],$c['pins'],$c['snapshot'],$c['release'],$schema,devGraphCode(),hash_file('sha256',__FILE__),hash_file('sha256',__DIR__.'/supplement.php')]);
+    $triggerTables=array_column(DevHistoricalGraph::read($db['factures'],'SELECT EVENT_OBJECT_TABLE FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()'),'EVENT_OBJECT_TABLE');$binding=DevHistoricalGraph::hash([$cfg['run'],$cfg['manifest_sha256'],$c['pins'],$c['snapshot'],$c['release'],$schema,devGraphCode(),hash_file('sha256',__FILE__),hash_file('sha256',__DIR__.'/supplement.php'),hash_file('sha256',dirname(__DIR__).'/migration-dev-graph/schema-compat.php')]);
     $prior=null;$readyIndex=null;$eligible=$manifest['components'];$backup=null;
     if($mode!=='PREVIEW'){
         DevHistoricalGraph::need(MigrationEconomic::hex($cfg['preview_sha256']??null),'GRAPH_PREVIEW_REQUIRED');
         $prior=EconomicFinalFiles::json($root.'/'.$cfg['preview_sha256'],67108864,$cfg['preview_sha256']);
         DevHistoricalGraph::need($prior['format']===MigrationSupplement::FORMAT&&$prior['status']==='FINISHED'&&$prior['mode']==='PREVIEW'&&$prior['binding']===$binding&&$prior['manifest_sha256']===$cfg['manifest_sha256']&&$prior['run']===$cfg['run'],'GRAPH_PREVIEW_BINDING');
         $readyIndex=new DevHistoricalGraphReady($root,$prior);
+        DevHistoricalGraph::need($readyIndex->count()>0,'GRAPH_NO_READY');
         $eligible=array_values(array_filter($eligible,static fn($r)=>$r['kind']==='ENROLLMENT'&&$readyIndex->has($r['sha'])));
         DevHistoricalGraph::need(count($eligible)===$readyIndex->count(),'GRAPH_READY_INDEX');
         if($mode==='APPLY'){
